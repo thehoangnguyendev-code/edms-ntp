@@ -5,7 +5,7 @@ import com.eqms.service.training.TrainingCodeService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-/** The rules of the codes of the Training Requirement, the Training Matrix and the Training Assessment, in Training Administration. */
+/** The rules of the codes of the Training Requirement, the Training Matrix and the Training Test, in Training Administration. */
 @RestController
 @RequestMapping("/training/code-rules")
 public class TrainingCodeRuleController {

@@ -1,4 +1,6 @@
 import { navigateBack } from "@/app/navigation/backNavigation";
+import { useFormDirty } from "@/hooks/useFormDirty";
+import { DistributionListTab } from "@/features/documents/shared/components/DistributionListTab";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   useInRouterContext,
@@ -78,7 +80,7 @@ type TabType =
   | "general"
   | "workingNotes"
   | "infoFromDocument"
-  | "training"
+  | "distribution" | "training"
   | "reviewers"
   | "approvers"
   | "document"
@@ -590,7 +592,6 @@ const RevisionCreateViewContent: React.FC = () => {
       isTemplate: Boolean(generalForm.isTemplate),
       requiresTraining: base.requiresTraining,
       trainingPeriodDays: base.trainingPeriodDays,
-      reasonForSkippingTraining: base.reasonForSkippingTraining,
       trainingPlannedDate:
         trainingInfo.trainingPlannedDate || base.trainingPlannedDate || null,
       trainingPeriodEndDate:
@@ -729,11 +730,21 @@ const RevisionCreateViewContent: React.FC = () => {
   // A saved draft carries the stepper the server worked out; before it exists the lifecycle is drawn at its first step.
   const lifecycleSteps = useWorkflowSteps().revision;
   const workflow = revisionRecord?.workflow;
+  // The amber dot on the tab that holds a change not saved yet (General Information and Training Information are the parts that can be edited here).
+  const dirtyState = useFormDirty({ general: generalForm, training: trainingInfo }, !isLoadingDetail && Boolean(revisionDisplay?.id));
+  const [savedTick, setSavedTick] = useState(0);
+  useEffect(() => {
+    if (savedTick > 0) dirtyState.markSaved();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [savedTick]);
+  const unsavedDot = (pick: (form: any) => unknown) => (dirtyState.changed(pick) ? { dot: true, dotLabel: tr("Not saved yet") } : {});
   const tabs: TabItem[] = [
-    { id: "general", label: tr("General Information") },
+    { id: "general", label: tr("General Information"), ...unsavedDot((f) => f.general) },
     { id: "workingNotes", label: tr("Working Notes") },
     { id: "infoFromDocument", label: tr("Information from Document") },
-    { id: "training", label: tr("Training Information") },
+    // a revision of a document that does not require training has no Training Information tab (while it is not known yet, the tab stays)
+    ...(revisionDisplay?.isTemplate ? [] : [{ id: "distribution" as const, label: tr("Distribution List") }]),
+    ...(revisionDisplay?.requiresTraining === false ? [] : [{ id: "training" as const, label: tr("Training Information"), ...unsavedDot((f) => f.training) }]),
     { id: "reviewers", label: "Reviewers" },
     { id: "approvers", label: "Approvers" },
     { id: "document", label: "Document" },
@@ -1210,6 +1221,7 @@ const RevisionCreateViewContent: React.FC = () => {
     setReviewers(mapReviewersFromRevision(refreshed.reviewers));
     setApprovers(mapApproversFromRevision(refreshed.approvers));
     setWorkingNotes(mapWorkingNotes(refreshed.workingNotes));
+    setSavedTick((n) => n + 1);
     return refreshed;
   };
 
@@ -1820,6 +1832,9 @@ const RevisionCreateViewContent: React.FC = () => {
             />
           )}
 
+          {activeTab === "distribution" && (
+            <DistributionListTab revisionId={revisionRecord?.id} isTemplate={Boolean(revisionDisplay?.isTemplate)} />
+          )}
           {activeTab === "training" && (
             <TrainingInformationTab
               isReadOnly={true}

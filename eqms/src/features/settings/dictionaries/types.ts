@@ -93,6 +93,12 @@ export interface DocumentTypeItem {
   /** The text and colour of the icon in the Knowledge Base explorer (empty: the Short Code and an automatic colour). */
   iconLabel?: string | null;
   iconColor?: string | null;
+  /** Months between two periodic reviews of a document of this type; empty: no fixed cycle, the Document Control Officer fills it in. */
+  periodicReviewCycleMonths?: number | null;
+  /** A ticked box skips the stage for the documents of this type: no Reviewer, no Approver, no training (Distribution List, impact assessment); the stepper does not draw it. */
+  skipReview?: boolean;
+  skipApproval?: boolean;
+  skipTraining?: boolean;
 }
 
 // Document Sub-Type 
@@ -129,4 +135,5 @@ export interface StorageLocationItem {
   createdDate: string;
   modifiedDate: string;
 }
+
 

@@ -27,6 +27,8 @@ services:
     logging: *default-logging
     security_opt:
       - no-new-privileges:true
+    # Sized for the 3g container limit (SDS DB performance, 2026-12-01): ~25% of it as shared_buffers, plus per-query statistics.
+    command: ["postgres", "-c", "shared_buffers=768MB", "-c", "shared_preload_libraries=pg_stat_statements", "-c", "pg_stat_statements.track=top"]
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-eqms-database}
       POSTGRES_USER: ${POSTGRES_USER:-eqms}

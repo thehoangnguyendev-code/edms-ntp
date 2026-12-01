@@ -60,6 +60,8 @@ export interface TrainingSession {
   assessmentMethod?: "TEST" | "CHECKLIST" | "OBSERVATION" | "SELF_READING_CONFIRMATION" | null;
   trainerUserId?: string | null;
   trainerName?: string | null;
+  /** Who teaches the session of an initial class (HR, QA or the related department). */
+  trainingUnit?: "HR" | "QA" | "RELATED" | null;
   externalTrainerName?: string | null;
   scheduledOn?: string | null;
   /** The session is scheduled after the due date of its activity (a warning; the setting can turn it off). */
@@ -176,8 +178,6 @@ export interface TrainingActivityDetail extends Omit<TrainingActivitySummary, "p
   approverPlan?: { firstUserId: string; firstName: string; secondUserId: string; secondName: string; savedAt: string; /** False when the two are not the head of the unit concerned and the Quality Manager (SOP.0003 5.3.5): a notice, never a block. */ asSopExpects?: boolean } | null;
   /** SOP.0025: an external training whose unit is not on the register of approved vendors (a warning, not a block). */
   vendorWarning?: "VENDOR_NOT_NAMED" | "VENDOR_NOT_APPROVED" | "VENDOR_APPROVAL_ENDED" | null;
-  /** People proposed when the document was prepared that are not yet on a list; they go on the list of the first session. */
-  proposedParticipantCount?: number;
   /** For a cancelled activity: the status it was cancelled from (null for an old one). */
   cancelledFromStatus?: string | null;
   /** The lifecycle stepper of this activity, worked out on the server. */
@@ -271,7 +271,8 @@ export const trainingActivitiesApi = {
   startTraining: (id: string, version: number, signatureToken: string) => command(`/training/activities/${id}/start-training`, { version, signatureToken }),
   finishTraining: (id: string, version: number, signatureToken: string) => command(`/training/activities/${id}/finish-training`, { version, signatureToken }),
   sendAttendanceList: (id: string, version: number, signatureToken: string) => command(`/training/activities/${id}/send-attendance-list`, { version, signatureToken }),
-  confirmCompletion: (id: string, version: number, signatureToken: string) => command(`/training/activities/${id}/confirm-completion`, { version, signatureToken }),
+  /** `completionDate` (yyyy-MM-dd) and `reason`: Document Control puts another actual completion date than the day of the last session (SOP.0001 5.3.3). */
+  confirmCompletion: (id: string, version: number, signatureToken: string, completionDate?: string, reason?: string) => command(`/training/activities/${id}/confirm-completion`, { version, signatureToken, completionDate, reason }),
   cancel: (id: string, version: number, reason: string, signatureToken?: string) => command(`/training/activities/${id}/cancel`, { version, reason, signatureToken }),
   updateSession: async (sessionId: string, body: { trainerUserId?: string; externalTrainerName?: string; scheduledOn?: string; locationType: "ONSITE" | "ONLINE" | "HYBRID"; venue?: string; onlinePlatform?: string; meetingLink?: string; reason: string }) =>
     (await apiClient.put<TrainingActivityDetail>(`/training/sessions/${sessionId}`, body)).data,
@@ -332,7 +333,7 @@ export interface TrainingNumberAllocationLogRow {
 export interface TrainingFileNameForm { form: string; label: string; pattern: string; defaultPattern: string; variables: { name: string; meaning: string }[]; example: string }
 export interface TrainingSettings {
   passPercent: number; documentTrainingDaysDefault: number; annualRequirementDueMonth: number; annualRequirementDueDay: number;
-  absenceRetrainMonths: number; retentionYearsAfterLeaving: number; reviewReadyReminderDays: number; reviewOpenReminderDays: number; resultsDueDays: number; /** How the days to send the results to QA are counted (SOP.0003 5.3.7). */ resultsDueDayType: "WORKING_MON_FRI" | "WORKING_MON_SAT" | "CALENDAR"; /** The days after the start during which a person counts as a new employee in Training Compliance (SOP.0003 5.1, initial training). */ initialTrainingDays: number; /** Warn when a session is scheduled after the due date of its activity. */ warnScheduledAfterDue: boolean; /** Days before the due date of a self-reading when a person who has not signed is reminded (first, earlier; second, later). */ selfReadingReminderFirstDays: number; selfReadingReminderSecondDays: number; /** Days after the due date of a training before the organizer is reminded of a person still absent without a make-up training. */ makeupReminderDays: number; /** Who gives the Training Number: the system (AUTO) or the person creating the document (MANUAL). */ trainingNumberEntryMode: "AUTO" | "MANUAL"; version: number; updatedAt?: string;
+  absenceRetrainMonths: number; retentionYearsAfterLeaving: number; reviewReadyReminderDays: number; reviewOpenReminderDays: number; resultsDueDays: number; /** How the days to send the results to QA are counted (SOP.0003 5.3.7). */ resultsDueDayType: "WORKING_MON_FRI" | "WORKING_MON_SAT" | "CALENDAR"; /** The days after the start during which a person counts as a new employee in Training Compliance (SOP.0003 5.1, initial training). */ initialTrainingDays: number; /** Warn when a session is scheduled after the due date of its activity. */ warnScheduledAfterDue: boolean; /** Days before the due date of a self-reading when a person who has not signed is reminded (first, earlier; second, later). */ selfReadingReminderFirstDays: number; selfReadingReminderSecondDays: number; /** Days after the due date of a training before the organizer is reminded of a person still absent without a make-up training. */ makeupReminderDays: number; /** Who gives the Training Number: the system (AUTO) or the person creating the document (MANUAL). */ trainingNumberEntryMode: "AUTO" | "MANUAL"; /** The departments that stand for HR and QA in the initial training (SOP.0003 5.1). */ hrDepartmentId?: string | null; qaDepartmentId?: string | null; version: number; updatedAt?: string;
   /** The pattern of the name of the file downloaded for each form (Training Properties, File Names). */
   downloadFileNames: TrainingFileNameForm[];
 }
@@ -372,7 +373,7 @@ export const trainingSettingsApi = {
   get: async () => (await apiClient.get<TrainingSettings>("/training/settings")).data,
   numberCounters: async (params: { page: number; limit: number }) => (await apiClient.get<TrainingPage<TrainingNumberCounter>>("/training/settings/number-counters", { params })).data,
   raiseNumberCounter: async (body: { departmentId: string; year: number; lastSerial: number; reason: string }) => (await apiClient.post<TrainingPage<TrainingNumberCounter>>("/training/settings/number-counters/raise", body)).data,
-  update: async (body: Omit<Partial<TrainingSettings>, "downloadFileNames"> & { downloadFileNames?: Record<string, string>; version: number; reason?: string }) => (await apiClient.put<TrainingSettings>("/training/settings", body)).data,
+  update: async (body: Omit<Partial<TrainingSettings>, "downloadFileNames"> & { downloadFileNames?: Record<string, string>; unitDepartmentsSent?: boolean; version: number; reason?: string }) => (await apiClient.put<TrainingSettings>("/training/settings", body)).data,
 };
 
 /** The rule of the code of a Training Requirement, a Training Matrix or a Training Assessment (Training Administration, Code Rules). */
@@ -408,7 +409,7 @@ export interface TrainingMatrixDetail { id: string; code: string; departmentName
 export interface TrainingPosition { id: string; code: string; name: string; departmentId?: string | null; departmentName?: string | null; seniorManagement?: boolean }
 export interface TrainingMatrixRow {
   id?: string; rowNo?: number; rowGroup: "FACTORY_GENERAL" | "DEPARTMENT_GENERAL" | "SOP"; /** The training topic as typed (a row of a topic); a row of an SOP has the document. */ topicText?: string | null; documentId?: string | null; annualRequired: boolean; note?: string | null;
-  documentNumber?: string | null; documentName?: string | null; positionIds: string[]; /** The row is for all employees of the department (with or without a Work Position); ticked for every Work Position. */ allEmployees?: boolean; /** Required by Quality Assurance (Training Topics): it cannot be changed or taken out. */ locked?: boolean; /** Marked by Quality Assurance as the GMP training a trainer must have had. */ gmp?: boolean;
+  documentNumber?: string | null; documentName?: string | null; positionIds: string[]; /** The row is for all employees of the department (with or without a Work Position); ticked for every Work Position. */ allEmployees?: boolean; /** Required by Quality Assurance (Training Topics): it cannot be changed or taken out. */ locked?: boolean; /** Marked by Quality Assurance as the GMP training a trainer must have had. */ gmp?: boolean; /** Who teaches the topic in the initial training (SOP.0003 5.1). */ trainingUnit?: "HR" | "QA" | "RELATED" | null;
 }
 export interface TrainingMatrixVersion {
   /** FACTORY: the one factory-wide list, required of everybody. */
@@ -439,20 +440,13 @@ export const trainingJobRoleApi = {
     (id ? await apiClient.put<TrainingJobRole>(`/training/job-roles/${id}`, body) : await apiClient.post<TrainingJobRole>("/training/job-roles", body)).data,
 };
 
-/** The people the author of a document proposes for its training while the document is prepared (they go on the list of the first session). */
-export interface TrainingProposal {
-  available: boolean; editable: boolean; activityId?: string; trainingNumber?: string;
-  personIds?: string[];
-  pagination?: { total: number; totalPages: number };
-  people: { personId: string; fullName: string; username?: string | null; email?: string | null; employeeCode?: string | null; department?: string | null; position?: string | null; avatar?: string | null }[];
-}
+/**
+ * The search for people used by the screens that let a person choose people (the people trained on paper in a Legacy Import, the recipients of a scheduled report). The people of a
+ * training are not chosen here: the training matrix says who must be trained, and the organizer adds them on the training activity.
+ */
 export const trainingProposalApi = {
-  getPage: async (documentId: string, page: number, limit: number) =>
-    (await apiClient.get<TrainingProposal & { personIds: string[]; pagination: { total: number; totalPages: number } }>(`/training/documents/${documentId}/proposed-participants/paged`, { params: { page, limit } })).data,
   queryPeople: async (params: { search?: string; businessUnit?: string; department?: string; page: number; limit: number }) =>
     (await apiClient.get<{ data: TrainingPerson[]; pagination: { total: number; totalPages: number } }>("/training/proposal-people/paged", { params })).data,
-  get: async (documentId: string) => (await apiClient.get<TrainingProposal>(`/training/documents/${documentId}/proposed-participants`)).data,
-  replace: async (documentId: string, personUserIds: string[]) => (await apiClient.put<TrainingProposal>(`/training/documents/${documentId}/proposed-participants`, { personUserIds })).data,
   people: async (search: string, limit = 20) => (await apiClient.get<{ data: TrainingPerson[] }>("/training/proposal-people", { params: { search, limit } })).data.data,
   peopleGroups: async (by: "BUSINESS_UNIT" | "DEPARTMENT") => (await apiClient.get<{ data: TrainingGroup[] }>("/training/proposal-people/groups", { params: { by } })).data.data,
   peopleInGroups: async (by: "BUSINESS_UNIT" | "DEPARTMENT", names: string[]) => (await apiClient.get<{ data: TrainingPerson[] }>("/training/proposal-people/in-groups", { params: { by, names: names.join(",") } })).data.data,
@@ -467,7 +461,7 @@ export const trainingMatrixApi = {
   version: async (id: string) => (await apiClient.get<TrainingMatrixVersion>(`/training/matrix-versions/${id}`)).data,
   /** The matrix version in the form APD.0011, filled in the Word template that Training Administration enabled, as Word or PDF. */
   exportForm: (versionId: string, format: TrainingFormFormat) => trainingForm(`/training/matrix-versions/${versionId}/export`, format),
-  save: async (id: string, body: { version: number; changeReason?: string; rows: { group: string; topicText?: string | null; documentId?: string | null; annualRequired: boolean; note?: string | null; positionIds: string[]; allEmployees?: boolean; locked?: boolean; gmp?: boolean }[] }) =>
+  save: async (id: string, body: { version: number; changeReason?: string; rows: { group: string; topicText?: string | null; documentId?: string | null; annualRequired: boolean; note?: string | null; positionIds: string[]; allEmployees?: boolean; locked?: boolean; gmp?: boolean; trainingUnit?: string | null }[] }) =>
     (await apiClient.put<TrainingMatrixVersion>(`/training/matrix-versions/${id}`, body)).data,
   eligibleApprovers: async (id: string, search?: string) => (await apiClient.get<TrainingPage<TrainingPerson>>(`/training/matrix-versions/${id}/eligible-approvers`, { params: { search, limit: 50 } })).data,
   submit: async (id: string, version: number, signatureToken: string, approverUserId: string) => (await apiClient.post<TrainingMatrixVersion>(`/training/matrix-versions/${id}/submit`, { version, signatureToken, approverUserId })).data,
@@ -811,32 +805,66 @@ export interface TrainingSuspension {
 export interface TrainingRetentionRow {
   id: string; fullName: string; employeeCode?: string | null; avatar?: string | null; position?: string | null; terminationDate: string; retainedUntil: string; records: number; ended: boolean;
 }
+/** One line of the queue of Document Impact Assessment: a department of the Distribution List of a document ({@code id} is the id of that line). */
 export interface TrainingImpactRow {
-  id: string; trainingNumber: string; trainingTopics: string; activityStatus: TrainingActivityStatus; documentId: string; revisionId?: string | null; documentNumber?: string | null; documentName?: string | null; revisionNumber?: string | null;
+  id: string; activityId?: string | null; trainingNumber?: string | null; trainingTopics?: string | null; activityStatus?: TrainingActivityStatus | null; documentId: string; revisionId?: string | null; documentNumber?: string | null; documentName?: string | null; revisionNumber?: string | null;
   departmentName: string; createdAt: string; outcome?: "MATRIX_UPDATE_NEEDED" | "MATRIX_ALREADY_COVERS" | "NO_TRAINING_IMPACT" | null; assessedAt?: string | null; assessedByName?: string | null;
   assessmentReason?: string | null; impactStatus: "PENDING" | "MATRIX_UPDATE_PENDING" | "DONE"; canAssess: boolean;
+  /** The person may open the detail of the line (own department, or all departments); another department is only listed. */
+  canOpen?: boolean;
+  /** The department needs training and what it sent to Document Control (SOP.0003 5.3.4). */
+  needsTraining?: boolean; requiredCount?: number; listSubmittedAt?: string | null; listPending?: boolean; canSendList?: boolean;
   /** The training was implemented before the impact was assessed or the matrix updated (SOP.0003 5.3.1): a deviation, handled outside this screen. */
   deviation?: boolean;
+  /** What is left to do on the line (a machine value; the screen says it in words). */
+  nextAction?: "ASSESS" | "UPDATE_MATRIX" | "SEND_LIST" | "AWAITING_ASSESSMENT" | "AWAITING_LIST" | "DEVIATION" | "NONE";
 }
+/** The detail of one line of the Document Impact Assessment (own department, or all departments). */
+export interface TrainingImpactDetail extends TrainingImpactRow { positionNames: string[]; effectiveMatrixVersion?: number | null }
+export interface TrainingImpactHistoryRow { id: string; outcome: "MATRIX_UPDATE_NEEDED" | "MATRIX_ALREADY_COVERS" | "NO_TRAINING_IMPACT"; reason?: string | null; assessedAt: string; assessedByName: string; signed: boolean; positionNames?: string | null; hasPreviousList: boolean }
+export interface TrainingListSubmissionRow { id: string; submittedAt: string; submittedByName: string; peopleCount: number; signed: boolean }
+/** A person on a list kept for the history (a list sent to Document Control, or the list an assessment replaced). */
+export interface TrainingListedPerson { fullName: string; email?: string | null; employeeCode?: string | null; department?: string | null; position?: string | null; source: "POSITION" | "ADDED"; reason?: string | null }
 export interface TrainingImpactPosition { id: string; code?: string | null; name: string; inMatrix: boolean }
 export interface TrainingImpactContext {
-  activityId: string; trainingNumber: string; documentNumber?: string | null; documentName?: string | null; revisionNumber?: string | null;
-  /** The department assessing, whether it owns the document, and the related departments that also assess (SOP.0003 5.3.1). */
-  departmentId?: string; ownerDepartment?: boolean; relatedDepartments?: { id: string; name: string; assessed: boolean }[];
+  distributionId: string; activityId?: string | null; trainingNumber?: string | null; documentNumber?: string | null; documentName?: string | null; revisionNumber?: string | null;
+  /** The department assessing and whether it owns the document. */
+  departmentId?: string; departmentName?: string; ownerDepartment?: boolean;
   effectiveMatrix?: { id: string; versionNo: number } | null; inEffectiveMatrix: boolean; positionsInMatrix: string[]; positions: { id: string; name: string }[];
   latest: { outcome: string; reason: string; positions: { id: string; name: string }[] | string; assessedAt: string; assessedByName: string }[];
+}
+/** The people a department must have trained on a document, and what it sent to Document Control (SOP.0003 5.3.4). */
+/** A Work Position a person holds now; `named` says the assessment named it (the reason the person is on the list). The server sends the list as JSON text. */
+export interface TrainingWorkPosition { name: string; named: boolean }
+export interface TrainingRequiredPerson { personId: string; fullName: string; email?: string | null; workPositions?: string | TrainingWorkPosition[] | null; employeeCode?: string | null; department?: string | null; position?: string | null; accountStatus?: string | null; source: "POSITION" | "ADDED"; reason?: string | null }
+export interface TrainingRequiredList {
+  distributionId: string; documentNumber?: string | null; documentName?: string | null; revisionNumber?: string | null; departmentName?: string; needsTraining: boolean; pending: boolean;
+  people: TrainingRequiredPerson[]; /** People named on a paper training record who have no account (left the company): kept for the history. */ paperTrainees?: { fullName: string; employeeCode?: string | null; department: string }[]; submission?: { submittedAt: string; submittedByName: string; peopleCount: number } | null; canEdit: boolean; canSubmit: boolean;
 }
 export const trainingFollowUpApi = {
   suspensions: async (params: Record<string, string | number | undefined>) => (await apiClient.get<TrainingPage<TrainingSuspension>>("/training/compliance/suspensions", { params })).data,
   retention: async (params: Record<string, string | number | undefined>) => (await apiClient.get<TrainingPage<TrainingRetentionRow> & { retentionYears: number }>("/training/compliance/retention", { params })).data,
   documentImpactAssessments: async (params: Record<string, string | number | boolean | undefined>) => (await apiClient.get<TrainingPage<TrainingImpactRow>>("/training/document-impact-assessments", { params })).data,
   documentImpactAssessmentsSummary: async (departmentId?: string) => (await apiClient.get<{ pending: number; matrixUpdatePending: number }>("/training/document-impact-assessments/summary", { params: { departmentId } })).data,
-  impactContext: async (activityId: string) => (await apiClient.get<TrainingImpactContext>(`/training/activities/${activityId}/impact-assessment`)).data,
+  impactDetail: async (lineId: string) => (await apiClient.get<TrainingImpactDetail>(`/training/impact-lines/${lineId}/detail`)).data,
+  impactAssessments: async (lineId: string, params: Record<string, string | number | undefined>) => (await apiClient.get<TrainingPage<TrainingImpactHistoryRow>>(`/training/impact-lines/${lineId}/assessments`, { params })).data,
+  impactAssessmentPeople: async (lineId: string, assessmentId: string) => (await apiClient.get<{ people: TrainingListedPerson[] }>(`/training/impact-lines/${lineId}/assessments/${assessmentId}/people`)).data.people,
+  impactSubmissions: async (lineId: string, params: Record<string, string | number | undefined>) => (await apiClient.get<TrainingPage<TrainingListSubmissionRow>>(`/training/impact-lines/${lineId}/submissions`, { params })).data,
+  impactSubmissionPeople: async (lineId: string, submissionId: string) => (await apiClient.get<{ people: TrainingListedPerson[] }>(`/training/impact-lines/${lineId}/submissions/${submissionId}/people`)).data.people,
+  impactContext: async (lineId: string) => (await apiClient.get<TrainingImpactContext>(`/training/impact-lines/${lineId}`)).data,
   /** The Work Positions of the department that the assessment can name, one page at a time: search, sort and paging by the server. */
-  impactPositions: async (activityId: string, params: Record<string, string | number | boolean | undefined>) =>
-    (await apiClient.get<TrainingPage<TrainingImpactPosition>>(`/training/activities/${activityId}/impact-assessment/positions`, { params })).data,
-  assess: async (activityId: string, body: { outcome: string; reason: string; positionIds: string[]; signatureToken: string; relatedDepartmentIds?: string[] }) =>
-    (await apiClient.post<TrainingImpactContext>(`/training/activities/${activityId}/impact-assessment`, body)).data,
+  impactPositions: async (lineId: string, params: Record<string, string | number | boolean | undefined>) =>
+    (await apiClient.get<TrainingPage<TrainingImpactPosition>>(`/training/impact-lines/${lineId}/positions`, { params })).data,
+  assess: async (lineId: string, body: { outcome: string; reason?: string; positionIds: string[]; /** Only the answer "No training impact" is signed. */ signatureToken?: string }) =>
+    (await apiClient.post<TrainingImpactContext>(`/training/impact-lines/${lineId}/assessment`, body)).data,
+  /** The list of the people the department must have trained, and what it sent to Document Control. */
+  requiredPeople: async (lineId: string) => (await apiClient.get<TrainingRequiredList>(`/training/impact-lines/${lineId}/required-people`)).data,
+  /** The people the department may put on its list: its own people, and for Quality Assurance the Head of its Business Unit. */
+  eligiblePeople: async (lineId: string, params: { search?: string; page: number; limit: number }) =>
+    (await apiClient.get<{ data: TrainingPerson[]; pagination: { total: number; totalPages: number } }>(`/training/impact-lines/${lineId}/eligible-people`, { params })).data,
+  addRequiredPeople: async (lineId: string, personIds: string[], reason: string) => (await apiClient.post<TrainingRequiredList>(`/training/impact-lines/${lineId}/required-people`, { personIds, reason })).data,
+  removeRequiredPerson: async (lineId: string, personId: string, reason?: string) => (await apiClient.delete<TrainingRequiredList>(`/training/impact-lines/${lineId}/required-people/${personId}`, { params: { reason } })).data,
+  submitRequiredPeople: async (lineId: string, signatureToken: string) => (await apiClient.post<TrainingRequiredList>(`/training/impact-lines/${lineId}/required-people/submit`, { signatureToken })).data,
 };
 
 export const trainingComplianceApi = {
@@ -1251,6 +1279,7 @@ const ERROR_TEXT: Record<string, string> = {
   TRAINING_MATRIX_NOT_UPDATED: "Update the training matrix for the document first: no effective matrix of the department has it yet (SOP.0003 5.3.1).",
   TRAINING_IMPACT_AFTER_NOTICE: "The impact can no longer be assessed: the participants were already notified. SOP.0003 5.3.1 asks for it before the training is implemented.",
   TRAINING_LIST_NOT_CONFIRMED: "Confirm the attendee list first.",
+  TRAINING_DEPARTMENT_LIST_NOT_SENT: "Every department that needs the training must first send Document Control the list of its people (SOP.0003 5.3.4).",
   TRAINING_CONTENT_NOT_REVIEWED: "The content must be reviewed first.",
   TRAINING_CONTENT_NOT_APPROVED: "The content and the test must be reviewed and approved first.",
   TRAINING_MATERIALS_REQUIRED: "Add the Training Materials first: a file or a link (a training on a document uses the document). If none is needed, say so with a reason in the Training Materials tab.",
@@ -1261,6 +1290,9 @@ const ERROR_TEXT: Record<string, string> = {
   TRAINING_IMPACT_POSITION_REQUIRED: "Choose the positions that must be trained on the document.",
   TRAINING_IMPACT_POSITION_INVALID: "A position does not belong to the department.",
   TRAINING_IMPACT_NOT_IN_MATRIX: "No effective matrix of the department contains this document yet.",
+  TRAINING_LIST_NOT_NEEDED: "This department does not need training on the document, so it has no list of people to send.",
+  TRAINING_LIST_EMPTY: "The list is empty: add the people who must be trained, or assess the impact again if nobody needs it.",
+  TRAINING_LIST_ALREADY_SENT: "This list was already sent to Document Control and has not changed since.",
   TRAINING_IMPACT_NOT_APPLICABLE: "This training activity is not for a new or revised document.",
   TRAINING_ACTIVITY_FIELD_LOCKED: "The title, the due date and the training unit cannot be changed once the activity is notified. Only the remarks can.",
   TRAINING_LAST_SESSION: "This is the only session left. Cancel the whole activity instead.",

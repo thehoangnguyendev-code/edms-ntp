@@ -86,10 +86,10 @@ class DocumentListParticipantColumnsIntegrationTest {
         participantRepository.saveAndFlush(participant);
     }
 
-    private List<DocumentListItemResponse> list(String reviewerId, String approverId, String requiresTraining, String sortBy, String direction) {
+    private List<DocumentListItemResponse> list(String reviewerId, String approverId, String sortBy, String direction) {
         String ids = first.getId() + "," + second.getId();
         return documentService.listDocuments("all", null, ids, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, reviewerId, approverId, requiresTraining, sortBy, direction, 1, 50).data();
+                null, null, null, null, null, null, reviewerId, approverId, sortBy, direction, 1, 50).data();
     }
 
     private List<String> numbers(List<DocumentListItemResponse> items) {
@@ -97,50 +97,35 @@ class DocumentListParticipantColumnsIntegrationTest {
     }
 
     @Test
-    void each_document_shows_its_reviewers_and_approvers_in_workflow_order_and_its_training() {
-        List<DocumentListItemResponse> items = list(null, null, null, "created", "asc");
+    void each_document_shows_its_reviewers_and_approvers_in_workflow_order() {
+        List<DocumentListItemResponse> items = list(null, null, "created", "asc");
 
         DocumentListItemResponse one = items.stream().filter(i -> i.id().equals(first.getId().toString())).findFirst().orElseThrow();
         DocumentListItemResponse two = items.stream().filter(i -> i.id().equals(second.getId().toString())).findFirst().orElseThrow();
         assertThat(one.reviewerNames()).containsExactly(alice.getFullName());
         assertThat(one.approverNames()).containsExactly(zoe.getFullName());
-        assertThat(one.requiresTraining()).isTrue();
-        assertThat(one.trainingPeriodDays()).isEqualTo(14);
         assertThat(two.reviewerNames()).containsExactly(zoe.getFullName(), alice.getFullName());
         assertThat(two.approverNames()).isEmpty();
-        assertThat(two.requiresTraining()).isFalse();
-        assertThat(two.trainingPeriodDays()).as("a document without training shows no period, whatever is stored").isNull();
     }
 
     @Test
     void the_reviewer_and_approver_filters_keep_only_documents_that_list_that_user() {
-        assertThat(list(alice.getId().toString(), null, null, "created", "asc")).hasSize(2);
-        assertThat(numbers(list(zoe.getId().toString(), null, null, "created", "asc"))).containsExactly(second.getDocumentNumber());
-        assertThat(numbers(list(null, zoe.getId().toString(), null, "created", "asc"))).containsExactly(first.getDocumentNumber());
-        assertThat(list(null, alice.getId().toString(), null, "created", "asc")).isEmpty();
-        assertThat(list(UUID.randomUUID().toString(), null, null, "created", "asc")).isEmpty();
-        assertThat(list("All", "All", "All", "created", "asc")).hasSize(2);
-        assertThat(list("not-a-user", null, null, "created", "asc")).isEmpty();
-    }
-
-    @Test
-    void the_training_filter_separates_documents_that_require_training() {
-        assertThat(numbers(list(null, null, "yes", "created", "asc"))).containsExactly(first.getDocumentNumber());
-        assertThat(numbers(list(null, null, "no", "created", "asc"))).containsExactly(second.getDocumentNumber());
+        assertThat(list(alice.getId().toString(), null, "created", "asc")).hasSize(2);
+        assertThat(numbers(list(zoe.getId().toString(), null, "created", "asc"))).containsExactly(second.getDocumentNumber());
+        assertThat(numbers(list(null, zoe.getId().toString(), "created", "asc"))).containsExactly(first.getDocumentNumber());
+        assertThat(list(null, alice.getId().toString(), "created", "asc")).isEmpty();
+        assertThat(list(UUID.randomUUID().toString(), null, "created", "asc")).isEmpty();
+        assertThat(list("All", "All", "created", "asc")).hasSize(2);
+        assertThat(list("not-a-user", null, "created", "asc")).isEmpty();
     }
 
     @Test
     void the_new_columns_sort_both_ways_on_the_server() {
         // reviewers: the first document has "Alice", the second "Zoe, Alice": ascending puts the first document first.
-        assertThat(numbers(list(null, null, null, "reviewers", "asc"))).containsExactly(first.getDocumentNumber(), second.getDocumentNumber());
-        assertThat(numbers(list(null, null, null, "reviewers", "desc"))).containsExactly(second.getDocumentNumber(), first.getDocumentNumber());
+        assertThat(numbers(list(null, null, "reviewers", "asc"))).containsExactly(first.getDocumentNumber(), second.getDocumentNumber());
+        assertThat(numbers(list(null, null, "reviewers", "desc"))).containsExactly(second.getDocumentNumber(), first.getDocumentNumber());
         // approvers: only the first has one; the other sorts by the database default for an empty value, and both stay in the list.
-        assertThat(list(null, null, null, "approvers", "asc")).hasSize(2);
-        assertThat(list(null, null, null, "approvers", "desc")).hasSize(2);
-        // training flag: false before true ascending.
-        assertThat(numbers(list(null, null, null, "requiresTraining", "asc"))).containsExactly(second.getDocumentNumber(), first.getDocumentNumber());
-        assertThat(numbers(list(null, null, null, "requiresTraining", "desc"))).containsExactly(first.getDocumentNumber(), second.getDocumentNumber());
-        assertThat(list(null, null, null, "trainingPeriodDays", "asc")).hasSize(2);
-        assertThat(list(null, null, null, "trainingPeriodDays", "desc")).hasSize(2);
+        assertThat(list(null, null, "approvers", "asc")).hasSize(2);
+        assertThat(list(null, null, "approvers", "desc")).hasSize(2);
     }
 }

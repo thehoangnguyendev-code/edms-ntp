@@ -97,6 +97,26 @@ class NotificationAdministrationServiceTest {
     }
 
     @Test
+    void theSendTimeFilterFindsTheEmailsThatCanBeHeldAndTheOnesThatHaveATime() {
+        var timed = new NotificationPolicySummaryResponse("document.periodic_review_due", "Periodic Review Due", "About it", "DOCUMENT_CONTROL", "MEDIUM", "IN_APP,EMAIL", "ACTIVE", "IN_APP,EMAIL",
+                false, Instant.parse("2026-11-10T05:00:00Z"), true, "06:55");
+        var free = new NotificationPolicySummaryResponse("document.expired", "Document Expired", "About it", "DOCUMENT_CONTROL", "HIGH", "IN_APP,EMAIL", "ACTIVE", "IN_APP,EMAIL",
+                false, Instant.parse("2026-11-10T05:00:00Z"), true, null);
+        var inAppOnly = new NotificationPolicySummaryResponse("document.approved", "Document Approved", "About it", "DOCUMENT_CONTROL", "HIGH", "IN_APP", "ACTIVE", "IN_APP",
+                false, Instant.parse("2026-11-10T05:00:00Z"), false, null);
+        when(policies.list(any(), any(), any(), any(), any(), any(), anyInt(), anyInt())).thenReturn(new PageResponse<>(List.of(timed, free, inAppOnly), new PaginationResponse(1, 3, 3, 1)));
+        when(emails.findAll()).thenReturn(List.of());
+        Query base = query(null, null, null, null, null, null, null, null);
+        java.util.function.Function<String, List<String>> by = f -> service.list(new Query(base.search(), base.channel(), base.status(), base.module(), base.type(), base.usage(), base.updatedFrom(), base.updatedTo(),
+                base.sortBy(), base.sortDirection(), 1, 50, null, f), true, true).data().stream().map(r -> r.code() + ":" + r.channel()).toList();
+        // the in-app notice is never held: only the e-mail row of an event is configurable
+        assertThat(by.apply("CONFIGURABLE")).containsExactlyInAnyOrder("document.periodic_review_due:EMAIL", "document.expired:EMAIL");
+        assertThat(by.apply("TIME_SET")).containsExactly("document.periodic_review_due:EMAIL");
+        assertThat(by.apply("NOT_CONFIGURABLE")).containsExactlyInAnyOrder("document.periodic_review_due:IN_APP", "document.expired:IN_APP", "document.approved:IN_APP");
+        assertThat(by.apply(null)).hasSize(5);
+    }
+
+    @Test
     void anEventIsDisabledWhereAnEmailMessageIsInactiveAndBothAnswerToOneStatus() {
         assertThat(service.list(query(null, null, null, null, null, null, null, null), true, true).data())
                 .filteredOn(r -> r.name().equals("Controlled Copy Recalled")).extracting(Row::status).containsExactly("INACTIVE");

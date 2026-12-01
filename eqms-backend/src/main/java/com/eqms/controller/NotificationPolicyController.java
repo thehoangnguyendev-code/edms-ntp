@@ -136,14 +136,14 @@ public class NotificationPolicyController {
         return ResponseEntity.ok(translationService.save(eventCode, channel, request));
     }
 
-    public record TestSendBody(String to) {
+    public record TestSendBody(String to, String language) {
     }
 
     /** Sends the published email of the event, with example values, to one address. */
     @PostMapping("/{eventCode}/test-send")
     public ResponseEntity<java.util.Map<String, Object>> testSend(@PathVariable String eventCode, @RequestBody TestSendBody body) {
         requireManage();
-        notificationPolicyService.testSend(eventCode, body.to());
+        notificationPolicyService.testSend(eventCode, body.to(), body.language());
         return ResponseEntity.ok(java.util.Map.of("sent", true));
     }
 

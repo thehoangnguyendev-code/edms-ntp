@@ -18,13 +18,21 @@ public record UpdateNotificationPolicyRequest(
         /** The "Updated" time of the notification as the person saw it when they opened it; when another change was saved since, the change is refused. Empty skips the check. */
         java.time.Instant expectedUpdatedAt,
         /** LOW, MEDIUM or HIGH; the default of the event puts the notification back to it. Null leaves it unchanged. */
-        String priority
+        String priority,
+        /** HH:mm from which the e-mail of a notification produced by the day goes out; empty clears it (at once); null leaves it unchanged. Only for an e-mail that can be held. */
+        String sendFromTime
 ) {
+    /** The request without a change of the send-from time. */
+    public UpdateNotificationPolicyRequest(String status, JsonNode recipientRules, String digestMode, String quietHoursStart, String quietHoursEnd,
+                                           Boolean escalationEnabled, Integer escalationAfterMinutes, JsonNode escalationRecipientRules,
+                                           java.util.List<String> enabledChannels, java.time.Instant expectedUpdatedAt, String priority) {
+        this(status, recipientRules, digestMode, quietHoursStart, quietHoursEnd, escalationEnabled, escalationAfterMinutes, escalationRecipientRules, enabledChannels, expectedUpdatedAt, priority, null);
+    }
     /** The request without a change of priority. */
     public UpdateNotificationPolicyRequest(String status, JsonNode recipientRules, String digestMode, String quietHoursStart, String quietHoursEnd,
                                            Boolean escalationEnabled, Integer escalationAfterMinutes, JsonNode escalationRecipientRules,
                                            java.util.List<String> enabledChannels, java.time.Instant expectedUpdatedAt) {
-        this(status, recipientRules, digestMode, quietHoursStart, quietHoursEnd, escalationEnabled, escalationAfterMinutes, escalationRecipientRules, enabledChannels, expectedUpdatedAt, null);
+        this(status, recipientRules, digestMode, quietHoursStart, quietHoursEnd, escalationEnabled, escalationAfterMinutes, escalationRecipientRules, enabledChannels, expectedUpdatedAt, null, null);
     }
 
     /** The request without a change of channels. */

@@ -57,7 +57,6 @@ public class RevisionReportMetadataProvider implements ReportMetadataProvider {
         group("Training", "trainingPlannedDate", "Training Planned Date", "r.training_planned_date");
         group("Training", "trainingPeriodEnd", "Training Period End", "r.training_period_end_date");
         group("Training", "trainingPeriodDays", "Training Period (Days)", "r.training_period_days");
-        group("Training", "skipTrainingReason", "Reason for Skipping Training", "r.reason_for_skipping_training");
         group("Training", "trainingMode", "Training Mode", "r.training_mode");
         group("Identity", "titleLocal", "Local-Language Title", "r.title_local_language");
         group("Identity", "language", "Language", "r.language");

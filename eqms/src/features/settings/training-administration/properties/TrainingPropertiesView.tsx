@@ -18,6 +18,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { trainingProperties } from "@/components/ui/breadcrumb/breadcrumbs/settings";
 import { trainingError, trainingSettingsApi, type TrainingSettings } from "@/services/api/trainingActivities";
 import { tr } from "@/i18n";
+import { dictionaryApi } from "@/services/api/dictionary";
 
 /** Whole-number input that clamps to [min, max] and falls back when the field is emptied. */
 const NumberField: React.FC<{
@@ -90,8 +91,25 @@ export const TrainingPropertiesView: React.FC = () => {
   const canManage = hasPermission("training.settings.manage");
 
   const [params, setParams] = useSearchParams();
+  const [settings, setSettings] = React.useState<TrainingSettings | null>(null);
+  const [original, setOriginal] = React.useState<TrainingSettings | null>(null);
+  const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState(false);
+  const [showSaveModal, setShowSaveModal] = React.useState(false);
+  const [saving, setSaving] = React.useState(false);
+
+  // The fields each tab holds, so a tab with a change that is not saved yet shows the amber dot (same as the Configuration pages).
+  const TAB_FIELDS: Record<string, (keyof TrainingSettings)[]> = {
+    assessment: ["passPercent", "resultsDueDays", "resultsDueDayType"],
+    documents: ["documentTrainingDaysDefault", "trainingNumberEntryMode", "hrDepartmentId", "qaDepartmentId", "warnScheduledAfterDue"],
+    annual: ["annualRequirementDueMonth", "annualRequirementDueDay", "absenceRetrainMonths", "initialTrainingDays"],
+    reminders: ["selfReadingReminderFirstDays", "selfReadingReminderSecondDays", "makeupReminderDays", "reviewReadyReminderDays", "reviewOpenReminderDays"],
+    files: ["downloadFileNames"],
+    retention: ["retentionYearsAfterLeaving"],
+  };
+  const tabChanged = (id: string) => Boolean(settings && original && (TAB_FIELDS[id] ?? []).some((key) => JSON.stringify(settings[key]) !== JSON.stringify(original[key])));
   const tabs: TabItem[] = [
-    ...SETTING_TABS.map(({ id, label }) => ({ id, label })),
+    ...SETTING_TABS.map(({ id, label }) => ({ id, label, dot: tabChanged(id), dotLabel: tr("Not saved yet") })),
     // Not a setting: the counters of the Training Numbers are raised on their own, not saved with the settings.
     { id: "numbers", label: tr("Number Counters") },
   ];
@@ -100,12 +118,6 @@ export const TrainingPropertiesView: React.FC = () => {
   const changeTab = (id: string) => setParams(id === SETTING_TABS[0].id ? {} : { tab: id }, { replace: true });
   const settingTab = SETTING_TABS.find((x) => x.id === tab);
 
-  const [settings, setSettings] = React.useState<TrainingSettings | null>(null);
-  const [original, setOriginal] = React.useState<TrainingSettings | null>(null);
-  const [loading, setLoading] = React.useState(true);
-  const [error, setError] = React.useState(false);
-  const [showSaveModal, setShowSaveModal] = React.useState(false);
-  const [saving, setSaving] = React.useState(false);
 
   const load = React.useCallback(() => {
     setLoading(true);
@@ -136,6 +148,12 @@ export const TrainingPropertiesView: React.FC = () => {
     trainingSettingsApi.get().then((data) => { setSettings(data); setOriginal(JSON.parse(JSON.stringify(data))); }).catch(() => undefined);
   });
 
+  // the active departments: the choices of the departments that teach the initial training
+  const [departments, setDepartments] = React.useState<{ id: string; name: string }[]>([]);
+  React.useEffect(() => {
+    dictionaryApi.getDepartments().then((rows) => setDepartments(rows.filter((d) => d.isActive).map((d) => ({ id: d.id, name: d.name })))).catch(() => setDepartments([]));
+  }, []);
+
   const patch = (next: Partial<TrainingSettings>) =>
     setSettings((prev) => (prev ? { ...prev, ...next } : prev));
 
@@ -160,6 +178,9 @@ export const TrainingPropertiesView: React.FC = () => {
         selfReadingReminderSecondDays: settings.selfReadingReminderSecondDays,
         makeupReminderDays: settings.makeupReminderDays,
         trainingNumberEntryMode: settings.trainingNumberEntryMode,
+        hrDepartmentId: settings.hrDepartmentId ?? null,
+        qaDepartmentId: settings.qaDepartmentId ?? null,
+        unitDepartmentsSent: true,
         // only the forms whose pattern was changed are sent; the default pattern is sent as empty (the default is then used)
         downloadFileNames: Object.fromEntries(settings.downloadFileNames.filter((f) => f.pattern !== original?.downloadFileNames.find((o) => o.form === f.form)?.pattern).map((f) => [f.form, f.pattern === f.defaultPattern ? "" : f.pattern])),
         version: settings.version,
@@ -257,6 +278,25 @@ export const TrainingPropertiesView: React.FC = () => {
               {tr("The number is typed as TRN/<department code>/<YY>-<NNN>. The screen warns at once when it is already used, and warns (without refusing) when the year is not the current one. It can be changed, with a reason, until the training opens. A training created without that screen (for example by upgrading a revision) still gets a number from the system, which can then be changed the same way.")}
             </p>
           )}
+        </FormSection>
+        <FormSection title={tr("Initial Training Units")} icon={<GraduationCap className="h-4 w-4" />} className="h-full">
+          <div className="space-y-3">
+            <Select
+              label={tr("Department that teaches the company rules and safety (HR)")}
+              value={settings.hrDepartmentId ?? ""}
+              disabled={!canManage}
+              onChange={(value) => patch({ hrDepartmentId: value || null })}
+              options={[{ value: "", label: tr("Not set") }, ...departments.map((d) => ({ value: d.id, label: d.name }))]}
+            />
+            <Select
+              label={tr("Department that teaches the general principles of GMP (QA)")}
+              value={settings.qaDepartmentId ?? ""}
+              disabled={!canManage}
+              onChange={(value) => patch({ qaDepartmentId: value || null })}
+              options={[{ value: "", label: tr("Not set") }, ...departments.map((d) => ({ value: d.id, label: d.name }))]}
+            />
+            <p className="text-xs text-slate-500">{tr("The training unit of a topic is set in the Training Matrix. A new initial class gets one session for each unit, and the trainer is chosen from the department of the unit.")}</p>
+          </div>
         </FormSection>
         <FormSection title={tr("Scheduling")} icon={<CalendarClock className="h-4 w-4" />} className="h-full">
           <div className="flex items-start justify-between gap-4">

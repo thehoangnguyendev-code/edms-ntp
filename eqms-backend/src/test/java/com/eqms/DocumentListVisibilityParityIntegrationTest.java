@@ -86,7 +86,7 @@ public class DocumentListVisibilityParityIntegrationTest {
         for (int page = 1; page <= MAX_PAGES; page++) {
             List<DocumentListItemResponse> data = documentService.listDocuments(
                     null, null, null, null, null, null, null, null, null, null, null, null,
-                    null, null, null, null, null, null, null, null, null, null, null, page, PAGE_SIZE).data();
+                    null, null, null, null, null, null, null, null, null, null, page, PAGE_SIZE).data();
             if (data.isEmpty()) return new Listed(ids, true);
             data.forEach(item -> ids.add(item.id()));
         }

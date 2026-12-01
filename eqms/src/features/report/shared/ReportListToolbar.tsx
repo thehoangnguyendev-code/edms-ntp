@@ -16,6 +16,8 @@ export interface ReportSelectFilter {
   value: string;
   options: { label: string; value: string }[];
   onChange: (value: string) => void;
+  /** The value is fixed for this person (for example the own department): shown, not changeable, and not cleared by Clear Filters. */
+  disabled?: boolean;
 }
 
 export interface ReportDateFilter {
@@ -130,6 +132,7 @@ export function ReportListToolbar({
             value: filter.value,
             options: filter.options,
             defaultValue: "",
+            disabled: filter.disabled,
             onChange: filter.onChange,
           }))}
           dates={dates.map((date) => ({
@@ -149,7 +152,7 @@ export function ReportListToolbar({
               <PlainSearch value={search} onChange={onSearch} placeholder={searchPlaceholder} height="h-9" />
             </div>
             {filters.map((filter) => (
-              <Select key={filter.id} label={filter.label} value={filter.value} onChange={(value) => filter.onChange(String(value))} options={filter.options} />
+              <Select key={filter.id} label={filter.label} value={filter.value} onChange={(value) => filter.onChange(String(value))} options={filter.options} disabled={filter.disabled} />
             ))}
             {dates.map((date) => (
               <DateRangePicker
@@ -163,7 +166,7 @@ export function ReportListToolbar({
               />
             ))}
             <div className="filter-actions flex items-end gap-2">
-              <ClearFiltersButton onClearSearch={() => onSearch("")} onClear={onClear} />
+              <ClearFiltersButton onClearSearch={() => onSearch("")} onClear={onClear}  disabled={!hasActiveFilters} />
               {customControl}
             </div>
           </div>
@@ -184,8 +187,8 @@ export function ReportListToolbar({
         <FilterAccordionItem key={filter.id} label={filter.label} isExpanded={expanded.has(filter.id)} onToggle={() => toggle(filter.id)}>
           <div className="grid grid-cols-1 gap-2 pb-4 pt-1">
             {filter.options.map((option) => (
-              <button key={option.value || "all"} type="button" onClick={() => filter.onChange(option.value)} className={optionClass(filter.value === option.value)}>
-                <span className="text-xs">{option.label}</span>
+              <button key={option.value || "all"} type="button" disabled={filter.disabled} onClick={() => filter.onChange(option.value)} className={`${optionClass(filter.value === option.value)} disabled:cursor-not-allowed disabled:opacity-70`}>
+                <span className="text-xs">{tr(option.label)}</span>
                 {filter.value === option.value && <Check size={16} className="text-emerald-500" />}
               </button>
             ))}

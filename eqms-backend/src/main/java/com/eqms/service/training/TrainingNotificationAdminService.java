@@ -28,7 +28,7 @@ public class TrainingNotificationAdminService {
     private static final Set<String> STATUSES = Set.of("SENT", "FAILED", "SKIPPED");
     private static final Set<String> CHANNELS = Set.of("IN_APP", "EMAIL");
     /** The events the reminder run produces; they are what a manual run is measured by. */
-    static final List<String> REMINDER_EVENTS = List.of("TRAINING_DUE_SOON", "TRAINING_READ_DUE_SOON", "TRAINING_MAKEUP_PENDING", "TRAINING_OVERDUE", "TRAINING_STEP_WAITING", "TRAINING_QA_LIST_TODAY", "TRAINING_QA_LIST_LATE", "TRAINING_REQUIREMENT_DUE", "TRAINING_PERIODIC_REQUIREMENT_DUE", "TRAINING_MATRIX_REVIEW_DUE", "TRAINING_IMPACT_WAITING", "TRAINING_REVIEW_CLOSE_DUE", "TRAINING_REVIEW_OPEN_DUE", "TRAINING_RESULTS_DUE_TODAY", "TRAINING_RESULTS_LATE", "TRAINING_QA_CONFIRM_WAITING");
+    static final List<String> REMINDER_EVENTS = List.of("TRAINING_DUE_SOON", "TRAINING_READ_DUE_SOON", "TRAINING_MAKEUP_PENDING", "TRAINING_OVERDUE", "TRAINING_STEP_WAITING", "TRAINING_QA_LIST_TODAY", "TRAINING_QA_LIST_LATE", "TRAINING_REQUIREMENT_DUE", "TRAINING_PERIODIC_REQUIREMENT_DUE", "TRAINING_MATRIX_REVIEW_DUE", "TRAINING_IMPACT_WAITING", "TRAINING_REVIEW_CLOSE_DUE", "TRAINING_REVIEW_OPEN_DUE", "TRAINING_RESULTS_DUE_TODAY", "TRAINING_RESULTS_LATE", "TRAINING_QA_CONFIRM_WAITING", "TRAINING_TERM_PASSED", "TRAINING_RECORDS_PRINT_REMINDER");
 
     private final JdbcTemplate jdbc;
     private final TrainingAccess access;
@@ -139,15 +139,15 @@ public class TrainingNotificationAdminService {
     }
 
     /** Sort keys of the log table; anything else sorts by the time the notice was written. */
+    private static final java.util.Map<String, String> SORT_COLUMNS = java.util.Map.of(
+            "event", "l.event_code",
+            "recipient", "u.full_name",
+            "channel", "l.channel",
+            "status", "l.status",
+            "title", "l.title");
+
     static String sortColumn(String sortBy) {
-        return switch (sortBy == null ? "" : sortBy) {
-            case "event" -> "l.event_code";
-            case "recipient" -> "u.full_name";
-            case "channel" -> "l.channel";
-            case "status" -> "l.status";
-            case "title" -> "l.title";
-            default -> "l.created_at";
-        };
+        return com.eqms.util.SqlIdentifier.orDefault(sortBy, SORT_COLUMNS, "l.created_at");
     }
 
     private static LocalDate parseDate(String value) {

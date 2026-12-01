@@ -332,7 +332,9 @@ export interface BackupAlertRecord {
 }
 
 export interface BackupAlertRecipient {
+  /** The account name; for an e-mail address with no account (external) it is the address. */
   username: string;
+  external?: boolean;
   addedBy: string;
   addedAt: string;
 }
@@ -534,8 +536,9 @@ export const backupRestoreApi = {
 
   alertRecipients: async (): Promise<BackupAlertRecipient[]> => (await api.get<BackupAlertRecipient[]>(`${BASE}/alert-recipients`)).data,
 
-  addAlertRecipient: async (username: string): Promise<BackupAlertRecipient> =>
-    (await api.post<BackupAlertRecipient>(`${BASE}/alert-recipients`, { username })).data,
+  /** An account is added by username; an e-mail address with no account is added with `email` and is told by e-mail only. */
+  addAlertRecipient: async (who: { username: string } | { email: string }): Promise<BackupAlertRecipient> =>
+    (await api.post<BackupAlertRecipient>(`${BASE}/alert-recipients`, who)).data,
 
   removeAlertRecipient: async (username: string): Promise<void> => {
     await api.post(`${BASE}/alert-recipients/${encodeURIComponent(username)}/remove`);

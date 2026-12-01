@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
+import { Button } from "@/components/ui/button/Button";
+import { IconTrash } from "@tabler/icons-react";
+import { dictionaryApi } from "@/services/api/dictionary";
 import { Checkbox } from "@/components/ui/checkbox/Checkbox";
 import { Select } from "@/components/ui/select/Select";
 import { METHOD_LABEL } from "@/features/training-activities/shared/trainingLabels";
@@ -15,12 +18,16 @@ export interface LegacyTrainingEvidenceValue {
   trainer: string;
   method: string;
   trainees: ProposedPerson[];
+  /** People named on the paper who have no account (they left the company): name, employee ID and department as written. Kept with the revision; no personal record. */
+  paperTrainees: LegacyPaperTrainee[];
   scan: File | null;
   notEvidenced: boolean;
   noEvidenceReason: string;
 }
 
-export const emptyLegacyTrainingEvidence = (): LegacyTrainingEvidenceValue => ({ topic: "", trainer: "", method: "", trainees: [], scan: null, notEvidenced: false, noEvidenceReason: "" });
+export interface LegacyPaperTrainee { fullName: string; employeeCode: string; departmentId: string }
+
+export const emptyLegacyTrainingEvidence = (): LegacyTrainingEvidenceValue => ({ topic: "", trainer: "", method: "", trainees: [], paperTrainees: [], scan: null, notEvidenced: false, noEvidenceReason: "" });
 
 /** The state of the paper Training Number that the form needs to validate: it joins evidence already on file, or it cannot be used. */
 export interface LegacyNumberState {
@@ -106,12 +113,6 @@ export function LegacyTrainingEvidence({
       )}
       {!joins && !problem && (
         <>
-          <Checkbox
-            id={`legacy-lost-${revisionLabel}`}
-            checked={value.notEvidenced}
-            onChange={(checked) => set({ notEvidenced: Boolean(checked), scan: checked ? null : value.scan, trainees: checked ? [] : value.trainees })}
-            label={tr("The paper record is lost (declare that there is no evidence)")}
-          />
           {value.notEvidenced ? (
             <div>
               <label className="mb-1.5 block text-sm font-medium text-slate-700" htmlFor={`legacy-lost-reason-${revisionLabel}`}>
@@ -189,6 +190,17 @@ export function LegacyTrainingEvidence({
                 onChange={(file) => set({ scan: file })}
               />
               {showValidation && !value.scan && <p className="-mt-2 text-xs text-red-600">{tr("Attach the scan, or declare that the paper record is lost.")}</p>}
+              {number && value.trainees.length > 0 && (
+                <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
+                  <p className="font-medium">{tr("Distribution List made from the paper record")}</p>
+                  <p className="mt-1">
+                    {Array.from(
+                      value.trainees.reduce((byDepartment, person) => byDepartment.set(person.department || "—", (byDepartment.get(person.department || "—") ?? 0) + 1), new Map<string, number>()),
+                    ).map(([department, count]) => `${department} (${count})`).join(", ")}
+                  </p>
+                  <p className="mt-1 text-emerald-800">{tr("Each department of the people on the paper is put on the Distribution List of this revision, with its people as the list it sent. The department of the document is always on the list.")}</p>
+                </div>
+              )}
               {number ? (
                 <ProposedParticipantsField
                   pending={value.trainees}
@@ -207,10 +219,44 @@ export function LegacyTrainingEvidence({
                   {tr("The persons who were trained can be named only when the Training Number of the paper record is entered.")}
                 </p>
               )}
+              {number && (
+                <PaperTraineesEditor
+                  value={value.paperTrainees}
+                  onChange={(paperTrainees) => set({ paperTrainees })}
+                  showValidation={showValidation}
+                />
+              )}
             </>
           )}
         </>
       )}
+    </div>
+  );
+}
+
+/** The people named on the paper record who have no account (they left the company): kept with the revision and its department, with no personal training record. */
+function PaperTraineesEditor({ value, onChange, showValidation }: { value: LegacyPaperTrainee[]; onChange: (next: LegacyPaperTrainee[]) => void; showValidation: boolean }) {
+  const [departments, setDepartments] = useState<{ value: string; label: string }[]>([]);
+  useEffect(() => {
+    dictionaryApi.getDepartments().then((rows) => setDepartments((rows ?? []).filter((d) => d.isActive).map((d) => ({ value: d.id, label: d.name })))).catch(() => setDepartments([]));
+  }, []);
+  const update = (index: number, patch: Partial<LegacyPaperTrainee>) => onChange(value.map((p, i) => (i === index ? { ...p, ...patch } : p)));
+  return (
+    <div className="space-y-2 rounded-lg border border-slate-200 p-3">
+      <p className="text-sm font-medium text-slate-700">{tr("People on the paper record who have no account")}</p>
+      <p className="text-xs text-slate-500">{tr("A person who left the company cannot be chosen above. Write the name, the employee ID and the department as they are on the paper: they are kept with this revision and listed on its Distribution List, with no personal training record.")}</p>
+      {value.map((person, index) => (
+        <div key={index} className="grid grid-cols-1 gap-2 md:grid-cols-[1.4fr_1fr_1.2fr_auto] md:items-start">
+          <input className="h-9 rounded-lg border border-slate-200 px-3 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500" placeholder={tr("Full name")} aria-label={tr("Full name")} value={person.fullName} onChange={(e) => update(index, { fullName: e.target.value })} />
+          <input className="h-9 rounded-lg border border-slate-200 px-3 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500" placeholder={tr("Employee ID")} aria-label={tr("Employee ID")} value={person.employeeCode} onChange={(e) => update(index, { employeeCode: e.target.value })} />
+          <Select value={person.departmentId} onChange={(v) => update(index, { departmentId: String(v) })} options={departments} placeholder={tr("Department")} />
+          <button type="button" aria-label={`${tr("Remove")} ${index + 1}`} className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-red-600" onClick={() => onChange(value.filter((_, i) => i !== index))}>
+            <IconTrash className="h-4 w-4" />
+          </button>
+          {showValidation && (!person.fullName.trim() || !person.departmentId) && <p className="text-xs text-red-600 md:col-span-4">{tr("A person without an account needs a name and a department.")}</p>}
+        </div>
+      ))}
+      <Button type="button" size="sm" variant="outline-emerald" onClick={() => onChange([...value, { fullName: "", employeeCode: "", departmentId: "" }])}>{tr("Add a person without an account")}</Button>
     </div>
   );
 }

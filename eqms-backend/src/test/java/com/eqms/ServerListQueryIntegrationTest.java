@@ -8,7 +8,7 @@ import com.eqms.repository.DocumentRecordRepository;
 import com.eqms.repository.UserAccountRepository;
 import com.eqms.service.AccessProfileService;
 import com.eqms.service.AuditTrailService;
-import com.eqms.service.training.TrainingProposedParticipantService;
+import com.eqms.service.training.TrainingPeopleChoiceService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,7 +28,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ServerListQueryIntegrationTest {
     @Autowired AccessProfileService profiles;
     @Autowired AuditTrailService audit;
-    @Autowired TrainingProposedParticipantService proposal;
+    @Autowired TrainingPeopleChoiceService proposal;
     @Autowired com.eqms.service.training.TrainingActivityService training;
     @Autowired com.eqms.service.UserAuthorizationSummaryService authorization;
     @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;

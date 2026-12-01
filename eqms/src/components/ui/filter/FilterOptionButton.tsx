@@ -1,6 +1,7 @@
 import React from 'react';
 import { Check } from 'lucide-react';
 import { cn } from '@/components/ui/utils';
+import { useLanguage } from '@/i18n';
 
 interface FilterOptionButtonProps {
   label: string;
@@ -14,7 +15,9 @@ export const FilterOptionButton: React.FC<FilterOptionButtonProps> = ({
   sublabel,
   isSelected,
   onClick,
-}) => (
+}) => {
+  const { tLabel } = useLanguage();
+  return (
   <button
     type="button"
     onClick={onClick}
@@ -26,9 +29,10 @@ export const FilterOptionButton: React.FC<FilterOptionButtonProps> = ({
     )}
   >
     <span className="flex flex-col min-w-0">
-      <span className="truncate">{label}</span>
-      {sublabel && <span className="text-[10px] font-normal text-slate-400 mt-0.5 truncate">{sublabel}</span>}
+      <span className="truncate">{tLabel(label)}</span>
+      {sublabel && <span className="text-[10px] font-normal text-slate-400 mt-0.5 truncate">{tLabel(sublabel)}</span>}
     </span>
     {isSelected && <Check className="h-4 w-4 text-emerald-500 shrink-0 ml-2" />}
   </button>
-);
+  );
+};

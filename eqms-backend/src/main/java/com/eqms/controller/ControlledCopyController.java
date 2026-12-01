@@ -480,6 +480,12 @@ public class ControlledCopyController {
         return ResponseEntity.ok(controlledCopyService.requestControlledCopy(request));
     }
 
+    /** The people named in a request who are not trained on the document: shown before the request is signed (a warning, the request is not blocked). */
+    @PostMapping("/training-warning")
+    public ResponseEntity<java.util.List<java.util.Map<String, Object>>> trainingWarning(@RequestBody ControlledCopyRequestCreateRequest request) {
+        return ResponseEntity.ok(controlledCopyService.trainingWarning(request));
+    }
+
     @PostMapping("/{id}/print")
     public ResponseEntity<ControlledCopyListItemResponse> print(
             @PathVariable UUID id,

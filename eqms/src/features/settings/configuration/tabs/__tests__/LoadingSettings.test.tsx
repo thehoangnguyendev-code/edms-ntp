@@ -21,7 +21,7 @@ describe('Branding loading controls', () => {
     expect(screen.getByRole('status', { name: 'Shared runtime' }).querySelector('[data-loading-style="system"]')).toBeInTheDocument();
     expect(container.querySelector('section > div')).toHaveClass('grid-cols-1', 'md:grid-cols-2');
     fireEvent.click(screen.getByText('#112233').closest('button')!);
-    fireEvent.click(await screen.findByTitle('#000000'));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Hex color' }), { target: { value: '000000' } });
     expect(onColor).toHaveBeenCalledWith('#000000');
     expect(within(screen.getByRole('img', { name: 'Loading Preview' })).getByText('Ring')).toBeInTheDocument();
   });

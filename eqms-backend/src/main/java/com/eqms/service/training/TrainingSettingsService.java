@@ -40,13 +40,20 @@ public class TrainingSettingsService {
                                 Integer retentionYearsAfterLeaving, Integer reviewReadyReminderDays, Integer reviewOpenReminderDays,
                                 Integer resultsDueDays, String reason, String resultsDueDayType, Integer initialTrainingDays,
                                 Boolean warnScheduledAfterDue, Integer selfReadingReminderFirstDays, Integer selfReadingReminderSecondDays, Integer makeupReminderDays,
-                                Map<String, String> downloadFileNames, String trainingNumberEntryMode) {
+                                Map<String, String> downloadFileNames, String trainingNumberEntryMode, UUID hrDepartmentId, UUID qaDepartmentId, Boolean unitDepartmentsSent) {
+        /** Without the departments of the training units: they stay as they are. */
+        public SettingsWrite(Integer version, Integer passPercent, Integer documentTrainingDaysDefault, Integer annualRequirementDueMonth, Integer annualRequirementDueDay, Integer absenceRetrainMonths,
+                             Integer retentionYearsAfterLeaving, Integer reviewReadyReminderDays, Integer reviewOpenReminderDays, Integer resultsDueDays, String reason, String resultsDueDayType, Integer initialTrainingDays,
+                             Boolean warnScheduledAfterDue, Integer selfReadingReminderFirstDays, Integer selfReadingReminderSecondDays, Integer makeupReminderDays, Map<String, String> downloadFileNames, String trainingNumberEntryMode) {
+            this(version, passPercent, documentTrainingDaysDefault, annualRequirementDueMonth, annualRequirementDueDay, absenceRetrainMonths, retentionYearsAfterLeaving, reviewReadyReminderDays,
+                    reviewOpenReminderDays, resultsDueDays, reason, resultsDueDayType, initialTrainingDays, warnScheduledAfterDue, selfReadingReminderFirstDays, selfReadingReminderSecondDays, makeupReminderDays, downloadFileNames, trainingNumberEntryMode, null, null, null);
+        }
         /** Without the way the Training Number is given: it stays as it is. */
         public SettingsWrite(Integer version, Integer passPercent, Integer documentTrainingDaysDefault, Integer annualRequirementDueMonth, Integer annualRequirementDueDay, Integer absenceRetrainMonths,
                              Integer retentionYearsAfterLeaving, Integer reviewReadyReminderDays, Integer reviewOpenReminderDays, Integer resultsDueDays, String reason, String resultsDueDayType, Integer initialTrainingDays,
                              Boolean warnScheduledAfterDue, Integer selfReadingReminderFirstDays, Integer selfReadingReminderSecondDays, Integer makeupReminderDays, Map<String, String> downloadFileNames) {
             this(version, passPercent, documentTrainingDaysDefault, annualRequirementDueMonth, annualRequirementDueDay, absenceRetrainMonths, retentionYearsAfterLeaving, reviewReadyReminderDays,
-                    reviewOpenReminderDays, resultsDueDays, reason, resultsDueDayType, initialTrainingDays, warnScheduledAfterDue, selfReadingReminderFirstDays, selfReadingReminderSecondDays, makeupReminderDays, downloadFileNames, null);
+                    reviewOpenReminderDays, resultsDueDays, reason, resultsDueDayType, initialTrainingDays, warnScheduledAfterDue, selfReadingReminderFirstDays, selfReadingReminderSecondDays, makeupReminderDays, downloadFileNames, null, null, null, null);
         }
 
         /** Without the patterns of the file names: they stay as they are. */
@@ -54,7 +61,7 @@ public class TrainingSettingsService {
                              Integer retentionYearsAfterLeaving, Integer reviewReadyReminderDays, Integer reviewOpenReminderDays, Integer resultsDueDays, String reason, String resultsDueDayType, Integer initialTrainingDays,
                              Boolean warnScheduledAfterDue, Integer selfReadingReminderFirstDays, Integer selfReadingReminderSecondDays, Integer makeupReminderDays) {
             this(version, passPercent, documentTrainingDaysDefault, annualRequirementDueMonth, annualRequirementDueDay, absenceRetrainMonths, retentionYearsAfterLeaving, reviewReadyReminderDays,
-                    reviewOpenReminderDays, resultsDueDays, reason, resultsDueDayType, initialTrainingDays, warnScheduledAfterDue, selfReadingReminderFirstDays, selfReadingReminderSecondDays, makeupReminderDays, null, null);
+                    reviewOpenReminderDays, resultsDueDays, reason, resultsDueDayType, initialTrainingDays, warnScheduledAfterDue, selfReadingReminderFirstDays, selfReadingReminderSecondDays, makeupReminderDays, null, null, null, null, null);
         }
     }
 
@@ -146,7 +153,7 @@ public class TrainingSettingsService {
     private Map<String, Object> read() {
         var row = jdbc.queryForMap("""
             select pass_percent, document_training_days_default, annual_requirement_due_month, annual_requirement_due_day,
-                   absence_retrain_months, retention_years_after_leaving, review_ready_reminder_days, review_open_reminder_days, results_due_days, results_due_day_type, initial_training_days, warn_scheduled_after_due, self_reading_reminder_first_days, self_reading_reminder_second_days, makeup_reminder_days, training_number_entry_mode, version, updated_at
+                   absence_retrain_months, retention_years_after_leaving, review_ready_reminder_days, review_open_reminder_days, results_due_days, results_due_day_type, initial_training_days, warn_scheduled_after_due, self_reading_reminder_first_days, self_reading_reminder_second_days, makeup_reminder_days, training_number_entry_mode, hr_department_id, qa_department_id, version, updated_at
               from training_settings where id=1
             """);
         Map<String, Object> result = new LinkedHashMap<>();
@@ -166,6 +173,8 @@ public class TrainingSettingsService {
         result.put("selfReadingReminderSecondDays", row.get("self_reading_reminder_second_days"));
         result.put("makeupReminderDays", row.get("makeup_reminder_days"));
         result.put("trainingNumberEntryMode", row.get("training_number_entry_mode"));
+        result.put("hrDepartmentId", row.get("hr_department_id"));
+        result.put("qaDepartmentId", row.get("qa_department_id"));
         result.put("downloadFileNames", new TrainingFileNames(jdbc).describe());
         result.put("version", row.get("version"));
         result.put("updatedAt", row.get("updated_at"));
@@ -228,6 +237,17 @@ public class TrainingSettingsService {
         change(changes, "Days before the due date of a self-reading for the second reminder", current.get("self_reading_reminder_second_days"), readSecond);
         change(changes, "Days after the due date to remind about a person still absent without a make-up training", current.get("makeup_reminder_days"), makeupDays);
         change(changes, "How the Training Number is given", currentEntryMode, entryMode);
+        // the departments that teach the initial training (SOP.0003 5.1): sent together; a department that is not active is refused
+        UUID hrDepartment = (UUID) current.get("hr_department_id"), qaDepartment = (UUID) current.get("qa_department_id");
+        if (Boolean.TRUE.equals(request.unitDepartmentsSent())) {
+            for (UUID chosen : new UUID[] {request.hrDepartmentId(), request.qaDepartmentId()}) {
+                if (chosen != null && Boolean.FALSE.equals(jdbc.queryForObject("select exists(select 1 from departments where id = ? and is_active)", Boolean.class, chosen))) throw new IllegalArgumentException("TRAINING_SETTINGS_INVALID");
+            }
+            change(changes, "Department that teaches the company rules and safety (HR)", departmentName(hrDepartment), departmentName(request.hrDepartmentId()));
+            change(changes, "Department that teaches the general principles of GMP (QA)", departmentName(qaDepartment), departmentName(request.qaDepartmentId()));
+            hrDepartment = request.hrDepartmentId();
+            qaDepartment = request.qaDepartmentId();
+        }
         // the patterns of the names of the downloaded files: only the forms that were sent change; an empty pattern brings back the default
         TrainingFileNames names = new TrainingFileNames(jdbc);
         Map<String, String> patterns = new LinkedHashMap<>(names.saved());
@@ -248,12 +268,16 @@ public class TrainingSettingsService {
         jdbc.update("""
             update training_settings set pass_percent=?, document_training_days_default=?, annual_requirement_due_month=?,
               annual_requirement_due_day=?, absence_retrain_months=?, retention_years_after_leaving=?, review_ready_reminder_days=?, review_open_reminder_days=?, results_due_days=?,
-              results_due_day_type=?, initial_training_days=?, warn_scheduled_after_due=?, self_reading_reminder_first_days=?, self_reading_reminder_second_days=?, makeup_reminder_days=?, training_number_entry_mode=?, download_file_names=cast(? as jsonb), version=version+1, updated_by=?, updated_at=now() where id=1
-            """, pass, days, month, day, absence, retention, readyDays, openDays, resultsDays, dayType, initialDays, warnAfterDue, readFirst, readSecond, makeupDays, entryMode, TrainingFileNames.toJson(patterns), actor.getId());
+              results_due_day_type=?, initial_training_days=?, warn_scheduled_after_due=?, self_reading_reminder_first_days=?, self_reading_reminder_second_days=?, makeup_reminder_days=?, training_number_entry_mode=?, hr_department_id=?, qa_department_id=?, download_file_names=cast(? as jsonb), version=version+1, updated_by=?, updated_at=now() where id=1
+            """, pass, days, month, day, absence, retention, readyDays, openDays, resultsDays, dayType, initialDays, warnAfterDue, readFirst, readSecond, makeupDays, entryMode, hrDepartment, qaDepartment, TrainingFileNames.toJson(patterns), actor.getId());
         String reason = request.reason() == null ? "" : request.reason().trim();
         audit.logAs(actor, "TRAINING_SETTINGS", "TRAINING_SETTINGS", AUDIT_ID, "TRAINING_SETTINGS_UPDATED", null, null,
                 (reason.isEmpty() ? "" : reason + " | ") + String.join("; ", changes));
         return read();
+    }
+
+    private String departmentName(UUID id) {
+        return id == null ? "none" : jdbc.queryForList("select name from departments where id = ?", String.class, id).stream().findFirst().orElse("unknown");
     }
 
     private static int pick(Integer requested, Map<String, Object> current, String column) {

@@ -126,7 +126,7 @@ export const PreferencesView: React.FC = () => {
             {/* Main Content Card */}
             <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex-1">
                 <TabNav
-                    tabs={TABS}
+                    tabs={TABS.map((item) => ({ ...item, dot: isDirty && item.id === activeTab, dotLabel: tr("Not saved yet") }))}
                     activeTab={activeTab}
                     onChange={(id) => confirmLeave(() => {
                         const nextTab = id as PreferenceTabId;

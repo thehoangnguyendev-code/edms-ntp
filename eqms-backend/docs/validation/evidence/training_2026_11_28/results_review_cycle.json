@@ -1,0 +1,129 @@
+{
+ "e2e_review_cycle": [
+  {
+   "check": "1.1 SMF: 24 months",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "1.1 QMA: 24 months",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "1.1 VMP: 12 months",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "1.1 CCS: 12 months",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "1.1 SOP: 36 months",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "1.1 COP: 24 months",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "1.1 PRO: 120 months",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "1.1 URS: 120 months",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "1.2 the types with no fixed cycle are empty",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "2.1 an SOP without a cycle gets 36 months",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "2.2 a cycle the officer typed is kept (18)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "2.3 a type with no cycle leaves it empty",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "3.1 GUI set to 60 months",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "3.2 0 months is refused",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "3.3 a new GUI document gets 60",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "3.4 the cycle can be emptied again",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "4.1 the three milestones (3 months, 7 days, 1 day) are saved",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "4.2 refused: a unit that does not exist",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "4.2 refused: zero",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "4.2 refused: too many months",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "4.2 refused: the same milestone twice",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "4.2 refused: eleven milestones",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "4.3 an empty list is allowed (no reminder before the date)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "4.4 the default milestones are put back",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "4.5 a person without the permission cannot change them",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}

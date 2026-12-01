@@ -7,7 +7,6 @@ import { Button } from '../../ui/button/Button';
 import { cn } from '../../ui/utils';
 import { ROUTES } from '@/app/routes.constants';
 import type { Notification } from '@/features/notifications/types';
-import { FullPageLoading } from '../../ui/loading/Loading';
 import { IconSettings2 } from '@tabler/icons-react';
 import { notificationApi, type GetNotificationsParams, type Notification as NotificationApiItem } from '@/services/api/notifications';
 import { mapNotificationToViewModel, openNotificationActionUrl } from '@/features/notifications/adapters';
@@ -390,9 +389,20 @@ const MobileNotificationsScreen: React.FC<{
     };
   }, []);
 
+  useEffect(() => {
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      onClose();
+    };
+    document.addEventListener('keydown', handleEscape);
+    return () => document.removeEventListener('keydown', handleEscape);
+  }, [onClose]);
+
   return createPortal(
     <div
       role="dialog"
+      aria-modal="true"
       aria-label={tr("Notifications")}
       className="fixed inset-0 z-50 bg-white md:hidden"
       style={{
@@ -529,7 +539,6 @@ export const NotificationsDropdown: React.FC<NotificationsDropdownProps> = ({ is
   const isMobile = useMediaQuery('(max-width: 767px)');
   const navigate = useNavigate();
   useNotificationRealtime();
-  const [isNavigatingSettings, setIsNavigatingSettings] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [refreshSignal, setRefreshSignal] = useState(0);
   const [isBellShaking, setIsBellShaking] = useState(false);
@@ -585,14 +594,8 @@ export const NotificationsDropdown: React.FC<NotificationsDropdownProps> = ({ is
   };
 
   const handleOpenSettings = () => {
-    setIsNavigatingSettings(true);
     onClose();
-    setTimeout(() => {
-      navigate(ROUTES.SETTINGS.CONFIGURATION_NOTIFICATIONS);
-      setTimeout(() => {
-        setIsNavigatingSettings(false);
-      }, 800);
-    }, 250);
+    navigate(ROUTES.SETTINGS.CONFIGURATION_NOTIFICATIONS);
   };
 
   const unreadLabel = unreadCount > 9 ? '9+' : String(unreadCount);
@@ -666,7 +669,6 @@ export const NotificationsDropdown: React.FC<NotificationsDropdownProps> = ({ is
         </AnimatePresence>
       )}
 
-      {isNavigatingSettings && <FullPageLoading text="Loading..." />}
     </>
   );
 };

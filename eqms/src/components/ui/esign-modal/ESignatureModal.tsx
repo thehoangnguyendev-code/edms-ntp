@@ -156,6 +156,10 @@ export const ESignatureModal: React.FC<ESignatureModalProps> = ({
     }
     if (Object.keys(nextErrors).length > 0) {
       setFieldErrors(nextErrors);
+      const firstInvalid = (['username', 'reason', 'password'] as const).find((field) => nextErrors[field]);
+      if (firstInvalid) {
+        requestAnimationFrame(() => document.getElementById(`${modalId}-${firstInvalid}`)?.focus());
+      }
       return;
     }
 
@@ -320,6 +324,10 @@ export const ESignatureModal: React.FC<ESignatureModalProps> = ({
                       onChange={(e) => setFreeReason(e.target.value)}
                       rows={2}
                       maxLength={500}
+                      required
+                      aria-required="true"
+                      aria-invalid={Boolean(fieldErrors.reason)}
+                      aria-describedby={fieldErrors.reason ? `${modalId}-reason-error` : undefined}
                       className={cn(
                         "w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500 text-sm resize-none",
                         fieldErrors.reason ? "border-red-400" : "border-slate-200"
@@ -328,7 +336,7 @@ export const ESignatureModal: React.FC<ESignatureModalProps> = ({
                     />
 
                     {fieldErrors.reason && (
-                      <p className="text-xs text-red-600 leading-tight">{fieldErrors.reason}</p>
+                      <p id={`${modalId}-reason-error`} role="alert" className="text-xs text-red-600 leading-tight">{fieldErrors.reason}</p>
                     )}
                   </div>
 
@@ -355,7 +363,7 @@ export const ESignatureModal: React.FC<ESignatureModalProps> = ({
                       )}
                       placeholder={tr("Enter your username")}
                     />
-                    {fieldErrors.username && <p id={`${modalId}-username-error`} className="text-xs text-red-600 leading-tight">{fieldErrors.username}</p>}
+                    {fieldErrors.username && <p id={`${modalId}-username-error`} role="alert" className="text-xs text-red-600 leading-tight">{fieldErrors.username}</p>}
                   </div>
 
                   {/* Password */}
@@ -375,6 +383,8 @@ export const ESignatureModal: React.FC<ESignatureModalProps> = ({
                         onKeyUp={handlePasswordKeyEvent}
                         onBlur={() => setIsCapsLockOn(false)}
                         autoComplete="current-password"
+                        aria-invalid={Boolean(fieldErrors.password)}
+                        aria-describedby={fieldErrors.password ? `${modalId}-password-error` : undefined}
                         className={cn(
                           "w-full h-9 px-3 py-1.5 pr-10 border rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500 text-sm",
                           fieldErrors.password ? "border-red-400" : "border-slate-200"
@@ -390,7 +400,7 @@ export const ESignatureModal: React.FC<ESignatureModalProps> = ({
                       )}
                     </div>
                     {fieldErrors.password && (
-                      <p className="text-xs text-red-600 leading-tight">{fieldErrors.password}</p>
+                      <p id={`${modalId}-password-error`} role="alert" className="text-xs text-red-600 leading-tight">{fieldErrors.password}</p>
                     )}
                   </div>
 

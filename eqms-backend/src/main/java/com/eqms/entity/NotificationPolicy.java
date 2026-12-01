@@ -60,6 +60,10 @@ public class NotificationPolicy {
     @Column(name = "quiet_hours_end", length = 5)
     private String quietHoursEnd;
 
+    /** HH:mm: the e-mail of a notification produced by the day goes out from this time (null: at once). Only for an event that is scheduled by date. */
+    @Column(name = "send_from_time", length = 5)
+    private String sendFromTime;
+
     @Column(name = "escalation_enabled", nullable = false)
     private boolean escalationEnabled = false;
 
@@ -113,6 +117,8 @@ public class NotificationPolicy {
     public void setDigestMode(String digestMode) { this.digestMode = digestMode; }
     public String getQuietHoursStart() { return quietHoursStart; }
     public void setQuietHoursStart(String quietHoursStart) { this.quietHoursStart = quietHoursStart; }
+    public String getSendFromTime() { return sendFromTime; }
+    public void setSendFromTime(String sendFromTime) { this.sendFromTime = sendFromTime; }
     public String getQuietHoursEnd() { return quietHoursEnd; }
     public void setQuietHoursEnd(String quietHoursEnd) { this.quietHoursEnd = quietHoursEnd; }
     public boolean isEscalationEnabled() { return escalationEnabled; }

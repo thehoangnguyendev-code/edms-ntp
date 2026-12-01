@@ -1,0 +1,14 @@
+{
+ "policy": [
+  {
+   "check": "1 the policy is saved (DISTRIBUTION, 168 hours)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "2 it reads back as 7 days from distribution",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}

@@ -130,7 +130,7 @@ export const TableExportModal: React.FC<TableExportModalProps> = ({ isOpen, onCl
               <ul className="max-h-64 divide-y divide-slate-100 overflow-y-auto" aria-label={tr("Columns to export")}>
                 {allColumns.map((name) => (
                   <li key={name} className="px-3 py-1.5">
-                    <Checkbox checked={selected.has(name)} onChange={(on) => toggle(name, on)} label={name} labelClassName="normal-case" />
+                    <Checkbox checked={selected.has(name)} onChange={(on) => toggle(name, on)} label={tr(name)} labelClassName="normal-case" />
                   </li>
                 ))}
               </ul>

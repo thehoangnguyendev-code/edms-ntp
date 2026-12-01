@@ -163,6 +163,11 @@ public class TrainingNotifier {
         send(event, recipient, sender, title, message, objectType, objectId, dedupeKey, attachmentName, attachment, null);
     }
 
+    /** A keyed notice (sent once for each key), with an optional file and the placeholders that the Vietnamese wording of the event writes the sentence from. */
+    public void sendKeyed(String event, UserAccount recipient, UserAccount sender, String title, String message, String objectType, UUID objectId, String dedupeKey, String attachmentName, byte[] attachment, Map<String, String> extra) {
+        send(event, recipient, sender, title, message, objectType, objectId, dedupeKey, attachmentName, attachment, extra);
+    }
+
     /** The same notice with more placeholders for the wording an administrator edits (the session, the old and the new day, the trainer ...). */
     public void sendWith(String event, UserAccount recipient, UserAccount sender, String title, String message, String objectType, UUID objectId, Map<String, String> extra) {
         send(event, recipient, sender, title, message, objectType, objectId, null, null, null, extra);

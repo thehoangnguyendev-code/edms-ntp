@@ -24,10 +24,12 @@ export interface DeliveryForm {
   escalationRules: RecipientRule[];
   /** LOW, MEDIUM or HIGH (or CRITICAL when that is the default of the event): how important the notification is. */
   priority: string;
+  /** HH:mm from which the e-mail goes out (only a notification produced by the day); empty = at once. */
+  sendFrom: string;
 }
 
 export const EMPTY_DELIVERY: DeliveryForm = {
-  enabled: true, channels: [], rules: [], digest: 'IMMEDIATE', quietStart: '', quietEnd: '', escalate: false, escalateMinutes: '', escalationRules: [], priority: 'MEDIUM',
+  enabled: true, channels: [], rules: [], digest: 'IMMEDIATE', quietStart: '', quietEnd: '', escalate: false, escalateMinutes: '', escalationRules: [], priority: 'MEDIUM', sendFrom: '',
 };
 
 const channelsOf = (value: string | null | undefined) => (value ?? '').split(',').map((c) => c.trim().toUpperCase()).filter(Boolean);
@@ -43,6 +45,7 @@ export const deliveryOf = (detail: NotificationPolicyDetail): DeliveryForm => ({
   escalateMinutes: detail.escalationAfterMinutes == null ? '' : String(detail.escalationAfterMinutes),
   escalationRules: detail.escalationRecipientRules ?? [],
   priority: detail.priority,
+  sendFrom: detail.sendFromTime ?? '',
 });
 
 const sameList = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -57,6 +60,7 @@ export const deliveryChanges = (saved: DeliveryForm, form: DeliveryForm): Update
   if (!sameList(saved.rules, form.rules)) changes.recipientRules = form.rules;
   if (saved.digest !== form.digest) changes.digestMode = form.digest;
   if (saved.priority !== form.priority) changes.priority = form.priority;
+  if (saved.sendFrom !== form.sendFrom) changes.sendFromTime = form.sendFrom;
   if (saved.quietStart !== form.quietStart || saved.quietEnd !== form.quietEnd) {
     changes.quietHoursStart = form.quietStart;
     changes.quietHoursEnd = form.quietEnd;
@@ -113,6 +117,8 @@ interface Props {
   disabled?: boolean;
   /** A line under which the settings start: what this part is for. */
   intro?: string;
+  /** The e-mail of this notification can be held until a time of the day: the field of the time is shown. */
+  sendTimeConfigurable?: boolean;
 }
 
 const CHANNEL_WORDS: Record<'IN_APP' | 'EMAIL', { name: string; on: string; off: string }> = {
@@ -120,7 +126,7 @@ const CHANNEL_WORDS: Record<'IN_APP' | 'EMAIL', { name: string; on: string; off:
   EMAIL: { name: 'Send email', on: 'It is sent by email when the event happens.', off: 'It is switched off: nobody gets it by email.' },
 };
 
-export const DeliverySettings: React.FC<Props> = ({ channel, form, onChange, supportedChannels, kinds, disabled, intro }) => {
+export const DeliverySettings: React.FC<Props> = ({ channel, form, onChange, supportedChannels, kinds, disabled, intro, sendTimeConfigurable }) => {
   const set = (patch: Partial<DeliveryForm>) => onChange({ ...form, ...patch });
   const on = channelOn(form, channel);
   const words = CHANNEL_WORDS[channel];
@@ -148,6 +154,7 @@ export const DeliverySettings: React.FC<Props> = ({ channel, form, onChange, sup
               <div className="grid grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] gap-4 [&_label]:whitespace-nowrap">
                 <FormField label={tr("Email timing")}>
                   <Select value={form.digest} onChange={(digest: DigestMode) => set({ digest })} options={DIGEST_OPTIONS} disabled={disabled} aria-label={tr("Email timing")} />
+                  <p className="mt-1.5 text-xs text-slate-500">{tr("Timing and quiet hours hold back the email; a digest groups the emails of a person into one.")}</p>
                 </FormField>
                 <FormField label={tr("Quiet hours start")}>
                   <TimePicker value={form.quietStart} onChange={(quietStart) => set({ quietStart })} placeholder={tr("None")} disabled={disabled} />
@@ -156,7 +163,14 @@ export const DeliverySettings: React.FC<Props> = ({ channel, form, onChange, sup
                   <TimePicker value={form.quietEnd} onChange={(quietEnd) => set({ quietEnd })} placeholder={tr("None")} disabled={disabled} />
                 </FormField>
               </div>
-              <p className="-mt-2.5 text-xs text-slate-500">{tr("Timing and quiet hours hold back the email; a digest groups the emails of a person into one.")}</p>
+              {sendTimeConfigurable ? (
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] gap-4 [&_label]:whitespace-nowrap">
+                  <FormField label={tr("Send email from")}>
+                    <TimePicker value={form.sendFrom} onChange={(sendFrom) => set({ sendFrom })} placeholder={tr("At once")} disabled={disabled} />
+                    <p className="mt-1.5 text-xs text-slate-500">{tr("The email is not sent before this time of the day: an email raised earlier waits for it, one raised later goes out at once. The in-app notice is not held. Empty: no waiting.")}</p>
+                  </FormField>
+                </div>
+              ) : null}
             </>
           ) : (
             <>

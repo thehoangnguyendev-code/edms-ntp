@@ -22,8 +22,8 @@ describe("ProposedParticipantsPicker", () => {
     render(<ProposedParticipantsPicker initialIds={[]} onChange={onChange} />);
 
     expect(await screen.findByText("Anne Tran")).toBeTruthy();
-    fireEvent.click(screen.getByLabelText(/Select all shown/));
-    expect(onChange).toHaveBeenLastCalledWith(["a", "b"], expect.any(Array));
+    fireEvent.click(screen.getByLabelText(/Select all the people/));
+    await waitFor(() => expect(onChange).toHaveBeenLastCalledWith(["a", "b"], expect.any(Array)));
     expect(screen.getByText("2 selected")).toBeTruthy();
   });
 
@@ -38,13 +38,33 @@ describe("ProposedParticipantsPicker", () => {
     expect(screen.getByText("1 selected")).toBeTruthy();
   });
 
-  it("clears every person shown with Select all shown when all are ticked", async () => {
+  it("clears everybody with the header box when all are ticked", async () => {
     const onChange = vi.fn();
     render(<ProposedParticipantsPicker initialIds={["a", "b"]} onChange={onChange} />);
 
     await screen.findByText("Anne Tran");
-    fireEvent.click(screen.getByLabelText(/Select all shown/));
-    expect(onChange).toHaveBeenLastCalledWith([], expect.any(Array));
+    fireEvent.click(screen.getByLabelText(/Select all the people/));
+    await waitFor(() => expect(onChange).toHaveBeenLastCalledWith([], expect.any(Array)));
+  });
+
+  /** The header box ticks everybody who matches, on all the pages, not only the rows shown; a second click clears them. */
+  it("ticks everybody that matches on every page, not only the page shown, and clears them with a second click", async () => {
+    const everyone = Array.from({ length: 120 }, (_v, i) => ({ id: `p${i + 1}`, fullName: `Person ${i + 1}`, employeeCode: `E-${i + 1}`, department: "QA", position: "Specialist", businessUnit: "Plant" }));
+    api.queryPeople.mockImplementation((params: { page: number; limit: number }) => {
+      const size = Math.min(params.limit, 50);
+      return Promise.resolve({ data: everyone.slice((params.page - 1) * size, params.page * size), pagination: { total: 120, totalPages: Math.ceil(120 / size) } });
+    });
+    const onChange = vi.fn();
+    render(<ProposedParticipantsPicker initialIds={[]} onChange={onChange} />);
+    await screen.findByText("Person 1");
+
+    fireEvent.click(screen.getByLabelText(/Select all the people/));
+    await screen.findByText("120 selected");
+    expect(onChange.mock.lastCall?.[0]).toHaveLength(120);
+    expect(api.queryPeople).toHaveBeenCalledWith(expect.objectContaining({ page: 3, limit: 50 }));
+
+    fireEvent.click(screen.getByLabelText(/Select all the people/));
+    await screen.findByText("0 selected");
   });
 
   it("searches on the server by name or employee ID when no group is chosen", async () => {

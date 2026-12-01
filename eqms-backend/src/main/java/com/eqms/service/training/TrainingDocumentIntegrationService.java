@@ -17,10 +17,11 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Training's side of the door with Document Control (SDS-TR-001 section 6). When a document or revision that requires training is saved, an activity with a
- * Training Number is created for the revision (never for the document); when the revision is approved the activity opens with its due date; when the
- * training is complete Document Control may let "Complete Training" through. Everything runs inside the transaction of the document save, so a failure rolls
- * both back: there is no silent fall back to manual dates.
+ * Training's side of the door with Document Control (SDS-TR-001 section 6). Nobody ticks "Requires Training" any more (DEC-TRAINING-2026-11-28): the departments of the Distribution List of a
+ * document assess its impact on the training matrix, and when one of them needs training an activity with a Training Number is made for the document (SOP.0003 5.1.4: a number is issued
+ * before a training activity, not for a document that needs none) and bound to its revision. The approval of the revision cannot be completed before every department has assessed and
+ * sent its list; then the revision passes to Pending Training, the activity opens with its due date and a session for each department that needs training, with the people that department
+ * sent; when the training is complete Document Control may let "Complete Training" through. Everything runs inside the transaction of the call, so a failure rolls both back.
  */
 @Service
 public class TrainingDocumentIntegrationService implements TrainingRevisionHooks {
@@ -43,13 +44,32 @@ public class TrainingDocumentIntegrationService implements TrainingRevisionHooks
     private final TrainingSettingsService settings;
     @PersistenceContext
     private EntityManager entityManager;
+    /** The departments that must assess the impact of the document, and the e-mails that tell them (owner decision 2026-11-28). Absent in a unit test: then nothing is sent. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private TrainingImpactService impacts;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private TrainingImpactNotices impactNotices;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.eqms.service.DocumentDistributionService distribution;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.eqms.service.PermissionEvaluationService permissions;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.eqms.auth.CurrentUserService currentUsers;
+    /** The stages a Document Type skips (owner decision 2026-11-30): a type that skips the training has no Distribution List, no notice and no activity. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.eqms.service.DocumentTypeFlow documentTypeFlow;
 
-    /** What the person typed during this document save (empty string = a screen that offers the field but nothing was typed); null outside such a save. */
-    private static final ThreadLocal<String> TYPED_NUMBER = new ThreadLocal<>();
+    private boolean skipsTraining(DocumentRecord document) {
+        return documentTypeFlow != null && documentTypeFlow.skipTraining(document);
+    }
+    /** The copy "For only information" of the approved revision (SOP.0001 5.3.2), made in the background after the commit. Absent in a unit test: then none is made. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private TrainingInformationCopyService informationCopies;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private TrainingNotifier backgroundWork;
 
     private boolean manualNumbers() {
         return "MANUAL".equals(settings.trainingNumberEntryMode());
@@ -73,42 +93,108 @@ public class TrainingDocumentIntegrationService implements TrainingRevisionHooks
 
     @Override
     public void onDocumentSaved(DocumentRecord document, UserAccount actor, String typedTrainingNumber) {
-        boolean typed = typedTrainingNumber != null && !typedTrainingNumber.isBlank();
-        if (typed && !manualNumbers()) {
-            throw new IllegalArgumentException("Training numbers are issued by the system; a Training Number cannot be typed.");
+        if (typedTrainingNumber != null && !typedTrainingNumber.isBlank()) {
+            throw new IllegalArgumentException("A Training Number cannot be typed when a document is saved: it is issued when a department needs training (SOP.0003 5.1.4).");
         }
-        TYPED_NUMBER.set(typed ? typedTrainingNumber.trim() : "");
-        try {
-            onDocumentSaved(document, actor);
-        } finally {
-            TYPED_NUMBER.remove();
-        }
+        onDocumentSaved(document, actor);
+    }
+
+    /** Nothing: a document no longer requires training by itself; its Distribution List and the assessments of its departments say so. */
+    @Override
+    public void onDocumentSaved(DocumentRecord document, UserAccount actor) {
+    }
+
+    /**
+     * The Save after the one that created the draft (before any revision is uploaded): the heads of the departments of the Distribution List are told, by e-mail and once, that the document is
+     * distributed to them and waits for the assessment of its impact on the training matrix (SOP.0003 5.3.1). The key of the notice makes it once for each person and line.
+     */
+    @Override
+    public void onDocumentDraftSaved(DocumentRecord document, UserAccount actor) {
+        if (document == null || document.getId() == null || document.isTemplate() || skipsTraining(document)) return;
+        entityManager.flush();
+        Integer revisions = jdbc.queryForObject("select count(*) from document_revisions where document_id=?", Integer.class, document.getId());
+        if (revisions != null && revisions > 0) return;
+        List<UUID> open = impacts == null ? List.of() : impacts.unassessedLines(document.getId(), null);
+        announce(open, false);
+    }
+
+    private void announce(java.util.Collection<UUID> lines, boolean blocking) {
+        if (impactNotices == null || lines == null || lines.isEmpty()) return;
+        if (blocking) impactNotices.blocking(lines);
+        else impactNotices.required(lines);
     }
 
     @Override
-    public void onDocumentSaved(DocumentRecord document, UserAccount actor) {
-        if (document == null || document.getId() == null || document.isTemplate()) return;
-        // The document row must exist before the activity row points at it.
-        entityManager.flush();
-        // A document that already has a revision is handled through the revision (created or synchronised); only a brand new draft is handled here.
-        Integer revisions = jdbc.queryForObject("select count(*) from document_revisions where document_id=?", Integer.class, document.getId());
-        if (revisions != null && revisions > 0) return;
-        boolean required = document.isRequiresTraining() && document.getTrainingPeriodDays() != null && document.getTrainingPeriodDays() >= 1;
-        Optional<Map<String, Object>> pending = store.pendingByDocument(document.getId());
-        if (required) {
-            if (pending.isEmpty()) {
-                // A screen that lets the person type the number (manual mode) must have received one: the system does not pick it instead.
-                if (manualNumbers() && TYPED_NUMBER.get() != null && TYPED_NUMBER.get().isEmpty()) {
-                    throw new IllegalArgumentException("Enter the Training Number: training numbers are typed by hand.");
-                }
-                createForDocument(document, null, document.getTrainingPeriodDays(), actor);
-                pending = store.pendingByDocument(document.getId());
-            } else {
-                updatePeriod(pending.get(), document.getTrainingPeriodDays(), actor);
-            }
-        } else if (pending.isPresent()) {
-            cancelOrRefuse(pending.get(), "Requires Training was removed before the first revision was created", actor);
+    public void onDistributionChanged(UUID documentId, UUID revisionId, java.util.Collection<UUID> addedLines, UserAccount actor) {
+        announce(addedLines, false);
+    }
+
+    @Override
+    public java.util.List<Map<String, Object>> distributionStates(UUID documentId, UUID revisionId) {
+        return impacts == null ? List.of() : impacts.states(documentId, revisionId);
+    }
+
+    /** Before the approval of a revision is completed: every department of its Distribution List has assessed, and those that need training have sent their list. */
+    @Override
+    public void requireDistributionReady(DocumentRevisionRecord revision) {
+        if (impacts == null || revision == null || revision.getId() == null || revision.getDocument() == null) return;
+        List<String> problems = impacts.readinessProblems(revision.getDocument().getId(), revision.getId());
+        if (!problems.isEmpty()) throw new IllegalStateException(String.join(" ", problems) + " The approval cannot be completed until they have.");
+    }
+
+    /** Whether the revision requires training follows from the assessments of its departments; nothing changes for a revision that has no Distribution List (an older one, or a legacy import). */
+    @Override
+    public void settleRequiresTraining(DocumentRevisionRecord revision) {
+        if (impacts == null || revision == null || revision.getId() == null || revision.getDocument() == null) return;
+        UUID documentId = revision.getDocument().getId();
+        Integer lines = jdbc.queryForObject("select count(*) from document_distribution where revision_id = ?", Integer.class, revision.getId());
+        if (lines == null || lines == 0 || ORIGIN_LEGACY.equals(revision.getTrainingOrigin())) return;
+        boolean needs = impacts.anyNeedsTraining(documentId, revision.getId());
+        int days = settings.documentTrainingDaysDefault();
+        if (needs && store.byRevision(revision.getId()).isEmpty()) {
+            entityManager.flush();
+            createForDocument(revision.getDocument(), revision, days, currentUsers == null ? null : currentUsers.requireCurrentUser());
+            persistColumns(revision);
         }
+        revision.setRequiresTraining(needs);
+        revision.setTrainingPeriodDays(needs ? days : null);
+    }
+
+    /**
+     * Works out from the assessments of the departments whether the document needs training, and makes the training as they say: an activity with a Training Number when one department needs it,
+     * none (the activity not yet opened is cancelled) when none does. Sets what the document and its revision say about training. Returns the id of the activity, or null. Called when a
+     * department has assessed.
+     */
+    public UUID refreshTraining(UUID documentId, UUID revisionId, UserAccount actor) {
+        boolean needs = impacts != null && impacts.anyNeedsTraining(documentId, revisionId);
+        DocumentRecord document = entityManager.find(DocumentRecord.class, documentId);
+        Optional<Map<String, Object>> existing = revisionId == null ? store.pendingByDocument(documentId) : store.byRevision(revisionId);
+        int days = settings.documentTrainingDaysDefault();
+        UUID activityId = existing.map(a -> (UUID) a.get("id")).orElse(null);
+        if (needs) {
+            if (existing.isEmpty()) {
+                DocumentRevisionRecord revision = revisionId == null ? null : entityManager.find(DocumentRevisionRecord.class, revisionId);
+                entityManager.flush();
+                createForDocument(document, revision, days, actor);
+                activityId = revision != null ? revision.getTrainingActivityId() : store.pendingByDocument(documentId).map(a -> (UUID) a.get("id")).orElse(null);
+                if (revision != null) persistColumns(revision);
+            }
+        } else if (existing.isPresent()) {
+            Map<String, Object> activity = existing.get();
+            String status = String.valueOf(activity.get("status"));
+            // an activity that has not opened yet is cancelled (its number stays in the log as cancelled); one that opened is left: the training has begun
+            if ("RESERVED".equals(status) || "PLANNED".equals(status)) {
+                store.cancel(activity, "No department of the Distribution List needs training", actor);
+                if (revisionId != null) jdbc.update("update document_revisions set training_activity_id = null, training_number = null, training_mode = null where id = ?", revisionId);
+                activityId = null;
+            }
+        }
+        boolean requires = needs;
+        jdbc.update("update documents set requires_training = ?, training_period_days = ? where id = ?", requires, requires ? days : null, documentId);
+        if (revisionId != null) {
+            jdbc.update("update document_revisions set requires_training = ?, training_period_days = ? where id = ?", requires, requires ? days : null, revisionId);
+        }
+        return activityId;
     }
 
     // ------------------------------------------------------------------------------------------------------------------------------------------
@@ -119,12 +205,15 @@ public class TrainingDocumentIntegrationService implements TrainingRevisionHooks
     public void onRevisionCreated(DocumentRevisionRecord revision, UserAccount actor) {
         createdInner(revision, actor);
         persistColumns(revision);
+        // the first moment a new version (or a document whose draft was never saved again) has lines to assess: the departments are told now when they were not told before
+        if (revision != null && revision.getDocument() != null && !revision.getDocument().isTemplate() && !skipsTraining(revision.getDocument()) && impacts != null) {
+            announce(impacts.unassessedLines(revision.getDocument().getId(), revision.getId()), false);
+        }
     }
 
+    /** The revision no longer carries a training configuration copied from the document: nothing to synchronise. */
     @Override
     public void onRevisionSynced(DocumentRevisionRecord revision, UserAccount actor) {
-        syncedInner(revision, actor);
-        persistColumns(revision);
     }
 
     /**
@@ -140,51 +229,27 @@ public class TrainingDocumentIntegrationService implements TrainingRevisionHooks
 
     private void createdInner(DocumentRevisionRecord revision, UserAccount actor) {
         DocumentRecord document = revision == null ? null : revision.getDocument();
-        if (document == null || document.isTemplate() || !revision.isRequiresTraining()) return;
-        if (ORIGIN_LEGACY.equals(revision.getTrainingOrigin()) || revision.getTrainingActivityId() != null) return;
-        Integer days = revision.getTrainingPeriodDays();
-        if (days == null || days < 1) return;
-        // The revision row must exist before the activity row points at it.
+        if (document == null || document.isTemplate() || skipsTraining(document) || ORIGIN_LEGACY.equals(revision.getTrainingOrigin())) return;
+        // The revision row must exist before the lines and the activity point at it.
         entityManager.flush();
-        Optional<Map<String, Object>> pending = store.pendingByDocument(document.getId());
-        // A related document is not part of the Training Number of another document (owner decision 2026-11-24): the training counts on the document that requires it; a related
-        // document that requires training itself has an activity of its own.
-        if (pending.isPresent()) {
-            bind(pending.get(), revision, actor);
-            return;
-        }
-        createForDocument(document, revision, days, actor);
-    }
-
-    private void syncedInner(DocumentRevisionRecord revision, UserAccount actor) {
-        DocumentRecord document = revision == null ? null : revision.getDocument();
-        if (document == null || document.isTemplate() || ORIGIN_LEGACY.equals(revision.getTrainingOrigin())) return;
-        if (MODE_MANUAL.equals(revision.getTrainingMode()) || MODE_COVERED.equals(revision.getTrainingMode())) return;
-        Optional<Map<String, Object>> existing = store.byRevision(revision.getId());
-        boolean required = revision.isRequiresTraining() && revision.getTrainingPeriodDays() != null && revision.getTrainingPeriodDays() >= 1;
-        if (required) {
-            if (existing.isPresent()) {
-                if (revision.getId().equals(existing.get().get("revision_id"))) {
-                    updatePeriod(existing.get(), revision.getTrainingPeriodDays(), actor);
-                }
-            } else {
-                entityManager.flush();
-                createForDocument(document, revision, revision.getTrainingPeriodDays(), actor);
-            }
-        } else if (existing.isPresent() && !revision.getId().equals(existing.get().get("revision_id"))) {
-            // A revision of a related document that no longer needs training leaves the group; the Training Number goes on for the others.
-            leaveGroup(existing.get(), revision, actor);
-        } else if (existing.isPresent()) {
-            cancelOrRefuse(existing.get(), "Requires Training was removed", actor);
-            revision.setTrainingActivityId(null);
-            revision.setTrainingNumber(null);
-            revision.setTrainingMode(null);
+        // The revision takes the Distribution List of the document (or a copy of the one before); the department of the document is always on it.
+        if (distribution != null) distribution.attachToRevision(document, revision, actor);
+        // A department that already said it needs training made the activity while the document was a draft: it goes to the revision now (a document that needs training itself has
+        // an activity of its own; a related document is not part of the Training Number of another document, owner decision 2026-11-24).
+        if (revision.getTrainingActivityId() == null) {
+            Optional<Map<String, Object>> pending = store.pendingByDocument(document.getId());
+            if (pending.isPresent()) bind(pending.get(), revision, actor);
         }
     }
 
     @Override
     public void onRevisionStatusChanged(DocumentRevisionRecord revision, String fromStatus, String toStatus, UserAccount actor) {
-        if (revision == null || revision.getId() == null || toStatus == null || MODE_COVERED.equals(revision.getTrainingMode())) return;
+        if (revision == null || revision.getId() == null || toStatus == null) return;
+        // The revision waits for its approval and a department has still not assessed: the approval cannot be completed without it, so the heads are told again, once.
+        if ("PENDING_APPROVAL".equalsIgnoreCase(toStatus) && revision.getDocument() != null && impacts != null && !revision.getDocument().isTemplate()) {
+            announce(impacts.unassessedLines(revision.getDocument().getId(), revision.getId()), true);
+        }
+        if (MODE_COVERED.equals(revision.getTrainingMode())) return;
         Optional<Map<String, Object>> existing = store.byRevision(revision.getId());
         if (existing.isEmpty()) return;
         Map<String, Object> activity = existing.get();
@@ -193,6 +258,7 @@ public class TrainingDocumentIntegrationService implements TrainingRevisionHooks
             case "PENDING_TRAINING" -> {
                 // The revision was approved. The activity of a group opens when every revision of the group is approved (the same release); its due date counts from the last approval.
                 if ("RESERVED".equals(status)) openWhenGroupApproved(activity, revision.getId(), actor);
+                queueInformationCopies((UUID) activity.get("id"), actor);
             }
             case "DRAFT" -> {
                 // Returned to draft before the training started: the activity waits again and the clock stops.
@@ -310,6 +376,13 @@ public class TrainingDocumentIntegrationService implements TrainingRevisionHooks
     }
 
     /** The activity opens when every revision of the group has been approved (the group is one release); the day of the last approval starts the period. */
+    /** SOP.0001 5.3.2: after the commit, the copy "For only information" of each approved revision of the activity is added to its Training Materials (a conversion that can take a while). */
+    private void queueInformationCopies(UUID activityId, UserAccount actor) {
+        if (informationCopies == null || backgroundWork == null || activityId == null) return;
+        UUID actorId = actor == null ? null : actor.getId();
+        backgroundWork.afterCommitInBackground(() -> informationCopies.addCopies(activityId, actorId));
+    }
+
     private void openWhenGroupApproved(Map<String, Object> activity, UUID justApproved, UserAccount actor) {
         UUID id = (UUID) activity.get("id");
         // The first document of the activity has no revision yet: its approval is still to come.
@@ -321,7 +394,7 @@ public class TrainingDocumentIntegrationService implements TrainingRevisionHooks
         int days = activity.get("training_period_days") == null ? settings.documentTrainingDaysDefault() : ((Number) activity.get("training_period_days")).intValue();
         LocalDate approvedOn = LocalDate.now(TrainingNumberService.ZONE);
         store.open(activity, approvedOn, approvedOn.plusDays(days), actor);
-        if ("SOP_VERSION".equals(activity.get("kind_reason"))) prepareDepartmentSessions(activity, actor);
+        prepareDepartmentSessions(activity, actor);
         for (UUID revisionId : jdbc.queryForList("select id from document_revisions where training_activity_id = ? and status_code not in ('CLOSED_CANCELLED','OBSOLETED')", UUID.class, id)) {
             recordSignatories(revisionId, id, approvedOn);
         }
@@ -329,47 +402,84 @@ public class TrainingDocumentIntegrationService implements TrainingRevisionHooks
     }
 
     /**
-     * A new version of an SOP: the head of each unit trains their own unit (SOP.0003 5.3.6). One session is prepared for each department whose Work Positions the matrix
-     * says must learn the document, and for each related department of the impact assessment, with the Department Head proposed as trainer; the organizer changes them
-     * as needed before the list is confirmed. Nothing is prepared when the document is in the factory-wide list (everybody learns it together) or sessions exist.
+     * One session for each department that needs training (SOP.0003 5.3.6: the head of each unit trains their own unit; a first version is trained by the drafting department, who plans the sessions
+     * of the related departments), with the Department Head as the proposed trainer and the people the department sent to Document Control as the participants (SOP.0003 5.3.4). The organizer
+     * changes the sessions as needed and confirms the list with a signature. An activity whose lines were made before the Distribution List (an older one) gets a session for each department
+     * whose matrix says its positions must learn the document, as before. Nothing is prepared when sessions exist or the document is in the factory-wide list (everybody learns it together).
      */
     private void prepareDepartmentSessions(Map<String, Object> activity, UserAccount actor) {
         UUID id = (UUID) activity.get("id");
         Integer sessions = jdbc.queryForObject("select count(*) from training_sessions where activity_id = ?", Integer.class, id);
         if (sessions == null || sessions > 0) return;
-        List<Map<String, Object>> departments = jdbc.queryForList("""
-            select d.id, d.name, (select u.id from app_users u where u.id = d.department_head_id and u.status = 'Active') as head_id
-              from departments d
-             where not exists (select 1 from training_effective_requirements f where f.factory and f.document_id = ?)
-               and (exists (select 1 from training_effective_requirements r where r.department_id = d.id and r.document_id = ? and (r.all_employees or exists (select 1 from training_matrix_cells c where c.row_id = r.id)))
-                    or exists (select 1 from training_impact_departments t where t.activity_id = ? and t.department_id = d.id))
-             order by (d.id = ?) desc, d.name
-            """, activity.get("document_id"), activity.get("document_id"), id, activity.get("organizer_department_id"));
+        List<Map<String, Object>> departments = impacts == null ? List.of() : impacts.linesNeedingTraining(id);
+        boolean fromLists = !departments.isEmpty();
+        if (!fromLists && "SOP_VERSION".equals(activity.get("kind_reason"))) {
+            departments = jdbc.queryForList("""
+                select d.id as department_id, d.name as department_name, (select u.id from app_users u where u.id = d.department_head_id and u.status = 'Active') as head_id, null::uuid as distribution_id
+                  from departments d
+                 where not exists (select 1 from training_effective_requirements f where f.factory and f.document_id = ?)
+                   and (exists (select 1 from training_effective_requirements r where r.department_id = d.id and r.document_id = ? and (r.all_employees or exists (select 1 from training_matrix_cells c where c.row_id = r.id)))
+                        or exists (select 1 from training_impact_departments t where t.activity_id = ? and t.department_id = d.id))
+                 order by (d.id = ?) desc, d.name
+                """, activity.get("document_id"), activity.get("document_id"), id, activity.get("organizer_department_id"));
+        }
         if (departments.isEmpty()) return;
         UUID createdBy = actor != null ? actor.getId() : (UUID) activity.get("created_by");
-        String title = String.valueOf(activity.get("document_name"));
         int number = 0;
         for (Map<String, Object> department : departments) {
-            UUID session = UUID.randomUUID();
-            jdbc.update("insert into training_sessions(id, activity_id, session_no, method, assessment_method, trainer_user_id, created_by) values (?,?,?,'CLASSROOM','TEST',?,?)",
-                    session, id, ++number, department.get("head_id"), createdBy);
-            jdbc.update("insert into training_session_topics(id, session_id, topic_text, document_id, document_revision_id, document_number, revision_number) values (?,?,?,?,?,?,?)",
-                    UUID.randomUUID(), session, title, activity.get("document_id"), activity.get("revision_id"), activity.get("document_number"), activity.get("revision_number"));
-            // the people proposed while the document was prepared go to the session of their department
-            jdbc.update("""
-                insert into training_participants(id, activity_id, session_id, person_user_id, employee_code, full_name, department, position, added_reason, created_by)
-                select gen_random_uuid(), ?, ?, u.id, u.employee_code, u.full_name, u.department, u.position, 'Proposed when the document was prepared', ?
-                  from training_proposed_participants p join app_users u on u.id = p.person_user_id
-                 where p.activity_id = ? and u.status = 'Active' and lower(trim(u.department)) = lower(trim(?))
-                   and u.id is distinct from ?
-                """, id, session, createdBy, id, department.get("name"), department.get("head_id"));
+            number = addDepartmentSession(activity, department, number + 1, createdBy);
         }
         store.event(TrainingStore.OBJECT_ACTIVITY, id, id, "SESSION_ADDED", Map.of("sessionNo", number), actor == null ? null : actor.getId());
         store.auditActivity(actor, activity, "TRAINING_SESSION_ADDED", null, null,
-                number + " session(s) prepared, one for each department that learns the new version: " + departments.stream().map(d -> String.valueOf(d.get("name"))).collect(java.util.stream.Collectors.joining(", ")),
+                number + " session(s) prepared, one for each department that needs training: " + departments.stream().map(d -> String.valueOf(d.get("department_name"))).collect(java.util.stream.Collectors.joining(", ")),
                 List.of(TrainingStore.change("Sessions Prepared", null, number)));
-        // proposed people of a department without a session stay proposed: the first session added by hand takes them as before
-        jdbc.update("update training_proposed_participants p set applied_at = now() where p.activity_id = ? and p.applied_at is null and exists (select 1 from training_participants x where x.activity_id = p.activity_id and x.person_user_id = p.person_user_id)", id);
+    }
+
+    /** The reason written on the people of a department who were put on its session from the list it sent. */
+    static String listReason(Object departmentName) {
+        return "Sent to Document Control before the approval (" + departmentName + ")";
+    }
+
+    private int addDepartmentSession(Map<String, Object> activity, Map<String, Object> department, int sessionNo, UUID createdBy) {
+        UUID id = (UUID) activity.get("id");
+        UUID session = UUID.randomUUID();
+        jdbc.update("insert into training_sessions(id, activity_id, session_no, method, assessment_method, trainer_user_id, created_by) values (?,?,?,'CLASSROOM','TEST',?,?)",
+                session, id, sessionNo, department.get("head_id"), createdBy);
+        jdbc.update("insert into training_session_topics(id, session_id, topic_text, document_id, document_revision_id, document_number, revision_number) values (?,?,?,?,?,?,?)",
+                UUID.randomUUID(), session, String.valueOf(activity.get("document_name")), activity.get("document_id"), activity.get("revision_id"), activity.get("document_number"), activity.get("revision_number"));
+        if (department.get("distribution_id") != null) {
+            // the people the department sent (the latest list it submitted); a person who is away stays on the list, as SOP.0003 5.3.4 asks
+            jdbc.update("""
+                insert into training_participants(id, activity_id, session_id, person_user_id, employee_code, full_name, department, position, added_reason, created_by, planned_absence)
+                select gen_random_uuid(), ?, ?, u.id, u.employee_code, u.full_name, u.department, u.position, ?, ?, case when u.status = 'Suspended' then 'Account suspended (long leave or away)' end
+                  from training_list_submissions s cross join lateral jsonb_array_elements(s.people) e join app_users u on u.id = (e->>'personId')::uuid
+                 where s.id = (select x.id from training_list_submissions x where x.distribution_id = ? order by x.submitted_at desc limit 1)
+                   and u.status in ('Active', 'Suspended') and u.id is distinct from ?
+                """, id, session, listReason(department.get("department_name")), createdBy, department.get("distribution_id"), department.get("head_id"));
+        }
+        return sessionNo;
+    }
+
+    /**
+     * A department that needs training sent its list after the training opened (it was added to the Distribution List after the approval): it gets a session of its own, unless the list of the
+     * activity was already confirmed (SOP.0003 5.3.4: the list is not changed after that; a person who is not on it is trained in a make-up or a new training).
+     */
+    public void addLateDepartmentSession(UUID activityId, UUID distributionId, UserAccount actor) {
+        Optional<Map<String, Object>> found = store.activity(activityId);
+        if (found.isEmpty() || impacts == null) return;
+        Map<String, Object> activity = found.get();
+        if (!"PLANNED".equals(activity.get("status")) || activity.get("list_prepared_by") != null) return;
+        Integer sessions = jdbc.queryForObject("select count(*) from training_sessions where activity_id = ?", Integer.class, activityId);
+        if (sessions == null || sessions == 0) return;
+        for (Map<String, Object> line : impacts.linesNeedingTraining(activityId)) {
+            if (!distributionId.equals(line.get("distribution_id"))) continue;
+            Integer done = jdbc.queryForObject("select count(*) from training_participants where activity_id = ? and added_reason = ?", Integer.class, activityId, listReason(line.get("department_name")));
+            if (done != null && done > 0) return;
+            Integer last = jdbc.queryForObject("select coalesce(max(session_no), 0) from training_sessions where activity_id = ?", Integer.class, activityId);
+            UUID createdBy = actor != null ? actor.getId() : (UUID) activity.get("created_by");
+            addDepartmentSession(activity, line, (last == null ? 0 : last) + 1, createdBy);
+            store.event(TrainingStore.OBJECT_ACTIVITY, activityId, activityId, "SESSION_ADDED", Map.of("sessionNo", (last == null ? 0 : last) + 1), actor == null ? null : actor.getId());
+        }
     }
 
     /** The statuses of an activity whose Training Number may still be changed by hand: it has not opened, so nothing outside has used the number. */
@@ -438,13 +548,10 @@ public class TrainingDocumentIntegrationService implements TrainingRevisionHooks
     private void createForDocument(DocumentRecord document, DocumentRevisionRecord revision, int days, UserAccount actor) {
         if (document.getDepartment() == null || document.getDepartment().getId() == null) throw new IllegalArgumentException("TRAINING_DEPARTMENT_NOT_FOUND");
         UUID id = UUID.randomUUID();
-        String typedNumber = TYPED_NUMBER.get();
-        TrainingNumberService.Issued issued = typedNumber != null && !typedNumber.isEmpty()
-                ? numbers.useTyped(document.getDepartment().getId(), typedNumber, null)
-                : numbers.issueRoot(document.getDepartment().getId());
-        boolean first = revision == null
-                ? Boolean.TRUE
-                : jdbc.queryForObject("select count(*) from document_revisions where document_id=? and id<>?", Integer.class, document.getId(), revision.getId()) == 0;
+        TrainingNumberService.Issued issued = numbers.issueRoot(document.getDepartment().getId());
+        boolean first = (revision == null
+                ? jdbc.queryForObject("select count(*) from document_revisions where document_id=?", Integer.class, document.getId())
+                : jdbc.queryForObject("select count(*) from document_revisions where document_id=? and id<>?", Integer.class, document.getId(), revision.getId())) == 0;
         jdbc.update("""
             insert into training_activities(id, training_number, base_number, organizer_department_id, year, serial, kind, kind_reason, status,
                                             document_id, revision_id, revision_number, document_number, document_name, training_period_days, created_by)
@@ -455,13 +562,6 @@ public class TrainingDocumentIntegrationService implements TrainingRevisionHooks
                 document.getId(), revision == null ? null : revision.getId(), revision == null ? null : revision.getRevisionNumber(),
                 document.getDocumentNumber(), trim(document.getDocumentName(), 255), days, actor == null ? null : actor.getId());
         Map<String, Object> created = store.activity(id).orElseThrow();
-        // The people proposed for the previous revision are proposed again, to be adjusted rather than chosen from the start.
-        jdbc.update("""
-            insert into training_proposed_participants(id, activity_id, person_user_id, proposed_by)
-            select gen_random_uuid(), ?, p.person_user_id, p.proposed_by from training_proposed_participants p join app_users u on u.id = p.person_user_id and u.status = 'Active'
-             where p.activity_id = (select a.id from training_activities a where a.document_id = ? and a.id <> ? and a.parent_activity_id is null
-                                       and exists (select 1 from training_proposed_participants q where q.activity_id = a.id) order by a.created_at desc limit 1)
-            """, id, document.getId(), id);
         store.event(TrainingStore.OBJECT_ACTIVITY, id, id, "NUMBER_ISSUED", Map.of("trainingNumber", issued.baseNumber(), "document", String.valueOf(document.getDocumentNumber())), actor == null ? null : actor.getId());
         store.auditActivity(actor, created, "TRAINING_NUMBER_ASSIGNED", null, "RESERVED", "Training Number assigned to " + (revision == null ? "the first revision of " : "revision of ") + document.getDocumentNumber(),
                 List.of(TrainingStore.change("Training Number", null, issued.baseNumber()), TrainingStore.change("Document", null, document.getDocumentNumber())));
@@ -475,10 +575,13 @@ public class TrainingDocumentIntegrationService implements TrainingRevisionHooks
     private void bind(Map<String, Object> activity, DocumentRevisionRecord revision, UserAccount actor) {
         UUID id = (UUID) activity.get("id");
         jdbc.update("update training_activities set revision_id=?, revision_number=?, training_period_days=?, version=version+1, updated_at=now() where id=?",
-                revision.getId(), revision.getRevisionNumber(), revision.getTrainingPeriodDays(), id);
+                revision.getId(), revision.getRevisionNumber(), settings.documentTrainingDaysDefault(), id);
         revision.setTrainingActivityId(id);
         revision.setTrainingNumber(String.valueOf(activity.get("training_number")));
         revision.setTrainingMode(MODE_INTEGRATED);
+        // a department said it needs training on this document: the revision requires it
+        revision.setRequiresTraining(true);
+        revision.setTrainingPeriodDays(settings.documentTrainingDaysDefault());
         store.event(TrainingStore.OBJECT_ACTIVITY, id, id, "BOUND_TO_REVISION", Map.of("revision", String.valueOf(revision.getRevisionNumber())), actor == null ? null : actor.getId());
         store.auditActivity(actor, activity, "TRAINING_ACTIVITY_LINKED", String.valueOf(activity.get("status")), String.valueOf(activity.get("status")),
                 "Linked to revision " + revision.getRevisionNumber(),

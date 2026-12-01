@@ -680,7 +680,7 @@ export const KnowledgeCategoriesView: React.FC = () => {
                 }}
                 className={optionClass(status === opt.value)}
               >
-                <span className="text-xs">{opt.label}</span>
+                <span className="text-xs">{tr(opt.label)}</span>
                 {status === opt.value && (
                   <Check size={16} className="text-emerald-500" />
                 )}

@@ -1,0 +1,142 @@
+[
+ [
+  "A1 the first Save issued the training line for the department that owns the document",
+  true,
+  "('RESERVED', 'NEW_SOP')"
+ ],
+ [
+  "A2 the first Save told nobody",
+  true,
+  "[]"
+ ],
+ [
+  "A3 the Save after the first one e-mailed the Department Head of Quality Control",
+  true,
+  "['[EQMS] Training: assess the impact of SOP.10499 on the training matrix']"
+ ],
+ [
+  "A4 e-mail only: the e-mail is sent, the in-app notice is skipped",
+  true,
+  "[['EMAIL', 'SENT'], ['IN_APP', 'SKIPPED']]"
+ ],
+ [
+  "A5 saving again sends nothing more",
+  true,
+  "['[EQMS] Training: assess the impact of SOP.10499 on the training matrix']"
+ ],
+ [
+  "A6 creating the revision sends nothing more (it was told already)",
+  true,
+  "['[EQMS] Training: assess the impact of SOP.10499 on the training matrix']"
+ ],
+ [
+  "A7 the revision is approved",
+  true,
+  "[]"
+ ],
+ [
+  "A8 the Department Head got the stronger reminder, once",
+  true,
+  "['[EQMS] Training: SOP.10499 is approved but its impact is not assessed', '[EQMS] Training: SOP.10496 is approved but its impact is not assessed', '[EQMS] Training: SOP.10493 is approved but its impact is not assessed', '[EQMS] Training: SOP.10490 is approved but its impact is not assessed']"
+ ],
+ [
+  "A9 the training opened (Planned) and the notice is blocked until the department assesses",
+  true,
+  "PLANNED"
+ ],
+ [
+  "B1 nothing before the revision",
+  true,
+  "[]"
+ ],
+ [
+  "B2 the creation of the revision told the department, once",
+  true,
+  "['[EQMS] Training: assess the impact of SOP.10500 on the training matrix']"
+ ],
+ [
+  "C1 nothing for the related departments before they are named",
+  true,
+  ""
+ ],
+ [
+  "C2 the owner assessed and named two related departments",
+  true,
+  "(200, '{\"activityId\":\"b47ad2c5-c1a2-4452-af05-f3b3148094e3\",\"departmentId\":\"23111111-1111-1111-1111-111111111111\",\"ownerDepartment\":true,\"relatedDepartments\":[{\"id\":\"37d6e79a-c539-43d6-a71e-fd6904652444\",\"name\":\"Production\",\"assessed\":false},{\"id\":\"23111111-1111-1111-1111-111111111112\",\"name\":\"Quality Control\",\"assessed\":false}],\"trainingNumber\":\"TRN/QA/26-2058\",\"documentNumber\":\"SOP.10501\",\"documentName\":\"RUN28 C 155722\",\"revisionNumber\":null,\"effectiveMatrix\":{\"id\":\"4ad5d693-644a-40c0-9b3c-16e2264966')"
+ ],
+ [
+  "C3 the head of Quality Control was told that the document waits for the department",
+  true,
+  "['[EQMS] Training: assess the impact of SOP.10501 on the training matrix']"
+ ],
+ [
+  "C3 the head of Production was told that the document waits for the department",
+  true,
+  "['[EQMS] Training: assess the impact of SOP.10501 on the training matrix']"
+ ],
+ [
+  "C4 naming the same departments again tells nobody twice",
+  true,
+  "[1, 1]"
+ ],
+ [
+  "D1 every line says what is left to do (a machine value)",
+  true,
+  "{'AWAITING_ASSESSMENT', 'DEVIATION'}"
+ ],
+ [
+  "D2 what the department can act on comes first, then the deviations, then what is done",
+  true,
+  "[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]"
+ ],
+ [
+  "D3 needs=ASSESSABLE lists only lines that can still be acted on",
+  true,
+  "{'AWAITING_ASSESSMENT'}"
+ ],
+ [
+  "D4 needs=DEVIATION lists only deviations",
+  true,
+  "{'DEVIATION'}"
+ ],
+ [
+  "D5 an unknown value of the filter is refused",
+  true,
+  "400"
+ ],
+ [
+  "D6 the approved document of step A (Planned, not assessed) is in the list for its department",
+  true,
+  "('PENDING', 'AWAITING_ASSESSMENT')"
+ ],
+ [
+  "E1 Document Impact Assessment, Training Matrix, Requirements, Activities, Assessments",
+  true,
+  "['training-document-impact-assessment', 'training-matrices', 'training-requirements', 'training-activities', 'training-assessments']"
+ ],
+ [
+  "F1 (admin) the screen has no \"Waiting for me\" button",
+  true,
+  "All Items Favourite 0 Notifications(28) Self-Service Document Control(7) Training Management My Training Training Programme Document Impact Assessment(39) Training Matrix Training Requirements Training Activities Training Assessments Personnel Qualification(5) Training Records & Compliance Workflow "
+ ],
+ [
+  "F2 (admin) the column Action Needed is shown",
+  true,
+  "All Items Favourite 0 Notifications(28) Self-Service Document Control(7) Training Management My Training Training Programme Document Impact Assessment(39) Training Matrix Training Requirements Training Activities Training Assessments Personnel Qualification(5) Training Records & Compliance Workflow "
+ ],
+ [
+  "F4 (admin) the first line is one the department can still act on, not one that is done",
+  true,
+  "1\tSOP.10484\t RUN24 SOP that lists the form (T17) \t\u2014\tTRN/QA/26-2048\tQuality Assurance\tPending Document Approval\tPending Impact Assessment\t Assess the impact \t\u2014\t"
+ ],
+ [
+  "F1 (head-qc) the screen has no \"Waiting for me\" button",
+  true,
+  "All Items Favourite 0 Training Management My Training Training Programme Training Activities Personnel Qualification Training Records & Compliance Reports Ti\u1ebfng Vi\u1ec7t English TV T\u1ea1 V\u0103n H\u00f9ng (UAT) QC Manager Training Programme Document Impact Assessment Access Denied DEV 3 3 unread notifications Acces"
+ ],
+ [
+  "F3 (head-qc) a head without training.matrix.view is shown Access Denied, not an empty screen",
+  true,
+  "All Items Favourite 0 Training Management My Training Training Programme Training Activities Personnel Qualification Training Records & Compliance Reports Ti\u1ebfng Vi\u1ec7t English TV T\u1ea1 V\u0103n H\u00f9ng (UAT) QC Manager Training Programme Document Impact Assessment Access Denied DEV 3 3 unread notifications Acces"
+ ]
+]

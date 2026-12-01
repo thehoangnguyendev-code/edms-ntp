@@ -14,7 +14,7 @@ import { TrainingActivityDetailPage } from "../TrainingActivityDetailPage";
 
 const base = {
   id: "a1", trainingNumber: "TRN/QA/26-099", trainingTopics: "Flow", status: "PLANNED", kind: "UNPLANNED", kindReason: "OTHER", version: 1, departmentName: "QA", createdAt: "2026-10-20T07:00:00Z", createdByName: "Admin",
-  approvedOn: null, completedOn: null, sessions: [], participants: [], approvers: [] as unknown[], confirmations: [] as unknown[], qaList: null, resultsToQa: null, proposedParticipantCount: 0, passPercent: 70,
+  approvedOn: null, completedOn: null, sessions: [], participants: [], approvers: [] as unknown[], confirmations: [] as unknown[], qaList: null, resultsToQa: null, passPercent: 70,
   capabilities: { designateApprovers: true, edit: true, cancel: true } as Record<string, boolean>,
 };
 

@@ -204,7 +204,7 @@ class LegacyBatchImportFullFlowTest {
         DocumentDraftCreateRequest request = new DocumentDraftCreateRequest(
                 name, null, type.getId().toString(), batchImportActor.getId().toString(),
                 businessUnit.getId().toString(), department.getId().toString(),
-                null, null, null, null, "English", requiresTraining, requiresTraining ? 10 : null, requiresTraining ? null : "Not applicable for legacy batch import", null, null,
+                null, null, null, null, "English", requiresTraining, requiresTraining ? 10 : null, null, null,
                 null, null, null, false, null, null, null, null, null,
                 documentNumber, "22/09/2020 14:30", "Migrated from paper archive, box #9"
         );

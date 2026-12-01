@@ -79,7 +79,7 @@ export function TrainingAssessmentListView() {
   });
   const sorted = (key: string) => ({ direction: table.sortConfig.key === key ? table.sortConfig.direction : undefined, onSort: () => table.handleSort(key) });
 
-  const open = (id: string) => navigate(`/training-management/assessments/${id}`);
+  const open = (id: string) => navigate(`/training-management/tests-library/${id}`);
   const paperOf = async (d: TrainingAssessmentDetail, paper: "test" | "key" | "both") => {
     const blob = await trainingAssessmentsApi.preview({
       name: d.name,
@@ -142,9 +142,9 @@ export function TrainingAssessmentListView() {
   };
   const columns: DataTableColumn<TrainingAssessmentSummary>[] = [
     { id: "rowNo", header: "No.", locked: true, cell: (_r, i) => (table.currentPage - 1) * table.itemsPerPage + i + 1 },
-    { id: "code", header: tr("Assessment Number"), sort: sorted("code"), cell: (r) => <button type="button" className="font-medium text-emerald-700 hover:underline" onClick={() => open(r.id)}>{r.code}</button> },
-    { id: "revision", header: tr("Assessment Revision"), sort: sorted("revision"), cell: (r) => r.revisionNumber },
-    { id: "name", header: tr("Assessment Name"), sort: sorted("name"), cell: (r) => <div className="max-w-80 whitespace-normal">{r.name}</div> },
+    { id: "code", header: tr("Test Number"), sort: sorted("code"), cell: (r) => <button type="button" className="font-medium text-emerald-700 hover:underline" onClick={() => open(r.id)}>{r.code}</button> },
+    { id: "revision", header: tr("Test Revision"), sort: sorted("revision"), cell: (r) => r.revisionNumber },
+    { id: "name", header: tr("Test Name"), sort: sorted("name"), cell: (r) => <div className="max-w-80 whitespace-normal">{r.name}</div> },
     { id: "kind", header: "Type", sort: sorted("kind"), cell: (r) => <div className="max-w-64 whitespace-normal">{ASSESSMENT_KIND_LABEL[r.kind] ?? r.kind}</div> },
     { id: "items", header: "Items", sort: sorted("itemCount"), cell: (r) => r.itemCount },
     { id: "max", header: tr("Total Score"), sort: sorted("maxScore"), cell: (r) => (r.kind === "CHECKLIST" || r.maxScore == null ? "—" : r.maxScore) },
@@ -155,7 +155,7 @@ export function TrainingAssessmentListView() {
   const rowMenu = useTrainingRowMenu(table.items, (r) => [
     ...(r.actions?.view ? [{ label: tr("View Details"), icon: <IconInfoCircle className="h-4 w-4" />, onClick: () => open(r.id) }] : []),
     ...(r.actions?.view ? [{ label: tr("Preview"), icon: <IconEye className="h-4 w-4" />, onClick: () => void openPreview(r) }] : []),
-    ...(r.actions?.continueDraft ? [{ label: tr("Edit Assessment"), icon: <IconPencilMinus className="h-4 w-4" />, onClick: () => navigate(`/training-management/assessments/${r.id}/edit`) }] : []),
+    ...(r.actions?.continueDraft ? [{ label: tr("Edit Test"), icon: <IconPencilMinus className="h-4 w-4" />, onClick: () => navigate(`/training-management/tests-library/${r.id}/edit`) }] : []),
     ...(r.actions?.review ? [{ label: tr("Review and Approve"), icon: <IconChecks className="h-4 w-4" />, onClick: () => open(r.id) }] : []),
     ...(r.actions?.submit ? [{ label: tr("Submit for Approval"), icon: <IconSend className="h-4 w-4" />, onClick: () => setSubmitting(r) }] : []),
     ...(r.actions?.delete ? [{ label: tr("Delete Draft"), icon: <IconTrash className="h-4 w-4" />, onClick: () => { setReason(""); setDeleting(r); } }] : []),
@@ -184,11 +184,11 @@ export function TrainingAssessmentListView() {
       <PageHeader
         title={TRAINING_PAGES.assessments.title}
         breadcrumbItems={trainingBreadcrumbs(navigate, "assessments")}
-        actions={canDesign ? <Button size="sm" onClick={() => navigate("/training-management/assessments/new")}><IconPlus className="mr-2 h-4 w-4" />{tr("New Assessment")}</Button> : undefined}
+        actions={canDesign ? <Button size="sm" onClick={() => navigate("/training-management/tests-library/new")}><IconPlus className="mr-2 h-4 w-4" />{tr("New Test")}</Button> : undefined}
       />
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       <ReportListToolbar
-        searchPlaceholder={tr("Search assessment number, revision or name…")}
+        searchPlaceholder={tr("Search test number, revision or name…")}
         search={table.searchQuery}
         onSearch={(v) => { table.setSearchQuery(v); table.setCurrentPage(1); }}
         filters={filters}
@@ -205,7 +205,7 @@ export function TrainingAssessmentListView() {
           columns={columns}
           columnLayout={layout}
           action={rowMenu.action}
-          emptyState={<TableEmptyState title={tr("No Training Assessments")} description={tr("The tests and checklists that training activities use appear here.")} />}
+          emptyState={<TableEmptyState title={tr("No Training Tests in the Library")} description={tr("The tests and checklists that training activities use appear here.")} />}
           pagination={
             table.totalItems > 0 ? (
               <TablePagination currentPage={table.currentPage} totalPages={table.totalPages} totalItems={table.totalItems} itemsPerPage={table.itemsPerPage} onPageChange={table.setCurrentPage} onItemsPerPageChange={table.setItemsPerPage} />
@@ -216,7 +216,7 @@ export function TrainingAssessmentListView() {
       {rowMenu.node}
       {preview && (
         <AssessmentPreviewModal
-          title={`Preview: ${preview.detail.name || "Training Assessment"}`}
+          title={`Preview: ${preview.detail.name || "Training Test"}`}
           description={preview.detail.kind === "CHECKLIST"
             ? tr("The checklist in the enabled form APD.0009, as an activity gets it; the answer key is for the trainer only and is never handed out.")
             : tr("The test in the enabled form APD.0009, as an activity gets it; the answer key is for the trainer only and is never handed out. The training topic is a sample line here; the name of each trainee, the Training Number and the date are written when it is printed for a session.")}

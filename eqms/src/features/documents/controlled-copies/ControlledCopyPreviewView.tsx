@@ -1,3 +1,4 @@
+import { publicBrowserHref } from "@/app/navigation/publicIdentifiers";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useParams, useSearchParams } from "react-router-dom";
 import {
@@ -149,7 +150,7 @@ export const ControlledCopyPreviewView: React.FC = () => {
     window.history.replaceState(
       null,
       "",
-      `${location.pathname}${nextQuery ? `?${nextQuery}` : ""}${nextHash ? `#${nextHash}` : ""}`,
+      publicBrowserHref(`${location.pathname}${nextQuery ? `?${nextQuery}` : ""}${nextHash ? `#${nextHash}` : ""}`),
     );
   }, [location.hash, location.pathname, location.search]);
 

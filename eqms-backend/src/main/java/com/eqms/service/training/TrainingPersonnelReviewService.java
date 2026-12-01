@@ -587,19 +587,29 @@ public class TrainingPersonnelReviewService {
     public Map<String, Object> createClass(UserAccount actor, UUID id, ClassRequest request) {
         Map<String, Object> r = manageOpen(actor, id);
         UUID person = (UUID) r.get("person_user_id");
-        List<TrainingActivityService.InitialSession> wanted = new ArrayList<>();
+        // One session for each training unit (SOP.0003 5.1: HR teaches the company rules and safety, QA the general principles of GMP, the related department the job itself); a topic
+        // whose row of the matrix has no unit stays with the others of its group, as before the unit existed.
+        UUID departmentId = jdbc.queryForList("select d.id from departments d join app_users u on lower(trim(u.department)) = lower(trim(d.name)) where u.id = ?", UUID.class, person).stream().findFirst().orElse(null);
+        Map<String, List<TrainingActivityService.TopicRequest>> byUnit = new java.util.LinkedHashMap<>();
+        for (String key : List.of("HR", "QA", "RELATED", "G:FACTORY_GENERAL", "G:DEPARTMENT_GENERAL", "G:SOP")) byUnit.put(key, new ArrayList<>());
         for (String group : List.of("FACTORY_GENERAL", "DEPARTMENT_GENERAL", "SOP")) {
-            List<TrainingActivityService.TopicRequest> topics = new ArrayList<>();
             for (Map<String, Object> line : jdbc.queryForList("""
                 select i.topic_text, i.document_number, (select d.document_name from documents d where d.document_number = i.document_number) as document_name,
-                       (select dr.id from document_revisions dr join documents d on d.id = dr.document_id where d.document_number = i.document_number and dr.status_code = 'EFFECTIVE' limit 1) as revision_id
+                       (select dr.id from document_revisions dr join documents d on d.id = dr.document_id where d.document_number = i.document_number and dr.status_code = 'EFFECTIVE' limit 1) as revision_id,
+                       (select er.training_unit from training_effective_requirements er left join documents ed on ed.id = er.document_id
+                         where er.department_id = ? and ((i.document_number is not null and ed.document_number = i.document_number)
+                            or (i.topic_text is not null and er.topic_text is not null and training_topic_key(er.topic_text) = training_topic_key(i.topic_text))) limit 1) as unit
                   from training_personnel_review_items i
                  where i.review_id = ? and i.check_type = 'TRAINING' and i.row_group = ? and training_review_item_state(i.review_id, i.item_code) = 'PENDING' order by i.sort_order
-                """, id, group)) {
+                """, departmentId, id, group)) {
                 String text = line.get("topic_text") != null ? (String) line.get("topic_text") : String.valueOf(line.get("document_name"));
-                topics.add(new TrainingActivityService.TopicRequest(text, (UUID) line.get("revision_id")));
+                String unit = (String) line.get("unit");
+                byUnit.get(unit != null && byUnit.containsKey(unit) ? unit : "G:" + group).add(new TrainingActivityService.TopicRequest(text, (UUID) line.get("revision_id")));
             }
-            if (!topics.isEmpty()) wanted.add(new TrainingActivityService.InitialSession(topics));
+        }
+        List<TrainingActivityService.InitialSession> wanted = new ArrayList<>();
+        for (Map.Entry<String, List<TrainingActivityService.TopicRequest>> entry : byUnit.entrySet()) {
+            if (!entry.getValue().isEmpty()) wanted.add(new TrainingActivityService.InitialSession(entry.getValue(), entry.getKey().startsWith("G:") ? null : entry.getKey()));
         }
         UUID source = request == null ? null : request.copyFromActivityId();
         if (source == null && wanted.isEmpty()) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_REVIEW_CLASS_HAS_NOTHING");

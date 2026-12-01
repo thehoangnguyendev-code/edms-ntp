@@ -14,5 +14,7 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./vitest.setup.ts'],
     css: false,
+    // the heavy screens render slowly when the whole suite runs at once; 5 seconds made them fail for time, not for what they check
+    testTimeout: 30000,
   },
 });

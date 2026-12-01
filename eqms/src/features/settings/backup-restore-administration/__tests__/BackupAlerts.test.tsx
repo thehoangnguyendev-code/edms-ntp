@@ -127,11 +127,19 @@ describe("Backup alert recipients", () => {
   it("lists the people who are told, adds one by username and removes one", async () => {
     renderView("recipients");
     await screen.findByText("dco.test1");
-    fireEvent.change(screen.getByRole("textbox", { name: "Username" }), { target: { value: "qa.reviewer" } });
+    fireEvent.change(screen.getByRole("textbox", { name: /Username or e-mail address/ }), { target: { value: "qa.reviewer" } });
     fireEvent.click(screen.getByRole("button", { name: "Add recipient" }));
-    await waitFor(() => expect(api.addAlertRecipient).toHaveBeenCalledWith("qa.reviewer"));
+    await waitFor(() => expect(api.addAlertRecipient).toHaveBeenCalledWith({ username: "qa.reviewer" }));
     fireEvent.click(screen.getByRole("button", { name: "Remove" }));
     await waitFor(() => expect(api.removeAlertRecipient).toHaveBeenCalledWith("dco.test1"));
+  });
+
+  it("adds an e-mail address with no account as an e-mail-only recipient", async () => {
+    renderView("recipients");
+    await screen.findByText("dco.test1");
+    fireEvent.change(screen.getByRole("textbox", { name: /Username or e-mail address/ }), { target: { value: "auditor@example.com" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add recipient" }));
+    await waitFor(() => expect(api.addAlertRecipient).toHaveBeenCalledWith({ email: "auditor@example.com" }));
   });
 
   it("offers no change to someone who may only view", async () => {

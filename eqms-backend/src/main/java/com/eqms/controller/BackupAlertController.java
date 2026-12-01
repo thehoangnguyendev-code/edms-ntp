@@ -40,12 +40,13 @@ public class BackupAlertController {
     static final String MANAGE = "backup.admin.alerts.manage";
     private static final Pattern ALERT_ID = Pattern.compile("^[0-9a-fA-F-]{36}$");
     private static final int MAX_TEXT = 500;
+    private static final Pattern EMAIL = Pattern.compile("^[A-Za-z0-9._%+'-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+$");
     private static final Pattern RULE_CODE = Pattern.compile("^[A-Z0-9_]{3,80}$");
 
     public record AcknowledgeBody(String comment) {
     }
 
-    public record RecipientBody(String username) {
+    public record RecipientBody(String username, String email) {
     }
 
     public record RuleBody(boolean inApp, boolean email, Integer threshold, String reason) {
@@ -184,6 +185,8 @@ public class BackupAlertController {
     public ResponseEntity<JsonNode> addRecipient(@RequestBody RecipientBody body) {
         UserAccount actor = currentUserService.requireCurrentUser();
         require(actor, MANAGE);
+        String email = body == null || body.email() == null ? "" : body.email().trim().toLowerCase(java.util.Locale.ROOT);
+        if (!email.isEmpty()) return addExternalRecipient(actor, email);
         String username = body == null || body.username() == null ? "" : body.username().trim();
         if (username.isEmpty() || username.length() > 120) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "RECIPIENT_REQUIRED");
         UserAccount person = users.findByUsernameIgnoreCase(username)
@@ -195,6 +198,20 @@ public class BackupAlertController {
             audit.logAs(actor, "BACKUP_ALERT_RECIPIENT", person.getUsername(), BackupAuditIds.of("recipient", person.getUsername()), "ALERT_RECIPIENT_ADDED", null, "ACTIVE",
                     "Added " + person.getUsername() + " to the people who receive backup alerts",
                 java.util.List.of(com.eqms.util.AuditChanges.of("Recipient",null,person.getUsername())));
+        }
+        return reply(reply);
+    }
+
+    /** An e-mail address with no account: told by e-mail only. An address that belongs to an account is refused (add the account instead, so nobody is told twice). */
+    private ResponseEntity<JsonNode> addExternalRecipient(UserAccount actor, String email) {
+        if (email.length() > 120 || !EMAIL.matcher(email).matches()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "RECIPIENT_EMAIL_INVALID");
+        if (users.findByEmailIgnoreCase(email).isPresent()) throw new ResponseStatusException(HttpStatus.CONFLICT, "RECIPIENT_EMAIL_HAS_ACCOUNT");
+        BackupAgentClient.Reply reply = agent.exchange(HttpMethod.POST, "/internal/alert-recipients",
+                Map.of("by", actor.getUsername(), "username", email, "external", true));
+        if (reply.ok()) {
+            audit.logAs(actor, "BACKUP_ALERT_RECIPIENT", email, BackupAuditIds.of("recipient", email), "ALERT_RECIPIENT_ADDED", null, "ACTIVE",
+                    "Added the e-mail address " + email + " (no eQMS account) to the people who receive backup alerts by e-mail",
+                java.util.List.of(com.eqms.util.AuditChanges.of("Recipient", null, email), com.eqms.util.AuditChanges.of("Kind", null, "E-mail address without an account")));
         }
         return reply(reply);
     }

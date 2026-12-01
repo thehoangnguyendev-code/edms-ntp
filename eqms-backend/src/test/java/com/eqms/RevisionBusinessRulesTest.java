@@ -926,7 +926,7 @@ public class RevisionBusinessRulesTest {
             List<String> coAuthorIds, List<String> reviewerUserIds, List<String> approverUserIds
     ) {
         return new DocumentDraftCreateRequest(
-                null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null, null, null, null,
                 null, null, null, null, null, null,
                 coAuthorIds, reviewerUserIds, approverUserIds, null, null, null, null, null
         );

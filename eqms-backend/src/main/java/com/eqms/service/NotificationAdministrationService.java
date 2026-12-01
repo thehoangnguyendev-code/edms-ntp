@@ -40,20 +40,33 @@ public class NotificationAdministrationService {
      * null when the channel has no wording.
      */
     public record Row(String id, String channel, String name, String code, String description, String module, String priority,
-                      String type, Integer sent, String status, Instant updatedAt, String translation) {
+                      String type, Integer sent, String status, Instant updatedAt, String translation,
+                      /** The e-mail of this notification can be held until a time of the day (an e-mail row of an event produced by the day); false for every other row. */
+                      boolean sendTimeConfigurable, String sendFromTime) {
         /** A row whose translation is not known. */
         public Row(String id, String channel, String name, String code, String description, String module, String priority,
                    String type, Integer sent, String status, Instant updatedAt) {
-            this(id, channel, name, code, description, module, priority, type, sent, status, updatedAt, null);
+            this(id, channel, name, code, description, module, priority, type, sent, status, updatedAt, null, false, null);
+        }
+        public Row(String id, String channel, String name, String code, String description, String module, String priority,
+                   String type, Integer sent, String status, Instant updatedAt, String translation) {
+            this(id, channel, name, code, description, module, priority, type, sent, status, updatedAt, translation, false, null);
         }
     }
 
     public record Query(String search, String channel, String status, String module, String type, String usage,
-                        String updatedFrom, String updatedTo, String sortBy, String sortDirection, int page, int limit, String priority) {
+                        String updatedFrom, String updatedTo, String sortBy, String sortDirection, int page, int limit, String priority,
+                        /** CONFIGURABLE, NOT_CONFIGURABLE (the e-mail cannot be given a send time) or TIME_SET (a send time is set); empty: all. */
+                        String sendTime) {
+        /** A query without a send-time filter. */
+        public Query(String search, String channel, String status, String module, String type, String usage,
+                     String updatedFrom, String updatedTo, String sortBy, String sortDirection, int page, int limit, String priority) {
+            this(search, channel, status, module, type, usage, updatedFrom, updatedTo, sortBy, sortDirection, page, limit, priority, null);
+        }
         /** A query without a priority filter. */
         public Query(String search, String channel, String status, String module, String type, String usage,
                      String updatedFrom, String updatedTo, String sortBy, String sortDirection, int page, int limit) {
-            this(search, channel, status, module, type, usage, updatedFrom, updatedTo, sortBy, sortDirection, page, limit, null);
+            this(search, channel, status, module, type, usage, updatedFrom, updatedTo, sortBy, sortDirection, page, limit, null, null);
         }
     }
 
@@ -115,7 +128,7 @@ public class NotificationAdministrationService {
             java.util.Map<String, String> translations = translationStates();
             policies.list(null, null, null, null, "module", "asc", 1, Integer.MAX_VALUE).data().forEach(e -> fromEvent(e).forEach(row ->
                     rows.add(new Row(row.id(), row.channel(), row.name(), row.code(), row.description(), row.module(), row.priority(), row.type(),
-                            (IN_APP.equals(row.channel()) ? inApp : mail).getOrDefault(row.code(), 0), row.status(), row.updatedAt(), translations.get(row.code() + "/" + row.channel())))));
+                            (IN_APP.equals(row.channel()) ? inApp : mail).getOrDefault(row.code(), 0), row.status(), row.updatedAt(), translations.get(row.code() + "/" + row.channel()), row.sendTimeConfigurable(), row.sendFromTime()))));
         }
         if (wantEmails) {
             emailTemplates.findAll().forEach(t -> rows.add(fromEmail(t)));
@@ -136,12 +149,23 @@ public class NotificationAdministrationService {
                 .filter(r -> !StringUtils.hasText(q.type()) || q.type().equalsIgnoreCase(r.type()))
                 .filter(r -> !StringUtils.hasText(q.priority()) || q.priority().trim().equalsIgnoreCase(r.priority()))
                 .filter(r -> usageMatches(q.usage(), r))
+                .filter(r -> sendTimeMatches(q.sendTime(), r))
                 .filter(r -> from == null || (r.updatedAt() != null && !r.updatedAt().isBefore(from)))
                 .filter(r -> to == null || (r.updatedAt() != null && !r.updatedAt().isAfter(to)))
                 .filter(r -> needle == null || text(r).contains(needle))
                 .sorted(comparator(q.sortBy(), q.sortDirection()))
                 .toList();
         return PagedList.paginate(shown, q.page(), q.limit());
+    }
+
+    private static boolean sendTimeMatches(String filter, Row r) {
+        if (!StringUtils.hasText(filter)) return true;
+        return switch (filter.trim().toUpperCase(Locale.ROOT)) {
+            case "CONFIGURABLE" -> r.sendTimeConfigurable();
+            case "NOT_CONFIGURABLE" -> !r.sendTimeConfigurable();
+            case "TIME_SET" -> r.sendTimeConfigurable() && StringUtils.hasText(r.sendFromTime());
+            default -> true;
+        };
     }
 
     /**
@@ -182,7 +206,9 @@ public class NotificationAdministrationService {
             if (!supported.contains(channel)) continue;
             String status = statusKey(e.policyStatus());
             if ("ACTIVE".equals(status) && !enabled.contains(channel)) status = "INACTIVE";
-            rows.add(new Row(e.eventCode(), channel, e.name(), e.eventCode(), e.description(), e.module(), e.priority(), null, null, status, e.updatedAt()));
+            // only the e-mail can be held until a time of the day: the in-app notice is shown when the event happens
+            boolean timed = EMAIL.equals(channel) && e.sendTimeConfigurable();
+            rows.add(new Row(e.eventCode(), channel, e.name(), e.eventCode(), e.description(), e.module(), e.priority(), null, null, status, e.updatedAt(), null, timed, timed ? e.sendFromTime() : null));
         }
         return rows;
     }

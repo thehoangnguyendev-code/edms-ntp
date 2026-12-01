@@ -1,0 +1,10 @@
+{
+  "eqms/index.tsx": "35d8f03816988257a1c7781cdc8cbae3b4b6b7fa6c4f774986848d3cd5af8258",
+  "eqms/src/app/navigation/publicIdentifiers.ts": "3f315b604d004ad6a8a51eb1ca192cda50e5864fd5aa0e537280c922ffc92583",
+  "eqms/src/app/navigation/publicBrowserRouter.ts": "f41391143a534380f512140bef3f1469c20b331ada8f126c2f25d029b227270f",
+  "eqms/src/components/navigation/PublicUrlErrorNotice.tsx": "67c1dd487f4f4fa17926152e9a6fcb60d4703e01f28f4c321afeaf56348d3a49",
+  "eqms/src/features/documents/controlled-copies/ControlledCopyPreviewView.tsx": "3e29293a15ed00d561c3450ecdee74a6cf90a1bbd2a27b9bca02c873a527d97e",
+  "eqms-backend/src/main/java/com/eqms/config/SecurityConfig.java": "cf1fb660c0f0d5773e4815568beee16380d1da477a084a50f7e59fde3bf4c266",
+  "eqms-backend/src/main/java/com/eqms/controller/PublicUrlIdentifierController.java": "f18bdecb2d30a6ed0aa9fc6589624c7ef32fd61c2f9fb0de89b854552dd37628",
+  "eqms-backend/src/main/resources/db/migration/V890__public_url_identifiers.sql": "40967507f6dbc21ad78354488823395aba839bb4248ca9b85e628ae89ecd2df6"
+}

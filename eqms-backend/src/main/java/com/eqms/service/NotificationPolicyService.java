@@ -67,6 +67,9 @@ public class NotificationPolicyService {
     @org.springframework.context.annotation.Lazy
     private EmailService emailService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private NotificationTranslationService translationService;
+
     public NotificationPolicyService(
             NotificationEventDefinitionRepository eventRepository,
             NotificationPolicyRepository policyRepository,
@@ -215,6 +218,10 @@ public class NotificationPolicyService {
         if (NotificationMandatoryEvents.isMandatory(eventCode)) {
             requireMandatoryStaysSent(request, requestedChannels, requestedQuietHoursStart, requestedQuietHoursEnd);
         }
+        String requestedSendFromTime = request.sendFromTime() == null ? null : normalizeSendFromTime(request.sendFromTime());
+        if (request.sendFromTime() != null && requestedSendFromTime != null && !isSendTimeConfigurable(event)) {
+            throw new IllegalArgumentException("The time of sending cannot be set for this notification: it is not sent by e-mail, or it is an account e-mail that is always sent at once. Only an e-mail that can be held can be given a time.");
+        }
 
         boolean effectiveEscalationEnabled = request.escalationEnabled() == null
                 ? policy.isEscalationEnabled() : request.escalationEnabled();
@@ -265,6 +272,9 @@ public class NotificationPolicyService {
         }
         if (request.quietHoursStart() != null) {
             compareAndSet(changes, "Quiet Hours Start", policy.getQuietHoursStart(), requestedQuietHoursStart, policy::setQuietHoursStart);
+        }
+        if (request.sendFromTime() != null) {
+            compareAndSet(changes, "Send E-mail From", policy.getSendFromTime(), requestedSendFromTime, policy::setSendFromTime);
         }
         if (request.quietHoursEnd() != null) {
             compareAndSet(changes, "Quiet Hours End", policy.getQuietHoursEnd(), requestedQuietHoursEnd, policy::setQuietHoursEnd);
@@ -578,6 +588,11 @@ public class NotificationPolicyService {
      */
     @Transactional
     public void testSend(String eventCode, String to) {
+        testSend(eventCode, to, null);
+    }
+
+    /** The same test, in the wording of the language the administrator is reading: vi sends the Vietnamese email, anything else the English one. */
+    public void testSend(String eventCode, String to, String language) {
         UserAccount currentUser = currentUserService.requireCurrentUser();
         NotificationEventDefinition event = requireEvent(eventCode);
         NotificationPolicy policy = requirePolicy(eventCode);
@@ -590,15 +605,18 @@ public class NotificationPolicyService {
         NotificationTemplateVersion inApp = templateVersionRepository
                 .findFirstByPolicy_IdAndChannelAndStatusOrderByVersionNumberDesc(policy.getId(), NotificationTemplateVersion.CHANNEL_IN_APP, NotificationTemplateVersion.STATUS_ACTIVE)
                 .orElse(null);
+        boolean vietnamese = NotificationTranslationService.VIETNAMESE.equalsIgnoreCase(language);
+        NotificationTemplateVersion wording = translationService == null ? email : translationService.forLanguage(email, language);
         java.util.Map<String, String> sample = buildSampleData(event);
-        String urlTemplate = StringUtils.hasText(email.getActionUrlTemplate()) ? email.getActionUrlTemplate() : inApp == null ? null : inApp.getActionUrlTemplate();
-        String html = framedSample(email.getBody(), urlTemplate, email.getActionLabel(), sample, false, false);
+        if (vietnamese) sample = NotificationValueWords.vietnamese(sample);
+        String urlTemplate = StringUtils.hasText(wording.getActionUrlTemplate()) ? wording.getActionUrlTemplate() : inApp == null ? null : inApp.getActionUrlTemplate();
+        String html = framedSample(wording.getBody(), urlTemplate, wording.getActionLabel(), sample, false, vietnamese);
         if (emailService == null) {
             throw new IllegalStateException("The email service is not available.");
         }
         boolean sent;
         try {
-            sent = emailService.sendRenderedEmail(to.trim(), "[Test] " + render(email.getSubject(), sample), html);
+            sent = emailService.sendRenderedEmail(to.trim(), "[Test] " + render(wording.getSubject(), sample), html);
         } catch (Exception e) {
             throw new IllegalStateException("The test email could not be sent: " + e.getMessage(), e);
         }
@@ -735,6 +753,16 @@ public class NotificationPolicyService {
         }
     }
 
+    /** HH:mm, or null for an empty value (the e-mail goes out at once). */
+    private String normalizeSendFromTime(String value) {
+        if (!StringUtils.hasText(value)) return null;
+        try {
+            return LocalTime.parse(value.trim(), TIME_FORMAT).format(TIME_FORMAT);
+        } catch (DateTimeParseException ex) {
+            throw new IllegalArgumentException("The time of sending must use the HH:mm format.");
+        }
+    }
+
     private void validateQuietHours(String start, String end) {
         if (StringUtils.hasText(start) != StringUtils.hasText(end)) {
             throw new IllegalArgumentException("Provide both a quiet-hours start and end time, or clear both values.");
@@ -824,6 +852,11 @@ public class NotificationPolicyService {
         return result.toString();
     }
 
+    /** The e-mail can be held until a time of the day: the event can be sent by e-mail, and it is not an account e-mail (a code, a password) that must go out at once. */
+    private boolean isSendTimeConfigurable(NotificationEventDefinition event) {
+        return parseCsv(event.getSupportedChannels()).contains(NotificationTemplateVersion.CHANNEL_EMAIL) && !NotificationMandatoryEvents.isMandatory(event.getCode());
+    }
+
     private NotificationPolicySummaryResponse toSummary(NotificationEventDefinition event, NotificationPolicy policy) {
         return new NotificationPolicySummaryResponse(
                 event.getCode(), event.getName(), event.getDescription(), event.getModule(),
@@ -831,7 +864,8 @@ public class NotificationPolicyService {
                 policy == null ? NotificationPolicy.STATUS_DRAFT : policy.getStatus(),
                 policy == null ? "" : policy.getEnabledChannels(),
                 policy != null && policy.isEscalationEnabled(),
-                policy == null ? event.getUpdatedAt() : policy.getUpdatedAt()
+                policy == null ? event.getUpdatedAt() : policy.getUpdatedAt(),
+                isSendTimeConfigurable(event), policy == null ? null : policy.getSendFromTime()
         );
     }
 
@@ -844,7 +878,8 @@ public class NotificationPolicyService {
                 policy.getQuietHoursStart(), policy.getQuietHoursEnd(), policy.isEscalationEnabled(), policy.getEscalationAfterMinutes(),
                 policy.getEscalationRecipientRules(),
                 policy.getUpdatedBy() == null ? null : policy.getUpdatedBy().getFullName(),
-                policy.getUpdatedAt(), templates, policy.getIcon(), event.getPriority()
+                policy.getUpdatedAt(), templates, policy.getIcon(), event.getPriority(),
+                isSendTimeConfigurable(event), policy.getSendFromTime()
         );
     }
 

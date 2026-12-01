@@ -1,12 +1,12 @@
-import React, { useRef, useState } from "react";
-import { ChevronDown, Eye } from "lucide-react";
+import React from "react";
+import { Eye } from "lucide-react";
 import { cn } from "@/components/ui/utils";
-import { gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
+import { Popover } from "@/components/ui/popover";
 import { tr } from "@/i18n";
 
 /**
  * The frame of a record-visibility picker, shown at the top of the permissions of its module (Document Control, Training Management, Reports): a title, the
- * choice (the children), and a "Details" line that opens the long explanation in place and closes again. The details are closed by default so that the
+ * choice (the children), and a "Details" trigger that opens the long explanation in the shared popover. The details are closed by default so that the
  * permissions of the module stay on the screen.
  */
 export const VisibilityBox: React.FC<{
@@ -18,32 +18,6 @@ export const VisibilityBox: React.FC<{
   className?: string;
   children: React.ReactNode;
 }> = ({ title, description, testId, details, className, children }) => {
-  const [open, setOpen] = useState(false);
-  const panel = useRef<HTMLDivElement>(null);
-  const first = useRef(true);
-
-  // The explanation slides open and closed (height and fade, GSAP). It stays in the page while closed (display none), so the text is not rebuilt each time. With "reduce
-  // motion" it just appears and disappears. The first render does not animate.
-  useGSAP(() => {
-    const el = panel.current;
-    if (!el) return;
-    if (first.current) {
-      first.current = false;
-      gsap.set(el, { display: "none", height: 0, opacity: 0 });
-      return;
-    }
-    gsap.killTweensOf(el);
-    if (prefersReducedMotion()) {
-      gsap.set(el, open ? { display: "block", height: "auto", opacity: 1 } : { display: "none", height: 0, opacity: 0 });
-      return;
-    }
-    if (open) {
-      gsap.set(el, { display: "block" });
-      gsap.fromTo(el, { height: 0, opacity: 0 }, { height: "auto", opacity: 1, duration: 0.32, ease: "power2.out", clearProps: "height" });
-    } else {
-      gsap.to(el, { height: 0, opacity: 0, duration: 0.24, ease: "power2.in", onComplete: () => { gsap.set(el, { display: "none" }); } });
-    }
-  }, { scope: panel, dependencies: [open] });
 
   return (
     <section className={cn("rounded-xl border border-slate-300 bg-slate-100 p-3 sm:p-4", className)} data-testid={testId}>
@@ -54,23 +28,18 @@ export const VisibilityBox: React.FC<{
           <p className="text-xs text-slate-500">{description}</p>
         </div>
         {details && (
-          <button
-            type="button"
-            aria-expanded={open}
-            onClick={() => setOpen((value) => !value)}
-            className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-emerald-700 hover:text-emerald-800"
-          >
-            {tr("Details")}
-            <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-180")} />
-          </button>
+          <Popover
+            title={title}
+            trigger={<span>{tr("Details")}</span>}
+            triggerAriaLabel={tr("Details")}
+            triggerClassName="shrink-0 px-1 py-2 text-xs font-medium text-emerald-700 hover:text-emerald-800"
+            contentClassName="w-96"
+            content={<div className="space-y-2 text-xs leading-relaxed">{details}</div>}
+          />
         )}
       </div>
       <div className="mt-2.5 space-y-2.5">{children}</div>
-      {details && (
-        <div ref={panel} data-details data-open={open} aria-hidden={!open} className="overflow-hidden" style={{ display: "none" }}>
-          <div className="mt-3 border-t border-dashed border-slate-300 pt-2 text-xs leading-relaxed text-slate-600">{details}</div>
-        </div>
-      )}
+
     </section>
   );
 };

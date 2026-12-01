@@ -1,6 +1,6 @@
 import { useViewState, useViewFilterChange } from "@/hooks/useViewState";
 import { downloadTableExport } from '@/services/api/tableExport';
-import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
+import { ClearFiltersButton, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
 import { ConfiguredDesktopFilters } from '@/components/ui/filter/ConfiguredDesktopFilters';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
@@ -707,7 +707,7 @@ export const AuditTrailView: React.FC<{ userId?: string }> = ({ userId }) => {
             </div>
 
             <div className="flex items-end">
-              <ClearFiltersButton onClearSearch={() => setSearchQuery("")} onClear={handleClearFilters} />
+              <ClearFiltersButton onClearSearch={() => setSearchQuery("")} onClear={handleClearFilters}  disabled={!hasFilterValue(searchQuery, actionFilter, chosenUser, entityFilter, eSignatureFilter, dateFrom === defaultDateRange.startDate ? "" : dateFrom, dateTo === defaultDateRange.endDate ? "" : dateTo)} />
             </div>
           </div>
 </ConfiguredDesktopFilters>

@@ -207,7 +207,7 @@ export const KnowledgeSharesPanel: React.FC = () => {
               : "border-slate-200 bg-white font-medium text-slate-500 hover:border-slate-300",
           )}
         >
-          <span className="text-xs">{opt.label}</span>
+          <span className="text-xs">{tr(opt.label)}</span>
           {value === opt.value && <Check className="h-4 w-4 text-emerald-500" />}
         </button>
       ))}

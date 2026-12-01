@@ -353,7 +353,7 @@ export const TrainingNotificationsView: React.FC = () => {
                   <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
                     {STATUS_OPTIONS.map((opt) => (
                       <button key={opt.value} onClick={() => { setStatusFilter(opt.value as StatusFilter); setCurrentPage(1); }} className={getOptionClassName(statusFilter === opt.value)}>
-                        <span className="text-xs">{opt.label}</span>
+                        <span className="text-xs">{tr(opt.label)}</span>
                         {statusFilter === opt.value && <Check size={16} className="text-emerald-500" />}
                       </button>
                     ))}
@@ -363,7 +363,7 @@ export const TrainingNotificationsView: React.FC = () => {
                   <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
                     {CHANNEL_OPTIONS.map((opt) => (
                       <button key={opt.value} onClick={() => { setChannelFilter(opt.value as ChannelFilter); setCurrentPage(1); }} className={getOptionClassName(channelFilter === opt.value)}>
-                        <span className="text-xs">{opt.label}</span>
+                        <span className="text-xs">{tr(opt.label)}</span>
                         {channelFilter === opt.value && <Check size={16} className="text-emerald-500" />}
                       </button>
                     ))}

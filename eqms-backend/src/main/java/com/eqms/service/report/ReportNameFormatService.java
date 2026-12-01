@@ -36,6 +36,12 @@ public class ReportNameFormatService {
     private static final Pattern TEXT = Pattern.compile("[^\\p{Cntrl}<>]+");
     private static final Pattern UPPER = Pattern.compile("[A-Z0-9_]+");
     private static final Pattern DIGITS = Pattern.compile("[0-9]+");
+    private static final java.util.Map<String, String> SORT_COLUMNS = java.util.Map.of(
+            "name", "name",
+            "code", "code",
+            "version", "version",
+            "status", "active",
+            "updatedAt", "updated_at");
 
     private final JdbcTemplate jdbc;
     private final EffectivePermissionService permissions;
@@ -111,13 +117,7 @@ public class ReportNameFormatService {
         List<Object> dateArgs = new ArrayList<>();
         if (modifiedFrom != null && !modifiedFrom.isBlank()) { where += "and updated_at >= cast(? as date) "; dateArgs.add(date(modifiedFrom)); }
         if (modifiedTo != null && !modifiedTo.isBlank()) { where += "and updated_at < cast(? as date) + interval '1 day' "; dateArgs.add(date(modifiedTo)); }
-        String orderColumn = switch (sortBy == null ? "name" : sortBy) {
-            case "code" -> "code";
-            case "version" -> "version";
-            case "status" -> "active";
-            case "updatedAt" -> "updated_at";
-            default -> "name";
-        };
+        String orderColumn = com.eqms.util.SqlIdentifier.orDefault(sortBy, SORT_COLUMNS, "name");
         String direction = "desc".equalsIgnoreCase(sortDirection) ? "desc" : "asc";
         List<Object> countArgs = new ArrayList<>(List.of(term, term));
         countArgs.addAll(dateArgs);

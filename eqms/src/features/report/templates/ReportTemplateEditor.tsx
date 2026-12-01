@@ -487,7 +487,17 @@ export function ReportTemplateEditor() {
           )}
           <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
             <TabNav
-              tabs={tabs.filter((item) => !create && can("viewAuditTrail") && stored?.auditEntityId ? true : item.id !== "audit")}
+              tabs={tabs.filter((item) => !create && can("viewAuditTrail") && stored?.auditEntityId ? true : item.id !== "audit").map((item) => {
+                const parts: Record<string, (keyof NonNullable<typeof value>)[]> = {
+                  general: ["sourceCode", "nameFormatId", "nameValues", "displayName", "gmpUse", "formats", "description"],
+                  fields: ["fields"],
+                  scope: ["roleScopes"],
+                };
+                const changedPart = (key: string) => (key === "layout" ? false : !!baseline && !!value && JSON.stringify(value[key as keyof typeof value]) !== JSON.stringify(baseline[key as keyof typeof baseline]));
+                const dot = item.id === "charts" ? !!baseline && !!value && JSON.stringify(value.layout) !== JSON.stringify(baseline.layout)
+                  : (parts[item.id] ?? []).some((key) => changedPart(String(key)));
+                return { ...item, dot, dotLabel: tr("Not saved yet") };
+              })}
               activeTab={tab}
               onChange={setTab}
               variant="underline"

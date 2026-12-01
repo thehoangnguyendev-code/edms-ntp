@@ -17,6 +17,7 @@ type TabType =
     | "documentInfo"
     | "infoFromDocument"
     | "training"
+    | "distribution"
     | "reviewers"
     | "approvers"
     | "signatures"
@@ -56,6 +57,7 @@ export const DEFAULT_WORKFLOW_TABS: TabItem[] = [
     { id: "general", get label() { return tr("General Information"); } },
     { id: "workingNotes", get label() { return tr("Working Notes"); } },
     { id: "documentInfo", get label() { return tr("Information from Document"); } },
+    { id: "distribution", get label() { return tr("Distribution List"); } },
     { id: "training", get label() { return tr("Training Information"); } },
     { id: "reviewers", label: "Reviewers" },
     { id: "approvers", label: "Approvers" },
@@ -63,6 +65,13 @@ export const DEFAULT_WORKFLOW_TABS: TabItem[] = [
     { id: "document", label: "Document" },
     { id: "audit", get label() { return tr("Audit Trail"); } },
 ];
+
+/**
+ * The tabs of a revision. A revision whose document does not require training has nothing to show on the Training Information tab (no Training Number, no dates), so the tab is left out;
+ * while it is not yet known whether training is required (the revision is still loading) the tab stays.
+ */
+export const workflowTabsFor = (requiresTraining?: boolean | null, tabs: TabItem[] = DEFAULT_WORKFLOW_TABS): TabItem[] =>
+    requiresTraining === false ? tabs.filter((tab) => tab.id !== "training") : tabs;
 
 // --- Main Component ---
 export const DocumentWorkflowLayout: React.FC<DocumentWorkflowLayoutProps> = ({

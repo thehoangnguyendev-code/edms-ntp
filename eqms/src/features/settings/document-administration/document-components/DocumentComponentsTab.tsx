@@ -268,7 +268,7 @@ export const DocumentComponentsTab: React.FC = () => {
                 onClick={() => { setStatusFilter(opt.value as "All" | "Active" | "Inactive"); setCurrentPage(1); }}
                 className={getOptionClassName(statusFilter === opt.value)}
               >
-                <span className="text-xs">{opt.label}</span>
+                <span className="text-xs">{tr(opt.label)}</span>
                 {statusFilter === opt.value && <Check size={16} className="text-emerald-500" />}
               </button>
             ))}

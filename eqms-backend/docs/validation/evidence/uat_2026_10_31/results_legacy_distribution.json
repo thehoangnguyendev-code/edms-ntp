@@ -1,0 +1,74 @@
+{
+ "e2e_legacy_distribution": [
+  {
+   "check": "0 there are people of Quality Assurance and Quality Control to name on the paper",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "1.1 the import is accepted",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "1.2 the Distribution List has Quality Assurance (the department of the document) and Quality Control (the department of a person on the paper)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "1.3 each is recorded as assessed: training covered, with the people of the paper",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "1.4 the list of each department is the one on the paper, filed as sent (2 and 1 people)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "1.5 the owner department is locked on the list",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "1.6 Document Impact Assessment shows Quality Assurance as Done, nothing waiting",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "1.6 Document Impact Assessment shows Quality Control as Done, nothing waiting",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "1.7 the revision shows the list on its Distribution List tab",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "2.1 the import is accepted",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "2.2 only the department of the document, recorded as \"no training\"",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "3.1 the upgrade creates a draft revision",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "3.2 the new revision has the same two departments",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "3.3 and every department has to assess again (nothing carried over)",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}

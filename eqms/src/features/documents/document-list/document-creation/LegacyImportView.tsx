@@ -12,7 +12,6 @@ import { ROUTES } from "@/app/routes.constants";
 import { documentApi } from "@/services/api/documents";
 import { stepLabels, useWorkflowSteps } from "@/features/documents/shared/useWorkflowSteps";
 import type { ParentDocument, RelatedDocument } from "./new-tabs";
-import { TrainingTab, validateTrainingTab, type TrainingConfig } from "./new-tabs/TrainingTab";
 import { LegacyImportTabNavigation } from "./legacy-import-tabs/LegacyImportTabNavigation";
 import { DocumentInformationTab } from "./legacy-import/DocumentInformationTab";
 import { RevisionHistoryTab } from "./legacy-import/RevisionHistoryTab";
@@ -61,17 +60,6 @@ export const LegacyImportView: React.FC = () => {
   const [relatedDocuments, setRelatedDocuments] = useState<RelatedDocument[]>([]);
   const [correlatedDocuments, setCorrelatedDocuments] = useState<ParentDocument[]>([]);
 
-  // Document-level, same field the normal New Document flow collects -- governs whether the LMS
-  // must track training completions for this document going forward. Independent of whether
-  // training already happened offline on paper before this document was brought into the system
-  // (that historical fact, if you want it recorded, belongs in a section's "Change Description" or
-  // the Migration Justification -- this checkbox is about future/ongoing training tracking).
-  const [trainingConfig, setTrainingConfig] = useState<TrainingConfig>({
-    isRequired: false,
-    trainingPeriodDays: null,
-    reasonForSkippingTraining: "",
-  });
-
   const [showSignature, setShowSignature] = useState(false);
   // Only surface inline field-level errors after the first failed attempt to sign -- otherwise
   // every required field would show red before the user has even started filling the form.
@@ -84,12 +72,6 @@ export const LegacyImportView: React.FC = () => {
   // server rules (RevisionService#createLegacyImportRevisionsBatch) the moment it is switched on.
   useEffect(() => {
     if (!form.isTemplate) return;
-    setTrainingConfig((current) =>
-      current.isRequired || current.trainingPeriodDays || current.reasonForSkippingTraining
-        ? { isRequired: false, trainingPeriodDays: null, reasonForSkippingTraining: "" }
-        : current,
-    );
-    setActiveTab((tab) => (tab === "training" ? "document" : tab));
     setSections((current) =>
       current.some((section) => section.file && !section.file.name.toLowerCase().endsWith(".docx"))
         ? current.map((section) =>
@@ -104,7 +86,6 @@ export const LegacyImportView: React.FC = () => {
   const { missingField } = useLegacyImportValidation({
     form,
     sections,
-    trainingConfig,
     isDuplicateNumber: numbering.isDuplicateNumber,
     numberStatus: numbering.numberStatus,
     serialNumberDigits: lookups.serialNumberDigits,
@@ -142,8 +123,7 @@ export const LegacyImportView: React.FC = () => {
       const request = buildLegacyImportRequest({
         form,
         sections,
-        trainingConfig,
-        documentNumber: numbering.documentNumber,
+            documentNumber: numbering.documentNumber,
         userOptions: lookups.userOptions,
         relatedDocuments,
         correlatedDocuments,
@@ -231,25 +211,10 @@ export const LegacyImportView: React.FC = () => {
             />
           )}
 
-          {activeTab === "training" && (
-            <div className="space-y-4 md:space-y-5">
-              <p className="text-xs sm:text-sm text-slate-500">
-                {tr("Whether employees must complete training for this document going forward, tracked by the Training module -- independent of any training already done offline on paper before this document was brought into the system.")}
-              </p>
-              <TrainingTab data={trainingConfig} onChange={setTrainingConfig} validationError={showValidation ? validateTrainingTab(trainingConfig).errors : undefined} showParticipants={false} />
-              {trainingConfig.isRequired && (
-                <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600 sm:text-sm">
-                  {tr("The persons who were trained on paper are chosen in the tab Revision History, in the section of each revision (they need the Training Number of the paper record). A document imported from paper has no training that opens, so there is no list of people to propose here.")}
-                </p>
-              )}
-            </div>
-          )}
-
           {activeTab === "revisions" && (
             <RevisionHistoryTab
               sections={sections}
               form={form}
-              trainingRequired={trainingConfig.isRequired}
               showValidation={showValidation}
               collapseTransition={collapseTransition}
               updateSection={revisions.updateSection}

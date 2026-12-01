@@ -1,5 +1,5 @@
 import { useViewState } from "@/hooks/useViewState";
-import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
+import { ClearFiltersButton, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
 import { ConfiguredDesktopFilters } from '@/components/ui/filter/ConfiguredDesktopFilters';
 import React, { useState, useMemo } from "react";
 import { PortalDropdownMenu } from "@/components/ui/dropdown";
@@ -467,7 +467,7 @@ export const DepartmentsTab = React.forwardRef<
           </div>
 
           <div className="filter-actions flex items-end gap-2">
-            <ClearFiltersButton onClearSearch={() => setSearchQuery("")} onClear={clearFilters} />
+            <ClearFiltersButton onClearSearch={() => setSearchQuery("")} onClear={clearFilters}  disabled={!hasFilterValue(searchQuery, businessUnitFilter, statusFilter, modifiedFromDate, modifiedToDate)} />
             {deptControl}
           </div>
         </div>
@@ -481,6 +481,14 @@ export const DepartmentsTab = React.forwardRef<
           columns={deptLayout.columns}
           columnLayout={deptLayout}
           action={deptAction}
+          isLoading={isLoading}
+          emptyState={
+            <TableEmptyState
+              title={tr("No Departments Found")}
+              description={tr("We couldn't find any departments matching your filters. Try adjusting your search criteria.")}
+              action={canManage ? <Button size="sm" onClick={() => setShowAddModal(true)}>{tr("Add Department")}</Button> : undefined}
+            />
+          }
           pagination={
             totalItems > 0 ? (
               <TablePagination
@@ -690,7 +698,7 @@ export const DepartmentsTab = React.forwardRef<
                     businessUnitFilter === opt.value,
                   )}
                 >
-                  <span className="text-xs">{opt.label}</span>
+                  <span className="text-xs">{tr(opt.label)}</span>
                   {businessUnitFilter === opt.value && (
                     <Check size={16} className="text-emerald-500" />
                   )}
@@ -719,7 +727,7 @@ export const DepartmentsTab = React.forwardRef<
                 }}
                 className={getOptionClassName(statusFilter === opt.value)}
               >
-                <span className="text-xs">{opt.label}</span>
+                <span className="text-xs">{tr(opt.label)}</span>
                 {statusFilter === opt.value && (
                   <Check size={16} className="text-emerald-500" />
                 )}

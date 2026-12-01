@@ -1,0 +1,74 @@
+{
+ "records": [
+  {
+   "check": "1.1 send now is accepted",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "1.2 one delivery is written for the person",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "1.3 it says to whom it was sent",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "1.4 the head received the mail",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "1.5 the file APD.0014 is attached",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "1.6 a second run does not send the same record again",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "1.7 the list shows it",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "1.8 a person without the export permission cannot send",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "2.0 the batch of Quality Assurance can be previewed",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "2.1 the batch is prepared with a signature",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "2.2 a different person approves with a signature",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "2.3 the ZIP is downloaded",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "2.4 every person of the batch is recorded as printed for the year",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "2.5 a second download does not record it again",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}

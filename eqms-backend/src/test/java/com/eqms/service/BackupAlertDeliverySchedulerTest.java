@@ -63,6 +63,18 @@ class BackupAlertDeliverySchedulerTest {
     }
 
     @Test
+    void anAddressWithNoAccountIsEmailedOnlyWhenTheRuleAsksForEmail() throws Exception {
+        EmailService mail = mock(EmailService.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(scheduler, "emailService", mail);
+        pending("{\"recipients\":[],\"externalRecipients\":[\"auditor@example.com\"],\"alerts\":["
+                + "{\"id\":\"e1\",\"code\":\"BACKUP_DUMP_FAILED\",\"severity\":\"HIGH\",\"detail\":\"pg_dump failed\",\"ref\":\"\",\"inApp\":true,\"email\":true},"
+                + "{\"id\":\"e2\",\"code\":\"AGENT_RESTARTED\",\"severity\":\"INFO\",\"detail\":\"restarted\",\"ref\":\"\",\"inApp\":true,\"email\":false}]}");
+        assertThat(scheduler.run()).isEqualTo(2);
+        verify(mail, org.mockito.Mockito.times(1)).sendRenderedEmail(eq("auditor@example.com"), anyString(), anyString());
+        verify(dispatcher, never()).dispatchIndependently(anyString(), any(), any(), org.mockito.ArgumentMatchers.<Set<String>>any());
+    }
+
+    @Test
     void aRuleThatTurnsAChannelOffIsHonoured() throws Exception {
         pending("{\"recipients\":[\"alice\"],\"alerts\":[{\"id\":\"a2\",\"code\":\"AGENT_RESTARTED\",\"severity\":\"INFO\",\"detail\":\"restarted\",\"ref\":\"\",\"inApp\":true,\"email\":false}]}");
         scheduler.run();

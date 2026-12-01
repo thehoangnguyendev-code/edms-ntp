@@ -1,4 +1,4 @@
-import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
+import { ClearFiltersButton, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
 import { ConfiguredDesktopFilters } from '@/components/ui/filter/ConfiguredDesktopFilters';
 import { useUrlParam } from "@/hooks/useUrlParam";
 import React, { useState } from "react";
@@ -264,7 +264,7 @@ export const EducationDegreeLevelsView: React.FC = () => {
                 onApply={({ startDate, endDate }) => { setModifiedFrom(toApiDate(startDate)); setModifiedTo(toApiDate(endDate)); }}
                 placeholder={tr("Select date range")} />
             <div className="filter-actions flex items-end gap-2">
-              <ClearFiltersButton onClearSearch={() => setSearchQuery("")} onClear={clearFilters} />
+              <ClearFiltersButton onClearSearch={() => setSearchQuery("")} onClear={clearFilters}  disabled={!hasFilterValue(searchQuery, statusFilter, modifiedFrom, modifiedTo)} />
               {degreeControl}
             </div>
           </div>
@@ -360,7 +360,7 @@ export const EducationDegreeLevelsView: React.FC = () => {
           <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
             {[{ label: "All", value: "All" }, { label: "Active", value: "Active" }, { label: "Inactive", value: "Inactive" }].map((opt) => (
               <button key={opt.value} onClick={() => { setStatusFilter(opt.value as "All" | "Active" | "Inactive"); setCurrentPage(1); }} className={getOptionClassName(statusFilter === opt.value)}>
-                <span className="text-xs">{opt.label}</span>
+                <span className="text-xs">{tr(opt.label)}</span>
                 {statusFilter === opt.value && <Check size={16} className="text-emerald-500" />}
               </button>
             ))}

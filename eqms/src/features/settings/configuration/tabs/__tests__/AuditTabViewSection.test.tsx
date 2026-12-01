@@ -22,6 +22,8 @@ it("offers the four looks of the timeline, the compact log being the one chosen 
   render(<AuditTabViewSection config={config({ auditTabView: "TIMELINE" })} onChange={onChange} />);
   const looks = screen.getByRole("radiogroup", { name: "Timeline look" });
   expect(looks.querySelectorAll("input[type=radio]")).toHaveLength(4);
+  expect(looks).toHaveClass("md:grid-cols-2");
+  expect(screen.getAllByTestId("visibility-frame")).toHaveLength(2);
   expect(screen.getByRole("radio", { name: /Compact log/ })).toBeChecked();
   fireEvent.click(screen.getByRole("radio", { name: /Date column/ }));
   expect(onChange).toHaveBeenCalledWith("auditTabTimelineStyle", "SCROLL_LIT");

@@ -1814,7 +1814,7 @@ export const ControlledCopiesView: React.FC<ControlledCopiesViewProps> = ({ view
               </div>
 
               <div className="filter-actions flex items-end gap-2">
-                <ClearFiltersButton onClearSearch={() => setSearchQuery("")} onClear={clearFilters} />
+                <ClearFiltersButton onClearSearch={() => setSearchQuery("")} onClear={clearFilters}  disabled={!hasActiveFilters} />
                 {controlledControl}
               </div>
             </div>
@@ -1851,7 +1851,7 @@ export const ControlledCopiesView: React.FC<ControlledCopiesViewProps> = ({ view
                       }}
                       className={getOptionClassName(viewType === "all" ? statusFilter === opt.value : true)}
                     >
-                      <span className="text-xs">{opt.label}</span>
+                      <span className="text-xs">{tr(opt.label)}</span>
                       {(viewType === "all" ? statusFilter === opt.value : true) && (
                         <Check size={16} className="text-emerald-500" />
                       )}
@@ -1875,7 +1875,7 @@ export const ControlledCopiesView: React.FC<ControlledCopiesViewProps> = ({ view
                       }}
                       className={getOptionClassName(usagePurposeFilter === opt.value)}
                     >
-                      <span className="text-xs">{opt.label}</span>
+                      <span className="text-xs">{tr(opt.label)}</span>
                       {usagePurposeFilter === opt.value && <Check size={16} className="text-emerald-500" />}
                     </button>
                   ))}

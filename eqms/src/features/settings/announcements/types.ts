@@ -9,6 +9,9 @@ export interface Announcement {
   announcementNumber?: string | null;
   title: string;
   message: string;
+  /** The Vietnamese wording, when there is one (both or neither). */
+  titleVi?: string | null;
+  messageVi?: string | null;
   severity: AnnouncementSeverity;
   startsAt: string;
   endsAt: string;
@@ -26,6 +29,8 @@ export interface ActiveAnnouncement {
   id: string;
   title: string;
   message: string;
+  titleVi?: string | null;
+  messageVi?: string | null;
   severity: AnnouncementSeverity;
   startsAt: string;
   endsAt: string;
@@ -34,6 +39,8 @@ export interface ActiveAnnouncement {
 export interface AnnouncementPayload {
   title: string;
   message: string;
+  titleVi?: string;
+  messageVi?: string;
   severity: AnnouncementSeverity;
   startsAt: string;
   endsAt: string;

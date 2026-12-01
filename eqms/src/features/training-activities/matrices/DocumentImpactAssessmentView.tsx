@@ -1,14 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { ROUTES } from "@/app/routes.constants";
-import { IconAlertTriangle, IconCircleOpenArrowRight, IconListCheck, IconPhotoSensor } from "@tabler/icons-react";
+import { IconAlertTriangle, IconCircleOpenArrowRight, IconEye, IconInfoCircle, IconListCheck, IconPhotoSensor } from "@tabler/icons-react";
 import { usePersistedState } from "@/hooks/usePersistedState";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { Badge } from "@/components/ui/badge/Badge";
 import { FormModal } from "@/components/ui/modal/FormModal";
-import { FormField } from "@/components/ui/form/ResponsiveForm";
-import { RadioGroup } from "@/components/ui/radio";
-import { Checkbox } from "@/components/ui/checkbox/Checkbox";
+import { VisibilityOptions } from "@/components/ui/radio/VisibilityOptions";
 import { ESignatureModal } from "@/components/ui/esign-modal/ESignatureModal";
 import { DataTable, useCustomColumnLayout, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
@@ -19,20 +17,31 @@ import { useServerTable } from "@/features/settings/shared/hooks/useServerTable"
 import { ReportListToolbar, type ReportSelectFilter } from "@/features/report/shared/ReportListToolbar";
 import { dictionaryApi } from "@/services/api/dictionary";
 import { trainingError, trainingFollowUpApi, type TrainingImpactContext, type TrainingImpactRow } from "@/services/api/trainingActivities";
-import { Textarea } from "../shared/TrainingFields";
 import { ImpactPositionsTable } from "./ImpactPositionsTable";
+import { GsapReveal } from "@/components/ui/GsapReveal";
+import { RequiredPeopleDialog } from "./RequiredPeopleDialog";
 import { departmentOptions, useOwnDepartment } from "../shared/useOwnDepartment";
 import { useTrainingRowMenu } from "../shared/useTrainingRowMenu";
 import { STATUS_COLOR, STATUS_LABEL, statusChange, trainingBreadcrumbs, TRAINING_PAGES, when } from "../shared/trainingLabels";
 import { tr, trFormat } from "@/i18n";
-import { useWaitingForMe } from "@/features/navigation/useWaitingForMe";
 
-const IMPACT_LABEL: Record<string, string> = { PENDING: "Pending Impact Assessment", MATRIX_UPDATE_PENDING: "Pending Matrix Update", DONE: "Done" };
-const IMPACT_COLOR: Record<string, "red" | "amber" | "emerald"> = { PENDING: "red", MATRIX_UPDATE_PENDING: "amber", DONE: "emerald" };
-const OUTCOME_LABEL: Record<string, string> = {
+/** What is left to do on a line, in words; the server sends the machine value. */
+export const NEXT_ACTION_LABEL: Record<string, string> = {
+  ASSESS: "Assess the impact",
+  UPDATE_MATRIX: "Update the matrix",
+  SEND_LIST: "Send the list of people to Document Control",
+  AWAITING_LIST: "Waiting for the department to send its list",
+  AWAITING_ASSESSMENT: "Waiting for the department to assess",
+  DEVIATION: "Implemented before the assessment",
+};
+export const IMPACT_LABEL: Record<string, string> = { PENDING: "Pending Impact Assessment", MATRIX_UPDATE_PENDING: "Pending Matrix Update", DONE: "Done" };
+export const IMPACT_COLOR: Record<string, "red" | "amber" | "emerald"> = { PENDING: "red", MATRIX_UPDATE_PENDING: "amber", DONE: "emerald" };
+export const OUTCOME_LABEL: Record<string, string> = {
   MATRIX_UPDATE_NEEDED: "The matrix must be updated",
   MATRIX_ALREADY_COVERS: "The effective matrix already covers the document",
   NO_TRAINING_IMPACT: "No training impact",
+  /** What the person answers: the server turns it into one of the two matrix outcomes above. */
+  TRAINING_NEEDED: "Training is needed on the document",
 };
 
 /**
@@ -49,43 +58,64 @@ export function DocumentImpactAssessmentView() {
 function DocumentImpactAssessment({ ownDepartmentId }: { ownDepartmentId: string }) {
   const navigate = useNavigate();
   const { showToast } = useToast();
-  const [status, setStatus] = usePersistedState("training.documentImpactAssessment.status", "OPEN");
+  // every document of the department is listed by default (what the department can still act on comes first); the department is the person's own, and any other department can be chosen to look at (read only)
+  const [status, setStatus] = usePersistedState("training.documentImpactAssessment.impactStatus", "");
+  const [needs, setNeeds] = usePersistedState("training.documentImpactAssessment.needs", "");
   const [departments, setDepartments] = useState<{ label: string; value: string }[]>([]);
-  const [departmentId, setDepartmentId] = useState(ownDepartmentId);
+  const [chosenDepartmentId, setDepartmentId] = useState(ownDepartmentId);
+  // DEC-TRAINING-2026-12-01-02: every department can be chosen to look at its lines; what a line opens is up to the server (canOpen)
+  const departmentId = chosenDepartmentId;
   const [activityStatus, setActivityStatus] = usePersistedState("training.documentImpactAssessment.activityStatus", "");
   const [error, setError] = useState("");
   const [assessing, setAssessing] = useState<{ row: TrainingImpactRow; context: TrainingImpactContext }>();
   const [outcome, setOutcome] = useState("");
   const [positionIds, setPositionIds] = useState<string[]>([]);
-  const [reason, setReason] = useState("");
-  const [related, setRelated] = useState<string[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [listLine, setListLine] = useState<TrainingImpactRow>();
   const [signing, setSigning] = useState(false);
   const [deviation, setDeviation] = useState<TrainingImpactRow>();
 
+  // a filter remembered from before ("Can still be assessed" was a group, now each action of the column is a value): a value that is no longer offered is dropped
+  useEffect(() => { if (needs && !(needs in NEXT_ACTION_LABEL)) setNeeds(""); }, [needs, setNeeds]);
   useEffect(() => { dictionaryApi.getDepartments().then((l) => setDepartments(l.map((d) => ({ label: d.name, value: d.id })))).catch(() => setDepartments([])); }, []);
 
   const fetcher = useCallback(
     (params: Record<string, string | number | boolean | undefined>) => trainingFollowUpApi.documentImpactAssessments(params).catch((e) => { setError(trainingError(e)); throw e; }),
     [],
   );
-  const waiting = useWaitingForMe("training-document-impact-assessment", () => table.setCurrentPage(1));
-  const extra = useMemo(() => ({ departmentId: departmentId || undefined, status: status || undefined, activityStatus: activityStatus || undefined }), [departmentId, status, activityStatus]);
-  const table = useServerTable<TrainingImpactRow>({ persistKey: "training.documentImpactAssessment", liveTypes: ["TRAINING"], fetcher, defaultSortBy: "impactStatus", extraParams: { ...extra, ...waiting.params }, initialItemsPerPage: 10, syncToUrl: false });
+  const extra = useMemo(() => ({ departmentId: departmentId || undefined, status: status || undefined, needs: needs || undefined, activityStatus: activityStatus || undefined }), [departmentId, status, needs, activityStatus]);
+  const table = useServerTable<TrainingImpactRow>({ persistKey: "training.documentImpactAssessment.list", liveTypes: ["TRAINING"], fetcher,
+    // no column is the default sort: the server lists what the department can still act on first, then the deviations, then what is done (a sort by the code of the status would put "DONE" first)
+    defaultSortBy: "", extraParams: extra, initialItemsPerPage: 10, syncToUrl: false });
   const sorted = (key: string) => ({ direction: table.sortConfig.key === key ? table.sortConfig.direction : undefined, onSort: () => table.handleSort(key) });
 
   const open = async (row: TrainingImpactRow) => {
     try {
       const context = await trainingFollowUpApi.impactContext(row.id);
-      setOutcome(""); setPositionIds([]); setReason(""); setRelated((context.relatedDepartments ?? []).map((d) => d.id));
+      setOutcome(""); setPositionIds([]);
       setAssessing({ row, context });
     } catch (e) {
       showToast({ type: "error", title: tr("The assessment could not be opened"), message: trainingError(e) });
     }
   };
-  const rowMenu = useTrainingRowMenu(table.items, (r) => [
+  // the detail (and every action) is for the own department or for a person who may see all departments; another department is only listed
+  // the detail screen sends the person here to assess (?assess=) or to send the list (?list=): the line is opened and the parameter is dropped
+  const [searchParams, setSearchParams] = useSearchParams();
+  useEffect(() => {
+    const assessId = searchParams.get("assess"), listId = searchParams.get("list");
+    const lineId = assessId ?? listId;
+    if (!lineId) return;
+    setSearchParams({}, { replace: true });
+    trainingFollowUpApi.impactDetail(lineId).then((row) => { if (assessId) void open(row); else setListLine(row); })
+      .catch((e) => showToast({ type: "error", title: tr("The assessment could not be opened"), message: trainingError(e) }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
+  const rowMenu = useTrainingRowMenu(table.items, (r) => !r.canOpen ? [] : [
+    { label: tr("View Details"), icon: <IconInfoCircle className="h-4 w-4" />, onClick: () => navigate(`/training-management/document-impact-assessment/${r.id}`) },
     ...(r.canAssess ? [{ label: r.impactStatus === "PENDING" ? tr("Assess Impact") : tr("Assess Again"), icon: <IconCircleOpenArrowRight className="h-4 w-4" />, onClick: () => void open(r) }] : []),
     ...(r.deviation ? [{ label: tr("Handle as a Deviation"), icon: <IconAlertTriangle className="h-4 w-4" />, onClick: () => setDeviation(r) }] : []),
-    { label: tr("View Training Activity"), icon: <IconPhotoSensor className="h-4 w-4" />, onClick: () => navigate(`/training-management/activities/${r.id}`) },
+    ...(r.needsTraining ? [{ label: r.canSendList ? (r.listPending ? tr("Send the List of People") : tr("People to Be Trained")) : tr("View People to Be Trained"), icon: <IconListCheck className="h-4 w-4" />, onClick: () => setListLine(r) }] : []),
+    ...(r.activityId ? [{ label: tr("View Training Activity"), icon: <IconPhotoSensor className="h-4 w-4" />, onClick: () => navigate(`/training-management/activities/${r.activityId}`) }] : []),
   ]);
 
   const columns: DataTableColumn<TrainingImpactRow>[] = [
@@ -93,45 +123,61 @@ function DocumentImpactAssessment({ ownDepartmentId }: { ownDepartmentId: string
     { id: "documentNumber", header: tr("Document Number"), sort: sorted("documentNumber"), cell: (r) => (r.documentId && r.documentNumber ? <button type="button" className="font-medium text-emerald-600 hover:text-emerald-700 hover:underline text-left" onClick={() => navigate(ROUTES.DOCUMENTS.DETAIL(r.documentId))}>{r.documentNumber}</button> : <span className="font-medium text-slate-900">{r.documentNumber ?? "—"}</span>) },
     { id: "documentName", header: tr("Document Name"), sort: sorted("documentName"), cell: (r) => <div className="max-w-80 whitespace-normal">{r.documentName ?? "—"}</div> },
     { id: "revision", header: tr("Revision Number"), sort: sorted("revisionNumber"), cell: (r) => (r.revisionId && r.revisionNumber ? <button type="button" className="font-medium text-emerald-600 hover:text-emerald-700 hover:underline text-left" onClick={() => navigate(ROUTES.DOCUMENTS.REVISIONS.DETAIL(r.revisionId!))}>{r.revisionNumber}</button> : r.revisionNumber ?? "—") },
-    { id: "training", header: tr("Training Number"), sort: sorted("trainingNumber"), cell: (r) => <button type="button" className="font-medium text-emerald-600 hover:underline" onClick={() => navigate(`/training-management/activities/${r.id}`)}>{r.trainingNumber}</button> },
+    { id: "training", header: tr("Training Number"), sort: sorted("trainingNumber"), cell: (r) => (r.activityId && r.trainingNumber ? <button type="button" className="font-medium text-emerald-600 hover:underline" onClick={() => navigate(`/training-management/activities/${r.activityId}`)}>{r.trainingNumber}</button> : "—") },
     { id: "department", header: tr("Department"), sort: sorted("departmentName"), cell: (r) => r.departmentName ?? "—" },
-    { id: "activity", header: tr("Training Status"), sort: sorted("activityStatus"), cell: (r) => <Badge color={STATUS_COLOR[r.activityStatus] ?? "slate"}>{STATUS_LABEL[r.activityStatus] ?? r.activityStatus}</Badge> },
+    { id: "activity", header: tr("Training Status"), sort: sorted("activityStatus"), cell: (r) => (r.activityStatus ? <Badge color={STATUS_COLOR[r.activityStatus] ?? "slate"}>{STATUS_LABEL[r.activityStatus] ?? r.activityStatus}</Badge> : "—") },
     { id: "impact", header: tr("Impact on the Matrix"), sort: sorted("impactStatus"), cell: (r) => <Badge color={IMPACT_COLOR[r.impactStatus]}>{IMPACT_LABEL[r.impactStatus]}</Badge> },
+    { id: "next", header: tr("Action Needed"), cell: (r) => (NEXT_ACTION_LABEL[r.nextAction ?? ""] ? <div className="max-w-56 whitespace-normal text-slate-800">{tr(NEXT_ACTION_LABEL[r.nextAction ?? ""])}</div> : "—") },
     { id: "outcome", header: "Assessment", cell: (r) => (r.outcome ? <div className="max-w-72 whitespace-normal">{OUTCOME_LABEL[r.outcome]}<div className="text-xs text-slate-500">{r.assessedByName} · {when(r.assessedAt)}</div></div> : "—") },
   ];
   const { layout, control } = useCustomColumnLayout("training.document.impact.assessment", columns, rowMenu.action);
   const filters: ReportSelectFilter[] = [
     { id: "department", label: "Department", value: departmentId, options: departmentOptions(departments, ownDepartmentId), onChange: (v) => { setDepartmentId(v); table.setCurrentPage(1); } },
+    {
+      id: "needs", label: tr("Action Needed"), value: needs,
+      // the same words as the column of that name: what the filter offers is what the column shows
+      options: [{ label: "All", value: "" }, ...Object.entries(NEXT_ACTION_LABEL).map(([value, label]) => ({ label: tr(label), value }))],
+      onChange: (v) => { setNeeds(v); table.setCurrentPage(1); },
+    },
     { id: "activityStatus", label: tr("Training Status"), value: activityStatus, options: [{ label: tr("All statuses"), value: "" }, ...Object.entries(STATUS_LABEL).map(([value, label]) => ({ label, value }))], onChange: (v) => { setActivityStatus(v); table.setCurrentPage(1); } },
     { id: "status", label: "Impact", value: status, options: [{ label: "All", value: "" }, { label: tr("Not done yet"), value: "OPEN" }, ...Object.entries(IMPACT_LABEL).map(([value, label]) => ({ label, value }))], onChange: (v) => { setStatus(v); table.setCurrentPage(1); } },
   ];
 
-  const submit = async (token: string) => {
+  // the reason given when signing is the basis of the assessment (SOP.0003 5.3.1); it is kept with the assessment and in the signature
+  // DEC-TRAINING-2026-12-01-01: only "No training impact" is signed; "Training is needed" is saved at once (the list sent to Document Control and the matrix update carry the signatures)
+  const submit = async (token?: string, signingReason?: string) => {
     if (!assessing) return;
+    setSaving(true);
     try {
-      await trainingFollowUpApi.assess(assessing.row.id, { outcome, reason: reason.trim(), positionIds, signatureToken: token, relatedDepartmentIds: assessing.context.ownerDepartment ? related : undefined });
-      showToast({ type: "success", title: tr("Impact assessed"), message: assessing.row.documentNumber ?? "" });
+      await trainingFollowUpApi.assess(assessing.row.id, { outcome, reason: signingReason?.trim() || undefined, positionIds: needsPositions ? positionIds : [], signatureToken: token });
+      // "Training is needed" is not finished here: the people go on the list and the department sends it to Document Control (the dialog opens next), so the message says so
+      showToast({ type: "success", title: tr("Impact assessed"), message: outcome === "NO_TRAINING_IMPACT" ? assessing.row.documentNumber ?? "" : `${assessing.row.documentNumber ?? ""}: ${tr("Next, check the people to be trained and send the list to Document Control.")}` });
       setSigning(false);
       setAssessing(undefined);
+      table.reload();
+      // a department that needs training goes on to the list of the people to be trained, which it sends to Document Control
+      if (outcome !== "NO_TRAINING_IMPACT") setListLine(assessing.row);
     } catch (e) {
       showToast({ type: "error", title: tr("The action was not done"), message: trainingError(e) });
+    } finally {
+      setSaving(false);
     }
   };
-  const needsPositions = outcome === "MATRIX_UPDATE_NEEDED";
-  const ready = !!outcome && !!reason.trim() && (!needsPositions || positionIds.length > 0) && (outcome !== "MATRIX_ALREADY_COVERS" || !!assessing?.context.inEffectiveMatrix);
+  const needsPositions = outcome === "TRAINING_NEEDED";
+  const needsSignature = outcome === "NO_TRAINING_IMPACT";
+  const ready = needsPositions ? positionIds.length > 0 : outcome === "NO_TRAINING_IMPACT";
   const ctx = assessing?.context;
 
   return (
     <div className="flex h-full w-full min-w-0 flex-1 flex-col gap-4 md:gap-6">
       <PageHeader title={TRAINING_PAGES.documentImpactAssessment.title} breadcrumbItems={trainingBreadcrumbs(navigate, "documentImpactAssessment")} />
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-      {waiting.node}
       <ReportListToolbar
         searchPlaceholder={tr("Search document or training number…")}
         search={table.searchQuery}
         onSearch={(v) => { table.setSearchQuery(v); table.setCurrentPage(1); }}
-        filters={filters} dates={[]} hasActiveFilters={Boolean(departmentId !== ownDepartmentId || activityStatus || status !== "OPEN" || table.searchQuery)}
-        onClear={() => { setDepartmentId(ownDepartmentId); setActivityStatus(""); setStatus("OPEN"); table.setSearchQuery(""); table.setCurrentPage(1); }}
+        filters={filters} dates={[]} hasActiveFilters={Boolean(departmentId !== ownDepartmentId || activityStatus || status || needs || table.searchQuery)}
+        onClear={() => { setDepartmentId(ownDepartmentId); setActivityStatus(""); setStatus(""); setNeeds(""); table.setSearchQuery(""); table.setCurrentPage(1); }}
         customControl={control}
       >
         <DataTable
@@ -142,10 +188,11 @@ function DocumentImpactAssessment({ ownDepartmentId }: { ownDepartmentId: string
         />
       </ReportListToolbar>
       {rowMenu.node}
+      {listLine && <RequiredPeopleDialog line={listLine} onClose={() => setListLine(undefined)} onChanged={() => table.reload()} />}
       <FormModal
-        isOpen={!!assessing && !signing} onClose={() => setAssessing(undefined)} title={trFormat("Impact of {document} on the Training Matrix", { document: ctx?.documentNumber ?? tr("the document") })} confirmText={tr("Continue")} size="3xl" confirmDisabled={!ready}
-        description={ctx ? `${ctx.documentName ?? ""} · ${trFormat("revision {number}", { number: ctx.revisionNumber ?? "—" })} · ${ctx.trainingNumber}` : undefined}
-        onConfirm={() => setSigning(true)}
+        isOpen={!!assessing && !signing} onClose={() => setAssessing(undefined)} title={trFormat("Impact of {document} on the Training Matrix", { document: ctx?.documentNumber ?? tr("the document") })} confirmText={needsSignature ? tr("Continue") : tr("Save")} size="3xl" confirmDisabled={!ready} isLoading={saving}
+        description={ctx ? [ctx.documentName, trFormat("revision {number}", { number: ctx.revisionNumber ?? "—" }), ctx.trainingNumber].filter(Boolean).join(" · ") : undefined}
+        onConfirm={() => { if (needsSignature) setSigning(true); else void submit(); }}
       >
         {ctx && (
           <div className="space-y-4 text-sm">
@@ -156,38 +203,33 @@ function DocumentImpactAssessment({ ownDepartmentId }: { ownDepartmentId: string
                   : trFormat("The effective matrix (version {version}) does not have this document.", { version: ctx.effectiveMatrix.versionNo })
                 : tr("The department has no effective matrix yet.")}
             </p>
-            <RadioGroup label={tr("Result of the assessment")} required name="impact-outcome" value={outcome} onChange={(v) => setOutcome(String(v))}
-              options={[
-                { label: OUTCOME_LABEL.MATRIX_UPDATE_NEEDED, value: "MATRIX_UPDATE_NEEDED" },
-                { label: OUTCOME_LABEL.MATRIX_ALREADY_COVERS, value: "MATRIX_ALREADY_COVERS", disabled: !ctx.inEffectiveMatrix, description: ctx.inEffectiveMatrix ? undefined : tr("Available only when the effective matrix already has this document.") },
-                { label: OUTCOME_LABEL.NO_TRAINING_IMPACT, value: "NO_TRAINING_IMPACT" },
-              ]} />
-            {needsPositions && (
-              <div className="space-y-1.5">
+            <div className="space-y-1.5">
+              <p className="text-xs font-medium text-slate-700 sm:text-sm">{tr("Result of the assessment")} <span className="text-red-500">*</span></p>
+              {/* the two answers of SOP.0003 5.3.1 as two cards side by side, the same card the record-visibility choice of the Access Profiles uses */}
+              <VisibilityOptions
+                name="impact-outcome"
+                ariaLabel="Result of the assessment"
+                value={outcome}
+                onChange={setOutcome}
+                options={[
+                  { value: "TRAINING_NEEDED", label: OUTCOME_LABEL.TRAINING_NEEDED, description: "Choose the Work Positions below. The system checks the effective matrix: if it already has the document for all of them, nothing is to be updated; if not, the matrix must be updated." },
+                  { value: "NO_TRAINING_IMPACT", label: OUTCOME_LABEL.NO_TRAINING_IMPACT, description: "SOP.0003 5.3.1: for example an editorial change that the impact assessment of Change Control found not to affect the content, requirements, responsibilities or the way of working. Give the basis in the reason of your signature." },
+                ]}
+              />
+            </div>
+            <GsapReveal show={needsPositions}>
+              <div className="space-y-1.5 pb-1">
                 <p className="text-xs font-medium text-slate-700 sm:text-sm">{tr("Work Positions that must be trained on the document")} <span className="text-red-500">*</span></p>
-                <ImpactPositionsTable activityId={ctx.activityId} selected={positionIds} onChange={setPositionIds} />
+                <ImpactPositionsTable lineId={assessing!.row.id} selected={positionIds} onChange={setPositionIds} />
                 <p className="text-xs text-slate-500">{tr("The matrix itself is then updated on the Training Matrix screen. This line stays \"Pending Matrix Update\" until an effective matrix has the document.")}</p>
               </div>
-            )}
-            {ctx.ownerDepartment && (
-              <div className="space-y-1.5">
-                <p className="text-xs font-medium text-slate-700 sm:text-sm">{tr("Related departments that must also assess")}</p>
-                <div className="grid max-h-40 grid-cols-1 gap-1.5 overflow-y-auto rounded-lg border border-slate-200 p-2 sm:grid-cols-2">
-                  {departments.filter((d) => d.value !== ctx.departmentId).map((d) => {
-                    const assessed = ctx.relatedDepartments?.some((r) => r.id === d.value && r.assessed);
-                    return <Checkbox key={d.value} id={`impact-related-${d.value}`} label={d.label} disabled={assessed} checked={related.includes(d.value)} onChange={(on) => setRelated((old) => (on ? [...old, d.value] : old.filter((x) => x !== d.value)))} />;
-                  })}
-                </div>
-                <p className="text-xs text-slate-500">{tr("The participants cannot be notified until each of them has assessed and updated its matrix.")}</p>
-              </div>
-            )}
-            <FormField label={tr("Reason")} required><Textarea rows={3} maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} /></FormField>
+            </GsapReveal>
           </div>
         )}
       </FormModal>
       <FormModal
         isOpen={!!deviation} onClose={() => setDeviation(undefined)} onConfirm={() => setDeviation(undefined)} title={tr("Handle as a Deviation")} confirmText={tr("Close")} cancelText={tr("Close")} showCancel={false} size="lg"
-        description={deviation ? `${deviation.documentNumber ?? ""} · ${deviation.trainingNumber}` : undefined}
+        description={deviation ? [deviation.documentNumber, deviation.trainingNumber].filter(Boolean).join(" · ") : undefined}
       >
         {deviation && (
           <div className="space-y-3 text-sm text-slate-700">
@@ -204,7 +246,7 @@ function DocumentImpactAssessment({ ownDepartmentId }: { ownDepartmentId: string
         )}
       </FormModal>
       <ESignatureModal
-        isOpen={signing} onClose={() => setSigning(false)} onConfirm={async (d: { signatureToken: string }) => submit(d.signatureToken)}
+        isOpen={signing} onClose={() => setSigning(false)} onConfirm={async (d: { signatureToken: string; reason?: string }) => submit(d.signatureToken, d.reason)}
         actionTitle="Assess the Impact of the Document on the Training Matrix" changes={statusChange("Not assessed", OUTCOME_LABEL[outcome] ?? "—", "Impact on the matrix")}
         meaningDisplayName="Training Impact Assessed" meaningCode="TRAINING_IMPACT_ASSESSED"
         targetDetails={{ code: ctx?.documentNumber ?? "", title: ctx?.documentName ?? "", revision: ctx?.revisionNumber ?? "" }}

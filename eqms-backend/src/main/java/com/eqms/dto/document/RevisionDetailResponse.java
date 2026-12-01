@@ -42,7 +42,6 @@ public record RevisionDetailResponse(
         String language,
         boolean requiresTraining,
         Integer trainingPeriodDays,
-        String reasonForSkippingTraining,
         String trainingPlannedDate,
         String trainingPeriodEndDate,
         String trainingCompletionDate,

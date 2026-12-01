@@ -476,8 +476,8 @@ export const NotificationEventView: React.FC<{
     const styles = getNotificationIconStyles(priority);
     showToast({
       type: priority === "high" || priority === "critical" ? "warning" : "info",
-      title: fill(form.title, samples) || "Title",
-      message: fill(form.summary, samples) || "Message",
+      title: fill(shownTitle, samples) || tr("Title"),
+      message: fill(shownSummary, samples) || tr("Message"),
       icon:
         resolveIcon(iconLibraries, appearance.icon) ??
         getNotificationTypeIcon(eventCode),
@@ -489,7 +489,7 @@ export const NotificationEventView: React.FC<{
   const sendTest = async () => {
     setSendingTest(true);
     try {
-      await notificationPolicyApi.testSend(eventCode, testTo.trim());
+      await notificationPolicyApi.testSend(eventCode, testTo.trim(), language);
       showToast({
         type: "success",
         title: tr("Test email sent"),
@@ -708,7 +708,11 @@ export const NotificationEventView: React.FC<{
 
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <TabNav
-          tabs={TABS}
+          tabs={TABS.map((item) => ({
+            ...item,
+            dot: item.id === "delivery" ? dirtyDelivery : dirtyInApp || dirtyEmail || dirtyAppearance || vietnamese.dirty,
+            dotLabel: tr("Unsaved changes"),
+          }))}
           activeTab={tab}
           onChange={(id) => setTab(id as "content" | "delivery")}
           ariaLabel={__ariaTr("Notification sections")}
@@ -978,6 +982,7 @@ export const NotificationEventView: React.FC<{
               supportedChannels={supported}
               kinds={ruleKinds}
               disabled={readOnly}
+              sendTimeConfigurable={Boolean(detail?.sendTimeConfigurable)}
               intro={
                 isEmail
                   ? tr("Whether the email is sent, to whom, and when. Every change is recorded in the Audit Trail.")

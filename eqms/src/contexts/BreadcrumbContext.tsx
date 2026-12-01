@@ -27,8 +27,10 @@ export const BreadcrumbProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   );
 };
 
-export const useBreadcrumb = (): BreadcrumbContextValue => {
-  const ctx = useContext(BreadcrumbContext);
-  if (!ctx) throw new Error('useBreadcrumb must be used inside BreadcrumbProvider');
-  return ctx;
+const NO_BREADCRUMBS: BreadcrumbContextValue = {
+  breadcrumbs: [],
+  setBreadcrumbs: () => {},
+  clearBreadcrumbs: () => {},
 };
+
+export const useBreadcrumb = (): BreadcrumbContextValue => useContext(BreadcrumbContext) ?? NO_BREADCRUMBS;

@@ -86,7 +86,7 @@ describe("Eligibility Rules table", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Apply to draft" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     fireEvent.click(screen.getByRole("tab", { name: "PDF Markings" }));
-    fireEvent.click(screen.getByRole("tab", { name: "Eligibility & Validity" }));
+    fireEvent.click(screen.getByRole("tab", { name: /^Eligibility & Validity/ }));
     expect(within(screen.getByRole("table")).getByRole("cell", { name: "Allowed" })).toBeInTheDocument();
     expect(mocks.listEligibilityRules).toHaveBeenCalledTimes(1);
     expect(mocks.updateEligibilityRule).not.toHaveBeenCalled();

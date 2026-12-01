@@ -4,6 +4,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { announcementApi } from "@/services/api/announcements";
 import type { ActiveAnnouncement } from "@/features/settings/announcements/types";
 import { dismissAnnouncement, getDismissedAnnouncementIds } from "./announcementDismissal";
+import { announcementWording } from "@/features/settings/announcements/announcementWording";
+import { useLanguage } from "@/i18n";
 
 /** How often the list is refreshed while the user stays signed in, so a new or ended announcement is picked up. */
 const REFRESH_MS = 5 * 60 * 1000;
@@ -15,6 +17,8 @@ const REFRESH_MS = 5 * 60 * 1000;
  */
 export const AnnouncementHost: React.FC = () => {
   const { isAuthenticated } = useAuth();
+  // The wording follows the language of the signed-in person and changes at once when they switch it; the list is not read again for that.
+  const { language } = useLanguage();
   const [announcements, setAnnouncements] = useState<ActiveAnnouncement[]>([]);
   const [dismissed, setDismissed] = useState<string[]>(() => getDismissedAnnouncementIds());
   const [closedHere, setClosedHere] = useState(0);
@@ -62,8 +66,8 @@ export const AnnouncementHost: React.FC = () => {
   return (
     <AnnouncementModal
       open={Boolean(current)}
-      title={shown.title}
-      message={shown.message}
+      title={announcementWording(shown, language).title}
+      message={announcementWording(shown, language).message}
       severity={shown.severity}
       position={closedHere + 1}
       total={pending.length + closedHere}

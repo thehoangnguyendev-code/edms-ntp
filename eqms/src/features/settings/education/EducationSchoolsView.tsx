@@ -1,4 +1,4 @@
-import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
+import { ClearFiltersButton, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
 import { ConfiguredDesktopFilters } from '@/components/ui/filter/ConfiguredDesktopFilters';
 import React, { useState } from "react";
 import { useUrlParam } from "@/hooks/useUrlParam";
@@ -349,7 +349,7 @@ export const EducationSchoolsView: React.FC = () => {
                 onApply={({ startDate, endDate }) => { setModifiedFrom(toApiDate(startDate)); setModifiedTo(toApiDate(endDate)); }}
                 placeholder={tr("Select date range")} />
             <div className="filter-actions flex items-end gap-2">
-              <ClearFiltersButton onClearSearch={() => setSearchQuery("")} onClear={clearFilters} />
+              <ClearFiltersButton onClearSearch={() => setSearchQuery("")} onClear={clearFilters}  disabled={!hasFilterValue(searchQuery, statusFilter, typeFilter, ownershipFilter, governanceFilter, originFilter, modifiedFrom, modifiedTo)} />
               {schoolControl}
             </div>
           </div>
@@ -426,7 +426,7 @@ export const EducationSchoolsView: React.FC = () => {
           <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
             {[{ label: "All", value: "All" }, ...SCHOOL_TYPE_OPTIONS].map((opt) => (
               <button key={opt.value} onClick={() => { setTypeFilter(opt.value as "All" | SchoolType); setCurrentPage(1); }} className={getOptionClassName(typeFilter === opt.value)}>
-                <span className="text-xs">{opt.label}</span>
+                <span className="text-xs">{tr(opt.label)}</span>
                 {typeFilter === opt.value && <Check size={16} className="text-emerald-500" />}
               </button>
             ))}
@@ -436,7 +436,7 @@ export const EducationSchoolsView: React.FC = () => {
           <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
             {[{ label: "All", value: "All" }, { label: "Active", value: "Active" }, { label: "Inactive", value: "Inactive" }].map((opt) => (
               <button key={opt.value} onClick={() => { setStatusFilter(opt.value as "All" | "Active" | "Inactive"); setCurrentPage(1); }} className={getOptionClassName(statusFilter === opt.value)}>
-                <span className="text-xs">{opt.label}</span>
+                <span className="text-xs">{tr(opt.label)}</span>
                 {statusFilter === opt.value && <Check size={16} className="text-emerald-500" />}
               </button>
             ))}
@@ -446,7 +446,7 @@ export const EducationSchoolsView: React.FC = () => {
           <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
             {[{ label: "All", value: "All" }, ...SCHOOL_OWNERSHIP_OPTIONS].map((opt) => (
               <button key={opt.value} onClick={() => { setOwnershipFilter(opt.value as "All" | SchoolOwnership); setCurrentPage(1); }} className={getOptionClassName(ownershipFilter === opt.value)}>
-                <span className="text-xs">{opt.label}</span>
+                <span className="text-xs">{tr(opt.label)}</span>
                 {ownershipFilter === opt.value && <Check size={16} className="text-emerald-500" />}
               </button>
             ))}

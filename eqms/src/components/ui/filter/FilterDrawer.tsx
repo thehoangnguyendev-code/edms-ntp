@@ -225,12 +225,13 @@ export const FilterDrawer: React.FC<FilterDrawerProps> = ({
         <div className="px-4 py-1 border-b border-slate-100 bg-white flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="min-w-0">
-              <h2 className="text-sm font-bold text-slate-900 leading-tight">{title}</h2>
-              {subTitle && <p className="text-[10px] text-slate-400 mt-0.5 uppercase tracking-wider">{subTitle}</p>}
+              <h2 className="text-sm font-bold text-slate-900 leading-tight">{tr(title)}</h2>
+              {subTitle && <p className="text-[10px] text-slate-400 mt-0.5 uppercase tracking-wider">{tr(subTitle)}</p>}
             </div>
           </div>
           <button
             onClick={handleClose}
+            aria-label={tr("Close")}
             className="p-1.5 rounded-lg hover:bg-slate-100 transition-colors"
           >
             <X className="h-4 w-4 text-slate-500" />
@@ -252,14 +253,14 @@ export const FilterDrawer: React.FC<FilterDrawerProps> = ({
               handleClose();
             }}
           >
-            {clearLabel}
+            {tr(clearLabel)}
           </Button>
           <Button
             variant="default"
             className="flex-1 h-10"
             onClick={onApply}
           >
-            {applyLabel}
+            {tr(applyLabel)}
           </Button>
         </div>
       </div>

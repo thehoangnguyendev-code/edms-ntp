@@ -175,7 +175,7 @@ describe("Report Template server-owned flow",()=>{
     fireEvent.change(screen.getByPlaceholderText("Enter template description"),{target:{value:"Approved scope correction"}});
     fireEvent.click(screen.getByRole("tab", {name: "Fields & Defaults"}));
     expect(screen.getAllByRole("button",{name:"Save"})[0]).toBeEnabled();
-    fireEvent.click(screen.getByRole("tab", {name: "General"}));
+    fireEvent.click(screen.getByRole("tab", {name: /^General/}));
     expect(await screen.findByPlaceholderText("Enter template description")).toHaveValue("Approved scope correction");
     expect(reportTemplatesApi.save).not.toHaveBeenCalled();fireEvent.click(screen.getAllByRole("button",{name:"Save"})[0]);
     await waitFor(()=>expect(reportTemplatesApi.save).toHaveBeenCalledWith("DOCUMENT_STATUS",expect.objectContaining({version:1,description:"Approved scope correction",reason:"",roleScopes:[{roleId:"role",scope:"DEPARTMENT"}]}),false));

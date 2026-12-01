@@ -11,8 +11,17 @@ export const clearSearchAndFilters = (clearSearch: () => void, clearFilters: () 
   clearFilters();
 };
 
+/** True when a search box or a filter holds a value the person chose (the defaults All/ALL/empty do not count). */
+export const hasFilterValue = (...values: unknown[]): boolean =>
+  values.some((value) => {
+    if (Array.isArray(value)) return hasFilterValue(...value);
+    if (value === null || value === undefined || value === false) return false;
+    const text = String(value).trim();
+    return text !== "" && text !== "All" && text !== "ALL" && text !== "all";
+  });
+
 /** The Clear Filters button of every list: the same look, and it always clears the search too. */
-export function ClearFiltersButton({ onClearSearch, onClear, disabled, className }: {
+export function ClearFiltersButton({ onClearSearch, onClear, disabled = true, className }: {
   /** Empties the search box of the list. */
   onClearSearch: () => void;
   /** Resets the filters (dropdowns, dates) of the list. */

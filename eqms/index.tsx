@@ -1,6 +1,9 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import { createBrowserRouter, RouterProvider } from 'react-router-dom';
+import { RouterProvider } from 'react-router-dom';
+import { createPublicBrowserRouter } from './src/app/navigation/publicBrowserRouter';
+import { PublicUrlErrorNotice, PublicUrlStartError } from './src/components/navigation/PublicUrlErrorNotice';
+import { LoadingFallback } from './src/app/routes/LoadingFallback';
 import { UnsavedChangesPopGuard } from './src/components/navigation/UnsavedChangesPopGuard';
 import App from './src/app/App';
 import { AppProviders } from './src/contexts';
@@ -37,7 +40,7 @@ if (!rootElement) {
 const root = ReactDOM.createRoot(rootElement);
 // A data router (not <BrowserRouter>) so that the browser's Back button can be intercepted while a screen holds unsaved changes (useBlocker, UnsavedChangesPopGuard).
 // One splat route holds the whole app; the route tree stays in AppRoutes (<Routes>), unchanged.
-const router = createBrowserRouter([
+const router = createPublicBrowserRouter([
   {
     path: '*',
     element: (
@@ -48,6 +51,7 @@ const router = createBrowserRouter([
             <>
               <PwaBranding />
               <ReadonlyFocusIndicator />
+              <PublicUrlErrorNotice />
               <UnsavedChangesPopGuard />
               <App />
             </>
@@ -58,4 +62,6 @@ const router = createBrowserRouter([
   },
 ]);
 
-root.render(<RouterProvider router={router} />);
+root.render(<LoadingFallback />);
+void router.then(readyRouter => root.render(<RouterProvider router={readyRouter} />))
+  .catch(() => root.render(<PublicUrlStartError />));

@@ -1,0 +1,329 @@
+{
+ "e2e_distribution_part1": [
+  {
+   "check": "1.1 the Distribution List holds the owner department and the two ticked departments",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "1.2 the owner department is locked on the list",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "1.3 saving the document needed no \"Required Training\" and made no Training Number",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "1.4 the first Save told nobody",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "1.5 the second Save e-mailed the head of Quality Control once",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "1.5 the second Save e-mailed the head of Logistics once",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "1.6 saving again tells nobody twice",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "1.7 still no training activity after the second Save",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "2.1 creating the revision e-mails nobody again",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "2.2 the revision has the three departments",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "2.3 Document Impact Assessment has three lines, all waiting for an assessment",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "2.4 no Training Number yet (the departments have not said training is needed)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "3.1 the file was uploaded and sent for review and reviewed",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "3.2 the approval is refused, in words, while departments have not assessed",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "3.3 the revision is still waiting for approval",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "3.4 the strong reminder went to the head when the revision reached approval",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "4.1 Logistics: no training needed, signed",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "4.2 no training was created for it (no number)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "4.3 the positions of the department can be listed",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "4.4 Quality Control: training needed with positions, signed",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "4.5 the training activity and its number appear only now",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "4.6 the approval is still refused: Quality Assurance has not assessed, and QC has not sent its list",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "4.7 Quality Assurance: no training needed",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "4.8 the approval is still refused until the list of Quality Control is sent",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "5.1 the list starts from the people who hold the positions named",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "5.2 it is not sent yet",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "5.3 sending without a signature is refused",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "5.4b a person of another department cannot be added to the list",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "5.4 adding a person without a reason is refused",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "5.5 adding a person with a reason works",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "5.6 the list is sent with a signature",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "5.7 Document Control (dco.test1, who may close document training) was told that the list arrived, by e-mail",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "6.1 the approval is accepted now",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "6.2 the revision goes to Pending Training",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "6.3 the training has one session for Quality Control (the only department that needs training) with the people of its list",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7.1 Quality Control: training needed, matrix to be updated",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7.1b the row of the line says the matrix update is pending",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7.1c Quality Control updates its Training Matrix (save, submit, review, approve)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7.1d the line is Done once the matrix has the document",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7.2 Logistics: no training needed",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7.3 Quality Control sends its list",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7.4 the approval completes",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7.5 the organizer plans the session (date, room, trainer)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7.6 the participants are notified once the content is approved",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7.7 the training starts",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7.8 the session is held",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7.9 attendance and results recorded for every person on the list",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7.10 the trainer sends the attendance list and finishes the training (the list of people trained)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7.10b the activity offers Document Control the action Confirm Completion (what the screen shows)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7.10c a completion date in the future is refused",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7.10d a completion date before the approval of the document is refused",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7.11 Document Control (training.activity.close) confirms the completion of the document training",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7.12 the activity is Completed and the revision went to Ready for Publishing in the same action (one signature of Document Control, SOP.0001 5.3.3)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7.13 the revision carries the actual completion date of the training",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7.14 the revision has its own TRAINING_CONFIRMED signature resting on the confirmation",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7.15 a second \"Complete Training\" is refused: nothing is left to do",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "8.1 Logistics: no training needed",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "8.1 Quality Control: no training needed",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "8.2 the approval completes and the revision goes straight to Ready for Publishing",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "8.3 no training activity and no Training Number were made",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "8.4 the revision does not require training (derived)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "9.1 taking departments off after the approval is refused",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "9.2 adding a department without a reason is refused",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "9.3 adding a department with a reason works",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "9.4 the new department has a line waiting for its assessment",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}

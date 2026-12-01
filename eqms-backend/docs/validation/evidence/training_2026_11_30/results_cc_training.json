@@ -1,0 +1,39 @@
+{
+ "cc_training": [
+  {
+   "check": "1.1 only the person who is not trained is named (the trained one is not)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "1.2 the reason is the code MISSING",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "1.3 nobody is named when everyone is trained",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "1.4 an empty list is answered with an empty list",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "2.1 the request with an untrained person is accepted",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "2.2 the batch row names who is not trained",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "2.3 the copy row of the untrained person says so, the trained one has none",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}

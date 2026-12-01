@@ -11,6 +11,7 @@ import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { useToast } from "@/components/ui/toast";
 import { useDebounce } from "@/hooks";
+import { fetchAllPages, useAllMatching } from "@/hooks/useAllMatching";
 import { settingsApi } from "@/services/api/settings";
 import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
 import { USER_MANAGEMENT_ROUTES } from "../../user-management/constants";
@@ -105,12 +106,32 @@ export const WizardUsersStep: React.FC<{
     },
   });
 
-  const pageAllSelected = rows.length > 0 && rows.every((user) => selectedIds.has(user.id));
-  const pageSomeSelected = !pageAllSelected && rows.some((user) => selectedIds.has(user.id));
+  // The header box acts on every active user that matches the search, the Business Unit and the Department, on all the pages: they are read when the box is ticked.
+  const matching = useAllMatching<User>(`${debouncedSearch.trim()}|${businessUnit}|${department}`, () => fetchAllPages(async (pageNo) => {
+    const result = await settingsApi.getUsers({
+      page: pageNo,
+      limit: 100,
+      search: debouncedSearch.trim() || undefined,
+      status: "Active",
+      businessUnit: businessUnit === "All" ? undefined : businessUnit,
+      department: department === "All" ? undefined : department,
+      sortBy: sort.key,
+      sortDirection: sort.direction,
+    });
+    return { items: result.data ?? [], totalPages: result.pagination?.totalPages ?? 1 };
+  }));
+  const everyone = matching.known ?? (total <= rows.length ? rows : undefined);
+  const allSelected = !!everyone && everyone.length > 0 && everyone.every((user) => selectedIds.has(user.id));
+  const someSelected = !allSelected && (everyone ?? rows).some((user) => selectedIds.has(user.id));
+  const toggleAll = async () => {
+    if (matching.busy) return;
+    if (allSelected && everyone) onToggleMany(everyone, false);
+    else onToggleMany(await matching.loadAll(), true);
+  };
 
   const selection: DataTableSelection<User> = {
     visible: true,
-    header: <Checkbox aria-label={tr("Select every user of this page")} checked={pageAllSelected} indeterminate={pageSomeSelected} onChange={() => onToggleMany(rows, !pageAllSelected)} />,
+    header: <Checkbox aria-label={tr("Select all the users")} checked={allSelected} indeterminate={someSelected} disabled={matching.busy} onChange={() => void toggleAll()} />,
     cell: (user) => <span onClick={(event) => event.stopPropagation()}><Checkbox aria-label={__ariaTrFormat("Select {v1}", { v1: user.fullName })} checked={selectedIds.has(user.id)} onChange={() => onToggle(user)} /></span>,
     cellClassName: "w-10",
   };

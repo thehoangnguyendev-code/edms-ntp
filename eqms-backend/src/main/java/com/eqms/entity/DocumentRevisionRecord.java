@@ -129,9 +129,6 @@ public class DocumentRevisionRecord {
     @Column(name = "training_period_days")
     private Integer trainingPeriodDays;
 
-    @Column(name = "reason_for_skipping_training", length = 1024)
-    private String reasonForSkippingTraining;
-
     /** Training Management link (V594): the activity that carries this revision's training, its number, and how the training is completed. */
     @Column(name = "training_activity_id")
     private UUID trainingActivityId;
@@ -674,14 +671,6 @@ public class DocumentRevisionRecord {
 
     public void setTrainingPeriodDays(Integer trainingPeriodDays) {
         this.trainingPeriodDays = trainingPeriodDays;
-    }
-
-    public String getReasonForSkippingTraining() {
-        return reasonForSkippingTraining;
-    }
-
-    public void setReasonForSkippingTraining(String reasonForSkippingTraining) {
-        this.reasonForSkippingTraining = reasonForSkippingTraining;
     }
 
     public String getLegacyHistoricalReviewers() {

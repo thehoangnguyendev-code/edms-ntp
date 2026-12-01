@@ -8,6 +8,7 @@ import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { useToast } from "@/components/ui/toast";
 import { useDebounce } from "@/hooks";
+import { fetchAllPages, useAllMatching } from "@/hooks/useAllMatching";
 import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
 import { tr } from "@/i18n";
 
@@ -36,7 +37,7 @@ export interface PickerColumnContext {
 
 /**
  * A table to pick records from in the Access Profile wizard (permission sets, workflow roles): the shared `DataTable` with the search, the sort and the pages done by the server,
- * a tick column with "select this page", and a count of what is ticked. The wizard owns the selection (it reads it for the review step and the request), so what is ticked
+ * a tick column whose header box ticks every record that matches the search, on all the pages, and a count of what is ticked. The wizard owns the selection (it reads it for the review step and the request), so what is ticked
  * stays ticked across pages and searches.
  */
 export function WizardPickerTable<T>({
@@ -108,11 +109,22 @@ export function WizardPickerTable<T>({
     },
   });
 
-  const pageAllSelected = rows.length > 0 && rows.every((row) => selectedIds.has(getId(row)));
-  const pageSomeSelected = !pageAllSelected && rows.some((row) => selectedIds.has(getId(row)));
+  // The header box acts on every record that matches the search, on all the pages (the server pages the list): they are read when the box is ticked.
+  const matching = useAllMatching<T>(debouncedSearch.trim(), () => fetchAllPages(async (pageNo) => {
+    const result = await loadRef.current({ page: pageNo, limit: 100, search: debouncedSearch.trim(), sortBy: sort.key, sortDir: sort.direction });
+    return { items: result.rows, totalPages: result.totalPages };
+  }));
+  const everyone = matching.known ?? (total <= rows.length ? rows : undefined);
+  const allSelected = !!everyone && everyone.length > 0 && everyone.every((row) => selectedIds.has(getId(row)));
+  const someSelected = !allSelected && (everyone ?? rows).some((row) => selectedIds.has(getId(row)));
+  const toggleAll = async () => {
+    if (matching.busy) return;
+    if (allSelected && everyone) onToggleMany(everyone, false);
+    else onToggleMany(await matching.loadAll(), true);
+  };
   const selection: DataTableSelection<T> = {
     visible: true,
-    header: <Checkbox aria-label={__ariaTrFormat("Select every {v1} of this page", { v1: noun })} checked={pageAllSelected} indeterminate={pageSomeSelected} onChange={() => onToggleMany(rows, !pageAllSelected)} />,
+    header: <Checkbox aria-label={__ariaTrFormat("Select all the {v1}s", { v1: noun })} checked={allSelected} indeterminate={someSelected} disabled={matching.busy} onChange={() => void toggleAll()} />,
     cell: (row) => <span onClick={(event) => event.stopPropagation()}><Checkbox aria-label={__ariaTrFormat("Select {v1}", { v1: noun })} checked={selectedIds.has(getId(row))} onChange={() => onToggle(row)} /></span>,
     cellClassName: "w-10",
   };

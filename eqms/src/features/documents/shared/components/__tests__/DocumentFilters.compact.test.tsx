@@ -51,22 +51,20 @@ describe('Document filter compact integration', () => {
     let panel = within(screen.getByLabelText("Advanced filters"));
     expect(panel.queryByRole("button", { name: "Reviewers" })).toBeNull();
     expect(panel.queryByRole("button", { name: "Approvers" })).toBeNull();
-    expect(panel.queryByRole("button", { name: "Required Training?" })).toBeNull();
     unmount();
 
-    render(<DocumentFilters {...p} onApplyFilters={vi.fn()} showReviewerFilter showApproverFilter showRequiresTrainingFilter />);
+    render(<DocumentFilters {...p} onApplyFilters={vi.fn()} showReviewerFilter showApproverFilter />);
     fireEvent.click(screen.getByRole("button", { name: "Filter" }));
     panel = within(screen.getByLabelText("Advanced filters"));
     expect(panel.getByRole("button", { name: "Reviewers" })).toBeInTheDocument();
     expect(panel.getByRole("button", { name: "Approvers" })).toBeInTheDocument();
-    expect(panel.getByRole("button", { name: "Required Training?" })).toBeInTheDocument();
   });
 
   it("applies the reviewer, approver and training choices together with the other filters", () => {
     const p = props();
     const apply = vi.fn();
     const people = [{ label: "All", value: "All" }, { label: "Lan Tran", value: "u1" }, { label: "Minh Le", value: "u2" }];
-    render(<DocumentFilters {...p} onApplyFilters={apply} showReviewerFilter showApproverFilter showRequiresTrainingFilter participantOptions={people} />);
+    render(<DocumentFilters {...p} onApplyFilters={apply} showReviewerFilter showApproverFilter participantOptions={people} />);
     fireEvent.click(screen.getByRole("button", { name: "Filter" }));
     const panel = within(screen.getByLabelText("Advanced filters"));
 
@@ -74,11 +72,9 @@ describe('Document filter compact integration', () => {
     fireEvent.click(panel.getByRole("radio", { name: "Lan Tran" }));
     fireEvent.click(panel.getByRole("button", { name: "Approvers" }));
     fireEvent.click(panel.getByRole("radio", { name: "Minh Le" }));
-    fireEvent.click(panel.getByRole("button", { name: "Required Training?" }));
-    fireEvent.click(panel.getByRole("radio", { name: "Yes" }));
     expect(apply).not.toHaveBeenCalled();
     fireEvent.click(panel.getByRole("button", { name: "Apply" }));
 
-    expect(apply).toHaveBeenCalledExactlyOnceWith({ reviewerId: "u1", approverId: "u2", requiresTraining: "yes" });
+    expect(apply).toHaveBeenCalledExactlyOnceWith({ reviewerId: "u1", approverId: "u2" });
   });
 });

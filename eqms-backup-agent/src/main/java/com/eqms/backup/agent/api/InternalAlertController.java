@@ -25,7 +25,7 @@ public class InternalAlertController {
     public record AcknowledgeRequest(String by, String comment) {
     }
 
-    public record PersonRequest(String by, String username) {
+    public record PersonRequest(String by, String username, Boolean external) {
     }
 
     public record RuleRequest(boolean inApp, boolean email, Integer threshold, String by, String reason) {
@@ -130,7 +130,7 @@ public class InternalAlertController {
 
     @PostMapping("/alert-recipients")
     public ResponseEntity<Map<String, Object>> add(@RequestBody PersonRequest r) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(alerts.addRecipient(r.username(), r.by()));
+        return ResponseEntity.status(HttpStatus.CREATED).body(alerts.addRecipient(r.username(), r.by(), Boolean.TRUE.equals(r.external())));
     }
 
     @PostMapping("/alert-recipients/{username}/remove")

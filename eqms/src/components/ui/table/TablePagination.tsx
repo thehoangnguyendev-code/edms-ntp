@@ -111,8 +111,9 @@ export const TablePagination: React.FC<TablePaginationProps> = ({
   const arrows = level >= 2 || isPhone;
 
   return (
-    <div
+    <nav
       ref={rootRef}
+      aria-label={t('common.pagination', 'Pagination')}
       className={cn(
         'flex w-full min-w-0 items-center justify-between gap-2 sm:gap-3 md:gap-4 px-3 sm:px-4 md:px-6 py-2 sm:py-2.5 md:py-3 border-t border-slate-200 bg-white overflow-hidden whitespace-nowrap',
         className
@@ -137,7 +138,7 @@ export const TablePagination: React.FC<TablePaginationProps> = ({
               onChange={handleItemsPerPageChange}
               options={perPageOptions}
               className="w-16 sm:w-20"
-              triggerClassName="min-h-0 py-0 px-2 h-7 md:h-8 text-xs md:text-sm"
+              triggerClassName="min-h-0 py-0 px-2 h-10 sm:h-7 md:h-8 text-xs md:text-sm"
               enableSearch={false}
               disabled={isLoading}
               aria-label={t('common.rowsPerPage', 'Rows per page')}
@@ -149,7 +150,7 @@ export const TablePagination: React.FC<TablePaginationProps> = ({
       {/* Right: Navigation */}
       <div className="flex shrink-0 items-center gap-1 sm:gap-1.5 md:gap-2">
         {arrows ? (
-          <Button variant="outline" size="icon-sm" className="h-7 w-7" onClick={goPrev} disabled={currentPage === 1 || isLoading} aria-label={t('common.previousPage', 'Previous page')}>
+          <Button variant="outline" size="icon-sm" className="h-10 w-10 sm:h-7 sm:w-7" onClick={goPrev} disabled={currentPage === 1 || isLoading} aria-label={t('common.previousPage', 'Previous page')}>
             <IconChevronLeft className="h-4 w-4" />
           </Button>
         ) : (
@@ -183,7 +184,7 @@ export const TablePagination: React.FC<TablePaginationProps> = ({
         )}
 
         {arrows ? (
-          <Button variant="outline" size="icon-sm" className="h-7 w-7" onClick={goNext} disabled={currentPage === totalPages || isLoading} aria-label={t('common.nextPage', 'Next page')}>
+          <Button variant="outline" size="icon-sm" className="h-10 w-10 sm:h-7 sm:w-7" onClick={goNext} disabled={currentPage === totalPages || isLoading} aria-label={t('common.nextPage', 'Next page')}>
             <IconChevronRight className="h-4 w-4" />
           </Button>
         ) : (
@@ -192,7 +193,7 @@ export const TablePagination: React.FC<TablePaginationProps> = ({
           </Button>
         )}
       </div>
-    </div>
+    </nav>
   );
 };
 
@@ -200,9 +201,13 @@ export const TablePagination: React.FC<TablePaginationProps> = ({
 const PageButton: React.FC<{ page: number; isActive: boolean; onClick: (p: number) => void; disabled?: boolean }> = React.memo(
   ({ page, isActive, onClick, disabled }) => (
     <button
+      type="button"
       onClick={() => onClick(page)}
-      disabled={disabled || isActive}
-      className={cn(PAGE_BTN_BASE, isActive ? PAGE_BTN_ACTIVE : PAGE_BTN_INACTIVE, disabled && !isActive && 'opacity-50 cursor-not-allowed')}
+      disabled={disabled}
+      aria-label={`${page}`}
+      aria-current={isActive ? 'page' : undefined}
+      tabIndex={isActive ? -1 : undefined}
+      className={cn(PAGE_BTN_BASE, isActive ? PAGE_BTN_ACTIVE : PAGE_BTN_INACTIVE, disabled && 'opacity-50 cursor-not-allowed')}
     >
       {page}
     </button>

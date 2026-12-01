@@ -27,7 +27,7 @@ afterEach(cleanup);
 describe("Assessment from the library, in the tab Assessment of an activity", () => {
   it("says that only an approved assessment can be put into a training, and offers the choice to the organizer", () => {
     render(<TrainingAssessmentChoiceBlock activity={activity()} editable onChanged={vi.fn()} />);
-    expect(screen.getByText(/Only an approved assessment can be put into a training/)).toBeTruthy();
+    expect(screen.getByText(/Only an approved test can be put into a training/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Choose Assessment" })).toBeTruthy();
   });
 
@@ -52,7 +52,7 @@ describe("Assessment from the library, in the tab Assessment of an activity", ()
     const select = (await screen.findByLabelText("Assessment")) as HTMLSelectElement;
     await waitFor(() => expect(select.options.length).toBe(2));
     expect(Array.from(select.options).map((o) => o.text)).toEqual(["-", "Kiểm tra SOP.0006 (TAS-0001 2.0.0)"]);
-    expect(screen.getByText(/the title of the assessment is not written in the form/)).toBeTruthy();
+    expect(screen.getByText(/the title of the test is not written in the form/)).toBeTruthy();
     expect((screen.getByRole("button", { name: "Choose" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(select, { target: { value: "d1" } });
     fireEvent.click(screen.getByRole("button", { name: "Choose" }));
@@ -107,7 +107,7 @@ describe("The assessment of one session", () => {
     api.choose.mockResolvedValue(two());
     render(<TrainingAssessmentChoiceBlock activity={two()} session={session(null)} editable onChanged={vi.fn()} />);
 
-    expect(screen.getByText("Assessment from the library · Session 2")).toBeTruthy();
+    expect(screen.getByText("Test from the library · Session 2")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Choose Assessment" }));
     const select = (await screen.findByLabelText("Assessment")) as HTMLSelectElement;
     await waitFor(() => expect(select.options.length).toBe(2));

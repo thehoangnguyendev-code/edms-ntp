@@ -273,12 +273,12 @@ const RecipientsTab: React.FC<{ canManage: boolean }> = ({ canManage }) => {
     if (!username) return;
     setBusy(true);
     try {
-      await backupRestoreApi.addAlertRecipient(username);
+      await backupRestoreApi.addAlertRecipient(username.includes("@") ? { email: username } : { username });
       setNewRecipient("");
       setReloadKey((k) => k + 1);
       showToast({ type: "success", title: tr("Recipient added"), message: username });
     } catch (e) {
-      showToast({ type: "error", title: tr("The recipient was not added"), message: getApiErrorMessage(e, "The account must exist and be active.") });
+      showToast({ type: "error", title: tr("The recipient was not added"), message: getApiErrorMessage(e, "The account must exist and be active, or the e-mail address must be valid.") });
     } finally {
       setBusy(false);
     }
@@ -310,7 +310,8 @@ const RecipientsTab: React.FC<{ canManage: boolean }> = ({ canManage }) => {
         getRowKey={(row) => row.username}
         isLoading={loading}
         columns={[
-          { id: "username", header: "Username", cell: (row) => row.username },
+          { id: "username", header: "Username or e-mail address", cell: (row) => row.username },
+          { id: "kind", header: "Told", cell: (row) => (row.external ? tr("By e-mail only (no account)") : tr("In the application and by e-mail")) },
           { id: "addedBy", header: "Added by", cell: (row) => row.addedBy ?? "—" },
           { id: "addedAt", header: "Added", cell: (row) => (row.addedAt ? formatDateTime(row.addedAt) : "—") },
         ]}
@@ -326,8 +327,8 @@ const RecipientsTab: React.FC<{ canManage: boolean }> = ({ canManage }) => {
       />
       {canManage && (
         <div className="flex flex-wrap items-end gap-3">
-          <FormField label={tr("Username")}>
-            <Input value={newRecipient} placeholder={tr("username")} onChange={(event) => setNewRecipient(event.target.value)} />
+          <FormField label={tr("Username or e-mail address")} hint={tr("An address with no account is told by e-mail only, and only for the alerts whose rule asks for e-mail.")}>
+            <Input value={newRecipient} placeholder={tr("username or name@company.com")} onChange={(event) => setNewRecipient(event.target.value)} />
           </FormField>
           <Button size="sm" disabled={busy || !newRecipient.trim()} onClick={add}>
             {tr("Add recipient")}

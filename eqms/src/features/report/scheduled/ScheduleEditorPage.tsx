@@ -83,7 +83,7 @@ export function ScheduleEditorPage() {
   const template = catalog.find((t) => t.code === draft.definitionCode);
   const title = create ? tr("New Report Schedule") : tr("Edit Report Schedule");
   // Back and the breadcrumb ask first when there is a change that was not saved (also the sidebar and a reload); the move after a successful Save is not a leave.
-  const { isDirty } = useFormDirty({ draft, reason }, !loading);
+  const { isDirty, changed } = useFormDirty({ draft, reason }, !loading);
   const { go, modal: leaveModal } = useLeaveGuard(isDirty, title, "the list");
   const back = () => navigateBack(go, null, "/report/scheduled");
   const canSave = canManage && !!draft.name.trim() && !!draft.definitionCode && (create || !!reason.trim());
@@ -107,11 +107,11 @@ export function ScheduleEditorPage() {
   // The same tab layout as the Report Template Details and the Document details.
   const tabs = useMemo<TabItem[]>(
     () => [
-      { id: "general", label: tr("General Information") },
-      { id: "criteria", label: tr("Criteria & Columns"), count: template ? (draft.fields?.length ?? 0) : undefined },
-      { id: "recipients", label: tr("Recipients"), count: draft.recipientUserIds?.length ?? 0 },
+      { id: "general", label: tr("General Information"), dot: changed((f) => [f.draft.name, f.draft.definitionCode, f.draft.cronExpression, f.draft.format, f.reason]), dotLabel: tr("Not saved yet") },
+      { id: "criteria", label: tr("Criteria & Columns"), count: template ? (draft.fields?.length ?? 0) : undefined, dot: changed((f) => [f.draft.parameters, f.draft.fields]), dotLabel: tr("Not saved yet") },
+      { id: "recipients", label: tr("Recipients"), count: draft.recipientUserIds?.length ?? 0, dot: changed((f) => f.draft.recipientUserIds), dotLabel: tr("Not saved yet") },
     ],
-    [template, draft.fields, draft.recipientUserIds, getCatalogLanguage()],
+    [template, draft, reason, loading, getCatalogLanguage()],
   );
   const actions = (
     <>

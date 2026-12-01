@@ -253,6 +253,15 @@ public class TrainingLegacyEvidenceService {
             if (!notBlank(entry.trainer())) return where + "enter the Trainer of the paper record.";
             if (!notBlank(entry.method())) return where + "choose the Mode of the paper training.";
         }
+        if (entry.paperTrainees() != null) {
+            for (com.eqms.service.TrainingRevisionHooks.PaperTrainee paper : entry.paperTrainees()) {
+                if (paper == null || paper.fullName() == null || paper.fullName().isBlank()) return where + "a person without an account needs a name.";
+                if (paper.departmentId() == null) return where + "a person without an account needs a department.";
+                Integer found = jdbc.queryForObject("select count(*) from departments where id = ?", Integer.class, paper.departmentId());
+                if (found == null || found == 0) return where + "the department of a person without an account is not in the system.";
+            }
+            if (!entry.paperTrainees().isEmpty() && number.isEmpty()) return where + "the persons who were trained can only be entered together with the Training Number of the paper record.";
+        }
         if (hasTrainees) {
             for (UUID id : entry.traineeIds()) {
                 Integer found = jdbc.queryForObject("select count(*) from app_users where id = ?", Integer.class, id);
@@ -268,10 +277,13 @@ public class TrainingLegacyEvidenceService {
         entityManager.flush();
         UUID departmentId = document.getDepartment() == null ? null : document.getDepartment().getId();
         List<String> done = new ArrayList<>();
-        for (int i = 0; i < revisions.size() && i < entries.size(); i++) {
-            LegacyTraining entry = entries.get(i);
+        for (int i = 0; i < revisions.size(); i++) {
+            LegacyTraining entry = i < entries.size() ? entries.get(i) : null;
             DocumentRevisionRecord revision = revisions.get(i);
-            if (entry == null) continue;
+            if (entry == null) {
+                recordDistribution(actor, document, revision, null, "", List.of());
+                continue;
+            }
             Map<String, Object> r = revision(revision.getId());
             String number = entry.paperTrainingNumber() == null ? "" : entry.paperTrainingNumber().trim();
             UUID activityId = number.isEmpty() ? null : ensureActivity(actor, r, entry);
@@ -279,6 +291,8 @@ public class TrainingLegacyEvidenceService {
                 revision.setTrainingActivityId(activityId);
                 revision.setTrainingMode("INTEGRATED");
             }
+            // the Distribution List of the revision, from what the paper record says (SOP.0001 5.3.1 step 5; owner decision 2026-11-29)
+            recordDistribution(actor, document, revision, activityId, number, entry.traineeIds() == null ? List.of() : entry.traineeIds(), entry.paperTrainees(), !number.isEmpty() || entry.notEvidenced());
             Map<String, Object> shared = activityId == null ? null : openEvidence(activityId, leadRevision(activityId));
             List<UUID> signatories = entry.signatoryIds() == null ? List.of() : entry.signatoryIds();
             if (shared != null) {
@@ -296,6 +310,85 @@ public class TrainingLegacyEvidenceService {
             done.add(document.getDocumentNumber() + " Rev " + revision.getRevisionNumber());
         }
         if (!done.isEmpty()) tellDepartment(actor, document, departmentId, done);
+    }
+
+    /**
+     * The Distribution List of a revision imported from paper, made from the paper training record: the department of the document, and the department of each person named on the record (the record
+     * names the person, the employee ID and the department). A department with trained people is recorded as assessed with the people it trained (the list is the one on the paper, filed as sent);
+     * the department of the document with nobody trained, and every revision without a paper training record, is recorded as "no training". The person who imports signs the import, which is the
+     * signature of these records. Safe to call twice: a line, an assessment or a list that exists is left as it is.
+     */
+    private void recordDistribution(UserAccount actor, DocumentRecord document, DocumentRevisionRecord revision, UUID activityId, String number, List<UUID> trainees) {
+        recordDistribution(actor, document, revision, activityId, number, trainees, List.of(), !trainees.isEmpty());
+    }
+
+    private void recordDistribution(UserAccount actor, DocumentRecord document, DocumentRevisionRecord revision, UUID activityId, String number, List<UUID> trainees,
+                                    List<com.eqms.service.TrainingRevisionHooks.PaperTrainee> paperTrainees, boolean held) {
+        if (document == null || revision == null || revision.getId() == null || document.isTemplate()) return;
+        UUID owner = document.getDepartment() == null ? null : document.getDepartment().getId();
+        Map<UUID, List<UUID>> byDepartment = new LinkedHashMap<>();
+        if (owner != null) byDepartment.put(owner, new ArrayList<>());
+        for (UUID person : trainees) {
+            List<UUID> own = jdbc.queryForList("select department_id from app_users where id = ? and department_id is not null", UUID.class, person);
+            UUID department = own.isEmpty() ? owner : own.getFirst();
+            if (department != null) byDepartment.computeIfAbsent(department, k -> new ArrayList<>()).add(person);
+        }
+        // people named on the paper who have no account: kept with the revision and their department, no personal record
+        Map<UUID, Integer> withoutAccount = new LinkedHashMap<>();
+        for (com.eqms.service.TrainingRevisionHooks.PaperTrainee paper : paperTrainees == null ? List.<com.eqms.service.TrainingRevisionHooks.PaperTrainee>of() : paperTrainees) {
+            if (paper == null || paper.fullName() == null || paper.fullName().isBlank() || paper.departmentId() == null) continue;
+            int added = jdbc.update("insert into training_legacy_trainees(id, revision_id, department_id, full_name, employee_code, created_by) values (gen_random_uuid(), ?, ?, ?, ?, ?) on conflict do nothing",
+                    revision.getId(), paper.departmentId(), paper.fullName().trim(), blankToNull(paper.employeeCode()), actor.getId());
+            byDepartment.computeIfAbsent(paper.departmentId(), k -> new ArrayList<>());
+            if (added > 0) withoutAccount.merge(paper.departmentId(), 1, Integer::sum);
+        }
+        for (Map.Entry<UUID, List<UUID>> entry : byDepartment.entrySet()) {
+            UUID department = entry.getKey();
+            List<UUID> people = entry.getValue();
+            Integer paperOnly = jdbc.queryForObject("select count(*) from training_legacy_trainees where revision_id = ? and department_id = ?", Integer.class, revision.getId(), department);
+            // training was held for the revision: the department of the document is covered even when the paper names nobody (the paper record is lost)
+            boolean trained = !people.isEmpty() || (paperOnly != null && paperOnly > 0) || (held && department.equals(owner));
+            List<UUID> lines = jdbc.queryForList("select id from document_distribution where revision_id = ? and department_id = ?", UUID.class, revision.getId(), department);
+            UUID line;
+            if (lines.isEmpty()) {
+                line = UUID.randomUUID();
+                jdbc.update("insert into document_distribution(id, document_id, revision_id, department_id, locked, added_by, added_reason) values (?,?,?,?,?,?,?)",
+                        line, document.getId(), revision.getId(), department, department.equals(owner), actor.getId(), "Imported from the paper record");
+            } else {
+                line = lines.getFirst();
+            }
+            // the assessments are never changed: a later record that says "training" supersedes an earlier "no training" (the screen reads the newest)
+            List<String> latest = jdbc.queryForList("select outcome from training_impact_assessments where distribution_id = ? order by assessed_at desc limit 1", String.class, line);
+            if ((latest.isEmpty() && !trained) || (trained && (latest.isEmpty() || "NO_TRAINING_IMPACT".equals(latest.getFirst())))) {
+                jdbc.update("insert into training_impact_assessments(id, activity_id, outcome, reason, positions, assessed_by, department_id, distribution_id) values (?,?,?,?,'[]'::jsonb,?,?,?)",
+                        UUID.randomUUID(), trained ? activityId : null, trained ? "MATRIX_ALREADY_COVERS" : "NO_TRAINING_IMPACT",
+                        trained ? "Imported from the paper training record" + (number == null || number.isBlank() ? "" : " " + number.trim()) : "Imported from paper: no training on record for this department",
+                        actor.getId(), department, line);
+            }
+            for (UUID person : new java.util.LinkedHashSet<>(people)) {
+                jdbc.update("insert into training_required_people(id, distribution_id, person_user_id, source, reason, created_by) values (gen_random_uuid(), ?, ?, 'ADDED', 'Named on the paper training record', ?) on conflict (distribution_id, person_user_id) do nothing",
+                        line, person, actor.getId());
+            }
+            if (trained) {
+                // the list the department "sent": the people of the paper, with and without an account; a new submission when the list changed
+                String hash = jdbc.queryForObject("select md5(coalesce(string_agg(person_user_id::text, ',' order by person_user_id::text), '')) from training_required_people where distribution_id = ?", String.class, line);
+                List<String> sent = jdbc.queryForList("select people_hash from training_list_submissions where distribution_id = ? order by submitted_at desc limit 1", String.class, line);
+                Integer submittedPaperOnly = jdbc.queryForObject("select count(*) from training_list_submissions s cross join lateral jsonb_array_elements(s.people) e where s.id = (select x.id from training_list_submissions x where x.distribution_id = ? order by x.submitted_at desc limit 1) and e->>'source' = 'PAPER_NO_ACCOUNT'", Integer.class, line);
+                if (sent.isEmpty() || !hash.equals(sent.getFirst()) || (submittedPaperOnly != null && !submittedPaperOnly.equals(paperOnly))) {
+                    jdbc.update("""
+                        insert into training_list_submissions(id, distribution_id, people, people_hash, submitted_by)
+                        select gen_random_uuid(), ?, coalesce(jsonb_agg(q.x order by q.x->>'fullName'), '[]'::jsonb), ?, ?
+                          from (
+                            select jsonb_build_object('personId', p.person_user_id, 'fullName', u.full_name, 'employeeCode', u.employee_code, 'department', u.department, 'position', u.position, 'source', p.source, 'reason', p.reason) as x
+                              from training_required_people p join app_users u on u.id = p.person_user_id where p.distribution_id = ?
+                            union all
+                            select jsonb_build_object('personId', null, 'fullName', t.full_name, 'employeeCode', t.employee_code, 'department', d.name, 'position', null, 'source', 'PAPER_NO_ACCOUNT', 'reason', 'Named on the paper training record (no account)')
+                              from training_legacy_trainees t join departments d on d.id = t.department_id where t.revision_id = ? and t.department_id = ?
+                          ) q
+                        """, line, hash, actor.getId(), line, revision.getId(), department);
+                }
+            }
+        }
     }
 
     private void tellDepartment(UserAccount actor, DocumentRecord document, UUID departmentId, List<String> done) {
@@ -325,6 +418,9 @@ public class TrainingLegacyEvidenceService {
         List<UUID> trainees = traineeIds == null ? List.of() : traineeIds;
         if (!trainees.isEmpty() && (activityId == null || notEvidenced)) throw new IllegalArgumentException("TRAINING_LEGACY_TRAINEES_NEED_NUMBER");
         UUID evidenceId = createEvidence(actor, r, activityId, file, notEvidenced, reason, trainees, signatureToken);
+        // the paper record found later says who was trained: the Distribution List of the revision is made from it now (SOP.0001 5.3.1, SOP.0003 5.3.4)
+        DocumentRevisionRecord lateRevision = entityManager.find(DocumentRevisionRecord.class, revisionId);
+        if (lateRevision != null && !trainees.isEmpty()) recordDistribution(actor, lateRevision.getDocument(), lateRevision, activityId, r.get("training_number") == null ? "" : String.valueOf(r.get("training_number")), trainees);
         if (activityId != null) writeRecords(evidenceId, null);
         return queueRow(actor, revisionId);
     }

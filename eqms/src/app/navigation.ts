@@ -301,7 +301,20 @@ const FOUNDATION_MODULES: NavItem[] = [
           "training.assessment.manage_all",
           "training.assessment.approve",
         ],
+        // the order of SOP.0003 5.3.1: a new or revised document is assessed first, the matrix is updated, then the training is requested and carried out
         children: [
+          {
+            id: "training-document-impact-assessment",
+            label: "Document Impact Assessment",
+            path: ROUTES.TRAINING.DOCUMENT_IMPACT_ASSESSMENT,
+            allowedPermissions: ["training.matrix.view"],
+          },
+          {
+            id: "training-matrices",
+            label: "Training Matrix",
+            path: ROUTES.TRAINING.MATRIX,
+            allowedPermissions: ["training.matrix.view"],
+          },
           {
             id: "training-requirements",
             label: "Training Requirements",
@@ -315,27 +328,15 @@ const FOUNDATION_MODULES: NavItem[] = [
             allowedPermissions: ["training.activity.view"],
           },
           {
-            id: "training-matrices",
-            label: "Training Matrix",
-            path: ROUTES.TRAINING.MATRIX,
-            allowedPermissions: ["training.matrix.view"],
-          },
-          {
             id: "training-assessments",
-            label: "Training Assessments",
-            path: ROUTES.TRAINING.ASSESSMENTS,
+            label: "Training Tests Library",
+            path: ROUTES.TRAINING.TESTS_LIBRARY,
             allowedPermissions: [
               "training.assessment.view",
               "training.assessment.manage",
               "training.assessment.manage_all",
               "training.assessment.approve",
             ],
-          },
-          {
-            id: "training-document-impact-assessment",
-            label: "Document Impact Assessment",
-            path: ROUTES.TRAINING.DOCUMENT_IMPACT_ASSESSMENT,
-            allowedPermissions: ["training.matrix.view"],
           },
         ],
       },

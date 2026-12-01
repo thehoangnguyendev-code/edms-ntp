@@ -82,6 +82,9 @@ public class NotificationEventCatalogBootstrap implements ApplicationRunner {
         return names;
     }
 
+    /** The send-from time an event starts with (the e-mail of the others goes out at once until an administrator sets one): the periodic review reminder has been sent from 06:55 so far. */
+    private static final java.util.Map<String, String> DEFAULT_SEND_FROM = java.util.Map.of("document.periodic_review_due", "06:55");
+
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
@@ -108,6 +111,7 @@ public class NotificationEventCatalogBootstrap implements ApplicationRunner {
 
             if (!policyRepository.existsByEventCode(seed.code())) {
                 NotificationPolicy policy = new NotificationPolicy();
+                policy.setSendFromTime(DEFAULT_SEND_FROM.get(seed.code()));
                 policy.setEventCode(seed.code());
                 String enabledChannels = "EMAIL".equals(supportedChannels(seed)) ? "EMAIL"
                         : com.eqms.service.NotificationDefaultChannels.of(seed.code(), supportedChannels(seed));

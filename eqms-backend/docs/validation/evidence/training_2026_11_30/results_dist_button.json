@@ -1,0 +1,39 @@
+{
+ "dist_button": [
+  {
+   "check": "list is readable (200)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "admin: 10 documents, each has the flag",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "admin: the flag of the list equals canAdd of the document (true=5, false=5)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "list is readable (200)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "trainee.test1: 0 documents, each has the flag",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "trainee.test1: the flag of the list equals canAdd of the document (true=0, false=0)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "trainee.test1 has no document with the flag",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}

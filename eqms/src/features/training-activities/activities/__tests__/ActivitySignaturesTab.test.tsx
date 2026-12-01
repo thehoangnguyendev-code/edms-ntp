@@ -22,7 +22,7 @@ afterEach(() => { cleanup(); vi.clearAllMocks(); });
 it("the tab Signatures lists only the steps that matter, in the order of the flow, each as a person on the left and a time on the right", async () => {
   const a = {
     id: "a1", trainingNumber: "TRN/QA/26-099", trainingTopics: "Flow", status: "PENDING_QA_CONFIRMATION", kind: "UNPLANNED", kindReason: "NEW_SOP", version: 1, departmentName: "QA", createdAt: "2026-10-20T07:00:00Z", createdByName: "Admin",
-    documentNumber: "SOP.1", approvedOn: "2026-10-19", completedOn: null, sessions: [], participants: [], approvers: [], qaList: null, resultsToQa: null, proposedParticipantCount: 0, passPercent: 70, capabilities: {},
+    documentNumber: "SOP.1", approvedOn: "2026-10-19", completedOn: null, sessions: [], participants: [], approvers: [], qaList: null, resultsToQa: null, passPercent: 70, capabilities: {},
     confirmations: [{ id: "c1", kind: "CONTENT_APPROVED", confirmedAt: "2026-10-20T08:00:00Z", confirmedByName: "Approver A" }],
     documentApprovedByName: "Doc Approver", documentApprovedAt: "19/10/2026 16:00:00", notifiedAt: "20/10/2026 09:00:00", notifiedByName: "Organizer O", attendanceSentAt: "21/10/2026 10:00:00", attendanceSentByName: "Trainer T", resultsFinishedAt: "21/10/2026 11:00:00", resultsFinishedByName: "Trainer T",
   };

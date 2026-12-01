@@ -358,6 +358,7 @@ public class NotificationDispatcher {
         Set<String> permissionAudienceCodes = new java.util.LinkedHashSet<>();
         Set<String> roleAudience = new java.util.LinkedHashSet<>();
         Set<String> departmentAudience = new java.util.LinkedHashSet<>();
+        Set<String> userAudience = new java.util.LinkedHashSet<>();
         if (rules != null && rules.isArray()) {
             for (JsonNode rule : rules) {
                 String type = rule.path("type").asText("").trim().toUpperCase(Locale.ROOT);
@@ -369,6 +370,7 @@ public class NotificationDispatcher {
                             case "PERMISSION" -> permissionAudienceCodes.add(value);
                             case "ROLE" -> roleAudience.add(value.toLowerCase(Locale.ROOT));
                             case "DEPARTMENT" -> departmentAudience.add(value.toLowerCase(Locale.ROOT));
+                            case "USER" -> userAudience.add(value.toLowerCase(Locale.ROOT));
                             default -> { }
                         }
                     }
@@ -407,6 +409,13 @@ public class NotificationDispatcher {
                 String role = user.getRoleName() == null ? "" : user.getRoleName().trim().toLowerCase(Locale.ROOT);
                 String department = user.getDepartment() == null ? "" : user.getDepartment().trim().toLowerCase(Locale.ROOT);
                 if (roleAudience.contains(role) || departmentAudience.contains(department)) {
+                    recipients.put(user.getId(), user);
+                }
+            }
+        }
+        if (!userAudience.isEmpty()) {
+            for (UserAccount user : userAccountRepository.findAllByStatus(UserStatus.Active)) {
+                if (user.getUsername() != null && userAudience.contains(user.getUsername().trim().toLowerCase(Locale.ROOT))) {
                     recipients.put(user.getId(), user);
                 }
             }
@@ -467,16 +476,21 @@ public class NotificationDispatcher {
     private Instant computeDeferredSendTime(NotificationPolicy policy) {
         ZonedDateTime now = ZonedDateTime.now(ZONE);
         String digestMode = policy.getDigestMode();
+        Instant held = null;
         if (NotificationPolicy.DIGEST_DAILY.equals(digestMode)) {
-            return nextDailyTime(now).toInstant();
+            held = nextDailyTime(now).toInstant();
+        } else if (NotificationPolicy.DIGEST_WEEKLY.equals(digestMode)) {
+            held = nextWeeklyTime(now).toInstant();
+        } else if (isWithinQuietHours(policy, now)) {
+            held = nextQuietHoursEnd(policy, now).toInstant();
         }
-        if (NotificationPolicy.DIGEST_WEEKLY.equals(digestMode)) {
-            return nextWeeklyTime(now).toInstant();
+        // a notification produced by the day: its e-mail goes out from the time the administrator set (today's time when it has not come yet; when it has passed, at once)
+        LocalTime sendFrom = parseTime(policy.getSendFromTime());
+        if (sendFrom != null) {
+            Instant today = now.toLocalDate().atTime(sendFrom).atZone(ZONE).toInstant();
+            if (today.isAfter(now.toInstant()) && (held == null || today.isAfter(held))) held = today;
         }
-        if (isWithinQuietHours(policy, now)) {
-            return nextQuietHoursEnd(policy, now).toInstant();
-        }
-        return null;
+        return held;
     }
 
     private ZonedDateTime nextDailyTime(ZonedDateTime now) {

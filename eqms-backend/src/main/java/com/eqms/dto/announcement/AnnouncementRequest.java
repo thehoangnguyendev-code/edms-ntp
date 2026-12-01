@@ -13,6 +13,11 @@ public record AnnouncementRequest(
         Instant startsAt,
         Instant endsAt,
         Boolean enabled,
-        Long version
+        Long version,
+        String titleVi,
+        String messageVi
 ) {
+    public AnnouncementRequest(String title, String message, String severity, Instant startsAt, Instant endsAt, Boolean enabled, Long version) {
+        this(title, message, severity, startsAt, endsAt, enabled, version, null, null);
+    }
 }

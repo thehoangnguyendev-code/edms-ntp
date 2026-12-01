@@ -79,6 +79,11 @@ public class TrainingStore {
         audit.logAs(actor, "TRAINING_REQUIREMENT", requestNo, requirementId, action, from, to, comment);
     }
 
+    /** An Audit Trail entry about an activity that the system made by itself (a background step with no signed-in person): the actor is "System". */
+    public void auditActivityBySystem(Map<String, Object> activity, String action, String from, String to, String comment) {
+        audit.logSystem(OBJECT_ACTIVITY, String.valueOf(activity.get("training_number")), (UUID) activity.get("id"), action, from, to, comment);
+    }
+
     /** One Audit Trail entry about an activity; the entity id is never empty (the Audit Trail refuses an entry without it). */
     public void auditActivity(UserAccount actor, Map<String, Object> activity, String action, String from, String to, String comment) {
         audit.logAs(actor, OBJECT_ACTIVITY, String.valueOf(activity.get("training_number")), (UUID) activity.get("id"), action, from, to, comment);

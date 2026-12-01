@@ -115,7 +115,8 @@ public class AlertRuleService {
      */
     public Map<String, Object> pendingDelivery(int limit) {
         int size = Math.min(Math.max(limit, 1), 100);
-        List<String> recipients = jdbc.queryForList("select username from backup_alert_recipient where active order by username", String.class);
+        List<String> recipients = jdbc.queryForList("select username from backup_alert_recipient where active and not external order by username", String.class);
+        List<String> externals = jdbc.queryForList("select username from backup_alert_recipient where active and external order by username", String.class);
         Map<String, boolean[]> channels = new LinkedHashMap<>();
         jdbc.queryForList("select code, notify_in_app, notify_email from backup_alert_rule").forEach(r ->
                 channels.put((String) r.get("code"), new boolean[] {(Boolean) r.get("notify_in_app"), (Boolean) r.get("notify_email")}));
@@ -125,7 +126,7 @@ public class AlertRuleService {
             String rule = ruleOf((String) row.get("code"));
             boolean[] c = rule == null ? new boolean[] {true, false} : channels.getOrDefault(rule, new boolean[] {true, false});
             UUID id = (UUID) row.get("id");
-            if (recipients.isEmpty() || (!c[0] && !c[1])) {
+            if ((recipients.isEmpty() && !(c[1] && !externals.isEmpty())) || (!c[0] && !c[1])) {
                 skip.add(id);
                 return;
             }
@@ -144,6 +145,7 @@ public class AlertRuleService {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("alerts", send);
         out.put("recipients", recipients);
+        out.put("externalRecipients", externals);
         return out;
     }
 

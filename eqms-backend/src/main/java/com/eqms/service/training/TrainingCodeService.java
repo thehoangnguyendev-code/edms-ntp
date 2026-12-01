@@ -20,7 +20,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * The codes of the Training Requirement, the Training Matrix and the Training Assessment. SOP.0003 only fixes the Training Number, so the rule of these codes is a setting of Training
+ * The codes of the Training Requirement, the Training Matrix and the Training Test. SOP.0003 only fixes the Training Number, so the rule of these codes is a setting of Training
  * Administration: a pattern with {YYYY}, {YY}, {DEPT} and {SEQ:n}. The number is taken from a counter that starts again for each year (a pattern with a year) and for each department (a pattern
  * with a department and a number); two people asking at the same moment never get the same number. A code is never changed after it is issued.
  */
@@ -129,7 +129,7 @@ public class TrainingCodeService {
         return switch (entity) {
             case REQUIREMENT -> "Training Requirement";
             case MATRIX -> "Training Matrix";
-            default -> "Training Assessment";
+            default -> "Training Test";
         };
     }
 

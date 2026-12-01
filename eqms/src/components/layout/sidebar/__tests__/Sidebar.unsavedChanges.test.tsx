@@ -60,9 +60,10 @@ const renderSidebar = (dirty: boolean) =>
     </MemoryRouter>,
   );
 
-/** The group of the page that is open is already open; the nested Configuration group opens with a click. */
+/** Open the destination branch if needed; do not click an already-open group and race its exit animation. */
 const openGeneral = async () => {
-  fireEvent.click(await screen.findByRole("button", { name: /^Configuration/ }));
+  const group = await screen.findByRole("button", { name: /^Configuration/ });
+  if (group.getAttribute("aria-expanded") !== "true") fireEvent.click(group);
   fireEvent.click(await screen.findByRole("button", { name: /^General/ }));
 };
 

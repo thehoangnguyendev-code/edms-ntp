@@ -1,0 +1,41 @@
+{
+ "rec": [
+  {
+   "check": "1.1 the document is created without reviewer and approver",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "1.2 a revision is created",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "2.1 the revision left Draft",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "3.1 the revision reaches Ready for Publishing (or later) without any reviewer/approver action",
+   "ok": false,
+   "detail": "PENDING_APPROVAL"
+  }
+ ],
+ "rec2": [
+  {
+   "check": "4.1 one assessment line for Quality Assurance",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "4.2 the head says no training impact",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "4.3 the approval completes and the revision is Ready for Publishing",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}

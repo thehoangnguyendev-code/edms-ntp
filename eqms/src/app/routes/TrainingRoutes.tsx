@@ -32,6 +32,7 @@ const TrainingSpecimenDetailPage = lazy(() => import('@/features/training-activi
 const TrainingSpecimenView = lazy(() => import('@/features/training-activities/specimens/TrainingSpecimenView').then(m => ({ default: m.TrainingSpecimenView })));
 const TrainingRecordExportsView = lazy(() => import('@/features/training-activities/records/TrainingRecordExportsView').then(m => ({ default: m.TrainingRecordExportsView })));
 const TrainingRequirementListView = lazy(() => import('@/features/training-activities/requirements/TrainingRequirementListView').then(m => ({ default: m.TrainingRequirementListView })));
+const DocumentImpactAssessmentDetailPage = lazy(() => import('@/features/training-activities/matrices/DocumentImpactAssessmentDetailPage').then(m => ({ default: m.DocumentImpactAssessmentDetailPage })));
 const TrainingRequirementDetailPage = lazy(() => import('@/features/training-activities/requirements/TrainingRequirementDetailPage').then(m => ({ default: m.TrainingRequirementDetailPage })));
 const TrainingLegacyEvidenceView = lazy(() => import('@/features/training-activities/records/TrainingLegacyEvidenceView').then(m => ({ default: m.TrainingLegacyEvidenceView })));
 const MyTrainingView = lazy(() => import('@/features/training-activities/my-training/MyTrainingView').then(m => ({ default: m.MyTrainingView })));
@@ -44,15 +45,24 @@ function MyTrainingRedirect() {
   return <Navigate to={`${ROUTES.TRAINING.MY_TASKS}${tab === 'sign' ? '?tab=sign' : ''}`} replace />;
 }
 
+/** Earlier addresses of the Training Tests Library: the same page under the new address, with the same id and query. */
+function TestsLibraryRedirect() {
+  const { pathname, search } = useLocation();
+  const target = pathname
+    .replace(/^\/training-management\/assessments/, '/training-management/tests-library')
+    .replace(/^\/training-management\/tests(?=\/|$)/, '/training-management/tests-library');
+  return <Navigate to={`${target}${search}`} replace />;
+}
+
 const guardedTrainingElement = (permission: string | string[], element: React.ReactNode) => (
   <ProtectedRoute requiredPermissions={Array.isArray(permission) ? permission : [permission]}>
     <Suspense fallback={<LoadingFallback />}>{element}</Suspense>
   </ProtectedRoute>
 );
 
-/** The library of assessments is for the people who view, manage or approve them (the same rights as the menu entry and the server). */
+/** The Training Tests Library is for the people who view, manage or approve its tests (the same rights as the menu entry and the server). */
 const ASSESSMENT_PERMISSIONS = ["training.assessment.view", "training.assessment.manage", "training.assessment.manage_all", "training.assessment.approve"];
-/** Creating and changing: a person who manages their own assessments, or all of them (the server decides which assessment each may change). */
+/** Creating and changing: a person who manages their own tests, or all of them (the server decides which test each may change). */
 const ASSESSMENT_MANAGE_PERMISSIONS = ["training.assessment.manage", "training.assessment.manage_all"];
 
 // ==================== TRAINING ROUTES ====================
@@ -83,13 +93,17 @@ export function trainingRoutes() {
       <Route path="check-in" element={guardedTrainingElement("training.self.view", <MyTrainingView section="tasks" openCheckIn />)} />
       <Route path="workflow" element={guardedTrainingElement(workflowPermissions("TRAINING"), <WorkflowDiagramsView key="TRAINING" module="TRAINING" />)} />
       <Route path="workflow/:diagramId/edit" element={guardedTrainingElement("training.workflow_diagram.manage", <WorkflowDiagramEditView key="TRAINING" module="TRAINING" />)} />
-      <Route path="assessments" element={guardedTrainingElement(ASSESSMENT_PERMISSIONS, <TrainingAssessmentListView />)} />
-      <Route path="assessments/new" element={guardedTrainingElement(ASSESSMENT_MANAGE_PERMISSIONS, <TrainingAssessmentDetailPage isNew />)} />
-      <Route path="assessments/:assessmentId" element={guardedTrainingElement(ASSESSMENT_PERMISSIONS, <TrainingAssessmentDetailPage />)} />
-      <Route path="assessments/:assessmentId/edit" element={guardedTrainingElement(ASSESSMENT_MANAGE_PERMISSIONS, <TrainingAssessmentDetailPage mode="edit" />)} />
+      {/* earlier addresses (assessments, tests) lead to the Training Tests Library */}
+      <Route path="assessments/*" element={<TestsLibraryRedirect />} />
+      <Route path="tests/*" element={<TestsLibraryRedirect />} />
+      <Route path="tests-library" element={guardedTrainingElement(ASSESSMENT_PERMISSIONS, <TrainingAssessmentListView />)} />
+      <Route path="tests-library/new" element={guardedTrainingElement(ASSESSMENT_MANAGE_PERMISSIONS, <TrainingAssessmentDetailPage isNew />)} />
+      <Route path="tests-library/:assessmentId" element={guardedTrainingElement(ASSESSMENT_PERMISSIONS, <TrainingAssessmentDetailPage />)} />
+      <Route path="tests-library/:assessmentId/edit" element={guardedTrainingElement(ASSESSMENT_MANAGE_PERMISSIONS, <TrainingAssessmentDetailPage mode="edit" />)} />
       <Route path="matrix" element={guardedTrainingElement("training.matrix.view", <TrainingMatrixLandingPage />)} />
       <Route path="matrix/:versionId" element={guardedTrainingElement("training.matrix.view", <TrainingMatrixVersionPage />)} />
       <Route path="document-impact-assessment" element={guardedTrainingElement("training.matrix.view", <DocumentImpactAssessmentView />)} />
+      <Route path="document-impact-assessment/:distributionId" element={guardedTrainingElement("training.matrix.view", <DocumentImpactAssessmentDetailPage />)} />
       {/* The screen was called Document Trainings: the address in notifications already sent, in bookmarks and in the last route of a person still works. */}
       <Route path="document-trainings" element={<Navigate to={ROUTES.TRAINING.DOCUMENT_IMPACT_ASSESSMENT} replace />} />
       <Route path="records" element={guardedTrainingElement("training.record.view", <TrainingRecordsView />)} />

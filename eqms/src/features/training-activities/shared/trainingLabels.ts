@@ -119,7 +119,7 @@ const TRAINING_PAGE_ENTRIES: Record<TrainingPageKey, { title: string; group?: st
   myRecords: { title: "My Records", group: "My Training", path: "/training-management/my-training/records" },
   requirements: { title: "Training Requirements", group: "Training Programme", path: "/training-management/requirements" },
   activities: { title: "Training Activities", group: "Training Programme", path: "/training-management/activities" },
-  assessments: { title: "Training Assessments", group: "Training Programme", path: "/training-management/assessments" },
+  assessments: { title: "Training Tests Library", group: "Training Programme", path: "/training-management/tests-library" },
   matrices: { title: "Training Matrix", group: "Training Programme", path: "/training-management/matrix" },
   documentImpactAssessment: { title: "Document Impact Assessment", group: "Training Programme", path: "/training-management/document-impact-assessment" },
   jobs: { title: "Job Assignments", group: "Personnel Qualification", path: "/training-management/job-assignments" },

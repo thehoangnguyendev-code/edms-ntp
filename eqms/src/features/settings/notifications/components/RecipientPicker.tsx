@@ -61,7 +61,7 @@ export const RecipientPicker: React.FC<Props> = ({ kinds, existing, onAdd, disab
 
   if (disabled) return null;
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-1.5">
       {/* wraps by itself: the picker sits in a card that is half the screen wide on a large screen and the whole of it on a phone */}
       <div className="flex flex-wrap items-start gap-2">
         <div className="min-w-[12rem] flex-1 basis-56">
@@ -75,13 +75,13 @@ export const RecipientPicker: React.FC<Props> = ({ kinds, existing, onAdd, disab
             options={valueOptions}
             enableSearch
             isLoading={choices === null}
-            placeholder={`Choose: ${(kind.valueLabel ?? 'value').toLowerCase()}`}
+            placeholder={`${tr("Choose")}: ${tr(kind.valueLabel ?? 'Value').toLowerCase()}`}
             searchPlaceholder={tr("Search…")}
-            aria-label={kind.valueLabel ?? 'Value'}
+            aria-label={tr(kind.valueLabel ?? 'Value')}
           />
           </div>
         ) : kind?.description ? (
-          <p className="w-full py-1 text-xs text-slate-500 sm:order-last">{kind.description}</p>
+          <p className="w-full text-xs text-slate-500 sm:order-last">{tr(kind.description)}</p>
         ) : null}
         <Button size="sm" variant="outline-emerald" disabled={!candidate || repeated} onClick={add}>
           <Plus className="mr-1.5 h-4 w-4" />

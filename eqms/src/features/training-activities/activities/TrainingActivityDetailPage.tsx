@@ -303,6 +303,8 @@ export function TrainingActivityDetailPage({
   // The session the tabs Training Materials and Assessment look at ("" is all of them).
   const [contentSession, setContentSession] = useState("");
   const [sign, setSign] = useState<SignRequest>();
+  // the confirmation of the completion asks for the actual completion date first (SOP.0001 5.3.3)
+  const [completionDraft, setCompletionDraft] = useState<{ date: string; reason: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [pSession, setPSession] = useState(workspaceSessionId ?? "");
   // Lines of the Prepare step still to be ticked; the steps after it wait for them while the session is not held.
@@ -1065,6 +1067,9 @@ export function TrainingActivityDetailPage({
       />
     );
   };
+  // SOP.0001 5.3.3: the confirmation of the completion is also the day the training is complete for Document Control; it is the day of the last session unless another day is put here
+  const lastHeld = activity.sessions.filter((x) => x.status !== "CANCELLED" && x.heldOn).map((x) => String(x.heldOn).slice(0, 10)).sort().at(-1) ?? new Date().toISOString().slice(0, 10);
+
   const signAction = (
     title: string,
     meaningCode: string,
@@ -1837,20 +1842,7 @@ export function TrainingActivityDetailPage({
           size="sm"
           variant="outline-emerald"
           className="whitespace-nowrap"
-          onClick={() =>
-            signAction(
-              "Confirm Completion",
-              "TRAINING_COMPLETED",
-              "Training Completed",
-              (t) =>
-                trainingActivitiesApi.confirmCompletion(
-                  activity.id,
-                  activity.version,
-                  t,
-                ),
-              statusChange("Pending QA Confirmation", "Completed"),
-            )
-          }
+          onClick={() => setCompletionDraft({ date: lastHeld, reason: "" })}
         >
           {tr("Confirm Completion")}
         </Button>
@@ -1860,6 +1852,40 @@ export function TrainingActivityDetailPage({
   );
   return (
     <>
+      {completionDraft && (
+        <FormModal
+          isOpen
+          onClose={() => setCompletionDraft(null)}
+          title={tr("Confirm Completion")}
+          description={tr("Document Control confirms the actual completion of the training. The revisions of this training move to Ready for Publishing with this date, and a revision with training becomes effective on it (SOP.0001 5.3.3).")}
+          confirmText={tr("Continue to sign")}
+          size="md"
+          confirmDisabled={!completionDraft.date || (completionDraft.date !== lastHeld && !completionDraft.reason.trim())}
+          onConfirm={() => {
+            const { date, reason } = completionDraft;
+            setCompletionDraft(null);
+            signAction(
+              "Confirm Completion",
+              "TRAINING_COMPLETED",
+              "Training Completed",
+              (t) => trainingActivitiesApi.confirmCompletion(activity.id, activity.version, t, date, date !== lastHeld ? reason.trim() : undefined),
+              statusChange("Pending QA Confirmation", "Completed"),
+            );
+          }}
+        >
+          <div className="space-y-4">
+            <FormField label={tr("Actual training completion date")} required>
+              <Input type="date" value={completionDraft.date} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setCompletionDraft({ ...completionDraft, date: e.target.value })} />
+            </FormField>
+            <p className="text-xs text-slate-500">{trFormat("The day of the last session is {date}. Put another day, between the approval of the document and today, only with a reason.", { date: lastHeld.split("-").reverse().join("/") })}</p>
+            {completionDraft.date !== lastHeld && (
+              <FormField label={tr("Reason")} required>
+                <Textarea rows={2} maxLength={1000} value={completionDraft.reason} onChange={(e) => setCompletionDraft({ ...completionDraft, reason: e.target.value })} />
+              </FormField>
+            )}
+          </div>
+        </FormModal>
+      )}
       {workspace ? (
         <TrainingSessionWorkspaceShell
           breadcrumbItems={[
@@ -2090,13 +2116,9 @@ export function TrainingActivityDetailPage({
                   defaultForm={sessionDefaults ? { method: sessionDefaults.method, assessmentMethod: sessionDefaults.assessmentMethod, instructor: "INTERNAL", trainerUserId: sessionDefaults.trainerUserId ?? "" } : undefined}
                   defaultTrainerName={sessionDefaults?.trainerName ?? undefined}
                   emptyNote={
-                    <>
-                      {activity.kind === "LEGACY"
-                        ? tr("This training was done on paper before the system and was imported with its document. It has no session; the scan of the paper record and the persons who were trained are in Legacy Training Evidence.")
-                        : tr("No session yet. Press Add session to add the first one.")}
-                      {(activity.proposedParticipantCount ?? 0) > 0 &&
-                        trFormat(" {count} participant was proposed when the document was prepared; they are put on the list of the first session, and you confirm the list.", { count: activity.proposedParticipantCount ?? 0 })}
-                    </>
+                    activity.kind === "LEGACY"
+                      ? tr("This training was done on paper before the system and was imported with its document. It has no session; the scan of the paper record and the persons who were trained are in Legacy Training Evidence.")
+                      : tr("No session yet. Press Add session to add the first one.")
                   }
                   onSave={(body, options) => run(() => trainingActivitiesApi.addSession(activity.id, { ...body, copyPeopleFrom: options.copyPeopleFrom }), "Session added")}
                 >

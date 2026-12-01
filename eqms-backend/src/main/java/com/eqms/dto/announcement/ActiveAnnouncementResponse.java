@@ -10,6 +10,8 @@ public record ActiveAnnouncementResponse(
         String message,
         String severity,
         Instant startsAt,
-        Instant endsAt
+        Instant endsAt,
+        String titleVi,
+        String messageVi
 ) {
 }

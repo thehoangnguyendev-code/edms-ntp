@@ -32,7 +32,7 @@ export const useOpenedFormDirty = (value: unknown, isOpen: boolean): boolean => 
   return baseline.current !== null && JSON.stringify(value) !== baseline.current;
 };
 
-export const useFormDirty = (value: unknown, ready = true): { isDirty: boolean; markSaved: () => void } => {
+export const useFormDirty = (value: unknown, ready = true): { isDirty: boolean; markSaved: () => void; changed: (pick: (form: any) => unknown) => boolean } => {
   const baseline = useRef<string | null>(null);
   const latest = useRef<string>('');
   latest.current = JSON.stringify(value);
@@ -41,5 +41,10 @@ export const useFormDirty = (value: unknown, ready = true): { isDirty: boolean; 
   const markSaved = useCallback(() => {
     baseline.current = latest.current;
   }, []);
-  return { isDirty: ready && baseline.current !== null && latest.current !== baseline.current, markSaved };
+  /** Whether one part of the form (picked from the values) differs from the starting point: for the amber dot on the tab that holds it. */
+  const changed = (pick: (form: any) => unknown) => {
+    if (!ready || baseline.current === null || latest.current === baseline.current) return false;
+    return JSON.stringify(pick(JSON.parse(latest.current))) !== JSON.stringify(pick(JSON.parse(baseline.current)));
+  };
+  return { isDirty: ready && baseline.current !== null && latest.current !== baseline.current, markSaved, changed };
 };

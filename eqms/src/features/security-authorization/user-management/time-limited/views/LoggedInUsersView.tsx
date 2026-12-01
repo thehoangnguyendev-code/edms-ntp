@@ -1,4 +1,4 @@
-import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
+import { ClearFiltersButton, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
 import { ConfiguredDesktopFilters } from '@/components/ui/filter/ConfiguredDesktopFilters';
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -347,7 +347,7 @@ export const LoggedInUsersView: React.FC = () => {
               />
 
               <div className="filter-actions flex items-end gap-2">
-                <ClearFiltersButton onClearSearch={() => setSearchQuery("")} onClear={clearFilters} />
+                <ClearFiltersButton onClearSearch={() => setSearchQuery("")} onClear={clearFilters}  disabled={!hasFilterValue(searchQuery, lastLoginFrom, lastLoginTo, sessionStartedFrom, sessionStartedTo, lastActivityFrom, lastActivityTo)} />
                 {sessionControl}
               </div>
             </div>

@@ -124,7 +124,7 @@ export const ROUTES = {
     ACTIVITIES: '/training-management/activities',
     ACTIVITY_DETAIL: (activityId: string) => `/training-management/activities/${activityId}`,
     MATRIX: '/training-management/matrix',
-    ASSESSMENTS: '/training-management/assessments',
+    TESTS_LIBRARY: '/training-management/tests-library',
     DOCUMENT_IMPACT_ASSESSMENT: '/training-management/document-impact-assessment',
     RECORDS: '/training-management/records',
     NUMBER_ALLOCATION_LOG: '/training-management/number-allocation-log',

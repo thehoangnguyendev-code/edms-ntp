@@ -58,7 +58,7 @@ export function TrainingAssessmentChoiceBlock({ activity, session, editable, onC
   return (
     <>
       <TabBlock
-        title={session && several ? `${tr("Assessment from the library")} · ${tr("Session")} ${session.sessionNo}` : tr("Assessment from the library")}
+        title={session && several ? `${tr("Test from the library")} · ${tr("Session")} ${session.sessionNo}` : tr("Test from the library")}
         action={editable ? (
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="outline-emerald" onClick={() => setChoosing(true)}>{chosen ? "Change Assessment" : "Choose Assessment"}</Button>
@@ -75,28 +75,28 @@ export function TrainingAssessmentChoiceBlock({ activity, session, editable, onC
               {chosen.shared && <Badge color="amber">{tr("Chosen for all sessions")}</Badge>}
             </div>
             <div className="text-slate-600">{chosen.kind === "CHECKLIST" ? trFormat("{count} line(s), no score. Chosen by {name}{when}.", { count: chosen.itemCount, name: chosen.chosenByName ?? "—", when: chosen.chosenAt ? `, ${when(chosen.chosenAt)}` : "" }) : trFormat("{count} question(s), total {score} point(s). Chosen by {name}{when}.", { count: chosen.itemCount, score: chosen.maxScore, name: chosen.chosenByName ?? "—", when: chosen.chosenAt ? `, ${when(chosen.chosenAt)}` : "" })}</div>
-            <div className="text-xs text-slate-500">{tr("Its content was written into the form APD.0009 as the exam file and the answer key below (training topic from this activity). They cannot be edited here; a later version of the assessment in the library does not change them. Remove takes both files off.")}</div>
+            <div className="text-xs text-slate-500">{tr("Its content was written into the form APD.0009 as the exam file and the answer key below (training topic from this activity). They cannot be edited here; a later version of the test in the library does not change them. Remove takes both files off.")}</div>
           </div>
         ) : (
-          <p className="p-4 text-sm text-slate-500">{tr("Choose an effective test or checklist from the library: its exam file and answer key (form APD.0009) appear below. Only an approved assessment can be put into a training.")}</p>
+          <p className="p-4 text-sm text-slate-500">{tr("Choose an effective test or checklist from the library: its exam file and answer key (form APD.0009) appear below. Only an approved test can be put into a training.")}</p>
         )}
       </TabBlock>
       <FormModal
         isOpen={choosing}
         onClose={() => setChoosing(false)}
         onConfirm={() => void run(() => trainingAssessmentsApi.choose(activity.id, picked, session?.id), "Assessment chosen")}
-        title={tr("Choose an Assessment")}
-        description={tr("Only effective assessments are listed. Its content is written into the enabled form APD.0009 as the exam file and the answer key of this activity; the title of the assessment is not written in the form.")}
+        title={tr("Choose a Test")}
+        description={tr("Only effective tests are listed. Its content is written into the enabled form APD.0009 as the exam file and the answer key of this activity; the title of the test is not written in the form.")}
         confirmText="Choose"
         isLoading={busy}
         confirmDisabled={!picked}
         size="md"
       >
         <FormField label={tr("Assessment")} required>
-          <Select value={picked} onChange={setPicked} options={options.map((o) => ({ value: o.id, label: `${o.name} (${o.code} ${o.revisionNumber})` }))} onSearch={search} placeholder={tr("Search by assessment name or number")} />
+          <Select value={picked} onChange={setPicked} options={options.map((o) => ({ value: o.id, label: `${o.name} (${o.code} ${o.revisionNumber})` }))} onSearch={search} placeholder={tr("Search by test name or number")} />
         </FormField>
             {pick && <p className="mt-3 text-xs text-slate-600">{ASSESSMENT_KIND_LABEL[pick.kind]} · {trFormat("{count} items", { count: pick.itemCount })}{pick.kind === "CHECKLIST" ? "" : trFormat(" · total {score} points", { score: pick.maxScore })}</p>}
-        {choosing && options.length === 0 && <p className="mt-3 text-sm text-amber-700">{tr("No effective assessment of the right type was found. It is written and approved in Training Programme, Training Assessments.")}</p>}
+        {choosing && options.length === 0 && <p className="mt-3 text-sm text-amber-700">{tr("No effective test of the right type was found. It is written and approved in Training Programme, Training Tests Library.")}</p>}
       </FormModal>
     </>
   );

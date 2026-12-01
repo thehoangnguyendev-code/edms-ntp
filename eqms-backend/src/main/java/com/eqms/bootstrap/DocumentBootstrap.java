@@ -26,8 +26,13 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * Demo data for a fresh developer database: a few Document Types, Business Units, Departments and sample documents. It is OFF unless {@code app.bootstrap.demo-documents=true}: it used to run on every
+ * start and put back the demo Document Types, Business Units and Departments the owner had replaced with the real ones (2026-11-29), and it must never write to a validated system.
+ */
 @Component
 @Order(3)
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "app.bootstrap.demo-documents", havingValue = "true")
 public class DocumentBootstrap implements ApplicationRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DocumentBootstrap.class);

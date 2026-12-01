@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { NAV_CONFIG, findNodeAndBreadcrumbs, findNodeByPath } from '@/app/constants';
 import { BreadcrumbItem, NavItem } from '@/types';
@@ -26,14 +27,15 @@ export const useNavigation = () => {
   const location = useLocation();
 
   // Find nav item by path
-  const activeItem = findNodeByPath(NAV_CONFIG, location.pathname);
+  const activeItem = useMemo(() => findNodeByPath(NAV_CONFIG, location.pathname), [location.pathname]);
   // If not found, fallback to empty string (forces sidebar to re-render)
   const activeId = activeItem?.id || '';
 
-  // Derive breadcrumbs from activeId
-  const breadcrumbs: BreadcrumbItem[] = findNodeAndBreadcrumbs(NAV_CONFIG, activeId) || [
-    { label: 'Dashboard', id: 'dashboard' },
-  ];
+  // Derive breadcrumbs from activeId (memoized so publishing them does not loop the layout)
+  const breadcrumbs: BreadcrumbItem[] = useMemo(
+    () => findNodeAndBreadcrumbs(NAV_CONFIG, activeId) || [{ label: 'Dashboard', id: 'dashboard' }],
+    [activeId],
+  );
 
   const handleNavigate = (id: string) => {
     const item = findItemById(NAV_CONFIG, id);

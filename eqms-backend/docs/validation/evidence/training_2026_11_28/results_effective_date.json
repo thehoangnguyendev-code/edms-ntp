@@ -1,0 +1,24 @@
+{
+ "e2e_effective_date": [
+  {
+   "check": "1 the rules of SOP.0001 5.3.3 are set (with training: completion date; without: approval date; no days added)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "2 the revision is Ready for Publishing with the completion date Document Control confirmed",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "3 it is published",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "4 its effective date is the training completion date",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}

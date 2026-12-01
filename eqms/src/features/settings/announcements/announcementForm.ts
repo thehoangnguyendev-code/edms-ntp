@@ -5,13 +5,15 @@ import { MESSAGE_MAX, TITLE_MAX } from "./types";
 export interface AnnouncementFormValues {
   title: string;
   message: string;
+  titleVi: string;
+  messageVi: string;
   severity: AnnouncementSeverity;
   startsAt: string;
   endsAt: string;
   enabled: boolean;
 }
 
-export type AnnouncementFormErrors = Partial<Record<"title" | "message" | "startsAt" | "endsAt", string>>;
+export type AnnouncementFormErrors = Partial<Record<"title" | "message" | "titleVi" | "messageVi" | "startsAt" | "endsAt", string>>;
 
 const pad = (value: number) => String(value).padStart(2, "0");
 
@@ -37,6 +39,8 @@ export const fromPickerValue = (value: string): Date | null => {
 export const defaultFormValues = (now: Date = new Date()): AnnouncementFormValues => ({
   title: "",
   message: "",
+  titleVi: "",
+  messageVi: "",
   severity: "INFO",
   startsAt: toPickerValue(now),
   endsAt: toPickerValue(new Date(now.getTime() + 24 * 60 * 60 * 1000)),
@@ -52,6 +56,13 @@ export const validateAnnouncementForm = (values: AnnouncementFormValues, creatin
   else if (title.length > TITLE_MAX) errors.title = `The title must not exceed ${TITLE_MAX} characters.`;
   if (!message) errors.message = "A message is required.";
   else if (message.length > MESSAGE_MAX) errors.message = `The message must not exceed ${MESSAGE_MAX} characters.`;
+  // The Vietnamese wording is both a title and a message, or nothing.
+  const titleVi = values.titleVi.trim();
+  const messageVi = values.messageVi.trim();
+  if (titleVi && !messageVi) errors.messageVi = "The Vietnamese wording needs a title and a message.";
+  else if (messageVi && !titleVi) errors.titleVi = "The Vietnamese wording needs a title and a message.";
+  if (titleVi.length > TITLE_MAX) errors.titleVi = `The title must not exceed ${TITLE_MAX} characters.`;
+  if (messageVi.length > MESSAGE_MAX) errors.messageVi = `The message must not exceed ${MESSAGE_MAX} characters.`;
   const start = fromPickerValue(values.startsAt);
   const end = fromPickerValue(values.endsAt);
   if (!start) errors.startsAt = "Choose a start date and time.";

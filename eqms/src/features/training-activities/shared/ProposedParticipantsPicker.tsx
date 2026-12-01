@@ -7,6 +7,7 @@ import { TablePagination } from "@/components/ui/table/TablePagination";
 import { useTableDragScroll } from "@/hooks/useTableDragScroll";
 import { trainingProposalApi, type TrainingGroup, type TrainingPerson } from "@/services/api/trainingActivities";
 import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { fetchAllPages, useAllMatching } from "@/hooks/useAllMatching";
 import { tr } from "@/i18n";
 
 const ALL = "";
@@ -14,7 +15,7 @@ const ALL = "";
 const ROW = "grid grid-cols-[28px_minmax(0,1fr)_110px] items-center gap-3 px-3 py-2 sm:grid-cols-[28px_minmax(0,1.3fr)_110px_minmax(0,1fr)_minmax(0,1fr)]";
 
 /**
- * One screen to choose the people: type a name or an employee ID, or narrow the list to a Business Unit and/or a Department, tick the people (or "Select all shown"),
+ * One screen to choose the people: type a name or an employee ID, or narrow the list to a Business Unit and/or a Department, tick the people (or the header box, which ticks everybody who matches, on all the pages),
  * and confirm. It edits the whole list: the people already proposed are ticked, unticking one takes the person off, ticking adds. `onChange` gets everyone who is ticked.
  */
 /** Where the people come from: the people of a Training by default; another screen (the recipients of a scheduled report) gives its own, with the same shape. */
@@ -65,7 +66,14 @@ export function ProposedParticipantsPicker({ initialIds, initialPeople = [], onC
     return () => { alive = false; clearTimeout(timer); };
   }, [unit, department, search, page]);
 
-  const allShown = people.length > 0 && people.every((p) => chosen.has(p.id));
+  // The header box acts on everybody who matches the search, the Business Unit and the Department, on all the pages (the server pages the list): they are read when the box is ticked.
+  const matching = useAllMatching<TrainingPerson>(`${search}|${unit}|${department}`, () => fetchAllPages(async (pageNo) => {
+    const result = await queryOf({ search: search || undefined, businessUnit: unit || undefined, department: department || undefined, page: pageNo, limit: 50 });
+    return { items: result.data, totalPages: result.pagination.totalPages };
+  }));
+  // everybody that matches is known when the list fits one page, or after the box was ticked once for this search and these filters
+  const everyone = matching.known ?? (total <= people.length ? people : undefined);
+  const allSelected = !!everyone && everyone.length > 0 && everyone.every((p) => chosen.has(p.id));
 
   const update = (next: Set<string>) => { setChosen(next); const ids = Array.from(next); onChange(ids, ids.map((id) => known.current.get(id)).filter((p): p is TrainingPerson => !!p)); };
   const toggle = (person: TrainingPerson) => {
@@ -73,9 +81,16 @@ export function ProposedParticipantsPicker({ initialIds, initialPeople = [], onC
     if (!next.delete(person.id)) next.add(person.id);
     update(next);
   };
-  const toggleAllShown = () => {
+  const toggleAll = async () => {
+    if (matching.busy) return;
     const next = new Set(chosen);
-    for (const p of people) { if (allShown) next.delete(p.id); else next.add(p.id); }
+    if (allSelected && everyone) {
+      for (const p of everyone) next.delete(p.id);
+    } else {
+      const all = await matching.loadAll();
+      all.forEach((p) => known.current.set(p.id, p));
+      for (const p of all) next.add(p.id);
+    }
     update(next);
   };
   const options = (groups: TrainingGroup[], all: string) => [{ label: all, value: ALL }, ...groups.map((g) => ({ label: `${g.name} (${g.total})`, value: g.name }))];
@@ -102,8 +117,8 @@ export function ProposedParticipantsPicker({ initialIds, initialPeople = [], onC
         <div ref={scrollerRef} {...dragEvents} className={`max-h-[340px] overflow-auto ${isDragging ? "cursor-grabbing select-none" : "cursor-grab"}`}>
           <div className="min-w-[640px] sm:min-w-0">
           <div className={`${ROW} sticky top-0 z-10 border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500`}>
-            <label aria-label={tr("Select all shown")} className="flex"><Checkbox checked={allShown} onChange={toggleAllShown} disabled={people.length === 0} /></label>
-            <span>{tr("Full Name")}{people.length > 0 ? ` (${people.length})` : ""}</span>
+            <label aria-label={tr("Select all the people")} className="flex"><Checkbox checked={allSelected} onChange={() => void toggleAll()} disabled={people.length === 0 || matching.busy} /></label>
+            <span>{tr("Full Name")}{total > 0 ? ` (${total})` : ""}</span>
             <span>{tr("Employee ID")}</span>
             <span className="hidden sm:block">{tr("Department")}</span>
             <span className="hidden sm:block">{tr("Position")}</span>

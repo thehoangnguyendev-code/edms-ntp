@@ -1,5 +1,5 @@
 import { useViewState } from "@/hooks/useViewState";
-import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
+import { ClearFiltersButton, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
 import { ConfiguredDesktopFilters } from '@/components/ui/filter/ConfiguredDesktopFilters';
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -394,7 +394,7 @@ export const TimeLimitedUserListView: React.FC = () => {
               />
 
               <div className="filter-actions flex items-end gap-2">
-                <ClearFiltersButton onClearSearch={() => setSearchQuery("")} onClear={clearFilters} />
+                <ClearFiltersButton onClearSearch={() => setSearchQuery("")} onClear={clearFilters}  disabled={!hasFilterValue(searchQuery, statusFilter, startDateFrom, startDateTo, endDateFrom, endDateTo, createdFrom, createdTo)} />
                 {grantControl}
               </div>
             </div>
@@ -520,7 +520,7 @@ export const TimeLimitedUserListView: React.FC = () => {
                     : "bg-white border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50",
                 )}
               >
-                <span className="text-xs">{opt.label}</span>
+                <span className="text-xs">{tr(opt.label)}</span>
               </button>
             ))}
           </div>

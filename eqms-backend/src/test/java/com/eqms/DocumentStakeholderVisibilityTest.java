@@ -137,7 +137,7 @@ class DocumentStakeholderVisibilityTest {
         return new DocumentDraftCreateRequest(
                 name, null, type.getId().toString(), authorId,
                 businessUnit.getId().toString(), department.getId().toString(),
-                null, null, null, null, "English", false, null, "Not applicable for test", null, null,
+                null, null, null, null, "English", false, null, null, null,
                 null, null, null, false, null, null, null, null, null,
                 null, null, null
         );

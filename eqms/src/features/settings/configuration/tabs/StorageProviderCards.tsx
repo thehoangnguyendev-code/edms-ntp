@@ -1,4 +1,5 @@
 import React from 'react';
+import { RadioCardGroup } from '@/components/ui/radio/RadioCardGroup';
 import { IconDatabase, IconNetwork, IconServer } from '@tabler/icons-react';
 import { Badge } from '@/components/ui/badge/Badge';
 import type { IntegrationConfig } from '../types';
@@ -39,9 +40,9 @@ const PROVIDERS: ReadonlyArray<{ value: Provider; name: string; text: string; ic
 export const StorageProviderCards: React.FC<StorageProviderCardsProps> = ({ value, onChange }) => (
   <fieldset>
     <legend className="mb-1.5 block text-xs font-medium text-slate-700 sm:text-sm">{tr("Storage Provider")}</legend>
-    <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+    <RadioCardGroup value={value} aria-label={tr("Storage Provider")} className="grid grid-cols-1 gap-3 md:grid-cols-3">
       {PROVIDERS.map((provider) => (
-        <label key={provider.value} className="relative block cursor-pointer">
+        <label key={provider.value} data-radio-card="" data-selected={value === provider.value} className="relative block cursor-pointer rounded-xl">
           <input
             type="radio"
             name="storage-provider"
@@ -50,7 +51,7 @@ export const StorageProviderCards: React.FC<StorageProviderCardsProps> = ({ valu
             onChange={() => onChange(provider.value)}
             className="peer sr-only"
           />
-          <span className="block h-full rounded-xl border border-slate-200 bg-white p-4 transition-colors hover:border-slate-300 peer-checked:border-emerald-500 peer-checked:bg-emerald-50/40 peer-checked:ring-1 peer-checked:ring-emerald-500 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-500">
+          <span className="block h-full rounded-xl border border-slate-200 bg-white p-4 transition-colors hover:border-slate-300 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-500">
             <span className="flex items-start justify-between gap-2">
               <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${value === provider.value ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-50 text-slate-600'}`}>{provider.icon}</span>
               {provider.badge}
@@ -60,6 +61,6 @@ export const StorageProviderCards: React.FC<StorageProviderCardsProps> = ({ valu
           </span>
         </label>
       ))}
-    </div>
+    </RadioCardGroup>
   </fieldset>
 );

@@ -1,5 +1,4 @@
 import { useMemo } from "react";
-import { validateTrainingTab, type TrainingConfig } from "../new-tabs/TrainingTab";
 import {
   CONFIRM_THRESHOLD,
   LEGACY_TRAINING_NUMBER,
@@ -13,7 +12,6 @@ import {
 interface Input {
   form: DocumentFormState;
   sections: RevisionSection[];
-  trainingConfig: TrainingConfig;
   isDuplicateNumber: boolean;
   numberStatus: { checking: boolean };
   serialNumberDigits: number;
@@ -24,10 +22,12 @@ interface Input {
 }
 
 /** What is still missing before the import can be signed, in the order the person meets it, and the tab it is on. */
+/** Training was held for this revision (with its paper record, or the record is lost), by the choice made for the revision. */
+const heldOf = (section: { trainingChoice: string }, form: { isTemplate: boolean }) => !form.isTemplate && (section.trainingChoice === "HELD" || section.trainingChoice === "LOST");
+
 export function useLegacyImportValidation({
   form,
   sections,
-  trainingConfig,
   isDuplicateNumber,
   numberStatus,
   serialNumberDigits,
@@ -104,17 +104,6 @@ export function useLegacyImportValidation({
       return { message: "Periodic Review Cycle", tab: "document" };
     if (!form.periodicReviewNotification.trim())
       return { message: "Periodic Review Notification", tab: "document" };
-    if (!form.isTemplate) {
-      const trainingValidation = validateTrainingTab(trainingConfig);
-      if (!trainingValidation.isValid) {
-        return {
-          message: trainingConfig.isRequired
-            ? "Training Period (Days)"
-            : "Reason for skipping training",
-          tab: "training",
-        };
-      }
-    }
     if (sections.length === 0)
       return {
         message:
@@ -210,19 +199,22 @@ export function useLegacyImportValidation({
           message: `Source file for the most recent revision (${section.revisionNumber}) -- required`,
           tab: "revisions",
         };
-      if (trainingConfig.isRequired && section.trainingNumber.trim() && !LEGACY_TRAINING_NUMBER.test(section.trainingNumber.trim())) {
+      if (heldOf(section, form) && section.trainingNumber.trim() && !LEGACY_TRAINING_NUMBER.test(section.trainingNumber.trim())) {
         return {
           message: `Training Number for revision ${section.revisionNumber} (letters, digits, / . _ - only, up to 40 characters)`,
           tab: "revisions",
         };
       }
-      if (trainingConfig.isRequired && !section.trainingCompletionDate) {
+      if (!form.isTemplate && !section.trainingChoice) {
+        return { message: `Training of revision ${section.revisionNumber} (say whether training was held)`, tab: "revisions" };
+      }
+      if (heldOf(section, form) && !section.trainingCompletionDate) {
         return {
           message: `Historical Training Completion Date for revision ${section.revisionNumber}`,
           tab: "revisions",
         };
       }
-      if (trainingConfig.isRequired) {
+      if (heldOf(section, form)) {
         const trainingError = getSectionDateErrors(section).training;
         if (trainingError) {
           return {
@@ -231,7 +223,7 @@ export function useLegacyImportValidation({
           };
         }
       }
-      if (trainingConfig.isRequired && !form.isTemplate) {
+      if (heldOf(section, form)) {
         if (section.trainingNumberProblem)
           return { message: `Training Number for revision ${section.revisionNumber} (${section.trainingNumberProblem})`, tab: "revisions" };
         if (!section.trainingNumberJoins) {
@@ -252,7 +244,6 @@ export function useLegacyImportValidation({
   }, [
     form,
     sections,
-    trainingConfig,
     isDuplicateNumber,
     numberStatus.checking,
     serialNumberDigits,

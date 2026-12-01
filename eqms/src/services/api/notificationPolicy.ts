@@ -66,6 +66,10 @@ export interface NotificationPolicyDetail {
   icon: string | null;
   /** The priority of the event in the catalog. `priority` is the one the notification is sent with: an administrator may have changed it. */
   defaultPriority: string;
+  /** The e-mail can be held until a time of the day: it can be sent by e-mail and is not an account e-mail that is always sent at once. */
+  sendTimeConfigurable: boolean;
+  /** HH:mm: the e-mail is not sent before this time of the day; null = at once. */
+  sendFromTime: string | null;
 }
 
 /** One placeholder an event offers: the token to copy, what it stands for, and an example of what it becomes. */
@@ -93,6 +97,8 @@ export interface UpdateNotificationPolicyPayload {
   expectedUpdatedAt?: string;
   /** LOW, MEDIUM or HIGH. Choosing the default of the event puts the notification back to it. */
   priority?: string;
+  /** HH:mm from which the e-mail of a notification produced by the day goes out; empty puts it back to at once. */
+  sendFromTime?: string;
 }
 
 export interface UpdateNotificationTemplatePayload {
@@ -169,8 +175,8 @@ export const notificationPolicyApi = {
     return response.data;
   },
 
-  testSend: async (eventCode: string, to: string) => {
-    await api.post(`${event(eventCode)}/test-send`, { to });
+  testSend: async (eventCode: string, to: string, language?: string) => {
+    await api.post(`${event(eventCode)}/test-send`, { to, language });
   },
 
   updateTemplate: async (eventCode: string, channel: NotificationChannel, payload: UpdateNotificationTemplatePayload) => {

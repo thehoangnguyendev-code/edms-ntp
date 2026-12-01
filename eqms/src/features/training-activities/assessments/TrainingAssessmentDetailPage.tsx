@@ -218,7 +218,7 @@ export function TrainingAssessmentDetailPage({
 }) {
   const { assessmentId = "" } = useParams();
   const navigate = useNavigate();
-  const goBack = useTrainingBack("/training-management/assessments");
+  const goBack = useTrainingBack("/training-management/tests-library");
   const { showToast } = useToast();
   const [detail, setDetail] = useState<TrainingAssessmentDetail>();
   // A new assessment has no record yet, so the server gives the stepper of a new one; a saved one carries its own.
@@ -323,10 +323,10 @@ export function TrainingAssessmentDetailPage({
   const editable = isNew || (mode === "edit" && Boolean(caps?.edit));
   const checklist = head.kind === "CHECKLIST";
   const title = isNew
-    ? tr("New Training Assessment")
+    ? tr("New Training Test")
     : mode === "edit"
-      ? tr("Edit Training Assessment")
-      : tr("Training Assessment Details");
+      ? tr("Edit Training Test")
+      : tr("Training Test Details");
   // Leaving with changes that were not saved asks first (Back, the breadcrumb, the sidebar, a reload); the moves after a Save or a delete are not leaves.
   const { go, confirmLeave, modal: leaveModal } = useLeaveGuard(edited, title, "the previous page");
   const crumbs = trainingBreadcrumbs(go, "assessments", title);
@@ -477,7 +477,7 @@ export function TrainingAssessmentDetailPage({
         message: `${next.code} ${next.revisionNumber}`,
       });
       if (isNew)
-        navigate(`/training-management/assessments/${next.id}/edit`, {
+        navigate(`/training-management/tests-library/${next.id}/edit`, {
           replace: true,
         });
       else apply(next);
@@ -513,7 +513,7 @@ export function TrainingAssessmentDetailPage({
         title: tr("Draft deleted"),
         message: detail.code,
       });
-      navigate("/training-management/assessments", { replace: true });
+      navigate("/training-management/tests-library", { replace: true });
     } catch (e) {
       showToast({
         type: "error",
@@ -864,7 +864,7 @@ export function TrainingAssessmentDetailPage({
       disabled={!valid || busy}
       title={
         !valid
-          ? tr("Complete the assessment name and every question or line to see the preview.")
+          ? tr("Complete the test name and every question or line to see the preview.")
           : tr("See the paper as it is printed")
       }
       onClick={() => void openPreview()}
@@ -894,9 +894,9 @@ export function TrainingAssessmentDetailPage({
       size="sm"
       variant="outline-emerald"
       className="whitespace-nowrap"
-      onClick={() => go(`/training-management/assessments/${detail!.id}/edit`)}
+      onClick={() => go(`/training-management/tests-library/${detail!.id}/edit`)}
     >
-      {tr("Edit Assessment")}
+      {tr("Edit Test")}
     </Button>
   ) : null;
   // The same buttons, in the same order, at the top and at the foot of the page (repeatFooterInHeader), so a person finds each one in the same place wherever the page is scrolled.
@@ -1014,7 +1014,7 @@ export function TrainingAssessmentDetailPage({
                 role="status"
                 className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800"
               >
-                {tr("You cannot approve this assessment:")}{" "}
+                {tr("You cannot approve this test:")}{" "}
                 {trainingCodeText(detail.approveBlocker)}
               </p>
             )}
@@ -1022,11 +1022,11 @@ export function TrainingAssessmentDetailPage({
               <ReadonlyGrid>
                 <>
                   <ReadonlyField
-                    label={tr("Assessment Number")}
+                    label={tr("Test Number")}
                     value={detail.code}
                   />
                   <ReadonlyField
-                    label={tr("Assessment Revision")}
+                    label={tr("Test Revision")}
                     value={detail.revisionNumber}
                   />
                   <ReadonlyField
@@ -1065,7 +1065,7 @@ export function TrainingAssessmentDetailPage({
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
               {isNew && (
                 <FormField
-                  label={tr("Assessment Number")}
+                  label={tr("Test Number")}
                   hint={tr("The system issues it when the draft is created, by the rule of Training Code Rules.")}
                 >
                   <Input readOnly value="" placeholder={tr("Auto-generated after save")} />
@@ -1073,9 +1073,9 @@ export function TrainingAssessmentDetailPage({
               )}
               <div className={isNew ? undefined : "md:col-span-2"}>
                 <FormField
-                  label={tr("Assessment Name")}
+                  label={tr("Test Name")}
                   required
-                  hint={tr("Only to recognise the assessment in the library. It is not written in the form.")}
+                  hint={tr("Only to recognise the test in the library. It is not written in the form.")}
                 >
                   <Input
                     value={head.name}
@@ -1301,7 +1301,7 @@ export function TrainingAssessmentDetailPage({
                 <AssessmentPaperPane
                   make={(paper) => makePaper(paper)}
                   ready={valid}
-                  blockedReason="Complete the assessment name and every question or line to see the preview."
+                  blockedReason="Complete the test name and every question or line to see the preview."
                   revision={paperKey}
                 />
               </aside>
@@ -1319,7 +1319,7 @@ export function TrainingAssessmentDetailPage({
 
       {preview && (
         <AssessmentPreviewModal
-          title={`Preview: ${head.name.trim() || "Training Assessment"}`}
+          title={`Preview: ${head.name.trim() || "Training Test"}`}
           description={
             checklist
               ? tr("The checklist in the enabled form APD.0009, as an activity gets it; the answer key is for the trainer only and is never handed out.")
@@ -1337,7 +1337,7 @@ export function TrainingAssessmentDetailPage({
         title={asking === "return" ? tr("Return to Draft") : tr("Delete Draft")}
         description={
           asking === "return"
-            ? tr("The assessment goes back to the designer, who can change it and send it again. The reason stays in the Audit Trail.")
+            ? tr("The test goes back to the designer, who can change it and send it again. The reason stays in the Audit Trail.")
             : tr("Only a draft can be deleted. The reason stays in the Audit Trail.")
         }
         confirmText={asking === "return" ? "Return" : "Delete"}
@@ -1371,7 +1371,7 @@ export function TrainingAssessmentDetailPage({
           "Effective",
           "Training assessment",
         )}
-        meaningDisplayName="Training Assessment Approved"
+        meaningDisplayName="Training Test Approved"
         meaningCode="TRAINING_ASSESSMENT_APPROVED"
         targetDetails={{
           code: detail?.code ?? "",

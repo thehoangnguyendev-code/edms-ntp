@@ -8,7 +8,6 @@
 // Document-specific tabs (kept separate due to different functionality)
 export { DocumentTab, type UploadedFile } from './DocumentTab';
 export { GeneralTab, type GeneralTabFormData } from './GeneralTab';
-export { TrainingTab, type TrainingConfig } from './TrainingTab';
 export { SignaturesTab } from './SignaturesTab';
 export { AuditTab, type AuditEntry } from './AuditTab';
 

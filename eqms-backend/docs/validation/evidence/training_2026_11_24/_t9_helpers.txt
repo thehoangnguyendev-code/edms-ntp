@@ -1,0 +1,9 @@
+def new_doc(name, requires=True, related=None, days=14):
+    body = {'documentName': name, 'documentType': 'Standard Operating Procedure', 'businessUnit': 'Quality Unit', 'department': 'Quality Control', 'author': admin.user['id'], 'language': 'English',
+            'requiresTraining': requires, 'trainingPeriodDays': days if requires else None, 'description': 'RUN24 ' + name, 'isTemplate': False, 'coAuthorIds': [],
+            'reviewerUserIds': [dco.user['id']], 'approverUserIds': [qa.user['id']], 'relatedDocumentIds': related or [], 'correlatedDocumentIds': []}
+    if not requires:
+        body['reasonForSkippingTraining'] = 'RUN24 information sheet: level 4, no change of how the work is done'
+    return admin.call('POST', '/documents', body)
+
+

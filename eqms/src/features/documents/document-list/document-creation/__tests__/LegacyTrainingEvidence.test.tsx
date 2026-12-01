@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 
 const api = vi.hoisted(() => ({ numberInfo: vi.fn() }));
 vi.mock("@/services/api/trainingActivities", () => ({ trainingLegacyApi: api }));
+vi.mock("@/services/api/dictionary", () => ({ dictionaryApi: { getDepartments: () => Promise.resolve([{ id: "qc", name: "Quality Control", isActive: true }]) } }));
 vi.mock("@/components/ui/select/Select", () => ({
   Select: ({ value, onChange, options, placeholder }: any) => (
     <select aria-label={placeholder} value={value} onChange={(e) => onChange(e.target.value)}>
@@ -22,8 +23,8 @@ vi.mock("@/features/training-activities/shared/TrainingFileDropzone", () => ({
 import { LegacyTrainingEvidence, emptyLegacyTrainingEvidence, type LegacyTrainingEvidenceValue } from "../legacy-import-tabs/LegacyTrainingEvidence";
 
 
-function Harness({ number, onState }: { number: string; onState?: (s: any) => void }) {
-  const [value, setValue] = React.useState<LegacyTrainingEvidenceValue>(emptyLegacyTrainingEvidence());
+function Harness({ number, onState, lost }: { number: string; onState?: (s: any) => void; lost?: boolean }) {
+  const [value, setValue] = React.useState<LegacyTrainingEvidenceValue>({ ...emptyLegacyTrainingEvidence(), notEvidenced: Boolean(lost) });
   return (
     <>
       <LegacyTrainingEvidence revisionLabel="1.0.0" trainingNumber={number} value={value} onChange={setValue} onNumberState={onState ?? (() => {})} showValidation />
@@ -65,16 +66,25 @@ describe("Legacy Import: the paper training record of a revision", () => {
     expect(screen.getByText(/only when the Training Number of the paper record is entered/)).toBeTruthy();
   });
 
-  it("declares the paper lost: asks for the reason, takes the scan and the persons away", async () => {
-    render(<Harness number="TRN/QA/26-500" />);
+  it("when the paper is lost (the choice of the revision): asks for the reason and shows no scan, persons or topic", async () => {
+    render(<Harness number="TRN/QA/26-500" lost />);
     await waitInfo();
-    fireEvent.click(screen.getByText(/Scan of the paper training record/));
-    fireEvent.click(screen.getByText("Add"));
-    fireEvent.click(screen.getByLabelText(/paper record is lost/i));
     expect(screen.getByText("Say why there is no evidence.")).toBeTruthy();
     expect(screen.queryByTestId("people")).toBeNull();
     expect(screen.queryByLabelText(/Training Topic/)).toBeNull();
-    expect(JSON.parse(screen.getByTestId("value").textContent as string)).toMatchObject({ lost: true, scan: null, people: 0 });
+  });
+
+  it("keeps the people who left the company: a person without an account has a name, an employee ID and a department", async () => {
+    render(<Harness number="TRN/QA/26-501" />);
+    await waitInfo();
+    fireEvent.click(screen.getByText("Add a person without an account"));
+    fireEvent.change(screen.getByLabelText("Full name"), { target: { value: "Pham Van Cu" } });
+    fireEvent.change(screen.getByLabelText("Employee ID"), { target: { value: "NTP.0099" } });
+    await waitFor(() => expect(screen.getByText("Quality Control")).toBeTruthy());
+    fireEvent.change(screen.getByLabelText("Department"), { target: { value: "qc" } });
+    expect((screen.getByLabelText("Full name") as HTMLInputElement).value).toBe("Pham Van Cu");
+    fireEvent.click(screen.getByLabelText("Remove 1"));
+    expect(screen.queryByLabelText("Full name")).toBeNull();
   });
 
   it("joins the evidence that is already on file for a number shared with other documents", async () => {

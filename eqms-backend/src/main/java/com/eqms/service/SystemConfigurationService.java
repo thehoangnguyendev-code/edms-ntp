@@ -1075,7 +1075,8 @@ public class SystemConfigurationService {
         String key = requiresTraining ? "effectiveDateBasisTrainingRequired" : "effectiveDateBasisTrainingNotRequired";
         String value = readOptionalText(documents, key);
         if (value == null) {
-            value = getEffectiveDateBasis();
+            // SOP.0001 5.3.3: with nothing saved, a revision with training is effective on its training completion date
+            value = requiresTraining && readOptionalText(documents, "effectiveDateBasis") == null ? EFFECTIVE_DATE_AFTER_TRAINING : getEffectiveDateBasis();
         }
         java.util.Set<String> allowed = requiresTraining
                 ? java.util.Set.of(EFFECTIVE_DATE_AFTER_APPROVAL, EFFECTIVE_DATE_AFTER_TRAINING, EFFECTIVE_DATE_AFTER_PUBLISH)

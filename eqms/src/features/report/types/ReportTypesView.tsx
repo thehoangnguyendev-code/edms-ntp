@@ -370,7 +370,7 @@ export const ReportTypesView: React.FC = () => {
           <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
             {statusOptions.map((opt) => (
               <button key={opt.value} onClick={() => { setStatusFilter(opt.value as StatusFilter); setCurrentPage(1); }} className={getOptionClassName(statusFilter === opt.value)}>
-                <span className="text-xs">{opt.label}</span>
+                <span className="text-xs">{tr(opt.label)}</span>
                 {statusFilter === opt.value && <Check size={16} className="text-emerald-500" />}
               </button>
             ))}
@@ -380,7 +380,7 @@ export const ReportTypesView: React.FC = () => {
           <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
             {categoryOptions.map((opt) => (
               <button key={opt.value || "all"} onClick={() => { setCategoryFilter(opt.value); setCurrentPage(1); }} className={getOptionClassName(categoryFilter === opt.value)}>
-                <span className="text-xs">{opt.label}</span>
+                <span className="text-xs">{tr(opt.label)}</span>
                 {categoryFilter === opt.value && <Check size={16} className="text-emerald-500" />}
               </button>
             ))}

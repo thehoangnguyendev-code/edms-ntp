@@ -285,4 +285,20 @@ class SystemAnnouncementServiceTest {
         assertEquals(100, pageable.getValue().getPageSize());
         assertTrue(pageable.getValue().getSort().isUnsorted(), "the order lives in the specification");
     }
+
+    @Test
+    void vietnameseWordingIsATitleAndAMessageTogetherOrNothing() {
+        var base = valid();
+        var both = new AnnouncementRequest(base.title(), base.message(), base.severity(), base.startsAt(), base.endsAt(), true, null, "  Bảo trì ", "Hệ thống ngừng lúc 22:00.");
+        var v = SystemAnnouncementService.validate(both, true, NOW);
+        assertEquals("Bảo trì", v.titleVi());
+        assertEquals("Hệ thống ngừng lúc 22:00.", v.messageVi());
+        var none = SystemAnnouncementService.validate(base, true, NOW);
+        assertEquals(null, none.titleVi());
+        assertEquals(null, none.messageVi());
+        assertThrows(IllegalArgumentException.class, () -> SystemAnnouncementService.validate(
+                new AnnouncementRequest(base.title(), base.message(), base.severity(), base.startsAt(), base.endsAt(), true, null, "Bảo trì", " "), true, NOW));
+        assertThrows(IllegalArgumentException.class, () -> SystemAnnouncementService.validate(
+                new AnnouncementRequest(base.title(), base.message(), base.severity(), base.startsAt(), base.endsAt(), true, null, null, "Nội dung"), true, NOW));
+    }
 }

@@ -279,6 +279,10 @@ public class DocumentTypeAdminService {
         documentType.setActive(request.isActive() == null ? (isNew || documentType.isActive()) : request.isActive());
         documentType.setIconLabel(normalizeIconLabel(request.iconLabel()));
         documentType.setIconColor(normalizeIconColor(request.iconColor()));
+        documentType.setPeriodicReviewCycleMonths(request.periodicReviewCycleMonths());
+        if (request.skipReview() != null) documentType.setSkipReview(request.skipReview());
+        if (request.skipApproval() != null) documentType.setSkipApproval(request.skipApproval());
+        if (request.skipTraining() != null) documentType.setSkipTraining(request.skipTraining());
         if (request.nameFormatId() != null) {
             DocumentNameFormat format = documentNameFormatRepository.findById(request.nameFormatId())
                     .orElseThrow(() -> new EntityNotFoundException("Document name format not found"));
@@ -320,7 +324,11 @@ public class DocumentTypeAdminService {
                 documentType.getNameFormat() == null ? null : documentType.getNameFormat().getId(),
                 documentType.getNameFormat() == null ? null : documentType.getNameFormat().getName(),
                 documentType.getIconLabel(),
-                documentType.getIconColor()
+                documentType.getIconColor(),
+                documentType.getPeriodicReviewCycleMonths(),
+                documentType.isSkipReview(),
+                documentType.isSkipApproval(),
+                documentType.isSkipTraining()
         );
     }
 
@@ -437,7 +445,8 @@ public class DocumentTypeAdminService {
         if (documentType == null) {
             return null;
         }
-        return documentType.getName() + " (" + DictionaryQuerySupport.safeText(documentType.getShortCode()) + ")";
+        String skipped = (documentType.isSkipReview() ? " skips Review" : "") + (documentType.isSkipApproval() ? " skips Approval" : "") + (documentType.isSkipTraining() ? " skips Training" : "");
+        return documentType.getName() + " (" + DictionaryQuerySupport.safeText(documentType.getShortCode()) + ")" + (skipped.isEmpty() ? "" : " -" + skipped);
     }
 
     private String describeDocumentSubType(DocumentSubType subType) {

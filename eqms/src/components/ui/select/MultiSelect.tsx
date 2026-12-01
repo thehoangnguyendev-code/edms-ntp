@@ -39,6 +39,8 @@ export interface MultiSelectProps {
   loadingText?: string;
   /** Async search function - called (debounced) when user types, instead of client-side filtering. */
   onSearch?: (query: string) => Promise<MultiSelectOption[]>;
+  /** With `onSearch`: gives every option there is, so that "Select all" selects all the data and not only what the last search returned. Without it "Select all" is not offered. */
+  onLoadAll?: () => Promise<MultiSelectOption[]>;
   /** Debounce delay for async search (ms) */
   debounceMs?: number;
   /** Minimum characters before triggering search */
@@ -62,6 +64,7 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
   isLoading = false,
   loadingText = "Loading options...",
   onSearch,
+  onLoadAll,
   debounceMs = SEARCH_DEBOUNCE_MS,
   minSearchLength = 0,
 }) => {
@@ -74,9 +77,12 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
   const [focusedIndex, setFocusedIndex] = useState<number>(-1);
   const [asyncOptions, setAsyncOptions] = useState<MultiSelectOption[]>([]);
   const [isSearching, setIsSearching] = useState(false);
+  // every option there is, once "Select all" loaded it (only with onSearch + onLoadAll)
+  const [allLoaded, setAllLoaded] = useState<MultiSelectOption[]>();
+  const [loadingAll, setLoadingAll] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
+  const triggerRef = useRef<HTMLDivElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -102,7 +108,7 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
     ? (() => {
         const merged = new Map<string | number, MultiSelectOption>();
         for (const opt of asyncOptions) merged.set(opt.value, opt);
-        for (const opt of safeOptions) {
+        for (const opt of [...safeOptions, ...(allLoaded ?? [])]) {
           if (value.includes(opt.value) && !merged.has(opt.value)) merged.set(opt.value, opt);
         }
         return Array.from(merged.values());
@@ -193,6 +199,7 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
   };
 
   const handleToggleOption = (optionValue: string | number) => {
+    if (disabled) return;
     if (value.includes(optionValue)) {
       onChange(value.filter(v => v !== optionValue));
     } else {
@@ -202,28 +209,53 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
 
   const handleRemoveTag = (optionValue: string | number, e: React.MouseEvent) => {
     e.stopPropagation();
+    if (disabled) return;
     onChange(value.filter(v => v !== optionValue));
   };
 
   const handleClearAll = (e: React.MouseEvent) => {
     e.stopPropagation();
+    if (disabled) return;
     onChange([]);
   };
 
-  const handleSelectAll = () => {
-    if (isAllSelected) {
-      onChange([]);
-    } else {
-      onChange(filteredOptions.map(opt => opt.value));
+  // "Select all" / "Deselect all" act on ALL the data, not on what is listed or searched now. With the options given to the component that is every option; with a search that asks the server the
+  // component does not hold the data, so the caller gives `onLoadAll` (every record), and without it the button is not offered (a part of the data must not look like all of it).
+  const canSelectAll = !onSearch || !!onLoadAll;
+  const universe = onSearch ? allLoaded : safeOptions;
+  const isAllSelected = !!universe && universe.length > 0 && universe.every(opt => value.includes(opt.value));
+  const handleSelectAll = async () => {
+    if (disabled || loadingAll) return;
+    if (isAllSelected && universe) {
+      onChange(value.filter(v => !universe.some(opt => opt.value === v)));
+      return;
     }
+    let all = universe ?? [];
+    if (onSearch && onLoadAll) {
+      setLoadingAll(true);
+      try {
+        all = await onLoadAll();
+        setAllLoaded(all);
+      } catch (error) {
+        console.error('Loading all the options failed:', error);
+        return;
+      } finally {
+        setLoadingAll(false);
+      }
+    }
+    onChange([...value, ...all.map(opt => opt.value).filter(v => !value.includes(v))]);
   };
-
-  const isAllSelected = filteredOptions.length > 0 &&
-    filteredOptions.every(opt => value.includes(opt.value));
 
   // Keyboard navigation
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        window.dispatchEvent(new CustomEvent('select-open', { detail: { id: selectId } }));
+        handleOpen();
+      }
+      return;
+    }
 
     switch (e.key) {
       case 'ArrowDown':
@@ -331,6 +363,7 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
   }, [selectId, isOpen]);
 
   const handleTriggerClick = () => {
+    if (disabled) return;
     if (isOpen) {
       handleClose();
     } else {
@@ -352,17 +385,19 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
       )}
 
       {/* Trigger */}
-      <button
+      <div
         ref={triggerRef}
         id={`${selectId}-trigger`}
-        type="button"
         role="combobox"
+        tabIndex={disabled ? -1 : 0}
+        aria-label={label}
         aria-expanded={isOpen}
         aria-haspopup="listbox"
         aria-controls={`${selectId}-listbox`}
+        aria-activedescendant={isOpen && focusedIndex >= 0 ? `${selectId}-opt-${focusedIndex}` : undefined}
+        aria-disabled={disabled || undefined}
         onClick={handleTriggerClick}
         onKeyDown={handleKeyDown}
-        disabled={disabled}
         className={cn(
           "flex w-full items-center justify-between rounded-lg border bg-white px-3 text-sm transition-colors focus:outline-none",
           "h-9",
@@ -448,7 +483,7 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
             )}
           />
         </div>
-      </button>
+      </div>
 
       {/* Dropdown */}
       {createPortal(
@@ -460,6 +495,7 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
               role="listbox"
               aria-multiselectable="true"
               id={`${selectId}-listbox`}
+              onKeyDown={handleKeyDown}
               initial={{ opacity: 0, y: position.showAbove ? 10 : -10, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: position.showAbove ? 10 : -10, scale: 0.98 }}
@@ -498,13 +534,12 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
               <div
                 className="custom-scrollbar overflow-y-auto overscroll-contain p-2"
                 style={{ maxHeight: maxVisibleRows * rowHeight }}
-                onKeyDown={handleKeyDown}
               >
                 {isLoading || isSearching ? (
                   <div className="py-8 flex flex-col items-center justify-center gap-2">
                     <InlineLoading size="sm" />
                     <span className="text-sm text-slate-500">
-                      {isSearching ? 'Searching...' : loadingText}
+                      {isSearching ? tr("Searching...") : loadingText}
                     </span>
                   </div>
                 ) : filteredOptions.length === 0 ? (
@@ -521,6 +556,7 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
                         <button
                           key={option.value}
                           ref={el => { optionRefs.current[index] = el; }}
+                          id={`${selectId}-opt-${index}`}
                           type="button"
                           role="option"
                           aria-selected={isSelected}
@@ -555,16 +591,18 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
                   {tr("Reset")}
                 </Button>
 
-                <Button
-                  type="button"
-                  variant={isAllSelected ? 'outline-emerald' : 'default'}
-                  size="sm"
-                  onClick={handleSelectAll}
-                  disabled={filteredOptions.length === 0}
-                  className="h-8 px-3"
-                >
-                  {isAllSelected ? "Deselect all" : tr("Select all")}
-                </Button>
+                {canSelectAll && (
+                  <Button
+                    type="button"
+                    variant={isAllSelected ? 'outline-emerald' : 'default'}
+                    size="sm"
+                    onClick={() => void handleSelectAll()}
+                    disabled={loadingAll || (!onSearch && safeOptions.length === 0)}
+                    className="h-8 px-3"
+                  >
+                    {loadingAll ? tr("Loading…") : isAllSelected ? tr("Deselect all") : tr("Select all")}
+                  </Button>
+                )}
               </div>
             </motion.div>
           )}

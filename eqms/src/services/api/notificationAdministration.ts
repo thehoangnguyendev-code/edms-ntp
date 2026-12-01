@@ -23,6 +23,10 @@ export interface NotificationAdministrationRow {
   /** ACTIVE, DRAFT or INACTIVE. */
   status: string;
   updatedAt: string | null;
+  /** The e-mail of this notification can be held until a time of the day (the e-mail row of a notification that can be sent by e-mail, except an account e-mail). */
+  sendTimeConfigurable?: boolean;
+  /** HH:mm from which the e-mail goes out; empty = at once. */
+  sendFromTime?: string | null;
 }
 
 export interface NotificationAdministrationParams {
@@ -35,6 +39,8 @@ export interface NotificationAdministrationParams {
   type?: string;
   /** SENT or NEVER_SENT (email messages). */
   usage?: string;
+  /** CONFIGURABLE, NOT_CONFIGURABLE (the e-mail cannot be given a send time) or TIME_SET (a send time is set). */
+  sendTime?: string;
   /** dd/MM/yyyy */
   updatedFrom?: string;
   updatedTo?: string;

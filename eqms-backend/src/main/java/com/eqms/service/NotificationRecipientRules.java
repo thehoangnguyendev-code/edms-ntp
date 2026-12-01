@@ -41,7 +41,8 @@ public final class NotificationRecipientRules {
             new Rule("ALL_USERS", AUDIENCE, "Every active user", "Every user whose account is active.", false, null),
             new Rule("PERMISSION", AUDIENCE, "Holders of a permission", "Every active user who holds the permission.", true, "Permission code"),
             new Rule("ROLE", AUDIENCE, "People of a role", "Every active user whose role is the one given.", true, "Role name"),
-            new Rule("DEPARTMENT", AUDIENCE, "People of a department", "Every active user of the department.", true, "Department"));
+            new Rule("DEPARTMENT", AUDIENCE, "People of a department", "Every active user of the department.", true, "Department"),
+            new Rule("USER", AUDIENCE, "A specific user", "One chosen person, if the account is active.", true, "User"));
 
     private static final Map<String, Rule> BY_TYPE = RULES.stream().collect(Collectors.toMap(Rule::type, Function.identity()));
 

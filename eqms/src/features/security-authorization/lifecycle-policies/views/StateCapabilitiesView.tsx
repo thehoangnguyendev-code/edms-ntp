@@ -507,7 +507,7 @@ export const StateCapabilitiesView: React.FC<{ embedded?: boolean }> = ({ embedd
           <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
             {capabilityOptions.map((opt) => (
               <button key={String(opt.value)} onClick={() => { setCapabilityFilter(String(opt.value)); setCurrentPage(1); }} className={filterOptionClass(capabilityFilter === opt.value)}>
-                <span className="text-xs">{opt.label}</span>
+                <span className="text-xs">{tr(opt.label)}</span>
                 {capabilityFilter === opt.value && <Check className="h-4 w-4 text-emerald-500" />}
               </button>
             ))}
@@ -517,7 +517,7 @@ export const StateCapabilitiesView: React.FC<{ embedded?: boolean }> = ({ embedd
           <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
             {scopeOptions.map((opt) => (
               <button key={String(opt.value)} onClick={() => { setScopeFilter(String(opt.value)); setCurrentPage(1); }} className={filterOptionClass(scopeFilter === opt.value)}>
-                <span className="text-xs">{opt.label}</span>
+                <span className="text-xs">{tr(opt.label)}</span>
                 {scopeFilter === opt.value && <Check className="h-4 w-4 text-emerald-500" />}
               </button>
             ))}
@@ -527,7 +527,7 @@ export const StateCapabilitiesView: React.FC<{ embedded?: boolean }> = ({ embedd
           <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
             {TYPE_OPTIONS.map((opt) => (
               <button key={String(opt.value)} onClick={() => { setTypeFilter(String(opt.value)); setCurrentPage(1); }} className={filterOptionClass(typeFilter === opt.value)}>
-                <span className="text-xs">{opt.label}</span>
+                <span className="text-xs">{tr(opt.label)}</span>
                 {typeFilter === opt.value && <Check className="h-4 w-4 text-emerald-500" />}
               </button>
             ))}
@@ -537,7 +537,7 @@ export const StateCapabilitiesView: React.FC<{ embedded?: boolean }> = ({ embedd
           <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
             {ACTIVE_OPTIONS.map((opt) => (
               <button key={String(opt.value)} onClick={() => { setActiveFilter(String(opt.value)); setCurrentPage(1); }} className={filterOptionClass(activeFilter === opt.value)}>
-                <span className="text-xs">{opt.label}</span>
+                <span className="text-xs">{tr(opt.label)}</span>
                 {activeFilter === opt.value && <Check className="h-4 w-4 text-emerald-500" />}
               </button>
             ))}

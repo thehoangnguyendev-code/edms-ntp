@@ -6,9 +6,9 @@ import { useDocumentPermissions } from "@/features/documents/shared/useDocumentP
 import { useDocumentControlledCopies } from "@/features/documents/shared/useDocumentControlledCopies";
 import { cn } from "@/components/ui/utils";
 import { TabNav } from "@/components/ui/tabs/TabNav";
+import { DistributionListTab } from "@/features/documents/shared/components/DistributionListTab";
 import {
   GeneralInformationTab,
-  TrainingInformationTab,
   DocumentTab,
   SignaturesTab,
   ExecutedRecordsTab,
@@ -23,6 +23,8 @@ import { documentDetail } from "@/components/ui/breadcrumb/breadcrumbs.config";
 import { useNavigateWithLoading } from "@/hooks";
 import { ROUTES } from "@/app/routes.constants";
 import { ESignatureModal } from "@/components/ui/esign-modal/ESignatureModal";
+import { PeriodicReviewAction } from "./components/PeriodicReviewAction";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import { AlertModal } from "@/components/ui/modal/AlertModal";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { ArrowRight, RotateCcw } from "lucide-react";
@@ -90,9 +92,20 @@ import type {
   WorkspaceNavigationMode,
 } from "@/features/documents/shared/navigationContext";
 import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
-import { getCatalogLanguage, tr } from "@/i18n";
+import { getCatalogLanguage, tr, trFormat } from "@/i18n";
 
 /** Server messages that carry a revision label must keep that label: translate the pattern, not the whole string. */
+/** A date shown as dd/MM/yyyy or yyyy-MM-dd that is before today. */
+const isPastDate = (value?: string | null): boolean => {
+  if (!value) return false;
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(value) ?? /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  if (!m) return false;
+  const date = value.includes("/") ? new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1])) : new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return date.getTime() < today.getTime();
+};
+
 const translatePreviewError = (message: string): string => {
   const match = message.match(
     /^Cannot (.+?): (.+?) has no Word \(\.docx\) file yet\. Upload the file to this revision first \(Edit Revision > Upload \/ Replace file\), then try again\.$/,
@@ -110,7 +123,7 @@ const translatePreviewError = (message: string): string => {
 };
 
 // --- Types ---
-type TabType = "general" | "training" | "document" | "signatures" | "records" | "audit";
+type TabType = "general" | "distribution" | "document" | "signatures" | "records" | "audit";
 type SubTabType =
   | "revisions"
   | "reviewers"
@@ -163,7 +176,6 @@ const createEmptyDocumentDetail = (): DocumentDetailResponse => ({
   periodicReviewNotification: 0,
   language: "English",
   trainingPeriodDays: null,
-  reasonForSkippingTraining: "",
   coAuthors: [],
   signatures: [],
   relatedDocuments: [],
@@ -251,17 +263,11 @@ export const DetailDocumentView: React.FC<DetailDocumentViewProps> = ({
   );
   const initialReviewDateRef = useRef("");
   const [reviewDateDraft, setReviewDateDraft] = useState("");
-  type TrainingDraft = {
-    isRequired: boolean;
-    trainingPeriodDays: number | null;
-    reasonForSkippingTraining: string | null;
-  };
-  const initialTrainingDraftRef = useRef<TrainingDraft>({
-    isRequired: false,
-    trainingPeriodDays: null,
-    reasonForSkippingTraining: "",
-  });
-  const [trainingDraft, setTrainingDraft] = useState<TrainingDraft>(initialTrainingDraftRef.current);
+  // The Distribution List of the next revision, while the Officer prepares it: null until the tab has been opened; what the server holds, and what is ticked now.
+  const initialDistributionRef = useRef<{ ids: string[]; names: string[] } | null>(null);
+  const [distributionDraft, setDistributionDraft] = useState<{ ids: string[]; names: string[] } | null>(null);
+  const distributionChanged = !!distributionDraft && !!initialDistributionRef.current
+    && [...distributionDraft.ids].sort().join(",") !== [...initialDistributionRef.current.ids].sort().join(",");
   const initialAuthorIdRef = useRef("");
   const initialAuthorNameRef = useRef("");
   const [authorNameDraft, setAuthorNameDraft] = useState("");
@@ -272,6 +278,7 @@ export const DetailDocumentView: React.FC<DetailDocumentViewProps> = ({
   const initialDescriptionRef = useRef("");
   const [showAuthorHandoffWarning, setShowAuthorHandoffWarning] = useState(false);
   const [showSaveConfirmModal, setShowSaveConfirmModal] = useState(false);
+  const [showConfigSignModal, setShowConfigSignModal] = useState(false);
   // Off by default even when the user holds every underlying permission -- having permission only
   // decides whether "Edit Revision for Upgrade" is offered, not whether the fields are live. This is
   // local, unpersisted state: leaving the page without saving and coming back always resets it, so
@@ -304,7 +311,7 @@ export const DetailDocumentView: React.FC<DetailDocumentViewProps> = ({
   const [auditTrail, setAuditTrail] = useState<AuditEntry[]>([]);
   const tabFromQuery = searchParams.get("tab");
   const initialActiveTab =
-    ["general", "training", "document", "signatures", "records", "audit"].includes(tabFromQuery ?? "") ? tabFromQuery as TabType : initialTab;
+    ["general", "distribution", "document", "signatures", "records", "audit"].includes(tabFromQuery ?? "") ? tabFromQuery as TabType : initialTab;
   const revisionWorkspaceMode: WorkspaceNavigationMode =
     state?.workspaceState?.revisionWorkspaceMode === "edit"
       ? "edit"
@@ -360,7 +367,6 @@ export const DetailDocumentView: React.FC<DetailDocumentViewProps> = ({
         language: detail.language || "English",
         requiresTraining: detail.requiresTraining ?? false,
         trainingPeriodDays: detail.trainingPeriodDays ?? null,
-        reasonForSkippingTraining: detail.reasonForSkippingTraining || "",
         coAuthorNames: coAuthorList
           .map((coAuthor) => coAuthor.fullName || coAuthor.username || "")
           .filter(Boolean),
@@ -383,12 +389,8 @@ export const DetailDocumentView: React.FC<DetailDocumentViewProps> = ({
       // even when the Document already has a Review Date, and only "magically" shows the real
       // value the moment any OTHER field is edited (onDocumentChange resyncs it as a side effect).
       setReviewDateDraft(normalizedDocument.reviewDate || "");
-      initialTrainingDraftRef.current = {
-        isRequired: Boolean(normalizedDocument.requiresTraining),
-        trainingPeriodDays: normalizedDocument.trainingPeriodDays ?? null,
-        reasonForSkippingTraining: normalizedDocument.reasonForSkippingTraining ?? "",
-      };
-      setTrainingDraft(initialTrainingDraftRef.current);
+      initialDistributionRef.current = null;
+      setDistributionDraft(null);
       initialAuthorIdRef.current = normalizedDocument.authorId || "";
       initialAuthorNameRef.current = normalizedDocument.author || "";
       setAuthorNameDraft(normalizedDocument.author || "");
@@ -804,7 +806,7 @@ export const DetailDocumentView: React.FC<DetailDocumentViewProps> = ({
 
   useViewFilterChange(() => {
     const tab = searchParams.get("tab");
-    setActiveTab(["general", "training", "document", "signatures", "records", "audit"].includes(tab ?? "") ? tab as TabType : initialTab);
+    setActiveTab(["general", "distribution", "document", "signatures", "records", "audit"].includes(tab ?? "") ? tab as TabType : initialTab);
   }, [searchParams, initialTab]);
 
   const handleBack = () => {
@@ -967,7 +969,19 @@ export const DetailDocumentView: React.FC<DetailDocumentViewProps> = ({
   const canConfigureNextRevisionRelatedDocumentsNow = isEditModeActive && canConfigureNextRevisionRelatedDocuments;
   const canConfigureNextRevisionCorrelatedDocumentsNow = isEditModeActive && canConfigureNextRevisionCorrelatedDocuments;
   const canConfigureNextRevisionMetadataNow = isEditModeActive && canConfigureNextRevisionMetadata;
+
   const canConfigureNextRevisionNow = isEditModeActive && canConfigureNextRevision;
+
+  const periodicReviewAction = (localStatus ?? document.status) === "Active" && !document.isTemplate && hasPermission("documents.revision.upgrade") ? (
+      <PeriodicReviewAction
+        documentId={document.id}
+        documentNumber={document.documentNumber}
+        documentName={document.documentName}
+        reviewDate={document.reviewDate}
+        cycleMonths={document.periodicReviewCycle}
+        onDone={() => refreshLifecycleState()}
+      />
+  ) : null;
 
   const [isRevisionUploadLoading, setIsRevisionUploadLoading] = useState(false);
   const [isUploadRevisionModalOpen, setIsUploadRevisionModalOpen] = useState(false);
@@ -985,10 +999,6 @@ export const DetailDocumentView: React.FC<DetailDocumentViewProps> = ({
   };
 
   const isGeneralConfigurationUnchanged = () => {
-    const trainingUnchanged =
-      Boolean(trainingDraft.isRequired) === Boolean(initialTrainingDraftRef.current.isRequired) &&
-      (trainingDraft.trainingPeriodDays ?? null) === (initialTrainingDraftRef.current.trainingPeriodDays ?? null) &&
-      (trainingDraft.reasonForSkippingTraining || "") === (initialTrainingDraftRef.current.reasonForSkippingTraining || "");
     const currentCoAuthorIds = (document.coAuthors || []).map((coAuthor) => coAuthor.id);
     const authorUnchanged = (document.authorId || "") === (initialAuthorIdRef.current || "");
     const coAuthorsUnchanged =
@@ -1005,7 +1015,7 @@ export const DetailDocumentView: React.FC<DetailDocumentViewProps> = ({
       sameOrderedIds(relatedDocuments, document.relatedDocuments || []) &&
       sameOrderedIds(correlatedDocuments, document.correlatedDocuments || []) &&
       (!reviewDateDraft || initialReviewDateRef.current === reviewDateDraft) &&
-      trainingUnchanged &&
+      !distributionChanged &&
       authorUnchanged &&
       coAuthorsUnchanged &&
       periodicReviewCycleUnchanged &&
@@ -1104,21 +1114,7 @@ export const DetailDocumentView: React.FC<DetailDocumentViewProps> = ({
     push("Related Documents", documentNumbersOf(document.relatedDocuments || []), documentNumbersOf(relatedDocuments));
     push("Correlated Documents", documentNumbersOf(document.correlatedDocuments || []), documentNumbersOf(correlatedDocuments));
     push("Review Date", initialReviewDateRef.current, reviewDateDraft || initialReviewDateRef.current);
-    push(
-      "Requires Training",
-      initialTrainingDraftRef.current.isRequired ? "Yes" : "No",
-      trainingDraft.isRequired ? "Yes" : "No",
-    );
-    push(
-      "Training Period (Days)",
-      String(initialTrainingDraftRef.current.trainingPeriodDays ?? ""),
-      String((trainingDraft.isRequired ? trainingDraft.trainingPeriodDays : null) ?? ""),
-    );
-    push(
-      "Reason for Skipping Training",
-      initialTrainingDraftRef.current.reasonForSkippingTraining || "",
-      (trainingDraft.isRequired ? "" : trainingDraft.reasonForSkippingTraining) || "",
-    );
+    push("Distribution List", (initialDistributionRef.current?.names ?? []).join(", "), (distributionDraft?.names ?? initialDistributionRef.current?.names ?? []).join(", "));
     push("Author", initialAuthorNameRef.current, authorNameDraft);
     push("Co-Author(s)", initialCoAuthorNamesRef.current.join(", "), namesOf(document.coAuthors || []));
     push(
@@ -1182,8 +1178,18 @@ export const DetailDocumentView: React.FC<DetailDocumentViewProps> = ({
     await persistWorkflowConfiguration();
   };
 
+  // The person who saves the configuration signs it; only then is the Author told to upload the revision.
   const persistWorkflowConfiguration = async () => {
     setShowAuthorHandoffWarning(false);
+    setShowConfigSignModal(true);
+  };
+
+  const handleConfigSignatureConfirm = async (signature: {
+    username: string;
+    password: string;
+    reason: string;
+    signatureToken?: string;
+  }) => {
     setIsSavingWorkflowConfiguration(true);
     try {
       const updated = await documentApi.updateActiveWorkflowConfiguration(
@@ -1196,21 +1202,18 @@ export const DetailDocumentView: React.FC<DetailDocumentViewProps> = ({
             (correlated) => correlated.id,
           ),
           reviewDate: reviewDateDraft || null,
-          requiresTraining: trainingDraft.isRequired,
-          trainingPeriodDays: trainingDraft.isRequired
-            ? trainingDraft.trainingPeriodDays
-            : null,
-          reasonForSkippingTraining: trainingDraft.isRequired
-            ? null
-            : trainingDraft.reasonForSkippingTraining || null,
           authorUserId: document.authorId || undefined,
           coAuthorUserIds: (document.coAuthors || []).map((coAuthor) => coAuthor.id),
           periodicReviewCycle: document.periodicReviewCycle ?? null,
           periodicReviewNotification: document.periodicReviewNotification ?? null,
           description: document.description ?? null,
+          distributionDepartmentIds: distributionChanged ? distributionDraft!.ids : undefined,
+          signatureToken: signature.signatureToken,
+          reason: signature.reason,
         },
       );
       applyDocumentDetail(updated);
+      setShowConfigSignModal(false);
       setIsEditModeActive(false);
       showToast({
         type: "success",
@@ -1551,7 +1554,7 @@ export const DetailDocumentView: React.FC<DetailDocumentViewProps> = ({
 
   const tabs = [
     { id: "general" as TabType, label: tr("General Information") },
-    { id: "training" as TabType, label: tr("Training Information") },
+    ...(document.isTemplate ? [] : [{ id: "distribution" as TabType, label: tr("Distribution List") }]),
     { id: "document" as TabType, label: "Document" },
     { id: "signatures" as TabType, label: tr("Signatures") },
     ...(document.isTemplate ? [] : [{ id: "records" as TabType, label: "Records" }]),
@@ -1822,6 +1825,7 @@ export const DetailDocumentView: React.FC<DetailDocumentViewProps> = ({
               >
                 {tr("Back")}
               </Button>
+              {periodicReviewAction}
             </div>
           }
         />
@@ -1829,6 +1833,11 @@ export const DetailDocumentView: React.FC<DetailDocumentViewProps> = ({
 
       {/* Status Stepper */}
       <WorkflowProgressStepper workflow={document.workflow} />
+
+      {/* SOP.0001 5.3.6 / 5.3.5: a document whose review date has passed is shown as such; it is only a notice, nothing is blocked */}
+      {(localStatus ?? document.status) === "Active" && !document.isTemplate && isPastDate(document.reviewDate) && (
+        <WarningBanner variant="warning" description={trFormat("Overdue for periodic review: the review date was {date}. The Document Control Officer is asked to record the review (SOP.0001 5.3.6).", { date: document.reviewDate })} />
+      )}
 
       {/* Tab Navigation */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
@@ -1879,27 +1888,25 @@ export const DetailDocumentView: React.FC<DetailDocumentViewProps> = ({
             />
             </>
           )}
-          {activeTab === "training" && (
-            <TrainingInformationTab
-              isTemplate={Boolean(document.isTemplate)}
+          {activeTab === "distribution" && (
+            <DistributionListTab
               documentId={document.id}
-              data={
-                canConfigureNextRevisionNow && canConfigureNextRevisionMetadataNow
-                  ? trainingDraft
-                  : {
-                      isRequired: document.requiresTraining,
-                      trainingPeriodDays: document.trainingPeriodDays,
-                      reasonForSkippingTraining: document.reasonForSkippingTraining,
-                    }
-              }
-              isReadOnly={!(canConfigureNextRevisionNow && canConfigureNextRevisionMetadataNow)}
-              onChange={(next) =>
-                setTrainingDraft({
-                  isRequired: Boolean(next.isRequired),
-                  trainingPeriodDays: next.trainingPeriodDays ?? null,
-                  reasonForSkippingTraining: next.reasonForSkippingTraining ?? null,
-                })
-              }
+              isTemplate={Boolean(document.isTemplate)}
+              {...(canConfigureNextRevisionNow && canConfigureNextRevisionMetadataNow
+                ? {
+                    selectedIds: distributionDraft?.ids ?? [],
+                    onSelectedChange: (ids: string[], names: string[]) => setDistributionDraft({ ids, names }),
+                    ownerDepartmentId: undefined,
+                  }
+                : { readOnly: true })}
+              onLoaded={(ids, names) => {
+                // what the server holds: the department of the document is always on it, so it is not part of what the person ticks
+                if (!initialDistributionRef.current) {
+                  const withoutOwner = ids.slice();
+                  initialDistributionRef.current = { ids: withoutOwner, names };
+                  setDistributionDraft({ ids: withoutOwner, names });
+                }
+              }}
             />
           )}
           {activeTab === "document" && document.isTemplate && (
@@ -1968,6 +1975,7 @@ export const DetailDocumentView: React.FC<DetailDocumentViewProps> = ({
         >
           {tr("Back")}
         </Button>
+        {periodicReviewAction}
         {canConfigureNextRevision && !isEditModeActive && (
           <Button
             size="sm"
@@ -2387,6 +2395,29 @@ export const DetailDocumentView: React.FC<DetailDocumentViewProps> = ({
             category: "status",
           },
         ]}
+      />
+
+      <ESignatureModal
+        isOpen={showConfigSignModal}
+        onClose={() => {
+          setShowConfigSignModal(false);
+          setIsSavingWorkflowConfiguration(false);
+        }}
+        onConfirm={handleConfigSignatureConfirm}
+        actionTitle="Save Next-Revision Configuration"
+        meaningDisplayName="Next Revision Configured"
+        meaningCode="NEXT_REVISION_CONFIGURED"
+        targetDetails={{
+          code: document.documentNumber,
+          title: document.documentName,
+          revision: document.revisionNumber,
+        }}
+        changes={buildWorkflowConfigChangeSummary().map((change) => ({
+          action: change.label,
+          oldValue: change.before,
+          newValue: change.after,
+          category: "metadata" as const,
+        }))}
       />
 
       <ESignatureModal

@@ -6,6 +6,8 @@ const now = new Date(2026, 9, 8, 12, 0, 0); // 08/10/2026 12:00 local
 const valid = (): AnnouncementFormValues => ({
   title: "Planned maintenance",
   message: "The system will be unavailable at 22:00.",
+  titleVi: "",
+  messageVi: "",
   severity: "WARNING",
   startsAt: "08/10/2026 13:00",
   endsAt: "09/10/2026 01:00",
@@ -57,4 +59,10 @@ it("asks for both times", () => {
   const errors = validateAnnouncementForm({ ...valid(), startsAt: "", endsAt: "" }, true, now);
   expect(errors.startsAt).toBeTruthy();
   expect(errors.endsAt).toBeTruthy();
+});
+
+it("accepts Vietnamese wording only as a title and a message together", () => {
+  expect(validateAnnouncementForm({ ...valid(), titleVi: "Bảo trì", messageVi: "Hệ thống ngừng lúc 22:00." }, true, now)).toEqual({});
+  expect(validateAnnouncementForm({ ...valid(), titleVi: "Bảo trì" }, true, now).messageVi).toBeTruthy();
+  expect(validateAnnouncementForm({ ...valid(), messageVi: "Hệ thống ngừng lúc 22:00." }, true, now).titleVi).toBeTruthy();
 });

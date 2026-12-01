@@ -24,6 +24,36 @@ public interface TrainingRevisionHooks {
         onDocumentSaved(document, actor);
     }
 
+    /**
+     * An existing document draft (one that has no revision yet) was saved again, whether or not anything changed: the Save after the one that created it. Training uses it to tell the
+     * departments that the document, when it requires training, waits for the assessment of its impact on the training matrix (once). The default does nothing.
+     */
+    default void onDocumentDraftSaved(DocumentRecord document, UserAccount actor) {
+    }
+
+    /**
+     * Where each line of a Distribution List stands in Training Management: one map for each line, with its {@code id} (the line of the list) and the state of the department (assessment, whether
+     * training is needed, the list of the people to be trained and whether it was sent, the training). Empty when Training has nothing to say.
+     */
+    default java.util.List<java.util.Map<String, Object>> distributionStates(java.util.UUID documentId, java.util.UUID revisionId) {
+        return java.util.List.of();
+    }
+
+    /**
+     * Called before the approval of a revision is completed, that is before it passes to Pending Training or Ready for Publishing. Throws an {@link IllegalStateException} that says in words what
+     * the departments of the Distribution List still have to do (assess the impact, send the list of the people to be trained). Does nothing when the revision has no list.
+     */
+    default void requireDistributionReady(DocumentRevisionRecord revision) {
+    }
+
+    /** Works out from the assessments of the departments whether the revision requires training, and sets it (with the period and the reason) on the revision. */
+    default void settleRequiresTraining(DocumentRevisionRecord revision) {
+    }
+
+    /** Departments were added to the Distribution List of a revision (the lines that were added): they are told that the document waits for their assessment. */
+    default void onDistributionChanged(java.util.UUID documentId, java.util.UUID revisionId, java.util.Collection<java.util.UUID> addedLines, UserAccount actor) {
+    }
+
     /** A revision was created from a document (new revision, upload, upgrade). */
     void onRevisionCreated(DocumentRevisionRecord revision, UserAccount actor);
 
@@ -60,7 +90,15 @@ public interface TrainingRevisionHooks {
      */
     record LegacyTraining(String paperTrainingNumber, LocalDate completionDate, java.util.List<java.util.UUID> traineeIds, java.util.List<java.util.UUID> signatoryIds,
                           boolean notEvidenced, String reason, String topic, String trainer, String method,
-                          org.springframework.web.multipart.MultipartFile scan) {}
+                          org.springframework.web.multipart.MultipartFile scan, java.util.List<PaperTrainee> paperTrainees) {
+        public LegacyTraining(String paperTrainingNumber, LocalDate completionDate, java.util.List<java.util.UUID> traineeIds, java.util.List<java.util.UUID> signatoryIds,
+                              boolean notEvidenced, String reason, String topic, String trainer, String method, org.springframework.web.multipart.MultipartFile scan) {
+            this(paperTrainingNumber, completionDate, traineeIds, signatoryIds, notEvidenced, reason, topic, trainer, method, scan, null);
+        }
+    }
+
+    /** A person named on the paper record who has no account (left the company): name, employee ID and department as written. Kept with the revision, no personal training record. */
+    record PaperTrainee(String fullName, String employeeCode, java.util.UUID departmentId) {}
 
     /** A problem with the paper training entered for a revision of an import, in words for the person, or {@code null} when it is acceptable. Called before anything is written. */
     default String legacyTrainingProblem(UserAccount actor, DocumentRecord document, String revisionNumber, LegacyTraining entry) {

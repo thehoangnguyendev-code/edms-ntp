@@ -24,7 +24,7 @@ import { statusColors } from "@/components/ui/badge/statusColors";
 const lineColumns: DataTableColumn<TrainingTranscriptionLine>[] = [
   { id: "n", header: "No.", cell: (_l, i) => i + 1 },
   { id: "name", header: "Full name", cell: (l) => l.fullName },
-  { id: "state", get header() { return tr("Attendance"); }, cell: (l) => (l.state === "ATTENDED" ? "Attended" : "Absent") },
+  { id: "state", get header() { return tr("Attendance"); }, cell: (l) => (l.state === "ATTENDED" ? tr("Attended") : tr("Absent")) },
   { id: "score", header: "Score", cell: (l) => (l.scoreObtained != null ? `${l.scoreObtained} / ${l.scoreMax}` : "—") },
   { id: "why", get header() { return tr("Reason / remarks"); }, cell: (l) => <div className="max-w-64 whitespace-normal">{l.absenceReason ?? l.remarks ?? "—"}</div> },
 ];
@@ -301,7 +301,7 @@ function EnterDialog({ session, people, evidence, busy, onClose, onSave }: {
             return (
               <div key={p.id} className="grid grid-cols-1 items-end gap-2 rounded-lg border border-slate-200 bg-white p-3 md:grid-cols-12">
                 <div className="md:col-span-3"><div className="text-xs text-slate-500">{i + 1}</div><div className="text-sm font-medium text-slate-900">{p.name}</div></div>
-                <div className="md:col-span-3"><Select value={r.state} options={[{ value: "ATTENDED", label: "Attended" }, { value: "ABSENT", label: "Absent" }]} aria-label={__ariaTrFormat("Attendance of {v1}", { v1: p.name })} onChange={(v) => set(p.id, { state: v })} /></div>
+                <div className="md:col-span-3"><Select value={r.state} options={[{ value: "ATTENDED", label: tr("Attended") }, { value: "ABSENT", label: tr("Absent") }]} aria-label={__ariaTrFormat("Attendance of {v1}", { v1: p.name })} onChange={(v) => set(p.id, { state: v })} /></div>
                 {r.state === "ABSENT"
                   ? <div className="md:col-span-6"><Input placeholder={tr("Reason for the absence")} aria-label={__ariaTrFormat("Reason of {v1}", { v1: p.name })} value={r.reason} onChange={(e) => set(p.id, { reason: e.target.value })} /></div>
                   : scored && p.noAssessment

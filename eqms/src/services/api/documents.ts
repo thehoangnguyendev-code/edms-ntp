@@ -342,12 +342,16 @@ export interface DocumentActiveWorkflowConfigurationRequest {
   reviewDate?: string | null;
   requiresTraining?: boolean;
   trainingPeriodDays?: number | null;
-  reasonForSkippingTraining?: string | null;
   authorUserId?: string;
   coAuthorUserIds?: string[];
   periodicReviewCycle?: number | null;
   periodicReviewNotification?: number | null;
   description?: string | null;
+  /** The departments the next revision is distributed to (the Distribution List); left out leaves the list as it is. */
+  distributionDepartmentIds?: string[];
+  /** One-time token of the electronic signature that confirms the configuration; the Author is told to upload only after it. */
+  signatureToken?: string;
+  reason?: string;
 }
 
 export interface ControlledCopyBatchStatusDiscrepancy {
@@ -419,9 +423,10 @@ const buildDocumentListQueryParams = (params?: DocumentListQuery, includePaginat
     effectiveTo: params?.effectiveTo,
     validFrom: params?.validFrom,
     validTo: params?.validTo,
+    reviewFrom: params?.reviewFrom,
+    reviewTo: params?.reviewTo,
     reviewerId: params?.reviewerId,
     approverId: params?.approverId,
-    requiresTraining: params?.requiresTraining,
     sortBy: params?.sortBy,
     sortDirection: params?.sortDirection,
     ...(includePagination
@@ -808,6 +813,18 @@ export const documentApi = {
   obsoleteDocument: async (id: string, data: { reason: string; obsoleteDate: string; signatureToken?: string }) => {
     const response = await api.post<DocumentDetailResponse>(`${DOCUMENTS_ENDPOINT}/${id}/obsolete`, data);
     return response.data;
+  },
+
+  /** POST /documents/:id/periodic-reviews -- the Document Control Officer records the periodic review (SOP.0001 5.3.6): NO_CHANGE moves the review date on, NEEDS_CHANGE records it and a revision is opened. */
+  recordPeriodicReview: async (id: string, data: { outcome: "NO_CHANGE" | "NEEDS_CHANGE"; reviewedOn?: string; comment?: string; signatureToken: string }) => {
+    const response = await api.post<{ id: string; outcome: string; reviewedOn: string; newReviewDate: string; needsChange: boolean }>(`${DOCUMENTS_ENDPOINT}/${id}/periodic-reviews`, data);
+    return response.data;
+  },
+
+  /** GET /documents/:id/periodic-reviews -- the reviews recorded for a document, newest first. */
+  getPeriodicReviews: async (id: string) => {
+    const response = await api.get<{ data: { id: string; reviewedOn: string; outcome: string; comment?: string | null; previousReviewDate?: string | null; newReviewDate?: string | null; recordedAt: string; recordedByName: string }[] }>(`${DOCUMENTS_ENDPOINT}/${id}/periodic-reviews`);
+    return response.data.data;
   },
 
   // â”””€ Document Revisions â”””””””””””””””””””””””””””””””””””””””””””””””””””””€
@@ -2188,6 +2205,28 @@ export const documentApi = {
     signatureToken?: string;
   }) => {
     const response = await api.post(CONTROLLED_COPIES_ENDPOINT, data);
+    return response.data;
+  },
+
+  /**
+   * POST /controlled-copies/training-warning: the people named in the request who are not trained on the document. A warning shown before the
+   * request is signed; the request itself is not blocked.
+   */
+  getControlledCopyTrainingWarning: async (data: {
+    documentId: string;
+    documentNumber?: string;
+    sourceRevisionId?: string;
+    distributionMode?: "internal" | "external";
+    distributionScope?: "business-unit" | "department" | "individual";
+    recipientIds?: string[];
+    recipientLabels?: string[];
+    externalRecipients?: string[];
+    recipients?: Array<{ recipientType: "USER" | "EMAIL"; recipientUserId?: string; recipientEmail?: string; department?: string; location?: string; quantity: number }>;
+  }) => {
+    const response = await api.post<Array<{ userId: string; fullName: string; employeeCode?: string | null; department?: string | null; status: "MISSING" | "UPDATE_NEEDED" }>>(
+      `${CONTROLLED_COPIES_ENDPOINT}/training-warning`,
+      data,
+    );
     return response.data;
   },
 

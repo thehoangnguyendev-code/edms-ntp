@@ -1,3 +1,4 @@
+import type { TrainingUnit } from "../shared/trainingUnits";
 import { useLeaveGuard } from "@/hooks/useLeaveGuard";
 import { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import { useEntityChanged } from "@/features/realtime/useEntityChanged";
@@ -234,6 +235,10 @@ export function TrainingMatrixVersionPage() {
     setRows(rows.map((r, i) => (i !== rowIndex ? r : { ...r, gmp: value })));
     setDirty(true);
   };
+  const setUnit = (rowIndex: number, unit: TrainingUnit | null) => {
+    setRows(rows.map((r, i) => (i !== rowIndex ? r : { ...r, trainingUnit: unit })));
+    setDirty(true);
+  };
   const body = () => ({
     version: version.version,
     changeReason: reason.trim() || undefined,
@@ -247,6 +252,7 @@ export function TrainingMatrixVersionPage() {
       allEmployees: Boolean(r.allEmployees),
       locked: Boolean(r.locked),
       gmp: Boolean(r.gmp),
+      trainingUnit: r.trainingUnit ?? null,
     })),
   });
 
@@ -510,6 +516,7 @@ export function TrainingMatrixVersionPage() {
                 onAllEmployees={setAllEmployees}
                 onLock={setLocked}
                 onGmp={setGmp}
+                onUnit={setUnit}
                 canLock={hasPermission("training.admin.manage")}
                 lockedPositionIds={hasPermission("training.admin.manage") ? [] : positions.filter((p) => p.seniorManagement).map((p) => p.id)}
                 onAnnual={(index, annual) => {

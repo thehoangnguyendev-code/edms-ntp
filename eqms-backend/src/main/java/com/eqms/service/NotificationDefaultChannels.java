@@ -106,6 +106,7 @@ public final class NotificationDefaultChannels {
             "training.cancelled",
             "training.due_soon",
             "training.impact_waiting",
+            "training.required_list_submitted",
             "training.invited",
             "training.job_waiting",
             "training.legacy_imported",
@@ -120,6 +121,7 @@ public final class NotificationDefaultChannels {
             "training.read_due_soon",
             "training.read_reminder",
             "training.requirement_due",
+            "training.requirement_line_moved_auto",
             "training.requirement_rejected",
             "training.results_due_today",
             "training.results_late",
@@ -142,6 +144,14 @@ public final class NotificationDefaultChannels {
             "training.session_cancelled",
             "training.trainer_assigned",
             "training.trainer_removed",
+            // owner decision 2026-11-28: the Department Head is told by e-mail that a document waits for the assessment of its impact on the training matrix, and once more when the approved revision is blocked by it
+            "training.impact_assessment_required",
+            "training.impact_assessment_overdue",
+            // owner decision 2026-11-29: SOP.0003 5.1.3 (10 days): Document Control is told by e-mail when the term has passed, QA when the training is confirmed after it
+            "training.record_updated",
+            "training.records_print_reminder",
+            "training.term_passed",
+            "training.completed_late",
             // owner decision 2026-11-26: Document Control gets the e-mail; the in-app notice is document.training_completed (at the end of the training) and document.published
             "document.ready_for_publishing",
             // owner decision 2026-11-27: Document Control is told of an approval by e-mail only

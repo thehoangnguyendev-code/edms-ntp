@@ -368,7 +368,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ onBack }) => {
             <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
                 {/* Tab Navigation */}
                 <TabNav
-                    tabs={PROFILE_TABS}
+                    tabs={PROFILE_TABS.map((item) => ({ ...item, dot: item.id === 'password' ? hasPasswordChanges : hasProfileChanges, dotLabel: tr("Not saved yet") }))}
                     activeTab={activeTab}
                     onChange={setActiveTab}
                 />

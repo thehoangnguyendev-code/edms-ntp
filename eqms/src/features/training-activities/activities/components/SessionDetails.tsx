@@ -1,3 +1,4 @@
+import { TRAINING_UNIT_LABEL } from "../../shared/trainingUnits";
 import { trFormat as __ariaTrFormat } from "@/i18n";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge/Badge";
@@ -43,6 +44,7 @@ export function SessionDetails({ sessions, external, trainerOf, trainerCheck, ac
             {several && (
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-sm font-semibold text-slate-900">{tr("Session")} {s.sessionNo}</h3>
+                {s.trainingUnit && <Badge color="purple">{tr(TRAINING_UNIT_LABEL[s.trainingUnit])}</Badge>}
                 {(s.status === "POSTPONED" || s.status === "CANCELLED") && <Badge color={STATUS_COLOR[s.status] ?? "slate"}>{tr(s.status === "POSTPONED" ? "Postponed" : "Cancelled")}</Badge>}
               </div>
             )}

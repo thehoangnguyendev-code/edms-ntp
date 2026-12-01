@@ -56,6 +56,7 @@ export const UserProfileView: React.FC = () => {
     draft,
     isEditingProfile,
     isDraftDirty,
+    changedFields,
     certifications,
     draftDepartments,
     managerOptions,
@@ -147,7 +148,15 @@ export const UserProfileView: React.FC = () => {
   const { hasPermissionAlias } = usePermissions();
   // The user's whole history is the Audit Trail screen of the menu, so it needs the same permission.
   const canSeeAudit = hasPermissionAlias("audittrail.module.view");
-  const tabs = [...profileTabItems(), ...(canSeeAudit ? [{ id: AUDIT_PROFILE_TAB.id, label: AUDIT_PROFILE_TAB.label, icon: AUDIT_PROFILE_TAB.icon }] : [])];
+  // The tab that holds a field changed in the edit that is not saved yet carries the amber dot.
+  const TAB_FIELDS: Partial<Record<ProfileTabId, ReadonlyArray<keyof User>>> = {
+    personal: ["address", "dateOfBirth", "email", "employeeCode", "fullName", "gender", "idNumber", "language", "nationality", "phone", "username"],
+    employment: ["businessUnit", "department", "employmentType", "managerName", "position", "startDate"],
+    qualifications: ["areaOfExpertise", "previousEmployer", "professionalLevel", "yearsOfExperience"],
+    account: ["homePage"],
+    security: ["mfaRequiredByAdmin"],
+  };
+  const tabs = [...profileTabItems((id) => (isEditingProfile && TAB_FIELDS[id] && changedFields(TAB_FIELDS[id]!) ? { dot: true, dotLabel: tr("Not saved yet") } : {})), ...(canSeeAudit ? [{ id: AUDIT_PROFILE_TAB.id, label: AUDIT_PROFILE_TAB.label, icon: AUDIT_PROFILE_TAB.icon }] : [])];
 
   const handleAvatarClick = () => {
     if (!canPerform("edit")) return;

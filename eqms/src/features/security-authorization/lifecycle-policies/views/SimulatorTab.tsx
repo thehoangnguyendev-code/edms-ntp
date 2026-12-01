@@ -22,7 +22,7 @@ const RESOURCE_TYPE_OPTIONS: SelectOption[] = [
   { get label() { return tr("Training Matrix Version"); }, value: "TRAINING_MATRIX_VERSION" },
   { get label() { return tr("Training Activity"); }, value: "TRAINING_ACTIVITY" },
   { get label() { return tr("Training Participant"); }, value: "TRAINING_PARTICIPANT" },
-  { get label() { return tr("Training Assessment"); }, value: "TRAINING_ASSESSMENT" },
+  { get label() { return tr("Training Test"); }, value: "TRAINING_ASSESSMENT" },
   { get label() { return tr("Training Job Assignment"); }, value: "TRAINING_JOB_ASSIGNMENT" },
   { get label() { return tr("Training Personnel Review"); }, value: "TRAINING_PERSONNEL_REVIEW" },
   { get label() { return tr("Training Record Export"); }, value: "TRAINING_RECORD_EXPORT" },

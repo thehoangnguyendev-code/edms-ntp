@@ -66,7 +66,6 @@ export function useDocumentServerTable({ viewType, currentUser }: UseDocumentSer
   const templateFilter = readString(searchParams, "isTemplate", "All");
   const reviewerFilter = readString(searchParams, "reviewerId", "All");
   const approverFilter = readString(searchParams, "approverId", "All");
-  const requiresTrainingFilter = readString(searchParams, "requiresTraining", "All");
   const authorFilter = viewType === "owned-by-me"
     ? currentUser?.id ?? "All"
     : readString(searchParams, "authorId", "All");
@@ -76,6 +75,8 @@ export function useDocumentServerTable({ viewType, currentUser }: UseDocumentSer
   const effectiveToDate = readString(searchParams, "effectiveTo");
   const validFromDate = readString(searchParams, "validFrom");
   const validToDate = readString(searchParams, "validTo");
+  const reviewFromDate = readString(searchParams, "reviewFrom");
+  const reviewToDate = readString(searchParams, "reviewTo");
   const currentPage = readNumber(searchParams, "page", 1);
   const itemsPerPage = Math.min(readNumber(searchParams, "limit", 10), 50);
   const sortConfig = readSortConfig(searchParams);
@@ -105,8 +106,8 @@ export function useDocumentServerTable({ viewType, currentUser }: UseDocumentSer
   const setStatusFilter = useCallback((value: string) => updateFilter("status", value), [updateFilter]);
   const applyFilters = useCallback((values: Record<string, string>) => {
     const allowed = new Set(['status', 'documentType', 'businessUnit', 'department', 'authorId',
-      'relatedDocument', 'correlatedDocument', 'isTemplate', 'reviewerId', 'approverId', 'requiresTraining', 'createdFrom', 'createdTo',
-      'effectiveFrom', 'effectiveTo', 'validFrom', 'validTo']);
+      'relatedDocument', 'correlatedDocument', 'isTemplate', 'reviewerId', 'approverId', 'createdFrom', 'createdTo',
+      'effectiveFrom', 'effectiveTo', 'validFrom', 'validTo', 'reviewFrom', 'reviewTo']);
     if (viewType === 'owned-by-me') allowed.delete('authorId');
     const updates = Object.fromEntries(Object.entries(values).filter(([key]) => allowed.has(key))
       .map(([key, value]) => [key, value === 'All' || value === '' ? null : value]));
@@ -121,13 +122,14 @@ export function useDocumentServerTable({ viewType, currentUser }: UseDocumentSer
   const setAuthorFilter = useCallback((value: string) => updateFilter("authorId", value), [updateFilter]);
   const setReviewerFilter = useCallback((value: string) => updateFilter("reviewerId", value), [updateFilter]);
   const setApproverFilter = useCallback((value: string) => updateFilter("approverId", value), [updateFilter]);
-  const setRequiresTrainingFilter = useCallback((value: string) => updateFilter("requiresTraining", value), [updateFilter]);
   const setCreatedFromDate = useCallback((value: string) => updateFilter("createdFrom", value), [updateFilter]);
   const setCreatedToDate = useCallback((value: string) => updateFilter("createdTo", value), [updateFilter]);
   const setEffectiveFromDate = useCallback((value: string) => updateFilter("effectiveFrom", value), [updateFilter]);
   const setEffectiveToDate = useCallback((value: string) => updateFilter("effectiveTo", value), [updateFilter]);
   const setValidFromDate = useCallback((value: string) => updateFilter("validFrom", value), [updateFilter]);
   const setValidToDate = useCallback((value: string) => updateFilter("validTo", value), [updateFilter]);
+  const setReviewFromDate = useCallback((value: string) => updateFilter("reviewFrom", value), [updateFilter]);
+  const setReviewToDate = useCallback((value: string) => updateFilter("reviewTo", value), [updateFilter]);
   const setCurrentPage = useCallback((page: number) => {
     updateSearchParams({ page: page > 1 ? String(page) : null }, false);
   }, [updateSearchParams]);
@@ -212,7 +214,6 @@ export function useDocumentServerTable({ viewType, currentUser }: UseDocumentSer
     templateFilter,
     reviewerFilter,
     approverFilter,
-    requiresTrainingFilter,
     authorFilter: viewType === "owned-by-me" ? currentUser?.id ?? authorFilter : authorFilter,
     createdFromDate,
     createdToDate,
@@ -220,6 +221,8 @@ export function useDocumentServerTable({ viewType, currentUser }: UseDocumentSer
     effectiveToDate,
     validFromDate,
     validToDate,
+    reviewFromDate,
+    reviewToDate,
     sortBy: sortConfig.key,
     sortDirection: sortConfig.direction,
     currentPage,
@@ -237,7 +240,6 @@ export function useDocumentServerTable({ viewType, currentUser }: UseDocumentSer
     templateFilter,
     reviewerFilter,
     approverFilter,
-    requiresTrainingFilter,
     authorFilter,
     createdFromDate,
     createdToDate,
@@ -245,6 +247,8 @@ export function useDocumentServerTable({ viewType, currentUser }: UseDocumentSer
     effectiveToDate,
     validFromDate,
     validToDate,
+    reviewFromDate,
+    reviewToDate,
     sortConfig.key,
     sortConfig.direction,
     currentPage,
@@ -282,7 +286,6 @@ export function useDocumentServerTable({ viewType, currentUser }: UseDocumentSer
           isTemplate: templateFilter === "All" ? undefined : templateFilter,
           reviewerId: reviewerFilter === "All" ? undefined : reviewerFilter,
           approverId: approverFilter === "All" ? undefined : approverFilter,
-          requiresTraining: requiresTrainingFilter === "All" ? undefined : requiresTrainingFilter,
           authorId: viewType === "owned-by-me" ? (currentUser?.id || undefined) : (authorFilter === "All" ? undefined : authorFilter),
           createdFrom: createdFromDate || undefined,
           createdTo: createdToDate || undefined,
@@ -290,6 +293,8 @@ export function useDocumentServerTable({ viewType, currentUser }: UseDocumentSer
           effectiveTo: effectiveToDate || undefined,
           validFrom: validFromDate || undefined,
           validTo: validToDate || undefined,
+          reviewFrom: reviewFromDate || undefined,
+          reviewTo: reviewToDate || undefined,
           sortBy: sortConfig.key,
           sortDirection: sortConfig.direction,
           page: currentPage,
@@ -335,7 +340,6 @@ export function useDocumentServerTable({ viewType, currentUser }: UseDocumentSer
     templateFilter,
     reviewerFilter,
     approverFilter,
-    requiresTrainingFilter,
     authorFilter,
     createdFromDate,
     createdToDate,
@@ -343,6 +347,8 @@ export function useDocumentServerTable({ viewType, currentUser }: UseDocumentSer
     effectiveToDate,
     validFromDate,
     validToDate,
+    reviewFromDate,
+    reviewToDate,
     sortConfig.key,
     sortConfig.direction,
     currentPage,
@@ -385,7 +391,6 @@ export function useDocumentServerTable({ viewType, currentUser }: UseDocumentSer
         isTemplate: templateFilter === "All" ? undefined : templateFilter,
           reviewerId: reviewerFilter === "All" ? undefined : reviewerFilter,
           approverId: approverFilter === "All" ? undefined : approverFilter,
-          requiresTraining: requiresTrainingFilter === "All" ? undefined : requiresTrainingFilter,
         authorId: viewType === "owned-by-me" ? (currentUser?.id || undefined) : (authorFilter === "All" ? undefined : authorFilter),
         createdFrom: createdFromDate || undefined,
         createdTo: createdToDate || undefined,
@@ -393,6 +398,8 @@ export function useDocumentServerTable({ viewType, currentUser }: UseDocumentSer
         effectiveTo: effectiveToDate || undefined,
         validFrom: validFromDate || undefined,
         validTo: validToDate || undefined,
+        reviewFrom: reviewFromDate || undefined,
+        reviewTo: reviewToDate || undefined,
         sortBy: sortConfig.key,
         sortDirection: sortConfig.direction,
       }, options);
@@ -497,8 +504,6 @@ export function useDocumentServerTable({ viewType, currentUser }: UseDocumentSer
     setReviewerFilter,
     approverFilter,
     setApproverFilter,
-    requiresTrainingFilter,
-    setRequiresTrainingFilter,
     createdFromDate,
     setCreatedFromDate,
     createdToDate,
@@ -511,6 +516,10 @@ export function useDocumentServerTable({ viewType, currentUser }: UseDocumentSer
     setValidFromDate,
     validToDate,
     setValidToDate,
+    reviewFromDate,
+    setReviewFromDate,
+    reviewToDate,
+    setReviewToDate,
     currentPage,
     setCurrentPage,
     itemsPerPage,

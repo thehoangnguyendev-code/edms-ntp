@@ -76,9 +76,10 @@ export const FormModal: React.FC<FormModalProps> = ({
 
   // Every way of closing without saving goes through here.
   const requestClose = useCallback(() => {
+    if (isLoading) return;
     if (dirty) setConfirmingDiscard(true);
     else onClose();
-  }, [dirty, onClose]);
+  }, [dirty, isLoading, onClose]);
 
   // A dialog that closes (after Save, or from outside) must not come back with the question still open.
   useEffect(() => {

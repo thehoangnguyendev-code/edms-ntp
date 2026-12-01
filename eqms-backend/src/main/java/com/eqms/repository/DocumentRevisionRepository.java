@@ -14,6 +14,9 @@ import java.util.UUID;
 import java.util.Collection;
 
 public interface DocumentRevisionRepository extends JpaRepository<DocumentRevisionRecord, UUID>, JpaSpecificationExecutor<DocumentRevisionRecord> {
+    /** The revisions that take part in a training (SOP.0001 5.3.3: they are completed when Document Control confirms it). */
+    java.util.List<DocumentRevisionRecord> findAllByTrainingActivityId(UUID trainingActivityId);
+
 
     /** Navigation: the user is the Author of at least one Revision. */
     boolean existsByAuthor_Id(UUID userId);

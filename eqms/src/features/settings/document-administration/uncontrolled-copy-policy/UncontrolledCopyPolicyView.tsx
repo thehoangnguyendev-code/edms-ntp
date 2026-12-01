@@ -1,5 +1,5 @@
 import { tr as __ariaTr, trFormat as __ariaTrFormat } from "@/i18n";
-import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
+import { ClearFiltersButton, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ShieldCheck, TimerReset, Plus, Search, X, MoreVertical } from "lucide-react";
@@ -398,6 +398,11 @@ export const UncontrolledCopyPolicyView: React.FC = () => {
       (JSON.stringify(policy) !== JSON.stringify(originalPolicy.policy) || validityText !== originalPolicy.validityText));
   // Leaving with a change that was not saved asks first (the breadcrumb, the sidebar, a reload).
   const { go, modal: leaveModal } = useLeaveGuard(isDirty, "Uncontrolled Copies Policy", "another page");
+  // Which tab holds the change that is not saved yet (amber dot, like the Configuration pages).
+  const markingsChanged = originalPolicy !== null && JSON.stringify((policy as any).marking) !== JSON.stringify((originalPolicy.policy as any).marking);
+  const policyTabChanged = ruleChanges.length > 0 || (originalPolicy !== null && (validityText !== originalPolicy.validityText ||
+    Object.keys({ ...policy, ...originalPolicy.policy }).some((key) => key !== "marking" && JSON.stringify((policy as any)[key]) !== JSON.stringify((originalPolicy.policy as any)[key]))));
+  const policyTabs: TabItem[] = POLICY_TABS.map((item) => ({ ...item, dot: item.id === "markings" ? markingsChanged : policyTabChanged, dotLabel: tr("Not saved yet") }));
 
   const breadcrumbItems = useMemo(() => uncontrolledCopiesPolicyBreadcrumbs(go), [go]);
 
@@ -419,7 +424,7 @@ export const UncontrolledCopyPolicyView: React.FC = () => {
 
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <TabNav
-          tabs={POLICY_TABS}
+          tabs={policyTabs}
           activeTab={activeTab}
           onChange={(id) => selectTab(id as PolicyTabKey)}
           ariaLabel={__ariaTr("Uncontrolled copies policy sections")}
@@ -642,7 +647,7 @@ export const UncontrolledCopyPolicyView: React.FC = () => {
                   />
                 </div>
                 <div className="flex items-end">
-                  <ClearFiltersButton onClearSearch={() => setRulesSearch("")} onClear={() => { setRulesStatus("ALL"); setRulesPage(1); }} />
+                  <ClearFiltersButton onClearSearch={() => setRulesSearch("")} onClear={() => { setRulesStatus("ALL"); setRulesPage(1); }}  disabled={!hasFilterValue(rulesSearch, rulesStatus)} />
                 </div>
               </div>
 

@@ -327,7 +327,7 @@ export const KnowledgeComponentsView: React.FC = () => {
           <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
             {STATUS_OPTIONS.map((opt) => (
               <button key={opt.value} onClick={() => { setStatus(opt.value); setPage(1); }} className={optionClass(status === opt.value)}>
-                <span className="text-xs">{opt.label}</span>
+                <span className="text-xs">{tr(opt.label)}</span>
                 {status === opt.value && <Check size={16} className="text-emerald-500" />}
               </button>
             ))}

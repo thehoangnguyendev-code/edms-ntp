@@ -18,6 +18,8 @@ public record AnnouncementResponse(
         String createdBy,
         String updatedBy,
         Instant createdAt,
-        Instant updatedAt
+        Instant updatedAt,
+        String titleVi,
+        String messageVi
 ) {
 }

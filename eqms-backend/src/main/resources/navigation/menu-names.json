@@ -107,6 +107,14 @@
     "Training Programme",
     "Chương trình Đào tạo"
   ],
+  "training-document-impact-assessment": [
+    "Document Impact Assessment",
+    "Đánh giá tác động Tài liệu"
+  ],
+  "training-matrices": [
+    "Training Matrix",
+    "Ma trận Đào tạo"
+  ],
   "training-requirements": [
     "Training Requirements",
     "Yêu cầu Đào tạo"
@@ -115,17 +123,9 @@
     "Training Activities",
     "Hoạt động Đào tạo"
   ],
-  "training-matrices": [
-    "Training Matrix",
-    "Ma trận Đào tạo"
-  ],
   "training-assessments": [
-    "Training Assessments",
-    "Đánh giá Đào tạo"
-  ],
-  "training-document-impact-assessment": [
-    "Document Impact Assessment",
-    "Đánh giá tác động Tài liệu"
+    "Training Tests Library",
+    "Thư viện Bài kiểm tra Đào tạo"
   ],
   "training-people": [
     "Personnel Qualification",
@@ -413,7 +413,7 @@
   ],
   "doc-admin-document-sub-types": [
     "Document Sub-Types",
-    "Loại Tài liệu Con"
+    "Loại tài liệu con"
   ],
   "doc-admin-knowledge-categories": [
     "Knowledge Categories Hierarchies",

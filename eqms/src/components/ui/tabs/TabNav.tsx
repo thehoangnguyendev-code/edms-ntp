@@ -275,6 +275,22 @@ function HorizontalTabs({
         role="tablist"
         aria-label={ariaLabel}
         aria-orientation="horizontal"
+        onKeyDown={(event) => {
+          const keys = ["ArrowLeft", "ArrowRight", "Home", "End"];
+          if (!keys.includes(event.key)) return;
+          event.preventDefault();
+          const current = safeTabs.findIndex((tab) => tab.id === activeTab);
+          const next =
+            event.key === "Home"
+              ? 0
+              : event.key === "End"
+                ? safeTabs.length - 1
+                : event.key === "ArrowRight"
+                  ? (current + 1) % safeTabs.length
+                  : (current - 1 + safeTabs.length) % safeTabs.length;
+          event.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')[next]?.focus();
+          onChange(safeTabs[next].id);
+        }}
       >
         {safeTabs.map((tab) => {
           const Icon = tab.icon;
@@ -350,6 +366,22 @@ function VerticalTabs({
       role="tablist"
       aria-label={ariaLabel}
       aria-orientation="vertical"
+      onKeyDown={(event) => {
+        const keys = ["ArrowUp", "ArrowDown", "Home", "End"];
+        if (!keys.includes(event.key)) return;
+        event.preventDefault();
+        const current = safeTabs.findIndex((tab) => tab.id === activeTab);
+        const next =
+          event.key === "Home"
+            ? 0
+            : event.key === "End"
+              ? safeTabs.length - 1
+              : event.key === "ArrowDown"
+                ? (current + 1) % safeTabs.length
+                : (current - 1 + safeTabs.length) % safeTabs.length;
+        event.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')[next]?.focus();
+        onChange(safeTabs[next].id);
+      }}
     >
       {safeTabs.map((tab) => {
         const Icon = tab.icon;
@@ -391,6 +423,9 @@ function VerticalTabs({
                   </div>
                 )}
               </div>
+              {tab.dot && tab.count === undefined && (
+                <span role="img" aria-label={tab.dotLabel ?? "Needs attention"} title={tab.dotLabel} className={cn("ml-auto h-2 w-2 shrink-0 rounded-full", tab.dotTone === "danger" ? "bg-red-500" : "bg-amber-500")} />
+              )}
               {tab.count !== undefined && (
                 <TabCount
                   value={tab.count}

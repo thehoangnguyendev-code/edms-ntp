@@ -2,7 +2,7 @@ import { tr } from "@/i18n";
 import React from "react";
 import { TabNav } from "@/components/ui/tabs/TabNav";
 
-export type LegacyImportTabId = "document" | "training" | "revisions";
+export type LegacyImportTabId = "document" | "revisions";
 
 interface LegacyImportTabNavigationProps {
   activeTab: LegacyImportTabId;
@@ -20,7 +20,6 @@ export const LegacyImportTabNavigation: React.FC<LegacyImportTabNavigationProps>
   <TabNav
     tabs={[
       { id: "document", label: tr("Document Information") },
-      ...(isTemplate ? [] : [{ id: "training", label: tr("Training Requirement") }]),
       { id: "revisions", label: tr("Revision History"), count: revisionCount || undefined },
     ]}
     activeTab={activeTab}

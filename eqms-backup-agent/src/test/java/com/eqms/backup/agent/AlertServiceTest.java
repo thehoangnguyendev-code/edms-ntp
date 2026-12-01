@@ -94,8 +94,8 @@ class AlertServiceTest {
 
     @Test
     void recipientsCanBeAddedRemovedAndAddedAgain() {
-        alerts.addRecipient("qa.reviewer", "admin");
-        alerts.addRecipient("dco.test1", "admin");
+        alerts.addRecipient("qa.reviewer", "admin", false);
+        alerts.addRecipient("dco.test1", "admin", false);
         assertThat(alerts.recipients()).extracting(r -> r.get("username")).containsExactly("dco.test1", "qa.reviewer");
 
         alerts.removeRecipient("qa.reviewer", "admin");
@@ -103,9 +103,19 @@ class AlertServiceTest {
         assertThatThrownBy(() -> alerts.removeRecipient("qa.reviewer", "admin"))
                 .isInstanceOfSatisfying(ExportException.class, e -> assertThat(e.code).isEqualTo("ALERT_RECIPIENT_NOT_FOUND"));
 
-        alerts.addRecipient("qa.reviewer", "admin");
+        alerts.addRecipient("qa.reviewer", "admin", false);
         assertThat(alerts.recipients()).hasSize(2);
         assertThat(db.jdbc.queryForObject("select count(*) from backup_alert_recipient", Integer.class)).as("one row per person, never duplicated").isEqualTo(2);
+    }
+
+    @Test
+    void anExternalAddressIsKeptApartFromTheAccounts() {
+        alerts.addRecipient("qa.reviewer", "admin", false);
+        alerts.addRecipient("auditor@example.com", "admin", true);
+        assertThat(alerts.recipients()).extracting(r -> r.get("username")).containsExactly("qa.reviewer", "auditor@example.com");
+        assertThat(alerts.recipients()).extracting(r -> r.get("external")).containsExactly(false, true);
+        alerts.removeRecipient("auditor@example.com", "admin");
+        assertThat(alerts.recipients()).extracting(r -> r.get("username")).containsExactly("qa.reviewer");
     }
 
     @Test

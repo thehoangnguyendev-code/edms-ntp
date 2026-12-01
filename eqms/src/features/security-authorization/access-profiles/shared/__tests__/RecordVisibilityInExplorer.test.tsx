@@ -66,15 +66,14 @@ describe("Record visibility under the chip of its module", () => {
 
   it("keeps the long explanation closed until the person opens Details, and closes it again", async () => {
     await renderExplorer(["documents.document.view"]);
-    // the explanation stays in the page and slides open and closed (GSAP); what the test reads is the state of the panel and of the button
-    const panel = () => screen.getByText(/Copies:/).closest("[data-details]") as HTMLElement;
-    expect(panel().getAttribute("data-open")).toBe("false");
-    expect(screen.getByRole("button", { name: /Details/ }).getAttribute("aria-expanded")).toBe("false");
-    fireEvent.click(screen.getByRole("button", { name: /Details/ }));
-    expect(panel().getAttribute("data-open")).toBe("true");
-    expect(screen.getByRole("button", { name: /Details/ }).getAttribute("aria-expanded")).toBe("true");
-    fireEvent.click(screen.getByRole("button", { name: /Details/ }));
-    expect(panel().getAttribute("data-open")).toBe("false");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    const trigger = screen.getByRole("button", { name: /Details/ });
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(trigger);
+    expect(screen.getByRole("dialog")).toHaveTextContent(/Copies:/);
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(trigger);
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("knows which modules have a choice", () => {

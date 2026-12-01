@@ -132,9 +132,10 @@ public class AlertService {
     }
 
     public List<Map<String, Object>> recipients() {
-        return jdbc.queryForList("select username, added_by, added_at from backup_alert_recipient where active order by username").stream().map(row -> {
+        return jdbc.queryForList("select username, external, added_by, added_at from backup_alert_recipient where active order by external, username").stream().map(row -> {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("username", row.get("username"));
+            m.put("external", row.get("external"));
             m.put("addedBy", row.get("added_by"));
             m.put("addedAt", instant(row.get("added_at")));
             return m;
@@ -142,14 +143,14 @@ public class AlertService {
     }
 
     /** Adds a recipient, or makes a removed one active again. The backend has checked that the account exists and is active. */
-    public Map<String, Object> addRecipient(String username, String by) {
+    public Map<String, Object> addRecipient(String username, String by, boolean external) {
         String who = person(by);
         String target = person(username);
-        jdbc.update("insert into backup_alert_recipient(username, active, added_by) values (?, true, ?) "
-                + "on conflict (username) do update set active = true, added_by = excluded.added_by, added_at = now(), removed_by = null, removed_at = null",
-                target, who);
-        ledger.append(who, "ALERT_RECIPIENT_ADDED", null, Map.of("username", target));
-        return Map.of("username", target);
+        jdbc.update("insert into backup_alert_recipient(username, external, active, added_by) values (?, ?, true, ?) "
+                + "on conflict (username) do update set external = excluded.external, active = true, added_by = excluded.added_by, added_at = now(), removed_by = null, removed_at = null",
+                target, external, who);
+        ledger.append(who, "ALERT_RECIPIENT_ADDED", null, Map.of("username", target, "external", external));
+        return Map.of("username", target, "external", external);
     }
 
     public Map<String, Object> removeRecipient(String username, String by) {

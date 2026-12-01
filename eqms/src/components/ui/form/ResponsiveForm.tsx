@@ -63,6 +63,7 @@ export const FormField: React.FC<FormFieldProps> = ({
       id: (childProps.id as string | undefined) ?? controlId,
       'aria-describedby': describedBy,
       ...(error ? { 'aria-invalid': true } : {}),
+      ...(required ? { 'aria-required': true } : {}),
     });
   });
 
@@ -86,7 +87,7 @@ export const FormField: React.FC<FormFieldProps> = ({
         )}
       >
         {tLabel(label)}
-        {required && <span className="text-red-500 ml-1">*</span>}
+        {required && <span className="text-red-500 ml-1" aria-hidden="true">*</span>}
       </label>
 
       <div className={cn('flex-1', layout === 'horizontal' && 'md:w-2/3')}>
@@ -95,8 +96,8 @@ export const FormField: React.FC<FormFieldProps> = ({
           <p id={hintId} className="mt-1.5 text-xs text-slate-500">{hint}</p>
         )}
         {error && (
-          <p id={errorId} className="mt-1 text-2xs sm:text-xs text-red-600 flex items-center gap-1">
-            <AlertTriangle className="h-3.5 w-3.5 shrink-0" /> {error}
+          <p id={errorId} role="alert" className="mt-1 text-2xs sm:text-xs text-red-600 flex items-center gap-1">
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> {error}
           </p>
         )}
       </div>

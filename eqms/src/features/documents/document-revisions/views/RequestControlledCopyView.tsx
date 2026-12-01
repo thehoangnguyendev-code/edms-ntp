@@ -9,6 +9,7 @@ import { Select } from "@/components/ui/select/Select";
 import { MultiSelect } from "@/components/ui/select/MultiSelect";
 import { ESignatureModal } from "@/components/ui/esign-modal/ESignatureModal";
 import { NavigationGuardModal } from "@/components/ui/modal/NavigationGuardModal";
+import { AlertModal } from "@/components/ui/modal/AlertModal";
 import { useToast } from "@/components/ui/toast/Toast";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { requestControlledCopy } from "@/components/ui/breadcrumb/breadcrumbs.config";
@@ -705,8 +706,42 @@ export const RequestControlledCopyView: React.FC = () => {
     }
 
     if (validateForm()) {
-      setShowesignModal(true);
+      void warnAboutUntrainedThenSign();
     }
+  };
+
+  // The people of the request who are not trained on the document are shown before the signature (a warning, the request is not blocked).
+  const [untrainedRecipients, setUntrainedRecipients] = useState<Array<{ userId: string; fullName: string; employeeCode?: string | null; department?: string | null; status: string }>>([]);
+  const [showUntrainedWarning, setShowUntrainedWarning] = useState(false);
+  const warnAboutUntrainedThenSign = async () => {
+    if (distributionMode !== "internal") {
+      setShowesignModal(true);
+      return;
+    }
+    try {
+      setIsSubmitting(true);
+      const people = await documentApi.getControlledCopyTrainingWarning({
+        documentId: requestContext?.documentId || documentId,
+        documentNumber: requestContext?.documentNumber || documentNumber || "",
+        sourceRevisionId: sourceRevisionId || requestContext?.currentEffectiveRevisionId || revisionId || "",
+        distributionMode,
+        distributionScope,
+        recipientIds: selectedLocations,
+        recipientLabels: locationOptions.filter((option) => selectedLocations.includes(String(option.value))).map((option) => option.label),
+        recipients: requestRecipients,
+      });
+      if (people.length > 0) {
+        setUntrainedRecipients(people);
+        setShowUntrainedWarning(true);
+        return;
+      }
+    } catch (error) {
+      // The warning is a convenience: when it cannot be worked out, the request goes on and the server still records it.
+      console.error("Training warning failed", error);
+    } finally {
+      setIsSubmitting(false);
+    }
+    setShowesignModal(true);
   };
 
   // Handle e-signature confirmation
@@ -1482,6 +1517,31 @@ export const RequestControlledCopyView: React.FC = () => {
           {tr("Submit Request")}
         </Button>
       </div>
+
+      <AlertModal
+        isOpen={showUntrainedWarning}
+        onClose={() => setShowUntrainedWarning(false)}
+        onConfirm={() => {
+          setShowUntrainedWarning(false);
+          setShowesignModal(true);
+        }}
+        type="warning"
+        title={tr("Some recipients are not trained on this document")}
+        description={
+          <div className="space-y-2 text-left">
+            <ul className="max-h-48 list-disc space-y-1 overflow-y-auto pl-5">
+              {untrainedRecipients.map((person) => (
+                <li key={person.userId}>
+                  {person.fullName}
+                  {person.employeeCode ? ` (${person.employeeCode})` : ""} -{" "}
+                  {person.status === "UPDATE_NEEDED" ? tr("trained on an older revision") : tr("not trained")}
+                </li>
+              ))}
+            </ul>
+            <p>{tr("The request is recorded with this warning. Continue?")}</p>
+          </div>
+        }
+      />
 
       {/* E-Signature Modal */}
       <ESignatureModal

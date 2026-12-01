@@ -463,7 +463,16 @@ export const AccessProfileDetailView: React.FC = () => {
 
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex-1">
         <TabNav
-          tabs={TABS}
+          tabs={TABS.map((item) => {
+            const touched = (diff: AssignDiff) => diff.added.length > 0 || diff.removed.length > 0;
+            const dot = item.id === "general" ? generalDirty
+              : item.id === "users" ? touched(changes.users)
+              : item.id === "permissions" ? managedDirty
+              : item.id === "permission-sets" ? touched(changes.permissionSets)
+              : item.id === "workflow" ? touched(changes.workflowRoles)
+              : false;
+            return { ...item, dot, dotLabel: tr("Not saved yet") };
+          })}
           activeTab={activeTab}
           onChange={(tabId) => setActiveTab(tabId as TabId)}
         />

@@ -1,0 +1,134 @@
+{
+ "e2e_sop_alignment": [
+  {
+   "check": "A1 the import is accepted with no document-wide \"Required Training\" (revision 1 none, revision 2 held)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "A2 the flag of each revision follows the choice: 1.0.0 no, 2.0.0 yes",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "A3 the document requires training because one revision did",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "A4 revision 1.0.0: only the department of the document, \"no training\"",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "A5 revision 2.0.0: Quality Assurance, Quality Control and HRA (a person without an account was named there), all with training covered",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "A6 the lists the departments \"sent\": QA 2 people, QC 1, HRA none with an account but a list filed",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "A7 the person without an account is kept with name, employee ID and department",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "A8 the list of HRA that is filed names the person without an account",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "A9 the list of Quality Control, read by its head, shows the 1 person with an account and nothing pending",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "A10 the list of HRA shows the person without an account in the paper list",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "A11 a revision whose paper record is lost is accepted",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "A12 it is recorded as trained for the department of the document, with a filed (empty) list: nothing waits",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "A13 the older request without a choice still imports (document says no training)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "B1 All Documents, filtered by Review Date up to yesterday, lists the overdue document with its review date",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "B2 the old plan endpoint is gone",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "B3 a person who is not Document Control cannot record a review",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "B4 an unknown result is refused",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "B5 a review without a signature is refused",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "B6 a review dated in the future is refused",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "B7 \"a change is needed\" is recorded and the dates stay",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "B8 \"no change\" moves the review date and the expiry date on by the 36-month cycle, from the day of the review",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "B9 the effective revision carries the new expiry date",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "B10 both reviews are kept, newest first, with who recorded them",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "B11 after the review the document is no longer in the overdue filter",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "B12 the signature meaning is on file",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "B13 the reminders of the old review date do not carry over (the log is by review date)",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}

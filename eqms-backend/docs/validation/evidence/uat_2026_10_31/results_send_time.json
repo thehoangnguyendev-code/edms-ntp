@@ -1,0 +1,108 @@
+{
+ "e2e_send_time_setup": [
+  {
+   "check": "A1 every e-mail of an event is configurable except the account e-mails that are always sent at once",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "A1b the account e-mails (code, password reset...) are not configurable",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "A2 the periodic review reminder shows the time that is set",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "A3 its in-app row is not configurable: only the e-mail can be held",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "A4 the detail says it is configurable and gives the time",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "A5 another e-mail notification (Document Expired) is configurable, with no time yet",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "A5b a time is set on Document Expired",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "A6 a time cannot be set on an account e-mail that is always sent at once",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "A6b the filter \"a time is set\" lists exactly the e-mails with a time",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "A6c the filter \"not configurable\" lists the in-app rows, the account e-mails and the messages that are not events, never a configurable one",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "A6d the filter \"configurable\" lists only e-mail rows",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "A7 a wrong time is refused",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "A8 an administrator sets 23:30",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "A9 the change is in the Audit Trail with before and after",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "A10 a person without the permission cannot change it",
+   "ok": true,
+   "detail": ""
+  }
+ ],
+ "e2e_send_time_pass1": [
+  {
+   "check": "B1 the in-app notice appeared when the pass ran (it is not held)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "B2 the e-mail is queued, not sent, for 23:30 today",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "B3 the administrator puts 06:55 back (already past today)",
+   "ok": true,
+   "detail": ""
+  }
+ ],
+ "e2e_send_time_pass2": [
+  {
+   "check": "C1 nothing is queued for later this time",
+   "ok": false,
+   "detail": "[['6']]"
+  },
+  {
+   "check": "C2 the e-mail went to the outbox at once",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}

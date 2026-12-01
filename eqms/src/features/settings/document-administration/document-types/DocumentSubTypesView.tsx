@@ -34,7 +34,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { formatDocumentTypeLookupLabel } from "@/features/documents/shared/documentTypeDisplay";
 import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
 import { useResetPageOnChange } from "@/hooks/useResetPageOnChange";
-import { tr, getCatalogLanguage } from "@/i18n";
+import { tr, trFormat, getCatalogLanguage } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
 
 type ResultModalState = {
@@ -192,7 +192,12 @@ export const DocumentSubTypesView: React.FC = () => {
         openResultModal(
           "success",
           showEditModal ? "Sub-Type Updated" : "Sub-Type Created",
-          `Sub-type "${saved.name}" has been ${showEditModal ? "updated" : "created"} successfully.`,
+          trFormat(
+            showEditModal
+              ? 'Sub-type "{name}" has been updated successfully.'
+              : 'Sub-type "{name}" has been created successfully.',
+            { name: saved.name },
+          ),
         );
         reload();
         setShowAddModal(false);
@@ -237,7 +242,12 @@ export const DocumentSubTypesView: React.FC = () => {
           title: updated.isActive
             ? "Sub-Type Activated"
             : "Sub-Type Deactivated",
-          message: `Sub-type "${updated.name}" was ${updated.isActive ? "activated" : "deactivated"} successfully.`,
+          message: trFormat(
+            updated.isActive
+              ? 'Sub-type "{name}" was activated successfully.'
+              : 'Sub-type "{name}" was deactivated successfully.',
+            { name: updated.name },
+          ),
         });
       } catch (error) {
         setShowToggleModal(false);
@@ -246,7 +256,7 @@ export const DocumentSubTypesView: React.FC = () => {
           title: tr("Sub-Type Status Update Failed"),
           message: extractApiMessage(
             error,
-            "Unable to update sub-type status.",
+            tr("Unable to update sub-type status."),
           ),
         });
       } finally {
@@ -648,7 +658,7 @@ export const DocumentSubTypesView: React.FC = () => {
                   }}
                   className={getOptionClassName(statusFilter === opt.value)}
                 >
-                  <span className="text-xs">{opt.label}</span>
+                  <span className="text-xs">{tr(opt.label)}</span>
                   {statusFilter === opt.value && (
                     <Check size={16} className="text-emerald-500" />
                   )}
@@ -674,7 +684,7 @@ export const DocumentSubTypesView: React.FC = () => {
                     (documentTypeFilter || "All") === opt.value,
                   )}
                 >
-                  <span className="text-xs">{opt.label}</span>
+                  <span className="text-xs">{tr(opt.label)}</span>
                   {(documentTypeFilter || "All") === opt.value && (
                     <Check size={16} className="text-emerald-500" />
                   )}

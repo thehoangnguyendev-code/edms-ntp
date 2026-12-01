@@ -130,7 +130,7 @@ export function TrainingRequirementListView() {
       cell: (_r, i) => (table.currentPage - 1) * table.itemsPerPage + i + 1,
     },
     {
-      id: "no",
+      id: "requestNo",
       header: tr("Request number"), sort: sorted("requestNo"),
       cell: (r) => (
         <button

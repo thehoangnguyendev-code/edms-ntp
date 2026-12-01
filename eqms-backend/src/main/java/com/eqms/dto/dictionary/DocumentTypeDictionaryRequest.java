@@ -22,10 +22,26 @@ public record DocumentTypeDictionaryRequest(
         /** The text on the band of the Knowledge Base icon (up to 6 characters); empty means the Short Code. */
         String iconLabel,
         /** The colour of the Knowledge Base icon as #rrggbb; empty means a colour chosen from the palette. */
-        String iconColor
+        String iconColor,
+        /** Months between two periodic reviews of a document of this type; empty means the type has no fixed cycle. */
+        @Min(1) @jakarta.validation.constraints.Max(600) Integer periodicReviewCycleMonths,
+        /** A ticked box skips the stage for the documents of this type (null leaves it as it is; a new type skips nothing). */
+        Boolean skipReview,
+        Boolean skipApproval,
+        Boolean skipTraining
 ) {
+    /** Compatibility constructor for callers compiled before the stages could be skipped. */
+    public DocumentTypeDictionaryRequest(String name, String shortCode, Integer currentSequence, String description, Boolean isActive, UUID nameFormatId, String iconLabel, String iconColor, Integer periodicReviewCycleMonths) {
+        this(name, shortCode, currentSequence, description, isActive, nameFormatId, iconLabel, iconColor, periodicReviewCycleMonths, null, null, null);
+    }
+
     /** Compatibility constructor for callers compiled before the icon existed. */
     public DocumentTypeDictionaryRequest(String name, String shortCode, Integer currentSequence, String description, Boolean isActive, UUID nameFormatId) {
-        this(name, shortCode, currentSequence, description, isActive, nameFormatId, null, null);
+        this(name, shortCode, currentSequence, description, isActive, nameFormatId, null, null, null, null, null, null);
+    }
+
+    /** Compatibility constructor for callers compiled before the review cycle existed. */
+    public DocumentTypeDictionaryRequest(String name, String shortCode, Integer currentSequence, String description, Boolean isActive, UUID nameFormatId, String iconLabel, String iconColor) {
+        this(name, shortCode, currentSequence, description, isActive, nameFormatId, iconLabel, iconColor, null, null, null, null);
     }
 }

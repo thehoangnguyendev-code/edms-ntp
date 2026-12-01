@@ -25,8 +25,9 @@ export const RecipientRulesEditor: React.FC<Props> = ({ kinds, value, onChange, 
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      <div className="flex min-h-9 flex-wrap gap-2" aria-label={tr("Recipients")}>
-        {value.length === 0 ? <span className="text-sm text-slate-500">{tr("Nobody yet. Add at least one recipient.")}</span> : null}
+      {/* The picker comes first so it lines up with the field beside it; the chips of the chosen people sit under it. */}
+      <RecipientPicker kinds={kinds} existing={value} onAdd={(rule) => onChange([...value, rule])} disabled={disabled} />
+      {value.length > 0 ? <div className="flex flex-wrap gap-2" aria-label={tr("Recipients")}>
         {value.map((rule, index) => (
           <span key={`${rule.type}-${rule.value ?? ''}-${index}`} className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 py-1 pl-3 pr-1.5 text-sm text-emerald-800">
             <span className="min-w-0 truncate">{labelOf(rule)}</span>
@@ -37,8 +38,7 @@ export const RecipientRulesEditor: React.FC<Props> = ({ kinds, value, onChange, 
             )}
           </span>
         ))}
-      </div>
-      <RecipientPicker kinds={kinds} existing={value} onAdd={(rule) => onChange([...value, rule])} disabled={disabled} />
+      </div> : null}
     </div>
   );
 };

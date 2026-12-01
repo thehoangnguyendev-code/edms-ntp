@@ -51,6 +51,9 @@ public class TrainingRecordExportBatchService {
     private final UserAccountRepository users;
     private final FileStorageService files;
     private final TrainingRecordExportService exports;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private TrainingRecordDeliveryService deliveries;
 
     public TrainingRecordExportBatchService(JdbcTemplate jdbc, TrainingAccess access, TrainingApprovalService approvals, ElectronicSignatureService signatures, AuditTrailService audit,
                                             UserAccountRepository users, FileStorageService files, TrainingRecordExportService exports, TrainingShadow shadow) {
@@ -262,6 +265,10 @@ public class TrainingRecordExportBatchService {
             if (!sha256(bytes).equals(b.get("sha256"))) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_EXPORT_INTEGRITY_FAILED");
             String department = departmentName((UUID) b.get("department_id"));
             audit.logAs(actor, TYPE, "Batch export of training records, " + department + " " + b.get("year"), id, "TRAINING_RECORD_EXPORT_BATCH_DOWNLOADED", null, null, "Downloaded");
+            // the print of the year (SOP.0003 5.3.10): every person of the batch counts as printed for the year, once for each download is not needed, so only the first one is recorded
+            if (deliveries != null && Boolean.FALSE.equals(jdbc.queryForObject("select exists(select 1 from training_record_deliveries where batch_id = ? and kind = 'PRINTED')", Boolean.class, id))) {
+                deliveries.markPrinted(actor.getId(), id, department, ((Number) b.get("year")).intValue());
+            }
             return Map.of("bytes", bytes, "name", new TrainingFileNames(jdbc).name("APD.0014.BATCH", TrainingAnnexContract.fullCode("APD.0014", revisionOfForm()),
                     Map.of("DEPARTMENT", String.valueOf(department), "YEAR", String.valueOf(b.get("year")))) + ".zip");
         } catch (IOException ex) {

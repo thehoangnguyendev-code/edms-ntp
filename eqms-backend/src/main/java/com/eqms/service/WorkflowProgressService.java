@@ -103,6 +103,20 @@ public class WorkflowProgressService {
         return build(revisionSteps(), REVISION_ALIASES, statusCode, !requiresTraining, true, history);
     }
 
+    /**
+     * Stepper for a Revision of a type that skips stages (Document Type > Review, Approval, Training): a skipped stage is not drawn at all (it is not "skipped" on the line,
+     * it does not exist for this type).
+     */
+    @Transactional(readOnly = true)
+    public WorkflowProgressResponse forRevision(String statusCode, boolean requiresTraining, boolean skipReview, boolean skipApproval, boolean skipTraining, List<Transition> history) {
+        List<WorkflowStepResponse> steps = revisionSteps().stream()
+                .filter(step -> !(skipReview && "PENDING_REVIEW".equals(step.code())))
+                .filter(step -> !(skipApproval && "PENDING_APPROVAL".equals(step.code())))
+                .filter(step -> !(skipTraining && TRAINING_STEP.equals(step.code())))
+                .toList();
+        return build(steps, REVISION_ALIASES, statusCode, !requiresTraining || skipTraining, true, history);
+    }
+
     /** Stepper for a Document; its history is the audit trail of the Document. */
     @Transactional(readOnly = true)
     public WorkflowProgressResponse forDocument(String statusCode, UUID documentId) {

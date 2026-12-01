@@ -78,14 +78,15 @@ describe("Integrations tabs", () => {
     expect(screen.getByRole("tab", { name: /OnlyOffice/ }).querySelector("[role=img]")?.className).toContain("bg-red-500");
   });
 
-  it("marks Storage Usage while the budget has a change that is not saved, red while it cannot be saved, and Discard puts it back", () => {
+  it("marks Storage Usage while the budget has a change that is not saved, red while it cannot be saved, without an unsaved banner", () => {
     const reset = vi.fn();
     const policy = (isDirty: boolean, isValid: boolean) => ({ isDirty, isValid, reset }) as unknown as StoragePolicyController;
     const { rerender } = render(<IntegrationsTabs {...base} activeTab="storage-usage" storagePolicy={policy(true, true)} />);
     expect(marked()).toEqual(["Storage Usage:Not saved yet"]);
 
-    fireEvent.click(screen.getByRole("button", { name: "Discard changes in this tab" }));
-    expect(reset).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("This tab has changes that are not saved yet.")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Discard changes in this tab" })).toBeNull();
+    expect(reset).not.toHaveBeenCalled();
 
     rerender(<IntegrationsTabs {...base} activeTab="storage-usage" storagePolicy={policy(true, false)} />);
     expect(marked()).toEqual(["Storage Usage:Needs correction"]);

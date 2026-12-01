@@ -735,6 +735,8 @@ export function useUserProfile(userId: string | undefined) {
     draft,
     isEditingProfile,
     isDraftDirty,
+    changedFields: (keys: ReadonlyArray<keyof User>) =>
+      sectionOriginal !== null && keys.some((key) => JSON.stringify(draft[key]) !== JSON.stringify(sectionOriginal[key])),
     certifications,
     draftDepartments,
     managerOptions,

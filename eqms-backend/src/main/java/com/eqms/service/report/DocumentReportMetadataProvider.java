@@ -51,7 +51,6 @@ public class DocumentReportMetadataProvider implements ReportMetadataProvider {
         group("Lifecycle", "cancelledAt", "Cancelled", ReportQueryKit.timestamp("d.cancelled_at"));
         group("Lifecycle", "cancelledBy", "Cancelled By", ReportQueryKit.person("d.cancelled_by_user_id"));
         group("Training", "trainingPeriodDays", "Training Period (Days)", "d.training_period_days");
-        group("Training", "skipTrainingReason", "Reason for Skipping Training", "d.reason_for_skipping_training");
         group("Legacy Import", "legacyImport", "Legacy Import", ReportQueryKit.yesNo("d.is_legacy_import"));
         group("Legacy Import", "legacyImportedAt", "Legacy Imported", ReportQueryKit.timestamp("d.legacy_imported_at"));
         group("Legacy Import", "originalEffectiveDate", "Original Effective Date", ReportQueryKit.timestamp("d.original_effective_date"));

@@ -113,7 +113,7 @@ public final class AuditObjectRegistry {
         entry("Training Activities", 'A', "TRAININGACTIVITY");
         entry("Training Activities", 'B', "TRAININGINITIALPART", "TRAININGTOPIC");
         entry("Training Activities", 'C', "TRAININGEXAMATTEMPT", "TRAININGMATERIAL", "TRAININGROLLCALL", "TRAININGTRAINEREXCEPTION", "TRAININGTRANSCRIPTION", "TRAININGWORKSUSPENSION");
-        entry("Training Assessments", 'A', "TRAININGASSESSMENT", "TRAININGFORMTEMPLATE");
+        entry("Training Tests Library", 'A', "TRAININGASSESSMENT", "TRAININGFORMTEMPLATE");
         entry("Training Calendar (retired)", 'C', "TRAININGCALENDAR");
         entry("Training Code Rules", 'B', "TRAININGCODERULE");
         entry("Training Compliance", 'C', "TRAININGCOMPLIANCE");

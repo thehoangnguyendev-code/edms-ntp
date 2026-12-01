@@ -102,17 +102,15 @@ describe("generalTabFromParam", () => {
 });
 
 describe("General tab: discard and history", () => {
-  it("discards the changes of the open tab only", () => {
+  it("keeps the changed-tab indicator without an unsaved banner or automatic discard", () => {
     const onChange = vi.fn();
     const draft = { ...config, systemFooterLeft: "New", maintenanceMode: true, appearance: { ...config.appearance, loginLayout: "SPLIT" } } as unknown as GeneralConfig;
     render(<GeneralTab config={draft} savedConfig={config} onChange={onChange} activeTab="system" />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Discard changes in this tab" }));
-
-    const next = onChange.mock.calls[0][0] as GeneralConfig;
-    expect(next.maintenanceMode).toBe(false);
-    expect(next.systemFooterLeft).toBe("New");
-    expect((next.appearance as unknown as Record<string, unknown>).loginLayout).toBe("SPLIT");
+    expect(screen.queryByText("This tab has changes that are not saved yet.")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Discard changes in this tab" })).toBeNull();
+    expect(screen.getByRole("tab", { name: /System/ }).querySelector('[role="img"]')).toBeTruthy();
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it("puts a field that was never saved back to unset, in the top level and in the appearance", () => {

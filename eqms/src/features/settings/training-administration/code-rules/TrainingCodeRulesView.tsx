@@ -39,7 +39,7 @@ const ENTITY_OPTIONS = [
   { label: "All", value: "" },
   { get label() { return tr("Training Requirement"); }, value: "REQUIREMENT" },
   { get label() { return tr("Training Matrix"); }, value: "MATRIX" },
-  { get label() { return tr("Training Assessment"); }, value: "ASSESSMENT" },
+  { get label() { return tr("Training Test"); }, value: "ASSESSMENT" },
 ];
 const CHANGED_OPTIONS = [
   { label: "All", value: "" },

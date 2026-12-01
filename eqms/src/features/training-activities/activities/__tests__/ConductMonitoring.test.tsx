@@ -46,7 +46,7 @@ const activity = (status: string) => ({
   departmentName: "Quality Assurance", createdAt: "2026-10-20T07:35:46Z", createdByName: "Admin", dueDate: null, approvedOn: null, completedOn: null,
   sessions: [session(1), session(2, "PLANNED")],
   participants: [person(1, "s1", "ATTENDED", "PASSED"), person(2, "s1", "ABSENT", "PENDING")],
-  confirmations: [], approvers: [], qaList: null, resultsToQa: null, proposedParticipantCount: 0, cancelledFromStatus: null,
+  confirmations: [], approvers: [], qaList: null, resultsToQa: null, cancelledFromStatus: null,
   capabilities: { hold: true, adjustPlan: true, rollCall: true, printPaper: true, transcribe: true, addSupplementary: true },
 });
 

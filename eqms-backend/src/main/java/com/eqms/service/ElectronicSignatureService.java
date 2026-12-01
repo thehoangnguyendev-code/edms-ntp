@@ -136,25 +136,37 @@ public class ElectronicSignatureService {
             String checksumAfter
     ) {
         return createRevisionSignatureRecord(revision, user, signatureToken, meaning, reason, comment,
-                oldStatus, newStatus, checksumBefore, checksumAfter, null);
+                oldStatus, newStatus, checksumBefore, checksumAfter, null, false);
+    }
+
+    /**
+     * The signature of a revision that rests on a signature the SAME person has just given in the same action (the DCO who confirms the completion of a training signs once; that confirmation
+     * also completes the training of the revision, SOP.0001 5.3.3). No second token is asked, and none could be: a token is used once. The reason names the signature it rests on.
+     */
+    @Transactional
+    public ElectronicSignature createRevisionSignatureResting(DocumentRevisionRecord revision, UserAccount user, String meaning, String reason, String oldStatus, String newStatus, String checksum) {
+        if (!StringUtils.hasText(reason)) throw new IllegalArgumentException("The signature it rests on must be named");
+        return createRevisionSignatureRecord(revision, user, null, meaning, reason, reason, oldStatus, newStatus, checksum, checksum, null, true);
     }
 
     ElectronicSignature createConfirmedPublishSignature(DocumentRevisionRecord revision, UserAccount user,
             String reason, String oldStatus, String checksum, ConfirmedPublishAuthorization confirmation) {
         confirmation.require(user.getId(), revision.getId());
         return createRevisionSignatureRecord(revision, user, null, "PUBLISHED", reason, reason,
-                oldStatus, "EFFECTIVE", checksum, checksum, confirmation);
+                oldStatus, "EFFECTIVE", checksum, checksum, confirmation, false);
     }
 
     private ElectronicSignature createRevisionSignatureRecord(DocumentRevisionRecord revision, UserAccount user,
             String signatureToken, String meaning, String reason, String comment, String oldStatus, String newStatus,
-            String checksumBefore, String checksumAfter, ConfirmedPublishAuthorization confirmation) {
+            String checksumBefore, String checksumAfter, ConfirmedPublishAuthorization confirmation, boolean resting) {
         if (revision == null || user == null) {
             throw new IllegalArgumentException("Revision and user are required for electronic signature");
         }
         ElectronicSignatureSetting setting = requireSetting();
         String normalizedMeaning = normalizeMeaning(meaning);
-        if (confirmation == null) {
+        if (resting) {
+            // nothing to validate here: the caller is in the transaction of the signature it rests on
+        } else if (confirmation == null) {
             validateSigningRules(signatureToken, user, reason);
         } else {
             confirmation.require(user.getId(), revision.getId());

@@ -23,7 +23,7 @@ type Kind = string;
 /** A tab of the screen itself (the copies sent to departments of a job assignment) that sits first in the same card. */
 export interface ExtraRelatedTab { id: string; label: string; node: ReactNode }
 const SPECIMEN_LABEL: Record<string, string> = { PENDING_CONFIRMATION: "Not confirmed (earlier workflow)", APPROVED: "Current", OBSOLETED: "Superseded" };
-const RESULT_LABEL: Record<string, string> = { PASSED: "Qualified", READ: "Read and understood", ATTENDED: "Attended" };
+const RESULT_LABEL: Record<string, string> = { PASSED: "Qualified", READ: "Read and understood", ATTENDED: "Attended", TRAINER: "Trainer" };
 
 type Sorted = (key: string) => { direction?: "asc" | "desc"; onSort: () => void };
 

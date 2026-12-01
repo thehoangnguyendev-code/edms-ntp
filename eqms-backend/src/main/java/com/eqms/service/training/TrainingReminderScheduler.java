@@ -2,6 +2,8 @@ package com.eqms.service.training;
 
 import com.eqms.entity.UserAccount;
 import com.eqms.repository.UserAccountRepository;
+import com.eqms.entity.UserStatus;
+import com.eqms.service.AuditTrailService;
 import com.eqms.service.DistributedSchedulerLockService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -33,8 +35,10 @@ public class TrainingReminderScheduler {
     private final TrainingRecipients recipients;
     private final TrainingImpactService impacts;
     private final TrainingApprovalService approvals;
+    private final TrainingAccess access;
+    private final AuditTrailService audit;
 
-    public TrainingReminderScheduler(JdbcTemplate jdbc, UserAccountRepository users, TrainingNotifier notifier, DistributedSchedulerLockService locks, TrainingRecipients recipients, TrainingImpactService impacts, TrainingApprovalService approvals) {
+    public TrainingReminderScheduler(JdbcTemplate jdbc, UserAccountRepository users, TrainingNotifier notifier, DistributedSchedulerLockService locks, TrainingRecipients recipients, TrainingImpactService impacts, TrainingApprovalService approvals, TrainingAccess access, AuditTrailService audit) {
         this.jdbc = jdbc;
         this.users = users;
         this.notifier = notifier;
@@ -42,6 +46,8 @@ public class TrainingReminderScheduler {
         this.recipients = recipients;
         this.impacts = impacts;
         this.approvals = approvals;
+        this.access = access;
+        this.audit = audit;
     }
 
     @Scheduled(cron = "0 30 6 * * *", zone = "Asia/Ho_Chi_Minh")
@@ -73,7 +79,116 @@ public class TrainingReminderScheduler {
         sent += reviewReminders(today);
         sent += resultsReminders(today);
         sent += confirmationReminders(today);
+        sent += linesMovedToNextMonth(today);
+        sent += revisionTermPassed(today);
+        sent += recordsPrintReminder(today);
         return sent;
+    }
+
+    /**
+     * SOP.0003 5.3.6: a training topic that is not completed in the month registered in the annual requirement is moved to the month immediately following. The line of the approved requirement
+     * moves by itself on the days after the month ends (once: a line that was moved is not moved again), the activity that was opened for it follows to the end of the new month, the move is an
+     * Audit Trail entry on the requirement, and the people who organize the training are told by e-mail. Only the month that has just ended is looked at, so that old requirements are not rewritten.
+     */
+    private int linesMovedToNextMonth(LocalDate today) {
+        int count = 0;
+        LocalDate previous = today.withDayOfMonth(1).minusMonths(1);
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+            select l.id, l.requirement_id, l.planned_month, r.request_no, r.prepared_by, r.created_by, r.department_id,
+                   coalesce(l.topic_text, d.document_name) as title, a.id as activity_id, a.training_number, a.status as activity_status, a.created_by as organizer_id
+              from training_requirement_lines l join training_requirements r on r.id = l.requirement_id
+              left join documents d on d.id = l.document_id left join training_activities a on a.id = l.activity_id
+             where r.status = 'APPROVED' and l.postponed_from is null and l.planned_month = ? and (a.id is null or a.status <> 'COMPLETED')
+            """, java.sql.Date.valueOf(previous));
+        for (Map<String, Object> row : rows) {
+            LocalDate current = ((java.sql.Date) row.get("planned_month")).toLocalDate();
+            LocalDate next = current.plusMonths(1);
+            String reason = "Not completed in the registered month: moved to the month immediately following (SOP.0003 5.3.6).";
+            int moved = jdbc.update("update training_requirement_lines set planned_month = ?, postponed_from = ?, postpone_reason = ? where id = ? and postponed_from is null", next, current, reason, row.get("id"));
+            if (moved == 0) continue;
+            if (row.get("activity_id") != null && !"CANCELLED".equals(row.get("activity_status"))) {
+                LocalDate due = next.with(java.time.temporal.TemporalAdjusters.lastDayOfMonth());
+                jdbc.update("update training_activities set due_date = ?, version = version + 1, updated_at = now() where id = ? and (due_date is null or due_date < ?)", due, row.get("activity_id"), due);
+            }
+            audit.logSystem("TRAINING_REQUIREMENT", String.valueOf(row.get("request_no")), (UUID) row.get("requirement_id"), "TRAINING_REQUIREMENT_LINE_POSTPONED", current.toString(), next.toString(), reason);
+            java.util.Set<UUID> told = new java.util.LinkedHashSet<>();
+            for (String column : List.of("prepared_by", "created_by", "organizer_id")) if (row.get(column) != null) told.add((UUID) row.get(column));
+            if (row.get("department_id") != null) told.addAll(jdbc.queryForList("select department_head_id from departments where id = ? and department_head_id is not null", UUID.class, row.get("department_id")));
+            String what = row.get("training_number") == null ? String.valueOf(row.get("title")) : row.get("training_number") + " (" + row.get("title") + ")";
+            for (UUID personId : told) {
+                UserAccount person = users.findById(personId).orElse(null);
+                if (person == null || person.getStatus() != UserStatus.Active) continue;
+                notifier.sendKeyed("TRAINING_REQUIREMENT_LINE_MOVED_AUTO", person, null, "Training requirement: a topic moved to the next month",
+                        what + " in " + row.get("request_no") + " was not completed in " + current.getMonth() + " " + current.getYear() + " and moved to " + next.getMonth() + " " + next.getYear() + " (SOP.0003 5.3.6).",
+                        "TRAINING_REQUIREMENT", (UUID) row.get("requirement_id"), "auto-moved:" + row.get("id") + ":" + personId, null, null,
+                        Map.of("what", what, "requestNo", String.valueOf(row.get("request_no")), "fromMonth", String.format("%02d/%d", current.getMonthValue(), current.getYear()),
+                                "toMonth", String.format("%02d/%d", next.getMonthValue(), next.getYear())));
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /**
+     * SOP.0003 5.1.3: the training of a new or upgraded document should be completed within 10 days of the approval (the Due Date of the training). When the term has passed and the revision still
+     * waits for its training, the people of Document Control who complete the training of a revision are told, once, by e-mail. The work is never blocked.
+     */
+    /**
+     * SOP.0003 5.3.10 (option B of the owner): in the month chosen in Training Properties the people who print the personal training records (those who may export them) are told, once for each
+     * person and year, which people have a record up to the end of the last year that was not printed. One e-mail for each recipient, with the number of people and the departments.
+     */
+    private int recordsPrintReminder(LocalDate today) {
+        Integer month = jdbc.queryForObject("select record_print_reminder_month from training_settings where id = 1", Integer.class);
+        if (month == null || today.getMonthValue() != month) return 0;
+        int year = today.getYear() - 1;
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+            select coalesce(u.department, '-') as department, count(*) as people
+              from app_users u
+             where u.status = 'Active' and exists (select 1 from training_records r where r.person_user_id = u.id and r.completed_on <= ?)
+               and not exists (select 1 from training_record_deliveries d where d.person_user_id = u.id and d.kind = 'PRINTED' and d.record_year >= ?)
+             group by u.department order by u.department
+            """, java.sql.Date.valueOf(LocalDate.of(year, 12, 31)), year);
+        if (rows.isEmpty()) return 0;
+        long total = rows.stream().mapToLong(r -> ((Number) r.get("people")).longValue()).sum();
+        StringBuilder list = new StringBuilder();
+        for (Map<String, Object> r : rows) list.append(r.get("department")).append(": ").append(r.get("people")).append("; ");
+        int count = 0;
+        for (UserAccount candidate : users.findAll()) {
+            if (candidate.getStatus() != UserStatus.Active || !access.has(candidate, "training.record.export")) continue;
+            notifier.sendKeyed("TRAINING_RECORDS_PRINT_REMINDER", candidate, null, "Training: print the personal training records of " + year,
+                    total + " people have a training record up to the end of " + year + " that was not printed (" + list + "). Print the records of each department in Training Record Exports (SOP.0003 5.3.10).",
+                    "TRAINING_RECORD_EXPORT_BATCH", new UUID(0, 0), "records-print:" + year + ":" + candidate.getId(), null, null,
+                    Map.of("year", String.valueOf(year), "total", String.valueOf(total), "departments", list.toString().replaceAll("; $", "")));
+            count++;
+        }
+        return count;
+    }
+
+    private int revisionTermPassed(LocalDate today) {
+        int count = 0;
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+            select r.id as revision_id, r.document_number, r.revision_number, a.training_number, a.due_date
+              from document_revisions r join training_activities a on a.id = r.training_activity_id
+             where r.status_code = 'PENDING_TRAINING' and a.due_date < ? and a.status <> 'CANCELLED' and a.kind_reason in ('NEW_SOP','SOP_VERSION')
+            """, java.sql.Date.valueOf(today));
+        if (rows.isEmpty()) return 0;
+        List<UserAccount> completers = new java.util.ArrayList<>();
+        for (UserAccount candidate : users.findAll()) {
+            if (candidate.getStatus() == UserStatus.Active && access.has(candidate, "documents.training.complete", "documents.training.manage", "training.material.manage")) completers.add(candidate);
+        }
+        for (Map<String, Object> row : rows) {
+            UUID revisionId = (UUID) row.get("revision_id");
+            for (UserAccount completer : completers) {
+                notifier.sendKeyed("TRAINING_TERM_PASSED", completer, null, "Training: the 10-day term has passed",
+                        "The training " + row.get("training_number") + " of revision " + row.get("document_number") + " " + row.get("revision_number") + " should have been completed by "
+                                + com.eqms.util.DateTimeFormatUtils.display(row.get("due_date")) + " (10 days from the approval, SOP.0003 5.1.3) and the revision is still waiting for it.",
+                        "DOCUMENT_REVISION_TRAINING", revisionId, "term-passed:" + revisionId + ":" + completer.getId(), null, null,
+                        Map.of("trainingNumber", String.valueOf(row.get("training_number")), "documentNumber", String.valueOf(row.get("document_number")), "revisionNumber", String.valueOf(row.get("revision_number")),
+                                "dueDate", com.eqms.util.DateTimeFormatUtils.display(row.get("due_date"))));
+                count++;
+            }
+        }
+        return count;
     }
 
     private int dueSoon(LocalDate today) {
@@ -135,8 +250,7 @@ public class TrainingReminderScheduler {
              where a.parent_activity_id is null and a.status = 'COMPLETED' and a.due_date is not null and a.due_date + (?::int) <= ?
                and a.created_by is not null and p.state = 'ABSENT'
                and not exists (select 1 from training_activities c where c.parent_activity_id = a.id and c.status <> 'CANCELLED'
-                                and (exists (select 1 from training_participants x where x.activity_id = c.id and x.person_user_id = p.person_user_id)
-                                  or exists (select 1 from training_proposed_participants q where q.activity_id = c.id and q.person_user_id = p.person_user_id)))
+                                and exists (select 1 from training_participants x where x.activity_id = c.id and x.person_user_id = p.person_user_id))
              group by a.id, a.training_number, a.due_date, a.created_by
             """, days, java.sql.Date.valueOf(today))) {
             UserAccount organizer = users.findById((UUID) row.get("created_by")).orElse(null);
@@ -308,7 +422,8 @@ public class TrainingReminderScheduler {
         if (today.getDayOfWeek() != java.time.DayOfWeek.MONDAY) return 0;
         int count = 0;
         for (Map<String, Object> row : impacts.waitingByDepartment()) {
-            for (UserAccount person : recipients.holders("training.matrix.manage", (UUID) row.get("department_id"))) {
+            // the Department Head, who builds the matrix, and the people who may assess when the head cannot (owner decision 2026-11-28)
+            for (UserAccount person : recipients.impactAssessors((UUID) row.get("department_id"))) {
                 notifier.send("TRAINING_IMPACT_WAITING", person, null, "Training: documents wait for the matrix to be updated",
                         row.get("pending") + " new or revised document(s) of " + row.get("name") + " have no impact assessment and " + row.get("update_pending")
                                 + " need the matrix to be updated (SOP.0003 5.3.1).", "TRAINING_DOCUMENT_IMPACT_ASSESSMENT", (UUID) row.get("department_id"), "impact:" + row.get("department_id") + ":" + weekOf(today));

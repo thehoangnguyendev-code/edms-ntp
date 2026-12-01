@@ -30,6 +30,9 @@ public class BackupAlertDeliveryScheduler {
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private ObjectNumberService numbers;
+    /** Sends the e-mail to an address with no account; absent in tests that do not need it. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private EmailService emailService;
     private final BackupAgentClient agent;
     private final UserAccountRepository users;
     private final NotificationDispatcher dispatcher;
@@ -65,6 +68,8 @@ public class BackupAlertDeliveryScheduler {
             Optional<UserAccount> person = users.findByUsernameIgnoreCase(name.asText());
             person.filter(p -> p.getStatus() == UserStatus.Active).ifPresent(recipients::add);
         }
+        List<String> externals = new ArrayList<>();
+        for (JsonNode address : pending.body().path("externalRecipients")) externals.add(address.asText());
         List<String> done = new ArrayList<>();
         for (JsonNode alert : alerts) {
             String code = alert.path("code").asText();
@@ -88,6 +93,19 @@ public class BackupAlertDeliveryScheduler {
                 } catch (RuntimeException e) {
                     failed = true;
                     log.warn("The backup alert {} could not be told to {}: {}", code, person.getUsername(), e.getMessage());
+                }
+            }
+            // an address with no account is told by e-mail only, and only when the rule of the alert asks for e-mail (DEC-BACKUP-2026-11-30-01)
+            if (alert.path("email").asBoolean(false) && !externals.isEmpty() && emailService != null) {
+                String text = com.eqms.util.DisplayLabels.prose(detail) + " (Severity: " + com.eqms.util.DisplayLabels.value(severity) + (ref.isEmpty() ? "" : ", reference: " + ref) + ")";
+                String html = "<p>" + org.springframework.web.util.HtmlUtils.htmlEscape(text) + "</p>";
+                for (String address : externals) {
+                    try {
+                        emailService.sendRenderedEmail(address, title, html);
+                    } catch (Exception e) {
+                        failed = true;
+                        log.warn("The backup alert {} could not be e-mailed to {}: {}", code, address, e.getMessage());
+                    }
                 }
             }
             if (!failed) done.add(alert.path("id").asText());

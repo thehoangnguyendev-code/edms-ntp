@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button/Button";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { Radio } from "@/components/ui/radio/Radio";
+import { RadioCardGroup } from "@/components/ui/radio/RadioCardGroup";
 import { Checkbox } from "@/components/ui/checkbox/Checkbox";
 import { Select } from "@/components/ui/select/Select";
 import { Badge } from "@/components/ui/badge/Badge";
@@ -312,7 +313,7 @@ export function ReportTemplateRun({
                 <h3 id="report-scope-title" className="mb-2 text-sm font-semibold text-slate-900">
                   {tr("Scope")}
                 </h3>
-                <div role="radiogroup" aria-labelledby="report-scope-title" className="grid gap-3 sm:grid-cols-2">
+                <RadioCardGroup value={full ? "full" : "filtered"} aria-labelledby="report-scope-title" className="grid gap-3 sm:grid-cols-2">
                   <Radio
                     variant="card"
                     name="report-scope"
@@ -331,7 +332,7 @@ export function ReportTemplateRun({
                     label={tr("Full report (no filter)")}
                     description={tr("Made in the background as CSV or XLSX when it is large, and written to the Audit Trail.")}
                   />
-                </div>
+                </RadioCardGroup>
               </section>
 
               <section aria-labelledby="report-filters-title">

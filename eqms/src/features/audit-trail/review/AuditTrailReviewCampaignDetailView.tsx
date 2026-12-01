@@ -1,6 +1,6 @@
 import { useViewState } from "@/hooks/useViewState";
 import { trFormat as __ariaTrFormat } from "@/i18n";
-import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
+import { ClearFiltersButton, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
 import { ConfiguredDesktopFilters } from "@/components/ui/filter/ConfiguredDesktopFilters";
 import { DateRangePicker } from "@/components/ui/datetime-picker/DateRangePicker";
 import React, { useCallback, useEffect, useState } from "react";
@@ -713,7 +713,7 @@ export const AuditTrailReviewCampaignDetailView: React.FC = () => {
                   placeholder={tr("Select date range")}
                 />
                 <div className="flex items-end">
-                  <ClearFiltersButton onClearSearch={() => setSearch("")} onClear={clearFilters} />
+                  <ClearFiltersButton onClearSearch={() => setSearch("")} onClear={clearFilters}  disabled={!hasFilterValue(search, decision, moduleFilter, actionFilter, signedFilter, dateFrom, dateTo)} />
                 </div>
               </div>
             </ConfiguredDesktopFilters>

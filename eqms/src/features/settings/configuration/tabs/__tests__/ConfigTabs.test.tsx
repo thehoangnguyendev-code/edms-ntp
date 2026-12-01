@@ -7,15 +7,18 @@ afterEach(() => cleanup());
 const tabs = [{ id: "one", label: "One" }, { id: "two", label: "Two" }, HISTORY_TAB] as const;
 
 describe("ConfigTabs", () => {
-  it("offers to discard the changes of the open tab only when it has some, and discards just that tab", () => {
+  it("keeps dirty indicators without rendering an unsaved banner or per-tab discard action", () => {
     const onReset = vi.fn();
     const { rerender } = render(<ConfigTabs tabs={tabs} activeTab="one" onChange={vi.fn()} changed={new Set(["two"] as const)} onReset={onReset} ariaLabel="x" idPrefix="x">content</ConfigTabs>);
 
     expect(screen.queryByRole("button", { name: "Discard changes in this tab" })).toBeNull();
 
     rerender(<ConfigTabs tabs={tabs} activeTab="two" onChange={vi.fn()} changed={new Set(["two"] as const)} onReset={onReset} ariaLabel="x" idPrefix="x">content</ConfigTabs>);
-    fireEvent.click(screen.getByRole("button", { name: "Discard changes in this tab" }));
-    expect(onReset).toHaveBeenCalledWith("two");
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.queryByText("This tab has changes that are not saved yet.")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Discard changes in this tab" })).toBeNull();
+    expect(screen.getByRole("tab", { name: /Two/ }).querySelector('[role="img"]')).toBeTruthy();
+    expect(onReset).not.toHaveBeenCalled();
   });
 
   it("ends with the History tab", () => {

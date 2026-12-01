@@ -12,7 +12,7 @@ import { statusColors } from "@/components/ui/badge/statusColors";
 const STATE_LABEL: Record<CompletionState, string> = { NOT_REQUIRED: "Not required", REQUIRED: "Required", IN_PROGRESS: "In Progress", QUALIFIED: "Qualified", UPDATE_NEEDED: "Update needed", DUE: "Annual training due" };
 const STATE_COLOR = statusColors("NOT_REQUIRED", "REQUIRED", "IN_PROGRESS", "QUALIFIED", "UPDATE_NEEDED", "DUE");
 const GROUP_LABEL = { FACTORY_GENERAL: "General training of the whole factory", DEPARTMENT_GENERAL: "General training of the department", SOP: "SOP of the Work Position" } as const;
-const RESULT_LABEL: Record<string, string> = { PASSED: "Qualified", READ: "Read and understood", ATTENDED: "Attended" };
+const RESULT_LABEL: Record<string, string> = { PASSED: "Qualified", READ: "Read and understood", ATTENDED: "Attended", TRAINER: "Trainer" };
 
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (

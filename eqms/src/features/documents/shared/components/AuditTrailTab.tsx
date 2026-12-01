@@ -1,5 +1,5 @@
 import { useViewState, useViewFilterChange } from "@/hooks/useViewState";
-import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
+import { ClearFiltersButton, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search, MoreVertical, Download, X, ChevronRight, ChevronUp, ChevronDown } from "lucide-react";
@@ -453,7 +453,7 @@ export const AuditTrailTab: React.FC<AuditTrailTabProps> = ({
               setDateFrom(defaultAuditTrailDateRange.startDate);
               setDateTo(defaultAuditTrailDateRange.endDate);
               setCurrentPage(1);
-            }} />
+            }} disabled={!hasFilterValue(searchQuery, actionFilter, userFilter, eSignatureFilter, dateFrom === defaultAuditTrailDateRange.startDate ? "" : dateFrom, dateTo === defaultAuditTrailDateRange.endDate ? "" : dateTo)} />
         </div>
       </div>
 
@@ -512,7 +512,7 @@ export const AuditTrailTab: React.FC<AuditTrailTabProps> = ({
                       { label: tr("Access Profile") },
                       { label: "Position" },
                       { label: "Department" },
-                      { label: "Action", key: "action" as const },
+                      { label: tr("Audit Action"), key: "action" as const },
                       { label: "Entity" },
                       { label: tr("Change Summary") },
                       { label: tr("E-Signature") },
@@ -528,7 +528,7 @@ export const AuditTrailTab: React.FC<AuditTrailTabProps> = ({
                         )}
                       >
                         <div className="flex items-center justify-between gap-2 w-full">
-                          <span className="truncate">{label}</span>
+                          <span className="truncate">{tr(String(label))}</span>
                           {key && (
                             <div className="flex flex-shrink-0 flex-col text-slate-500 transition-colors group-hover:text-slate-700">
                               <ChevronUp

@@ -45,9 +45,6 @@ public record DocumentListItemResponse(
         boolean canEditForUpgrade,
         /** Reviewers / approvers of the document (full names, in workflow order). */
         List<String> reviewerNames,
-        List<String> approverNames,
-        boolean requiresTraining,
-        /** Days allowed for training; null when no training is required. */
-        Integer trainingPeriodDays
+        List<String> approverNames
 ) {
 }

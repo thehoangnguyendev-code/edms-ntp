@@ -111,7 +111,7 @@ class NotificationDispatcherEmailChannelTest {
         dispatcher.dispatch("test.event", List.of(recipient), Map.of());
 
         verify(emailOutbox).enqueue(
-                eq("a@example.local"), eq("Hello Nguyen Van A"), eq("<p>Body for Nguyen Van A</p>"),
+                eq("a@example.local"), eq("Hello Nguyen Van A"), org.mockito.ArgumentMatchers.contains("<p>Body for Nguyen Van A</p>"), // the dispatcher puts a greeting ("Dear ...") in front of the body
                 eq("test.event"), eq("Security"), any());
     }
 

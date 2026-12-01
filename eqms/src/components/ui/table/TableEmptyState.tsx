@@ -7,6 +7,10 @@ export interface TableEmptyStateProps {
   icon?: React.ReactNode;
   title?: string;
   description?: string;
+  /** Optional next step, for example a Retry or Add button. */
+  action?: React.ReactNode;
+  /** `alert` when this block reports a failed load rather than an empty result. */
+  role?: "status" | "alert";
 }
 
 /** Nearest ancestor that scrolls horizontally (the table's drag-scroll wrapper); null when the page itself scrolls. */
@@ -39,6 +43,8 @@ export const TableEmptyState: React.FC<TableEmptyStateProps> = ({
   icon,
   title = "No Results Found",
   description = "We couldn't find any items matching your filters. Try adjusting your search criteria.",
+  action,
+  role,
 }) => {
   const { tLabel } = useLanguage();
   const displayTitle = tLabel(title);
@@ -62,6 +68,8 @@ export const TableEmptyState: React.FC<TableEmptyStateProps> = ({
   return (
     <div
       ref={ref}
+      role={role}
+      aria-live={role === "alert" ? "assertive" : undefined}
       style={width ? { width } : undefined}
       className="animate-fade-in sticky left-0 flex w-full max-w-full flex-col items-center justify-center bg-white px-3 py-6 text-center sm:px-4 sm:py-10 md:py-12"
     >
@@ -78,6 +86,7 @@ export const TableEmptyState: React.FC<TableEmptyStateProps> = ({
       </div>
       <h3 className="mb-1 text-sm font-bold text-slate-900 sm:text-base md:text-lg">{displayTitle}</h3>
       <p className="mx-auto max-w-xs text-xs text-slate-500 sm:max-w-sm sm:text-sm md:text-base">{displayDescription}</p>
+      {action && <div className="mt-3 sm:mt-4">{action}</div>}
     </div>
   );
 };

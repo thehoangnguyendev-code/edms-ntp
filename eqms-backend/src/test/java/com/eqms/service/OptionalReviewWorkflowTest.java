@@ -143,7 +143,6 @@ class OptionalReviewWorkflowTest {
             document.setReviewRequirement(policy);
             var request = mock(com.eqms.dto.document.DocumentDraftCreateRequest.class);
             when(request.subType()).thenReturn(subtype.getName());
-            when(request.reasonForSkippingTraining()).thenReturn("Not required for this test document");
             ReflectionTestUtils.invokeMethod(service, "applyDraftFields", document, request, new UserAccount(), false);
             assertEquals(policy, document.getReviewRequirement());
             assertEquals(subtype.getId(), document.getSubTypeId());

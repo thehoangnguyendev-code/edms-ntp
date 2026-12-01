@@ -197,7 +197,7 @@ export function WorkspaceResultsTable({ activityId, people, passPercent, default
     if (d) return <Badge color={d.pass ? "emerald" : "red"}>{d.label}</Badge>;
     return (
       <Badge color={p.result === "PASSED" ? "emerald" : p.result === "FAILED" ? "red" : "amber"}>
-        {p.result === "PASSED" ? tr("Qualified") : p.result === "FAILED" ? tr("Not qualified") : "Pending"}
+        {p.result === "PASSED" ? tr("Qualified") : p.result === "FAILED" ? tr("Not qualified") : tr("Pending")}
         {p.lastPercent != null && !allLines ? ` (${p.lastPercent}%)` : ""}
       </Badge>
     );

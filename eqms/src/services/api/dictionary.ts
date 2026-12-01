@@ -104,6 +104,10 @@ type ApiDocumentType = {
   nameFormatName?: string | null;
   iconLabel?: string | null;
   iconColor?: string | null;
+  periodicReviewCycleMonths?: number | null;
+  skipReview?: boolean;
+  skipApproval?: boolean;
+  skipTraining?: boolean;
 };
 
 type ApiDocumentSubType = {
@@ -182,6 +186,10 @@ export type DictionaryDocumentTypePayload = {
   nameFormatId?: string | null;
   iconLabel?: string | null;
   iconColor?: string | null;
+  periodicReviewCycleMonths?: number | null;
+  skipReview?: boolean;
+  skipApproval?: boolean;
+  skipTraining?: boolean;
 };
 
 export type DictionaryDocumentSubTypePayload = {
@@ -262,6 +270,10 @@ const mapDocumentType = (item: ApiDocumentType): DocumentTypeItem => ({
   nameFormatName: item.nameFormatName ?? null,
   iconLabel: item.iconLabel ?? null,
   iconColor: item.iconColor ?? null,
+  periodicReviewCycleMonths: item.periodicReviewCycleMonths ?? null,
+  skipReview: Boolean(item.skipReview),
+  skipApproval: Boolean(item.skipApproval),
+  skipTraining: Boolean(item.skipTraining),
 });
 
 const mapDocumentSubType = (item: ApiDocumentSubType): DocumentSubTypeItem => ({

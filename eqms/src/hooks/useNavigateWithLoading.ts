@@ -1,4 +1,5 @@
 import { useCallback, useState, useRef, useEffect } from 'react';
+import { flushSync } from 'react-dom';
 import { useNavigate, NavigateOptions } from 'react-router-dom';
 
 export interface UseNavigateWithLoadingReturn {
@@ -49,11 +50,16 @@ export function useNavigateWithLoading(): UseNavigateWithLoadingReturn {
       setIsNavigating(true);
 
       timeoutRef.current = setTimeout(() => {
-        if (typeof to === 'number') {
-          navigate(to);
-        } else {
-          navigate(to, options);
-        }
+        // React Router 7 keeps the old screen until its transition commits. Hiding the
+        // loading overlay in the same batch would reveal that old screen for a moment.
+        // Committing the navigation first means the next paint is already the new route.
+        flushSync(() => {
+          if (typeof to === 'number') {
+            navigate(to);
+          } else {
+            navigate(to, options);
+          }
+        });
         setIsNavigating(false);
       }, delay);
     },
@@ -70,20 +76,22 @@ export function useNavigateWithLoading(): UseNavigateWithLoadingReturn {
 
       try {
         const preparedState = await prepare();
-        if (typeof to === "number") {
-          navigate(to);
-        } else {
-          navigate(to, {
-            ...options,
-            state:
-              preparedState === undefined
-                ? options?.state
-                : {
-                    ...(options?.state as Record<string, unknown> | undefined),
-                    ...((preparedState as Record<string, unknown>) || {}),
-                  },
-          });
-        }
+        flushSync(() => {
+          if (typeof to === "number") {
+            navigate(to);
+          } else {
+            navigate(to, {
+              ...options,
+              state:
+                preparedState === undefined
+                  ? options?.state
+                  : {
+                      ...(options?.state as Record<string, unknown> | undefined),
+                      ...((preparedState as Record<string, unknown>) || {}),
+                    },
+            });
+          }
+        });
         setIsNavigating(false);
         return preparedState;
       } catch (error) {

@@ -804,7 +804,7 @@ export const WorkflowTransitionsView = React.forwardRef<WorkflowTransitionsViewH
                     : "bg-white border-slate-200 text-slate-500 font-medium hover:border-slate-300",
                 )}
               >
-                <span className="text-xs">{opt.label}</span>
+                <span className="text-xs">{tr(opt.label)}</span>
                 {workflowFilter === opt.value && <span className="text-emerald-500">✓</span>}
               </button>
             ))}
@@ -823,7 +823,7 @@ export const WorkflowTransitionsView = React.forwardRef<WorkflowTransitionsViewH
                     : "bg-white border-slate-200 text-slate-500 font-medium hover:border-slate-300",
                 )}
               >
-                <span className="text-xs">{opt.label}</span>
+                <span className="text-xs">{tr(opt.label)}</span>
                 {actionFilter === opt.value && <span className="text-emerald-500">✓</span>}
               </button>
             ))}
@@ -842,7 +842,7 @@ export const WorkflowTransitionsView = React.forwardRef<WorkflowTransitionsViewH
                     : "bg-white border-slate-200 text-slate-500 font-medium hover:border-slate-300",
                 )}
               >
-                <span className="text-xs">{opt.label}</span>
+                <span className="text-xs">{tr(opt.label)}</span>
                 {statusFilter === opt.value && <span className="text-emerald-500">✓</span>}
               </button>
             ))}
@@ -861,7 +861,7 @@ export const WorkflowTransitionsView = React.forwardRef<WorkflowTransitionsViewH
                     : "bg-white border-slate-200 text-slate-500 font-medium hover:border-slate-300",
                 )}
               >
-                <span className="text-xs">{opt.label}</span>
+                <span className="text-xs">{tr(opt.label)}</span>
                 {docTypeFilter === opt.value && <span className="text-emerald-500">✓</span>}
               </button>
             ))}
@@ -880,7 +880,7 @@ export const WorkflowTransitionsView = React.forwardRef<WorkflowTransitionsViewH
                     : "bg-white border-slate-200 text-slate-500 font-medium hover:border-slate-300",
                 )}
               >
-                <span className="text-xs">{opt.label}</span>
+                <span className="text-xs">{tr(opt.label)}</span>
                 {activeFilter === opt.value && <span className="text-emerald-500">✓</span>}
               </button>
             ))}
@@ -899,7 +899,7 @@ export const WorkflowTransitionsView = React.forwardRef<WorkflowTransitionsViewH
                     : "bg-white border-slate-200 text-slate-500 font-medium hover:border-slate-300",
                 )}
               >
-                <span className="text-xs">{opt.label}</span>
+                <span className="text-xs">{tr(opt.label)}</span>
                 {systemFilter === opt.value && <span className="text-emerald-500">✓</span>}
               </button>
             ))}

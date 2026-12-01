@@ -1,4 +1,4 @@
-import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
+import { ClearFiltersButton, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
 import React from "react";
 import { Search, X, Check } from "lucide-react";
 import { Select, type SelectOption } from "@/components/ui/select/Select";
@@ -37,6 +37,11 @@ interface DocumentFiltersProps {
   onValidFromDateChange: (value: string) => void;
   validToDate: string;
   onValidToDateChange: (value: string) => void;
+  /** Review Date Range (the periodic review falls due, SOP.0001 5.3.6); shown only by screens that pass the handlers. */
+  reviewFromDate?: string;
+  onReviewFromDateChange?: (value: string) => void;
+  reviewToDate?: string;
+  onReviewToDateChange?: (value: string) => void;
   businessUnitFilter?: string;
   onBusinessUnitChange?: (value: string) => void;
   relatedDocumentFilter?: string;
@@ -49,11 +54,8 @@ interface DocumentFiltersProps {
   onReviewerChange?: (value: string) => void;
   approverFilter?: string;
   onApproverChange?: (value: string) => void;
-  requiresTrainingFilter?: string;
-  onRequiresTrainingChange?: (value: string) => void;
   showReviewerFilter?: boolean;
   showApproverFilter?: boolean;
-  showRequiresTrainingFilter?: boolean;
   /** Options of the Reviewers / Approvers filters (people), with the same debounced server search as Author. */
   participantOptions?: SelectOption[];
   onClearFilters?: () => void;
@@ -105,6 +107,10 @@ export const DocumentFilters: React.FC<DocumentFiltersProps> = ({
   onValidFromDateChange,
   validToDate,
   onValidToDateChange,
+  reviewFromDate = "",
+  onReviewFromDateChange,
+  reviewToDate = "",
+  onReviewToDateChange,
   businessUnitFilter = "All",
   onBusinessUnitChange = () => {},
   relatedDocumentFilter = "All",
@@ -117,11 +123,8 @@ export const DocumentFilters: React.FC<DocumentFiltersProps> = ({
   onReviewerChange = () => {},
   approverFilter = "All",
   onApproverChange = () => {},
-  requiresTrainingFilter = "All",
-  onRequiresTrainingChange = () => {},
   showReviewerFilter = false,
   showApproverFilter = false,
-  showRequiresTrainingFilter = false,
   participantOptions,
   onClearFilters = () => {},
   filterTrailing,
@@ -192,9 +195,10 @@ export const DocumentFilters: React.FC<DocumentFiltersProps> = ({
     status: String(statusFilter), documentType: String(typeFilter), businessUnit: businessUnitFilter,
     department: departmentFilter, authorId: authorFilter, relatedDocument: relatedDocumentFilter,
     correlatedDocument: correlatedDocumentFilter, isTemplate: templateFilter,
-    reviewerId: reviewerFilter, approverId: approverFilter, requiresTraining: requiresTrainingFilter,
+    reviewerId: reviewerFilter, approverId: approverFilter,
     createdFrom: createdFromDate, createdTo: createdToDate, effectiveFrom: effectiveFromDate,
     effectiveTo: effectiveToDate, validFrom: validFromDate, validTo: validToDate,
+    ...(onReviewFromDateChange && onReviewToDateChange ? { reviewFrom: reviewFromDate, reviewTo: reviewToDate } : {}),
   };
   const defaults = Object.fromEntries(Object.keys(committed).map(key => [key, key.endsWith('From') || key.endsWith('To') ? '' : 'All']));
   if (disableStatusFilter) defaults.status = committed.status;
@@ -216,8 +220,8 @@ export const DocumentFilters: React.FC<DocumentFiltersProps> = ({
   addSelect('isTemplate', 'Is Template', binaryOptions, showTemplateFilter);
   addSelect('reviewerId', 'Reviewers', resolvedParticipantOptions, showReviewerFilter);
   addSelect('approverId', 'Approvers', resolvedParticipantOptions, showApproverFilter);
-  addSelect('requiresTraining', 'Required Training?', binaryOptions, showRequiresTrainingFilter);
-  for (const [id, label] of [['created', 'Created Date Range'], ['effective', 'Effective Date Range'], ['valid', 'Valid Date Range']]) {
+  for (const [id, label] of [['created', 'Created Date Range'], ['effective', 'Effective Date Range'], ['valid', 'Valid Date Range'],
+    ...(onReviewFromDateChange && onReviewToDateChange ? [['review', 'Review Date Range']] : [])]) {
     fields.push({ id, label, render: (draft, change, active) => active ? <DateRangePicker inline label={label}
       startDate={draft[`${id}From`]} endDate={draft[`${id}To`]}
       onStartDateChange={value => change(`${id}From`, value)} onEndDateChange={value => change(`${id}To`, value)} /> : null });
@@ -228,12 +232,13 @@ export const DocumentFilters: React.FC<DocumentFiltersProps> = ({
       documentType: value => onTypeChange(value as string), businessUnit: onBusinessUnitChange,
       department: onDepartmentChange, authorId: onAuthorChange, relatedDocument: onRelatedDocumentFilterChange,
       correlatedDocument: onCorrelatedDocumentFilterChange, isTemplate: onTemplateFilterChange,
-      reviewerId: onReviewerChange, approverId: onApproverChange, requiresTraining: onRequiresTrainingChange,
+      reviewerId: onReviewerChange, approverId: onApproverChange,
       createdFrom: onCreatedFromDateChange, createdTo: onCreatedToDateChange,
       effectiveFrom: onEffectiveFromDateChange, effectiveTo: onEffectiveToDateChange,
       validFrom: onValidFromDateChange, validTo: onValidToDateChange,
+      ...(onReviewFromDateChange && onReviewToDateChange ? { reviewFrom: onReviewFromDateChange, reviewTo: onReviewToDateChange } : {}),
     };
-    const allowed = new Set(fields.flatMap(field => ['created', 'effective', 'valid'].includes(field.id)
+    const allowed = new Set(fields.flatMap(field => ['created', 'effective', 'valid', 'review'].includes(field.id)
       ? [`${field.id}From`, `${field.id}To`] : [field.id]));
     if (disableStatusFilter) allowed.delete('status');
     if (authorFilterDisabled) allowed.delete('authorId');
@@ -397,18 +402,6 @@ export const DocumentFilters: React.FC<DocumentFiltersProps> = ({
           </div>
         )}
 
-        {showRequiresTrainingFilter && (
-          <div className="w-full">
-            <Select
-              label={tr("Required Training?")}
-              value={requiresTrainingFilter}
-              onChange={(value) => onRequiresTrainingChange(value as string)}
-              options={binaryOptions}
-              enableSearch={false}
-            />
-          </div>
-        )}
-
         {showRelatedDocumentFilter && (
           <div className="w-full">
             <Select
@@ -478,8 +471,21 @@ export const DocumentFilters: React.FC<DocumentFiltersProps> = ({
           />
         </div>
 
+        {onReviewFromDateChange && onReviewToDateChange && (
+          <div className="w-full">
+            <DateRangePicker
+              label={tr("Review Date Range")}
+              startDate={reviewFromDate}
+              endDate={reviewToDate}
+              onStartDateChange={onReviewFromDateChange}
+              onEndDateChange={onReviewToDateChange}
+              placeholder={tr("Select date range")}
+            />
+          </div>
+        )}
+
         <div className="filter-actions flex items-end gap-2">
-          <ClearFiltersButton onClearSearch={() => onSearchChange("")} onClear={onClearFilters} />
+          <ClearFiltersButton onClearSearch={() => onSearchChange("")} onClear={onClearFilters}  disabled={!hasFilterValue(searchQuery, statusFilter, typeFilter, departmentFilter, authorFilter, createdFromDate, createdToDate, effectiveFromDate, effectiveToDate, validFromDate, validToDate, reviewFromDate, reviewToDate, businessUnitFilter === "All" ? "" : businessUnitFilter, relatedDocumentFilter === "All" ? "" : relatedDocumentFilter, correlatedDocumentFilter === "All" ? "" : correlatedDocumentFilter, templateFilter === "All" ? "" : templateFilter, reviewerFilter === "All" ? "" : reviewerFilter, approverFilter === "All" ? "" : approverFilter)} />
           {filterTrailing}
         </div>
       </div>
@@ -515,7 +521,7 @@ export const DocumentFilters: React.FC<DocumentFiltersProps> = ({
                 onClick={() => onStatusChange(opt.value as DocumentStatus | "All")}
                 className={getOptionClassName(statusFilter === opt.value)}
               >
-                <span className="text-xs">{opt.label}</span>
+                <span className="text-xs">{tr(opt.label)}</span>
                 {statusFilter === opt.value && <Check size={16} className="text-emerald-500" />}
               </button>
             ))}
@@ -535,7 +541,7 @@ export const DocumentFilters: React.FC<DocumentFiltersProps> = ({
                   onClick={() => onTypeChange(opt.value as string)}
                   className={getOptionClassName(typeFilter === opt.value)}
                 >
-                  <span className="text-xs">{opt.label}</span>
+                  <span className="text-xs">{tr(opt.label)}</span>
                   {typeFilter === opt.value && <Check size={16} className="text-emerald-500" />}
                 </button>
               ))}
@@ -556,7 +562,7 @@ export const DocumentFilters: React.FC<DocumentFiltersProps> = ({
                   onClick={() => onBusinessUnitChange(opt.value as string)}
                   className={getOptionClassName(businessUnitFilter === opt.value)}
                 >
-                  <span className="text-xs">{opt.label}</span>
+                  <span className="text-xs">{tr(opt.label)}</span>
                   {businessUnitFilter === opt.value && <Check size={16} className="text-emerald-500" />}
                 </button>
               ))}
@@ -577,7 +583,7 @@ export const DocumentFilters: React.FC<DocumentFiltersProps> = ({
                   onClick={() => onDepartmentChange(opt.value as string)}
                   className={getOptionClassName(departmentFilter === opt.value)}
                 >
-                  <span className="text-xs">{opt.label}</span>
+                  <span className="text-xs">{tr(opt.label)}</span>
                   {departmentFilter === opt.value && <Check size={16} className="text-emerald-500" />}
                 </button>
               ))}
@@ -598,7 +604,7 @@ export const DocumentFilters: React.FC<DocumentFiltersProps> = ({
                 onClick={() => !authorFilterDisabled && onAuthorChange(opt.value as string)}
                 className={getOptionClassName(authorFilter === opt.value)}
               >
-                <span className="text-xs">{opt.label}</span>
+                <span className="text-xs">{tr(opt.label)}</span>
                 {authorFilter === opt.value && <Check size={16} className="text-emerald-500" />}
               </button>
             ))}
@@ -618,7 +624,7 @@ export const DocumentFilters: React.FC<DocumentFiltersProps> = ({
                   onClick={() => onReviewerChange(opt.value as string)}
                   className={getOptionClassName(reviewerFilter === opt.value)}
                 >
-                  <span className="text-xs">{opt.label}</span>
+                  <span className="text-xs">{tr(opt.label)}</span>
                   {reviewerFilter === opt.value && <Check size={16} className="text-emerald-500" />}
                 </button>
               ))}
@@ -639,29 +645,8 @@ export const DocumentFilters: React.FC<DocumentFiltersProps> = ({
                   onClick={() => onApproverChange(opt.value as string)}
                   className={getOptionClassName(approverFilter === opt.value)}
                 >
-                  <span className="text-xs">{opt.label}</span>
+                  <span className="text-xs">{tr(opt.label)}</span>
                   {approverFilter === opt.value && <Check size={16} className="text-emerald-500" />}
-                </button>
-              ))}
-            </div>
-          </FilterAccordionItem>
-        )}
-
-        {showRequiresTrainingFilter && (
-          <FilterAccordionItem
-            label={tr("Required Training?")}
-            isExpanded={expandedSections.has("requiresTraining")}
-            onToggle={() => toggleSection("requiresTraining")}
-          >
-            <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-              {binaryOptions.map((opt) => (
-                <button
-                  key={String(opt.value)}
-                  onClick={() => onRequiresTrainingChange(opt.value)}
-                  className={getOptionClassName(requiresTrainingFilter === opt.value)}
-                >
-                  <span className="text-xs">{opt.label}</span>
-                  {requiresTrainingFilter === opt.value && <Check size={16} className="text-emerald-500" />}
                 </button>
               ))}
             </div>
@@ -681,7 +666,7 @@ export const DocumentFilters: React.FC<DocumentFiltersProps> = ({
                   onClick={() => onRelatedDocumentFilterChange(opt.value)}
                   className={getOptionClassName(relatedDocumentFilter === opt.value)}
                 >
-                  <span className="text-xs">{opt.label}</span>
+                  <span className="text-xs">{tr(opt.label)}</span>
                   {relatedDocumentFilter === opt.value && <Check size={16} className="text-emerald-500" />}
                 </button>
               ))}
@@ -702,7 +687,7 @@ export const DocumentFilters: React.FC<DocumentFiltersProps> = ({
                   onClick={() => onCorrelatedDocumentFilterChange(opt.value)}
                   className={getOptionClassName(correlatedDocumentFilter === opt.value)}
                 >
-                  <span className="text-xs">{opt.label}</span>
+                  <span className="text-xs">{tr(opt.label)}</span>
                   {correlatedDocumentFilter === opt.value && <Check size={16} className="text-emerald-500" />}
                 </button>
               ))}
@@ -723,7 +708,7 @@ export const DocumentFilters: React.FC<DocumentFiltersProps> = ({
                   onClick={() => onTemplateFilterChange(opt.value)}
                   className={getOptionClassName(templateFilter === opt.value)}
                 >
-                  <span className="text-xs">{opt.label}</span>
+                  <span className="text-xs">{tr(opt.label)}</span>
                   {templateFilter === opt.value && <Check size={16} className="text-emerald-500" />}
                 </button>
               ))}
@@ -781,6 +766,25 @@ export const DocumentFilters: React.FC<DocumentFiltersProps> = ({
             />
           </div>
         </FilterAccordionItem>
+
+        {onReviewFromDateChange && onReviewToDateChange && (
+          <FilterAccordionItem
+            label={tr("Review Date Range")}
+            isExpanded={expandedSections.has("reviewDate")}
+            onToggle={() => toggleSection("reviewDate")}
+          >
+            <div className="pt-2 pb-4">
+              <DateRangePicker
+                label={tr("Review Date Range")}
+                startDate={reviewFromDate}
+                endDate={reviewToDate}
+                onStartDateChange={onReviewFromDateChange}
+                onEndDateChange={onReviewToDateChange}
+                placeholder={tr("Select date range")}
+              />
+            </div>
+          </FilterAccordionItem>
+        )}
       </FilterDrawer>
     </>
   );

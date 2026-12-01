@@ -1,0 +1,25 @@
+{
+  "observedMigration": {
+    "version": "890",
+    "checksum": 500630564,
+    "executionMs": 29449,
+    "success": true
+  },
+  "identifierLookupStatus": 200,
+  "correctPairs": 2,
+  "nonPublicRequestsDenied": true,
+  "deployment": "Application backend updated by another process; observed, not restarted by this task",
+  "sourceMigrationChecksumMatchesRuntime": true,
+  "observedLiveBrowser": {
+    "path": "/documents/dqV6WmC3ALeT",
+    "publicIdentifierLength": 12,
+    "heading": "Document Details",
+    "recordNumber": "SOP.10533",
+    "loadedGeneralInformation": true,
+    "loadedRevisionList": true,
+    "method": "read-only CUA snapshot of existing signed-in Chrome tab; no form edits or workflow action"
+  },
+  "frontendUpdatedByThisTask": true,
+  "servingCurrentFrontendAdapter": true,
+  "frontendSameOriginResolverStatus": 200
+}

@@ -1,7 +1,7 @@
 import { tr as __ariaTr } from "@/i18n";
 import React, { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { HardDrive, KeyRound } from "lucide-react";
+import { ClipboardCheck, HardDrive, KeyRound } from "lucide-react";
 import { Badge } from "@/components/ui/badge/Badge";
 import { Button } from "@/components/ui/button/Button";
 import { SectionLoading } from "@/components/ui/loading/Loading";
@@ -65,6 +65,8 @@ export const BackupStorageView: React.FC = () => {
 
   const requested = searchParams.get("tab");
   const active = TABS.find((tab) => tab.id === requested)?.id ?? "targets";
+  const canRecordCopy = hasPermission("backup.admin.manual_copy.manage");
+  const [recordSignal, setRecordSignal] = useState(0);
 
   useEffect(() => {
     let live = true;
@@ -141,9 +143,9 @@ export const BackupStorageView: React.FC = () => {
           encryption && (
             <div className="space-y-3">
               {!encryption.available && <WarningBanner variant="error" title={tr("No encryption key is available")} description={trFormat("Backups cannot be written. {problem}", { problem: encryption.problem ?? "" })} />}
-              <Fact label={tr("Are backups encrypted?")}>{trFormat("Yes, {scheme} with {cipher}.", { scheme: encryption.scheme, cipher: encryption.cipher })}</Fact>
-              <Fact label={tr("Are backups signed?")}>{trFormat("Yes, with {algorithm}.", { algorithm: encryption.signingAlgorithm })}</Fact>
-              <Fact label={tr("Can this system read backups?")}>
+              <Fact wide label={tr("Are backups encrypted?")}>{trFormat("Yes, {scheme} with {cipher}.", { scheme: encryption.scheme, cipher: encryption.cipher })}</Fact>
+              <Fact wide label={tr("Are backups signed?")}>{trFormat("Yes, with {algorithm}.", { algorithm: encryption.signingAlgorithm })}</Fact>
+              <Fact wide label={tr("Can this system read backups?")}>
                 {encryption.agentCanDecrypt ? (
                   <Badge color="red">{tr("Yes")}</Badge>
                 ) : (
@@ -161,11 +163,11 @@ export const BackupStorageView: React.FC = () => {
               {tr("Technical details")} <span className="text-xs font-normal text-slate-500">· {tr("key identifiers, for an auditor or a support engineer")}</span>
           </summary>
           <div className="mt-3 space-y-3">
-            <Fact label={tr("Recipient key")}>{encryption.recipientKeyId ? <span className="font-mono text-xs">{encryption.recipientKeyId}</span> : "—"}</Fact>
-            <Fact label={tr("Recipient fingerprint")}>
+            <Fact wide label={tr("Recipient key")}>{encryption.recipientKeyId ? <span className="font-mono text-xs">{encryption.recipientKeyId}</span> : "—"}</Fact>
+            <Fact wide label={tr("Recipient fingerprint")}>
               {encryption.fingerprint ? <span className="break-all font-mono text-xs font-normal text-slate-500">{encryption.fingerprint}</span> : "—"}
             </Fact>
-            <Fact label={tr("Signing key")}>
+            <Fact wide label={tr("Signing key")}>
               <span className="font-mono text-xs">{encryption.signingKeyId}</span>
             </Fact>
           </div>
@@ -174,10 +176,18 @@ export const BackupStorageView: React.FC = () => {
     </>
   );
 
-  const content = active === "encryption" ? encryptionTab : active === "manual-copy" ? <ManualCopyPanel /> : targetsTab;
+  const content = active === "encryption" ? encryptionTab : active === "manual-copy" ? <ManualCopyPanel openSignal={recordSignal} /> : targetsTab;
 
   return (
-    <BackupAdminLivePage title={tr("Backup Storage & Encryption")}>
+    <BackupAdminLivePage
+      title={tr("Backup Storage & Encryption")}
+      actions={active === "manual-copy" && canRecordCopy ? (
+        <Button size="sm" variant="default" className="gap-2" onClick={() => setRecordSignal((n) => n + 1)}>
+          <ClipboardCheck className="h-4 w-4" />
+          {tr("Record a Copy")}
+        </Button>
+      ) : undefined}
+    >
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <TabNav tabs={TABS} activeTab={active} onChange={(id) => setSearchParams({ tab: id }, { replace: true })} layoutId="backup-storage-tab" ariaLabel={__ariaTr("Backup storage")} />
         <div className="p-4 md:p-5 space-y-6">{content}</div>

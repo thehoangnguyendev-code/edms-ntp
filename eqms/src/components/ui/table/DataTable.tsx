@@ -46,6 +46,7 @@ export interface DataTableSelection<T> {
   visible: boolean;
   header?: React.ReactNode;
   cell: (row: T, index: number) => React.ReactNode;
+  headerClassName?: string;
   cellClassName?: string;
 }
 
@@ -428,7 +429,7 @@ function DataTableBase<T>({
             <TableMarkup.Head>
               <TableMarkup.Row>
                 {visibleSelection && (
-                  <TableMarkup.HeaderCell className={cn(HEADER_CELL_CLASS, "w-9")}>
+                  <TableMarkup.HeaderCell className={cn(HEADER_CELL_CLASS, "w-9", selection?.headerClassName)}>
                     {selection?.header}
                   </TableMarkup.HeaderCell>
                 )}
@@ -437,17 +438,32 @@ function DataTableBase<T>({
                     key={column.id}
                     data-table-col={column.id}
                     onClick={column.sort?.onSort}
+                    aria-sort={
+                      column.sort
+                        ? column.sort.direction === "asc"
+                          ? "ascending"
+                          : column.sort.direction === "desc"
+                            ? "descending"
+                            : "none"
+                        : undefined
+                    }
                     className={cn(
                       HEADER_CELL_CLASS,
-                      column.sort &&
-                        "cursor-pointer hover:bg-slate-100 transition-colors group",
+                      column.sort && "group",
                       numberColumnClass(column, column.headerClassName),
                     )}
                   >
                     {column.sort ? (
-                      <div className={cn("flex items-center gap-2 w-full", isRowNumberColumn(column) ? "justify-center" : "justify-between")}>
+                      <button
+                        type="button"
+                        onClick={(event) => { event.stopPropagation(); column.sort?.onSort(); }}
+                        className={cn(
+                          "flex w-full items-center gap-2 rounded-sm uppercase tracking-wider transition-colors hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500",
+                          isRowNumberColumn(column) ? "justify-center" : "justify-between",
+                        )}
+                      >
                         <span className="truncate">{headerText(column.header)}</span>
-                        <div className="flex flex-col text-slate-500 flex-shrink-0 group-hover:text-slate-700 transition-colors">
+                        <span className="flex flex-col text-slate-500 flex-shrink-0 group-hover:text-slate-700 transition-colors" aria-hidden="true">
                           <ChevronUp
                             className={cn(
                               "h-3 w-3 -mb-1",
@@ -462,8 +478,8 @@ function DataTableBase<T>({
                                 "text-emerald-600",
                             )}
                           />
-                        </div>
-                      </div>
+                        </span>
+                      </button>
                     ) : (
                       headerText(column.header)
                     )}

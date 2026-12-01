@@ -70,7 +70,7 @@ const OBJECT_TYPE_LABELS: Record<string, string> = {
   TRAINING_REQUIREMENT: "Training Requirement",
   TRAINING_MATRIX_VERSION: "Training Matrix Version",
   TRAINING_ACTIVITY: "Training Activity",
-  TRAINING_ASSESSMENT: "Training Assessment",
+  TRAINING_ASSESSMENT: "Training Test",
   TRAINING_JOB_ASSIGNMENT: "Training Job Assignment",
   TRAINING_PERSONNEL_REVIEW: "Training Personnel Review",
   UNCONTROLLED_COPY: "Uncontrolled Copy",

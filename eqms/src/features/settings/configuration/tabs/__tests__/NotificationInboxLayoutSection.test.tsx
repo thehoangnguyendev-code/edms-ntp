@@ -12,6 +12,7 @@ it("offers the two layouts, the priority tabs being the one chosen when nothing 
   render(<NotificationInboxLayoutSection config={config()} onChange={vi.fn()} />);
   expect(screen.getByRole("radiogroup", { name: "Notifications inbox layout" }).querySelectorAll("input[type=radio]")).toHaveLength(2);
   expect(screen.getByRole("radio", { name: /Priority tabs/ })).toBeChecked();
+  expect(screen.getAllByTestId("visibility-frame")).toHaveLength(1);
 });
 
 it("sends the machine value of the layout that was chosen", () => {

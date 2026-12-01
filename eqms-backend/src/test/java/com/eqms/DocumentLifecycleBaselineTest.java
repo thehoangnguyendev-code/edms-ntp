@@ -177,7 +177,7 @@ class DocumentLifecycleBaselineTest {
         return new DocumentDraftCreateRequest(
                 name, null, type.getId().toString(), actor.getId().toString(),
                 businessUnit.getId().toString(), department.getId().toString(),
-                null, null, null, null, "English", false, null, "Not applicable for baseline test", null, null, null,
+                null, null, null, null, "English", false, null, null, null, null,
                 null, null, false, null, null, null, null, null, null, null, null
         );
     }
@@ -269,7 +269,7 @@ class DocumentLifecycleBaselineTest {
 
         var updated = documentService.updateDocumentDraft(documentId, new DocumentDraftCreateRequest(
                 "Updated Name " + UUID.randomUUID(), null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null,
                 null, null, null, null, null, null, null, null, null, null, null
         ));
 
@@ -320,7 +320,7 @@ class DocumentLifecycleBaselineTest {
         // the Reviewer set untouched -- exercising the actual re-validation branch this TC covers.
         var updated = documentService.updateDocumentDraft(documentId, new DocumentDraftCreateRequest(
                 null, null, null, null, null, null,
-                null, subType.getName(), null, null, null, null, null, null, null, null, null,
+                null, subType.getName(), null, null, null, null, null, null, null, null,
                 null, null, null, null, null, null, null, null, null, null, null
         ));
 
@@ -371,7 +371,7 @@ class DocumentLifecycleBaselineTest {
 
         documentService.updateDocumentDraft(documentId, new DocumentDraftCreateRequest(
                         null, null, null, null, null, null,
-                        null, noReviewSubType.getName(), null, null, null, null, null, null, null, null, null,
+                        null, noReviewSubType.getName(), null, null, null, null, null, null, null, null,
                         null, null, null, null, null, null, null, null, null, null, null
                 ));
 
@@ -406,7 +406,7 @@ class DocumentLifecycleBaselineTest {
 
         documentService.updateDocumentDraft(documentId, new DocumentDraftCreateRequest(
                 null, null, null, null, null, null,
-                null, subType.getName(), null, null, null, null, null, null, null, null, null,
+                null, subType.getName(), null, null, null, null, null, null, null, null,
                 null, null, null, null, null, null, null, null, null, null, null
         ));
 
@@ -468,7 +468,7 @@ class DocumentLifecycleBaselineTest {
             try {
                 documentService.updateDocumentDraft(documentId, new DocumentDraftCreateRequest(
                         null, null, null, null, null, null,
-                        null, noReviewSubType.getName(), null, null, null, null, null, null, null, null, null,
+                        null, noReviewSubType.getName(), null, null, null, null, null, null, null, null,
                         null, null, null, null, null, null, null, null, null, null, null
                 ));
                 return null;

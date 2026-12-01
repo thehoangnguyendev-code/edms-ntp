@@ -95,6 +95,9 @@ export interface RevisionSection {
   collapsed: boolean;
   // The paper training of the revision (Training Management): the persons trained, the scan (or the paper declared lost) and who verifies it.
   training: LegacyTrainingEvidenceValue;
+  // What the paper says about the training of THIS revision (the choice is made for each revision; nothing is asked of the document as a whole):
+  // HELD = training was held and the paper record is here; LOST = it was held and the paper record is lost; NONE = no training for this revision. Empty until chosen.
+  trainingChoice: "" | "HELD" | "LOST" | "NONE";
   // What the system said about the Training Number typed: it joins evidence already on file (nothing is attached again), or it cannot be used.
   trainingNumberJoins: boolean;
   trainingNumberProblem: string;
@@ -121,6 +124,7 @@ export const emptySection = (revisionNumber: string): RevisionSection => ({
   noFileJustification: "",
   collapsed: false,
   training: emptyLegacyTrainingEvidence(),
+  trainingChoice: "",
   trainingNumberJoins: false,
   trainingNumberProblem: "",
 });

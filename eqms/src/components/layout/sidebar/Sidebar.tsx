@@ -25,7 +25,8 @@ import { useLanguage, LANGUAGE_OPTIONS, tr } from "@/i18n";
 import { LANGUAGE_FLAG_ICONS } from "@/components/ui/flags/Flags";
 import type { ApplicationLanguage } from "@/i18n";
 import { localizeNavItems } from "@/i18n/navigation";
-import { SearchDropdown } from "../header/SearchDropdown";
+import { SearchInput } from "@/components/ui/form/SearchInput";
+import { filterSidebarTree, firstSidebarDestination } from "./sidebarSearch";
 import { NavigationGuardModal } from "@/components/ui/modal/NavigationGuardModal";
 import { AlertModal } from "@/components/ui/modal/AlertModal";
 import { useBranding } from "@/components/branding/BrandLogo";
@@ -43,6 +44,7 @@ import { notificationApi } from "@/services/api/notifications";
 import { subscribeNotificationsChanged } from "@/features/notifications/events";
 import { IconLogout, IconPointFilled, IconUser } from "@tabler/icons-react";
 import { navBadge, useNavTaskCounts, useNavTaskCountsSync } from "@/features/navigation/navTaskCounts";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 
 // Constants
 const BASE_PADDING = 12;
@@ -237,6 +239,8 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
 
     const [expandedItems, setExpandedItems] = useState<string[]>([]);
     const [sidebarTab, setSidebarTab] = useState<"all" | "favorites">("all");
+    const [menuSearch, setMenuSearch] = useState("");
+    const [searchCollapsedItems, setSearchCollapsedItems] = useState<string[]>([]);
 
     // Empty until the real fetches below resolve -- a fabricated starting number (e.g. a fake
     // "12" for notifications) would be indistinguishable from real regulated-workflow counts.
@@ -375,6 +379,16 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
 
     // Starred entries still open to this user, in the order they were starred; one the user lost access to is left out.
     const favoriteItems = useMemo(() => favoriteTree(localizedQualityNav, new Set(favorites.ids)), [localizedQualityNav, favorites.ids]);
+    const isSidebarSearching = !isCollapsed && Boolean(menuSearch.trim());
+    const menuSource = isCollapsed || sidebarTab === "all" ? localizedQualityNav : favoriteItems;
+    const menuSourceIndex = useMemo(() => indexNavigation(menuSource), [menuSource]);
+    const visibleMenuItems = useMemo(
+      () => isSidebarSearching ? filterSidebarTree(menuSource, menuSearch) : menuSource,
+      [menuSource, menuSearch, isSidebarSearching],
+    );
+    useEffect(() => {
+      if (isSidebarSearching && scrollContainerRef.current) scrollContainerRef.current.scrollTop = 0;
+    }, [menuSearch, sidebarTab, isSidebarSearching]);
     const favoriteCount = useMemo(() => {
       const index = indexNavigation(localizedQualityNav);
       return favorites.ids.filter((id) => index.has(id)).length;
@@ -492,7 +506,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
       }
     }, [logout, navigate, onClose]);
 
-    // Auto-expand parent items when activeId changes
+    // Auto-expand parent items when activeId changes, then keep the active row visible.
     useEffect(() => {
       const parentIds = findParentIds(NAV_CONFIG, activeId);
       if (parentIds.length > 0) {
@@ -500,7 +514,47 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
           Array.from(new Set([...prev, ...parentIds])),
         );
       }
+      const frame = requestAnimationFrame(() => {
+        const activeRow = scrollContainerRef.current?.querySelector<HTMLElement>('[aria-current="page"]');
+        if (typeof activeRow?.scrollIntoView === "function") activeRow.scrollIntoView({ block: 'nearest' });
+      });
+      return () => cancelAnimationFrame(frame);
     }, [activeId]);
+
+    const isMobileViewport = useMediaQuery("(max-width: 767px)");
+    const mobileFocusReturnRef = useRef<HTMLElement | null>(null);
+    const mobileWasOpenRef = useRef(false);
+
+    // A closed off-canvas menu is not there for the keyboard or a screen reader either.
+    useEffect(() => {
+      const aside = asideRef.current;
+      if (!aside) return;
+      (aside as HTMLElement & { inert: boolean }).inert = isMobileViewport && !isMobileOpen;
+    }, [isMobileViewport, isMobileOpen]);
+
+    useEffect(() => {
+      if (!isMobileViewport) return;
+      if (isMobileOpen && !mobileWasOpenRef.current) {
+        mobileFocusReturnRef.current = document.activeElement as HTMLElement | null;
+        requestAnimationFrame(() => {
+          asideRef.current?.querySelector<HTMLElement>('[data-sidebar-close]')?.focus();
+        });
+      } else if (!isMobileOpen && mobileWasOpenRef.current) {
+        mobileFocusReturnRef.current?.focus();
+      }
+      mobileWasOpenRef.current = isMobileOpen;
+    }, [isMobileViewport, isMobileOpen]);
+
+    useEffect(() => {
+      if (!isMobileOpen || !isMobileViewport) return;
+      const handleEscape = (event: KeyboardEvent) => {
+        if (event.key !== "Escape") return;
+        event.preventDefault();
+        onClose();
+      };
+      document.addEventListener("keydown", handleEscape);
+      return () => document.removeEventListener("keydown", handleEscape);
+    }, [isMobileViewport, isMobileOpen, onClose]);
 
     // Lock body scroll when mobile sidebar is open
     useEffect(() => {
@@ -716,7 +770,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
         const starred = favorites.isFavorite(item.id);
         // Collapsed, only the icon is left: the top-level entry that holds the current screen gets a filled tile.
         const collapsedCurrent = isCollapsed && level === 0 && containsCurrent(item, activeId, location.pathname);
-        const isExpanded = expandedItems.includes(item.id);
+        const isExpanded = isSidebarSearching ? !searchCollapsedItems.includes(item.id) : expandedItems.includes(item.id);
         const isActive = activeId === item.id || item.path === location.pathname;
         const rawIcon = item.icon;
         const Icon = typeof rawIcon === "string" ? ICON_MAP[rawIcon] : rawIcon;
@@ -752,7 +806,9 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
               <button
                 type="button"
                 onClick={(e) => {
-                  if (isCollapsed && hasChildren) {
+                  if (isSidebarSearching && hasChildren) {
+                    setSearchCollapsedItems((previous) => previous.includes(item.id) ? previous.filter((id) => id !== item.id) : [...previous, item.id]);
+                  } else if (isCollapsed && hasChildren) {
                     handleMenuItemClick(item, e);
                   } else {
                     handleItemClick(item);
@@ -912,7 +968,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
               {!isCollapsed && (
                 <FavouriteStar
                   starred={starred}
-                  onToggle={() => favorites.toggle(branchIds(item))}
+                  onToggle={() => favorites.toggle(branchIds(menuSourceIndex.get(item.id) ?? item))}
                   ariaLabel={starred
                     ? language === "vi" ? `Bỏ ${item.label} khỏi yêu thích` : `Remove ${item.label} from favourites`
                     : language === "vi" ? `Thêm ${item.label} vào yêu thích` : `Add ${item.label} to favourites`}
@@ -937,13 +993,13 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
                   <motion.div
                     id={submenuId}
                     key={`submenu-${item.id}`}
-                    initial={{ height: 0, opacity: 0, y: -4 }}
+                    initial={isSidebarSearching ? false : { height: 0, opacity: 0, y: -4 }}
                     animate={{ height: "auto", opacity: 1, y: 0 }}
                     exit={{ height: 0, opacity: 0, y: -4 }}
                     transition={{
-                      height: sidebarExpandTransition,
-                      opacity: { duration: shouldReduceMotion ? 0 : 0.24 },
-                      y: sidebarExpandTransition,
+                      height: isSidebarSearching ? { duration: 0 } : sidebarExpandTransition,
+                      opacity: { duration: shouldReduceMotion || isSidebarSearching ? 0 : 0.24 },
+                      y: isSidebarSearching ? { duration: 0 } : sidebarExpandTransition,
                     }}
                     className="overflow-hidden will-change-[height,opacity,transform]"
                   >
@@ -968,6 +1024,9 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
       },
       [
         expandedItems,
+        isSidebarSearching,
+        searchCollapsedItems,
+        menuSourceIndex,
         activeId,
         isCollapsed,
         handleItemClick,
@@ -1288,6 +1347,10 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
         {/* Sidebar */}
         <motion.aside
           ref={asideRef}
+          role={isMobileOpen && isMobileViewport ? "dialog" : undefined}
+          aria-modal={isMobileOpen && isMobileViewport ? true : undefined}
+          aria-label={isMobileOpen && isMobileViewport ? tr("Main menu") : undefined}
+          aria-hidden={isMobileViewport && !isMobileOpen ? true : undefined}
           className={cn(
             "bg-white border-r border-slate-200 flex flex-col sidebar-mobile",
             "fixed top-0 left-0 bottom-0 z-50",
@@ -1366,6 +1429,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
                   "-mr-2",
                 )}
                 aria-label={tr("Close sidebar")}
+                data-sidebar-close
                 style={{ WebkitTapHighlightColor: "transparent" }}
               >
                 <ChevronLeft className="h-5 w-5" />
@@ -1421,10 +1485,30 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
             </div>
           </div>
 
-          {/* Search Bar - Only show when expanded, hidden on mobile & tablet */}
+          {/* Filter this already-authorized menu in place; header/global search stays separate. */}
           {!isCollapsed && (
             <div className="block px-3 py-3 border-b border-slate-100 shrink-0">
-              <SearchDropdown onCloseSidebar={onClose} />
+              <SearchInput
+                value={menuSearch}
+                className="[&_input]:h-11 md:[&_input]:h-9 [&_button]:w-10 [&_button]:justify-center [&_button]:pr-0"
+                onChange={(value) => { setMenuSearch(value); setSearchCollapsedItems([]); }}
+                placeholder={tr("Search...")}
+                ariaLabel={tr("Search...")}
+                inputProps={{
+                  "aria-controls": sidebarTab === "all" ? "sidebar-panel-all" : "sidebar-panel-favorites",
+                  onKeyDown: (event) => {
+                    if (event.key === "Escape" && menuSearch) {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      setMenuSearch("");
+                      setSearchCollapsedItems([]);
+                    } else if (event.key === "Enter" && isSidebarSearching) {
+                      const first = firstSidebarDestination(visibleMenuItems);
+                      if (first) { event.preventDefault(); handleItemClick(first); }
+                    }
+                  },
+                }}
+              />
             </div>
           )}
 
@@ -1501,7 +1585,9 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
                 >
                   {isCollapsed || sidebarTab === "all" ? (
                     <div role={isCollapsed ? undefined : "tabpanel"} id="sidebar-panel-all" aria-labelledby={isCollapsed ? undefined : "sidebar-tab-all"}>
-                      {localizedQualityNav.map((item, index) => renderMenuItem(item, 0, index))}
+                      {visibleMenuItems.length === 0 && isSidebarSearching ? (
+                        <p role="status" className="px-4 py-3 text-sm text-slate-500">{tr("No results found")}</p>
+                      ) : visibleMenuItems.map((item, index) => renderMenuItem(item, 0, index))}
                     </div>
                   ) : (
                     <div role="tabpanel" id="sidebar-panel-favorites" aria-labelledby="sidebar-tab-favorites">
@@ -1509,8 +1595,10 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
                         <p className="mx-4 mt-3 rounded-lg border border-dashed border-slate-300 px-3 py-3 text-xs text-slate-500">
                           {t("shell.noFavourites", "No favourites yet. Press the star next to any menu in All Items to keep it here.")}
                         </p>
+                      ) : visibleMenuItems.length === 0 && isSidebarSearching ? (
+                        <p role="status" className="px-4 py-3 text-sm text-slate-500">{tr("No results found")}</p>
                       ) : (
-                        favoriteItems.map((item, index) => (
+                        visibleMenuItems.map((item, index) => (
                           <React.Fragment key={item.id}>{renderMenuItem(item, 0, index)}</React.Fragment>
                         ))
                       )}

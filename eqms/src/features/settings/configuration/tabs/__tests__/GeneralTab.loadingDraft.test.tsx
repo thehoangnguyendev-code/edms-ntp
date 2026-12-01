@@ -18,7 +18,7 @@ it('patches only the loading fields of a legacy configuration and can discard th
   expect(styleDraft).toEqual({ ...saved, appearance: { loadingStyle: 'ring' } });
   rerender(<GeneralTab config={styleDraft} savedConfig={saved} onChange={onChange} />);
   fireEvent.click(screen.getByText('#059669').closest('button')!);
-  fireEvent.click(await screen.findByTitle('#000000'));
+  fireEvent.change(screen.getByRole('textbox', { name: 'Hex color' }), { target: { value: '000000' } });
   const draft = onChange.mock.calls.at(-1)![0] as GeneralConfig;
   expect(draft.appearance).toEqual({ loadingStyle: 'ring', loadingColor: '#000000' });
   expect(changedGeneralTabs(draft, saved)).toEqual(new Set(['branding']));

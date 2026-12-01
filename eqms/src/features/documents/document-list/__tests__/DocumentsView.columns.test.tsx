@@ -46,7 +46,7 @@ const documentItem = (overrides: Record<string, unknown> = {}) => ({
   status: "Active", statusCode: "ACTIVE", type: "SOP", businessUnit: "BU", department: "QA", author: "Lan Tran", owner: "Lan Tran",
   openedBy: "Lan Tran", created: "2026-10-01", createdDate: "2026-10-01", effectiveDate: "", validUntil: "", hasRelatedDocuments: false,
   hasCorrelatedDocuments: false, isTemplate: false, lastModifiedDate: "", lastModifiedBy: "",
-  reviewerNames: ["Minh Le", "Hoa Pham"], approverNames: ["Quang Vo"], requiresTraining: true, trainingPeriodDays: 14,
+  reviewerNames: ["Minh Le", "Hoa Pham"], approverNames: ["Quang Vo"],
   ...overrides,
 });
 
@@ -61,7 +61,6 @@ beforeEach(() => {
     relatedDocumentFilter: "All", setRelatedDocumentFilter: vi.fn(), correlatedDocumentFilter: "All", setCorrelatedDocumentFilter: vi.fn(),
     templateFilter: "All", setTemplateFilter: vi.fn(), authorFilter: "All", setAuthorFilter: vi.fn(),
     reviewerFilter: "u-reviewer", setReviewerFilter: mocks.setReviewer, approverFilter: "All", setApproverFilter: vi.fn(),
-    requiresTrainingFilter: "yes", setRequiresTrainingFilter: vi.fn(),
     participantOptions: [{ label: "All", value: "All" }],
     createdFromDate: "", setCreatedFromDate: vi.fn(), createdToDate: "", setCreatedToDate: vi.fn(),
     effectiveFromDate: "", setEffectiveFromDate: vi.fn(), effectiveToDate: "", setEffectiveToDate: vi.fn(),
@@ -69,7 +68,7 @@ beforeEach(() => {
     currentPage: 1, setCurrentPage: vi.fn(), itemsPerPage: 10, setItemsPerPage: vi.fn(), totalItems: 2, totalPages: 1,
     documents: [
       documentItem(),
-      documentItem({ id: "d2", documentNumber: "FRM.0001", reviewerNames: [], approverNames: [], requiresTraining: false, trainingPeriodDays: null }),
+      documentItem({ id: "d2", documentNumber: "FRM.0001", reviewerNames: [], approverNames: [] }),
     ],
     isLoading: false, isExporting: false, isLookupLoading: false, error: null,
     sortConfig: { key: "created", direction: "desc" }, handleSort: mocks.handleSort, clearFilters: vi.fn(),
@@ -86,44 +85,38 @@ const cellUnder = (row: HTMLElement, header: string) => {
   return within(row).getAllByRole("cell")[index];
 };
 
-describe("DocumentsView participant and training columns", () => {
-  it("shows Reviewers, Required Training?, Training Period (Days) and Approvers for each document", () => {
+describe("DocumentsView participant columns", () => {
+  it("shows Reviewers and Approvers for each document", () => {
     render(<MemoryRouter><DocumentsView viewType="all" /></MemoryRouter>);
 
-    for (const header of ["Reviewers", "Required Training?", "Training Period (Days)", "Approvers"]) {
+    for (const header of ["Reviewers", "Approvers"]) {
       expect(screen.getByRole("columnheader", { name: new RegExp(header.replace(/[?()]/g, "\\$&")) })).toBeInTheDocument();
     }
     const withTraining = screen.getByText("SOP.0007").closest("tr") as HTMLElement;
     expect(cellUnder(withTraining, "Reviewers")).toHaveTextContent("Minh Le, Hoa Pham");
     expect(cellUnder(withTraining, "Approvers")).toHaveTextContent("Quang Vo");
-    expect(cellUnder(withTraining, "Required Training?")).toHaveTextContent("Yes");
-    expect(cellUnder(withTraining, "Training Period (Days)")).toHaveTextContent("14");
 
     // No reviewer, no approver, no training and no period: a dash or "No", never a zero or a blank.
     const without = screen.getByText("FRM.0001").closest("tr") as HTMLElement;
     expect(cellUnder(without, "Reviewers")).toHaveTextContent("-");
     expect(cellUnder(without, "Approvers")).toHaveTextContent("-");
-    expect(cellUnder(without, "Required Training?")).toHaveTextContent("No");
-    expect(cellUnder(without, "Training Period (Days)")).toHaveTextContent("-");
   });
 
-  it("sorts on the server from the four new headers", () => {
+  it("sorts on the server from the participant headers", () => {
     render(<MemoryRouter><DocumentsView viewType="all" /></MemoryRouter>);
 
-    for (const [header, key] of [["Reviewers", "reviewers"], ["Required Training?", "requiresTraining"], ["Training Period (Days)", "trainingPeriodDays"], ["Approvers", "approvers"]]) {
+    for (const [header, key] of [["Reviewers", "reviewers"], ["Approvers", "approvers"]]) {
       fireEvent.click(screen.getByRole("columnheader", { name: new RegExp(header.replace(/[?()]/g, "\\$&")) }));
       expect(mocks.handleSort).toHaveBeenLastCalledWith(key);
     }
   });
 
-  it("gives the filters the reviewer, approver and training choices that are applied on the server", () => {
+  it("gives the filters the reviewer and approver choices that are applied on the server", () => {
     render(<MemoryRouter><DocumentsView viewType="all" /></MemoryRouter>);
 
     expect(mocks.filterProps.showReviewerFilter).toBe(true);
     expect(mocks.filterProps.showApproverFilter).toBe(true);
-    expect(mocks.filterProps.showRequiresTrainingFilter).toBe(true);
     expect(mocks.filterProps.reviewerFilter).toBe("u-reviewer");
-    expect(mocks.filterProps.requiresTrainingFilter).toBe("yes");
     (mocks.filterProps.onReviewerChange as (value: string) => void)("u-other");
     expect(mocks.setReviewer).toHaveBeenCalledWith("u-other");
   });

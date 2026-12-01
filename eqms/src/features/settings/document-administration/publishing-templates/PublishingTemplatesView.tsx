@@ -1,5 +1,5 @@
 import { useViewState } from "@/hooks/useViewState";
-import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
+import { ClearFiltersButton, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getApiErrorMessage } from '@/utils/apiError';
 import { useNavigate } from "react-router-dom";
@@ -439,7 +439,7 @@ export const PublishingTemplatesView: React.FC = () => {
 
               {/* Clear Filters */}
               <div className="filter-actions flex items-end gap-2">
-                <ClearFiltersButton onClearSearch={() => setSearchQuery("")} onClear={clearFilters} />
+                <ClearFiltersButton onClearSearch={() => setSearchQuery("")} onClear={clearFilters}  disabled={!hasFilterValue(searchQuery, statusFilter, publishingModeFilter, createdByFilter)} />
                 {publishingTemplatesControl}
               </div>
             </div>
@@ -468,7 +468,7 @@ export const PublishingTemplatesView: React.FC = () => {
                           : "bg-white border-slate-200 text-slate-500 font-medium hover:border-slate-300"
                       )}
                     >
-                      <span className="text-xs">{opt.label}</span>
+                      <span className="text-xs">{tr(opt.label)}</span>
                       {statusFilter === opt.value && <ChevronDown className="h-4 w-4 text-emerald-500 rotate-[-90deg]" />}
                     </button>
                   ))}
@@ -492,7 +492,7 @@ export const PublishingTemplatesView: React.FC = () => {
                           : "bg-white border-slate-200 text-slate-500 font-medium hover:border-slate-300"
                       )}
                     >
-                      <span className="text-xs">{opt.label}</span>
+                      <span className="text-xs">{tr(opt.label)}</span>
                       {publishingModeFilter === opt.value && <ChevronDown className="h-4 w-4 text-emerald-500 rotate-[-90deg]" />}
                     </button>
                   ))}

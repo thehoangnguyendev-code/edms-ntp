@@ -1,5 +1,5 @@
 import { useViewState } from "@/hooks/useViewState";
-import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
+import { ClearFiltersButton, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
 import { ConfiguredDesktopFilters } from '@/components/ui/filter/ConfiguredDesktopFilters';
 import React, { useEffect, useState } from "react";
 import { PortalDropdownMenu } from "@/components/ui/dropdown";
@@ -370,7 +370,7 @@ export const StorageLocationsTab = React.forwardRef<{ openAddModal: () => void }
               />
             </div>
             <div className="filter-actions flex items-end gap-2">
-              <ClearFiltersButton onClearSearch={() => setSearchQuery("")} onClear={clearFilters} />
+              <ClearFiltersButton onClearSearch={() => setSearchQuery("")} onClear={clearFilters}  disabled={!hasFilterValue(searchQuery, statusFilter, modifiedFromDate, modifiedToDate)} />
               {storageControl}
             </div>
           </div>
@@ -544,7 +544,7 @@ export const StorageLocationsTab = React.forwardRef<{ openAddModal: () => void }
                 }}
                 className={getOptionClassName(statusFilter === opt.value)}
               >
-                <span className="text-xs">{opt.label}</span>
+                <span className="text-xs">{tr(opt.label)}</span>
                 {statusFilter === opt.value && <Check size={16} className="text-emerald-500" />}
               </button>
             ))}

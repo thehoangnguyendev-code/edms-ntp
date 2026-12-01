@@ -185,7 +185,7 @@ export const AccessExplorerView: React.FC = () => {
           onClick={() => { onPick(opt.value); setCurrentPage(1); }}
           className={cn("flex items-center justify-between px-4 py-2.5 rounded-lg border transition-all", value === opt.value ? "bg-white border-emerald-500 text-emerald-700 font-semibold shadow-sm shadow-emerald-100/50" : "bg-white border-slate-200 text-slate-500 font-medium hover:border-slate-300")}
         >
-          <span className="text-xs">{opt.label}</span>
+          <span className="text-xs">{tr(opt.label)}</span>
           {value === opt.value && <Check className="h-4 w-4 text-emerald-500" />}
         </button>
       ))}
@@ -274,7 +274,7 @@ export const AccessExplorerView: React.FC = () => {
                 <Select label={tr("Held By")} value={heldFilter} onChange={(v) => { setHeldFilter(String(v)); setCurrentPage(1); }} options={HELD_OPTIONS} />
               </div>
               <div className="filter-actions flex items-end gap-2">
-                <ClearFiltersButton onClearSearch={() => setSearchQuery("")} onClear={clearFilters} />
+                <ClearFiltersButton onClearSearch={() => setSearchQuery("")} onClear={clearFilters}  disabled={!hasFilters} />
                 {control}
               </div>
             </div>

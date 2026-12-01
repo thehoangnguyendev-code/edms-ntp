@@ -162,9 +162,6 @@ public class DocumentRecord {
     @Column(name = "training_period_days")
     private Integer trainingPeriodDays;
 
-    @Column(name = "reason_for_skipping_training", length = 1024)
-    private String reasonForSkippingTraining;
-
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -472,14 +469,6 @@ public class DocumentRecord {
 
     public void setTrainingPeriodDays(Integer trainingPeriodDays) {
         this.trainingPeriodDays = trainingPeriodDays;
-    }
-
-    public String getReasonForSkippingTraining() {
-        return reasonForSkippingTraining;
-    }
-
-    public void setReasonForSkippingTraining(String reasonForSkippingTraining) {
-        this.reasonForSkippingTraining = reasonForSkippingTraining;
     }
 
     public Instant getCreatedAt() {

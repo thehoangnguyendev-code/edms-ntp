@@ -1,0 +1,18 @@
+{
+  "passed": 12,
+  "checks": [
+    "backfill_uuid_and_textual_uuid",
+    "public_code_format",
+    "stable_lookup",
+    "source_rows_unchanged",
+    "insert_trigger",
+    "transactional_allocation_rollback",
+    "deleted_links_never_reused",
+    "32_concurrent_allocations_converge",
+    "case_sensitive_unique_codes",
+    "10000_allocations_valid_unique",
+    "actual_schema_primary_key_coverage",
+    "public_collision_retried"
+  ],
+  "source": "schema-only clone of current PostgreSQL; no source rows copied or changed"
+}

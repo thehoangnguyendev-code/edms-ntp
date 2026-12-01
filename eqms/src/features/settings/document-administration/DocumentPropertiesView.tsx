@@ -1,11 +1,12 @@
 import React from "react";
+import { Info, Plus, RotateCcw, Save } from "lucide-react";
 import { getApiErrorMessage } from '@/utils/apiError';
 import { useLeaveGuard } from "@/hooks/useLeaveGuard";
-import { Archive, BookOpen, CalendarClock, FileDigit, FileSignature, GitBranch, Shield, Users } from "lucide-react";
 import { PageHeader } from "@/components/ui/page/PageHeader";
-import { FormSection } from "@/components/ui/form/FormSection";
+import { TabNav } from "@/components/ui/tabs";
 import { SectionLoading } from "@/components/ui/loading/Loading";
 import { Button } from "@/components/ui/button/Button";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import { Checkbox } from "@/components/ui/checkbox/Checkbox";
 import { Popover } from "@/components/ui/popover/Popover";
 import { Select } from "@/components/ui/select/Select";
@@ -17,7 +18,9 @@ import { documentNameFormatApi } from "@/services/api";
 import { documentProperties } from "@/components/ui/breadcrumb/breadcrumbs.config";
 import { ROUTES } from "@/app/routes.constants";
 import type { DocumentNameFormatItem } from "./document-name-formats/documentNameFormatTypes";
-import { IconApiBook, IconTableSpark } from "@tabler/icons-react";
+import { IconApiBook, IconTrash } from "@tabler/icons-react";
+import { DataTable, type DataTableAction, type DataTableColumn } from "@/components/ui/table/DataTable";
+import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { tr } from "@/i18n";
 
 type RevisionSeed = "0.0.1" | "0.1";
@@ -41,6 +44,18 @@ const EFFECTIVE_DATE_BASIS_OPTIONS: { value: EffectiveDateBasis; label: string }
 const EFFECTIVE_DATE_BASIS_NO_TRAINING_OPTIONS: { value: EffectiveDateBasisNoTraining; label: string }[] = [
   { value: "AFTER_APPROVAL", get label() { return tr("After Approval (last Approver completes)"); } },
   { value: "AFTER_PUBLISH", get label() { return tr("After DCO Publish"); } },
+];
+
+type ReviewReminderUnit = "MONTHS" | "DAYS";
+interface ReviewReminder {
+  value: number;
+  unit: ReviewReminderUnit;
+}
+/** What the system does until the Admin changes it. */
+const DEFAULT_REVIEW_REMINDERS: ReviewReminder[] = [
+  { value: 3, unit: "MONTHS" },
+  { value: 7, unit: "DAYS" },
+  { value: 1, unit: "DAYS" },
 ];
 
 interface DocumentPolicy {
@@ -78,6 +93,8 @@ interface DocumentPolicy {
   /** Effective Date rule for documents NOT flagged "Requires Training" -- AFTER_TRAINING is never offered here. */
   effectiveDateBasisTrainingNotRequired?: EffectiveDateBasisNoTraining;
   effectiveDateOffsetDaysTrainingNotRequired?: number;
+  /** Document Review: when the Author is told, before the review date of a document (default 3 months, 7 days and 1 day before). An empty list means no reminder before the date. */
+  periodicReviewReminders?: ReviewReminder[];
   /** One independent on/off setting per Document Master participant role: when true, a user
    *  REMOVED from that specific role (e.g. via "Edit Revision for Upgrade") keeps read-only
    *  visibility of the Document afterwards, based on a permanent record of everyone who was ever
@@ -123,8 +140,8 @@ const REVISION_SEED_OPTIONS = [
 const Details: React.FC<{ summary: React.ReactNode; children: React.ReactNode }> = ({ summary, children }) => (
   <p className="text-xs leading-5 text-slate-500">
     {summary}{" "}
-    <span className="inline-block align-middle">
-      <Popover content={<div className="space-y-2 text-xs leading-relaxed" style={{ width: 360, maxWidth: "100%" }}>{children}</div>} triggerAriaLabel={tr("More details")} />
+    <span className="inline-flex align-middle leading-none">
+      <Popover content={<div className="space-y-2 text-xs leading-relaxed">{children}</div>} contentClassName="w-96" trigger={<Info className="h-4 w-4" aria-hidden="true" />} triggerClassName="h-4 w-4 rounded-none border-0 bg-transparent p-0 leading-none text-emerald-600 hover:text-emerald-700" triggerAriaLabel={tr("More details")} />
     </span>
   </p>
 );
@@ -176,6 +193,22 @@ export const DocumentPropertiesView: React.FC = () => {
   const [error, setError] = React.useState(false);
   const [showSaveModal, setShowSaveModal] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
+  const [activeTab, setActiveTab] = React.useState("visibility");
+  const tabs = [
+    { id: "visibility", label: tr("Visibility"), fields: ["knowledgeVisibilityMode", ...RETAIN_VISIBILITY_ROLE_FIELDS] },
+    { id: "numbering", label: tr("Numbering & Effective Date"), fields: [
+      "defaultDocumentNameFormatId", "serialNumberDigits", "documentNumberEntryMode", "revisionNumberSeed",
+      "effectiveDateBasisTrainingRequired", "effectiveDateOffsetDaysTrainingRequired",
+      "effectiveDateBasisTrainingNotRequired", "effectiveDateOffsetDaysTrainingNotRequired",
+    ] },
+    { id: "workflow", label: tr("Review & Approval Workflow"), fields: ["parallelReviewEnabled", "workflowReminderAfterDays", "workflowEscalationAfterDays"] },
+    { id: "review", label: tr("Document Review"), fields: ["periodicReviewReminders"] },
+    { id: "storage", label: tr("Storage & Knowledge Base"), fields: ["maxFileSizeMB", "knowledgePortalTopCount", "knowledgePortalViewsWindowDays"] },
+  ].map(({ fields, ...tab }) => ({
+    ...tab,
+    dot: !!documents && !!original && fields.some((field) => JSON.stringify(documents[field]) !== JSON.stringify(original[field])),
+    dotLabel: tr("Not saved yet"),
+  }));
   const [eligibleFormats, setEligibleFormats] = React.useState<DocumentNameFormatItem[]>([]);
 
   React.useEffect(() => {
@@ -226,6 +259,60 @@ export const DocumentPropertiesView: React.FC = () => {
     }
   };
 
+  // Document Review: the milestones before the review date (the default ones until the Admin changes them)
+  const reminders = documents?.periodicReviewReminders ?? DEFAULT_REVIEW_REMINDERS;
+  const setReminders = (next: ReviewReminder[]) => patch({ periodicReviewReminders: next });
+  const reminderColumns: DataTableColumn<ReviewReminder>[] = [
+    { id: "no", header: "No.", locked: true, cell: (_r, index) => index + 1 },
+    {
+      id: "value",
+      header: tr("Before the review date"),
+      cell: (r, index) => (
+        <input
+          type="number"
+          aria-label={tr("Before the review date")}
+          value={r.value}
+          min={1}
+          max={r.unit === "MONTHS" ? 36 : 120}
+          disabled={!canManage}
+          onChange={(e) => setReminders(reminders.map((x, i) => (i === index ? { ...x, value: Math.min(x.unit === "MONTHS" ? 36 : 120, Math.max(1, parseInt(e.target.value, 10) || 1)) } : x)))}
+          className="h-9 w-24 rounded-lg border border-slate-200 px-3 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 disabled:bg-slate-50 disabled:text-slate-500"
+        />
+      ),
+    },
+    {
+      id: "unit",
+      header: tr("Unit"),
+      cell: (r, index) => (
+        <div className="w-36">
+          <Select
+            value={r.unit}
+            disabled={!canManage}
+            onChange={(value) => setReminders(reminders.map((x, i) => (i === index ? { ...x, unit: value as ReviewReminderUnit, value: Math.min(x.value, value === "MONTHS" ? 36 : 120) } : x)))}
+            options={[
+              { value: "MONTHS", label: tr("Months") },
+              { value: "DAYS", label: tr("Days") },
+            ]}
+            enableSearch={false}
+          />
+        </div>
+      ),
+    },
+  ];
+  const reminderAction: DataTableAction<ReviewReminder> = {
+    header: "Action",
+    cell: (_r, index) => (
+      <button
+        type="button"
+        aria-label={`${tr("Remove")} ${index + 1}`}
+        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-red-600"
+        onClick={() => setReminders(reminders.filter((_x, i) => i !== index))}
+      >
+        <IconTrash className="h-4 w-4" />
+      </button>
+    ),
+  };
+
   return (
     <div className="space-y-4 md:space-y-6 w-full flex-1 flex flex-col">
       <PageHeader
@@ -233,9 +320,22 @@ export const DocumentPropertiesView: React.FC = () => {
         breadcrumbItems={documentProperties(go)}
         actions={
           canManage && documents ? (
-            <Button size="sm" variant="outline-emerald" disabled={!isDirty || saving} onClick={() => setShowSaveModal(true)}>
-              {tr("Save")}
-            </Button>
+            <>
+              {activeTab === "review" && reminders.length < 10 && (
+                <Button size="sm" variant="default" disabled={saving} className="gap-2" onClick={() => setReminders([...reminders, { value: 1, unit: "DAYS" }])}>
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  {tr("Add Reminder")}
+                </Button>
+              )}
+              <Button size="sm" variant="outline-emerald" disabled={!isDirty || saving || !original} className="gap-2" onClick={() => {
+                if (original) setDocuments(JSON.parse(JSON.stringify(original)));
+              }}>
+                {tr("Reset")}
+              </Button>
+              <Button size="sm" variant="outline-emerald" disabled={!isDirty || saving} loading={saving} className="gap-2" onClick={() => setShowSaveModal(true)}>
+                {tr("Save")}
+              </Button>
+            </>
           ) : undefined
         }
       />
@@ -256,9 +356,11 @@ export const DocumentPropertiesView: React.FC = () => {
       )}
 
       {!loading && !error && documents && (
-        <div className="space-y-4">
+        <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white">
+          <TabNav tabs={tabs} activeTab={activeTab} onChange={setActiveTab} variant="underline"
+            ariaLabel={tr("Document Properties")} tabIdPrefix="document-properties-tab" panelIdPrefix="document-properties-panel" />
           {/* Who can see what: one section, the two settings side by side (one under the other on a narrower screen) */}
-          <FormSection title={tr("Visibility")} icon={<IconTableSpark className="h-4 w-4" />}>
+          <section role="tabpanel" id="document-properties-panel-visibility" aria-labelledby="document-properties-tab-visibility" hidden={activeTab !== "visibility"} className="p-4 md:p-5">
           <div className="space-y-4">
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           {/* 0. Who can see which records -- first, because it changes what every user sees in Document Control */}
@@ -374,13 +476,10 @@ export const DocumentPropertiesView: React.FC = () => {
               })()}
             </Group>
           </div>
-          </FormSection>
+          </section>
 
           {/* 1. How documents are identified and dated */}
-          <FormSection
-            title={tr("Numbering & Effective Date")}
-            icon={<FileDigit className="h-4 w-4" />}
-          >
+          <section role="tabpanel" id="document-properties-panel-numbering" aria-labelledby="document-properties-tab-numbering" hidden={activeTab !== "numbering"} className="p-4 md:p-5">
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               <Group title={tr("Document number")}>
                 <div>
@@ -448,12 +547,12 @@ export const DocumentPropertiesView: React.FC = () => {
               </Group>
 
               <div className="lg:col-span-2 grid grid-cols-1 gap-4 xl:grid-cols-2">
-                <Group title={tr("Effective date — Required Training")}>
+                <Group title={tr("Effective date — revision with training")}>
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                     <Select
                       label={tr("Effective Date is counted from")}
                       disabled={!canManage}
-                      value={documents.effectiveDateBasisTrainingRequired ?? documents.effectiveDateBasis ?? "AFTER_APPROVAL"}
+                      value={documents.effectiveDateBasisTrainingRequired ?? documents.effectiveDateBasis ?? "AFTER_TRAINING"}
                       onChange={(value) => patch({ effectiveDateBasisTrainingRequired: String(value) as EffectiveDateBasis })}
                       options={EFFECTIVE_DATE_BASIS_OPTIONS}
                     />
@@ -468,11 +567,11 @@ export const DocumentPropertiesView: React.FC = () => {
                     />
                   </div>
                   <p className="mt-1.5 text-xs text-slate-500">
-                    {tr("Applies to documents whose Author/DCO flagged \"Requires Training\" when the document was created (this is decided once, at creation, and is not editable per revision afterward). If the revision has no training completion or no approval record when the DCO publishes, the date falls back to the approval date and then the publish date.")}
+                    {tr("Applies to a revision that has training: at least one department of its Distribution List said that training is needed. Per SOP.0001 5.3.3 the Effective Date is the actual training completion date, which Document Control confirms. If the revision has no training completion or no approval record when the DCO publishes, the date falls back to the approval date and then the publish date.")}
                   </p>
                 </Group>
 
-                <Group title={tr("Effective date — Non-Required Training")}>
+                <Group title={tr("Effective date — revision without training")}>
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                     <Select
                       label={tr("Effective Date is counted from")}
@@ -492,19 +591,27 @@ export const DocumentPropertiesView: React.FC = () => {
                     />
                   </div>
                   <p className="mt-1.5 text-xs text-slate-500">
-                    {tr("Applies to documents without the \"Requires Training\" flag -- no training event exists for them, so only After Approval or After DCO Publish are offered. If the revision has no approval record when the DCO publishes, the date falls back to the publish date.")}
+                    {tr("Applies to a revision with no training (every department said that no training is needed): there is no training event to count from, so only After Approval or After DCO Publish are offered. Per SOP.0001 5.3.3 the Effective Date is the approval date. If the revision has no approval record when the DCO publishes, the date falls back to the publish date.")}
                   </p>
                 </Group>
 
+                {((documents.effectiveDateBasisTrainingRequired ?? documents.effectiveDateBasis ?? "AFTER_TRAINING") !== "AFTER_TRAINING"
+                  || (documents.effectiveDateBasisTrainingNotRequired ?? "AFTER_APPROVAL") !== "AFTER_APPROVAL"
+                  || (documents.effectiveDateOffsetDaysTrainingRequired ?? documents.effectiveDateOffsetDays ?? 0) !== 0
+                  || (documents.effectiveDateOffsetDaysTrainingNotRequired ?? 0) !== 0) && (
+                  <div className="col-span-full">
+                    <WarningBanner variant="warning" description={tr("These rules differ from SOP.0001 5.3.3: a revision with training becomes effective on its actual training completion date, and a revision without training on its approval date, with no days added. The change is allowed and is recorded in the Audit Trail.")} />
+                  </div>
+                )}
                 <p className="col-span-full text-xs text-slate-500">
                   {tr("Effective Date = the chosen event + the configured calendar days (0 = the same day). It is fixed when the DCO publishes, using the rule in force for that document at that moment, and the rule used is recorded in the Audit Trail. A date earlier than the publish day means the document is effective from before it was published.")}
                 </p>
               </div>
             </div>
-          </FormSection>
+          </section>
 
           {/* 2. Review / approval behaviour */}
-          <FormSection title={tr("Review & Approval Workflow")} icon={<Users className="h-4 w-4" />}>
+          <section role="tabpanel" id="document-properties-panel-workflow" aria-labelledby="document-properties-tab-workflow" hidden={activeTab !== "workflow"} className="p-4 md:p-5">
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               <Group title={tr("Review mode")}>
                 <Select
@@ -563,10 +670,26 @@ export const DocumentPropertiesView: React.FC = () => {
               </button>
               .
             </div>
-          </FormSection>
+          </section>
+
+          {/* Document Review: the reminders to the Author before the review date */}
+          <section role="tabpanel" id="document-properties-panel-review" aria-labelledby="document-properties-tab-review" hidden={activeTab !== "review"} className="p-4 md:p-5">
+            <Group title={tr("Reminders before the review date")}>
+              <p className="text-xs text-slate-500">
+                {tr("The system e-mails the Author (and the Owner) of an Effective document before its review date, at each time below, once for each review date. The Author must complete the review before it expires. The review cycle of each Document Type is set in Document Types.")}
+              </p>
+              <DataTable
+                rows={reminders}
+                getRowKey={(_r, index) => index}
+                columns={reminderColumns}
+                action={canManage ? reminderAction : undefined}
+                emptyState={<TableEmptyState title={tr("No reminder before the review date")} description={tr("No reminder is sent before the review date. A document whose date has passed without the review is still reported once.")} />}
+              />
+            </Group>
+          </section>
 
           {/* 3. Files and what readers see */}
-          <FormSection title={tr("Storage & Knowledge Base")} icon={<Archive className="h-4 w-4" />}>
+          <section role="tabpanel" id="document-properties-panel-storage" aria-labelledby="document-properties-tab-storage" hidden={activeTab !== "storage"} className="p-4 md:p-5">
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               <Group title={tr("Uploads")}>
                 <NumberField
@@ -608,7 +731,7 @@ export const DocumentPropertiesView: React.FC = () => {
                 </p>
               </Group>
             </div>
-          </FormSection>
+          </section>
         </div>
       )}
 

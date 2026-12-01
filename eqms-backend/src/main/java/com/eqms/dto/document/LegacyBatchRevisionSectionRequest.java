@@ -49,13 +49,28 @@ public record LegacyBatchRevisionSectionRequest(
         // (SELF_READING, CLASSROOM, HYBRID or PRACTICAL). Asked when the Training Number starts a new activity and the paper record is not lost.
         String trainingTopic,
         String trainingTrainer,
-        String trainingMethod
+        String trainingMethod,
+        // What the paper says about the training of THIS revision: HELD (with its record), LOST (held, the paper record is lost) or NONE (no training for this revision). Empty: the older form,
+        // where the document says it (requiresTraining). People named on the paper who have no account come in paperTrainees.
+        String trainingChoice,
+        java.util.List<com.eqms.service.TrainingRevisionHooks.PaperTrainee> paperTrainees
 ) {
+    /** The form of a section before the choice of the training of each revision and the people without an account. */
+    public LegacyBatchRevisionSectionRequest(String revisionNumber, String authorId, String legacyHistoricalAuthoredDate, String legacyHistoricalReviewers, String legacyHistoricalApprover,
+                                             String legacyHistoricalReviewDate, String legacyHistoricalApprovalDate, String changeDescription, String effectiveDate,
+                                             String trainingCompletionDate, String trainingNumber, boolean hasFile, String noFileJustification, java.util.List<String> legacyHistoricalReviewerIds,
+                                             String legacyHistoricalApproverId, java.util.List<String> traineeIds, boolean trainingNotEvidenced, String trainingNoEvidenceReason,
+                                             boolean hasTrainingScan, String trainingTopic, String trainingTrainer, String trainingMethod) {
+        this(revisionNumber, authorId, legacyHistoricalAuthoredDate, legacyHistoricalReviewers, legacyHistoricalApprover, legacyHistoricalReviewDate, legacyHistoricalApprovalDate,
+                changeDescription, effectiveDate, trainingCompletionDate, trainingNumber, hasFile, noFileJustification, legacyHistoricalReviewerIds, legacyHistoricalApproverId,
+                traineeIds, trainingNotEvidenced, trainingNoEvidenceReason, hasTrainingScan, trainingTopic, trainingTrainer, trainingMethod, null, null);
+    }
+
     /** The form of a section before the paper training was part of the import: no training evidence is carried. */
     public LegacyBatchRevisionSectionRequest(String revisionNumber, String authorId, String legacyHistoricalAuthoredDate, String legacyHistoricalReviewers, String legacyHistoricalApprover,
                                              String legacyHistoricalReviewDate, String legacyHistoricalApprovalDate, String changeDescription, String effectiveDate,
                                              String trainingCompletionDate, String trainingNumber, boolean hasFile, String noFileJustification) {
         this(revisionNumber, authorId, legacyHistoricalAuthoredDate, legacyHistoricalReviewers, legacyHistoricalApprover, legacyHistoricalReviewDate, legacyHistoricalApprovalDate,
-                changeDescription, effectiveDate, trainingCompletionDate, trainingNumber, hasFile, noFileJustification, null, null, null, false, null, false, null, null, null);
+                changeDescription, effectiveDate, trainingCompletionDate, trainingNumber, hasFile, noFileJustification, null, null, null, false, null, false, null, null, null, null, null);
     }
 }

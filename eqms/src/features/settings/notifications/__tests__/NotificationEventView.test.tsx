@@ -121,7 +121,7 @@ describe("Edit a notification", () => {
     // the Content tab has the wording, the preview and the placeholders; the delivery is on its own tab, and the timing and the quiet hours are there
     expect(screen.getByRole("tab", { name: "Content" }).getAttribute("aria-selected")).toBe("true");
     expect(screen.queryByLabelText("Email timing")).toBeNull();
-    fireEvent.click(screen.getByRole("tab", { name: "Delivery" }));
+    fireEvent.click(screen.getByRole("tab", { name: /^Delivery/ }));
     expect(screen.queryByRole("textbox", { name: "Email subject" })).toBeNull();
     expect(await screen.findByLabelText("Email timing")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Advanced/ })).toBeNull();
@@ -166,7 +166,7 @@ describe("Edit a notification", () => {
     await open();
     fireEvent.change(screen.getByRole("textbox", { name: "In-app title" }), { target: { value: "Changed" } });
     // what was typed on the first tab is kept while the other tab is open
-    fireEvent.click(await screen.findByRole("tab", { name: "Delivery" }));
+    fireEvent.click(await screen.findByRole("tab", { name: /^Delivery/ }));
     fireEvent.click(screen.getByRole("switch", { name: "Send in-app notification" }));
     fireEvent.click(screen.getAllByRole("button", { name: "Save" })[0]);
     await waitFor(() => expect(api.updateTemplate).toHaveBeenCalled());
@@ -219,7 +219,7 @@ describe("Edit a notification", () => {
   it("says the recipients in words, one row for each rule, with the label of its kind and the value of an audience", async () => {
     api.getDetail.mockResolvedValue(detail({ recipientRules: [{ type: "COPY_HOLDER" }, { type: "ROLE", value: "QA Manager" }, { type: "ALL_USERS" }] }));
     await open();
-    fireEvent.click(await screen.findByRole("tab", { name: "Delivery" }));
+    fireEvent.click(await screen.findByRole("tab", { name: /^Delivery/ }));
     expect(await screen.findByText("Holder of the copy")).toBeTruthy();
     expect(screen.getByText("People of a role: QA Manager")).toBeTruthy();
     expect(screen.getByText("ALL_USERS")).toBeTruthy();
@@ -232,7 +232,7 @@ describe("Edit a notification", () => {
       inAppPeople: 3, emailPeople: 0,
     });
     await open();
-    fireEvent.click(await screen.findByRole("tab", { name: "Delivery" }));
+    fireEvent.click(await screen.findByRole("tab", { name: /^Delivery/ }));
     expect(((await screen.findByRole("checkbox", { name: "Holder of the copy: Email" })) as HTMLInputElement).checked).toBe(true);
     expect((screen.getByRole("checkbox", { name: "People of a role QA Manager: Email" }) as HTMLInputElement).checked).toBe(false);
     expect((screen.getByRole("checkbox", { name: "People of a role QA Manager: In-app" }) as HTMLInputElement).checked).toBe(true);
@@ -245,7 +245,7 @@ describe("Edit a notification", () => {
     await open();
     expect(screen.getByText("Placeholders")).toBeTruthy();
     expect(screen.queryByText("Delivery", { selector: "h3" })).toBeNull();
-    fireEvent.click(screen.getByRole("tab", { name: "Delivery" }));
+    fireEvent.click(screen.getByRole("tab", { name: /^Delivery/ }));
     expect(await screen.findByRole("switch", { name: "Send in-app notification" })).toBeTruthy();
     expect(screen.queryByText("Placeholders")).toBeNull();
     expect(screen.queryByRole("textbox", { name: "In-app title" })).toBeNull();
@@ -257,11 +257,11 @@ describe("Edit a notification", () => {
   it("opens the Delivery tab by itself when what stops the save is in the delivery", async () => {
     api.getDetail.mockResolvedValue(detail({ recipientRules: [{ type: "COPY_HOLDER" }] }));
     await open();
-    fireEvent.click(await screen.findByRole("tab", { name: "Delivery" }));
+    fireEvent.click(await screen.findByRole("tab", { name: /^Delivery/ }));
     fireEvent.click(await screen.findByRole("button", { name: "Remove Holder of the copy" }));
     fireEvent.click(screen.getByRole("tab", { name: "Content" }));
     fireEvent.click(screen.getAllByRole("button", { name: "Save" })[0]);
-    await waitFor(() => expect(screen.getByRole("tab", { name: "Delivery" }).getAttribute("aria-selected")).toBe("true"));
+    await waitFor(() => expect(screen.getByRole("tab", { name: /^Delivery/ }).getAttribute("aria-selected")).toBe("true"));
     expect(api.updatePolicy).not.toHaveBeenCalled();
   });
 
@@ -273,7 +273,7 @@ describe("Edit a notification", () => {
       inAppPeople: 8, emailPeople: 8,
     });
     await open();
-    fireEvent.click(await screen.findByRole("tab", { name: "Delivery" }));
+    fireEvent.click(await screen.findByRole("tab", { name: /^Delivery/ }));
     expect(await screen.findByText(/8 people today: An, Binh, Chi/)).toBeTruthy();
     expect(screen.queryByRole("list", { name: "People" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Show all" }));
@@ -292,7 +292,7 @@ describe("Edit a notification", () => {
       inAppPeople: 609, emailPeople: 609,
     });
     await open();
-    fireEvent.click(await screen.findByRole("tab", { name: "Delivery" }));
+    fireEvent.click(await screen.findByRole("tab", { name: /^Delivery/ }));
     fireEvent.click(await screen.findByRole("button", { name: "Show all" }));
     expect(await screen.findByText("and 605 more not listed here.")).toBeTruthy();
   });
@@ -300,7 +300,7 @@ describe("Edit a notification", () => {
   it("saves the channel of one recipient only, and goes back to every channel when all are ticked again", async () => {
     api.getDetail.mockResolvedValue(detail({ recipientRules: [{ type: "COPY_HOLDER" }, { type: "ROLE", value: "QA Manager" }] }));
     await open();
-    fireEvent.click(await screen.findByRole("tab", { name: "Delivery" }));
+    fireEvent.click(await screen.findByRole("tab", { name: /^Delivery/ }));
     fireEvent.click(await screen.findByRole("checkbox", { name: "People of a role QA Manager: Email" }));
     fireEvent.click(screen.getAllByRole("button", { name: "Save" })[0]);
     await waitFor(() => expect(api.updatePolicy).toHaveBeenCalledWith("controlled_copy.recalled", { recipientRules: [{ type: "COPY_HOLDER" }, { type: "ROLE", value: "QA Manager", channels: ["IN_APP"] }], expectedUpdatedAt: "2026-11-12T01:00:00Z" }));
@@ -309,7 +309,7 @@ describe("Edit a notification", () => {
   it("goes back to every channel when all the channels of a recipient are ticked again", async () => {
     api.getDetail.mockResolvedValue(detail({ recipientRules: [{ type: "ROLE", value: "QA Manager", channels: ["IN_APP"] }] }));
     await open();
-    fireEvent.click(await screen.findByRole("tab", { name: "Delivery" }));
+    fireEvent.click(await screen.findByRole("tab", { name: /^Delivery/ }));
     fireEvent.click(await screen.findByRole("checkbox", { name: "People of a role QA Manager: Email" }));
     fireEvent.click(screen.getAllByRole("button", { name: "Save" })[0]);
     await waitFor(() => expect(api.updatePolicy).toHaveBeenCalledWith("controlled_copy.recalled", { recipientRules: [{ type: "ROLE", value: "QA Manager" }], expectedUpdatedAt: "2026-11-12T01:00:00Z" }));
@@ -318,7 +318,7 @@ describe("Edit a notification", () => {
   it("refuses to save a recipient that is reached on no channel", async () => {
     api.getDetail.mockResolvedValue(detail({ recipientRules: [{ type: "COPY_HOLDER", channels: ["EMAIL"] }] }));
     await open();
-    fireEvent.click(await screen.findByRole("tab", { name: "Delivery" }));
+    fireEvent.click(await screen.findByRole("tab", { name: /^Delivery/ }));
     fireEvent.click(await screen.findByRole("checkbox", { name: "Holder of the copy: Email" }));
     expect(screen.getByText(/needs at least one channel/)).toBeTruthy();
     fireEvent.click(screen.getAllByRole("button", { name: "Save" })[0]);
@@ -329,7 +329,7 @@ describe("Edit a notification", () => {
   it("adds a role chosen from the list, with no code typed", async () => {
     api.getDetail.mockResolvedValue(detail({ recipientRules: [{ type: "COPY_HOLDER" }] }));
     await open();
-    fireEvent.click(await screen.findByRole("tab", { name: "Delivery" }));
+    fireEvent.click(await screen.findByRole("tab", { name: /^Delivery/ }));
     // the list of the recipients is the lower section; the escalation above it has a picker of its own
     fireEvent.click((await screen.findAllByRole("combobox", { name: "Kind of recipient" })).at(-1)!);
     fireEvent.click(await screen.findByText("People of a role"));
@@ -371,7 +371,7 @@ describe("Edit a notification", () => {
 
   it("turns the in-app notification off without touching the email, and saves only what changed", async () => {
     await open();
-    fireEvent.click(await screen.findByRole("tab", { name: "Delivery" }));
+    fireEvent.click(await screen.findByRole("tab", { name: /^Delivery/ }));
     fireEvent.click(await screen.findByRole("switch", { name: "Send in-app notification" }));
     fireEvent.click(screen.getAllByRole("button", { name: "Save" })[0]);
     await waitFor(() => expect(api.updatePolicy).toHaveBeenCalled());
@@ -382,7 +382,7 @@ describe("Edit a notification", () => {
   it("switches the whole notification off when the last channel is turned off", async () => {
     api.getDetail.mockResolvedValue(detail({ enabledChannels: "IN_APP" }));
     await open();
-    fireEvent.click(await screen.findByRole("tab", { name: "Delivery" }));
+    fireEvent.click(await screen.findByRole("tab", { name: /^Delivery/ }));
     fireEvent.click(await screen.findByRole("switch", { name: "Send in-app notification" }));
     fireEvent.click(screen.getAllByRole("button", { name: "Save" })[0]);
     await waitFor(() => expect(api.updatePolicy).toHaveBeenCalledWith("controlled_copy.recalled", { status: "DISABLED", expectedUpdatedAt: "2026-11-12T01:00:00Z" }));
@@ -390,7 +390,7 @@ describe("Edit a notification", () => {
 
   it("turns the email off from the email screen", async () => {
     await open("EMAIL");
-    fireEvent.click(await screen.findByRole("tab", { name: "Delivery" }));
+    fireEvent.click(await screen.findByRole("tab", { name: /^Delivery/ }));
     fireEvent.click(await screen.findByRole("switch", { name: "Send email" }));
     fireEvent.click(screen.getAllByRole("button", { name: "Save" })[0]);
     await waitFor(() => expect(api.updatePolicy).toHaveBeenCalledWith("controlled_copy.recalled", { enabledChannels: ["IN_APP"], expectedUpdatedAt: "2026-11-12T01:00:00Z" }));
@@ -399,7 +399,7 @@ describe("Edit a notification", () => {
   it("removes a recipient and adds a role, and sends the new list", async () => {
     api.getDetail.mockResolvedValue(detail({ recipientRules: [{ type: "COPY_HOLDER" }, { type: "ROLE", value: "QA Manager" }] }));
     await open();
-    fireEvent.click(await screen.findByRole("tab", { name: "Delivery" }));
+    fireEvent.click(await screen.findByRole("tab", { name: /^Delivery/ }));
     fireEvent.click(await screen.findByRole("button", { name: "Remove People of a role QA Manager" }));
     fireEvent.click(screen.getAllByRole("button", { name: "Save" })[0]);
     await waitFor(() => expect(api.updatePolicy).toHaveBeenCalled());
@@ -409,7 +409,7 @@ describe("Edit a notification", () => {
   it("refuses to save an active notification with no recipient or no channel", async () => {
     api.getDetail.mockResolvedValue(detail({ recipientRules: [{ type: "COPY_HOLDER" }] }));
     await open();
-    fireEvent.click(await screen.findByRole("tab", { name: "Delivery" }));
+    fireEvent.click(await screen.findByRole("tab", { name: /^Delivery/ }));
     fireEvent.click(await screen.findByRole("button", { name: "Remove Holder of the copy" }));
     fireEvent.click(screen.getAllByRole("button", { name: "Save" })[0]);
     await waitFor(() => expect(toast.showToast).toHaveBeenCalledWith(expect.objectContaining({ type: "error", message: expect.stringContaining("at least one recipient") })));
@@ -419,7 +419,7 @@ describe("Edit a notification", () => {
   it("shows the delivery but no controls to a person who may only view", async () => {
     perms.manage = false;
     await open();
-    fireEvent.click(await screen.findByRole("tab", { name: "Delivery" }));
+    fireEvent.click(await screen.findByRole("tab", { name: /^Delivery/ }));
     expect(await screen.findByText("Holder of the copy")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^Remove (Holder|People)/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "Add" })).toBeNull();
@@ -596,7 +596,7 @@ describe("Edit a notification", () => {
     expect(confirm().disabled).toBe(true);
     fireEvent.change(to, { target: { value: "qa@example.test" } });
     fireEvent.click(confirm());
-    await waitFor(() => expect(api.testSend).toHaveBeenCalledWith("controlled_copy.recalled", "qa@example.test"));
+    await waitFor(() => expect(api.testSend).toHaveBeenCalledWith("controlled_copy.recalled", "qa@example.test", "en"));
     await waitFor(() => expect(toast.showToast).toHaveBeenCalledWith(expect.objectContaining({ type: "success", title: "Test email sent" })));
   });
 

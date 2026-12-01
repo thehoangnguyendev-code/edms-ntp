@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState, useRef } from "react";
+import { DistributionListTab } from "@/features/documents/shared/components/DistributionListTab";
 import { useViewState } from "@/hooks/useViewState";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { cn } from "@/components/ui/utils";
@@ -74,7 +75,7 @@ type TabType =
   | "general"
   | "workingNotes"
   | "infoFromDocument"
-  | "training"
+  | "distribution" | "training"
   | "reviewers"
   | "approvers"
   | "document"
@@ -962,11 +963,13 @@ export const DetailRevisionView: React.FC<DetailRevisionViewProps> = ({
     };
   }, [revisionId, reloadRevisionPreview, loadReviewComments]);
 
+  // a revision of a document that does not require training has no Training Information tab (while it is not known yet, the tab stays)
   const tabs = [
     { id: "general" as TabType, label: tr("General Information") },
     { id: "workingNotes" as TabType, label: tr("Working Notes") },
     { id: "infoFromDocument" as TabType, label: tr("Information from Document") },
-    { id: "training" as TabType, label: tr("Training Information") },
+    ...(currentRevision?.isTemplate ? [] : [{ id: "distribution" as TabType, label: tr("Distribution List") }]),
+    ...(currentRevision?.requiresTraining === false ? [] : [{ id: "training" as TabType, label: tr("Training Information") }]),
     { id: "reviewers" as TabType, label: "Reviewers" },
     { id: "approvers" as TabType, label: "Approvers" },
     { id: "document" as TabType, label: "Document" },
@@ -1267,6 +1270,9 @@ export const DetailRevisionView: React.FC<DetailRevisionViewProps> = ({
                 currentRevision?.originalDocument?.created ?? undefined
               }
             />
+          )}
+          {activeTab === "distribution" && (
+            <DistributionListTab revisionId={currentRevision?.id} isTemplate={Boolean(currentRevision?.isTemplate)} readOnly />
           )}
           {activeTab === "training" && (
             <TrainingInformationTab

@@ -832,7 +832,7 @@ export const AccessReviewCampaignDetailView: React.FC = () => {
                 onClick={() => { setUserStatusFilter(String(opt.value)); setItemPage(1); }}
                 className={filterOptionClass(userStatusFilter === opt.value)}
               >
-                <span className="text-xs">{opt.label}</span>
+                <span className="text-xs">{tr(opt.label)}</span>
                 {userStatusFilter === opt.value && <Check size={16} className="text-emerald-500" />}
               </button>
             ))}
@@ -850,7 +850,7 @@ export const AccessReviewCampaignDetailView: React.FC = () => {
                 onClick={() => { setDecisionFilter(String(opt.value)); setItemPage(1); }}
                 className={filterOptionClass(decisionFilter === opt.value)}
               >
-                <span className="text-xs">{opt.label}</span>
+                <span className="text-xs">{tr(opt.label)}</span>
                 {decisionFilter === opt.value && <Check size={16} className="text-emerald-500" />}
               </button>
             ))}

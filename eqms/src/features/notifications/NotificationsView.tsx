@@ -793,7 +793,7 @@ export const NotificationsView: React.FC = () => {
               placeholder={tr("Select date range")}
             />
             <div className="filter-actions flex items-end gap-2">
-              <ClearFiltersButton onClearSearch={() => setSearch("")} onClear={handleClearFilters} />
+              <ClearFiltersButton onClearSearch={() => setSearch("")} onClear={handleClearFilters}  disabled={!hasActiveFilters} />
             </div>
           </div>
         </ConfiguredDesktopFilters>

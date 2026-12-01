@@ -1,5 +1,5 @@
 import { useViewState } from "@/hooks/useViewState";
-import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
+import { ClearFiltersButton, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
 import { ConfiguredDesktopFilters } from '@/components/ui/filter/ConfiguredDesktopFilters';
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import React, { useCallback, useEffect, useState } from "react";
@@ -617,7 +617,7 @@ export const WorkflowRolesView = React.forwardRef<WorkflowRolesViewHandle>((_pro
                 autoApply
               />
               <div className="filter-actions flex items-end gap-2">
-                <ClearFiltersButton onClearSearch={() => setSearch("")} onClear={clearFilters} />
+                <ClearFiltersButton onClearSearch={() => setSearch("")} onClear={clearFilters}  disabled={!hasFilterValue(search, moduleFilter, typeFilter, statusFilter, createdFrom, createdTo, updatedFrom, updatedTo)} />
                 {roleControl}
               </div>
             </div>
@@ -808,7 +808,7 @@ const MobileFilter: React.FC<{
           onClick={() => onChange(String(option.value))}
           className={getClassName(value === option.value)}
         >
-          <span className="text-xs">{option.label}</span>
+          <span className="text-xs">{tr(option.label)}</span>
           {value === option.value && (
             <Check className="h-4 w-4 text-emerald-500" />
           )}

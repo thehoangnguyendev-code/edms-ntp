@@ -141,7 +141,6 @@ export interface RevisionDetailResponse {
   language?: string | null;
   requiresTraining?: boolean;
   trainingPeriodDays?: number | null;
-  reasonForSkippingTraining?: string | null;
   trainingPlannedDate?: string | null;
   trainingPeriodEndDate?: string | null;
   trainingCompletionDate?: string | null;

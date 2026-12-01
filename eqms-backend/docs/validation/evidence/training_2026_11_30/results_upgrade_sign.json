@@ -1,0 +1,59 @@
+{
+ "upgrade_sign": [
+  {
+   "check": "1 without a signature the save is refused",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "1b nothing was confirmed",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "2 a signature without a reason is refused",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "3 a wrong token is refused",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "3b still nothing confirmed",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "4 signed save is accepted",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "4b the configuration is now confirmed (Upload Revision opens for the Author)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "5 the signature is recorded with the meaning Next Revision Configured",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "6 the Audit Trail row carries the signature",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7 the Author was told (one more e-mail)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "8 saving again with a new signature is accepted too",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}

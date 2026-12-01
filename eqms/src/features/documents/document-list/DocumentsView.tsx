@@ -168,8 +168,6 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({ viewType, onViewDo
     setReviewerFilter,
     approverFilter,
     setApproverFilter,
-    requiresTrainingFilter,
-    setRequiresTrainingFilter,
     participantOptions,
     createdFromDate,
     setCreatedFromDate,
@@ -183,6 +181,10 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({ viewType, onViewDo
     setValidFromDate,
     validToDate,
     setValidToDate,
+    reviewFromDate,
+    setReviewFromDate,
+    reviewToDate,
+    setReviewToDate,
     currentPage,
     setCurrentPage,
     itemsPerPage,
@@ -194,6 +196,7 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({ viewType, onViewDo
     isExporting,
     isLookupLoading,
     error,
+    reload,
     sortConfig,
     handleSort,
     clearFilters,
@@ -462,9 +465,8 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({ viewType, onViewDo
     { id: "author", header: "Author", label: "Author", sort: { direction: sortConfig.key === "author" ? sortConfig.direction : undefined, onSort: () => handleSort("author") }, cellClassName: "text-slate-700 whitespace-nowrap", cell: (doc) => doc.author || "-" },
     { id: "effectiveDate", header: tr("Effective Date"), label: tr("Effective Date"), sort: { direction: sortConfig.key === "effectiveDate" ? sortConfig.direction : undefined, onSort: () => handleSort("effectiveDate") }, cellClassName: "text-slate-600 whitespace-nowrap", cell: (doc) => formatCellDate(doc.effectiveDate) },
     { id: "validUntil", header: tr("Valid Until"), label: tr("Valid Until"), sort: { direction: sortConfig.key === "validUntil" ? sortConfig.direction : undefined, onSort: () => handleSort("validUntil") }, cellClassName: "text-slate-600 whitespace-nowrap", cell: (doc) => formatCellDate(doc.validUntil) },
+    { id: "reviewDate", header: tr("Review Date"), label: tr("Review Date"), sort: { direction: sortConfig.key === "reviewDate" ? sortConfig.direction : undefined, onSort: () => handleSort("reviewDate") }, cellClassName: "text-slate-600 whitespace-nowrap", cell: (doc) => formatCellDate(doc.reviewDate) },
     { id: "reviewers", header: "Reviewers", label: "Reviewers", sort: { direction: sortConfig.key === "reviewers" ? sortConfig.direction : undefined, onSort: () => handleSort("reviewers") }, cellClassName: "text-slate-700", cell: (doc) => renderNames(doc.reviewerNames) },
-    { id: "requiresTraining", header: tr("Required Training?"), label: tr("Required Training?"), sort: { direction: sortConfig.key === "requiresTraining" ? sortConfig.direction : undefined, onSort: () => handleSort("requiresTraining") }, cell: (doc) => renderYesNo(doc.requiresTraining) },
-    { id: "trainingPeriodDays", header: tr("Training Period (Days)"), label: tr("Training Period (Days)"), sort: { direction: sortConfig.key === "trainingPeriodDays" ? sortConfig.direction : undefined, onSort: () => handleSort("trainingPeriodDays") }, cellClassName: "text-slate-700 whitespace-nowrap", cell: (doc) => (doc.requiresTraining && doc.trainingPeriodDays != null ? doc.trainingPeriodDays : "-") },
     { id: "approvers", header: "Approvers", label: "Approvers", sort: { direction: sortConfig.key === "approvers" ? sortConfig.direction : undefined, onSort: () => handleSort("approvers") }, cellClassName: "text-slate-700", cell: (doc) => renderNames(doc.approverNames) },
   ];
   const documentsAction: DataTableAction<Row> = {
@@ -608,13 +610,10 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({ viewType, onViewDo
             onTemplateFilterChange={setTemplateFilter}
             showReviewerFilter
             showApproverFilter
-            showRequiresTrainingFilter
             reviewerFilter={reviewerFilter}
             onReviewerChange={setReviewerFilter}
             approverFilter={approverFilter}
             onApproverChange={setApproverFilter}
-            requiresTrainingFilter={requiresTrainingFilter}
-            onRequiresTrainingChange={setRequiresTrainingFilter}
             participantOptions={participantOptions}
             authorFilter={authorFilter}
             onAuthorChange={(value) => {
@@ -634,6 +633,10 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({ viewType, onViewDo
             onValidFromDateChange={setValidFromDate}
             validToDate={validToDate}
             onValidToDateChange={setValidToDate}
+            reviewFromDate={reviewFromDate}
+            onReviewFromDateChange={setReviewFromDate}
+            reviewToDate={reviewToDate}
+            onReviewToDateChange={setReviewToDate}
             businessUnitFilter={businessUnitFilter}
             onBusinessUnitChange={setBusinessUnitFilter}
             onClearFilters={clearFilters}
@@ -676,10 +679,23 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({ viewType, onViewDo
                   asRow: false,
                 }}
                 emptyState={
-                  <TableEmptyState
-                    title={error ? tr("Unable to load documents") : "No Documents Found"}
-                    description={error || "We couldn't find any documents matching your filters. Try adjusting your search criteria."}
-                  />
+                  error ? (
+                    <TableEmptyState
+                      role="alert"
+                      title={tr("Unable to load documents")}
+                      description={error}
+                      action={
+                        <Button size="sm" variant="outline" onClick={reload}>
+                          {tr("Retry")}
+                        </Button>
+                      }
+                    />
+                  ) : (
+                    <TableEmptyState
+                      title="No Documents Found"
+                      description="We couldn't find any documents matching your filters. Try adjusting your search criteria."
+                    />
+                  )
                 }
                 pagination={
                   totalItems > 0 ? (

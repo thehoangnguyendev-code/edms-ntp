@@ -1,4 +1,4 @@
-import { ClearFiltersButton, clearSearchAndFilters } from "@/components/ui/filter/ClearFiltersButton";
+import { ClearFiltersButton, clearSearchAndFilters, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
 import React, { useState } from "react";
 import { Search, X } from "lucide-react";
 import { IconFilter2 } from "@tabler/icons-react";
@@ -171,7 +171,7 @@ export function ServerListPanel<T>({
                 />
               ))}
               <div className="filter-actions flex items-end gap-2">
-                <ClearFiltersButton onClearSearch={() => onSearch("")} onClear={onClear} />
+                <ClearFiltersButton onClearSearch={() => onSearch("")} onClear={onClear}  disabled={!hasFilterValue(search, filters.map((f) => f.value === f.defaultValue ? "" : f.value), dates.flatMap((d) => [d.from, d.to]))} />
                 {control}
                 {toolbarActions}
               </div>

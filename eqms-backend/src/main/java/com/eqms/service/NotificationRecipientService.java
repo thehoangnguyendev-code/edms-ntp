@@ -49,7 +49,9 @@ public class NotificationRecipientService {
                     (rs, i) -> new Choice(rs.getString("name"), rs.getString("name"), rs.getString("description")));
             case "DEPARTMENT" -> jdbc.query("select name, coalesce(description, '') as description from departments where is_active = true order by name",
                     (rs, i) -> new Choice(rs.getString("name"), rs.getString("name"), rs.getString("description")));
-            default -> throw new IllegalArgumentException("Only PERMISSION, ROLE and DEPARTMENT have a list of values.");
+            case "USER" -> jdbc.query("select username, coalesce(full_name, '') as full_name from app_users where status = 'Active' order by full_name, username",
+                    (rs, i) -> new Choice(rs.getString("username"), rs.getString("full_name").isBlank() ? rs.getString("username") : rs.getString("full_name") + " (" + rs.getString("username") + ")", ""));
+            default -> throw new IllegalArgumentException("Only PERMISSION, ROLE, DEPARTMENT and USER have a list of values.");
         };
     }
 
@@ -78,6 +80,10 @@ public class NotificationRecipientService {
     }
 
     private String labelOf(String type, String value) {
+        if ("USER".equals(type) && !value.isEmpty()) {
+            List<String> full = jdbc.query("select full_name from app_users where lower(username) = lower(?)", (rs, i) -> rs.getString(1), value);
+            return full.stream().filter(n -> n != null && !n.isBlank()).findFirst().map(n -> n + " (" + value + ")").orElse(value);
+        }
         if (value.isEmpty() || !"PERMISSION".equals(type)) return value;
         List<String> names = jdbc.query("select name from permissions where code = ?", (rs, i) -> rs.getString(1), value);
         return names.stream().filter(Objects::nonNull).findFirst().orElse(value);

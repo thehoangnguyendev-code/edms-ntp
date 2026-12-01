@@ -263,7 +263,7 @@ public class GlobalSearchService {
                 new Source("training", "Training Activities", "training-activities", false, () -> training(q)),
                 new Source("training-requirements", "Training Requirements", "training-requirements", false, () -> trainingRequirements(q)),
                 new Source("training-matrices", "Training Matrices", "training-matrices", true, () -> trainingMatrices(q)),
-                new Source("training-assessments", "Training Assessments", "training-assessments", false, () -> trainingAssessments(q)),
+                new Source("training-assessments", "Training Tests Library", "training-assessments", false, () -> trainingAssessments(q)),
                 new Source("training-job-assignments", "Job Assignments", "training-job-assignments", false, () -> trainingJobAssignments(q)),
                 new Source("users", "Users", "sec-user-management", false, () -> users(q)),
                 new Source("access-profiles", "Access Profiles", "sec-access-profiles", false, () -> accessProfiles(q)),
@@ -294,7 +294,7 @@ public class GlobalSearchService {
 
     private Found documents(String q) {
         PageResponse<DocumentListItemResponse> page = documentService.listDocuments(
-                "all", q, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+                "all", q, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
                 "created", "desc", 1, CANDIDATES);
         return found(page.data().stream().map(d -> new Item(d.id(), d.documentNumber(), d.documentName(), null, d.status(), null)).toList(), page.pagination().total(), q);
     }

@@ -29,6 +29,9 @@ public record NotificationPolicyDetailResponse(
         List<NotificationTemplateVersionResponse> activeTemplates,
         String icon,
         /** The priority of the event in the catalog; {@code priority} is the one the notification is sent with (an administrator may have changed it). */
-        String defaultPriority
+        String defaultPriority,
+        /** The e-mail can be held until a time of the day (see the summary); {@code sendFromTime} (HH:mm, null = at once): the e-mail is not sent before this time of the day. */
+        boolean sendTimeConfigurable,
+        String sendFromTime
 ) {
 }

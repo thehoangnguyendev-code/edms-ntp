@@ -72,7 +72,6 @@ vi.mock("@/features/documents/shared/documentLifecycleActions", () => documentLi
 // Unrelated heavy subtrees -- not part of the Document Lifecycle capability/refresh logic.
 vi.mock("@/features/documents/document-list/document-creation/new-tabs", () => ({
   GeneralTab: () => null,
-  TrainingTab: () => null,
   SignaturesTab: () => null,
   AuditTab: () => null,
   DocumentTab: () => null,
@@ -132,7 +131,6 @@ const baseDetail = {
   periodicReviewNotification: 0,
   language: "English",
   trainingPeriodDays: null,
-  reasonForSkippingTraining: "",
   coAuthors: [],
   signatures: [],
   relatedDocuments: [],

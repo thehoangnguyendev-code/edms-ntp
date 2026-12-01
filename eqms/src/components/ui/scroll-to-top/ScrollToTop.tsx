@@ -1,5 +1,6 @@
-import { preferredScrollBehavior } from "@/utils/scroll";
-import React, { useEffect, useState } from "react";
+import { gsap } from "@/lib/gsapScrollTo";
+import { prefersReducedMotion } from "@/lib/gsap";
+import React, { useEffect, useRef, useState } from "react";
 import { cn } from "@/components/ui/utils";
 import { IconChevronUp } from "@tabler/icons-react";
 import { tr } from "@/i18n";
@@ -19,6 +20,13 @@ export const ScrollToTop: React.FC<ScrollToTopProps> = ({
   isMobileMenuOpen = false,
 }) => {
   const [visible, setVisible] = useState(false);
+  const scrollTween = useRef<ReturnType<typeof gsap.to> | null>(null);
+
+  const restoreScrollStyle = useRef<(() => void) | null>(null);
+  useEffect(() => () => {
+    scrollTween.current?.kill();
+    restoreScrollStyle.current?.();
+  }, []);
 
   useEffect(() => {
     // We need to wait for the ref to be populated
@@ -26,8 +34,8 @@ export const ScrollToTop: React.FC<ScrollToTopProps> = ({
 
     const handleScroll = () => {
       const scrollTop =
-        container instanceof Window
-          ? container.scrollY
+        container === window
+          ? window.scrollY
           : (container as HTMLElement).scrollTop;
       setVisible(scrollTop > threshold);
     };
@@ -43,11 +51,42 @@ export const ScrollToTop: React.FC<ScrollToTopProps> = ({
 
   const scrollToTop = () => {
     const container = scrollContainerRef?.current ?? window;
-    container.scrollTo({ top: 0, behavior: preferredScrollBehavior() });
+    scrollTween.current?.kill();
+    restoreScrollStyle.current?.();
+    if (prefersReducedMotion()) {
+      container.scrollTo({ top: 0, behavior: "instant" });
+      return;
+    }
+    const distance = container === window ? window.scrollY : (container as HTMLElement).scrollTop;
+    const scroller = container === window
+      ? (document.scrollingElement ?? document.documentElement) as HTMLElement
+      : container as HTMLElement;
+    const previousBehavior = scroller.style.getPropertyValue("scroll-behavior");
+    const previousPriority = scroller.style.getPropertyPriority("scroll-behavior");
+    scroller.style.setProperty("scroll-behavior", "auto", "important");
+    const restore = () => {
+      if (previousBehavior) scroller.style.setProperty("scroll-behavior", previousBehavior, previousPriority);
+      else scroller.style.removeProperty("scroll-behavior");
+    };
+    restoreScrollStyle.current = restore;
+    const finish = () => {
+      restore();
+      restoreScrollStyle.current = null;
+      scrollTween.current = null;
+    };
+    scrollTween.current = gsap.to(container, {
+      scrollTo: { y: 0, autoKill: true },
+      duration: Math.min(1.35, Math.max(0.65, 0.5 + distance / 5000)),
+      ease: "power3.inOut",
+      overwrite: "auto",
+      onComplete: finish,
+      onInterrupt: finish,
+    });
   };
 
   return (
     <button
+      type="button"
       onClick={scrollToTop}
       aria-label={tr("Scroll to top")}
       className={cn(

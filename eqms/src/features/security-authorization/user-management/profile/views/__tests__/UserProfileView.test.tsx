@@ -39,7 +39,7 @@ const baseUser = {
 
 const setProfile = (over: Record<string, unknown> = {}) => {
   mocks.profile = {
-    user: baseUser, draft: {}, isEditingProfile: false, isDraftDirty: false, certifications: [], draftDepartments: [], managerOptions: [],
+    user: baseUser, draft: {}, isEditingProfile: false, isDraftDirty: false, changedFields: () => false, certifications: [], draftDepartments: [], managerOptions: [],
     yearsOfService: "1 year", startEdit: mocks.startEdit, saveAll: vi.fn(), cancelEdit: vi.fn(), resetEdit: vi.fn(), updateField: vi.fn(),
     updateMfaRequiredByAdmin: vi.fn(), saveCert: vi.fn(), deleteCert: vi.fn(), suspendUser: vi.fn(), terminateUser: vi.fn(), reinstateUser: vi.fn(),
     setUser: vi.fn(), educationList: [], saveEdu: vi.fn(), deleteEdu: vi.fn(), lookupPositions: [], businessUnitOptions: [], languageOptions: [],
@@ -115,11 +115,15 @@ describe("UserProfileView layout", () => {
     expect(mocks.startEdit).toHaveBeenCalledTimes(1);
     unmount();
 
-    setProfile({ isEditingProfile: true, isDraftDirty: true });
+    setProfile({ isEditingProfile: true, isDraftDirty: true, changedFields: (keys: string[]) => keys.includes("fullName") });
     renderView();
     expect(await screen.findByRole("button", { name: "Save" })).toBeTruthy();
     expect(screen.getByText("Editing")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Edit Profile" })).toBeNull();
+    // only the tab that holds the changed field has the amber dot
+    const dots = screen.getAllByRole("img", { name: "Not saved yet" });
+    expect(dots).toHaveLength(1);
+    expect(dots[0].closest('[role="tab"]')?.textContent).toContain("Personal & Identity");
   });
 
   it("keeps the locked-account banner above the layout, with its own Unlock button", async () => {

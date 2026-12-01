@@ -22,7 +22,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * The library of Training Assessments (APD.0009): tests and checklists designed once, so that a training activity can choose one instead of writing its own.
+ * The library of Training Tests (APD.0009): tests and checklists designed once, so that a training activity can choose one instead of writing its own.
  * <ul>
  *   <li>Case 1 (QUESTIONS): single choice, multiple choice, true or false, essay. An essay is marked by hand on the paper.</li>
  *   <li>Case 2 (CHECKLIST): each line is ticked Correct or Incorrect; the key holds the expected one. A checklist has no score; the person passes only when every line is as expected.</li>

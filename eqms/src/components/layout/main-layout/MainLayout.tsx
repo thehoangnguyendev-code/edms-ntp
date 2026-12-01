@@ -13,6 +13,7 @@ import { ServiceStatusMonitor } from '@/components/layout/ServiceStatusMonitor';
 import { ScrollToTop } from '@/components/ui/scroll-to-top/ScrollToTop';
 import { useResponsiveSidebar } from './useResponsiveSidebar';
 import { useNavigation } from './useNavigation';
+import { useBreadcrumb } from '@/contexts/BreadcrumbContext';
 import { resetViewportZoom, isIOSSafari } from '@/utils/viewport';
 import { SessionReplacedModal, SessionTimeoutModal } from '@/features/auth/components';
 import { useAuth } from '@/contexts/AuthContext';
@@ -35,8 +36,14 @@ const MainLayoutContent: React.FC = () => {
   useLayoutEffect(() => {
     recordViewLocation(location, navigationType, user?.id ?? 'anonymous');
   }, [location, navigationType, user?.id]);
-  const { activeId, handleNavigate } = useNavigation();
+  const { activeId, breadcrumbs = [], handleNavigate } = useNavigation();
+  const { setBreadcrumbs } = useBreadcrumb();
+  useEffect(() => {
+    setBreadcrumbs(breadcrumbs);
+  }, [breadcrumbs, setBreadcrumbs]);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const scrollPositionsRef = useRef(new Map<string, number>());
+  const previousLocationRef = useRef(location);
   const pageColumnRef = useRef<HTMLDivElement>(null);
   /** The box the scroll-to-top button is positioned inside; its right edge follows the page column. */
   const scrollTopHolderRef = useRef<HTMLDivElement>(null);
@@ -85,12 +92,26 @@ const MainLayoutContent: React.FC = () => {
     };
   }, []);
 
-  // Scroll to top on route change
-  useEffect(() => {
-    if (scrollContainerRef.current) {
-      scrollContainerRef.current.scrollTo({ top: 0, behavior: 'instant' });
+  // A new screen starts at the top; Back/Forward returns to where the reader left that history entry. A change of only the query string
+  // (the page, the sort or a filter of the table the reader is working in) is the same screen: the reader stays where they are.
+  useLayoutEffect(() => {
+    const container = scrollContainerRef.current;
+    if (!container) return undefined;
+    const previous = previousLocationRef.current;
+    const changed = previous.key !== location.key;
+    if (changed) {
+      scrollPositionsRef.current.set(previous.key, container.scrollTop);
     }
-  }, [location.pathname]);
+    const saved = navigationType === 'POP' ? scrollPositionsRef.current.get(location.key) : undefined;
+    previousLocationRef.current = location;
+    const sameScreen = previous.pathname === location.pathname;
+    if (!changed && saved === undefined) return undefined;
+    if (sameScreen && saved === undefined) return undefined;
+    const frame = requestAnimationFrame(() => {
+      container.scrollTo({ top: saved ?? 0, behavior: 'instant' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [location, navigationType]);
 
   // Observe page title (h1) visibility for sticky header title
   useEffect(() => {

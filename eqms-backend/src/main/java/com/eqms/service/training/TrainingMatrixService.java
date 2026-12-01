@@ -61,7 +61,15 @@ public class TrainingMatrixService {
         this.notifier = notifier;
     }
 
-    public record RowRequest(String group, String topicText, UUID documentId, Boolean annualRequired, String note, List<UUID> positionIds, Boolean allEmployees, Boolean locked, Boolean gmp) {}
+    public record RowRequest(String group, String topicText, UUID documentId, Boolean annualRequired, String note, List<UUID> positionIds, Boolean allEmployees, Boolean locked, Boolean gmp, String trainingUnit) {
+        /** The shape the row had before the training unit. */
+        public RowRequest(String group, String topicText, UUID documentId, Boolean annualRequired, String note, List<UUID> positionIds, Boolean allEmployees, Boolean locked, Boolean gmp) {
+            this(group, topicText, documentId, annualRequired, note, positionIds, allEmployees, locked, gmp, null);
+        }
+    }
+
+    /** Who teaches the topic when it is part of an initial training (SOP.0003 5.1): HR (company rules, safety), QA (general principles of GMP) or the related department (the job itself). */
+    static final java.util.Set<String> TRAINING_UNITS = java.util.Set.of("HR", "QA", "RELATED");
     public record SaveRequest(Integer version, String changeReason, List<RowRequest> rows) {}
     /** approverUserId is the next person: the reviewer when a draft is submitted, the approver when a version is reviewed. */
     public record SubmitRequest(Integer version, String signatureToken, UUID approverUserId) {}
@@ -197,7 +205,7 @@ public class TrainingMatrixService {
              where r.department_id = ? and r.factory order by r.row_no
             """, department)));
         List<Map<String, Object>> rows = TrainingRows.camel(jdbc.queryForList("""
-            select r.id, r.row_no, r.row_group, r.topic_text, r.document_id, r.annual_required, r.all_employees, (r.all_employees and r.locked) as locked, r.is_gmp as gmp, r.note,
+            select r.id, r.row_no, r.row_group, r.topic_text, r.document_id, r.annual_required, r.all_employees, (r.all_employees and r.locked) as locked, r.is_gmp as gmp, r.training_unit, r.note,
                    d.document_number, d.document_name
               from training_matrix_rows r left join documents d on d.id = r.document_id
              where r.version_id=? order by r.row_no
@@ -376,7 +384,7 @@ public class TrainingMatrixService {
         int no = 0;
         Set<String> seen = new LinkedHashSet<>();
         for (RowRequest sent : request.rows()) {
-            RowRequest row = factory ? new RowRequest("FACTORY_GENERAL", sent.topicText(), sent.documentId(), sent.annualRequired(), sent.note(), sent.positionIds(), true, false, sent.gmp()) : sent;
+            RowRequest row = factory ? new RowRequest("FACTORY_GENERAL", sent.topicText(), sent.documentId(), sent.annualRequired(), sent.note(), sent.positionIds(), true, false, sent.gmp(), sent.trainingUnit()) : sent;
             if (row.group() == null || !GROUPS.contains(row.group())) throw new IllegalArgumentException("TRAINING_MATRIX_ROW_INVALID");
             String topicText = clean(row.topicText());
             if ((topicText == null) == (row.documentId() == null) || (topicText != null && topicText.length() > 500)) throw new IllegalArgumentException("TRAINING_MATRIX_ROW_INVALID");
@@ -386,8 +394,10 @@ public class TrainingMatrixService {
             if (row.documentId() != null && jdbc.queryForObject("select count(*) from documents where id=?", Integer.class, row.documentId()) == 0) throw new IllegalArgumentException("TRAINING_MATRIX_ROW_INVALID");
             UUID rowId = UUID.randomUUID();
             boolean gmp = qa ? Boolean.TRUE.equals(row.gmp()) : gmpBefore.contains(rowKey(topicText, row.documentId()));
-            jdbc.update("insert into training_matrix_rows(id, version_id, row_no, row_group, topic_text, document_id, annual_required, note, all_employees, locked, is_gmp) values (?,?,?,?,?,?,?,?,?,?,?)",
-                    rowId, versionId, ++no, row.group(), topicText, row.documentId(), Boolean.TRUE.equals(row.annualRequired()), row.note() == null || row.note().isBlank() ? null : row.note().trim(), Boolean.TRUE.equals(row.allEmployees()), locked, gmp);
+            String unit = row.trainingUnit() == null || row.trainingUnit().isBlank() ? null : row.trainingUnit().trim();
+            if (unit != null && !TRAINING_UNITS.contains(unit)) throw new IllegalArgumentException("TRAINING_MATRIX_ROW_INVALID");
+            jdbc.update("insert into training_matrix_rows(id, version_id, row_no, row_group, topic_text, document_id, annual_required, note, all_employees, locked, is_gmp, training_unit) values (?,?,?,?,?,?,?,?,?,?,?,?)",
+                    rowId, versionId, ++no, row.group(), topicText, row.documentId(), Boolean.TRUE.equals(row.annualRequired()), row.note() == null || row.note().isBlank() ? null : row.note().trim(), Boolean.TRUE.equals(row.allEmployees()), locked, gmp, unit);
             for (UUID position : row.positionIds() == null ? List.<UUID>of() : new LinkedHashSet<>(row.positionIds())) {
                 if (!allowed.contains(position)) throw new IllegalArgumentException("TRAINING_MATRIX_POSITION_INVALID");
                 jdbc.update("insert into training_matrix_cells(row_id, position_id) values (?,?)", rowId, position);
@@ -431,8 +441,8 @@ public class TrainingMatrixService {
         jdbc.update("insert into training_matrix_versions(id, matrix_id, version_no, prepared_by) values (?,?,?,?)", versionId, matrixId, next, actor.getId());
         for (Map<String, Object> row : jdbc.queryForList("select * from training_matrix_rows where version_id=? order by row_no", effective.getFirst().get("id"))) {
             UUID rowId = UUID.randomUUID();
-            jdbc.update("insert into training_matrix_rows(id, version_id, row_no, row_group, topic_text, document_id, annual_required, note, all_employees, locked, is_gmp) values (?,?,?,?,?,?,?,?,?,?,?)",
-                    rowId, versionId, row.get("row_no"), row.get("row_group"), row.get("topic_text"), row.get("document_id"), row.get("annual_required"), row.get("note"), row.get("all_employees"), row.get("locked"), row.get("is_gmp"));
+            jdbc.update("insert into training_matrix_rows(id, version_id, row_no, row_group, topic_text, document_id, annual_required, note, all_employees, locked, is_gmp, training_unit) values (?,?,?,?,?,?,?,?,?,?,?,?)",
+                    rowId, versionId, row.get("row_no"), row.get("row_group"), row.get("topic_text"), row.get("document_id"), row.get("annual_required"), row.get("note"), row.get("all_employees"), row.get("locked"), row.get("is_gmp"), row.get("training_unit"));
             jdbc.update("insert into training_matrix_cells(row_id, position_id) select ?, position_id from training_matrix_cells where row_id=?", rowId, row.get("id"));
         }
         ensureAllEmployees(versionId, (UUID) m.get("department_id"));

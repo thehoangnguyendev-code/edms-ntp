@@ -93,7 +93,7 @@ class GlobalSearchServiceTest {
     }
 
     private void documentsAnswer() {
-        when(documents.listDocuments(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(),
+        when(documents.listDocuments(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(),
                 any(), any(), anyInt(), anyInt())).thenAnswer(call -> oneDocument());
     }
 
@@ -134,7 +134,7 @@ class GlobalSearchServiceTest {
         SecurityContextHolder.getContext().setAuthentication(authentication);
         AtomicReference<Authentication> seen = new AtomicReference<>();
         menuHas("doc-all");
-        when(documents.listDocuments(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(),
+        when(documents.listDocuments(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(),
                 any(), any(), anyInt(), anyInt())).thenAnswer(call -> {
             seen.set(SecurityContextHolder.getContext().getAuthentication());
             return oneDocument();
@@ -146,7 +146,7 @@ class GlobalSearchServiceTest {
     @Test
     void aKindTheServiceRefusesIsLeftOutAndAKindThatFailsIsReportedAsUnavailable() {
         menuHas("doc-all", "rev-all");
-        when(documents.listDocuments(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(),
+        when(documents.listDocuments(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(),
                 any(), any(), anyInt(), anyInt())).thenThrow(new AccessDeniedException("no"));
         when(revisions.listRevisions(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(),
                 anyBoolean(), anyBoolean(), any(), any(), anyInt(), anyInt())).thenThrow(new IllegalStateException("boom"));

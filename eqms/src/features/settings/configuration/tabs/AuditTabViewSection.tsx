@@ -1,5 +1,5 @@
 import React from 'react';
-import { Radio } from '@/components/ui/radio/Radio';
+import { VisibilityOptions } from '@/components/ui/radio/VisibilityOptions';
 import type { GeneralConfig } from '../types';
 import { tr } from "@/i18n";
 
@@ -88,12 +88,13 @@ export const AuditTabViewSection: React.FC<AuditTabViewSectionProps> = ({ config
       <div className="space-y-6">
         <div>
           <p className="mb-2 text-xs font-medium text-slate-700 sm:text-sm">{tr("View")}</p>
-          <div role="radiogroup" aria-label={tr("Audit Trail tab view")} className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            <Radio variant="card" name="audit-tab-view" value="TABLE" checked={view === 'TABLE'} onChange={() => onChange('auditTabView', 'TABLE')}
-              label={tr("Table")} description={tr("Columns with sort and pagination, as it is today.")} />
-            <Radio variant="card" name="audit-tab-view" value="TIMELINE" checked={view === 'TIMELINE'} onChange={() => onChange('auditTabView', 'TIMELINE')}
-              label={tr("Timeline")} description={tr("Who did what and when, newest first, in a panel that scrolls on its own.")} />
-          </div>
+          <VisibilityOptions presentation="settings" name="audit-tab-view" ariaLabel={tr("Audit Trail tab view")} value={view}
+            onChange={(value) => onChange('auditTabView', value)}
+            options={[
+              { value: 'TABLE', label: tr("Table"), description: tr("Columns with sort and pagination, as it is today.") },
+              { value: 'TIMELINE', label: tr("Timeline"), description: tr("Who did what and when, newest first, in a panel that scrolls on its own.") },
+            ]}
+          />
           <p className="mt-2 text-xs text-slate-500">
             {tr("Applies to the Audit Trail tab of every record, for every signed-in user, after you save. The Audit Trail module and the export of the audit trail are not affected.")}
           </p>
@@ -101,13 +102,10 @@ export const AuditTabViewSection: React.FC<AuditTabViewSectionProps> = ({ config
         {view === 'TIMELINE' && (
           <div>
             <p className="mb-2 text-xs font-medium text-slate-700 sm:text-sm">{tr("Timeline look")}</p>
-            <div role="radiogroup" aria-label={tr("Timeline look")} className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              {STYLES.map((option) => (
-                <Radio key={option.value} variant="card" name="audit-tab-timeline-style" value={option.value} checked={style === option.value}
-                  onChange={() => onChange('auditTabTimelineStyle', option.value)}
-                  icon={<Thumb value={option.value} />} label={option.label} description={option.description} />
-              ))}
-            </div>
+            <VisibilityOptions presentation="settings" name="audit-tab-timeline-style" ariaLabel={tr("Timeline look")} value={style}
+              onChange={(value) => onChange('auditTabTimelineStyle', value)}
+              options={STYLES.map((option) => ({ ...option, icon: <Thumb value={option.value} /> }))}
+            />
           </div>
         )}
       </div>

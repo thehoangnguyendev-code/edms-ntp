@@ -96,10 +96,10 @@ describe("Backup Schedules", () => {
     renderView(<BackupSchedulesView />);
     await screen.findByText("02:00");
     fireEvent.click(screen.getByRole("button", { name: "Filters" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Backup type" }));
+    fireEvent.click((await screen.findAllByRole("button", { name: "Backup type" })).at(-1)!); // the sortable column header is a button too; the drawer is the last one
     fireEvent.click(await screen.findByRole("button", { name: "Full" }));
     await waitFor(() => expect(lastRows().type).toBe("FULL"));
-    fireEvent.click(screen.getByRole("button", { name: "Frequency" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Frequency" }).at(-1)!);
     fireEvent.click(await screen.findByRole("button", { name: "Weekly" }));
     await waitFor(() => expect(lastRows()).toMatchObject({ type: "FULL", frequency: "WEEKLY" }));
     fireEvent.click(screen.getByRole("button", { name: "Clear Filters" }));

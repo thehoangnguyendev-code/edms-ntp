@@ -1,0 +1,54 @@
+{
+ "vi_notices": [
+  {
+   "check": "1.training.term_passed has a Vietnamese wording for e-mail and in-app",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "1.training.completed_late has a Vietnamese wording for e-mail and in-app",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "1.training.records_print_reminder has a Vietnamese wording for e-mail and in-app",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "1.training.record_updated has a Vietnamese wording for e-mail and in-app",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "1.5 the wording of training.term_passed is the new sentence (it replaced the generic one)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "2.1 send now is accepted",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "2.2 a new mail reached the head",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "2.3b the greeting is Vietnamese (Kính gửi)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "2.4 the sentence is Vietnamese (vừa được cập nhật)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "2.5 the file APD.0014 is attached",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}

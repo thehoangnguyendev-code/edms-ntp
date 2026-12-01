@@ -62,6 +62,13 @@ const PRIORITY_OPTIONS = [
   { label: "Critical", value: "CRITICAL" },
 ];
 
+const SEND_TIME_OPTIONS = [
+  { label: "All", value: ALL },
+  { label: "Configurable", value: "CONFIGURABLE" },
+  { label: "Not configurable", value: "NOT_CONFIGURABLE" },
+  { label: "A time is set", value: "TIME_SET" },
+];
+
 const USAGE_OPTIONS = [
   { label: "All", value: ALL },
   { get label() { return tr("Sent at least once"); }, value: "SENT" },
@@ -107,6 +114,7 @@ const NotificationsList: React.FC<{ tab: TabId; canManage: boolean }> = ({ tab, 
         priority: a.filters.priority === ALL ? undefined : a.filters.priority,
         type: a.filters.type === ALL ? undefined : a.filters.type,
         usage: a.filters.usage === ALL ? undefined : a.filters.usage,
+        sendTime: a.filters.sendTime === ALL ? undefined : a.filters.sendTime,
         updatedFrom: a.filters.updatedFrom || undefined,
         updatedTo: a.filters.updatedTo || undefined,
         sortBy: a.sortBy,
@@ -116,7 +124,7 @@ const NotificationsList: React.FC<{ tab: TabId; canManage: boolean }> = ({ tab, 
       }),
     {
       sort: "name",
-      filters: { channel: ALL, status: ALL, module: ALL, priority: ALL, type: ALL, usage: ALL, updatedFrom: "", updatedTo: "" },
+      filters: { channel: ALL, status: ALL, module: ALL, priority: ALL, type: ALL, usage: ALL, sendTime: ALL, updatedFrom: "", updatedTo: "" },
     },
     "The notifications could not be loaded.",
     `notifications.${tab}`,
@@ -206,6 +214,21 @@ const NotificationsList: React.FC<{ tab: TabId; canManage: boolean }> = ({ tab, 
       cell: (row) => (row.module ? tr(moduleLabel(row.module)) : row.type ? tr(typeLabel(row.type)) : "—"),
     },
     {
+      id: "sendTime",
+      header: tr("Send Time"),
+      label: tr("Send Time"),
+      // only the e-mail of a notification produced by the day can be held until a time of the day; the in-app notice and every other e-mail go out when their event happens
+      cell: (row) =>
+        row.sendTimeConfigurable ? (
+          <div className="flex flex-col items-start gap-1">
+            <Badge color="emerald" size="sm">{tr("Configurable")}</Badge>
+            <span className="text-xs text-slate-600">{row.sendFromTime ? trFormat("From {time}", { time: row.sendFromTime }) : tr("At once")}</span>
+          </div>
+        ) : (
+          <span className="text-xs text-slate-400">{tr("Not configurable")}</span>
+        ),
+    },
+    {
       id: "details",
       header: tr("Details"),
       label: tr("Details"),
@@ -261,7 +284,7 @@ const NotificationsList: React.FC<{ tab: TabId; canManage: boolean }> = ({ tab, 
     select("status", tr("Status"), STATUS_OPTIONS),
     ...(fixed === "EMAIL" ? [] : [select("module", tr("Module"), MODULE_OPTIONS)]),
     select("priority", tr("Priority"), PRIORITY_OPTIONS),
-    ...(fixed === "IN_APP" ? [] : [select("type", tr("Type"), typeOptions), select("usage", tr("Sent"), USAGE_OPTIONS)]),
+    ...(fixed === "IN_APP" ? [] : [select("type", tr("Type"), typeOptions), select("usage", tr("Sent"), USAGE_OPTIONS), select("sendTime", tr("Send Time"), SEND_TIME_OPTIONS)]),
   ];
 
   return (

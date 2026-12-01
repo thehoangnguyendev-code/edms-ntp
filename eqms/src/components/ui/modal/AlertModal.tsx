@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useCallback } from "react";
+import React, { useEffect, useId, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -40,12 +40,19 @@ export const AlertModal: React.FC<AlertModalProps> = ({
   const { tLabel } = useLanguage();
   const modalRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const titleId = useId();
+  const descriptionId = useId();
+
+  // Every way of closing asks this: a request in flight must not be dismissed by Escape, the backdrop or the X.
+  const requestClose = useCallback(() => {
+    if (!isLoading) onClose();
+  }, [isLoading, onClose]);
 
   // Focus trap & keyboard handling
   const handleKeyDown = useCallback((e: KeyboardEvent) => {
     if (e.key === 'Escape') {
       e.preventDefault();
-      onClose();
+      requestClose();
       return;
     }
 
@@ -69,7 +76,7 @@ export const AlertModal: React.FC<AlertModalProps> = ({
         }
       }
     }
-  }, [onClose]);
+  }, [requestClose]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -81,7 +88,7 @@ export const AlertModal: React.FC<AlertModalProps> = ({
     requestAnimationFrame(() => {
       if (modalRef.current) {
         const firstFocusable = modalRef.current.querySelector<HTMLElement>(
-          'button:not([disabled]), [href], input:not([disabled])'
+          '[data-modal-cancel], [data-modal-primary], button:not([disabled]), [href], input:not([disabled])'
         );
         firstFocusable?.focus();
       }
@@ -157,7 +164,7 @@ export const AlertModal: React.FC<AlertModalProps> = ({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2, ease: "easeOut" }}
-            onClick={onClose}
+            onClick={requestClose}
             className="absolute inset-0 bg-slate-900/50 backdrop-blur-sm"
           />
 
@@ -166,8 +173,8 @@ export const AlertModal: React.FC<AlertModalProps> = ({
             ref={modalRef}
             role="dialog"
             aria-modal="true"
-            aria-labelledby="alert-modal-title"
-            aria-describedby={description ? "alert-modal-desc" : undefined}
+            aria-labelledby={titleId}
+            aria-describedby={description ? descriptionId : undefined}
             onClick={(e) => e.stopPropagation()}
             initial={{ opacity: 0, scale: 0.95, y: 16 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -188,14 +195,14 @@ export const AlertModal: React.FC<AlertModalProps> = ({
               <div className="flex items-start justify-between gap-3">
                 <div className="space-y-2">
                   <h3
-                    id="alert-modal-title"
+                    id={titleId}
                     className="text-sm md:text-base lg:text-lg font-semibold text-slate-900"
                   >
                     {tLabel(title)}
                   </h3>
                   {description && (
                     <div
-                      id="alert-modal-desc"
+                      id={descriptionId}
                       className="text-sm text-slate-600 leading-relaxed"
                     >
                       {description}
@@ -204,7 +211,7 @@ export const AlertModal: React.FC<AlertModalProps> = ({
                 </div>
                 <button
                   type="button"
-                  onClick={onClose}
+                  onClick={requestClose}
                   className="flex-shrink-0 p-1.5 rounded-lg hover:bg-slate-100 transition-colors"
                   aria-label={tr("Close dialog")}
                 >
@@ -218,8 +225,9 @@ export const AlertModal: React.FC<AlertModalProps> = ({
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={onClose}
+                  onClick={requestClose}
                   disabled={isLoading}
+                  data-modal-cancel
                 >
                   {tLabel(cancelText)}
                 </Button>
@@ -227,9 +235,10 @@ export const AlertModal: React.FC<AlertModalProps> = ({
 
               <Button
                 size="sm"
-                onClick={onConfirm || onClose}
+                onClick={onConfirm || requestClose}
                 className={getConfirmButtonClass()}
                 disabled={isLoading || confirmDisabled}
+                data-modal-primary
               >
                 {isLoading ? (
                   <ButtonLoading

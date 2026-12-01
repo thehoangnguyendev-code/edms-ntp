@@ -4,4 +4,4 @@
  * Reusable layout components for document workflows.
  */
 
-export { DocumentWorkflowLayout, DEFAULT_WORKFLOW_TABS } from "./DocumentWorkflowLayout";
+export { DocumentWorkflowLayout, DEFAULT_WORKFLOW_TABS, workflowTabsFor } from "./DocumentWorkflowLayout";

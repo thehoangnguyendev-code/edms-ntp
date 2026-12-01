@@ -1,6 +1,6 @@
 import { useViewState } from "@/hooks/useViewState";
 import { trFormat as __ariaTrFormat } from "@/i18n";
-import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
+import { ClearFiltersButton, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
 import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ChevronDown, ChevronUp, MoreVertical, Plus, Search, X } from "lucide-react";
@@ -377,7 +377,7 @@ export const AuditTrailReviewView: React.FC = () => {
                   options={STATUS_OPTIONS}
                 />
                 <div className="flex items-end">
-                  <ClearFiltersButton onClearSearch={() => setSearch("")} onClear={clearFilters} />
+                  <ClearFiltersButton onClearSearch={() => setSearch("")} onClear={clearFilters}  disabled={!hasFilterValue(search, status)} />
                 </div>
               </div>
             </div>

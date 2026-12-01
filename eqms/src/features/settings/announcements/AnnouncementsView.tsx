@@ -1,5 +1,5 @@
 import { useViewState, useViewFilterChange } from "@/hooks/useViewState";
-import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
+import { ClearFiltersButton, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
 import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { MoreVertical, Plus, Search, X } from "lucide-react";
@@ -564,7 +564,7 @@ export const AnnouncementsView: React.FC = () => {
                   placeholder={tr("Select date range")}
                 />
                 <div className="filter-actions flex items-end gap-2">
-                  <ClearFiltersButton onClearSearch={() => setSearchQuery("")} onClear={clearFilters} />
+                  <ClearFiltersButton onClearSearch={() => setSearchQuery("")} onClear={clearFilters}  disabled={!hasFilterValue(searchQuery, stateFilter, severityFilter, startsFrom, startsTo, endsFrom, endsTo)} />
                   {control}
                 </div>
               </div>

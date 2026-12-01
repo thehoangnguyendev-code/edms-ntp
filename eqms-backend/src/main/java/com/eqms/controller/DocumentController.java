@@ -86,9 +86,10 @@ public class DocumentController {
             @RequestParam(required = false) String effectiveTo,
             @RequestParam(required = false) String validFrom,
             @RequestParam(required = false) String validTo,
+            @RequestParam(required = false) String reviewFrom,
+            @RequestParam(required = false) String reviewTo,
             @RequestParam(required = false) String reviewerId,
             @RequestParam(required = false) String approverId,
-            @RequestParam(required = false) String requiresTraining,
             @RequestParam(defaultValue = "created") String sortBy,
             @RequestParam(defaultValue = "desc") String sortDirection,
             @RequestParam(defaultValue = "1") int page,
@@ -97,8 +98,8 @@ public class DocumentController {
         return ResponseEntity.ok(documentService.listDocuments(
                 scope, search, ids, status, documentType, businessUnit, department, authorId, author,
                 relatedDocument, correlatedDocument, isTemplate,
-                createdFrom, createdTo, effectiveFrom, effectiveTo, validFrom, validTo,
-                reviewerId, approverId, requiresTraining,
+                createdFrom, createdTo, effectiveFrom, effectiveTo, validFrom, validTo, reviewFrom, reviewTo,
+                reviewerId, approverId,
                 sortBy, sortDirection, page, limit
         ));
     }
@@ -411,9 +412,10 @@ public class DocumentController {
             @RequestParam(required = false) String effectiveTo,
             @RequestParam(required = false) String validFrom,
             @RequestParam(required = false) String validTo,
+            @RequestParam(required = false) String reviewFrom,
+            @RequestParam(required = false) String reviewTo,
             @RequestParam(required = false) String reviewerId,
             @RequestParam(required = false) String approverId,
-            @RequestParam(required = false) String requiresTraining,
             @RequestParam(defaultValue = "created") String sortBy,
             @RequestParam(defaultValue = "desc") String sortDirection
     ) {

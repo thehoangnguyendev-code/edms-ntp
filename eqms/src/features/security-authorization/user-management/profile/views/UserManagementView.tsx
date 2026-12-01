@@ -1,4 +1,4 @@
-import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
+import { ClearFiltersButton, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
 import { ConfiguredDesktopFilters } from '@/components/ui/filter/ConfiguredDesktopFilters';
 import { FilterSearchInput } from '@/components/ui/filter/FilterSearchInput';
 import { dictionaryApi } from '@/services/api';
@@ -730,7 +730,7 @@ export const UserManagementView: React.FC = () => {
               />
 
               <div className="filter-actions flex items-end gap-2">
-                <ClearFiltersButton onClearSearch={() => setSearchQuery("")} onClear={clearFilters} />
+                <ClearFiltersButton onClearSearch={() => setSearchQuery("")} onClear={clearFilters}  disabled={!hasFilterValue(searchQuery, roleFilter, positionFilter, statusFilter, businessUnitFilter, departmentFilter, dateFrom, dateTo, lastUpdatedFrom, lastUpdatedTo, suspendFrom, suspendTo, terminateFrom, terminateTo)} />
                 {customizeDrawer}
               </div>
             </div>
@@ -1061,7 +1061,7 @@ export const UserManagementView: React.FC = () => {
                 )}
               />
               <p className="text-2xs sm:text-xs text-slate-500 leading-snug">
-                <span className="font-medium text-slate-700">{status}</span> — {USER_STATUS_DESCRIPTIONS[status]}
+                <span className="font-medium text-slate-700">{tr(status)}</span> — {tr(USER_STATUS_DESCRIPTIONS[status])}
               </p>
             </div>
           ))}
@@ -1178,7 +1178,7 @@ export const UserManagementView: React.FC = () => {
                   }}
                   className={getOptionClassName(roleFilter === opt.value)}
                 >
-                  <span className="text-xs">{opt.label}</span>
+                  <span className="text-xs">{tr(opt.label)}</span>
                   {roleFilter === opt.value && (
                     <Check size={16} className="text-emerald-500" />
                   )}
@@ -1204,7 +1204,7 @@ export const UserManagementView: React.FC = () => {
                   }}
                   className={getOptionClassName(positionFilter === opt.value)}
                 >
-                  <span className="text-xs">{opt.label}</span>
+                  <span className="text-xs">{tr(opt.label)}</span>
                   {positionFilter === opt.value && (
                     <Check size={16} className="text-emerald-500" />
                   )}
@@ -1230,7 +1230,7 @@ export const UserManagementView: React.FC = () => {
                   }}
                   className={getOptionClassName(statusFilter === opt.value)}
                 >
-                  <span className="text-xs">{opt.label}</span>
+                  <span className="text-xs">{tr(opt.label)}</span>
                   {statusFilter === opt.value && (
                     <Check size={16} className="text-emerald-500" />
                   )}

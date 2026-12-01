@@ -133,7 +133,7 @@ class BackupAlertControllerTest {
     void viewingAndManagingNeedTheirOwnPermissions() {
         allow("backup.admin.alerts.view");
         assertThatThrownBy(() -> controller.acknowledge(ALERT, new BackupAlertController.AcknowledgeBody("seen"))).isInstanceOf(AccessDeniedException.class);
-        assertThatThrownBy(() -> controller.addRecipient(new BackupAlertController.RecipientBody("dco.test1"))).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> controller.addRecipient(new BackupAlertController.RecipientBody("dco.test1", null))).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> controller.removeRecipient("dco.test1")).isInstanceOf(AccessDeniedException.class);
         verifyNoInteractions(agent);
     }
@@ -163,13 +163,13 @@ class BackupAlertControllerTest {
     @Test
     void aRecipientMustBeAnActiveAccount() throws Exception {
         when(accounts.findByUsernameIgnoreCase("nobody")).thenReturn(Optional.empty());
-        assertThatThrownBy(() -> controller.addRecipient(new BackupAlertController.RecipientBody("nobody")))
+        assertThatThrownBy(() -> controller.addRecipient(new BackupAlertController.RecipientBody("nobody", null)))
                 .isInstanceOfSatisfying(ResponseStatusException.class, e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
 
         UserAccount inactive = mock(UserAccount.class);
         when(inactive.getStatus()).thenReturn(UserStatus.Inactive);
         when(accounts.findByUsernameIgnoreCase("gone")).thenReturn(Optional.of(inactive));
-        assertThatThrownBy(() -> controller.addRecipient(new BackupAlertController.RecipientBody("gone")))
+        assertThatThrownBy(() -> controller.addRecipient(new BackupAlertController.RecipientBody("gone", null)))
                 .isInstanceOfSatisfying(ResponseStatusException.class, e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
         verify(agent, never()).exchange(eq(HttpMethod.POST), eq("/internal/alert-recipients"), any());
     }
@@ -182,7 +182,21 @@ class BackupAlertControllerTest {
         when(accounts.findByUsernameIgnoreCase("dco.test1")).thenReturn(Optional.of(dco));
         when(agent.exchange(eq(HttpMethod.POST), eq("/internal/alert-recipients"), any())).thenReturn(reply(201, "{\"username\":\"dco.test1\"}"));
 
-        controller.addRecipient(new BackupAlertController.RecipientBody("dco.test1"));
+        controller.addRecipient(new BackupAlertController.RecipientBody("dco.test1", null));
         verify(audit).logAs(eq(actor), eq("BACKUP_ALERT_RECIPIENT"), eq("dco.test1"), notNull(), eq("ALERT_RECIPIENT_ADDED"), isNull(), eq("ACTIVE"), anyString(), any());
+    }
+    @Test
+    void anEmailAddressWithNoAccountIsAddedAsExternalAndAnAddressOfAnAccountOrABadOneIsRefused() throws Exception {
+        when(accounts.findByEmailIgnoreCase("auditor@example.com")).thenReturn(Optional.empty());
+        when(accounts.findByEmailIgnoreCase("alice@example.com")).thenReturn(Optional.of(mock(UserAccount.class)));
+        when(agent.exchange(eq(HttpMethod.POST), eq("/internal/alert-recipients"), any())).thenReturn(reply(201, "{\"username\":\"auditor@example.com\"}"));
+
+        assertThatThrownBy(() -> controller.addRecipient(new BackupAlertController.RecipientBody(null, "not-an-address")))
+                .hasMessageContaining("RECIPIENT_EMAIL_INVALID");
+        assertThatThrownBy(() -> controller.addRecipient(new BackupAlertController.RecipientBody(null, "alice@example.com")))
+                .hasMessageContaining("RECIPIENT_EMAIL_HAS_ACCOUNT");
+        controller.addRecipient(new BackupAlertController.RecipientBody(null, "Auditor@Example.com"));
+        verify(agent).exchange(eq(HttpMethod.POST), eq("/internal/alert-recipients"), eq(java.util.Map.of("by", "admin", "username", "auditor@example.com", "external", true)));
+        verify(audit).logAs(eq(actor), eq("BACKUP_ALERT_RECIPIENT"), eq("auditor@example.com"), notNull(), eq("ALERT_RECIPIENT_ADDED"), isNull(), eq("ACTIVE"), anyString(), any());
     }
 }

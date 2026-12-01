@@ -302,7 +302,38 @@ public class DocumentService {
             String validTo,
             String reviewerId,
             String approverId,
-            String requiresTraining,
+            String sortBy,
+            String sortDirection,
+            int page,
+            int limit
+    ) {
+        return listDocuments(scope, search, ids, status, documentType, businessUnit, department, authorId, author, relatedDocument, correlatedDocument, isTemplate, createdFrom, createdTo, effectiveFrom, effectiveTo, validFrom, validTo, null, null, reviewerId, approverId, sortBy, sortDirection, page, limit);
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<DocumentListItemResponse> listDocuments(
+            String scope,
+            String search,
+            String ids,
+            String status,
+            String documentType,
+            String businessUnit,
+            String department,
+            String authorId,
+            String author,
+            String relatedDocument,
+            String correlatedDocument,
+            String isTemplate,
+            String createdFrom,
+            String createdTo,
+            String effectiveFrom,
+            String effectiveTo,
+            String validFrom,
+            String validTo,
+            String reviewFrom,
+            String reviewTo,
+            String reviewerId,
+            String approverId,
             String sortBy,
             String sortDirection,
             int page,
@@ -318,8 +349,8 @@ public class DocumentService {
         Page<DocumentRecord> result = documentRepository.findAll(buildSpecification(
                 scope, search, ids, status, documentType, businessUnit, department, authorId, author,
                 relatedDocument, correlatedDocument, isTemplate,
-                createdFrom, createdTo, effectiveFrom, effectiveTo, validFrom, validTo,
-                reviewerId, approverId, requiresTraining,
+                createdFrom, createdTo, effectiveFrom, effectiveTo, validFrom, validTo, reviewFrom, reviewTo,
+                reviewerId, approverId,
                 currentUser
         ), pageable);
 
@@ -429,7 +460,37 @@ public class DocumentService {
             String validTo,
             String reviewerId,
             String approverId,
-            String requiresTraining,
+            String sortBy,
+            String sortDirection,
+            com.eqms.service.export.TableExcelWriter writer
+    ) throws IOException {
+        writeDocumentsExport(scope, search, ids, status, documentType, businessUnit, department, authorId, author, relatedDocument, correlatedDocument, isTemplate, createdFrom, createdTo, effectiveFrom, effectiveTo, validFrom, validTo, null, null, reviewerId, approverId, sortBy, sortDirection, writer);
+    }
+
+    @Transactional(readOnly = true)
+    public void writeDocumentsExport(
+            String scope,
+            String search,
+            String ids,
+            String status,
+            String documentType,
+            String businessUnit,
+            String department,
+            String authorId,
+            String author,
+            String relatedDocument,
+            String correlatedDocument,
+            String isTemplate,
+            String createdFrom,
+            String createdTo,
+            String effectiveFrom,
+            String effectiveTo,
+            String validFrom,
+            String validTo,
+            String reviewFrom,
+            String reviewTo,
+            String reviewerId,
+            String approverId,
             String sortBy,
             String sortDirection,
             com.eqms.service.export.TableExcelWriter writer
@@ -437,12 +498,12 @@ public class DocumentService {
         UserAccount currentUser = currentUserService.requireCurrentUser();
         String sortProperty = resolveSortProperty(sortBy);
         Sort.Direction direction = "desc".equalsIgnoreCase(sortDirection) ? Sort.Direction.DESC : Sort.Direction.ASC;
-        writer.headers("Document Number","Document Name","Version","Status","Document Type","Business Unit","Department","Author","Opened By","Created Date","Effective Date","Valid Until","Has Related Documents","Has Correlated Documents","Is Template","Last Modified Date","Last Modified By","Reviewers","Approvers","Requires Training","Training Period (Days)");
+        writer.headers("Document Number","Document Name","Version","Status","Document Type","Business Unit","Department","Author","Opened By","Created Date","Effective Date","Valid Until","Has Related Documents","Has Correlated Documents","Is Template","Last Modified Date","Last Modified By","Reviewers","Approvers");
         Specification<DocumentRecord> specification = buildSpecification(
                 scope, search, ids, status, documentType, businessUnit, department, authorId, author,
                 relatedDocument, correlatedDocument, isTemplate,
-                createdFrom, createdTo, effectiveFrom, effectiveTo, validFrom, validTo,
-                reviewerId, approverId, requiresTraining,
+                createdFrom, createdTo, effectiveFrom, effectiveTo, validFrom, validTo, reviewFrom, reviewTo,
+                reviewerId, approverId,
                 currentUser
         );
         specification = specification.and(com.eqms.service.export.TableExportReadScope.fetchToOne(
@@ -477,9 +538,7 @@ public class DocumentService {
                             DateTimeFormatUtils.formatDateTime(document.getUpdatedAt()),
                             document.getLastModifiedBy() == null ? null : document.getLastModifiedBy().getFullName(),
                             String.join("; ", participantNames(assigned, "REVIEWER")),
-                            String.join("; ", participantNames(assigned, "APPROVER")),
-                            document.isRequiresTraining() ? "Yes" : "No",
-                            document.isRequiresTraining() ? document.getTrainingPeriodDays() : null);
+                            String.join("; ", participantNames(assigned, "APPROVER")));
                 }
                 readScope.completedPage();
             } while (result.hasNext());
@@ -583,7 +642,6 @@ public class DocumentService {
                 document.getLanguage(),
                 document.isRequiresTraining(),
                 document.getTrainingPeriodDays(),
-                document.getReasonForSkippingTraining(),
                 document.isTemplate(),
                 DateTimeFormatUtils.formatDateTime(document.getUpdatedAt()),
                 document.getLastModifiedBy() == null ? null : document.getLastModifiedBy().getFullName(),
@@ -737,6 +795,7 @@ public class DocumentService {
             case "author" -> Comparator.comparing(d -> d.getAuthor() == null ? null : d.getAuthor().getFullName(), text);
             case "effectiveDate" -> Comparator.comparing(DocumentRecord::getEffectiveDate, Comparator.nullsLast(Comparator.naturalOrder()));
             case "validUntil" -> Comparator.comparing(DocumentRecord::getValidUntil, Comparator.nullsLast(Comparator.naturalOrder()));
+            case "reviewDate" -> Comparator.comparing(DocumentRecord::getReviewDate, Comparator.nullsLast(Comparator.naturalOrder()));
             default -> Comparator.comparing(DocumentRecord::getDocumentNumber, text);
         };
         if ("desc".equalsIgnoreCase(request.sortDirection())) {
@@ -1024,6 +1083,9 @@ public class DocumentService {
         // instead, now that the id is assigned (idempotent -- a no-op if already recorded).
         recordStakeholderHistory(document, document.getAuthor(), "AUTHOR");
         saveDraftAssignments(document, request);
+        if (trainingNumber) {
+            applyDistributionList(document, currentUser, request.distributionDepartmentIds());
+        }
         if (trainingNumber && trainingHooks != null) {
             trainingHooks.onDocumentSaved(document, currentUser, request.manualTrainingNumber());
         }
@@ -1142,6 +1204,11 @@ public class DocumentService {
 
         if (isDraftUnchanged(document, request)) {
             // A draft that became ready before this notification existed is announced on its next Save; an Author already told is not told again.
+            // The Distribution List is not part of the fields compared above, so a Save that changed only the list still applies it.
+            applyDistributionList(document, currentUser, request.distributionDepartmentIds());
+            if (trainingHooks != null) {
+                trainingHooks.onDocumentDraftSaved(document, currentUser);
+            }
             notifyAuthorAssigned(document, currentUser);
             return toListItem(document);
         }
@@ -1151,8 +1218,10 @@ public class DocumentService {
         // Participant writes remain validated by saveDraftAssignments below.
         documentRepository.save(document);
         saveDraftAssignments(document, request);
+        applyDistributionList(document, currentUser, request.distributionDepartmentIds());
         if (trainingHooks != null) {
             trainingHooks.onDocumentSaved(document, currentUser, request.manualTrainingNumber());
+            trainingHooks.onDocumentDraftSaved(document, currentUser);
         }
         auditTrailService.logAs(
                 currentUser,
@@ -1214,23 +1283,18 @@ public class DocumentService {
 
         boolean previousRequiresTraining = document.isRequiresTraining();
         Integer previousTrainingPeriodDays = document.getTrainingPeriodDays();
-        String previousReasonForSkippingTraining = document.getReasonForSkippingTraining();
         // Only apply training semantics when the caller actually sent at least one training
         // field -- otherwise (e.g. a request that only touches Periodic Review Cycle) leave
         // training completely untouched instead of misreading "field omitted" as "clear it",
         // which previously caused a false trainingChanged + spurious validation failure.
         boolean trainingFieldsProvided = request != null && (request.requiresTraining() != null
-                || request.trainingPeriodDays() != null
-                || StringUtils.hasText(request.reasonForSkippingTraining()));
+                || request.trainingPeriodDays() != null);
         boolean requestedRequiresTraining = trainingFieldsProvided && request.requiresTraining() != null
                 ? request.requiresTraining()
                 : previousRequiresTraining;
         Integer requestedTrainingPeriodDays = !trainingFieldsProvided
                 ? previousTrainingPeriodDays
                 : (requestedRequiresTraining ? request.trainingPeriodDays() : null);
-        String requestedReasonForSkippingTraining = !trainingFieldsProvided
-                ? previousReasonForSkippingTraining
-                : (requestedRequiresTraining ? null : request.reasonForSkippingTraining());
         // A controlled-document template follows the normal document lifecycle, but is never a
         // training trigger.  This guard is also needed for the Active-document configuration API:
         // without it, a direct request could re-enable training after the template was Effective.
@@ -1240,19 +1304,14 @@ public class DocumentService {
             }
             requestedRequiresTraining = false;
             requestedTrainingPeriodDays = null;
-            requestedReasonForSkippingTraining = null;
         }
         boolean trainingChanged = previousRequiresTraining != requestedRequiresTraining
-                || !Objects.equals(previousTrainingPeriodDays, requestedTrainingPeriodDays)
-                || !Objects.equals(previousReasonForSkippingTraining, requestedReasonForSkippingTraining);
+                || !Objects.equals(previousTrainingPeriodDays, requestedTrainingPeriodDays);
         if (trainingChanged && requestedRequiresTraining
                 && (requestedTrainingPeriodDays == null || requestedTrainingPeriodDays < 1)) {
             throw new IllegalArgumentException("Training Period (Days) is required when training is required");
         }
-        if (trainingChanged && !document.isTemplate() && !requestedRequiresTraining
-                && !StringUtils.hasText(requestedReasonForSkippingTraining)) {
-            throw new IllegalArgumentException("Reason for skipping training is required");
-        }
+        // Whether training is needed is decided by the departments on the Distribution List (SOP.0003 5.3.1), not by a reason typed here.
 
         UserAccount previousAuthor = document.getAuthor();
         UserAccount requestedAuthor = request == null || !StringUtils.hasText(request.authorUserId())
@@ -1312,17 +1371,28 @@ public class DocumentService {
         boolean metadataChanged = reviewDateChanged || trainingChanged || authorChanged || coAuthorsChanged
                 || periodicReviewCycleChanged || periodicReviewNotificationChanged || descriptionChanged;
 
+        // What can be checked without the signature is checked first, so a request that cannot succeed never spends the user's one-time token.
+        if (request == null || !StringUtils.hasText(request.signatureToken())) {
+            throw new IllegalArgumentException("Electronic signature is required to save the next-revision configuration");
+        }
+        if (!StringUtils.hasText(request.reason())) {
+            throw new IllegalArgumentException("Signing reason is required");
+        }
+
         // Saving this configuration -- even with nothing changed, i.e. the DCO confirms the existing
         // setup -- is what unlocks Upload Revision for the Author (cleared again by the upload itself).
-        document.setNextRevisionConfiguredAt(Instant.now());
+        // The person who saves it signs: the signature is the confirmation, and only after it is the Author told.
         if (!reviewersChanged && !approversChanged && !relatedDocumentsChanged && !correlatedDocumentsChanged
                 && !metadataChanged) {
+            UUID signatureSessionId = signNextRevisionConfiguration(document, currentUser, request);
+            document.setNextRevisionConfiguredAt(Instant.now());
             documentRepository.save(document);
             auditTrailService.logAs(
                     currentUser, "DOCUMENT", formatDocumentLabel(document), document.getId(),
                     "UPDATE_WORKFLOW_CONFIGURATION", "ACTIVE", "ACTIVE",
                     "Confirmed the next-revision configuration without changes; the Author may now upload the revision.",
-                    List.of()
+                    List.of(),
+                    signatureSessionId
             );
             notifyAuthorUpgradeReady(document, currentUser);
             return getDocumentDetail(documentId);
@@ -1342,6 +1412,9 @@ public class DocumentService {
                 "documents.revision.configure_next_related_documents", "related documents");
         requireNextRevisionConfigurationPermission(currentUser, correlatedDocumentsChanged,
                 "documents.revision.configure_next_correlated_documents", "correlated documents");
+
+        UUID signatureSessionId = signNextRevisionConfiguration(document, currentUser, request);
+        document.setNextRevisionConfiguredAt(Instant.now());
 
         String previousReviewerNames = currentParticipantNames(documentId, "REVIEWER");
         String previousApproverNames = currentParticipantNames(documentId, "APPROVER");
@@ -1375,7 +1448,6 @@ public class DocumentService {
         if (trainingChanged) {
             document.setRequiresTraining(requestedRequiresTraining);
             document.setTrainingPeriodDays(requestedTrainingPeriodDays);
-            document.setReasonForSkippingTraining(requestedReasonForSkippingTraining);
         }
         if (periodicReviewCycleChanged) {
             document.setPeriodicReviewCycle(requestedPeriodicReviewCycle);
@@ -1387,6 +1459,9 @@ public class DocumentService {
             document.setDescription(requestedDescription);
         }
         documentRepository.save(document);
+        if (request != null && request.distributionDepartmentIds() != null) {
+            applyDistributionList(document, currentUser, request.distributionDepartmentIds());
+        }
 
         if (authorChanged || coAuthorsChanged || reviewersChanged || approversChanged
                 || periodicReviewCycleChanged || periodicReviewNotificationChanged || trainingChanged
@@ -1430,7 +1505,6 @@ public class DocumentService {
         if (trainingChanged) {
             changes.add(new AuditTrailChangeResponse("Requires Training", String.valueOf(previousRequiresTraining), String.valueOf(requestedRequiresTraining)));
             changes.add(new AuditTrailChangeResponse("Training Period (Days)", String.valueOf(previousTrainingPeriodDays), String.valueOf(requestedTrainingPeriodDays)));
-            changes.add(new AuditTrailChangeResponse("Reason For Skipping Training", previousReasonForSkippingTraining, requestedReasonForSkippingTraining));
         }
         if (periodicReviewCycleChanged) {
             changes.add(new AuditTrailChangeResponse("Periodic Review Cycle (Months)", String.valueOf(previousPeriodicReviewCycle), String.valueOf(requestedPeriodicReviewCycle)));
@@ -1446,10 +1520,48 @@ public class DocumentService {
                 currentUser, "DOCUMENT", formatDocumentLabel(document), document.getId(),
                 "UPDATE_WORKFLOW_CONFIGURATION", "ACTIVE", "ACTIVE",
                 "Updated the next-revision configuration.",
-                changes
+                changes,
+                signatureSessionId
         );
         notifyAuthorUpgradeReady(document, currentUser);
         return getDocumentDetail(documentId);
+    }
+
+    /**
+     * The DCO signs the configuration of the next revision (a person who saves it confirms it, and only then is the Author told to upload the revision).
+     * The token is spent once; the signature is recorded on the Document with the meaning NEXT_REVISION_CONFIGURED.
+     */
+    private UUID signNextRevisionConfiguration(DocumentRecord document, UserAccount currentUser, DocumentActiveWorkflowConfigurationRequest request) {
+        UUID signatureSessionId = signatureTokenConsumptionService.requireAndConsume(request.signatureToken(), currentUser);
+        electronicSignatureService.createEntitySignature(
+                "documents", document.getId(), document.getDocumentNumber() + " - " + document.getDocumentName(), currentUser, request.signatureToken(),
+                "NEXT_REVISION_CONFIGURED", request.reason().trim(), null, "ACTIVE", "ACTIVE");
+        return signatureSessionId;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private DocumentTypeFlow documentTypeFlow;
+
+    /** The Distribution List of the document (the departments it is distributed to); null leaves the list as it is. The department of the document is always on it. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private DocumentDistributionService distributionService;
+
+    private void applyDistributionList(DocumentRecord document, UserAccount currentUser, List<String> departmentIds) {
+        if (distributionService == null || departmentIds == null) return;
+        // only a person who holds the permission to manage the Distribution List changes it: a save by anybody else leaves the list as it is (the form does not offer it to them)
+        if (!distributionService.mayChange(currentUser)) return;
+        // a type that skips the training has no Distribution List
+        if (documentTypeFlow != null && documentTypeFlow.skipTraining(document)) return;
+        List<UUID> ids = new java.util.ArrayList<>();
+        for (String id : departmentIds) {
+            if (!StringUtils.hasText(id)) continue;
+            try {
+                ids.add(UUID.fromString(id.trim()));
+            } catch (IllegalArgumentException invalid) {
+                throw new IllegalArgumentException("A department of the Distribution List is not valid.");
+            }
+        }
+        distributionService.replaceForDocument(currentUser, document, ids);
     }
 
     // Optional: a missing dispatcher must never block saving the configuration.
@@ -1751,7 +1863,6 @@ public class DocumentService {
         if (request.language() != null && !Objects.equals(normalizeString(document.getLanguage()), normalizeString(request.language()))) return false;
         if (request.requiresTraining() != null && document.isRequiresTraining() != request.requiresTraining()) return false;
         if (request.trainingPeriodDays() != null && !Objects.equals(document.getTrainingPeriodDays(), request.trainingPeriodDays())) return false;
-        if (request.reasonForSkippingTraining() != null && !Objects.equals(normalizeString(document.getReasonForSkippingTraining()), normalizeString(request.reasonForSkippingTraining()))) return false;
         // Check co-authors
         if (request.coAuthorIds() != null) {
             List<String> incomingCoAuthors = distinctNonBlank(request.coAuthorIds());
@@ -1875,7 +1986,6 @@ public class DocumentService {
                 + ", PeriodicReviewNotificationDays=" + (request.periodicReviewNotification() == null ? "-" : request.periodicReviewNotification())
                 + ", TrainingRequired=" + request.requiresTraining()
                 + ", TrainingPeriodDays=" + request.trainingPeriodDays()
-                + ", TrainingReason=" + (StringUtils.hasText(request.reasonForSkippingTraining()) ? request.reasonForSkippingTraining().trim() : "-")
                 + ", Related=" + distinctNonBlank(request.relatedDocumentIds()).size()
                 + ", Correlated=" + distinctNonBlank(request.correlatedDocumentIds()).size();
     }
@@ -1902,7 +2012,6 @@ public class DocumentService {
         addCreatedAuditValue(changes, "Periodic Review Notification (Days)", document.getPeriodicReviewNotification());
         addCreatedAuditValue(changes, "Requires Training", document.isRequiresTraining() ? "Yes" : "No");
         addCreatedAuditValue(changes, "Training Period (Days)", document.getTrainingPeriodDays());
-        addCreatedAuditValue(changes, "Reason for Skipping Training", document.getReasonForSkippingTraining());
         addCreatedAuditValue(changes, "Co-Authors", participantNames(document, "CO_AUTHOR"));
         addCreatedAuditValue(changes, "Reviewers", participantNames(document, "REVIEWER"));
         addCreatedAuditValue(changes, "Approvers", participantNames(document, "APPROVER"));
@@ -1948,7 +2057,6 @@ public class DocumentService {
         values.put("Periodic Review Notification (Days)", auditValue(document.getPeriodicReviewNotification()));
         values.put("Requires Training", document.isRequiresTraining() ? "Yes" : "No");
         values.put("Training Period (Days)", auditValue(document.getTrainingPeriodDays()));
-        values.put("Reason for Skipping Training", auditValue(document.getReasonForSkippingTraining()));
         values.put("Co-Authors", participantNames(document, "CO_AUTHOR"));
         values.put("Reviewers", participantNames(document, "REVIEWER"));
         values.put("Approvers", participantNames(document, "APPROVER"));
@@ -2588,9 +2696,10 @@ public class DocumentService {
             String effectiveTo,
             String validFrom,
             String validTo,
+            String reviewFrom,
+            String reviewTo,
             String reviewerId,
             String approverId,
-            String requiresTraining,
             UserAccount currentUser
     ) {
         return (root, query, cb) -> {
@@ -2635,7 +2744,6 @@ public class DocumentService {
             addBooleanPredicate(predicates, cb, root.get("hasRelatedDocuments"), relatedDocument);
             addBooleanPredicate(predicates, cb, root.get("hasCorrelatedDocuments"), correlatedDocument);
             addBooleanPredicate(predicates, cb, root.get("template"), isTemplate);
-            addBooleanPredicate(predicates, cb, root.get("requiresTraining"), requiresTraining);
             addParticipantPredicate(predicates, root, query, cb, "REVIEWER", reviewerId);
             addParticipantPredicate(predicates, root, query, cb, "APPROVER", approverId);
 
@@ -2666,6 +2774,8 @@ public class DocumentService {
             addCreatedDateRangePredicate(predicates, cb, root.get("createdAt"), createdFrom, createdTo);
             addDateRangePredicate(predicates, cb, root.get("effectiveDate"), effectiveFrom, effectiveTo);
             addDateRangePredicate(predicates, cb, root.get("validUntil"), validFrom, validTo);
+            // Review Date: the date the periodic review of the document falls due (SOP.0001 5.3.6), not the expiry date
+            addDateRangePredicate(predicates, cb, root.get("reviewDate"), reviewFrom, reviewTo);
 
         return cb.and(predicates.toArray(Predicate[]::new));
     };
@@ -2993,9 +3103,7 @@ public class DocumentService {
                         && document.getNextRevisionConfiguredAt() != null
                         && documentAuthorizationService.canStartNewRevisionUpload(currentUser, document),
                 participantNames(documentParticipants, "REVIEWER"),
-                participantNames(documentParticipants, "APPROVER"),
-                document.isRequiresTraining(),
-                document.isRequiresTraining() ? document.getTrainingPeriodDays() : null
+                participantNames(documentParticipants, "APPROVER")
         );
     }
 
@@ -3075,10 +3183,9 @@ public class DocumentService {
             case "author" -> "author.fullName";
             case "effectiveDate" -> "effectiveDate";
             case "validUntil" -> "validUntil";
+            case "reviewDate" -> "reviewDate";
             case "reviewers" -> "reviewerNamesSortKey";
             case "approvers" -> "approverNamesSortKey";
-            case "requiresTraining" -> "requiresTraining";
-            case "trainingPeriodDays" -> "trainingPeriodDays";
             default -> "createdAt";
         };
     }
@@ -3456,6 +3563,9 @@ public class DocumentService {
         }
         if (request.periodicReviewCycle() != null) {
             document.setPeriodicReviewCycle(request.periodicReviewCycle());
+        } else if (document.getPeriodicReviewCycle() == null && document.getDocumentType() != null && document.getDocumentType().getPeriodicReviewCycleMonths() != null) {
+            // the cycle the Admin set for the Document Type; the Document Control Officer can change it
+            document.setPeriodicReviewCycle(document.getDocumentType().getPeriodicReviewCycleMonths());
         }
         if (request.periodicReviewNotification() != null) {
             document.setPeriodicReviewNotification(request.periodicReviewNotification());
@@ -3494,7 +3604,6 @@ public class DocumentService {
             }
             document.setRequiresTraining(false);
             document.setTrainingPeriodDays(null);
-            document.setReasonForSkippingTraining(null);
             document.setEffectiveDate(null);
             document.setValidUntil(null);
             document.setReviewDate(null);
@@ -3504,19 +3613,13 @@ public class DocumentService {
             document.setRequiresTraining(Boolean.TRUE.equals(request.requiresTraining()));
         }
         Integer trainingPeriodDays = request.trainingPeriodDays() != null ? request.trainingPeriodDays() : document.getTrainingPeriodDays();
-        String reasonForSkippingTraining = request.reasonForSkippingTraining() != null
-                ? (StringUtils.hasText(request.reasonForSkippingTraining()) ? request.reasonForSkippingTraining().trim() : null)
-                : document.getReasonForSkippingTraining();
         boolean requiresTraining = request.requiresTraining() != null ? Boolean.TRUE.equals(request.requiresTraining()) : document.isRequiresTraining();
         if (requiresTraining) {
             if (trainingPeriodDays == null || trainingPeriodDays < 1) {
                 throw new IllegalArgumentException("Training Period (Days) is required when training is required");
             }
-        } else if (!StringUtils.hasText(reasonForSkippingTraining)) {
-            throw new IllegalArgumentException("Reason for skipping training is required when training is not required");
         }
         document.setTrainingPeriodDays(trainingPeriodDays);
-        document.setReasonForSkippingTraining(reasonForSkippingTraining);
         // System-generated on publish; keep null during draft lifecycle.
         document.setEffectiveDate(null);
         document.setValidUntil(null);
@@ -3827,6 +3930,10 @@ public class DocumentService {
      * Null legacy rows or test fixtures fall back to REQUIRED.
      */
     private ReviewRequirement resolveDocumentReviewRequirement(DocumentRecord document) {
+        // a type that skips the review has no Reviewer at all
+        if (documentTypeFlow != null && documentTypeFlow.skipReview(document)) {
+            return ReviewRequirement.NONE;
+        }
         if (document == null || document.getReviewRequirement() == null) {
             return ReviewRequirement.REQUIRED;
         }

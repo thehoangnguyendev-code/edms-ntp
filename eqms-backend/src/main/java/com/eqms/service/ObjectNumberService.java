@@ -172,7 +172,9 @@ public class ObjectNumberService {
      */
     @Transactional
     public int backfill(String kind, String table, String numberColumn, String createdColumn) {
-        if (!table.matches("[a-z_]+") || !numberColumn.matches("[a-z_]+") || !createdColumn.matches("[a-z_]+")) throw new IllegalArgumentException("OBJECT_NUMBER_BACKFILL_NAME");
+        com.eqms.util.SqlIdentifier.requireIdentifier(table, "table", "OBJECT_NUMBER_BACKFILL_NAME");
+        com.eqms.util.SqlIdentifier.requireIdentifier(numberColumn, "numberColumn", "OBJECT_NUMBER_BACKFILL_NAME");
+        com.eqms.util.SqlIdentifier.requireIdentifier(createdColumn, "createdColumn", "OBJECT_NUMBER_BACKFILL_NAME");
         List<Map<String, Object>> rows = jdbc.queryForList("select id, extract(year from " + createdColumn + " at time zone ?)::int as y from " + table
                 + " where " + numberColumn + " is null order by " + createdColumn + ", id for update", DateTimeFormatUtils.ZONE_ID);
         for (Map<String, Object> row : rows) {

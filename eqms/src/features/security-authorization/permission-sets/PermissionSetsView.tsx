@@ -616,7 +616,7 @@ export const PermissionSetsView: React.FC = () => {
           <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
             {STATUS_OPTIONS.map((opt) => (
               <button key={String(opt.value)} onClick={() => { setStatusFilter(String(opt.value)); setCurrentPage(1); }} className={getOptionClassName(statusFilter === opt.value)}>
-                <span className="text-xs">{opt.label}</span>
+                <span className="text-xs">{tr(opt.label)}</span>
                 {statusFilter === opt.value && <Check size={16} className="text-emerald-500" />}
               </button>
             ))}
@@ -627,7 +627,7 @@ export const PermissionSetsView: React.FC = () => {
           <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
             {TYPE_OPTIONS.map((opt) => (
               <button key={String(opt.value)} onClick={() => { setTypeFilter(String(opt.value)); setCurrentPage(1); }} className={getOptionClassName(typeFilter === opt.value)}>
-                <span className="text-xs">{opt.label}</span>
+                <span className="text-xs">{tr(opt.label)}</span>
                 {typeFilter === opt.value && <Check size={16} className="text-emerald-500" />}
               </button>
             ))}
@@ -638,7 +638,7 @@ export const PermissionSetsView: React.FC = () => {
           <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
             {moduleOptions.map((opt) => (
               <button key={String(opt.value)} onClick={() => { setModuleFilter(String(opt.value)); setCurrentPage(1); }} className={getOptionClassName(moduleFilter === opt.value)}>
-                <span className="text-xs">{opt.label}</span>
+                <span className="text-xs">{tr(opt.label)}</span>
                 {moduleFilter === opt.value && <Check size={16} className="text-emerald-500" />}
               </button>
             ))}
@@ -649,7 +649,7 @@ export const PermissionSetsView: React.FC = () => {
           <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
             {categoryOptions.map((opt) => (
               <button key={String(opt.value)} onClick={() => { setCategoryFilter(String(opt.value)); setCurrentPage(1); }} className={getOptionClassName(categoryFilter === opt.value)}>
-                <span className="text-xs">{opt.label}</span>
+                <span className="text-xs">{tr(opt.label)}</span>
                 {categoryFilter === opt.value && <Check size={16} className="text-emerald-500" />}
               </button>
             ))}

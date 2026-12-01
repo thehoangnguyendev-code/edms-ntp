@@ -1,4 +1,5 @@
 import { useViewState } from "@/hooks/useViewState";
+import { DistributionListTab } from "@/features/documents/shared/components/DistributionListTab";
 import React, { useEffect, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { ROUTES } from '@/app/routes.constants';
@@ -11,7 +12,7 @@ import { useToast } from '@/components/ui/toast';
 import { revisionApproval } from "@/components/ui/breadcrumb/breadcrumbs.config";
 import { OriginalDocumentTab } from "@/features/documents/document-revisions/workspace-tabs";
 import { isLiveViewStage } from "@/features/documents/shared/liveDocumentView";
-import { DocumentWorkflowLayout, DEFAULT_WORKFLOW_TABS } from "@/features/documents/shared/layouts";
+import { DocumentWorkflowLayout, workflowTabsFor } from "@/features/documents/shared/layouts";
 import {
     GeneralInformationTab,
     DocumentTab,
@@ -45,7 +46,7 @@ import {
 import { tr } from "@/i18n";
 
 // --- Types ---
-type TabType = "document" | "general" | "workingNotes" | "documentInfo" | "infoFromDocument" | "training" | "reviewers" | "approvers" | "signatures" | "audit";
+type TabType = "document" | "general" | "workingNotes" | "documentInfo" | "infoFromDocument" | "distribution" | "training" | "reviewers" | "approvers" | "signatures" | "audit";
 
 interface RevisionApprovalViewProps {
     revisionId: string;
@@ -502,7 +503,7 @@ export const RevisionApprovalView: React.FC<RevisionApprovalViewProps> = ({
                 breadcrumbs={breadcrumbs}
                 onBack={handleBack}
                 workflow={revision?.workflow}
-                tabs={DEFAULT_WORKFLOW_TABS}
+                tabs={workflowTabsFor(revision?.requiresTraining)}
                 activeTab={activeTab}
                 onTabChange={(tab) => setActiveTab(tab as TabType)}
                 headerActions={
@@ -612,6 +613,9 @@ export const RevisionApprovalView: React.FC<RevisionApprovalViewProps> = ({
                   documentCreated={revision?.originalDocument?.created || revision?.created || ""}
               />
         )}
+                {activeTab === "distribution" && (
+                  <DistributionListTab revisionId={revision?.id} isTemplate={Boolean(revision?.isTemplate)} />
+                )}
                 {activeTab === "training" && (
                     <TrainingInformationTab
                         isReadOnly

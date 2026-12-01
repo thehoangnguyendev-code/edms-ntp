@@ -222,7 +222,14 @@ export const Select: React.FC<SelectProps> = ({
 
   // Keyboard navigation
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        window.dispatchEvent(new CustomEvent('select-open', { detail: { id: selectId } }));
+        handleOpen();
+      }
+      return;
+    }
 
     switch (e.key) {
       case 'ArrowDown':
@@ -365,6 +372,7 @@ export const Select: React.FC<SelectProps> = ({
         aria-expanded={isOpen}
         aria-haspopup="listbox"
         aria-controls={`${selectId}-listbox`}
+        aria-activedescendant={isOpen && focusedIndex >= 0 ? `${selectId}-opt-${focusedIndex}` : undefined}
         onClick={handleTriggerClick}
         onKeyDown={handleKeyDown}
         disabled={disabled}
@@ -401,6 +409,7 @@ export const Select: React.FC<SelectProps> = ({
               ref={dropdownRef}
               role="listbox"
               id={`${selectId}-listbox`}
+              onKeyDown={handleKeyDown}
               initial={{ opacity: 0, y: position.showAbove ? 10 : -10, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: position.showAbove ? 10 : -10, scale: 0.98 }}
@@ -440,13 +449,12 @@ export const Select: React.FC<SelectProps> = ({
               <div
                 className="overflow-y-auto overscroll-contain custom-scrollbar"
                 style={{ maxHeight: maxVisibleRows * rowHeight }}
-                onKeyDown={handleKeyDown}
               >
                 {isLoading || isSearching ? (
                   <div className="py-8 flex flex-col items-center justify-center gap-2">
                     <InlineLoading size="sm" />
                     <span className="text-sm text-slate-500">
-                      {isSearching ? 'Searching...' : loadingText}
+                      {isSearching ? tr("Searching...") : loadingText}
                     </span>
                   </div>
                 ) : filteredOptions.length === 0 ? (
@@ -470,6 +478,7 @@ export const Select: React.FC<SelectProps> = ({
                           <button
                             key={option.value}
                             ref={el => { optionRefs.current[flatIndex] = el; }}
+                            id={`${selectId}-opt-${flatIndex}`}
                             type="button"
                             role="option"
                             aria-selected={isSelected}
@@ -503,6 +512,7 @@ export const Select: React.FC<SelectProps> = ({
                       <button
                         key={option.value}
                         ref={el => { optionRefs.current[index] = el; }}
+                        id={`${selectId}-opt-${index}`}
                         type="button"
                         role="option"
                         aria-selected={isSelected}

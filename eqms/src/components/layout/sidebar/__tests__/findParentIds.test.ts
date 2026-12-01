@@ -7,7 +7,7 @@ describe("the menu opens down to the screen", () => {
 
   it("opens the module and the group of a screen three levels deep", () => {
     expect(parentsOf("/training-management/personnel-reviews")).toHaveLength(2);
-    expect(parentsOf("/training-management/assessments")).toHaveLength(2);
+    expect(parentsOf("/training-management/tests-library")).toHaveLength(2);
   });
 
   it("does the same on a detail page of that screen", () => {

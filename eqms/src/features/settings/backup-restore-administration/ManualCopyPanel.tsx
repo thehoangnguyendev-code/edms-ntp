@@ -4,10 +4,10 @@ import { Badge } from "@/components/ui/badge/Badge";
 import { Button } from "@/components/ui/button/Button";
 import { FormField, Input, Textarea } from "@/components/ui/form/ResponsiveForm";
 import { FormModal } from "@/components/ui/modal/FormModal";
+import { DateTimePicker } from "@/components/ui/datetime-picker";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import { DataTable, TablePagination } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast/Toast";
-import { usePermissions } from "@/hooks/usePermissions";
 import { Fact } from "@/features/backup-restore/components/Fact";
 import { formatDate, formatDateTime } from "@/features/backup-restore/format";
 import { backupRestoreApi, type ManualCopyRecord, type ManualCopyStatus } from "@/services/api/backupRestore";
@@ -21,12 +21,16 @@ const STATE: Record<ManualCopyStatus["state"], { label: string; color: "emerald"
   NOT_DECLARED: { get label() { return tr("Not declared in the policy"); }, color: "slate" },
 };
 
+/** The date picker works in dd/MM/yyyy; the server takes yyyy-MM-dd. */
 const todayText = () => {
   const d = new Date();
-  const month = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${d.getFullYear()}-${month}-${day}`;
+  return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
 };
+const toIso = (text: string) => {
+  const m = text.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  return m ? `${m[3]}-${m[2]}-${m[1]}` : "";
+};
+const isFuture = (text: string) => toIso(text) > toIso(todayText());
 
 const EMPTY = () => ({ copiedOn: todayText(), backupNumber: "", place: "", madeBy: "", note: "" });
 
@@ -35,10 +39,8 @@ const EMPTY = () => ({ copiedOn: todayText(), backupNumber: "", place: "", madeB
  * one here: the day, where it is kept, who made it and the newest backup it holds. The next one is due as the active policy says; an
  * overdue copy raises an alert. Nothing here is filled in by the system.
  */
-export const ManualCopyPanel: React.FC = () => {
+export const ManualCopyPanel: React.FC<{ /** Raised by the button in the page header: opens the form. */ openSignal?: number }> = ({ openSignal = 0 }) => {
   const { showToast } = useToast();
-  const { hasPermission } = usePermissions();
-  const canRecord = hasPermission("backup.admin.manual_copy.manage");
   const [status, setStatus] = useState<ManualCopyStatus>();
   const [error, setError] = useState("");
   const [rows, setRows] = useState<ManualCopyRecord[]>([]);
@@ -67,14 +69,18 @@ export const ManualCopyPanel: React.FC = () => {
     };
   }, [page, pageSize, reloadKey]);
 
-  const valid = !!form && !!form.copiedOn && !!form.place.trim() && !!form.madeBy.trim();
+  useEffect(() => {
+    if (openSignal > 0) setForm(EMPTY());
+  }, [openSignal]);
+
+  const valid = !!form && !!toIso(form.copiedOn) && !isFuture(form.copiedOn) && !!form.place.trim() && !!form.madeBy.trim();
 
   const save = async () => {
     if (!form) return;
     setBusy(true);
     try {
       await backupRestoreApi.recordManualCopy({
-        copiedOn: form.copiedOn,
+        copiedOn: toIso(form.copiedOn),
         backupNumber: form.backupNumber.trim() || undefined,
         place: form.place.trim(),
         madeBy: form.madeBy.trim(),
@@ -103,19 +109,12 @@ export const ManualCopyPanel: React.FC = () => {
       {status?.state === "NEVER_RECORDED" && <WarningBanner variant="warning" title={tr("No manual copy has been recorded")} description={tr("The policy relies on a copy made by hand. Record each one here when it is made.")} />}
       {status && (
         <div className="space-y-3">
-          <Fact label={tr("State")}>{state && <Badge color={state.color}>{state.label}</Badge>}</Fact>
-          <Fact label={tr("What the policy says")}>{status.declared ? `${status.description}. Made every ${status.everyDays} day(s) by a person.` : "—"}</Fact>
-          <Fact label={tr("Last copy")}>
+          <Fact wide label={tr("State")}>{state && <Badge color={state.color}>{state.label}</Badge>}</Fact>
+          <Fact wide label={tr("What the policy says")}>{status.declared ? `${status.description}. Made every ${status.everyDays} day(s) by a person.` : "—"}</Fact>
+          <Fact wide label={tr("Last copy")}>
             {status.lastCopiedOn ? `${formatDate(status.lastCopiedOn)} at ${status.lastPlace}, by ${status.lastMadeBy}${status.lastBackupNumber ? `, up to ${status.lastBackupNumber}` : ""}` : "—"}
           </Fact>
-          <Fact label={tr("Next one due")}>{status.nextDueOn ? formatDate(status.nextDueOn) : "—"}</Fact>
-        </div>
-      )}
-      {canRecord && (
-        <div>
-          <Button size="sm" variant="default" onClick={() => setForm(EMPTY())}>
-            {tr("Record a Copy")}
-          </Button>
+          <Fact wide label={tr("Next one due")}>{status.nextDueOn ? formatDate(status.nextDueOn) : "—"}</Fact>
         </div>
       )}
       <DataTable
@@ -154,7 +153,7 @@ export const ManualCopyPanel: React.FC = () => {
       >
         <div className="space-y-4">
           <FormField label={tr("Day the copy was made")} required>
-            <Input type="date" max={todayText()} value={form?.copiedOn ?? ""} onChange={(e) => form && setForm({ ...form, copiedOn: e.target.value })} />
+            <DateTimePicker value={form?.copiedOn ?? ""} onChange={(copiedOn) => form && setForm({ ...form, copiedOn })} error={form && isFuture(form.copiedOn) ? tr("The day cannot be in the future.") : undefined} />
           </FormField>
           <FormField label={tr("Where it is kept")} required hint={tr("For example: the safe at head office.")}>
             <Input maxLength={200} value={form?.place ?? ""} onChange={(e) => form && setForm({ ...form, place: e.target.value })} />

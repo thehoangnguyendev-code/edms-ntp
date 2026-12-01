@@ -42,6 +42,10 @@ public class TrainingActivityService {
     private final TrainingShadow shadow;
     private final TrainingStore store;
     private final TrainingDocumentSnapshot documents;
+    /** Document Control completes the revisions of a training that Document Control confirmed (SOP.0001 5.3.3); absent in a unit test. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private com.eqms.service.DocumentTrainingCompletion documentCompletion;
     private final TrainingNumberService numbers;
     private final TrainingSettingsService settings;
     private final TrainingApprovalService approvals;
@@ -87,9 +91,13 @@ public class TrainingActivityService {
     public record ParticipantsRequest(UUID sessionId, List<UUID> personUserIds, String externalName, String externalOrg, List<ExternalPerson> externals, String reason) {}
     public record ReasonRequest(String reason) {}
     /** One session of a new initial class: its topics (DEC-TRAINING-2026-11-27-01 B3). */
-    public record InitialSession(List<TopicRequest> topics) {}
+    public record InitialSession(List<TopicRequest> topics, String unit) {
+        public InitialSession(List<TopicRequest> topics) { this(topics, null); }
+    }
     public record ExemptionRequest(Boolean materialsExempt, Boolean assessmentExempt, String reason) {}
-    public record CommandRequest(Integer version, String reason, String signatureToken) {}
+    public record CommandRequest(Integer version, String reason, String signatureToken, String completionDate) {
+        public CommandRequest(Integer version, String reason, String signatureToken) { this(version, reason, signatureToken, null); }
+    }
     /** The day a session was held is not typed or sent: the system takes the day the trainer starts the session. */
     public record HoldRequest(String signatureToken) {}
     /** moveDueDate: the user accepted that the Due Date moves to the end of the month of the new date (SOP.0003 5.3.6); asked only when the new date is after the Due Date. */
@@ -397,8 +405,6 @@ public class TrainingActivityService {
         // The status the activity was cancelled from, so that the stepper shows how far it had come (read from the event written at the cancellation).
         out.put("cancelledFromStatus", "CANCELLED".equals(activity.get("status")) ? jdbc.queryForList("select payload->>'from' from training_events where activity_id=? and event_type='CANCELLED' order by occurred_at desc limit 1", String.class, id).stream().findFirst().orElse(null) : null);
         out.put("workflow", TrainingWorkflows.activity((String) activity.get("status"), (String) out.get("cancelledFromStatus")));
-        Integer proposed = jdbc.queryForObject("select count(*) from training_proposed_participants where activity_id=? and applied_at is null", Integer.class, id);
-        out.put("proposedParticipantCount", proposed == null ? 0 : proposed);
         out.put("capabilities", withEngine(actor, activity, capabilities(actor, activity)));
         return out;
     }
@@ -447,14 +453,13 @@ public class TrainingActivityService {
                 .stream().anyMatch(r -> (r.get("person_user_id") == null || "Active".equals(r.get("account_status"))) && !hasSupplementary(activityId, r.get("person_user_id")));
     }
 
-    /** True when a supplementary (make-up) training of the activity already lists the person, or has them proposed. */
+    /** True when a supplementary (make-up) training of the activity already lists the person. */
     private boolean hasSupplementary(UUID activityId, Object personUserId) {
         if (!(personUserId instanceof UUID person)) return false;
         Integer found = jdbc.queryForObject("""
             select count(*) from training_activities c where c.parent_activity_id = ? and c.status <> 'CANCELLED'
-               and (exists (select 1 from training_participants x where x.activity_id = c.id and x.person_user_id = ?)
-                 or exists (select 1 from training_proposed_participants q where q.activity_id = c.id and q.person_user_id = ?))
-            """, Integer.class, activityId, person, person);
+               and exists (select 1 from training_participants x where x.activity_id = c.id and x.person_user_id = ?)
+            """, Integer.class, activityId, person);
         return found != null && found > 0;
     }
 
@@ -571,11 +576,12 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         return rows;
     }
 
-    private static final java.util.Set<String> GROUP_COLUMNS = java.util.Set.of("BUSINESS_UNIT", "DEPARTMENT");
+    private static final java.util.Map<String, String> GROUP_COLUMNS = java.util.Map.of(
+            "BUSINESS_UNIT", "u.business_unit",
+            "DEPARTMENT", "u.department");
 
     private static String groupColumn(String by) {
-        if (!GROUP_COLUMNS.contains(by)) throw new IllegalArgumentException("TRAINING_GROUP_INVALID");
-        return "BUSINESS_UNIT".equals(by) ? "u.business_unit" : "u.department";
+        return com.eqms.util.SqlIdentifier.requireAllowed(by, GROUP_COLUMNS, "TRAINING_GROUP_INVALID");
     }
 
     /** The business units or departments of the people the person may choose, each with its number of active people (the own department unless the person may act on all). */
@@ -873,30 +879,6 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         return get(actor, id);
     }
 
-    /**
-     * The people the author of the document proposed (while the document was prepared) go on the list of the first session as a draft. The list is still
-     * confirmed by the organizer with a signature, and only while it is open; a person who is no longer active is left out.
-     */
-    private void applyProposedParticipants(UserAccount actor, Map<String, Object> activity, UUID sessionId) {
-        if (!"PLANNED".equals(activity.get("status")) || activity.get("list_prepared_by") != null) return;
-        UUID id = (UUID) activity.get("id");
-        int added = jdbc.update("""
-            insert into training_participants(id, activity_id, session_id, person_user_id, employee_code, full_name, department, position, added_reason, created_by)
-            select gen_random_uuid(), ?, ?, u.id, u.employee_code, u.full_name, u.department, u.position, 'Proposed when the document was prepared', ?
-              from training_proposed_participants p join app_users u on u.id = p.person_user_id
-             where p.activity_id = ? and u.status = 'Active'
-               and not exists (select 1 from training_participants x where x.session_id = ? and x.person_user_id = u.id)
-               and not exists (select 1 from training_sessions ts where ts.id = ? and ts.trainer_user_id = u.id)
-            """, id, sessionId, actor.getId(), id, sessionId, sessionId);
-        jdbc.update("update training_proposed_participants set applied_at = now() where activity_id = ? and applied_at is null", id);
-        if (added > 0) {
-            store.event(TrainingStore.OBJECT_ACTIVITY, id, id, "PARTICIPANTS_ADDED", Map.of("count", added, "reason", "Proposed when the document was prepared"), actor.getId());
-            String names = jdbc.queryForObject("select string_agg(full_name || coalesce(' (' || employee_code || ')', ''), ', ' order by full_name) from training_participants where session_id=? and added_reason='Proposed when the document was prepared'", String.class, sessionId);
-            store.auditActivity(actor, activity, "TRAINING_PARTICIPANTS_ADDED", null, null, added + " added to Session 1 from the people proposed when the document was prepared: " + names,
-                java.util.List.of(com.eqms.util.AuditChanges.of("Participants Added",null,added), com.eqms.util.AuditChanges.of("People",null,names)));
-        }
-    }
-
     @Transactional
     public Map<String, Object> addSession(UserAccount actor, UUID id, SessionRequest request) {
         return shadow.around(actor, TYPE, id, "ADD_SESSION", true, () -> addSessionInner(actor, id, request));
@@ -943,7 +925,6 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         if (request.method() != null) sessionChanges.add(new com.eqms.dto.audittrail.AuditTrailChangeResponse("Training Method", null, TrainingStore.words(String.valueOf(request.method()))));
         if (request.scheduledOn() != null) sessionChanges.add(new com.eqms.dto.audittrail.AuditTrailChangeResponse("Scheduled On", null, String.valueOf(request.scheduledOn())));
         store.auditActivity(actor, activity, "TRAINING_SESSION_ADDED", null, null, "Session " + next, sessionChanges);
-        if (next == 1) applyProposedParticipants(actor, activity, sessionId);
         // A copy of a session may take the people of the one it was copied from (owner decision 2026-11-24). It is skipped once the list is confirmed: the list is not changed after that (SOP.0003 5.3.4).
         if (request.copyPeopleFrom() != null && activity.get("list_prepared_by") == null) {
             Integer from = jdbc.queryForObject("select session_no from training_sessions where id = ? and activity_id = ?", Integer.class, request.copyPeopleFrom(), id);
@@ -2207,6 +2188,15 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         UUID signature = sign(actor, activity, "TRAINING_COMPLETED", request);
         approvals.complete(assignment, signature);
         LocalDate completedOn = jdbc.queryForObject("select coalesce(max(held_on), current_date) from training_sessions where activity_id=? and status='PLANNED'", LocalDate.class, id);
+        // SOP.0001 5.3.3: the actual completion date is the day the last session was held; Document Control may put another (the day it received the list), with a reason, between the approval and today
+        if (request != null && request.completionDate() != null && !request.completionDate().isBlank()) {
+            LocalDate chosen;
+            try { chosen = LocalDate.parse(request.completionDate().trim()); } catch (java.time.format.DateTimeParseException e) { throw new IllegalArgumentException("TRAINING_COMPLETION_DATE_INVALID"); }
+            LocalDate approvedOn = activity.get("approved_on") == null ? null : ((java.sql.Date) activity.get("approved_on")).toLocalDate();
+            if (chosen.isAfter(LocalDate.now(TrainingNumberService.ZONE)) || (approvedOn != null && chosen.isBefore(approvedOn))) throw new IllegalArgumentException("TRAINING_COMPLETION_DATE_INVALID");
+            if (!chosen.equals(completedOn) && (request.reason() == null || request.reason().isBlank())) throw new IllegalArgumentException("TRAINING_REASON_REQUIRED");
+            completedOn = chosen;
+        }
         jdbc.update("update training_activities set status='COMPLETED', confirmed_by=?, confirmed_at=now(), confirm_signature_id=?, completed_on=?, version=version+1, updated_at=now() where id=?",
                 actor.getId(), signature, completedOn, id);
         confirmation(id, null, "QA_COMPLETION", actor, signature, assignment, null);
@@ -2214,7 +2204,9 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         documents.freeze(id, "COMPLETION");
         int records = writeRecords(activity, completedOn);
         int covered = documents.cover(actor, activity, completedOn);
-        store.event(TrainingStore.OBJECT_ACTIVITY, id, id, "COMPLETED", Map.of("completedOn", String.valueOf(completedOn), "records", records, "coveredRevisions", covered), actor.getId());
+        // SOP.0001 5.3.3: Document Control confirmed the actual completion, so the revisions of this training are completed now (Ready for Publishing), with the same date and the same signature
+        int completedRevisions = documentCompletion == null ? 0 : documentCompletion.completeRevisionsOfTraining(id, actor, completedOn, "Rests on the signature of the confirmation of the training " + label(activity) + " (meaning TRAINING_COMPLETED, signature " + signature + ").");
+        store.event(TrainingStore.OBJECT_ACTIVITY, id, id, "COMPLETED", Map.of("completedOn", String.valueOf(completedOn), "records", records, "coveredRevisions", covered, "completedRevisions", completedRevisions), actor.getId());
         // hybrid operation: a numbered paper copy that is still Issued does not stop the confirmation (a warning on the screen); that it was open is in the Audit Trail
         Integer open = jdbc.queryForObject("select count(*) from training_paper_packs p where p.activity_id = ? and not exists (select 1 from training_paper_pack_events e where e.pack_id = p.id)", Integer.class, id);
         store.auditActivity(actor, activity, "TRAINING_ACTIVITY_COMPLETED", "PENDING_QA_CONFIRMATION", "COMPLETED",
@@ -2225,7 +2217,27 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         tell("TRAINING_RECORDED", actor, jdbc.queryForList("select distinct person_user_id from training_records where activity_id = ? and person_user_id is not null", UUID.class, id),
                 "Training: recorded in your training record", "The training " + label(activity) + " is confirmed as completed on " + on + " and is written in your personal training record.", id);
         tellDocumentControl(actor, activity, id, on);
+        tellQaWhenLate(actor, activity, id, completedOn);
         return get(actor, id);
+    }
+
+    /** SOP.0003 5.1.3: the training of a new or upgraded document was confirmed after the 10-day term: QA (the people who confirm the completion and who receive the attendance lists) is told by e-mail, once. Nothing is blocked. */
+    private void tellQaWhenLate(UserAccount actor, Map<String, Object> activity, UUID id, LocalDate completedOn) {
+        if (activity.get("document_id") == null || activity.get("due_date") == null) return;
+        if (!"NEW_SOP".equals(activity.get("kind_reason")) && !"SOP_VERSION".equals(activity.get("kind_reason"))) return;
+        LocalDate due = ((java.sql.Date) activity.get("due_date")).toLocalDate();
+        if (!completedOn.isAfter(due)) return;
+        // QA, as in the notice that the results wait for it: the people who confirm the completion of the training of the department and the people who receive the attendance lists
+        java.util.Map<UUID, UserAccount> toTell = new java.util.LinkedHashMap<>();
+        for (UserAccount confirmer : approvals.eligibleUsers("ACTIVITY_COMPLETE", (UUID) activity.get("organizer_department_id"), java.util.Set.of())) toTell.put(confirmer.getId(), confirmer);
+        for (UserAccount receiver : attendanceReceivers(activity)) toTell.putIfAbsent(receiver.getId(), receiver);
+        for (UserAccount qa : toTell.values()) {
+            if (qa.getId().equals(actor.getId())) continue;
+            notifier.sendKeyed("TRAINING_COMPLETED_LATE", qa, actor, "Training: completed after the 10-day term",
+                    "The training " + label(activity) + " was confirmed as completed on " + com.eqms.util.DateTimeFormatUtils.display(completedOn) + ", after the term of " + com.eqms.util.DateTimeFormatUtils.display(due)
+                            + " (10 days from the approval of the document, SOP.0003 5.1.3).", "TRAINING_ACTIVITY", id, "completed-late:" + id + ":" + qa.getId(), null, null,
+                    Map.of("trainingLabel", label(activity), "completedOn", com.eqms.util.DateTimeFormatUtils.display(completedOn), "dueDate", com.eqms.util.DateTimeFormatUtils.display(due)));
+        }
     }
 
     /**
@@ -2420,6 +2432,12 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         }
     }
 
+    /** The training unit (HR, QA or the related department) of the session that was just added to the class: who is to teach it (SOP.0003 5.1). */
+    private void setUnitOfLastSession(UUID activityId, String unit) {
+        if (unit == null || !TrainingMatrixService.TRAINING_UNITS.contains(unit)) return;
+        jdbc.update("update training_sessions set training_unit = ? where activity_id = ? and session_no = (select max(session_no) from training_sessions where activity_id = ?)", unit, activityId, activityId);
+    }
+
     static final String SUPPLEMENTARY_TOPIC_PREFIX = "Supplementary training: ";
 
     /**
@@ -2445,6 +2463,7 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
                     addSessionInner(actor, id, new SessionRequest((String) source.get("method"), (String) source.get("assessment_method"), trainer, (String) source.get("external_trainer_name"), null,
                             (String) source.get("venue"), (String) source.get("location_type"), (String) source.get("online_platform"), (String) source.get("meeting_link"),
                             topics.stream().map(t -> new TopicRequest((String) t.get("topic_text"), (UUID) t.get("document_revision_id"))).toList()));
+                    setUnitOfLastSession(id, (String) source.get("training_unit"));
                 } catch (IllegalArgumentException notCopiable) {
                     // a session that cannot be copied as it is (an old one without a place or a method) is left out; the organizer adds one
                 }
@@ -2460,7 +2479,10 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
                 """.formatted(String.join(",", java.util.Collections.nCopies(wanted.topics().size(), "?"))), Boolean.class,
                     java.util.stream.Stream.concat(java.util.stream.Stream.of((Object) wanted.topics().size(), id), wanted.topics().stream().map(TopicRequest::topicText)).toArray());
             // the place is a first guess the organizer corrects before the people are notified
-            if (!taught) addSessionInner(actor, id, new SessionRequest("CLASSROOM", "TEST", null, null, null, "Training room", "ONSITE", null, null, wanted.topics()));
+            if (!taught) {
+                addSessionInner(actor, id, new SessionRequest("CLASSROOM", "TEST", null, null, null, "Training room", "ONSITE", null, null, wanted.topics()));
+                setUnitOfLastSession(id, wanted.unit());
+            }
         }
         return id;
     }
@@ -2487,7 +2509,7 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
                     """, childId, created, "Make-up of Session " + source.get("session_no") + ": " + reason, actor.getId(), p.get("id"));
             }
         }
-        // the participants are put on the sessions above; the proposals of a document are not used here
+        // the participants are put on the sessions above
     }
 
     /** One session like the original one, in the new activity; returns its id, or null when it cannot be copied. */

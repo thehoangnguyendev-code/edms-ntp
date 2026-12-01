@@ -279,6 +279,36 @@ public class ControlledCopyService {
     public record FileDownload(byte[] bytes, String fileName, String contentType) {
     }
 
+    /** Who of the people named for a copy is not trained on the document: a warning before the request is signed, never a block. Absent in a unit test: then nobody is reported. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ControlledCopyTrainingCheck trainingCheck;
+
+    /**
+     * The warning shown before the request is signed: the people (of the units or the individuals chosen) who are not trained on the current Effective revision.
+     * Checked with the same access as the request itself, and the people are resolved by the same code, so the warning names exactly the people who would get a copy.
+     */
+    @Transactional(readOnly = true)
+    public List<java.util.Map<String, Object>> trainingWarning(ControlledCopyRequestCreateRequest request) {
+        UserAccount currentUser = currentUserService.requireCurrentUser();
+        DocumentRecord document = resolveDocument(firstNonBlank(
+                request == null ? null : request.documentId(),
+                request == null ? null : request.documentNumber()
+        ));
+        DocumentRevisionRecord revision = requireEffectiveRevision(document);
+        controlledCopyAuthorizationService.requireRequestControlledCopy(currentUser, document, revision);
+        if (trainingCheck == null || request == null || (request.externalRecipients() != null && !request.externalRecipients().isEmpty())) {
+            return List.of();
+        }
+        List<String> recipientIds = request.recipientIds() == null ? List.of() : request.recipientIds().stream().filter(StringUtils::hasText).map(String::trim).distinct().toList();
+        List<String> locationIds = request.locationIds() == null ? List.of() : request.locationIds().stream().filter(StringUtils::hasText).map(String::trim).distinct().toList();
+        List<String> recipientLabels = request.recipientLabels() == null ? List.of() : request.recipientLabels().stream().filter(StringUtils::hasText).map(String::trim).distinct().toList();
+        List<String> locationNames = request.locationNames() == null ? List.of() : request.locationNames().stream().filter(StringUtils::hasText).map(String::trim).distinct().toList();
+        List<RecipientAllocation> recipients = resolveRequestRecipients(request, false, List.of(),
+                !recipientIds.isEmpty() ? recipientIds : locationIds, !recipientLabels.isEmpty() ? recipientLabels : locationNames);
+        return trainingCheck.notTrained(document.getDocumentNumber(),
+                recipients.stream().map(RecipientAllocation::user).filter(java.util.Objects::nonNull).map(UserAccount::getId).toList());
+    }
+
     private record RecipientAllocation(
             UserAccount user,
             String identifier,
@@ -942,6 +972,12 @@ public class ControlledCopyService {
                 || !currentUser.getId().equals(recipients.get(0).user().getId()))) {
             throw new AccessDeniedException("Document viewers may request only one internal controlled copy for themselves.");
         }
+        // Warning, not a block: a person who is not trained on the document may still be given a copy, and the request says so in the Audit Trail (owner decision 2026-11-30).
+        List<java.util.Map<String, Object>> notTrained = trainingCheck == null || externalMode ? List.of()
+                : trainingCheck.notTrained(document.getDocumentNumber(),
+                        recipients.stream().map(RecipientAllocation::user).filter(Objects::nonNull).map(UserAccount::getId).toList());
+        java.util.Set<String> notTrainedIds = new java.util.HashSet<>();
+        for (java.util.Map<String, Object> person : notTrained) notTrainedIds.add(String.valueOf(person.get("userId")));
         byte[] publishedPdf = requirePublishedPdfBytes(revision);
         long documentSequenceSeed = nextDocumentControlledCopySequence(document);
         // Persist the actual recipient names in the distribution list.  The
@@ -1066,7 +1102,10 @@ public class ControlledCopyService {
                     null,
                     copy.getStatus(),
                     reason,
-                    List.of(new AuditTrailChangeResponse("usagePurpose", null, usagePurposeLabel(usagePurpose))),
+                    recipient.user() != null && notTrainedIds.contains(String.valueOf(recipient.user().getId()))
+                            ? List.of(new AuditTrailChangeResponse("usagePurpose", null, usagePurposeLabel(usagePurpose)),
+                                    new AuditTrailChangeResponse("Training Status", null, "Recipient is not trained on this document"))
+                            : List.of(new AuditTrailChangeResponse("usagePurpose", null, usagePurposeLabel(usagePurpose))),
                     signatureSessionId
             );
             if (firstCreated == null) {
@@ -1092,7 +1131,10 @@ public class ControlledCopyService {
                 null,
                 firstCreated == null ? null : firstCreated.getStatus(),
                 reason,
-                List.of(new AuditTrailChangeResponse("usagePurpose", null, usagePurposeLabel(usagePurpose))),
+                notTrained.isEmpty()
+                        ? List.of(new AuditTrailChangeResponse("usagePurpose", null, usagePurposeLabel(usagePurpose)))
+                        : List.of(new AuditTrailChangeResponse("usagePurpose", null, usagePurposeLabel(usagePurpose)),
+                                new AuditTrailChangeResponse("Recipients Not Trained", null, ControlledCopyTrainingCheck.summary(notTrained))),
                 signatureSessionId
         );
         return toResponse(firstCreated, false);

@@ -44,9 +44,6 @@ export interface DocumentListItem {
   /** Full names in workflow order. */
   reviewerNames?: string[];
   approverNames?: string[];
-  requiresTraining?: boolean;
-  /** Days allowed for training; null when no training is required. */
-  trainingPeriodDays?: number | null;
   lastModifiedDate: string;
   lastModifiedBy: string;
   relatedDocuments?: RelatedDocument[];
@@ -84,9 +81,10 @@ export interface DocumentListQuery {
   effectiveTo?: string;
   validFrom?: string;
   validTo?: string;
+  reviewFrom?: string;
+  reviewTo?: string;
   reviewerId?: string;
   approverId?: string;
-  requiresTraining?: string;
   sortBy?: string;
   sortDirection?: "asc" | "desc";
   page?: number;
@@ -115,7 +113,6 @@ export interface DocumentDraftCreateRequest {
   language?: string;
   requiresTraining?: boolean;
   trainingPeriodDays?: number;
-  reasonForSkippingTraining?: string;
   reviewDate?: string;
   description?: string;
   isTemplate?: boolean;
@@ -267,7 +264,6 @@ export interface DocumentDetailResponse extends DocumentListItem {
   language?: string | null;
   requiresTraining?: boolean;
   trainingPeriodDays?: number | null;
-  reasonForSkippingTraining?: string | null;
   owner: string;
   coAuthors: DocumentParticipantItem[];
   reviewers: DocumentParticipantItem[];

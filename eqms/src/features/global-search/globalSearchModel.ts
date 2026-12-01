@@ -95,7 +95,7 @@ export const globalSearchRoute = (groupKey: string, item: GlobalSearchItem): str
     case 'training-requirements':
       return `${ROUTES.TRAINING.REQUIREMENTS}/${item.id}`;
     case 'training-assessments':
-      return `${ROUTES.TRAINING.ASSESSMENTS}/${item.id}`;
+      return `${ROUTES.TRAINING.TESTS_LIBRARY}/${item.id}`;
     case 'training-job-assignments':
       return `${ROUTES.TRAINING.JOB_ASSIGNMENTS}/${item.id}`;
     case 'report-templates':

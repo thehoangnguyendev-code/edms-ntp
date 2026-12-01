@@ -715,7 +715,7 @@ export const AccessProfileListView: React.FC = () => {
               />
             </div>
             <div className="filter-actions flex items-end gap-2">
-              <ClearFiltersButton onClearSearch={() => setSearchQuery("")} onClear={clearFilters} />
+              <ClearFiltersButton onClearSearch={() => setSearchQuery("")} onClear={clearFilters}  disabled={!hasFilters} />
               {profileControl}
             </div>
           </div>
@@ -740,7 +740,7 @@ export const AccessProfileListView: React.FC = () => {
                       typeFilter === opt.value
                         ? "bg-white border-emerald-500 text-emerald-700 font-semibold shadow-sm shadow-emerald-100/50"
                         : "bg-white border-slate-200 text-slate-500 font-medium hover:border-slate-300")}>
-                    <span className="text-xs">{opt.label}</span>
+                    <span className="text-xs">{tr(opt.label)}</span>
                     {typeFilter === opt.value && <Check className="h-4 w-4 text-emerald-500" />}
                   </button>
                 ))}
@@ -758,7 +758,7 @@ export const AccessProfileListView: React.FC = () => {
                       statusFilter === opt.value
                         ? "bg-white border-emerald-500 text-emerald-700 font-semibold shadow-sm shadow-emerald-100/50"
                         : "bg-white border-slate-200 text-slate-500 font-medium hover:border-slate-300")}>
-                    <span className="text-xs">{opt.label}</span>
+                    <span className="text-xs">{tr(opt.label)}</span>
                     {statusFilter === opt.value && <Check className="h-4 w-4 text-emerald-500" />}
                   </button>
                 ))}

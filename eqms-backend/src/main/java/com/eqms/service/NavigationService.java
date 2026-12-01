@@ -147,20 +147,19 @@ public class NavigationService {
                 trainingChildren.add(new NavigationItemResponse("my-training", "My Training", null, null, false, mine));
             }
             List<NavigationItemResponse> planning = new ArrayList<>();
+            // the order of SOP.0003 5.3.1: a new or revised document is assessed first, the matrix is updated, then the training is requested and carried out
+            if (hasPermission(normalizedPermissions, "training.matrix.view")) {
+                planning.add(new NavigationItemResponse("training-document-impact-assessment", "Document Impact Assessment", null, "/training-management/document-impact-assessment", false, null));
+                planning.add(new NavigationItemResponse("training-matrices", "Training Matrix", null, "/training-management/matrix", false, null));
+            }
             if (hasPermission(normalizedPermissions, "training.requirement.view")) {
                 planning.add(new NavigationItemResponse("training-requirements", "Training Requirements", null, "/training-management/requirements", false, null));
             }
             if (hasPermission(normalizedPermissions, "training.activity.view")) {
                 planning.add(new NavigationItemResponse("training-activities", "Training Activities", null, "/training-management/activities", false, null));
             }
-            if (hasPermission(normalizedPermissions, "training.matrix.view")) {
-                planning.add(new NavigationItemResponse("training-matrices", "Training Matrix", null, "/training-management/matrix", false, null));
-            }
             if (hasPermission(normalizedPermissions, "training.assessment.view") || hasPermission(normalizedPermissions, "training.assessment.manage") || hasPermission(normalizedPermissions, "training.assessment.manage_all") || hasPermission(normalizedPermissions, "training.assessment.approve")) {
-                planning.add(new NavigationItemResponse("training-assessments", "Training Assessments", null, "/training-management/assessments", false, null));
-            }
-            if (hasPermission(normalizedPermissions, "training.matrix.view")) {
-                planning.add(new NavigationItemResponse("training-document-impact-assessment", "Document Impact Assessment", null, "/training-management/document-impact-assessment", false, null));
+                planning.add(new NavigationItemResponse("training-assessments", "Training Tests Library", null, "/training-management/tests-library", false, null));
             }
             if (!planning.isEmpty()) {
                 trainingChildren.add(new NavigationItemResponse("training-planning", "Training Programme", null, null, false, planning));

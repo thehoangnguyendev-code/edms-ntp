@@ -54,6 +54,10 @@ type DocumentTypeFormData = {
   nameFormatId: string | null;
   iconLabel: string;
   iconColor: string;
+  periodicReviewCycleMonths: number | null;
+  skipReview: boolean;
+  skipApproval: boolean;
+  skipTraining: boolean;
 };
 
 /**
@@ -166,6 +170,10 @@ export const DocumentTypesView: React.FC = () => {
         nameFormatId: item.nameFormatId,
         iconLabel: item.iconLabel,
         iconColor: item.iconColor,
+        periodicReviewCycleMonths: item.periodicReviewCycleMonths ?? null,
+        skipReview: Boolean(item.skipReview),
+        skipApproval: Boolean(item.skipApproval),
+        skipTraining: Boolean(item.skipTraining),
       });
       setShowToggleModal(false);
       reload();
@@ -224,6 +232,7 @@ export const DocumentTypesView: React.FC = () => {
     { id: "shortCode", header: tr("Short Code"), label: tr("Short Code"), cell: (item) => <Badge color="emerald" size="sm">{item.shortCode}</Badge> },
     { id: "icon", header: "Icon", label: "Icon", cell: (item) => <FileIcon type={item.name} label={item.iconLabel || item.shortCode} color={item.iconColor || undefined} className="h-7 w-7" /> },
     { id: "currentSequence", header: tr("Document Number Sequence"), label: tr("Document Number Sequence"), cell: (item) => (<div className="flex flex-col gap-0.5 sm:gap-1"><span className="font-medium text-slate-900">{item.lastIssuedDocumentNumber ?? tr("No number issued")}</span><span className="text-2xs sm:text-xs text-slate-500">{trFormat("Next: {number}", { number: item.nextDocumentNumber ?? "-" })}</span></div>) },
+    { id: "reviewCycle", header: tr("Review Cycle (Months)"), label: tr("Review Cycle (Months)"), cell: (item) => (item.periodicReviewCycleMonths ? String(item.periodicReviewCycleMonths) : "—") },
     { id: "description", header: "Description", label: "Description", cellClassName: "text-slate-600 max-w-md truncate", cell: (item) => item.description || "-" },
     { id: "isActive", header: "Status", label: "Status", sort: { direction: sortConfig.key === "isActive" ? sortConfig.direction : undefined, onSort: () => handleSort("isActive") }, cell: (item) => (item.isActive ? <Badge color="emerald" size="sm">{tr("Active")}</Badge> : <Badge color={statusColor("INACTIVE")} size="sm">{tr("Inactive")}</Badge>) },
     { id: "modifiedDate", header: tr("Modified Date"), label: tr("Modified Date"), cellClassName: "text-slate-600", cell: (item) => item.modifiedDate },
@@ -531,7 +540,7 @@ export const DocumentTypesView: React.FC = () => {
                 }}
                 className={getOptionClassName(statusFilter === opt.value)}
               >
-                <span className="text-xs">{opt.label}</span>
+                <span className="text-xs">{tr(opt.label)}</span>
                 {statusFilter === opt.value && <Check size={16} className="text-emerald-500" />}
               </button>
             ))}
@@ -587,6 +596,10 @@ const DocumentTypeModal: React.FC<DocumentTypeModalProps> = ({ isOpen, onClose, 
     nameFormatId: item?.nameFormatId ?? null,
     iconLabel: item?.iconLabel ?? "",
     iconColor: item?.iconColor ?? "",
+    periodicReviewCycleMonths: item?.periodicReviewCycleMonths ?? null,
+    skipReview: Boolean(item?.skipReview),
+    skipApproval: Boolean(item?.skipApproval),
+    skipTraining: Boolean(item?.skipTraining),
   });
   const [isSaving, setIsSaving] = useState(false);
   const [eligibleFormats, setEligibleFormats] = useState<DocumentNameFormatItem[]>([]);
@@ -618,6 +631,10 @@ const DocumentTypeModal: React.FC<DocumentTypeModalProps> = ({ isOpen, onClose, 
         nameFormatId: item.nameFormatId ?? null,
         iconLabel: item.iconLabel ?? "",
         iconColor: item.iconColor ?? "",
+        periodicReviewCycleMonths: item.periodicReviewCycleMonths ?? null,
+        skipReview: Boolean(item.skipReview),
+        skipApproval: Boolean(item.skipApproval),
+        skipTraining: Boolean(item.skipTraining),
       });
     } else {
       setFormData({
@@ -629,6 +646,10 @@ const DocumentTypeModal: React.FC<DocumentTypeModalProps> = ({ isOpen, onClose, 
         nameFormatId: null,
         iconLabel: "",
         iconColor: "",
+        periodicReviewCycleMonths: null,
+        skipReview: false,
+        skipApproval: false,
+        skipTraining: false,
       });
     }
   }, [item, isOpen]);
@@ -661,9 +682,9 @@ const DocumentTypeModal: React.FC<DocumentTypeModalProps> = ({ isOpen, onClose, 
       onConfirm={handleSubmit}
       title={isEdit ? tr("Edit Document Type") : tr("New Document Type")}
       isLoading={isSaving}
-      size="lg"
+      size="xl"
     >
-      <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div>
           <label className="block text-xs sm:text-sm font-medium text-slate-700 mb-1.5 capitalize">
             {tr("Document Type Name")}<span className="text-red-500 ml-1">*</span>
@@ -699,11 +720,6 @@ const DocumentTypeModal: React.FC<DocumentTypeModalProps> = ({ isOpen, onClose, 
             readOnly={shortCodeLocked}
             disabled={isSaving || shortCodeLocked}
           />
-          <p className="mt-1.5 text-xs text-slate-500">
-            {shortCodeLocked
-                  ? tr("Locked — a document number has already been issued for this Document Type, so the code is frozen into existing document / revision numbers.")
-              : tr("Uppercase letters and digits (hyphen, underscore, slash allowed; no spaces or dots), up to 20 characters. Appears in every document number (e.g. SOP.0006) and cannot be changed once the first document number is issued.")}
-          </p>
         </div>
 
         <div>
@@ -739,12 +755,47 @@ const DocumentTypeModal: React.FC<DocumentTypeModalProps> = ({ isOpen, onClose, 
             placeholder={tr("Use default (Standard)")}
             disabled={isSaving}
           />
-          <p className="mt-1.5 text-xs text-slate-500">
-            {tr("Only formats composed of Document Type + Serial Number are eligible for real numbering today. Manage the full catalog under Document Name Formats.")}
-          </p>
         </div>
 
-        <div>
+        <div className="space-y-2 rounded-lg border border-slate-200 p-3 md:col-span-2">
+          <p className="text-xs sm:text-sm font-medium text-slate-700">{tr("Stages skipped for documents of this type")}</p>
+          <Checkbox
+            id="skipReview doc-type"
+            checked={formData.skipReview}
+            onChange={(checked) => setFormData({ ...formData, skipReview: checked })}
+            label={tr("Skip Review (no Reviewer is chosen)")}
+            disabled={isSaving}
+          />
+          <Checkbox
+            id="skipApproval doc-type"
+            checked={formData.skipApproval}
+            onChange={(checked) => setFormData({ ...formData, skipApproval: checked })}
+            label={tr("Skip Approval (no Approver is chosen)")}
+            disabled={isSaving}
+          />
+          <Checkbox
+            id="skipTraining doc-type"
+            checked={formData.skipTraining}
+            onChange={(checked) => setFormData({ ...formData, skipTraining: checked })}
+            label={tr("Skip Training (no Distribution List, no impact assessment, no Training Number)")}
+            disabled={isSaving}
+          />
+        </div>
+
+        <div className="md:col-span-2">
+          <label className="block text-xs sm:text-sm font-medium text-slate-700 mb-1.5 capitalize">{tr("Periodic Review Cycle (Months)")}</label>
+          <input
+            type="number"
+            value={formData.periodicReviewCycleMonths ?? ""}
+            onChange={(e) => setFormData({ ...formData, periodicReviewCycleMonths: e.target.value === "" ? null : Math.min(600, Math.max(1, parseInt(e.target.value, 10) || 1)) })}
+            min={1}
+            max={600}
+            className="w-full h-9 px-3 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500"
+            disabled={isSaving}
+          />
+        </div>
+
+        <div className="md:col-span-2">
           <label className="block text-xs sm:text-sm font-medium text-slate-700 mb-1.5 capitalize">{tr("Knowledge Base Icon")}</label>
           <div className="flex flex-wrap items-center gap-3">
             <FileIcon type={formData.name} label={iconText} color={formData.iconColor || undefined} className="h-12 w-[3.25rem] shrink-0 drop-shadow-sm" />
@@ -767,7 +818,7 @@ const DocumentTypeModal: React.FC<DocumentTypeModalProps> = ({ isOpen, onClose, 
           </div>
         </div>
 
-        <div>
+        <div className="md:col-span-2">
           <label className="block text-xs sm:text-sm font-medium text-slate-700 mb-1.5 capitalize">{tr("Description")}</label>
           <textarea
             value={formData.description}

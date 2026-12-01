@@ -103,7 +103,7 @@ public class TableExcelExportController {
                     q.getOrDefault("scope","all"), search, q.get("ids"), status, q.get("documentType"), q.get("businessUnit"),
                     q.get("department"), q.get("authorId"), q.get("author"), q.get("relatedDocument"), q.get("correlatedDocument"),
                     q.get("isTemplate"), q.get("createdFrom"), q.get("createdTo"), q.get("effectiveFrom"), q.get("effectiveTo"),
-                    q.get("validFrom"), q.get("validTo"), q.get("reviewerId"), q.get("approverId"), q.get("requiresTraining"), sort, direction, w);
+                    q.get("validFrom"), q.get("validTo"), q.get("reviewFrom"), q.get("reviewTo"), q.get("reviewerId"), q.get("approverId"), sort, direction, w);
             case "revisions" -> revisions.writeRevisionsExport(search, q.get("ids"), status,
                     q.get("documentType"), q.get("businessUnit"), q.get("department"), q.get("authorId"), q.get("author"),
                     q.get("relatedDocument"), q.get("correlatedDocument"), q.get("isTemplate"), q.get("trainingNumber"),

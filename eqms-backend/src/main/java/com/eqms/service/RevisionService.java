@@ -147,7 +147,7 @@ import java.util.zip.ZipOutputStream;
 import javax.imageio.ImageIO;
 
 @Service
-public class RevisionService {
+public class RevisionService implements DocumentTrainingCompletion {
 
     private static final Logger log = LoggerFactory.getLogger(RevisionService.class);
 
@@ -1000,7 +1000,7 @@ public class RevisionService {
             }
             effectiveDates.add(effectiveDate);
 
-            if (document.isRequiresTraining() && !StringUtils.hasText(section.trainingCompletionDate())) {
+            if (legacyTrainingHeld(section, document) && !StringUtils.hasText(section.trainingCompletionDate())) {
                 throw new IllegalArgumentException("Historical Training Completion Date is required for revision "
                         + section.revisionNumber() + ".");
             }
@@ -1015,8 +1015,8 @@ public class RevisionService {
 
             if (StringUtils.hasText(section.trainingNumber())) {
                 String legacyTrainingNumber = section.trainingNumber().trim();
-                if (document.isTemplate() || !document.isRequiresTraining()) {
-                    throw new IllegalArgumentException("Training Number can only be entered when the document requires training (revision "
+                if (!legacyTrainingHeld(section, document)) {
+                    throw new IllegalArgumentException("Training Number can only be entered when training was held for the revision (revision "
                             + section.revisionNumber() + ").");
                 }
                 if (!LEGACY_TRAINING_NUMBER.matcher(legacyTrainingNumber).matches()) {
@@ -1125,7 +1125,7 @@ public class RevisionService {
         int scanCursor = 0;
         for (int i = 0; i < sections.size(); i++) {
             LegacyBatchRevisionSectionRequest section = sections.get(i);
-            if (document.isTemplate() || !document.isRequiresTraining()) {
+            if (!legacyTrainingHeld(section, document)) {
                 trainingEntries.add(null);
                 continue;
             }
@@ -1136,7 +1136,7 @@ public class RevisionService {
                     parseLegacyUserIds(section.traineeIds(), "trained person", section.revisionNumber()),
                     legacySignatories(section),
                     section.trainingNotEvidenced(), normalizeToNull(section.trainingNoEvidenceReason()),
-                    normalizeToNull(section.trainingTopic()), normalizeToNull(section.trainingTrainer()), normalizeToNull(section.trainingMethod()), scan);
+                    normalizeToNull(section.trainingTopic()), normalizeToNull(section.trainingTrainer()), normalizeToNull(section.trainingMethod()), scan, section.paperTrainees());
             trainingEntries.add(entry);
             if (trainingHooks != null) {
                 String problem = trainingHooks.legacyTrainingProblem(currentUser, document, section.revisionNumber(), entry);
@@ -1190,6 +1190,10 @@ public class RevisionService {
             DocumentRevisionRecord revision = new DocumentRevisionRecord();
             revision.setId(UUID.randomUUID());
             applyRevisionSnapshot(revision, document, currentUser, parent, section.changeDescription(), normalizedNumbers.get(i));
+            // a historical revision carries what the paper record of the imported document says about training
+            boolean held = legacyTrainingHeld(section, document);
+            revision.setRequiresTraining(held);
+            revision.setTrainingPeriodDays(document.getTrainingPeriodDays());
             revision.setDocumentNumber(document.getDocumentNumber());
             revision.setParentRevision(parent);
             if (StringUtils.hasText(section.authorId())) {
@@ -1215,7 +1219,7 @@ public class RevisionService {
             }
             // Training of a historical revision was done on paper: it has no activity in Training Management. The number typed from the paper record is kept
             // so that the record can be found later; it is marked as legacy so that it is never taken for a number issued by the system.
-            if (!document.isTemplate() && document.isRequiresTraining()) {
+            if (held) {
                 revision.setTrainingMode("MANUAL");
                 revision.setTrainingOrigin("LEGACY_IMPORT");
                 if (StringUtils.hasText(section.trainingNumber())) {
@@ -1312,8 +1316,13 @@ public class RevisionService {
             parent = revision;
         }
 
+        // The document follows its revisions: it requires training when the paper says that training was held for at least one of them (the choice is made for each revision).
+        if (!document.isTemplate() && sections.stream().anyMatch(x -> x.trainingChoice() != null && !x.trainingChoice().isBlank())) {
+            document.setRequiresTraining(sections.stream().anyMatch(x -> legacyTrainingHeld(x, document)));
+            documentRepository.save(document);
+        }
         // Training Management keeps each paper Training Number as a historical activity, files the evidence and names the persons (same transaction: a failure rolls the import back).
-        if (trainingHooks != null && !document.isTemplate() && document.isRequiresTraining()) {
+        if (trainingHooks != null && !document.isTemplate()) {
             trainingHooks.onLegacyImported(currentUser, document, createdEntities, trainingEntries);
         }
 
@@ -1341,6 +1350,17 @@ public class RevisionService {
     }
 
     /** The author, reviewers and approver of the paper revision that were chosen among the users of the system. */
+    /**
+     * Whether training was held for this revision, from what the paper says (HELD, or LOST: held, the paper record is lost); NONE means no training for this revision. A section without the
+     * choice is the older form, where the document says it for every revision. A template has none.
+     */
+    private static boolean legacyTrainingHeld(LegacyBatchRevisionSectionRequest section, DocumentRecord document) {
+        if (document.isTemplate()) return false;
+        String choice = section.trainingChoice();
+        if (choice == null || choice.isBlank()) return document.isRequiresTraining();
+        return "HELD".equals(choice) || "LOST".equals(choice);
+    }
+
     private List<UUID> legacySignatories(LegacyBatchRevisionSectionRequest section) {
         List<UUID> out = new ArrayList<>(parseLegacyUserIds(section.legacyHistoricalReviewerIds(), "Reviewer", section.revisionNumber()));
         for (String id : java.util.Arrays.asList(section.authorId(), section.legacyHistoricalApproverId())) {
@@ -1561,10 +1581,8 @@ public class RevisionService {
         // was assembled under the old rule may now be invalid. Refuse rather than submit a package
         // built against a stale requirement -- the caller must re-open the Revision so it re-syncs.
         if (revision.getDocument() != null) {
-            ReviewRequirement documentRequirement = revision.getDocument().getReviewRequirement();
-            if (documentRequirement == null) {
-                documentRequirement = ReviewRequirement.REQUIRED;
-            }
+            // what the document asks now: its saved policy, or none at all when its Document Type skips the review
+            ReviewRequirement documentRequirement = resolveReviewRequirement(revision.getDocument());
             ReviewRequirement revisionRequirement = revision.getReviewRequirement() == null
                     ? ReviewRequirement.REQUIRED
                     : revision.getReviewRequirement();
@@ -1597,7 +1615,7 @@ public class RevisionService {
         );
 
         validateSoD(
-                revision.getReviewRequirement(),
+                (documentTypeFlow != null && documentTypeFlow.skipReview(revision)) ? ReviewRequirement.NONE : revision.getReviewRequirement(),
                 revision.getDocument() == null ? null : revision.getDocument().getAuthor(),
                 revisionWorkflowParticipantRepository.findAllByRevision_IdAndParticipantTypeOrderBySequenceOrderAsc(revision.getId(), "CO_AUTHOR")
                         .stream()
@@ -1616,23 +1634,26 @@ public class RevisionService {
                         .map(participant -> participant.getUser() == null ? null : participant.getUser().getId().toString())
                         .filter(StringUtils::hasText)
                         .distinct()
-                        .toList()
+                        .toList(),
+                documentTypeFlow != null && documentTypeFlow.skipApproval(revision)
         );
 
         resetParticipantActions(revision, "REVIEWER");
         resetParticipantActions(revision, "APPROVER");
         revision.setReviewFlowMode(ReviewFlowMode.of(systemConfigurationService.isParallelReviewEnabled()));
 
-        ReviewRequirement reviewRequirement = revision.getReviewRequirement();
+        boolean skipsReview = documentTypeFlow != null && documentTypeFlow.skipReview(revision);
+        boolean skipsApproval = documentTypeFlow != null && documentTypeFlow.skipApproval(revision);
+        ReviewRequirement reviewRequirement = skipsReview ? ReviewRequirement.NONE : revision.getReviewRequirement();
         validateReviewersForRequirement(revision, reviewRequirement);
-        boolean hasReviewers = reviewRequirement == ReviewRequirement.OPTIONAL
-                ? hasParticipants(revision, "REVIEWER") : reviewRequirement != ReviewRequirement.NONE;
-        boolean hasApprovers = hasParticipants(revision, "APPROVER");
+        boolean hasReviewers = !skipsReview && (reviewRequirement == ReviewRequirement.OPTIONAL
+                ? hasParticipants(revision, "REVIEWER") : reviewRequirement != ReviewRequirement.NONE);
+        boolean hasApprovers = !skipsApproval && hasParticipants(revision, "APPROVER");
         String targetStatus = hasReviewers
                 ? "PENDING_REVIEW"
                 : hasApprovers
                 ? "PENDING_APPROVAL"
-                : revision.isRequiresTraining() ? "PENDING_TRAINING" : "READY_FOR_PUBLISHING";
+                : statusAfterApproval(revision);
 
 
         revision.setSubmittedBy(currentUser);
@@ -1659,6 +1680,23 @@ public class RevisionService {
         RevisionDetailResponse updated = updateRevisionStatus(revision, "SUBMIT_FOR_REVIEW", targetStatus, request, currentUser);
         regeneratePublishingSnapshotIfConfigured(revision, currentUser, "REVIEW_SNAPSHOT_REGENERATED");
         return updated;
+    }
+
+    /**
+     * The approval of the revision is complete: it passes to Pending Training when a department needs training, otherwise to Ready for Publishing. The departments of its Distribution List must
+     * have assessed the impact of the document on the training matrix, and those that need training must have sent Document Control the list of the people (SOP.0003 5.3.1, 5.3.4); otherwise
+     * the approval cannot be completed. Whether the revision requires training is then settled from the assessments (DEC-TRAINING-2026-11-28).
+     */
+    private String statusAfterApproval(DocumentRevisionRecord revision) {
+        // a type that skips the training needs no impact assessment and no Distribution List: the revision goes on to Ready for Publishing
+        if (documentTypeFlow != null && documentTypeFlow.skipTraining(revision)) {
+            return "READY_FOR_PUBLISHING";
+        }
+        if (trainingHooks != null && revision.getDocument() != null && !revision.getDocument().isTemplate()) {
+            trainingHooks.requireDistributionReady(revision);
+            trainingHooks.settleRequiresTraining(revision);
+        }
+        return revision.isRequiresTraining() ? "PENDING_TRAINING" : "READY_FOR_PUBLISHING";
     }
 
     // The workflow policy is the single authorization source for every revision action.
@@ -1689,9 +1727,9 @@ public class RevisionService {
         boolean allReviewersReviewed = countParticipantsByStatus(revision, "REVIEWER", "REVIEWED")
                 == countParticipants(revision, "REVIEWER");
         String targetStatus = allReviewersReviewed
-                ? hasParticipants(revision, "APPROVER")
+                ? hasParticipants(revision, "APPROVER") && !(documentTypeFlow != null && documentTypeFlow.skipApproval(revision))
                     ? "PENDING_APPROVAL"
-                    : revision.isRequiresTraining() ? "PENDING_TRAINING" : "READY_FOR_PUBLISHING"
+                    : statusAfterApproval(revision)
                 : "PENDING_REVIEW";
 
         recordElectronicSignature(revision, currentUser, request, "REVIEWED", "PENDING_REVIEW", targetStatus);
@@ -1789,7 +1827,7 @@ public class RevisionService {
         boolean allApproversApproved = countParticipantsByStatus(revision, "APPROVER", "APPROVED")
                 == countParticipants(revision, "APPROVER");
         String targetStatus = allApproversApproved
-                ? revision.isRequiresTraining() ? "PENDING_TRAINING" : "READY_FOR_PUBLISHING"
+                ? statusAfterApproval(revision)
                 : "PENDING_APPROVAL";
         recordElectronicSignature(revision, currentUser, request, "APPROVED", "PENDING_APPROVAL", targetStatus);
         RevisionDetailResponse updated = updateRevisionStatus(revision, "APPROVE_COMPLETE", targetStatus, request, currentUser);
@@ -1920,6 +1958,45 @@ public class RevisionService {
         RevisionDetailResponse updated = updateRevisionStatus(revision, "TRAINING_COMPLETE", "READY_FOR_PUBLISHING", request, currentUser);
         regeneratePublishingSnapshotIfConfigured(revision, currentUser, "REVIEW_SNAPSHOT_REGENERATED");
         return updated;
+    }
+
+    /**
+     * SOP.0001 5.3.3: the confirmation of the completion of a training by Document Control completes the training of every revision of that training that waits in Pending Training. The actual
+     * completion date is the one of the confirmation; the revision moves to Ready for Publishing and carries a signature that rests on the confirmation (the same person, the same action).
+     */
+    @Override
+    @Transactional
+    public int completeRevisionsOfTraining(UUID activityId, UserAccount actor, LocalDate completedOn, String signatureNote) {
+        int completed = 0;
+        for (DocumentRevisionRecord candidate : revisionRepository.findAllByTrainingActivityId(activityId)) {
+            DocumentRevisionRecord revision = requireRevisionForUpdate(candidate.getId());
+            String status = revision.getStatus() == null ? null : revision.getStatus().getCode();
+            if (!"PENDING_TRAINING".equals(status) || !revision.isRequiresTraining()) continue;
+            TrainingRevisionHooks.CompletionGate gate = trainingHooks == null ? null : trainingHooks.completionGate(revision);
+            LocalDate plannedDate = gate != null && gate.plannedOn() != null ? gate.plannedOn() : revision.getTrainingPlannedDate();
+            if (plannedDate == null) plannedDate = completedOn;
+            Integer days = revision.getTrainingPeriodDays();
+            if ((days == null || days < 1) && revision.getDocument() != null) days = revision.getDocument().getTrainingPeriodDays();
+            LocalDate periodEnd = days != null && days > 0 ? plannedDate.plusDays(days.longValue()) : plannedDate;
+            revision.setTrainingPlannedDate(plannedDate);
+            revision.setTrainingPeriodEndDate(periodEnd);
+            revision.setTrainingCompletionDate(completedOn);
+            revisionRepository.save(revision);
+            auditTrailService.logAs(
+                    actor, "REVISION", revision.getRevisionName(), revision.getId(), "TRAINING_COMPLETE", "PENDING_TRAINING", "READY_FOR_PUBLISHING",
+                    "Training completed by the confirmation of Document Control and the revision moved to Ready For Publishing. " + signatureNote
+                            + (periodEnd.isBefore(completedOn) ? " The training was completed after the training period (SOP.0003 5.1.3)." : ""),
+                    List.of(
+                            new AuditTrailChangeResponse("trainingPlannedDate", "-", DateTimeFormatUtils.formatDate(plannedDate)),
+                            new AuditTrailChangeResponse("trainingPeriodEndDate", "-", DateTimeFormatUtils.formatDate(periodEnd)),
+                            new AuditTrailChangeResponse("trainingCompletionDate", "-", DateTimeFormatUtils.formatDate(completedOn))));
+            electronicSignatureService.createRevisionSignatureResting(revision, actor, "TRAINING_CONFIRMED", signatureNote, "PENDING_TRAINING", "READY_FOR_PUBLISHING", revision.getSourceFileChecksum());
+            updateRevisionStatus(revision, "TRAINING_COMPLETE", "READY_FOR_PUBLISHING", null, actor);
+            regeneratePublishingSnapshotIfConfigured(revision, actor, "REVIEW_SNAPSHOT_REGENERATED");
+            completed++;
+        }
+        entityManager.flush();
+        return completed;
     }
 
     @Transactional
@@ -2249,7 +2326,7 @@ public class RevisionService {
         recordRevisionHistory(revision, "UPGRADE", null,
                 revision.getStatus() == null ? null : revision.getStatus().getCode(),
                 "Draft revision " + revision.getRevisionNumber() + " created by upgrading effective revision "
-                        + source.getRevisionNumber() + ". Training configuration copied from Document Master.",
+                        + source.getRevisionNumber() + ". The Distribution List is taken from the Document Master or the previous revision.",
                 currentUser, buildUpgradeTrainingAuditChanges(lockedDocument));
         return toDetailResponse(revision);
     }
@@ -2322,7 +2399,7 @@ public class RevisionService {
         recordRevisionHistory(revision, "UPGRADE", null,
                 revision.getStatus() == null ? null : revision.getStatus().getCode(),
                 "Draft revision " + revision.getRevisionNumber() + " created by upgrading effective revision "
-                        + lockedSource.getRevisionNumber() + ". Training configuration copied from Document Master.",
+                        + lockedSource.getRevisionNumber() + ". The Distribution List is taken from the Document Master or the previous revision.",
                 currentUser, buildUpgradeTrainingAuditChanges(lockedDocument));
         return toDetailResponse(revision);
     }
@@ -4026,7 +4103,6 @@ public class RevisionService {
                 revision.getLanguage(),
                 revision.isRequiresTraining(),
                 revision.getTrainingPeriodDays(),
-                revision.getReasonForSkippingTraining(),
                 DateTimeFormatUtils.formatDate(revision.getTrainingPlannedDate()),
                 DateTimeFormatUtils.formatDate(revision.getTrainingPeriodEndDate()),
                 DateTimeFormatUtils.formatDate(revision.getTrainingCompletionDate()),
@@ -4084,6 +4160,9 @@ public class RevisionService {
                 workflowProgressService.forRevision(
                         revisionStatusCode,
                         revision.isRequiresTraining(),
+                        documentTypeFlow != null && documentTypeFlow.skipReview(revision),
+                        documentTypeFlow != null && documentTypeFlow.skipApproval(revision),
+                        documentTypeFlow != null && documentTypeFlow.skipTraining(revision),
                         history.stream()
                                 .map(h -> new WorkflowProgressService.Transition(h.actionType(), h.fromStatus(), h.toStatus()))
                                 .toList())
@@ -4346,9 +4425,8 @@ public class RevisionService {
           revision.setSubType(document.getSubType());
           revision.setReviewRequirement(resolveReviewRequirement(document));
           revision.setLanguage(document.getLanguage());
-          revision.setRequiresTraining(document.isRequiresTraining());
-          revision.setTrainingPeriodDays(document.getTrainingPeriodDays());
-          revision.setReasonForSkippingTraining(document.getReasonForSkippingTraining());
+          // Whether a revision requires training is not copied from the document and not typed: it follows from the assessments of the departments of its Distribution List
+          // (DEC-TRAINING-2026-11-28); only a legacy import carries what the paper record says (see importLegacyBatch).
           revision.setPublishedAt(null);
           revision.setPublishedBy(null);
       }
@@ -4387,14 +4465,9 @@ public class RevisionService {
         // so a Sub-Type change on the Draft is reconciled here (see S6 REVIEW_REQUIREMENT_CHANGED
         // guard in submitForReview).
         draft.setSubType(document.getSubType());
-        draft.setReviewRequirement(document.getReviewRequirement() == null
-                ? ReviewRequirement.REQUIRED
-                : document.getReviewRequirement());
+        draft.setReviewRequirement(resolveReviewRequirement(document));
         draft.setPeriodicReviewCycle(document.getPeriodicReviewCycle());
         draft.setPeriodicReviewNotification(document.getPeriodicReviewNotification());
-        draft.setRequiresTraining(document.isRequiresTraining());
-        draft.setTrainingPeriodDays(document.getTrainingPeriodDays());
-        draft.setReasonForSkippingTraining(document.getReasonForSkippingTraining());
         // The related/correlated list is queried live against the Document, but the denormalised
         // has_*_documents Yes/No flag IS snapshotted onto the revision (applyRevisionSnapshot) and
         // is read by the revision list column -- keep it in step when the Document's relations change.
@@ -4416,7 +4489,14 @@ public class RevisionService {
      * Revision is created its own review_requirement is snapshotted from this value (applyRevisionSnapshot).
      * Null (legacy rows before V408) falls back to the safer REQUIRED.
      */
+    @org.springframework.beans.factory.annotation.Autowired
+    private DocumentTypeFlow documentTypeFlow;
+
     private ReviewRequirement resolveReviewRequirement(DocumentRecord document) {
+        // a type that skips the review has no Reviewer at all
+        if (documentTypeFlow != null && documentTypeFlow.skipReview(document)) {
+            return ReviewRequirement.NONE;
+        }
         if (document == null || document.getReviewRequirement() == null) {
             return ReviewRequirement.REQUIRED;
         }
@@ -4449,7 +4529,8 @@ public class RevisionService {
         long approverCount = documentWorkflowParticipantRepository
                 .findAllByDocument_IdAndParticipantTypeOrderBySequenceOrderAsc(document.getId(), "APPROVER")
                 .size();
-        if (approverCount == 0) {
+        // a type that skips the approval needs no Approver (the person who submits signs, and the revision goes on)
+        if (approverCount == 0 && !(documentTypeFlow != null && documentTypeFlow.skipApproval(document))) {
             return "APPROVER_REQUIRED: Assign and save an Approver before uploading a revision.";
         }
         ReviewRequirement requirement = resolveReviewRequirement(document);
@@ -4529,19 +4610,9 @@ public class RevisionService {
      * rather than recorded as "- -> -", which told an inspector nothing.
      */
     private List<AuditTrailChangeResponse> buildUpgradeTrainingAuditChanges(DocumentRecord document) {
-        List<AuditTrailChangeResponse> changes = new ArrayList<>();
-        boolean requiresTraining = document != null && document.isRequiresTraining();
-        changes.add(new AuditTrailChangeResponse("requiresTraining", null, requiresTraining ? "Yes" : "No"));
-        if (requiresTraining) {
-            if (document != null && document.getTrainingPeriodDays() != null) {
-                changes.add(new AuditTrailChangeResponse(
-                        "trainingPeriodDays", null, String.valueOf(document.getTrainingPeriodDays())));
-            }
-        } else if (document != null && StringUtils.hasText(document.getReasonForSkippingTraining())) {
-            changes.add(new AuditTrailChangeResponse(
-                    "reasonForSkippingTraining", null, document.getReasonForSkippingTraining().trim()));
-        }
-        return changes;
+        // A new revision no longer inherits a training configuration from the document: whether it requires training follows from the assessments of the departments of its Distribution
+        // List (DEC-TRAINING-2026-11-28), and each assessment is in the Audit Trail of the document when it is made.
+        return new ArrayList<>();
     }
 
       private String buildRevisionName(String documentTitle, String version) {
@@ -4580,11 +4651,12 @@ public class RevisionService {
     private void copyWorkflowParticipantsFromDocument(DocumentRecord document, DocumentRevisionRecord revision) {
         List<DocumentWorkflowParticipant> participants = documentWorkflowParticipantRepository.findAllByDocument_IdOrderBySequenceOrderAsc(document.getId());
         validateSoD(
-                revision.getReviewRequirement(),
+                (documentTypeFlow != null && documentTypeFlow.skipReview(document)) ? ReviewRequirement.NONE : revision.getReviewRequirement(),
                 document.getAuthor(),
                 participantIdsByType(participants, DocumentWorkflowParticipant::getParticipantType, DocumentWorkflowParticipant::getUser, "CO_AUTHOR"),
                 participantIdsByType(participants, DocumentWorkflowParticipant::getParticipantType, DocumentWorkflowParticipant::getUser, "REVIEWER"),
-                participantIdsByType(participants, DocumentWorkflowParticipant::getParticipantType, DocumentWorkflowParticipant::getUser, "APPROVER")
+                participantIdsByType(participants, DocumentWorkflowParticipant::getParticipantType, DocumentWorkflowParticipant::getUser, "APPROVER"),
+                documentTypeFlow != null && documentTypeFlow.skipApproval(document)
         );
 
         revisionWorkflowParticipantRepository.deleteAllByRevision_Id(revision.getId());
@@ -4619,11 +4691,12 @@ public class RevisionService {
         List<RevisionWorkflowParticipant> approvers = revisionWorkflowParticipantRepository.findAllByRevision_IdAndParticipantTypeOrderBySequenceOrderAsc(sourceRevision.getId(), "APPROVER");
         // #13: same defense-in-depth re-validation as copyWorkflowParticipantsFromDocument above.
         validateSoD(
-                targetRevision.getReviewRequirement(),
+                (documentTypeFlow != null && documentTypeFlow.skipReview(targetRevision)) ? ReviewRequirement.NONE : targetRevision.getReviewRequirement(),
                 targetRevision.getDocument() == null ? null : targetRevision.getDocument().getAuthor(),
                 participantIdsByType(coAuthors, RevisionWorkflowParticipant::getParticipantType, RevisionWorkflowParticipant::getUser, "CO_AUTHOR"),
                 participantIdsByType(reviewers, RevisionWorkflowParticipant::getParticipantType, RevisionWorkflowParticipant::getUser, "REVIEWER"),
-                participantIdsByType(approvers, RevisionWorkflowParticipant::getParticipantType, RevisionWorkflowParticipant::getUser, "APPROVER")
+                participantIdsByType(approvers, RevisionWorkflowParticipant::getParticipantType, RevisionWorkflowParticipant::getUser, "APPROVER"),
+                documentTypeFlow != null && documentTypeFlow.skipApproval(targetRevision)
         );
 
         revisionWorkflowParticipantRepository.deleteAllByRevision_Id(targetRevision.getId());
@@ -4656,14 +4729,18 @@ public class RevisionService {
         List<String> approverUserIds = request.approverUserIds() == null ? existingApproverIds : distinctNonBlank(request.approverUserIds());
 
         UserAccount author = revision.getDocument() == null ? null : revision.getDocument().getAuthor();
-        validateReviewerIdsForRequirement(revision.getReviewRequirement(), reviewerUserIds.size());
+        boolean skipsReview = documentTypeFlow != null && documentTypeFlow.skipReview(revision);
+        boolean skipsApproval = documentTypeFlow != null && documentTypeFlow.skipApproval(revision);
+        if (skipsReview) reviewerUserIds = List.of();
+        if (skipsApproval) approverUserIds = List.of();
+        validateReviewerIdsForRequirement(skipsReview ? ReviewRequirement.NONE : revision.getReviewRequirement(), reviewerUserIds.size());
         // Independent of DocumentWorkflowSetting.isRequireOneApprover() (which only pins the count
         // to exactly one when enabled) -- at least one Approver is a GMP floor that must always
         // hold, whether the caller omitted approverUserIds or explicitly sent [] to clear it.
-        if (approverUserIds.isEmpty()) {
+        if (approverUserIds.isEmpty() && !skipsApproval) {
             throw new IllegalArgumentException("AT_LEAST_ONE_APPROVER_REQUIRED: at least one Approver is required");
         }
-        validateSoD(revision.getReviewRequirement(), author, coAuthorIds, reviewerUserIds, approverUserIds);
+        validateSoD(skipsReview ? ReviewRequirement.NONE : revision.getReviewRequirement(), author, coAuthorIds, reviewerUserIds, approverUserIds, skipsApproval);
 
         revisionWorkflowParticipantRepository.deleteAllByRevision_Id(revision.getId());
         revisionWorkflowParticipantRepository.flush();
@@ -5263,12 +5340,17 @@ public class RevisionService {
     }
 
     private void validateApproverRules(UserAccount author, List<String> coAuthorIds, List<String> reviewerUserIds, List<String> approverUserIds) {
+        validateApproverRules(author, coAuthorIds, reviewerUserIds, approverUserIds, false);
+    }
+
+    /** {@code allowNoApprover}: the Document Type skips the approval, so no Approver is chosen (owner decision 2026-11-30); one that is chosen is still checked. */
+    private void validateApproverRules(UserAccount author, List<String> coAuthorIds, List<String> reviewerUserIds, List<String> approverUserIds, boolean allowNoApprover) {
         validateAuthorAndCoAuthorApprovalIndependence(author, coAuthorIds, approverUserIds);
         DocumentWorkflowSetting setting = requireDocumentWorkflowSetting();
         // Unconditional GMP floor, not a togglable SoD rule: the business always requires exactly
         // one Approver, and the FE never offers a way to select more than one (product decision,
         // 2026-09-03 -- see the removed DocumentWorkflowSetting.requireOneApprover toggle).
-        if (approverUserIds.size() != 1) {
+        if (approverUserIds.size() != 1 && !(allowNoApprover && approverUserIds.isEmpty())) {
             throw new IllegalArgumentException("There is only one approver allowed in the document");
         }
         if (setting.isSameUserCannotHoldMultipleWorkflowRoles()) {
@@ -5296,12 +5378,23 @@ public class RevisionService {
             List<String> reviewerUserIds,
             List<String> approverUserIds
     ) {
+        validateSoD(reviewRequirement, author, coAuthorIds, reviewerUserIds, approverUserIds, false);
+    }
+
+    private void validateSoD(
+            ReviewRequirement reviewRequirement,
+            UserAccount author,
+            List<String> coAuthorIds,
+            List<String> reviewerUserIds,
+            List<String> approverUserIds,
+            boolean allowNoApprover
+    ) {
         List<String> normalizedCoAuthors = distinctNonBlank(coAuthorIds);
         List<String> normalizedReviewers = distinctNonBlank(reviewerUserIds);
         List<String> normalizedApprovers = distinctNonBlank(approverUserIds);
         validateCoAuthorRules(author, normalizedCoAuthors);
         validateReviewerRules(reviewRequirement, author, normalizedCoAuthors, normalizedReviewers);
-        validateApproverRules(author, normalizedCoAuthors, normalizedReviewers, normalizedApprovers);
+        validateApproverRules(author, normalizedCoAuthors, normalizedReviewers, normalizedApprovers, allowNoApprover);
     }
 
 

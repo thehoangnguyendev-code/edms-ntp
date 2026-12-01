@@ -1,7 +1,7 @@
 import { navigateBack } from "@/app/navigation/backNavigation";
 import { useViewState } from "@/hooks/useViewState";
 import { numberEntryApi } from "@/services/api/numberEntry";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { ROUTES } from "@/app/routes.constants";
@@ -19,6 +19,7 @@ import { formatDocumentTypeLookupLabel, matchesDocumentTypeLabel } from "@/featu
 import { useToast } from "@/components/ui/toast";
 import { useNavigateWithLoading } from "@/hooks";
 import { useAuth } from "@/contexts/AuthContext";
+import { usePermissions } from "@/hooks/usePermissions";
 import { useDocumentPermissions } from "@/features/documents/shared/useDocumentPermissions";
 import { useDocumentControlledCopies } from "@/features/documents/shared/useDocumentControlledCopies";
 import { documentApi } from "@/services/api/documents";
@@ -26,15 +27,12 @@ import { dictionaryApi } from "@/services/api/dictionary";
 import { settingsApi } from "@/services/api/settings";
 import { securityApi, type ResourceCapabilities } from "@/services/api/security";
 import { auditTrailApi } from "@/services/api/auditTrail";
-import { trainingLinksApi, type TrainingLink } from "@/services/api/trainingLinks";
-import { trainingError, trainingProposalApi } from "@/services/api/trainingActivities";
-import type { ProposedPerson } from "@/features/training-activities/shared/ProposedParticipantsField";
+import { distributionApi } from "@/services/api/distribution";
+import { DistributionListTab } from "@/features/documents/shared/components/DistributionListTab";
 import { secureStorage } from "@/utils/security";
 import { collectExcludedWorkflowParticipantIds } from "@/features/documents/shared/workflowParticipantFilters";
 import {
   GeneralTab,
-  TrainingTab,
-  type TrainingConfig,
   SignaturesTab,
   AuditTab,
   DocumentTab,
@@ -131,7 +129,7 @@ const extractApiMessage = (error: unknown, fallback: string): string => {
 };
 
 // --- Types ---
-type TabType = "general" | "training" | "document" | "signatures" | "audit";
+type TabType = "general" | "distribution" | "document" | "signatures" | "audit";
 type SaveAction = "save" | "next-step";
 type SubTabId =
   | "revisions"
@@ -162,6 +160,8 @@ type LookupOption = {
 
 type DocumentTypeLookupOption = LookupOption & {
   shortCode: string;
+  /** The review cycle the Admin set for the type; filled into a new document. */
+  periodicReviewCycleMonths?: number | null;
 };
 
 type SubTypeLookupOption = LookupOption & {
@@ -188,7 +188,7 @@ type NewDocumentDraftSnapshot = {
   revisionFile?: File | null;
   status?: DocumentStatus;
   formData?: typeof defaultFormData;
-  trainingConfig?: TrainingConfig;
+  distributionIds?: string[];
   reviewers?: Reviewer[];
   approvers?: Approver[];
   relationshipDocs?: RelatedDocument[];
@@ -277,14 +277,6 @@ const defaultFormData = {
   description: "",
   isTemplate: false,
   titleLocalLanguage: "",
-};
-
-// A new document does not start ticked: the person who creates it decides whether it needs training (owner decision 2026-11-24, which replaces the default of
-// DEC-TRAINING-2026-11-24-3). Ticking it asks for the training period (SOP.0003 5.1.3: 10 days is the usual one); leaving it unticked asks for the reason.
-const defaultTrainingConfig: TrainingConfig = {
-  isRequired: false,
-  trainingPeriodDays: null,
-  reasonForSkippingTraining: "",
 };
 
 const toWorkflowUserOption = (user: { id: string; employeeCode?: string | null; fullName?: string | null; username?: string | null; position?: string | null; department?: string | null; email?: string | null; }) => ({
@@ -442,6 +434,9 @@ export const NewDocumentView: React.FC = () => {
     canCreateDocumentShell: canManageTemplates,
     canUseDocumentTemplate: canUseTemplate,
   } = useDocumentPermissions();
+  // only a person who holds the permission to manage the Distribution List ticks its departments; anybody else sees it and the server leaves it as it is
+  const { hasPermission: holdsPermission } = usePermissions();
+  const canEditDistribution = holdsPermission("documents.distribution.manage");
   const storedUser = readStoredUser();
   const locationState = location.state as any;
   const preloadedDocumentDetail = locationState?.preloadedDocumentDetail as DocumentDetailResponse | undefined;
@@ -564,10 +559,6 @@ export const NewDocumentView: React.FC = () => {
   // Logic follows the status code; the label is only shown.
   const documentStatusCode = resolveStatusCode(documentStatus);
   const [documentId, setDocumentId] = useState<string | null>(initialData?.id || null);
-  // The Training Number and training state of the document, read from Training Management after each save.
-  const [trainingLink, setTrainingLink] = useState<TrainingLink | null>(null);
-  // The people proposed for the training, chosen before the document has its training activity; they are sent when the document is saved.
-  const [pendingParticipants, setPendingParticipants] = useState<ProposedPerson[]>([]);
   // Only the total is needed for the tab badge (limit 1); the tab itself loads and pages its own list.
   const { pagination: controlledCopiesPagination } = useDocumentControlledCopies(documentId ?? undefined, {
     limit: 1,
@@ -590,6 +581,10 @@ export const NewDocumentView: React.FC = () => {
   const [businessUnitOptions, setBusinessUnitOptions] = useState<LookupOption[]>([]);
   const [departmentOptions, setDepartmentOptions] = useState<DepartmentLookupOption[]>([]);
   const [documentTypeOptions, setDocumentTypeOptions] = useState<LookupOption[]>([]);
+  // The stages the Document Type skips (Document Type > Review, Approval, Training): a ticked stage is left out while the document is made.
+  const typeFlagsRef = useRef<Record<string, { skipReview: boolean; skipApproval: boolean; skipTraining: boolean }>>({});
+  const [typeFlagsVersion, setTypeFlagsVersion] = useState(0);
+  const flagsOfType = (key: string | null | undefined) => typeFlagsRef.current[String(key ?? "").trim().toLowerCase()] ?? { skipReview: false, skipApproval: false, skipTraining: false };
   const [documentTypeLookupOptions, setDocumentTypeLookupOptions] = useState<DocumentTypeLookupOption[]>([]);
   const [subTypeLookupOptions, setSubTypeLookupOptions] = useState<SubTypeLookupOption[]>([]);
   // Subtab states
@@ -628,34 +623,17 @@ export const NewDocumentView: React.FC = () => {
   // Reviewers and Approvers state
   const [reviewers, setReviewers] = useState<Reviewer[]>(initialData?.reviewers || revisionWorkspaceState?.revisionReviewers || []);
   const [approvers, setApprovers] = useState<Approver[]>(initialData?.approvers || revisionWorkspaceState?.revisionApprovers || []);
-  const [trainingConfig, setTrainingConfig] = useState<TrainingConfig>(initialData?.trainingConfig || defaultTrainingConfig);
+  // The departments the document is distributed to (the Distribution List), besides the department of the document that is always on it. Each head assesses the impact of the document
+  // on the training matrix and says whether training is needed (SOP.0003 5.3.1; DEC-TRAINING-2026-11-28): nobody ticks "Requires Training" any more.
+  const [distributionIds, setDistributionIds] = useState<string[]>(initialData?.distributionIds || []);
 
   // File state
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
   // Manual numbering (Document Properties > Numbering): AUTO = the server gives the number, MANUAL = the creator types it.
-  const [numberModes, setNumberModes] = useState<{ document: "AUTO" | "MANUAL"; training: "AUTO" | "MANUAL" }>({ document: "AUTO", training: "AUTO" });
+  const [numberModes, setNumberModes] = useState<{ document: "AUTO" | "MANUAL" }>({ document: "AUTO" });
   const [manualDocumentNumber, setManualDocumentNumber] = useState({ value: "", accepted: false });
-  const [manualTrainingNumber, setManualTrainingNumber] = useState({ value: "", accepted: false });
-  const [trainingLinkReload, setTrainingLinkReload] = useState(0);
-  useEffect(() => {
-    const reload = () => setTrainingLinkReload((n) => n + 1);
-    window.addEventListener("eqms:training-number-changed", reload);
-    return () => window.removeEventListener("eqms:training-number-changed", reload);
-  }, []);
-
-  // How the Training Number is given is a Training Properties setting.
-  useEffect(() => {
-    let mounted = true;
-    numberEntryApi
-      .trainingNumberMode()
-      .then((mode) => mounted && setNumberModes((prev) => ({ ...prev, training: mode })))
-      .catch(() => undefined);
-    return () => {
-      mounted = false;
-    };
-  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -694,14 +672,28 @@ export const NewDocumentView: React.FC = () => {
     ...(initialData?.formData || {}),
   });
 
-  // A controlled document template follows the normal lifecycle, but it can never
-  // create a training obligation. Keep the client state aligned with the server rule.
+  // The review cycle of the Document Type is filled into a NEW document when the type is chosen (the Admin sets it in Document Types); the Document Control Officer can change it.
+  // A type with no cycle leaves the field empty, and an existing draft keeps the cycle it was saved with.
+  const previousTypeRef = useRef(formData.type);
+  const autoFilledCycleRef = useRef<number | null>(null);
   useEffect(() => {
-    if (!formData.isTemplate) return;
-    setTrainingConfig((current) => current.isRequired || current.trainingPeriodDays || current.reasonForSkippingTraining
-      ? defaultTrainingConfig
-      : current);
-    if (activeTab === "training") setActiveTab("general");
+    if (previousTypeRef.current === formData.type) return;
+    previousTypeRef.current = formData.type;
+    if (routeDocumentId) return;
+    const months = documentTypeLookupOptions.find((option) => option.value === formData.type)?.periodicReviewCycleMonths;
+    if (months) {
+      autoFilledCycleRef.current = months;
+      setFormData((prev) => ({ ...prev, periodicReviewCycle: months }));
+    } else if (autoFilledCycleRef.current !== null) {
+      const filled = autoFilledCycleRef.current;
+      autoFilledCycleRef.current = null;
+      setFormData((prev) => (prev.periodicReviewCycle === filled ? { ...prev, periodicReviewCycle: 0 } : prev));
+    }
+  }, [formData.type, routeDocumentId, documentTypeLookupOptions]);
+
+  // A controlled document template is not distributed and needs no training: the tab is not offered for it.
+  useEffect(() => {
+    if (formData.isTemplate && activeTab === "distribution") setActiveTab("general");
   }, [activeTab, formData.isTemplate]);
 
   const selectedAuthor = resolveWorkflowUser(String(formData.author || ""), workflowUsers);
@@ -754,21 +746,13 @@ export const NewDocumentView: React.FC = () => {
   const isContributorReadOnly = !canAdministerDocumentWorkspace && isWorkflowContributor;
   const [lastSavedPayload, setLastSavedPayload] = useState<any>(null);
 
-  useEffect(() => {
-    if (!documentId) {
-      setTrainingLink(null);
-      return;
-    }
-    let active = true;
-    trainingLinksApi
-      .forDocument(documentId)
-      .then((link) => active && setTrainingLink(link))
-      .catch(() => active && setTrainingLink(null));
-    return () => {
-      active = false;
-    };
-  }, [documentId, lastSavedPayload, trainingLinkReload]);
   const [auditTrailRows, setAuditTrailRows] = useState<any[]>([]);
+
+  /** The departments ticked besides the department of the document (the server puts the department of the document on the list itself). */
+  const distributionWithoutOwner = () => {
+    const owner = resolveLookupValue(formData.department, departmentOptions);
+    return distributionIds.filter((id) => id !== owner);
+  };
 
   const getPayload = () => {
     const normalizedDocumentType = resolveLookupValue(formData.type, documentTypeLookupOptions);
@@ -805,18 +789,12 @@ export const NewDocumentView: React.FC = () => {
       periodicReviewNotification: formData.periodicReviewNotification || undefined,
       language: formData.language || undefined,
       reviewDate: formData.reviewDate.trim() || undefined,
-      requiresTraining: formData.isTemplate ? false : trainingConfig.isRequired,
-      trainingPeriodDays: !formData.isTemplate && trainingConfig.isRequired
-        ? Number(trainingConfig.trainingPeriodDays)
-        : undefined,
-      reasonForSkippingTraining: formData.isTemplate || trainingConfig.isRequired
-        ? undefined
-        : trainingConfig.reasonForSkippingTraining.trim() || undefined,
+      distributionDepartmentIds: formData.isTemplate || skipsTraining ? [] : canEditDistribution ? distributionWithoutOwner() : undefined,
       description: formData.description.trim() || undefined,
       isTemplate: formData.isTemplate,
       coAuthorIds: normalizedCoAuthorIds,
       reviewerUserIds: reviewRequirement === "NONE" ? [] : reviewers.map((reviewer) => String(reviewer.id)).filter(Boolean),
-      approverUserIds: approvers.map((approver) => String(approver.id)).filter(Boolean),
+      approverUserIds: skipsApproval ? [] : approvers.map((approver) => String(approver.id)).filter(Boolean),
       relatedDocumentIds: relationshipDocs.map((doc) => String(doc.id)).filter(Boolean),
       correlatedDocumentIds: correlatedDocuments.map((doc) => String(doc.id)).filter(Boolean),
     };
@@ -845,9 +823,7 @@ export const NewDocumentView: React.FC = () => {
       Number(p1.periodicReviewNotification || 0) === Number(p2.periodicReviewNotification || 0) &&
       (p1.language || "") === (p2.language || "") &&
       (p1.reviewDate || "") === (p2.reviewDate || "") &&
-      Boolean(p1.requiresTraining) === Boolean(p2.requiresTraining) &&
-      Number(p1.trainingPeriodDays || 0) === Number(p2.trainingPeriodDays || 0) &&
-      (p1.reasonForSkippingTraining || "") === (p2.reasonForSkippingTraining || "") &&
+      arrayEqual(p1.distributionDepartmentIds || [], p2.distributionDepartmentIds || []) &&
       (p1.description || "") === (p2.description || "") &&
       Boolean(p1.isTemplate) === Boolean(p2.isTemplate) &&
       arrayEqual(p1.coAuthorIds || [], p2.coAuthorIds || []) &&
@@ -914,15 +890,7 @@ export const NewDocumentView: React.FC = () => {
     push("Language", lastSavedPayload.language, current.language);
     push("Description", lastSavedPayload.description, current.description);
     push("Is Template?", lastSavedPayload.isTemplate, current.isTemplate, (v) => (v ? "Yes" : "No"));
-    push("Requires Training", lastSavedPayload.requiresTraining, current.requiresTraining, (v) =>
-      v ? "Yes" : "No",
-    );
-    push("Training Period (Days)", lastSavedPayload.trainingPeriodDays, current.trainingPeriodDays);
-    push(
-      "Reason for Skipping Training",
-      lastSavedPayload.reasonForSkippingTraining,
-      current.reasonForSkippingTraining,
-    );
+    push("Distribution List", lastSavedPayload.distributionDepartmentIds, current.distributionDepartmentIds, (v) => `${((v as string[] | undefined) ?? []).length} ${tr("department(s) besides the department of the document")}`);
 
     return rows;
   };
@@ -986,7 +954,7 @@ export const NewDocumentView: React.FC = () => {
         isRevisionUploaded,
         status: documentStatus,
         formData,
-        trainingConfig,
+        distributionIds,
         reviewers,
         approvers,
         relationshipDocs,
@@ -1015,7 +983,7 @@ export const NewDocumentView: React.FC = () => {
       isRevisionUploaded,
       status: documentStatus,
       formData,
-      trainingConfig,
+      distributionIds,
       reviewers,
       approvers,
       relationshipDocs,
@@ -1043,7 +1011,7 @@ export const NewDocumentView: React.FC = () => {
     relationshipDocs,
     reviewers,
     revisions,
-    trainingConfig,
+    distributionIds,
   ]);
 
   useEffect(() => {
@@ -1112,7 +1080,7 @@ export const NewDocumentView: React.FC = () => {
     setServerReviewRequirement(detail.reviewRequirement ?? null);
     setIsSaved(true);
     setIsWorkflowSaved(
-      (detail.reviewRequirement === "NONE" || detail.reviewRequirement === "OPTIONAL" || Boolean(detail.reviewers?.length)) && Boolean(detail.approvers?.length),
+      (detail.reviewRequirement === "NONE" || flagsOfType(detail.type).skipReview || detail.reviewRequirement === "OPTIONAL" || Boolean(detail.reviewers?.length)) && (flagsOfType(detail.type).skipApproval || Boolean(detail.approvers?.length)),
     );
     setFormData((prev) => ({
       ...prev,
@@ -1202,9 +1170,6 @@ export const NewDocumentView: React.FC = () => {
       periodicReviewCycle: detail.periodicReviewCycle || undefined,
       periodicReviewNotification: detail.periodicReviewNotification || undefined,
       language: detail.language || undefined,
-      requiresTraining: Boolean(detail.requiresTraining),
-      trainingPeriodDays: detail.trainingPeriodDays ?? undefined,
-      reasonForSkippingTraining: detail.reasonForSkippingTraining || undefined,
       reviewDate: detail.reviewDate || undefined,
       description: detail.description || "",
       isTemplate: Boolean(detail.isTemplate),
@@ -1214,12 +1179,18 @@ export const NewDocumentView: React.FC = () => {
       relatedDocumentIds: detail.relatedDocuments?.map((doc) => String(doc.id)).filter(Boolean) || [],
       correlatedDocumentIds: detail.correlatedDocuments?.map((doc) => String(doc.id)).filter(Boolean) || [],
     };
-    setTrainingConfig((prev) => ({
-      ...prev,
-      isRequired: Boolean(detail.requiresTraining),
-      trainingPeriodDays: detail.trainingPeriodDays ?? prev.trainingPeriodDays,
-      reasonForSkippingTraining: detail.reasonForSkippingTraining ?? prev.reasonForSkippingTraining,
-    }));
+    // The Distribution List the server holds (the department of the document is always on it and is not part of what the person ticks).
+    let savedDistribution: string[] = [];
+    if (detail.id && !detail.isTemplate) {
+      try {
+        const list = await distributionApi.forDocument(detail.id);
+        savedDistribution = list.lines.map((line) => line.departmentId).filter((id) => id !== list.departmentId);
+      } catch {
+        // the tab shows the problem when it is opened
+      }
+    }
+    setDistributionIds(savedDistribution);
+    (detailPayload as Record<string, unknown>).distributionDepartmentIds = detail.isTemplate ? [] : savedDistribution;
     setLastSavedPayload(detailPayload);
   };
 
@@ -1289,6 +1260,13 @@ export const NewDocumentView: React.FC = () => {
               businessUnit: businessUnitIdByName.get(String(item.businessUnit).trim()) || String(item.businessUnit || ""),
             }))
         );
+        const flagsByKey: Record<string, { skipReview: boolean; skipApproval: boolean; skipTraining: boolean }> = {};
+        for (const item of documentTypes || []) {
+          const flags = { skipReview: Boolean(item.skipReview), skipApproval: Boolean(item.skipApproval), skipTraining: Boolean(item.skipTraining) };
+          for (const key of [item.id, item.name, item.shortCode, formatDocumentTypeLookupLabel(item.shortCode, item.name)]) flagsByKey[String(key ?? "").trim().toLowerCase()] = flags;
+        }
+        typeFlagsRef.current = flagsByKey;
+        setTypeFlagsVersion((v) => v + 1);
         setDocumentTypeOptions(
           (documentTypes || [])
             .filter((item) => item.isActive)
@@ -1297,7 +1275,7 @@ export const NewDocumentView: React.FC = () => {
         setDocumentTypeLookupOptions(
           (documentTypes || [])
             .filter((item) => item.isActive)
-            .map((item) => ({ label: formatDocumentTypeLookupLabel(item.shortCode, item.name), value: item.id, shortCode: item.shortCode }))
+            .map((item) => ({ label: formatDocumentTypeLookupLabel(item.shortCode, item.name), value: item.id, shortCode: item.shortCode, periodicReviewCycleMonths: item.periodicReviewCycleMonths ?? null }))
         );
         setSubTypeLookupOptions(
           (subTypes || [])
@@ -1402,7 +1380,11 @@ export const NewDocumentView: React.FC = () => {
   const [serverReviewRequirement, setServerReviewRequirement] = useState<
     "NONE" | "REQUIRED" | "OPTIONAL" | null
   >(null);
-  const reviewRequirement = serverReviewRequirement ?? (documentId ? "REQUIRED" : "OPTIONAL");
+  void typeFlagsVersion;
+  const typeFlags = flagsOfType(formData.type);
+  const skipsApproval = typeFlags.skipApproval;
+  const skipsTraining = typeFlags.skipTraining;
+  const reviewRequirement = typeFlags.skipReview ? "NONE" : serverReviewRequirement ?? (documentId ? "REQUIRED" : "OPTIONAL");
 
   useEffect(() => {
     // Only the persisted legacy document policy can forbid reviewer assignments.
@@ -1455,17 +1437,14 @@ export const NewDocumentView: React.FC = () => {
     ) {
       missing.push("Periodic Review Notification (Days)");
     }
-    if (
-      !formData.isTemplate && trainingConfig.isRequired &&
-      (!Number.isFinite(trainingConfig.trainingPeriodDays) || (trainingConfig.trainingPeriodDays as number) < 1)
-    ) {
-      missing.push("Training Period (Days)");
-    }
-    if (!formData.isTemplate && !trainingConfig.isRequired && !trainingConfig.reasonForSkippingTraining.trim()) {
-      missing.push("Reason for skipping training");
-    }
+    // a document being created: the person must tick at least one department of the Distribution List (nothing is ticked beforehand); a saved document keeps its list
+    if (!documentId && canEditDistribution && !formData.isTemplate && !skipsTraining && distributionIds.length === 0) missing.push("Distribution List");
     return missing;
   }, [
+    canEditDistribution,
+    documentId,
+    distributionIds,
+    skipsTraining,
     formData.documentName,
     formData.type,
     formData.author,
@@ -1475,9 +1454,6 @@ export const NewDocumentView: React.FC = () => {
     formData.periodicReviewCycle,
     formData.periodicReviewNotification,
     formData.isTemplate,
-    trainingConfig.isRequired,
-    trainingConfig.trainingPeriodDays,
-    trainingConfig.reasonForSkippingTraining,
   ]);
 
   const canProceedNextStep =
@@ -1611,8 +1587,6 @@ export const NewDocumentView: React.FC = () => {
     }
     // Typed numbers (manual numbering): the server checks them again, but a number the screen already knows is refused is not sent.
     const typesDocumentNumber = !documentId && numberModes.document === "MANUAL";
-    const hasTrainingNumber = Boolean(trainingLink?.trainingNumber) && trainingLink?.status !== "CANCELLED";
-    const typesTrainingNumber = numberModes.training === "MANUAL" && !formData.isTemplate && trainingConfig.isRequired && !hasTrainingNumber;
     if (typesDocumentNumber && !manualDocumentNumber.accepted) {
       setShowSaveModal(false);
       setActiveTab("general");
@@ -1620,17 +1594,6 @@ export const NewDocumentView: React.FC = () => {
         type: "warning",
         title: tr("Document Number"),
         message: tr("Enter a valid Document Number that is not already used before saving."),
-        duration: 4000,
-      });
-      return false;
-    }
-    if (typesTrainingNumber && !manualTrainingNumber.accepted) {
-      setShowSaveModal(false);
-      setActiveTab("training");
-      showToast({
-        type: "warning",
-        title: tr("Training Number"),
-        message: tr("Enter a valid Training Number that is not already used before saving."),
         duration: 4000,
       });
       return false;
@@ -1676,24 +1639,17 @@ export const NewDocumentView: React.FC = () => {
         language: formData.language || undefined,
         description: formData.description.trim() || undefined,
         isTemplate: formData.isTemplate,
-        requiresTraining: formData.isTemplate ? false : trainingConfig.isRequired,
-        trainingPeriodDays: !formData.isTemplate && trainingConfig.isRequired
-          ? Number(trainingConfig.trainingPeriodDays)
-          : undefined,
-        reasonForSkippingTraining: formData.isTemplate || trainingConfig.isRequired
-          ? undefined
-          : trainingConfig.reasonForSkippingTraining.trim() || undefined,
+        distributionDepartmentIds: formData.isTemplate || skipsTraining ? [] : canEditDistribution ? distributionWithoutOwner() : undefined,
         coAuthorIds: normalizedCoAuthorIds,
         ...(includeWorkflowAssignments
           ? {
               reviewerUserIds: reviewRequirement === "NONE" ? [] : reviewers.map((reviewer) => String(reviewer.id)).filter(Boolean),
-              approverUserIds: approvers.map((approver) => String(approver.id)).filter(Boolean),
+              approverUserIds: skipsApproval ? [] : approvers.map((approver) => String(approver.id)).filter(Boolean),
             }
           : {}),
         relatedDocumentIds: relationshipDocs.map((doc) => String(doc.id)).filter(Boolean),
         correlatedDocumentIds: correlatedDocuments.map((doc) => String(doc.id)).filter(Boolean),
         manualDocumentNumber: typesDocumentNumber ? manualDocumentNumber.value : undefined,
-        manualTrainingNumber: typesTrainingNumber ? manualTrainingNumber.value : undefined,
       };
 
       if (documentId && lastSavedPayload && isPayloadEqual(payload, lastSavedPayload)) {
@@ -1707,7 +1663,7 @@ export const NewDocumentView: React.FC = () => {
         if (action === "next-step") {
           setIsWorkflowSaved(false);
         } else {
-          setIsWorkflowSaved((reviewRequirement !== "REQUIRED" || reviewers.length > 0) && approvers.length > 0);
+          setIsWorkflowSaved((reviewRequirement !== "REQUIRED" || reviewers.length > 0) && (skipsApproval || approvers.length > 0));
         }
         return true;
       }
@@ -1759,14 +1715,6 @@ export const NewDocumentView: React.FC = () => {
         navigate(ROUTES.DOCUMENTS.EDIT(response.id), { replace: true });
       }
       setDocumentId(response.id);
-      if (pendingParticipants.length > 0 && trainingConfig.isRequired && !formData.isTemplate) {
-        try {
-          await trainingProposalApi.replace(response.id, pendingParticipants.map((p) => p.personId));
-          setPendingParticipants([]);
-        } catch (proposalError) {
-          showToast({ type: "error", title: tr("The participants were not saved"), message: `${trainingError(proposalError)} The document is saved; choose the participants again on the Training Information tab.`, duration: 6000 });
-        }
-      }
       setServerReviewRequirement(response.reviewRequirement ?? (isInitialCreate ? "OPTIONAL" : serverReviewRequirement));
       setDocumentNumber(response.documentNumber || documentNumber);
       setCreatedDateTime(response.created || response.createdDate || createdDateTime);
@@ -1783,7 +1731,7 @@ export const NewDocumentView: React.FC = () => {
         await hydrateDocumentFromBackend(response.id, false);
       } catch (hydrateError) {
         console.error("Document saved, but its detail could not be refreshed", hydrateError);
-        setIsWorkflowSaved(action !== "next-step" && (reviewRequirement !== "REQUIRED" || reviewers.length > 0) && approvers.length > 0);
+        setIsWorkflowSaved(action !== "next-step" && (reviewRequirement !== "REQUIRED" || reviewers.length > 0) && (skipsApproval || approvers.length > 0));
       }
       setLastSavedPayload(requestPayload);
       setFormData((prev) => ({
@@ -2053,9 +2001,18 @@ export const NewDocumentView: React.FC = () => {
     knowledgeBase: resolveLookupLabel(formData.knowledgeBase, departmentOptions) || formData.knowledgeBase,
   };
 
+  // A tab that holds a change not saved yet carries the amber dot; only a document that was saved before has something to compare with.
+  const savedForDots = isSaved && !isContributorReadOnly && lastSavedPayload ? lastSavedPayload : null;
+  const currentForDots = savedForDots ? getPayload() : null;
+  const keysChanged = (keys: string[]) => {
+    if (!savedForDots || !currentForDots) return false;
+    const norm = (v: unknown) => JSON.stringify(Array.isArray(v) ? [...v].map(String).sort() : (v ?? "") === "" ? "" : v);
+    return keys.some((key) => norm((savedForDots as Record<string, unknown>)[key]) !== norm((currentForDots as Record<string, unknown>)[key]));
+  };
+  const unsavedDot = (keys: string[]) => (keysChanged(keys) ? { dot: true, dotLabel: tr("Not saved yet") } : {});
   const tabs = [
-    { id: "general" as TabType, label: tr("General Information") },
-    ...(formData.isTemplate ? [] : [{ id: "training" as TabType, label: tr("Training Information") }]),
+    { id: "general" as TabType, label: tr("General Information"), ...unsavedDot(["documentName", "titleLocalLanguage", "documentType", "author", "businessUnit", "department", "knowledgeBase", "subType", "periodicReviewCycle", "periodicReviewNotification", "language", "reviewDate", "description", "isTemplate", "coAuthorIds"]) },
+    ...(formData.isTemplate || skipsTraining ? [] : [{ id: "distribution" as TabType, label: tr("Distribution List"), ...unsavedDot(["distributionDepartmentIds"]) }]),
     { id: "document" as TabType, label: "Document" },
     { id: "signatures" as TabType, label: tr("Signatures") },
     { id: "audit" as TabType, label: tr("Audit Trail") },
@@ -2191,22 +2148,20 @@ export const NewDocumentView: React.FC = () => {
             />
           )}
 
-          {activeTab === "training" && (
-            <TrainingTab
-              data={trainingConfig}
-              onChange={setTrainingConfig}
-              trainingLink={trainingLink}
-              numberEntryMode={numberModes.training}
-              departmentId={resolveLookupValue(formData.department, departmentOptions) || undefined}
-              onManualNumberChange={(value, accepted) => setManualTrainingNumber({ value, accepted })}
+          {activeTab === "distribution" && (
+            <DistributionListTab
               documentId={documentId}
-              pendingParticipants={pendingParticipants}
-              onPendingParticipantsChange={setPendingParticipants}
-              isReadOnly={
+              isTemplate={formData.isTemplate}
+              selectedIds={distributionIds}
+              onSelectedChange={(ids) => setDistributionIds(ids)}
+              ownerDepartmentId={resolveLookupValue(formData.department, departmentOptions) || undefined}
+              ownerFixed={!!documentId || !canEditDistribution}
+              readOnly={
                 documentStatusCode === "OBSOLETED" ||
                 documentStatusCode === "CLOSED_CANCELLED" ||
                 hasUploadedRevision ||
-                isContributorReadOnly
+                isContributorReadOnly ||
+                !canEditDistribution
               }
             />
           )}
@@ -2396,7 +2351,7 @@ export const NewDocumentView: React.FC = () => {
                       >
                         {tr("Reviewers")}
                       </Button>}
-                      <Button
+                      {!skipsApproval && <Button
                         onClick={() => {
                           setActiveSubtab("approvers");
                           setIsApproverModalOpen(true);
@@ -2406,7 +2361,7 @@ export const NewDocumentView: React.FC = () => {
                         className="whitespace-nowrap"
                       >
                         {tr("Approvers")}
-                      </Button>
+                      </Button>}
                     </>
                   )}
                 </>
@@ -2421,11 +2376,11 @@ export const NewDocumentView: React.FC = () => {
           <TabNav
             tabs={[
               { id: "revisions", label: tr("Document Revisions") },
-              { id: "reviewers", label: "Reviewers", count: reviewRequirement === "NONE" ? undefined : reviewers.length },
-              { id: "approvers", label: "Approvers", count: approvers.length },
+              ...(reviewRequirement === "NONE" && typeFlags.skipReview ? [] : [{ id: "reviewers", label: "Reviewers", count: reviewRequirement === "NONE" ? undefined : reviewers.length, ...unsavedDot(["reviewerUserIds"]) }]),
+              ...(skipsApproval ? [] : [{ id: "approvers", label: "Approvers", count: approvers.length, ...unsavedDot(["approverUserIds"]) }]),
               { id: "copies", label: tr("Controlled Copies"), count: controlledCopiesPagination.total },
-              { id: "related", label: tr("Related Documents"), count: relationshipDocs.length },
-              { id: "correlated", label: tr("Correlated Documents"), count: correlatedDocuments.length },
+              { id: "related", label: tr("Related Documents"), count: relationshipDocs.length, ...unsavedDot(["relatedDocumentIds"]) },
+              { id: "correlated", label: tr("Correlated Documents"), count: correlatedDocuments.length, ...unsavedDot(["correlatedDocumentIds"]) },
             ]}
             activeTab={activeSubtab}
             onChange={(id) => setActiveSubtab(id as SubTabId)}

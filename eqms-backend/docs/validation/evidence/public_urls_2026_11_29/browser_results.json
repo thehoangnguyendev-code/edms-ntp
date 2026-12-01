@@ -1,0 +1,47 @@
+{
+  "fixture": "actual router adapter in Chrome; mocked identifier and record HTTP only (not domain authorization evidence)",
+  "results": [
+    {
+      "width": 1440,
+      "legacy": true,
+      "public": true,
+      "tokenPreserved": true,
+      "backStayDraftPreserved": true,
+      "backLeave": true,
+      "tabPageState": true,
+      "newTabReload": true,
+      "backAfterReload": true,
+      "standaloneEditor": true,
+      "internalApiUUID": true,
+      "errors": []
+    },
+    {
+      "width": 768,
+      "legacy": true,
+      "public": true,
+      "tokenPreserved": true,
+      "backStayDraftPreserved": true,
+      "backLeave": true,
+      "tabPageState": true,
+      "newTabReload": true,
+      "backAfterReload": true,
+      "standaloneEditor": true,
+      "internalApiUUID": true,
+      "errors": []
+    },
+    {
+      "width": 375,
+      "legacy": true,
+      "public": true,
+      "tokenPreserved": true,
+      "backStayDraftPreserved": true,
+      "backLeave": true,
+      "tabPageState": true,
+      "newTabReload": true,
+      "backAfterReload": true,
+      "standaloneEditor": true,
+      "internalApiUUID": true,
+      "errors": []
+    }
+  ]
+}

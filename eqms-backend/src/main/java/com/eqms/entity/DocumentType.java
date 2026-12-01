@@ -56,6 +56,27 @@ public class DocumentType {
     @Column(name = "icon_color", length = 7)
     private String iconColor;
 
+    /** Months between two periodic reviews of a document of this type (SOP of Document Control); null when the type has no fixed cycle, and the Document Control Officer fills it in. */
+    @Column(name = "periodic_review_cycle_months")
+    private Integer periodicReviewCycleMonths;
+
+    /** The stages of the life of a document that the type skips (Document Type > Review, Approval, Training): see DocumentTypeFlow. */
+    @Column(name = "skip_review", nullable = false)
+    private boolean skipReview;
+
+    @Column(name = "skip_approval", nullable = false)
+    private boolean skipApproval;
+
+    @Column(name = "skip_training", nullable = false)
+    private boolean skipTraining;
+
+    public boolean isSkipReview() { return skipReview; }
+    public void setSkipReview(boolean skipReview) { this.skipReview = skipReview; }
+    public boolean isSkipApproval() { return skipApproval; }
+    public void setSkipApproval(boolean skipApproval) { this.skipApproval = skipApproval; }
+    public boolean isSkipTraining() { return skipTraining; }
+    public void setSkipTraining(boolean skipTraining) { this.skipTraining = skipTraining; }
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -164,5 +185,13 @@ public class DocumentType {
 
     public void setUpdatedAt(Instant updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public Integer getPeriodicReviewCycleMonths() {
+        return periodicReviewCycleMonths;
+    }
+
+    public void setPeriodicReviewCycleMonths(Integer periodicReviewCycleMonths) {
+        this.periodicReviewCycleMonths = periodicReviewCycleMonths;
     }
 }

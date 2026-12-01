@@ -1,6 +1,6 @@
 import { useViewState, useViewFilterChange } from "@/hooks/useViewState";
 import { trFormat as __ariaTrFormat } from "@/i18n";
-import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
+import { ClearFiltersButton, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
 import React, { useCallback, useEffect, useState } from "react";
 import { Eye, FileText, MoreVertical, Search, X } from "lucide-react";
 import { IconFilter2 } from "@tabler/icons-react";
@@ -381,7 +381,7 @@ export const ExecutedRecordsView: React.FC = () => {
                   />
                 </div>
                 <div className="filter-actions flex items-end gap-2">
-                  <ClearFiltersButton onClearSearch={() => setSearchQuery("")} onClear={clearFilters} />
+                  <ClearFiltersButton onClearSearch={() => setSearchQuery("")} onClear={clearFilters}  disabled={!hasFilterValue(searchQuery, receivedFrom, receivedTo, recordedFrom, recordedTo)} />
                   {control}
                 </div>
               </div>

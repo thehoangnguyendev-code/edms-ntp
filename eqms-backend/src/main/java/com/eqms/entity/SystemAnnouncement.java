@@ -29,6 +29,13 @@ public class SystemAnnouncement {
     @Column(nullable = false, columnDefinition = "TEXT")
     private String message;
 
+    /** The Vietnamese wording, shown to users who chose Vietnamese; both null when there is none. */
+    @Column(name = "title_vi", length = 150)
+    private String titleVi;
+
+    @Column(name = "message_vi", columnDefinition = "TEXT")
+    private String messageVi;
+
     @Column(nullable = false, length = 20)
     private String severity;
 
@@ -85,6 +92,10 @@ public class SystemAnnouncement {
     public void setTitle(String title) { this.title = title; }
     public String getMessage() { return message; }
     public void setMessage(String message) { this.message = message; }
+    public String getTitleVi() { return titleVi; }
+    public void setTitleVi(String titleVi) { this.titleVi = titleVi; }
+    public String getMessageVi() { return messageVi; }
+    public void setMessageVi(String messageVi) { this.messageVi = messageVi; }
     public String getSeverity() { return severity; }
     public void setSeverity(String severity) { this.severity = severity; }
     public Instant getStartsAt() { return startsAt; }

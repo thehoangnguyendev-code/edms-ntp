@@ -11,7 +11,7 @@ import { Select } from "@/components/ui/select/Select";
 import { usePrintAction, type RegisterPrint } from "../usePrintAction";
 import { TabNav, type TabItem } from "@/components/ui/tabs/TabNav";
 import type { ReportSelectFilter } from "@/features/report/shared/ReportListToolbar";
-import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
+import { ClearFiltersButton, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
 import { ComplianceFilterFields } from "../components/ComplianceFilterFields";
 import { trainingComplianceApi, trainingError, type CompletionCell, type CompletionColumn, type CompletionPerson, type CompletionPosition, type CompletionState, type MatrixCompletion } from "@/services/api/trainingActivities";
 import { saveBlob } from "../../shared/trainingLabels";
@@ -147,7 +147,7 @@ export function ComplianceCompletionTab({ departmentId, departmentFilter, regist
             search={search}
             onSearch={(v) => { setSearch(v); setPage(1); }}
             filters={filters}
-            actions={<ClearFiltersButton className="h-11 md:h-9" onClearSearch={() => setSearch("")} onClear={() => { setSearch(""); setStatus(""); setGapsOnly(false); setPage(1); }} />}
+            actions={<ClearFiltersButton className="h-11 md:h-9" onClearSearch={() => setSearch("")} onClear={() => { setSearch(""); setStatus(""); setGapsOnly(false); setPage(1); }} disabled={!hasFilterValue(search, status, gapsOnly)} />}
           />
           {view === "people" && <CompletionKey />}
             {view === "rows" ? (

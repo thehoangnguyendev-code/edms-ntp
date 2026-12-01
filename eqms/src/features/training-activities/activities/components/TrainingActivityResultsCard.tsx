@@ -23,7 +23,7 @@ import { tr } from "@/i18n";
 const TABS: TabItem[] = [{ id: "results", label: "Results" }];
 
 const resultOf = (p: TrainingParticipant): { label: string; color: BadgeColor } =>
-  p.state === "ABSENT" ? { label: "Absent", color: "slate" }
+  p.state === "ABSENT" ? { label: tr("Absent"), color: "slate" }
     : p.result === "PASSED" ? { label: tr("Qualified"), color: "emerald" }
       : p.result === "FAILED" ? { label: tr("Not qualified"), color: "red" }
         : { label: tr("Not scored yet"), color: "amber" };

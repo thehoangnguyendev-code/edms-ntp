@@ -4,7 +4,7 @@ import { Check } from 'lucide-react';
 import type { SelectOption } from '@/components/ui/select/Select';
 import { FilterSearchInput } from './FilterSearchInput';
 import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
-import { tr } from "@/i18n";
+import { tr, useLanguage } from "@/i18n";
 
 /** Single-value filter list. Values and server search remain identical to the existing Select contract. */
 export function FilterOptionList({ label, value, options, onChange, onSearch, disabled = false, active = true }: {
@@ -16,6 +16,7 @@ export function FilterOptionList({ label, value, options, onChange, onSearch, di
   disabled?: boolean;
   active?: boolean;
 }) {
+  const { tLabel } = useLanguage();
   const [query, setQuery] = React.useState('');
   const [results, setResults] = React.useState<SelectOption[] | null>(null);
   const [loading, setLoading] = React.useState(false);
@@ -60,7 +61,7 @@ export function FilterOptionList({ label, value, options, onChange, onSearch, di
     {disabled && <p className="shrink-0 text-xs text-slate-500">{tr("This filter is fixed for the current view.")}</p>}
     {loading && <p role="status" className="shrink-0 text-sm text-slate-500">{tr("Loading options...")}</p>}
     {failed && <div role="alert" className="shrink-0 text-sm text-red-600">{tr("Unable to load options.")} <button type="button" className="underline" onClick={() => setRetry(previous => previous + 1)}>{tr("Retry")}</button></div>}
-    <div role="radiogroup" aria-label={label} aria-disabled={disabled} aria-busy={loading} className="max-h-72 overflow-y-auto divide-y divide-slate-100">
+    <div role="radiogroup" aria-label={tLabel(label)} aria-disabled={disabled} aria-busy={loading} className="max-h-72 overflow-y-auto divide-y divide-slate-100">
       {visible.map(option => <button key={String(option.value)} type="button" role="radio"
         aria-checked={String(option.value) === value} disabled={disabled || loading}
         onClick={() => onChange(String(option.value))}
@@ -68,7 +69,7 @@ export function FilterOptionList({ label, value, options, onChange, onSearch, di
         <span aria-hidden="true" className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${String(option.value) === value ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-slate-300'}`}>
           {String(option.value) === value && <Check className="h-3 w-3" />}
         </span>
-        {option.icon}<span className="min-w-0 break-words">{option.label}</span>
+        {option.icon}<span className="min-w-0 break-words">{tLabel(option.label)}</span>
       </button>)}
     </div>
     {!loading && !failed && visible.length === 0 && <p className="text-sm text-slate-500">{tr("No matching options.")}</p>}

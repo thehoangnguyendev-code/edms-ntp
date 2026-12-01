@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
 
-/** The library of Training Assessments (APD.0009) and the choice of one by a training activity. */
+/** The library of Training Tests (APD.0009) and the choice of one by a training activity. */
 @RestController
 @RequestMapping("/training")
 public class TrainingAssessmentLibraryController {

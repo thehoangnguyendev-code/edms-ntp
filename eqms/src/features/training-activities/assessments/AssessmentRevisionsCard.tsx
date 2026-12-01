@@ -11,17 +11,17 @@ export function AssessmentRevisionsCard({ assessmentId, signature }: { assessmen
   const navigate = useNavigate();
   return (
     <RevisionsCard<TrainingAssessmentRevision>
-      tabLabel="Assessment Revision"
-      searchPlaceholder={tr("Search by revision number, assessment name, or author...")}
+      tabLabel="Test Revision"
+      searchPlaceholder={tr("Search by revision number, test name, or author...")}
       defaultSortKey="revisionNumber"
       objectId={assessmentId}
       signature={signature}
       fetchPage={(params) => trainingAssessmentsApi.revisions(assessmentId, params)}
       columns={[
-        { header: tr("Revision Number"), sortKey: "revisionNumber", link: true, cell: (r) => <RevisionLink label={r.revisionNumber} current={r.current} onOpen={() => navigate(`/training-management/assessments/${r.id}`)} /> },
+        { header: tr("Revision Number"), sortKey: "revisionNumber", link: true, cell: (r) => <RevisionLink label={r.revisionNumber} current={r.current} onOpen={() => navigate(`/training-management/tests-library/${r.id}`)} /> },
         { header: "Created", sortKey: "created", hideOnPhone: true, cell: (r) => when(r.createdAt) },
         { header: "Opened By", sortKey: "openedBy", hideOnPhone: true, cell: (r) => r.createdByName },
-        { header: tr("Assessment Name"), sortKey: "name", cell: (r) => r.name },
+        { header: tr("Test Name"), sortKey: "name", cell: (r) => r.name },
         { header: "Status", sortKey: "status", link: true, cell: (r) => <Badge color={ASSESSMENT_STATUS_COLOR[r.status]}>{ASSESSMENT_STATUS_LABEL[r.status] ?? r.status}</Badge> },
       ]}
     />

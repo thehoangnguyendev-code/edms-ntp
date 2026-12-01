@@ -26,7 +26,6 @@ export interface RevisionSectionCardProps {
   index: number;
   sectionCount: number;
   form: DocumentFormState;
-  trainingRequired: boolean;
   showValidation: boolean;
   collapseTransition: object;
   updateSection: UpdateSection;
@@ -45,7 +44,6 @@ export const RevisionSectionCard: React.FC<RevisionSectionCardProps> = ({
   index,
   sectionCount,
   form,
-  trainingRequired,
   showValidation,
   collapseTransition,
   updateSection,
@@ -58,6 +56,8 @@ export const RevisionSectionCard: React.FC<RevisionSectionCardProps> = ({
   isRevisionNumberFormatValid,
 }) => {
   const isLast = index === sectionCount - 1;
+  // training was held for this revision (with its paper record, or the record is lost)
+  const held = !form.isTemplate && (section.trainingChoice === "HELD" || section.trainingChoice === "LOST");
   const sectionDateErrors = getSectionDateErrors(section);
   return (
       <div
@@ -317,7 +317,34 @@ export const RevisionSectionCard: React.FC<RevisionSectionCardProps> = ({
                     </Button>
                   </div>
                 )}
-                {trainingRequired && (
+                {!form.isTemplate && (
+                  <div className="md:col-span-2">
+                    <Field
+                      label={tr("Training of this revision")}
+                      required
+                      hint={tr("What the paper says: training was held with its record, held but the record is lost, or no training was needed for this revision.")}
+                    >
+                      <Select
+                        value={section.trainingChoice}
+                        onChange={(value) => {
+                          const choice = String(value) as "" | "HELD" | "LOST" | "NONE";
+                          updateSection(section.key, "trainingChoice", choice);
+                          updateSection(section.key, "training", { ...section.training, notEvidenced: choice === "LOST", scan: choice === "LOST" ? null : section.training.scan, trainees: choice === "LOST" ? [] : section.training.trainees });
+                          if (choice === "NONE" || choice === "") { updateSection(section.key, "trainingNumber", ""); updateSection(section.key, "trainingCompletionDate", ""); }
+                        }}
+                        options={[
+                          { value: "HELD", label: tr("Training was held, the paper record is here") },
+                          { value: "LOST", label: tr("Training was held, the paper record is lost") },
+                          { value: "NONE", label: tr("No training for this revision") },
+                        ]}
+                        placeholder={tr("Choose")}
+                        enableSearch={false}
+                      />
+                      {showValidation && !section.trainingChoice && <p className="mt-1 text-xs text-red-600">{tr("Say whether training was held for this revision.")}</p>}
+                    </Field>
+                  </div>
+                )}
+                {held && (
                   <Field
                     label={tr("Training Number (if any)")}
                     hint={tr("The number written on the paper training record of this revision, if there is one. It is kept as typed so the paper record can be found from the system later.")}
@@ -334,7 +361,7 @@ export const RevisionSectionCard: React.FC<RevisionSectionCardProps> = ({
                     />
                   </Field>
                 )}
-                {trainingRequired && (
+                {held && (
                   <Field
                     label={tr("Historical Training Completion Date")}
                     required
@@ -364,7 +391,7 @@ export const RevisionSectionCard: React.FC<RevisionSectionCardProps> = ({
                     )}
                   </Field>
                 )}
-                {trainingRequired && !form.isTemplate && (
+                {held && (
                   <div className="md:col-span-2">
                     <LegacyTrainingEvidence
                       revisionLabel={section.revisionNumber || String(index + 1)}

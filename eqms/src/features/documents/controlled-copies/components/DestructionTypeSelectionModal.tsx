@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from "react";
+import React, { useContext, useEffect, useState } from "react";
 import { ImageOff, Check, Camera, CameraOff } from "lucide-react";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { IconFileBroken } from "@tabler/icons-react";
 import { cn } from "@/components/ui/utils";
 import { tr } from "@/i18n";
+import { RadioCardGroup, RadioCardFrameContext } from "@/components/ui/radio/RadioCardGroup";
 
 interface DestructionTypeSelectionModalProps {
   isOpen: boolean;
@@ -40,15 +41,18 @@ const ReportTypeOption: React.FC<{
   onSelect: () => void;
 }> = ({ type, description, evidenceRequired, selected, onSelect }) => {
   const styles = TYPE_STYLES[type];
+  const animatedFrame = useContext(RadioCardFrameContext);
   return (
     <button
       type="button"
       role="radio"
+      data-radio-card=""
+      data-selected={selected}
       aria-checked={selected}
       onClick={onSelect}
       className={cn(
         "flex w-full items-start gap-3 rounded-xl border bg-white p-4 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2",
-        selected ? styles.selected : "border-slate-200 hover:border-slate-300 hover:bg-slate-50",
+        selected && !animatedFrame ? styles.selected : "border-slate-200 hover:border-slate-300 hover:bg-slate-50",
       )}
     >
       <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-lg", styles.tile)}>
@@ -123,7 +127,7 @@ export const DestructionTypeSelectionModal: React.FC<
       size="lg"
       showCancel={true}
     >
-      <div role="radiogroup" aria-label={tr("Report type")} className="space-y-3">
+      <RadioCardGroup value={selectedType} aria-label={tr("Report type")} frameClassName={TYPE_STYLES[selectedType].selected} className="space-y-3">
         {visibleOptions.map((option) => (
           <ReportTypeOption
             key={option.type}
@@ -134,7 +138,7 @@ export const DestructionTypeSelectionModal: React.FC<
             onSelect={() => setSelectedType(option.type)}
           />
         ))}
-      </div>
+      </RadioCardGroup>
     </FormModal>
   );
 };

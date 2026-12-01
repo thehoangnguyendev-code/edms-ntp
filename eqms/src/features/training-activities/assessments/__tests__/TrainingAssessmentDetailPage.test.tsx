@@ -260,7 +260,7 @@ describe("the flow of the assessment", () => {
   it("a person who may approve but sent the draft is told why the approval is not offered", async () => {
     api.get.mockResolvedValue(detail({ status: "PENDING_APPROVAL", approveBlocker: "TRAINING_SEGREGATION_OF_DUTIES" }, { ...NO_CAPS, returnToDraft: true }));
     renderPage("/training-management/assessments/d1");
-    expect(await screen.findByText(/You cannot approve this assessment/)).toBeTruthy();
+    expect(await screen.findByText(/You cannot approve this test/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Complete Approval" })).toBeNull();
   });
 
@@ -335,7 +335,7 @@ describe("the flow of the assessment", () => {
     renderPage("/training-management/assessments/new", true);
     const preview = (await screen.findAllByRole("button", { name: "Preview" }))[0] as HTMLButtonElement;
     expect(preview.disabled).toBe(true);
-    expect(preview.title).toMatch(/Complete the assessment name and every question/);
+    expect(preview.title).toMatch(/Complete the test name and every question/);
     cleanup();
     api.get.mockResolvedValue(detail());
     api.preview.mockRejectedValue({ response: { data: { message: "TRAINING_ASSESSMENT_ITEM_INVALID" } } });
@@ -479,7 +479,7 @@ describe("the paper beside the questions", () => {
   it("is not made while a question is not complete, and the question says what is missing", async () => {
     renderPage("/training-management/assessments/new", true);
     await openItems();
-    expect(await screen.findByText("Complete the assessment name and every question or line to see the preview.")).toBeTruthy();
+    expect(await screen.findByText("Complete the test name and every question or line to see the preview.")).toBeTruthy();
     expect(screen.getByText("The question text is missing")).toBeTruthy();
     expect(screen.getByText("Answer A is empty")).toBeTruthy();
     expect(screen.getByText("The right answer is not ticked")).toBeTruthy();
@@ -499,9 +499,9 @@ describe("Assessment Revision sub-tab", () => {
     });
     renderPage("/training-management/assessments/d1");
 
-    expect(await screen.findByRole("tab", { name: "Assessment Revision" })).toBeTruthy();
+    expect(await screen.findByRole("tab", { name: "Test Revision" })).toBeTruthy();
     expect(await screen.findByRole("button", { name: "1.0.0" })).toBeTruthy();
-    expect(screen.getAllByText("Assessment Name").length).toBeGreaterThan(1);
+    expect(screen.getAllByText("Test Name").length).toBeGreaterThan(1);
     expect(api.revisions).toHaveBeenCalledWith("d1", expect.objectContaining({ sortBy: "revisionNumber", sortDirection: "desc", page: 1 }));
   });
 });

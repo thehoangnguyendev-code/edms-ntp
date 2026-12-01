@@ -1,8 +1,7 @@
 import React from 'react';
 import { IconHistory } from '@tabler/icons-react';
-import { Button } from '@/components/ui/button/Button';
 import { TabNav, type TabItem } from '@/components/ui/tabs';
-import { tr, getCatalogLanguage } from "@/i18n";
+import { getCatalogLanguage } from "@/i18n";
 
 /** The last tab of every page that is split into tabs: the Audit Trail of that page of Configuration. */
 export const HISTORY_TAB = { id: 'history', label: 'History', icon: IconHistory } as const;
@@ -15,7 +14,7 @@ interface ConfigTabsProps<T extends string> {
   changed?: ReadonlySet<T>;
   /** Tabs with something wrong that blocks saving; they get a red dot. */
   invalid?: ReadonlySet<T>;
-  /** Puts the open tab back to what was last saved, without touching the other tabs. When given, a tab with a change offers it. */
+  /** Retained for caller compatibility; resetting uses the page-header Reset action. */
   onReset?: (tab: T) => void;
   ariaLabel: string;
   /** Makes the ids of the tabs and panels unique when two pages are ever open together. */
@@ -27,7 +26,7 @@ interface ConfigTabsProps<T extends string> {
  * The tab bar of a Configuration page and the panel under it. The page keeps one draft and one Save button; the tabs only choose which part of
  * the draft is on the screen, so changing tab never loses an edit.
  */
-export function ConfigTabs<T extends string>({ tabs, activeTab, onChange, changed, invalid, onReset, ariaLabel, idPrefix, children }: ConfigTabsProps<T>) {
+export function ConfigTabs<T extends string>({ tabs, activeTab, onChange, changed, invalid, ariaLabel, idPrefix, children }: ConfigTabsProps<T>) {
   const items = React.useMemo(
     () =>
       tabs.map((tab) =>
@@ -39,7 +38,6 @@ export function ConfigTabs<T extends string>({ tabs, activeTab, onChange, change
       ),
     [tabs, changed, invalid, getCatalogLanguage()],
   );
-  const canReset = Boolean(onReset && changed?.has(activeTab));
   return (
     <div>
       <TabNav
@@ -51,14 +49,6 @@ export function ConfigTabs<T extends string>({ tabs, activeTab, onChange, change
         panelIdPrefix={`${idPrefix}-panel`}
       />
       <div role="tabpanel" id={`${idPrefix}-panel-${activeTab}`} aria-labelledby={`${idPrefix}-tab-${activeTab}`} className="p-4 md:p-5">
-        {canReset && (
-          <div role="status" className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 sm:text-sm">
-            <span>{tr("This tab has changes that are not saved yet.")}</span>
-            <Button type="button" size="sm" variant="ghost" onClick={() => onReset?.(activeTab)} className="text-amber-900 hover:bg-amber-100">
-              {tr("Discard changes in this tab")}
-            </Button>
-          </div>
-        )}
         {children}
       </div>
     </div>

@@ -1,5 +1,5 @@
 import { useViewState } from "@/hooks/useViewState";
-import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
+import { ClearFiltersButton, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
 import { ConfiguredDesktopFilters } from '@/components/ui/filter/ConfiguredDesktopFilters';
 import React, { useState, useMemo } from "react";
 import { PortalDropdownMenu } from "@/components/ui/dropdown";
@@ -431,7 +431,7 @@ export const PositionsTab = React.forwardRef<
           </div>
 
           <div className="filter-actions flex items-end gap-2">
-            <ClearFiltersButton onClearSearch={() => setSearchQuery("")} onClear={clearFilters} />
+            <ClearFiltersButton onClearSearch={() => setSearchQuery("")} onClear={clearFilters}  disabled={!hasFilterValue(searchQuery, businessUnitFilter, departmentFilter, statusFilter, modifiedFromDate, modifiedToDate)} />
             {positionsControl}
           </div>
         </div>
@@ -610,7 +610,7 @@ export const PositionsTab = React.forwardRef<
                 onClick={() => { setBusinessUnitFilter(opt.value as "All" | BusinessUnit); setDepartmentFilter("All"); setCurrentPage(1); }}
                 className={getOptionClassName(businessUnitFilter === opt.value)}
               >
-                <span className="text-xs">{opt.label}</span>
+                <span className="text-xs">{tr(opt.label)}</span>
                 {businessUnitFilter === opt.value && <Check size={16} className="text-emerald-500" />}
               </button>
             ))}
@@ -644,7 +644,7 @@ export const PositionsTab = React.forwardRef<
                 onClick={() => { setStatusFilter(opt.value as "All" | "Active" | "Inactive"); setCurrentPage(1); }}
                 className={getOptionClassName(statusFilter === opt.value)}
               >
-                <span className="text-xs">{opt.label}</span>
+                <span className="text-xs">{tr(opt.label)}</span>
                 {statusFilter === opt.value && <Check size={16} className="text-emerald-500" />}
               </button>
             ))}

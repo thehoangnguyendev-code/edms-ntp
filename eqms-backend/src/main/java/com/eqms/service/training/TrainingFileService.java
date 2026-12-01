@@ -150,6 +150,24 @@ public class TrainingFileService {
         return list(actor, activityId);
     }
 
+    /**
+     * A material made by the system (the copy "For only information" of the revision, SOP.0001 5.3.2): added to the activity while its content is not yet reviewed, with the same audit as a file
+     * put in by hand. Nothing is added to an activity that is not Planned or whose content was reviewed. Returns whether it was added.
+     */
+    @Transactional
+    public boolean addGeneratedMaterial(UUID uploaderId, UUID activityId, byte[] pdf, String fileName, String title) {
+        Map<String, Object> activity = store.activityForUpdate(activityId).orElse(null);
+        if (activity == null || !"PLANNED".equals(String.valueOf(activity.get("status"))) || contentLocked(activityId)) return false;
+        Checked checked = verify(fileName, "pdf", pdf);
+        UUID id = UUID.randomUUID();
+        FileStorageService.StorageWriteResult stored = write("training/materials/" + activityId + "/" + id + ".pdf", checked);
+        jdbc.update("insert into training_materials(id, activity_id, session_id, title, purpose, original_name, provider, stored_path, content_type, size_bytes, sha256, uploaded_by) values (?,?,?,?,?,?,?,?,?,?,?,?)",
+                id, activityId, null, title, "CONTENT", checked.name(), stored.provider(), stored.storedPath(), checked.contentType(), checked.bytes().length, checked.sha256(), uploaderId);
+        store.event(TrainingStore.OBJECT_ACTIVITY, id, activityId, "MATERIAL_ADDED", Map.of("name", checked.name(), "sha256", checked.sha256(), "generated", true), uploaderId);
+        store.auditActivityBySystem(activity, "TRAINING_MATERIAL_ADDED", null, null, title + " (made by the system from the approved revision; file " + checked.name() + ", SHA-256 " + checked.sha256().substring(0, 12) + ")");
+        return true;
+    }
+
     public record LibraryCopyRequest(UUID materialId, UUID sessionId) {}
 
     /**

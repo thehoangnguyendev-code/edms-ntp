@@ -76,7 +76,7 @@ class ReportTemplateDatabaseTest {
         jdbc.execute("alter table documents add column owner_user_id uuid,add column sub_type text,add column version text,add column valid_until date,add column review_date date,add column periodic_review_cycle integer,"
                 + "add column requires_training boolean default false,add column language text,add column updated_at timestamptz,add column is_template boolean default false,add column title_local_language text,add column opened_by_user_id uuid,"
                 + "add column last_modified_by_user_id uuid,add column obsoleted_at timestamp,add column obsoleted_by_user_id uuid,add column cancelled_at timestamp,add column cancelled_by_user_id uuid,add column training_period_days integer,"
-                + "add column reason_for_skipping_training text,add column review_requirement text,add column is_legacy_import boolean default false,add column legacy_imported_at timestamptz,add column original_effective_date timestamptz");
+                + "add column review_requirement text,add column is_legacy_import boolean default false,add column legacy_imported_at timestamptz,add column original_effective_date timestamptz");
         jdbc.execute("alter table app_users add column full_name text");
         jdbc.execute("create table document_statuses(code text,label text);create table departments(id uuid,name text);create table business_units(id uuid,name text);create table document_types(id uuid,name text)");
         jdbc.execute("create table document_workflow_participants(document_id uuid,user_id uuid);create table document_revisions(id uuid,document_id uuid);create table revision_workflow_participants(revision_id uuid,user_id uuid)");

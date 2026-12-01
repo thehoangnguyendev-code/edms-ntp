@@ -1,4 +1,5 @@
 import { useViewState } from "@/hooks/useViewState";
+import { DistributionListTab } from "@/features/documents/shared/components/DistributionListTab";
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { TabNav } from "@/components/ui/tabs/TabNav";
@@ -10,7 +11,7 @@ import { revisionReview } from "@/components/ui/breadcrumb/breadcrumbs.config";
 import { OriginalDocumentTab } from "@/features/documents/document-revisions/workspace-tabs";
 import {
   DocumentWorkflowLayout,
-  DEFAULT_WORKFLOW_TABS,
+  workflowTabsFor,
 } from "@/features/documents/shared/layouts";
 import {
   GeneralInformationTab,
@@ -55,7 +56,7 @@ type TabType =
   | "workingNotes"
   | "documentInfo"
   | "infoFromDocument"
-  | "training"
+  | "distribution" | "training"
   | "reviewers"
   | "approvers"
   | "signatures"
@@ -574,7 +575,7 @@ export const RevisionReviewView: React.FC<RevisionReviewViewProps> = ({
         breadcrumbs={breadcrumbs}
         onBack={handleBack}
         workflow={document?.workflow}
-        tabs={DEFAULT_WORKFLOW_TABS}
+        tabs={workflowTabsFor(currentRevision?.requiresTraining)}
         activeTab={activeTab}
         onTabChange={(tab) => setActiveTab(tab as TabType)}
         headerActions={
@@ -674,6 +675,9 @@ export const RevisionReviewView: React.FC<RevisionReviewViewProps> = ({
               displayName={currentRevision.displayName || ""}
               documentCreated={currentRevision.originalDocument?.created || currentRevision.created || ""}
             />
+        )}
+        {activeTab === "distribution" && (
+          <DistributionListTab revisionId={currentRevision?.id} isTemplate={Boolean(currentRevision?.isTemplate)} />
         )}
         {activeTab === "training" && (
           <TrainingInformationTab

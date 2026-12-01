@@ -88,7 +88,7 @@ public class SystemAnnouncementService {
         return repository.findActive(Instant.now()).stream()
                 .sorted(Comparator.comparingInt((SystemAnnouncement a) -> severityRank(a.getSeverity()))
                         .thenComparing(SystemAnnouncement::getStartsAt, Comparator.reverseOrder()))
-                .map(a -> new ActiveAnnouncementResponse(a.getId(), a.getTitle(), a.getMessage(), a.getSeverity(), a.getStartsAt(), a.getEndsAt()))
+                .map(a -> new ActiveAnnouncementResponse(a.getId(), a.getTitle(), a.getMessage(), a.getSeverity(), a.getStartsAt(), a.getEndsAt(), a.getTitleVi(), a.getMessageVi()))
                 .toList();
     }
 
@@ -153,6 +153,8 @@ public class SystemAnnouncementService {
         List<AuditTrailChangeResponse> changes = new ArrayList<>();
         addChange(changes, "Title", announcement.getTitle(), v.title());
         addChange(changes, "Message", announcement.getMessage(), v.message());
+        addChange(changes, "Title (Vietnamese)", announcement.getTitleVi(), v.titleVi());
+        addChange(changes, "Message (Vietnamese)", announcement.getMessageVi(), v.messageVi());
         addChange(changes, "Severity", announcement.getSeverity(), v.severity());
         addChange(changes, "Starts at", String.valueOf(announcement.getStartsAt()), String.valueOf(v.startsAt()));
         addChange(changes, "Ends at", String.valueOf(announcement.getEndsAt()), String.valueOf(v.endsAt()));
@@ -194,7 +196,7 @@ public class SystemAnnouncementService {
 
     // ---- validation and helpers (package-private so they can be tested without a database) -------------------------
 
-    record Validated(String title, String message, String severity, Instant startsAt, Instant endsAt, boolean enabled) {
+    record Validated(String title, String message, String severity, Instant startsAt, Instant endsAt, boolean enabled, String titleVi, String messageVi) {
     }
 
     static Validated validate(AnnouncementRequest request, boolean creating, Instant now) {
@@ -215,6 +217,18 @@ public class SystemAnnouncementService {
         if (message.length() > MESSAGE_MAX) {
             throw new IllegalArgumentException("The message must not exceed " + MESSAGE_MAX + " characters");
         }
+        // The Vietnamese wording is both a title and a message, or nothing.
+        String titleVi = cleanText(request.titleVi(), false);
+        String messageVi = cleanText(request.messageVi(), true);
+        if (titleVi.isEmpty() != messageVi.isEmpty()) {
+            throw new IllegalArgumentException("The Vietnamese wording needs a title and a message");
+        }
+        if (titleVi.length() > TITLE_MAX) {
+            throw new IllegalArgumentException("The Vietnamese title must not exceed " + TITLE_MAX + " characters");
+        }
+        if (messageVi.length() > MESSAGE_MAX) {
+            throw new IllegalArgumentException("The Vietnamese message must not exceed " + MESSAGE_MAX + " characters");
+        }
         String severity = request.severity() == null ? "" : request.severity().trim().toUpperCase(Locale.ROOT);
         if (!SEVERITIES.contains(severity)) {
             throw new IllegalArgumentException("The severity must be INFO, WARNING or CRITICAL");
@@ -228,7 +242,7 @@ public class SystemAnnouncementService {
         if (creating && !request.endsAt().isAfter(now)) {
             throw new IllegalArgumentException("The end time must be in the future");
         }
-        return new Validated(title, message, severity, request.startsAt(), request.endsAt(), request.enabled() == null || request.enabled());
+        return new Validated(title, message, severity, request.startsAt(), request.endsAt(), request.enabled() == null || request.enabled(), titleVi.isEmpty() ? null : titleVi, messageVi.isEmpty() ? null : messageVi);
     }
 
     /**
@@ -316,6 +330,8 @@ public class SystemAnnouncementService {
     private static void apply(SystemAnnouncement target, Validated v) {
         target.setTitle(v.title());
         target.setMessage(v.message());
+        target.setTitleVi(v.titleVi());
+        target.setMessageVi(v.messageVi());
         target.setSeverity(v.severity());
         target.setStartsAt(v.startsAt());
         target.setEndsAt(v.endsAt());
@@ -330,6 +346,6 @@ public class SystemAnnouncementService {
 
     private static AnnouncementResponse toResponse(SystemAnnouncement a, Instant now) {
         return new AnnouncementResponse(a.getId(), a.getAnnouncementNumber(), a.getTitle(), a.getMessage(), a.getSeverity(), a.getStartsAt(), a.getEndsAt(),
-                a.isEnabled(), stateOf(a, now), a.getVersion(), a.getCreatedBy(), a.getUpdatedBy(), a.getCreatedAt(), a.getUpdatedAt());
+                a.isEnabled(), stateOf(a, now), a.getVersion(), a.getCreatedBy(), a.getUpdatedBy(), a.getCreatedAt(), a.getUpdatedAt(), a.getTitleVi(), a.getMessageVi());
     }
 }

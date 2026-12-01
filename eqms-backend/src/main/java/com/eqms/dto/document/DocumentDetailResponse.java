@@ -32,7 +32,6 @@ public record DocumentDetailResponse(
         String language,
         boolean requiresTraining,
         Integer trainingPeriodDays,
-        String reasonForSkippingTraining,
         boolean isTemplate,
         String lastModifiedDate,
         String lastModifiedBy,

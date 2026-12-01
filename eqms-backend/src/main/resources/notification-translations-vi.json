@@ -14,7 +14,7 @@
   "body": "<p>Kính gửi {{recipientName}},</p><p>Bạn là <b>Đồng tác giả</b> tài liệu <b>{{documentNumber}} - {{documentTitle}}</b> (bản sửa đổi {{revisionNumber}}). Tác giả đã upload revision, hãy <b>vào cùng soạn thảo</b>.</p>",
   "actionLabel": "Mở trong EQMS"
  },
-{
+ {
   "eventCode": "document.coauthor_edit_ready",
   "channel": "IN_APP",
   "english": "59d843f535d760dfa8c681147b5032cc42c3c002d3f81e322a323cc5612e4b58",
@@ -29,7 +29,7 @@
   "body": "<p>Kính gửi {{recipientName}},</p><p>Bạn đã được chỉ định làm <b>Tác giả</b> tài liệu <b>{{documentNumber}} - {{documentTitle}}</b>, hãy thực hiện <b>upload revision</b>.</p>",
   "actionLabel": "Mở trong EQMS"
  },
-{
+ {
   "eventCode": "document.author_assigned",
   "channel": "IN_APP",
   "english": "6a088fd2d2495c772c9d0e2e4c8bec6c1fa8dc1f91997c48516020c6c36a9271",
@@ -1427,6 +1427,36 @@
   "summary": "{{message}}"
  },
  {
+  "eventCode": "training.impact_assessment_overdue",
+  "channel": "EMAIL",
+  "english": "2b4e99cefaf9f2e383960e8758d3794c3adec7e9b064b109dd8ceec5184772f7",
+  "subject": "[EQMS] {{title}}",
+  "body": "<p>{{message}}</p>",
+  "actionLabel": "Mở trong EQMS"
+ },
+ {
+  "eventCode": "training.impact_assessment_overdue",
+  "channel": "IN_APP",
+  "english": "5da2bee1152623b8fa7bb7cf58ea311bc8ffcf85c21b9ca469732dc82f14a820",
+  "title": "{{title}}",
+  "summary": "{{message}}"
+ },
+ {
+  "eventCode": "training.impact_assessment_required",
+  "channel": "EMAIL",
+  "english": "2b4e99cefaf9f2e383960e8758d3794c3adec7e9b064b109dd8ceec5184772f7",
+  "subject": "[EQMS] {{title}}",
+  "body": "<p>{{message}}</p>",
+  "actionLabel": "Mở trong EQMS"
+ },
+ {
+  "eventCode": "training.impact_assessment_required",
+  "channel": "IN_APP",
+  "english": "5da2bee1152623b8fa7bb7cf58ea311bc8ffcf85c21b9ca469732dc82f14a820",
+  "title": "{{title}}",
+  "summary": "{{message}}"
+ },
+ {
   "eventCode": "training.impact_waiting",
   "channel": "EMAIL",
   "english": "2b4e99cefaf9f2e383960e8758d3794c3adec7e9b064b109dd8ceec5184772f7",
@@ -1787,6 +1817,21 @@
   "summary": "{{message}}"
  },
  {
+  "eventCode": "training.required_list_submitted",
+  "channel": "EMAIL",
+  "english": "2b4e99cefaf9f2e383960e8758d3794c3adec7e9b064b109dd8ceec5184772f7",
+  "subject": "[EQMS] {{title}}",
+  "body": "<p>{{message}}</p>",
+  "actionLabel": "Mở trong EQMS"
+ },
+ {
+  "eventCode": "training.required_list_submitted",
+  "channel": "IN_APP",
+  "english": "5da2bee1152623b8fa7bb7cf58ea311bc8ffcf85c21b9ca469732dc82f14a820",
+  "title": "{{title}}",
+  "summary": "{{message}}"
+ },
+ {
   "eventCode": "training.review_close_due",
   "channel": "EMAIL",
   "english": "2b4e99cefaf9f2e383960e8758d3794c3adec7e9b064b109dd8ceec5184772f7",
@@ -2130,5 +2175,80 @@
   "english": "ab31ba421aa061ea213198ec067fb47ac77e15719d3db4e08f7d05ade82f9bd1",
   "title": "Quyền truy cập của bạn sắp kết thúc",
   "summary": "Quyền truy cập có thời hạn của bạn kết thúc ngày {{endDate}}; sau đó tài khoản sẽ bị tạm ngưng."
+ },
+ {
+  "eventCode": "training.term_passed",
+  "channel": "EMAIL",
+  "english": "2b4e99cefaf9f2e383960e8758d3794c3adec7e9b064b109dd8ceec5184772f7",
+  "subject": "[EQMS] Đã quá hạn đào tạo 10 ngày: {{documentNumber}} {{revisionNumber}}",
+  "body": "<p>Kính gửi {{recipientName}},</p><p>Đào tạo {{trainingNumber}} của bản sửa đổi {{documentNumber}} {{revisionNumber}} đáng lẽ phải hoàn thành trước {{dueDate}} (10 ngày kể từ khi phê duyệt, SOP.0003 5.1.3) và bản sửa đổi vẫn đang chờ đào tạo.</p>",
+  "actionLabel": "Mở trong EQMS"
+ },
+ {
+  "eventCode": "training.term_passed",
+  "channel": "IN_APP",
+  "english": "5da2bee1152623b8fa7bb7cf58ea311bc8ffcf85c21b9ca469732dc82f14a820",
+  "title": "Đã quá hạn đào tạo 10 ngày: {{documentNumber}} {{revisionNumber}}",
+  "summary": "Đào tạo {{trainingNumber}} của bản sửa đổi {{documentNumber}} {{revisionNumber}} đáng lẽ phải hoàn thành trước {{dueDate}} (10 ngày kể từ khi phê duyệt, SOP.0003 5.1.3) và bản sửa đổi vẫn đang chờ đào tạo."
+ },
+ {
+  "eventCode": "training.completed_late",
+  "channel": "EMAIL",
+  "english": "2b4e99cefaf9f2e383960e8758d3794c3adec7e9b064b109dd8ceec5184772f7",
+  "subject": "[EQMS] Đào tạo hoàn thành sau hạn 10 ngày",
+  "body": "<p>Kính gửi {{recipientName}},</p><p>Đào tạo {{trainingLabel}} được xác nhận hoàn thành ngày {{completedOn}}, sau hạn {{dueDate}} (10 ngày kể từ khi phê duyệt tài liệu, SOP.0003 5.1.3).</p>",
+  "actionLabel": "Mở trong EQMS"
+ },
+ {
+  "eventCode": "training.completed_late",
+  "channel": "IN_APP",
+  "english": "5da2bee1152623b8fa7bb7cf58ea311bc8ffcf85c21b9ca469732dc82f14a820",
+  "title": "Đào tạo hoàn thành sau hạn 10 ngày",
+  "summary": "Đào tạo {{trainingLabel}} được xác nhận hoàn thành ngày {{completedOn}}, sau hạn {{dueDate}} (10 ngày kể từ khi phê duyệt tài liệu, SOP.0003 5.1.3)."
+ },
+ {
+  "eventCode": "training.records_print_reminder",
+  "channel": "EMAIL",
+  "english": "2b4e99cefaf9f2e383960e8758d3794c3adec7e9b064b109dd8ceec5184772f7",
+  "subject": "[EQMS] In hồ sơ đào tạo cá nhân của năm {{year}}",
+  "body": "<p>Kính gửi {{recipientName}},</p><p>{{total}} người có hồ sơ đào tạo đến hết năm {{year}} chưa được in ({{departments}}). Hãy in hồ sơ của từng bộ phận trong mục Xuất Hồ sơ Đào tạo (SOP.0003 5.3.10).</p>",
+  "actionLabel": "Mở trong EQMS"
+ },
+ {
+  "eventCode": "training.records_print_reminder",
+  "channel": "IN_APP",
+  "english": "5da2bee1152623b8fa7bb7cf58ea311bc8ffcf85c21b9ca469732dc82f14a820",
+  "title": "In hồ sơ đào tạo cá nhân của năm {{year}}",
+  "summary": "{{total}} người có hồ sơ đào tạo đến hết năm {{year}} chưa được in ({{departments}}). Hãy in hồ sơ của từng bộ phận trong mục Xuất Hồ sơ Đào tạo (SOP.0003 5.3.10)."
+ },
+ {
+  "eventCode": "training.record_updated",
+  "channel": "EMAIL",
+  "english": "2b4e99cefaf9f2e383960e8758d3794c3adec7e9b064b109dd8ceec5184772f7",
+  "subject": "[EQMS] Hồ sơ đào tạo đã cập nhật: {{personName}}",
+  "body": "<p>Kính gửi {{recipientName}},</p><p>Hồ sơ đào tạo cá nhân (APD.0014) của {{personName}} vừa được cập nhật. File được đính kèm (SOP.0003 5.3.10).</p>",
+  "actionLabel": "Mở trong EQMS"
+ },
+ {
+  "eventCode": "training.record_updated",
+  "channel": "IN_APP",
+  "english": "5da2bee1152623b8fa7bb7cf58ea311bc8ffcf85c21b9ca469732dc82f14a820",
+  "title": "Hồ sơ đào tạo đã cập nhật: {{personName}}",
+  "summary": "Hồ sơ đào tạo cá nhân (APD.0014) của {{personName}} vừa được cập nhật. File được đính kèm (SOP.0003 5.3.10)."
+ },
+ {
+  "eventCode": "training.requirement_line_moved_auto",
+  "channel": "EMAIL",
+  "english": "2b4e99cefaf9f2e383960e8758d3794c3adec7e9b064b109dd8ceec5184772f7",
+  "subject": "[EQMS] Chủ đề đào tạo đã chuyển sang tháng sau",
+  "body": "<p>Kính gửi {{recipientName}},</p><p>{{what}} trong {{requestNo}} chưa hoàn thành trong tháng {{fromMonth}} và được chuyển sang tháng {{toMonth}} (SOP.0003 5.3.6).</p>",
+  "actionLabel": "Mở trong EQMS"
+ },
+ {
+  "eventCode": "training.requirement_line_moved_auto",
+  "channel": "IN_APP",
+  "english": "5da2bee1152623b8fa7bb7cf58ea311bc8ffcf85c21b9ca469732dc82f14a820",
+  "title": "Chủ đề đào tạo đã chuyển sang tháng sau",
+  "summary": "{{what}} trong {{requestNo}} chưa hoàn thành trong tháng {{fromMonth}} và được chuyển sang tháng {{toMonth}} (SOP.0003 5.3.6)."
  }
 ]

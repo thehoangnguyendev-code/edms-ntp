@@ -393,6 +393,7 @@ public class SettingsUserController {
         if (offsetRequired != null && !offsetRequired.isNull() && (!offsetRequired.canConvertToInt() || offsetRequired.asInt() < 0 || offsetRequired.asInt() > 365)) {
             throw new IllegalArgumentException("Effective Date offset (Required Training) must be between 0 and 365 days");
         }
+        requireValidPeriodicReviewReminders(documents == null ? null : documents.get("periodicReviewReminders"));
         com.fasterxml.jackson.databind.JsonNode offsetNotRequired = documents == null ? null : documents.get("effectiveDateOffsetDaysTrainingNotRequired");
         if (offsetNotRequired != null && !offsetNotRequired.isNull() && (!offsetNotRequired.canConvertToInt() || offsetNotRequired.asInt() < 0 || offsetNotRequired.asInt() > 365)) {
             throw new IllegalArgumentException("Effective Date offset (Non-Required Training) must be between 0 and 365 days");
@@ -583,6 +584,21 @@ public class SettingsUserController {
         var user = currentUserService.requireCurrentUser();
         if (!permissionEvaluationService.hasPermission(user, "documents.admin.manage_workflow_roles")) {
             throw new org.springframework.security.access.AccessDeniedException("Current user is not allowed to manage document administration");
+        }
+    }
+
+    /** The milestones before the review date of a document at which the author is told (Document Properties > Document Review): up to 10, each 1 to 120 DAYS or 1 to 36 MONTHS, none twice. An empty list is allowed (no reminder before the date). */
+    private static void requireValidPeriodicReviewReminders(com.fasterxml.jackson.databind.JsonNode reminders) {
+        if (reminders == null || reminders.isNull()) return;
+        if (!reminders.isArray() || reminders.size() > 10) throw new IllegalArgumentException("Periodic review reminders must be a list of at most 10 milestones");
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (com.fasterxml.jackson.databind.JsonNode item : reminders) {
+            String unit = item.path("unit").asText("");
+            int value = item.path("value").asInt(0);
+            boolean months = "MONTHS".equals(unit);
+            if (!months && !"DAYS".equals(unit)) throw new IllegalArgumentException("A periodic review reminder is in DAYS or MONTHS");
+            if (!item.path("value").canConvertToInt() || value < 1 || value > (months ? 36 : 120)) throw new IllegalArgumentException("A periodic review reminder is 1 to 120 days or 1 to 36 months before the review date");
+            if (!seen.add(unit + value)) throw new IllegalArgumentException("A periodic review reminder is listed twice");
         }
     }
 

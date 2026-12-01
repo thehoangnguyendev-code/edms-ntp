@@ -51,7 +51,7 @@ const RESOURCE_TYPE_OPTIONS: SelectOption[] = [
   { get label() { return tr("Training Matrix Version"); }, value: "TRAINING_MATRIX_VERSION" },
   { get label() { return tr("Training Activity"); }, value: "TRAINING_ACTIVITY" },
   { get label() { return tr("Training Participant"); }, value: "TRAINING_PARTICIPANT" },
-  { get label() { return tr("Training Assessment"); }, value: "TRAINING_ASSESSMENT" },
+  { get label() { return tr("Training Test"); }, value: "TRAINING_ASSESSMENT" },
   { get label() { return tr("Training Job Assignment"); }, value: "TRAINING_JOB_ASSIGNMENT" },
   { get label() { return tr("Training Personnel Review"); }, value: "TRAINING_PERSONNEL_REVIEW" },
   { get label() { return tr("Training Record Export"); }, value: "TRAINING_RECORD_EXPORT" },
@@ -472,7 +472,7 @@ export const RelationDefinitionsTab: React.FC = () => {
                 }}
                 className={getOptionClassName(resourceTypeFilter === String(option.value))}
               >
-                <span className="text-xs">{option.label}</span>
+                <span className="text-xs">{tr(option.label)}</span>
                 {resourceTypeFilter === String(option.value) && <Check className="h-4 w-4 text-emerald-500" />}
               </button>
             ))}
@@ -494,7 +494,7 @@ export const RelationDefinitionsTab: React.FC = () => {
                 }}
                 className={getOptionClassName(statusFilter === String(option.value))}
               >
-                <span className="text-xs">{option.label}</span>
+                <span className="text-xs">{tr(option.label)}</span>
                 {statusFilter === String(option.value) && <Check className="h-4 w-4 text-emerald-500" />}
               </button>
             ))}

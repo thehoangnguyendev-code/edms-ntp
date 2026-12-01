@@ -144,7 +144,15 @@ export const SearchDropdown: React.FC<SearchDropdownProps> = ({ className, onClo
           </div>
           <input
             ref={searchInputRef}
-            type="text"
+            type="search"
+            name="eqms-feature-search"
+            autoComplete="new-password"
+            autoCorrect="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            data-lpignore="true"
+            data-1p-ignore="true"
+            data-bwignore="true"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className={cn(

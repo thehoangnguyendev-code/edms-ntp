@@ -1,0 +1,8 @@
+{
+  "tests": 3118,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 61,
+  "reports": 434,
+  "selection": "All unit/mock suites; 35 live-DB/external integration classes excluded (shared DEV unchanged)"
+}

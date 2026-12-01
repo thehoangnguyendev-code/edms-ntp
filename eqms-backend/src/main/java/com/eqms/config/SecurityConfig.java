@@ -76,6 +76,9 @@ public class SecurityConfig {
                         // response was already committed. Nothing new is exposed: the request itself was already checked.
                         .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        // Read-only address translation, including old links opened before sign-in.
+                        // Returns identifiers only; domain authentication, object scope and tokens remain mandatory.
+                        .requestMatchers(HttpMethod.POST, "/public-identifiers/resolve").permitAll()
                         .requestMatchers(
                                 "/auth/**",
                                 "/branding",

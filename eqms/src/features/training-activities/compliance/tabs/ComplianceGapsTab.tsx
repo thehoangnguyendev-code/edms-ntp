@@ -1,8 +1,10 @@
+import { Popover } from "@/components/ui/popover";
 import { trFormat as __ariaTrFormat } from "@/i18n";
 import { TrainingPersonName } from "../../shared/TrainingPersonName";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { usePersistedState } from "@/hooks/usePersistedState";
+import { fetchAllPages, useAllMatching } from "@/hooks/useAllMatching";
 import { Badge } from "@/components/ui/badge/Badge";
 import { Button } from "@/components/ui/button/Button";
 import { Checkbox } from "@/components/ui/checkbox/Checkbox";
@@ -11,7 +13,7 @@ import { DataTable, useCustomColumnLayout, type DataTableColumn } from "@/compon
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { Info } from "lucide-react";
-import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
+import { ClearFiltersButton, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
 import { ComplianceFilterFields } from "../components/ComplianceFilterFields";
 import { usePrintAction, type RegisterPrint } from "../usePrintAction";
 import { TrainingChips } from "../components/TrainingChips";
@@ -95,10 +97,21 @@ export function ComplianceGapsTab({ departmentId, departmentFilter, registerPrin
   // what is chosen: lines that miss the same training (a person is added to a session of one training)
   const chosen = Object.values(picked);
   const sameTraining = chosen.length > 0 && chosen.every((g) => trainingKey(g) === trainingKey(chosen[0]));
+  // The header box acts on every line that is not done and matches the search and the filters, on all the pages (the server pages the list): they are read when the box is ticked.
   const shown = table.items.filter((g) => g.status !== "OK");
-  const allShown = shown.length > 0 && shown.every((g) => picked[rowKey(g)]);
+  const matching = useAllMatching<TrainingGap>(`${table.searchQuery}|${table.sortConfig.key}|${table.sortConfig.direction}|${JSON.stringify(extra)}`, () => fetchAllPages(async (pageNo) => {
+    const result = await trainingComplianceApi.coverage({ ...extra, search: table.searchQuery || undefined, sortBy: table.sortConfig.key, sortDirection: table.sortConfig.direction, page: pageNo, limit: 100 } as unknown as Record<string, string | number | undefined>);
+    return { items: result.data.filter((g) => g.status !== "OK"), totalPages: result.pagination.totalPages };
+  }));
+  const everyone = matching.known ?? (table.totalItems <= table.items.length ? shown : undefined);
+  const allShown = !!everyone && everyone.length > 0 && everyone.every((g) => picked[rowKey(g)]);
   const toggle = (g: TrainingGap) => setPicked((old) => { const next = { ...old }; if (next[rowKey(g)]) delete next[rowKey(g)]; else next[rowKey(g)] = g; return next; });
-  const toggleAll = () => setPicked((old) => { const next = { ...old }; if (allShown) shown.forEach((g) => delete next[rowKey(g)]); else shown.forEach((g) => { next[rowKey(g)] = g; }); return next; });
+  const toggleAll = async () => {
+    if (matching.busy) return;
+    if (allShown && everyone) { setPicked((old) => { const next = { ...old }; everyone.forEach((g) => delete next[rowKey(g)]); return next; }); return; }
+    const all = await matching.loadAll();
+    setPicked((old) => { const next = { ...old }; all.forEach((g) => { next[rowKey(g)] = g; }); return next; });
+  };
 
   useEffect(() => {
     setPlanned(undefined);
@@ -158,7 +171,7 @@ export function ComplianceGapsTab({ departmentId, departmentFilter, registerPrin
   ];
   const selection = canOrganize ? {
     visible: true,
-    header: <Checkbox checked={allShown} onChange={toggleAll} aria-label={tr("Select the lines shown that are not done")} />,
+    header: <Checkbox checked={allShown} disabled={matching.busy} onChange={() => void toggleAll()} aria-label={tr("Select all the lines that are not done")} />,
     cell: (g: TrainingGap) => (g.status === "OK" ? null : <Checkbox checked={Boolean(picked[rowKey(g)])} onChange={() => toggle(g)} aria-label={__ariaTrFormat("Select {v1}: {v2}", { v1: g.fullName, v2: g.title })} />),
   } : undefined;
 
@@ -194,21 +207,21 @@ export function ComplianceGapsTab({ departmentId, departmentFilter, registerPrin
           </div>
         )}
         <div className="flex shrink-0 items-center gap-2 sm:ml-auto [&_button]:min-h-11 md:[&_button]:min-h-9">
-          <ClearFiltersButton className="h-11 md:h-9" onClearSearch={() => table.setSearchQuery("")} onClear={() => { setStatus(""); setFresh(""); table.setSearchQuery(""); table.setCurrentPage(1); }} />
+          <ClearFiltersButton className="h-11 md:h-9" onClearSearch={() => table.setSearchQuery("")} onClear={() => { setStatus(""); setFresh(""); table.setSearchQuery(""); table.setCurrentPage(1); }}  disabled={!hasFilterValue(table.searchQuery, status, fresh)} />
           {control}
         </div>
       </div>
       {trainingNow && <p className="text-sm text-slate-500">{trFormat("{count} people have a gap", { count: trainingNow.people })}</p>}
-      <details className="group text-xs text-slate-600">
-        <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 md:min-h-9 [&::-webkit-details-marker]:hidden">
-          <Info className="h-4 w-4 shrink-0" aria-hidden="true" />
-          {tr("New employee")} / {tr("No Work Position")}
-        </summary>
-        <div className="mt-2 space-y-2 rounded-lg bg-slate-50 p-3 leading-relaxed">
+      <Popover
+        trigger={<><Info className="h-4 w-4 shrink-0" aria-hidden="true" />{tr("New employee")} / {tr("No Work Position")}</>}
+        triggerClassName="min-h-11 gap-2 text-xs text-slate-600 md:min-h-9"
+        triggerAriaLabel={`${tr("New employee")} / ${tr("No Work Position")}`}
+        contentClassName="w-96"
+        content={<div className="space-y-2 leading-relaxed">
           <p><Badge color="blue">{tr("New employee")}</Badge> {tr("started in the last days that Training Properties allows.")}</p>
           <p><Badge color="amber">{tr("No Work Position")}</Badge> {tr("has no Work Position yet: only the trainings for all employees apply until a job assignment gives one.")}</p>
-        </div>
-      </details>
+        </div>}
+      />
       {canOrganize && chosen.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
                 <span>{trFormat("{count} lines chosen", { count: chosen.length })}{sameTraining ? "" : tr(". Choose people who miss the same training to add them to a training.")}</span>

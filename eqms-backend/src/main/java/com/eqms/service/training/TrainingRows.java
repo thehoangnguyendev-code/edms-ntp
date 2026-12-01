@@ -16,7 +16,7 @@ public final class TrainingRows {
      * gives the default order. The default order also breaks ties, so the pages never repeat or skip a row.
      */
     public static String orderBy(String sortBy, String direction, Map<String, String> allowed, String fallback) {
-        String column = sortBy == null ? null : allowed.get(sortBy);
+        String column = com.eqms.util.SqlIdentifier.allowed(sortBy, allowed);
         if (column == null) return " order by " + fallback;
         return " order by " + column + " " + ("desc".equalsIgnoreCase(direction) ? "desc" : "asc") + " nulls last, " + fallback;
     }

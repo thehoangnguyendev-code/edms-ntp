@@ -3,7 +3,6 @@ import type {
   LegacyBatchRevisionSectionPayload,
 } from "@/services/api/documents";
 
-import type { TrainingConfig } from "../new-tabs/TrainingTab";
 import type { ParentDocument, RelatedDocument } from "../new-tabs";
 import type {
   DocumentFormState,
@@ -19,7 +18,6 @@ type DocumentDraftCreateRequest = Parameters<
 interface Input {
   form: DocumentFormState;
   sections: RevisionSection[];
-  trainingConfig: TrainingConfig;
   documentNumber: string;
   userOptions: UserOption[];
   relatedDocuments: RelatedDocument[];
@@ -30,7 +28,6 @@ interface Input {
 export function buildLegacyImportRequest({
   form,
   sections,
-  trainingConfig,
   documentNumber,
   userOptions,
   relatedDocuments,
@@ -64,15 +61,8 @@ export function buildLegacyImportRequest({
       legacyOriginalEffectiveDate: sections[0]?.effectiveDate || undefined,
       legacyJustification: form.legacyJustification.trim(),
       isTemplate: form.isTemplate,
-      requiresTraining: form.isTemplate ? false : trainingConfig.isRequired,
-      trainingPeriodDays:
-        !form.isTemplate && trainingConfig.isRequired
-          ? (trainingConfig.trainingPeriodDays ?? undefined)
-          : undefined,
-      reasonForSkippingTraining:
-        form.isTemplate || trainingConfig.isRequired
-          ? undefined
-          : trainingConfig.reasonForSkippingTraining.trim() || undefined,
+      // the document follows its revisions: training is held for it when the paper says so for at least one revision
+      requiresTraining: !form.isTemplate && sections.some((section) => section.trainingChoice === "HELD" || section.trainingChoice === "LOST"),
     },
     sections: sections.map((section) => ({
       revisionNumber: section.revisionNumber.trim(),
@@ -100,10 +90,12 @@ export function buildLegacyImportRequest({
       legacyHistoricalReviewerIds: section.legacyHistoricalReviewerIds,
       legacyHistoricalApproverId:
         section.legacyHistoricalApproverId || undefined,
-      ...(trainingConfig.isRequired &&
+      trainingChoice: form.isTemplate ? undefined : section.trainingChoice || undefined,
+      ...((section.trainingChoice === "HELD" || section.trainingChoice === "LOST") &&
       !form.isTemplate &&
       !section.trainingNumberJoins
         ? {
+            paperTrainees: section.training.notEvidenced ? [] : section.training.paperTrainees.map((p) => ({ fullName: p.fullName.trim(), employeeCode: p.employeeCode.trim() || undefined, departmentId: p.departmentId })),
             traineeIds: section.training.notEvidenced
               ? []
               : section.training.trainees.map((p) => p.personId),

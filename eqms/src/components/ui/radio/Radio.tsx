@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useContext } from 'react';
+import { RadioCardFrameContext, RadioCardGroup } from './RadioCardGroup';
 import { cn } from '../utils';
 import { useLanguage } from '@/i18n';
 
@@ -68,6 +69,7 @@ export const Radio: React.FC<RadioProps> = ({
   icon,
 }) => {
   const { tLabel } = useLanguage();
+  const animatedFrame = useContext(RadioCardFrameContext);
   const handleChange = () => {
     if (onChange && !disabled) {
       onChange(value);
@@ -81,9 +83,11 @@ export const Radio: React.FC<RadioProps> = ({
     return (
       <label
         htmlFor={radioId}
+        data-radio-card=""
+        data-selected={checked}
           className={cn(
             'relative flex items-start p-4 border-2 rounded-lg cursor-pointer transition-all',
-            checked
+            checked && !animatedFrame
               ? 'border-emerald-500 bg-emerald-50/50 ring-1 ring-emerald-500/20'
               : 'border-slate-200 bg-white hover:border-emerald-400',
           disabled && 'cursor-default hover:border-slate-200',
@@ -226,24 +230,13 @@ export const RadioGroup: React.FC<RadioGroupProps> = ({
   variant = 'default',
 }) => {
   const { tLabel } = useLanguage();
-  return (
-    <div className={cn('space-y-2', className)}>
-      {label && (
-        <label className="text-xs sm:text-sm font-medium text-slate-700 block capitalize">
-          {tLabel(label)}
-          {required && <span className="text-red-500 ml-1">*</span>}
-        </label>
-      )}
-      <div className={cn(
-        variant === 'card' && layout === 'horizontal'
-          ? 'grid grid-cols-1 sm:grid-cols-2 gap-3'
-          : variant === 'card'
-            ? 'space-y-3'
-            : layout === 'horizontal'
-              ? 'flex flex-wrap gap-6 space-y-0'
-              : 'space-y-3'
-      )}>
-        {options.map((option) => (
+  const optionClassName = cn(
+    variant === 'card' && layout === 'horizontal'
+      ? 'grid grid-cols-1 sm:grid-cols-2 gap-3'
+      : variant === 'card' ? 'space-y-3'
+      : layout === 'horizontal' ? 'flex flex-wrap gap-6 space-y-0' : 'space-y-3'
+  );
+  const items = options.map((option) => (
           <Radio
             key={option.value}
             name={name}
@@ -256,8 +249,20 @@ export const RadioGroup: React.FC<RadioGroupProps> = ({
             icon={option.icon}
             variant={variant}
           />
-        ))}
-      </div>
+        ));
+  return (
+    <div className={cn('space-y-2', className)}>
+      {label && (
+        <label className="text-xs sm:text-sm font-medium text-slate-700 block capitalize">
+          {tLabel(label)}
+          {required && <span className="text-red-500 ml-1">*</span>}
+        </label>
+      )}
+      {variant === 'card' ? (
+        <RadioCardGroup value={value} aria-label={label ? tLabel(label) : undefined} className={optionClassName}>{items}</RadioCardGroup>
+      ) : (
+        <div className={optionClassName}>{items}</div>
+      )}
       {error && (
         <p className="text-sm text-red-600 mt-1.5">{tLabel(error)}</p>
       )}

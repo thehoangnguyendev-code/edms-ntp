@@ -14,7 +14,7 @@ import { TrainingActivityDetailPage } from "../TrainingActivityDetailPage";
 
 const notified = {
   id: "a1", trainingNumber: "TRN/QA/26-098", trainingTopics: "Start", status: "NOTIFIED", kind: "UNPLANNED", kindReason: "OTHER", version: 4, departmentName: "QA", createdAt: "2026-10-20T07:00:00Z", createdByName: "Admin",
-  approvedOn: null, completedOn: null, sessions: [], participants: [], approvers: [] as unknown[], confirmations: [] as unknown[], qaList: null, resultsToQa: null, proposedParticipantCount: 0, passPercent: 70,
+  approvedOn: null, completedOn: null, sessions: [], participants: [], approvers: [] as unknown[], confirmations: [] as unknown[], qaList: null, resultsToQa: null, passPercent: 70,
   capabilities: { adjustPlan: true, printPaper: true, startTraining: true, cancel: true, edit: false } as Record<string, unknown>,
 };
 

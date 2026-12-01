@@ -91,7 +91,7 @@ it("filters on the server by status and severity from the filter drawer", async 
   fireEvent.click(screen.getByRole("button", { name: "Filters" })); // the drawer is a portal, without a dialog role
   fireEvent.click(await screen.findByRole("button", { name: "Active" }));
   await waitFor(() => expect(lastParams().state).toBe("ACTIVE"));
-  fireEvent.click(screen.getByRole("button", { name: "Severity" })); // opens that group
+  fireEvent.click(screen.getAllByRole("button", { name: "Severity" }).at(-1)!); // opens that group (the sortable column header is a button too; the drawer is the last one)
   fireEvent.click(await screen.findByRole("button", { name: "Critical" }));
   await waitFor(() => expect(lastParams()).toMatchObject({ state: "ACTIVE", severity: "CRITICAL" }));
 });

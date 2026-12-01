@@ -60,7 +60,6 @@ vi.mock("../tabs", () => ({
   GeneralInformationTab: ({ document }: any) => (
     <div data-testid="general-tab">{document?.id || ""}</div>
   ),
-  TrainingInformationTab: () => null,
   DocumentTab: () => null,
   SignaturesTab: () => null,
   AuditTrailTab: () => null,
@@ -137,7 +136,6 @@ const baseDetail = {
   periodicReviewNotification: 0,
   language: "English",
   trainingPeriodDays: null,
-  reasonForSkippingTraining: "",
   coAuthors: [],
   signatures: [],
   relatedDocuments: [],

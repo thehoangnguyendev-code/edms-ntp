@@ -585,6 +585,13 @@ export const ControlledCopiesPolicyView: React.FC = () => {
       JSON.stringify(expiryLimits) !== JSON.stringify(original.expiryLimits));
   // Leaving with a change that was not saved asks first (the breadcrumb, the sidebar, a reload).
   const { go, modal: leaveModal } = useLeaveGuard(isDirty, "Controlled Copies Policy", "another page");
+  // Which tab holds the change that is not saved yet (amber dot, like the Configuration pages).
+  const markingKeys = ["marking", "statusMarking"] as const;
+  const markingsChanged = original !== null && policy !== null && markingKeys.some((key) => JSON.stringify((policy as any)[key]) !== JSON.stringify((original.policy as any)[key]));
+  const policyTabChanged = original !== null && policy !== null && (
+    JSON.stringify(expiryLimits) !== JSON.stringify(original.expiryLimits) ||
+    Object.keys({ ...policy, ...original.policy }).some((key) => !(markingKeys as readonly string[]).includes(key) && JSON.stringify((policy as any)[key]) !== JSON.stringify((original.policy as any)[key])));
+  const policyTabs: TabItem[] = POLICY_TABS.map((item) => ({ ...item, dot: item.id === "markings" ? markingsChanged : policyTabChanged, dotLabel: tr("Not saved yet") }));
 
   const breadcrumbItems = useMemo(
     () => controlledCopiesPolicyBreadcrumbs(go),
@@ -977,7 +984,7 @@ export const ControlledCopiesPolicyView: React.FC = () => {
 
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <TabNav
-          tabs={POLICY_TABS}
+          tabs={policyTabs}
           activeTab={activeTab}
           onChange={(id) => selectTab(id as PolicyTabKey)}
           ariaLabel={__ariaTr("Controlled copies policy sections")}

@@ -16,6 +16,9 @@ import {
   type AnnouncementSeverity,
 } from "@/components/ui/announcement-modal";
 import { SectionLoading } from "@/components/ui/loading/Loading";
+import { TabNav } from "@/components/ui/tabs/TabNav";
+import { AlertModal } from "@/components/ui/modal/AlertModal";
+import { Copy } from "lucide-react";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import { useToast } from "@/components/ui/toast/Toast";
 import { announcementApi } from "@/services/api/announcements";
@@ -113,6 +116,10 @@ export const AnnouncementEditorView: React.FC = () => {
   const [loadError, setLoadError] = useState("");
   const [saving, setSaving] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
+  // The wording being edited and shown in the preview: English, or the Vietnamese wording kept beside it
+  const [language, setLanguage] = useState<"en" | "vi">("en");
+  const [confirmCopy, setConfirmCopy] = useState(false);
+  const [savedVi, setSavedVi] = useState({ title: "", message: "" });
 
   useEffect(() => {
     if (!id) return undefined;
@@ -125,11 +132,14 @@ export const AnnouncementEditorView: React.FC = () => {
         setValues({
           title: a.title,
           message: a.message,
+          titleVi: a.titleVi ?? "",
+          messageVi: a.messageVi ?? "",
           severity: a.severity,
           startsAt: toPickerValue(a.startsAt),
           endsAt: toPickerValue(a.endsAt),
           enabled: a.enabled,
         });
+        setSavedVi({ title: a.titleVi ?? "", message: a.messageVi ?? "" });
         setVersion(a.version);
         setNumber(a.announcementNumber ?? "");
       })
@@ -170,13 +180,20 @@ export const AnnouncementEditorView: React.FC = () => {
   const save = async () => {
     const found = validateAnnouncementForm(values, creating);
     setErrors(found);
-    if (Object.keys(found).length > 0) return;
+    if (Object.keys(found).length > 0) {
+      // show the tab that holds the mistake
+      if ((found.titleVi || found.messageVi) && !(found.title || found.message)) setLanguage("vi");
+      else if (found.title || found.message) setLanguage("en");
+      return;
+    }
     const start = fromPickerValue(values.startsAt);
     const end = fromPickerValue(values.endsAt);
     if (!start || !end) return;
     const payload = {
       title: values.title.trim(),
       message: values.message.trim(),
+      titleVi: values.titleVi.trim(),
+      messageVi: values.messageVi.trim(),
       severity: values.severity,
       startsAt: start.toISOString(),
       endsAt: end.toISOString(),
@@ -220,8 +237,33 @@ export const AnnouncementEditorView: React.FC = () => {
     );
   }
 
-  const previewTitle = values.title.trim() || "Title of the announcement";
-  const previewMessage = values.message.trim() || "The message appears here.";
+  const vi = language === "vi";
+  const titleKey = vi ? "titleVi" : "title";
+  const messageKey = vi ? "messageVi" : "message";
+  // In the Vietnamese tab the preview is what a person who chose Vietnamese reads; without Vietnamese wording that is the English wording
+  const shownTitle = vi && values.titleVi.trim() ? values.titleVi : values.title;
+  const shownMessage = vi && values.messageVi.trim() ? values.messageVi : values.message;
+  const previewTitle = shownTitle.trim() || "Title of the announcement";
+  const previewMessage = shownMessage.trim() || "The message appears here.";
+  const viDirty = values.titleVi !== savedVi.title || values.messageVi !== savedVi.message;
+  const languageTabs = (
+    <TabNav
+      tabs={[
+        { id: "en", label: "English" },
+        { id: "vi", label: "Tiếng Việt", dot: viDirty, dotLabel: tr("Unsaved changes") },
+      ]}
+      activeTab={language}
+      onChange={(next) => setLanguage(next as "en" | "vi")}
+      variant="pill"
+      ariaLabel={tr("Wording language")}
+      className="w-56"
+    />
+  );
+  const copyEnglish = () => {
+    setValues((previous) => ({ ...previous, titleVi: previous.title, messageVi: previous.message }));
+    setErrors((previous) => ({ ...previous, titleVi: undefined, messageVi: undefined }));
+    setConfirmCopy(false);
+  };
   const start = fromPickerValue(values.startsAt);
   const end = fromPickerValue(values.endsAt);
   const period =
@@ -262,6 +304,7 @@ export const AnnouncementEditorView: React.FC = () => {
           <FormSection
             title={tr("Announcement Information")}
             icon={<IconSpeakerphone className="h-4 w-4" />}
+            headerRight={languageTabs}
           >
             <div className="space-y-4">
               {number && (
@@ -269,42 +312,55 @@ export const AnnouncementEditorView: React.FC = () => {
                   {tr("Announcement Number:")} <span className="font-mono text-slate-700">{number}</span>
                 </p>
               )}
+              {vi && (
+                <div className="space-y-2">
+                  {!values.titleVi.trim() && !values.messageVi.trim() && (
+                    <p role="status" className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600">
+                      {tr("No Vietnamese wording yet: everybody reads the English wording.")}
+                    </p>
+                  )}
+                  <Button size="sm" variant="outline" className="gap-1.5" onClick={() => (values.titleVi.trim() || values.messageVi.trim() ? setConfirmCopy(true) : copyEnglish())}>
+                    <Copy className="h-4 w-4" />
+                    {tr("Copy from English")}
+                  </Button>
+                </div>
+              )}
               <Field
                 label={tr("Title")}
-                required
-                error={errors.title}
-                hint={`${values.title.length}/${TITLE_MAX}`}
+                required={!vi}
+                error={vi ? errors.titleVi : errors.title}
+                hint={`${values[titleKey].length}/${TITLE_MAX}`}
               >
                 {(props) => (
                   <input
                     {...props}
                     type="text"
-                    value={values.title}
+                    value={values[titleKey]}
                     maxLength={TITLE_MAX}
-                    onChange={(event) => set("title", event.target.value)}
-                    placeholder={tr("Planned maintenance tonight")}
-                    className={cn(CONTROL, "h-9", controlTone(!!errors.title))}
+                    onChange={(event) => set(titleKey, event.target.value)}
+                    placeholder={vi ? "Bảo trì hệ thống tối nay" : tr("Planned maintenance tonight")}
+                    className={cn(CONTROL, "h-9", controlTone(vi ? !!errors.titleVi : !!errors.title))}
                   />
                 )}
               </Field>
               <Field
                 label={tr("Message")}
-                required
-                error={errors.message}
-                hint={`${values.message.length}/${MESSAGE_MAX}. Plain text; line breaks are kept.`}
+                required={!vi}
+                error={vi ? errors.messageVi : errors.message}
+                hint={`${values[messageKey].length}/${MESSAGE_MAX}. Plain text; line breaks are kept.`}
               >
                 {(props) => (
                   <textarea
                     {...props}
                     rows={6}
                     maxLength={MESSAGE_MAX}
-                    value={values.message}
-                    onChange={(event) => set("message", event.target.value)}
-                    placeholder={tr("The system will be unavailable from 22:00 to 23:30. Please save your work before then.")}
+                    value={values[messageKey]}
+                    onChange={(event) => set(messageKey, event.target.value)}
+                    placeholder={vi ? "Hệ thống sẽ ngừng hoạt động từ 22:00 đến 23:30. Vui lòng lưu công việc trước đó." : tr("The system will be unavailable from 22:00 to 23:30. Please save your work before then.")}
                     className={cn(
                       CONTROL,
                       "resize-none py-2",
-                      controlTone(!!errors.message),
+                      controlTone(vi ? !!errors.messageVi : !!errors.message),
                     )}
                   />
                 )}
@@ -395,6 +451,9 @@ export const AnnouncementEditorView: React.FC = () => {
         footnote={period}
         onClose={() => setPreviewOpen(false)}
       />
+      <AlertModal isOpen={confirmCopy} onClose={() => setConfirmCopy(false)} onConfirm={copyEnglish} type="warning" showCancel
+        title={tr("Replace the Vietnamese text?")} description={tr("The fields are filled with the English wording again. What you typed in them is replaced; nothing is saved yet.")}
+        confirmText={tr("Replace")} cancelText={tr("Cancel")} />
       {leaveModal}
     </div>
   );

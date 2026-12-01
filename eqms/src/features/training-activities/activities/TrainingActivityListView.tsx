@@ -147,7 +147,7 @@ export function TrainingActivityListView() {
           ) : undefined
         }
       />
-      {error && (
+      {error && table.items.length > 0 && (
         <p role="alert" className="text-sm text-red-700">
           {error}
         </p>
@@ -187,7 +187,18 @@ export function TrainingActivityListView() {
           getRowKey={(r) => r.id}
           isLoading={table.isLoading}
 
-          emptyState={<TableEmptyState title={tr("No Training Activities Found")} description={tr("Training activities will appear here. Try changing your search or filters.")} />}
+          emptyState={
+            error ? (
+              <TableEmptyState
+                role="alert"
+                title={tr("Unable to load training activities")}
+                description={error}
+                action={<Button size="sm" variant="outline" onClick={table.reload}>{tr("Retry")}</Button>}
+              />
+            ) : (
+              <TableEmptyState title={tr("No Training Activities Found")} description={tr("Training activities will appear here. Try changing your search or filters.")} />
+            )
+          }
           scrollerRef={drag.scrollerRef}
           scrollProps={drag.dragEvents}
           isDragging={drag.isDragging}

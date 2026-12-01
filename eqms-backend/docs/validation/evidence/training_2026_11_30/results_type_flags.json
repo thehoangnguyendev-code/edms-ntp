@@ -1,0 +1,54 @@
+{
+ "type_flags": [
+  {
+   "check": "REC 0 the type holds the three flags",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "REC 1 the document is made without the skipped people",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "REC 2 the revision is made",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "REC 3 no assessment line is made (training skipped)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "REC 4 the submit is accepted",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "REC 5 after the submit the revision is READY_FOR_PUBLISHING",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "REC 8 the revision ends at Ready for Publishing",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "REC 9 no training activity was made (nothing needs training)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "REC 10 the stepper has no stage that is skipped (['PENDING_REVIEW', 'PENDING_APPROVAL', 'PENDING_TRAINING'])",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "REC 11 the stages that are not skipped are drawn",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}

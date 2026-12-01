@@ -58,7 +58,7 @@ class ExternalAlertTest {
     @Test
     @SuppressWarnings("unchecked")
     void theStaleCopyAlertIsToldToTheRecipientsInTheApplicationOnlyByDefault() {
-        alerts.addRecipient("alice", "admin");
+        alerts.addRecipient("alice", "admin", false);
         controller.external(new InternalAlertController.ExternalAlertRequest("REPORT_COPY_STALE", "WARNING", "last refreshed never"));
         var pending = rules.pendingDelivery(10);
         assertThat((java.util.List<String>) pending.get("recipients")).contains("alice");

@@ -1,0 +1,169 @@
+{
+ "e2e_term": [
+  {
+   "check": "7.1 Quality Control: training needed, matrix to be updated",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7.1b the row of the line says the matrix update is pending",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7.1c Quality Control updates its Training Matrix (save, submit, review, approve)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7.1d the line is Done once the matrix has the document",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7.2 Logistics: no training needed",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7.3 Quality Control sends its list",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7.4 the approval completes",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7.5 the organizer plans the session (date, room, trainer)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7.6 the participants are notified once the content is approved",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7.7 the training starts",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7.8 the session is held",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7.9 attendance and results recorded for every person on the list",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7.10 the trainer sends the attendance list and finishes the training (the list of people trained)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7.10b the activity offers Document Control the action Confirm Completion (what the screen shows)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7.10c a completion date in the future is refused",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7.10d a completion date before the approval of the document is refused",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7.11 Document Control (training.activity.close) confirms the completion of the document training",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7.12 the activity is Completed and the revision went to Ready for Publishing in the same action (one signature of Document Control, SOP.0001 5.3.3)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7.13 the revision carries the actual completion date of the training",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7.14 the revision has its own TRAINING_CONFIRMED signature resting on the confirmation",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7.15 a second \"Complete Training\" is refused: nothing is left to do",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "T3.1 completing after the 10-day term told QA (the people who confirm and receive the lists) by e-mail, once each",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "T3.2 the completion itself was not blocked",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "T2.1 the line moved from October to November",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "T2.2 the reason on the line names the SOP",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "T2.3 the Audit Trail of the requirement has the move (made by the system)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "T2.4 the people who organize the training were told (in the application and by e-mail)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "T2.5 a second run does not move it again (once only)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "T4.1 Document Control was told for the revisions that passed the term",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "T4.2 a second run tells nobody again",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "T1.1 the activity has the copy of the revision among its Training Materials",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "T1.2 it is a PDF with the watermark FOR ONLY INFORMATION on the first page",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "T1.3 the watermark names the document, its revision and the Training Number",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}

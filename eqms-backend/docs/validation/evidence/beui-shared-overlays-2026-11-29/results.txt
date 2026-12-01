@@ -1,0 +1,8 @@
+Final frontend source verification (2026-11-29)
+vitest run --maxWorkers 6: 432 files, 2544 tests passed, 255.41 seconds, exit 0.
+tsc --noEmit: passed, exit 0.
+vite build (temporary external output): passed, exit 0.
+Focused UI regression before full run: 44/44 tests passed.
+Regression correction: PersonTitlePicker initial closed content is absent; 20/20 focused tests passed, followed by final full suite above.
+Browser: 1440x900, 768x1024, 375x667; click-only, Escape/reopen, viewport fitting, long-content scrolling, reduced motion, and tab switching checked. Final rerun confirms zero popup portals before initial click.
+Docker not rebuilt; no backend business code changes.

@@ -79,7 +79,8 @@ describe('readonly controls share Document General Information styling', () => {
     expect(single).toHaveClass(...CONTROL_STATE_CLASSES.readonlyField.split(' '));
     expect(multiple).toHaveClass(...CONTROL_STATE_CLASSES.readonlyContainer.split(' '));
     for (const control of [single, multiple]) {
-      expect(control).toBeDisabled();
+      if (control.tagName === "BUTTON") expect(control).toBeDisabled();
+      else expect(control).toHaveAttribute("aria-disabled", "true");
       fireEvent.click(control);
       expect(control).toHaveAttribute('aria-expanded', 'false');
     }

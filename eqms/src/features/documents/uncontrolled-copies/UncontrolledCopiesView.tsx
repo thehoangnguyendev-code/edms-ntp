@@ -1,4 +1,4 @@
-import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
+import { ClearFiltersButton, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
 import React, {
   useCallback,
   useEffect,
@@ -658,7 +658,7 @@ export const UncontrolledCopiesView: React.FC<{
               />
             </div>
             <div className="filter-actions flex items-end gap-2">
-              <ClearFiltersButton onClearSearch={() => setSearchQuery("")} onClear={clearFilters} />
+              <ClearFiltersButton onClearSearch={() => setSearchQuery("")} onClear={clearFilters}  disabled={!hasFilterValue(searchQuery, statusFilter, createdFrom, createdTo, validFrom, validTo, distributedFrom, distributedTo)} />
               {uncontrolledControl}
             </div>
           </div>

@@ -16,7 +16,11 @@ public record DocumentTypeDictionaryResponse(
         UUID nameFormatId,
         String nameFormatName,
         String iconLabel,
-        String iconColor
+        String iconColor,
+        Integer periodicReviewCycleMonths,
+        boolean skipReview,
+        boolean skipApproval,
+        boolean skipTraining
 ) {
     /** Compatibility constructor for callers compiled against the original API shape. */
     public DocumentTypeDictionaryResponse(
@@ -29,6 +33,6 @@ public record DocumentTypeDictionaryResponse(
             String createdDate,
             String modifiedDate
     ) {
-        this(id, name, shortCode, currentSequence, description, isActive, createdDate, modifiedDate, null, null, null, null, null, null);
+        this(id, name, shortCode, currentSequence, description, isActive, createdDate, modifiedDate, null, null, null, null, null, null, null, false, false, false);
     }
 }

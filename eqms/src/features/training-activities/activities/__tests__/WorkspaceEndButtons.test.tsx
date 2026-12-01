@@ -37,7 +37,7 @@ const session = { id: "s1", sessionNo: 1, status: "PLANNED", scheduledOn: "2026-
 const person = (n: number, state: string, result: string) => ({ id: `p${n}`, sessionId: "s1", personUserId: `u${n}`, fullName: `Trainee ${n}`, employeeCode: `E-${n}`, department: "QA", state, result });
 const activity = (over: Record<string, unknown> = {}, caps: Record<string, unknown> = {}, people = [person(1, "ATTENDED", "PENDING"), person(2, "ABSENT", "PENDING")]) => ({
   id: "a1", trainingNumber: "TRN/QA/26-099", trainingTopics: "End buttons", status: "IN_PROGRESS", kind: "UNPLANNED", kindReason: "OTHER", version: 5, departmentName: "QA", createdAt: "2026-10-20T07:00:00Z", createdByName: "Admin",
-  sessions: [session], participants: people, confirmations: [], approvers: [], qaList: null, resultsToQa: null, proposedParticipantCount: 0, passPercent: 70,
+  sessions: [session], participants: people, confirmations: [], approvers: [], qaList: null, resultsToQa: null, passPercent: 70,
   capabilities: { sendAttendanceList: false, finishTraining: false, ...caps }, ...over,
 });
 

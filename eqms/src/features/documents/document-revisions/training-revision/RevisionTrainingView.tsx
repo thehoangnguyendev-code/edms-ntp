@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { DistributionListTab } from "@/features/documents/shared/components/DistributionListTab";
 import { useNavigate, useLocation } from "react-router-dom";
 import { TabNav } from "@/components/ui/tabs/TabNav";
 import { Button } from "@/components/ui/button/Button";
@@ -49,13 +50,14 @@ import { isLiveViewStage } from "@/features/documents/shared/liveDocumentView";
 import { tr, trFormat } from "@/i18n";
 
 // --- Types ---
-type TabType = "document" | "general" | "workingNotes" | "documentInfo" | "infoFromDocument" | "training" | "reviewers" | "approvers" | "signatures" | "audit";
+type TabType = "document" | "general" | "workingNotes" | "documentInfo" | "infoFromDocument" | "distribution" | "training" | "reviewers" | "approvers" | "signatures" | "audit";
 const WORKSPACE_TABS: TabType[] = [
   "document",
   "general",
   "workingNotes",
   "documentInfo",
   "infoFromDocument",
+  "distribution",
   "training",
   "reviewers",
   "approvers",
@@ -601,6 +603,9 @@ export const RevisionTrainingView: React.FC<RevisionTrainingViewProps> = ({
               displayName={document?.displayName || ""}
               documentCreated={document?.originalDocument?.created || document?.created || ""}
             />
+        )}
+        {activeTab === "distribution" && (
+          <DistributionListTab revisionId={revisionId ?? document?.id} isTemplate={Boolean(document?.isTemplate)} />
         )}
         {activeTab === "training" && (
           <TrainingInformationTab

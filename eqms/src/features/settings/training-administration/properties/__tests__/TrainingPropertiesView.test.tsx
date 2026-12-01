@@ -59,7 +59,7 @@ describe("TrainingPropertiesView", () => {
 
     fireEvent.click(screen.getByRole("tab", { name: "Records Retention" }));
     expect((screen.getAllByRole("button", { name: "Save" })[0] as HTMLButtonElement).disabled).toBe(false);
-    fireEvent.click(screen.getByRole("tab", { name: "Assessment" }));
+    fireEvent.click(screen.getByRole("tab", { name: /^Assessment/ }));
     expect(screen.getByDisplayValue("80")).toBeTruthy();
   });
 

@@ -228,6 +228,11 @@ public class DocumentAuthorizationService {
         return permissionEvaluationService.hasPermission(user, "documents.workspace.manage");
     }
 
+    /** Changing the Distribution List of a document or revision: its own permission, given through the Access Profiles (no profile is named here). */
+    public boolean canManageDistributionList(UserAccount user) {
+        return user != null && permissionEvaluationService.hasPermission(user, "documents.distribution.manage");
+    }
+
     /** "documents.document.create" was previously only ever read by CapabilityService to decide
      * whether the FE shows the "+ Add Document" button -- the actual create-draft endpoint only
      * checked the broader documents.workspace.manage (also used by canPublishRevision(), so it
