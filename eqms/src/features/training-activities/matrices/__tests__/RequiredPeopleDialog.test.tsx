@@ -53,7 +53,10 @@ describe("RequiredPeopleDialog", () => {
     const row = screen.getByText("Anne Tran").closest("tr") as HTMLElement;
     expect(within(row).getByText("Operator")).toBeTruthy();
     expect(within(row).queryByText("Analyst")).toBeNull();
-    expect(within(row).getByText("+1").closest("span[title]")?.getAttribute("title")).toBe("Analyst");
+    // pressing the count opens a drawer with every position of the person (the other one by name)
+    fireEvent.click(within(row).getByRole("button", { name: /Show the 2 Work Positions of Anne Tran/ }));
+    expect(await screen.findByText("Analyst")).toBeTruthy();
+    expect(screen.getByText("Other Work Positions of the person")).toBeTruthy();
     // a person who holds none shows a dash
     expect((screen.getByText("Binh Le").closest("tr") as HTMLElement).textContent).toContain("—");
   });

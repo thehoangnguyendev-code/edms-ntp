@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { IconPlus, IconTrash } from "@tabler/icons-react";
 import { Badge } from "@/components/ui/badge/Badge";
 import { Button } from "@/components/ui/button/Button";
+import { Drawer } from "@/components/ui/drawer";
 import { ESignatureModal } from "@/components/ui/esign-modal/ESignatureModal";
 import { FormField } from "@/components/ui/form/ResponsiveForm";
 import { FormModal } from "@/components/ui/modal/FormModal";
@@ -11,7 +12,7 @@ import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import { useToast } from "@/components/ui/toast/Toast";
 import { trainingError, trainingFollowUpApi, type TrainingImpactRow, type TrainingPerson, type TrainingRequiredList, type TrainingRequiredPerson, type TrainingWorkPosition } from "@/services/api/trainingActivities";
 import { ProposedParticipantsPicker, type PeopleSource } from "../shared/ProposedParticipantsPicker";
-import { Textarea } from "../shared/TrainingFields";
+import { Input, Textarea } from "../shared/TrainingFields";
 import { statusChange, when } from "../shared/trainingLabels";
 import { tr, trFormat } from "@/i18n";
 
@@ -26,7 +27,8 @@ export function workPositionsOf(person: Pick<TrainingRequiredPerson, "workPositi
  * The Work Positions the assessment named that the person holds (green: they are why the person is on the list); the other positions the person holds are only counted ("+N", the names on hover),
  * because a person may hold many. The job title is another column.
  */
-export function WorkPositionBadges({ person }: { person: Pick<TrainingRequiredPerson, "workPositions"> }) {
+export function WorkPositionBadges({ person }: { person: Pick<TrainingRequiredPerson, "workPositions" | "fullName" | "email"> }) {
+  const [open, setOpen] = useState(false);
   const positions = workPositionsOf(person);
   const named = positions.filter((w) => w.named);
   const others = positions.filter((w) => !w.named);
@@ -34,8 +36,43 @@ export function WorkPositionBadges({ person }: { person: Pick<TrainingRequiredPe
   return (
     <div className="flex max-w-64 flex-wrap items-center gap-1 whitespace-normal">
       {named.map((w) => <Badge key={w.name} color="emerald">{w.name}</Badge>)}
-      {others.length > 0 && <span title={others.map((w) => w.name).join(", ")}><Badge color="slate">{named.length === 0 ? others.length : `+${others.length}`}</Badge></span>}
+      {others.length > 0 && (
+        <button type="button" className="rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500" aria-label={trFormat("Show the {count} Work Positions of {name}", { count: positions.length, name: person.fullName })} onClick={() => setOpen(true)}>
+          <Badge color="slate">{named.length === 0 ? others.length : `+${others.length}`}</Badge>
+        </button>
+      )}
+      {open && <WorkPositionsDrawer person={person} positions={positions} onClose={() => setOpen(false)} />}
     </div>
+  );
+}
+
+/** Every Work Position a person holds, in a drawer: the ones the assessment named first, then the others, searchable when the person holds many. */
+function WorkPositionsDrawer({ person, positions, onClose }: { person: Pick<TrainingRequiredPerson, "fullName" | "email">; positions: TrainingWorkPosition[]; onClose: () => void }) {
+  const [search, setSearch] = useState("");
+  const query = search.trim().toLowerCase();
+  const shown = query ? positions.filter((w) => w.name.toLowerCase().includes(query)) : positions;
+  const named = shown.filter((w) => w.named);
+  const others = shown.filter((w) => !w.named);
+  return (
+    <Drawer title={tr("Work Positions")} subtitle={[person.fullName, person.email].filter(Boolean).join(" · ")} onClose={onClose}>
+      <div className="space-y-4 text-sm">
+        {positions.length > 10 && <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr("Search Work Positions…")} aria-label={tr("Search Work Positions…")} />}
+        <p className="text-slate-600">{trFormat("{count} Work Positions", { count: positions.length })}</p>
+        {named.length > 0 && (
+          <section className="space-y-2">
+            <h3 className="text-xs font-semibold uppercase text-slate-500">{tr("Named in the assessment")}</h3>
+            <div className="flex flex-wrap gap-1.5">{named.map((w) => <Badge key={w.name} color="emerald">{w.name}</Badge>)}</div>
+          </section>
+        )}
+        {others.length > 0 && (
+          <section className="space-y-2">
+            <h3 className="text-xs font-semibold uppercase text-slate-500">{tr("Other Work Positions of the person")}</h3>
+            <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">{others.map((w) => <li key={w.name} className="px-3 py-2 text-slate-800">{w.name}</li>)}</ul>
+          </section>
+        )}
+        {shown.length === 0 && <p className="text-slate-500">{tr("No Work Position matches the search.")}</p>}
+      </div>
+    </Drawer>
   );
 }
 
