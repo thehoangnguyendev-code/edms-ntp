@@ -17,7 +17,8 @@ import { auditTrailApi } from "@/services/api/auditTrail";
 import { AuditExportModal } from "@/features/audit-trail/components/AuditExportModal";
 import { getAuditActionBadgeClass, formatAuditActionLabel } from "@/features/audit-trail/utils/actionBadge";
 import { getDefaultAuditTrailDateRange } from "@/features/audit-trail/utils/dateRange";
-import { buildChangeSummary, buildEntityLabel } from "@/features/audit-trail/utils/recordSummary";
+import { hasESignature, mapModuleLabel, buildStatusChange, formatProgressDuration } from "@/features/audit-trail/utils/recordColumns";
+import { flagColor } from "@/utils/status";
 import { USER_MANAGEMENT_ROUTES } from "@/features/security-authorization/user-management/constants";
 import type { AuditTrailRecord, AuditAction, AuditModule } from "@/features/audit-trail/types";
 import { IconInfoCircle } from "@tabler/icons-react";
@@ -83,14 +84,11 @@ export interface AuditTrailTabProps {
   entityType?: string;
   includeChildren?: boolean;
   emptyMessage?: string;
+  /** What the search box holds when the tab opens (the person can clear it): e.g. the department of a line, so the tab shows what concerns that department first. */
+  defaultSearch?: string;
 }
 
 const normalizeText = (value: unknown) => String(value ?? "").toLowerCase().trim();
-
-const hasESignature = (record: AuditTrailRecord) =>
-  record.electronicSignatureApplied === true ||
-  record.metadata?.electronicSignatureApplied === true ||
-  Boolean(record.signatureId || record.metadata?.signatureId || record.metadata?.signature_id);
 
 const buildUserOptionsFromRecords = (records: AuditTrailRecord[]) => {
   const unique = new Map<string, { label: string; value: string }>();
@@ -166,6 +164,7 @@ export const AuditTrailTab: React.FC<AuditTrailTabProps> = ({
   entityId,
   entityType,
   includeChildren = false,
+  defaultSearch = "",
     emptyMessage = tr("No audit trail records available."),
 }) => {
   // Memoized so its reference stays stable across re-renders when records/auditEntries are
@@ -178,7 +177,7 @@ export const AuditTrailTab: React.FC<AuditTrailTabProps> = ({
   // The Audit Trail module itself is not this component and stays a table.
   const { auditTabView, auditTabTimelineStyle } = useBranding();
   const timeline = auditTabView === "TIMELINE";
-  const [searchQuery, setSearchQuery] = useViewState(`${entityType ?? "DOCUMENT"}:${entityId ?? documentId ?? "local"}:AuditTrailTab.searchQuery`, "");
+  const [searchQuery, setSearchQuery] = useViewState(`${entityType ?? "DOCUMENT"}:${entityId ?? documentId ?? "local"}:AuditTrailTab.searchQuery`, defaultSearch);
   const [actionFilter, setActionFilter] = useViewState<AuditAction | "All">(`${entityType ?? "DOCUMENT"}:${entityId ?? documentId ?? "local"}:AuditTrailTab.actionFilter`, "All");
   const [userFilter, setUserFilter] = useViewState(`${entityType ?? "DOCUMENT"}:${entityId ?? documentId ?? "local"}:AuditTrailTab.userFilter`, "");
   const [userOptions, setUserOptions] = useState<{ label: string; value: string }[]>([
@@ -187,7 +186,7 @@ export const AuditTrailTab: React.FC<AuditTrailTabProps> = ({
   const [isUserOptionsLoading, setIsUserOptionsLoading] = useState(false);
   const [eSignatureFilter, setESignatureFilter] = useViewState<"All" | "Yes" | "No">(`${entityType ?? "DOCUMENT"}:${entityId ?? documentId ?? "local"}:AuditTrailTab.eSignatureFilter`, "All");
   // Same server sort keys as the standalone audit register, including batch/child timelines.
-  const [sortConfig, setSortConfig] = useViewState<{ key: "timestamp" | "user" | "action"; direction: "asc" | "desc" }>(`${entityType ?? "DOCUMENT"}:${entityId ?? documentId ?? "local"}:AuditTrailTab.sortConfig`, {
+  const [sortConfig, setSortConfig] = useViewState<{ key: "timestamp" | "user" | "module" | "action" | "entityId"; direction: "asc" | "desc" }>(`${entityType ?? "DOCUMENT"}:${entityId ?? documentId ?? "local"}:AuditTrailTab.sortConfig`, {
     key: "timestamp",
     direction: "desc",
   });
@@ -499,23 +498,23 @@ export const AuditTrailTab: React.FC<AuditTrailTabProps> = ({
                 )}
               </div>
             ) : (
-              <TableMarkup.Root className="w-full min-w-[1600px]">
+              <TableMarkup.Root className="w-full min-w-[1760px]">
                 <TableMarkup.Head className="sticky top-0 z-30">
                   <TableMarkup.Row>
-                    <TableMarkup.HeaderCell className={TABLE_STYLES.headerCell35}>
+                    <TableMarkup.HeaderCell className={TABLE_STYLES.headerCell40}>
                       {tr("No.")}
                     </TableMarkup.HeaderCell>
                     {[
                       { label: "Timestamp", key: "timestamp" as const },
                       { label: "User", key: "user" as const },
                       { label: tr("Employee ID") },
-                      { label: tr("Access Profile") },
-                      { label: "Position" },
-                      { label: "Department" },
-                      { label: tr("Audit Action"), key: "action" as const },
-                      { label: "Entity" },
-                      { label: tr("Change Summary") },
+                      { label: "Module", key: "module" as const },
+                      { label: tr("Object Type") },
+                      { label: tr("Object Code"), key: "entityId" as const },
+                      { label: "Action", key: "action" as const },
+                      { label: tr("Status Change") },
                       { label: tr("E-Signature") },
+                      { label: tr("Progress Duration") },
                       { label: tr("IP Address") },
                       { label: tr("Device / Browser") },
                     ].map(({ label, key }) => (
@@ -560,12 +559,12 @@ export const AuditTrailTab: React.FC<AuditTrailTabProps> = ({
                     const fullName = user?.fullName || record.fullName || "-";
                     const employeeId = user?.employeeCode || "-";
                     const profileId = user?.id || "";
-                    const accessProfileNames = user?.accessProfileNames ?? [];
-                    const position = user?.position || "-";
-                    const department = user?.department || "-";
-                    const action = record.action || "-";
-                    const entity = buildEntityLabel(record);
-                    const changeSummary = buildChangeSummary(record).replace(/\n/g, "; ");
+                    const action = (record.metadata?.actionLabel as string | undefined) || record.action || "-";
+                    const moduleLabel = (record.metadata?.menuModule as string | undefined) || mapModuleLabel(record.module);
+                    // Object Type, Object Code and Action as the server words them (AuditObjectCatalog, AuditActionVerb): the same as the All Records screen.
+                    const objectType = (record.metadata?.objectTypeLabel as string | undefined) || mapModuleLabel(record.module) || "-";
+                    const objectCode = (record.metadata?.objectCodeLabel as string | null | undefined) || "-";
+                    const statusChange = buildStatusChange(record);
                     const signature = hasESignature(record) ? "Yes" : "No";
                     const device = record.device || "-";
                     const rowNumber = startIndex + index + 1;
@@ -585,7 +584,7 @@ export const AuditTrailTab: React.FC<AuditTrailTabProps> = ({
                         </TableMarkup.Cell>
 
                         <TableMarkup.Cell className="py-3 px-4 text-xs sm:text-sm whitespace-nowrap text-slate-700">
-                          {profileId ? (
+                          {profileId && user?.employeeCode ? (
                             <button
                               type="button"
                               onClick={() => navigate(USER_MANAGEMENT_ROUTES.PROFILE(profileId))}
@@ -594,64 +593,44 @@ export const AuditTrailTab: React.FC<AuditTrailTabProps> = ({
                               {employeeId}
                             </button>
                           ) : (
-                            <span className="text-emerald-600">{employeeId}</span>
+                            <span className="text-slate-500">{employeeId}</span>
                           )}
                         </TableMarkup.Cell>
 
                         <TableMarkup.Cell className="py-3 px-4 text-xs sm:text-sm whitespace-nowrap text-slate-700">
-                          {accessProfileNames.length === 0 ? (
-                            <Badge size="sm" color="amber" title={tr("No Access Profile was assigned at the time of this event.")}>
-                              {tr("Unassigned")}
-                            </Badge>
-                          ) : (
-                            <span className="inline-flex items-center gap-1.5">
-                              <Badge size="sm" color="slate">
-                                {accessProfileNames[0]}
-                              </Badge>
-                              {accessProfileNames.length > 1 && (
-                                <span className="text-2xs text-slate-500 font-medium">+{accessProfileNames.length - 1}</span>
-                              )}
-                            </span>
-                          )}
+                          {moduleLabel}
                         </TableMarkup.Cell>
 
                         <TableMarkup.Cell className="py-3 px-4 text-xs sm:text-sm whitespace-nowrap text-slate-700">
-                          {position}
+                          {objectType}
                         </TableMarkup.Cell>
 
                         <TableMarkup.Cell className="py-3 px-4 text-xs sm:text-sm whitespace-nowrap text-slate-700">
-                          {department}
+                          <div className="max-w-[200px] truncate" title={objectCode}>
+                            {objectCode}
+                          </div>
                         </TableMarkup.Cell>
 
                         <TableMarkup.Cell className="py-3 px-4 text-xs sm:text-sm whitespace-nowrap text-slate-700">
                           <span className={cn("inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium", getAuditActionBadgeClass(action))}>
-                            {formatAuditActionLabel(action)}
+                            {action}
                           </span>
                         </TableMarkup.Cell>
 
                         <TableMarkup.Cell className="py-3 px-4 text-xs sm:text-sm whitespace-nowrap text-slate-700">
-                          <div className="max-w-[240px] truncate" title={entity}>
-                            {entity}
-                          </div>
+                          {statusChange}
                         </TableMarkup.Cell>
 
-                        <TableMarkup.Cell className="py-3 px-4 text-xs sm:text-sm text-slate-700">
-                          <div className="max-w-[340px] truncate" title={changeSummary}>
-                            {changeSummary}
+                        <TableMarkup.Cell className="py-3 px-4 text-xs sm:text-sm whitespace-nowrap text-slate-700">
+                          <div className="flex flex-col gap-1 items-start">
+                            <Badge color={flagColor(signature === "Yes")} size="sm">
+                              {signature}
+                            </Badge>
                           </div>
                         </TableMarkup.Cell>
 
                         <TableMarkup.Cell className="py-3 px-4 text-xs sm:text-sm whitespace-nowrap text-slate-700">
-                          <span
-                            className={cn(
-                              "inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium",
-                              signature === "Yes"
-                                  ? "bg-emerald-50 text-emerald-700"
-                                  : "bg-slate-100 text-slate-500"
-                            )}
-                          >
-                            {signature}
-                          </span>
+                          {formatProgressDuration(record.progressDurationSeconds)}
                         </TableMarkup.Cell>
 
                         <TableMarkup.Cell className="py-3 px-4 text-xs sm:text-sm whitespace-nowrap text-slate-700">

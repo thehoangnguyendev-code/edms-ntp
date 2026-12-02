@@ -40,6 +40,11 @@ export interface DistributionList {
   mode: "FREE" | "ADD_ONLY" | "NONE";
   editable: boolean;
   canAdd: boolean;
+  /** The days of the training: the number the Document Control Officer chose, else the default of Training Properties. */
+  trainingDays?: number;
+  trainingDaysDefault?: number;
+  trainingDaysOverride?: number | null;
+  canEditTrainingDays?: boolean;
 }
 
 export const distributionApi = {
@@ -49,4 +54,7 @@ export const distributionApi = {
   saveForDocument: async (documentId: string, departmentIds: string[]) => (await apiClient.put<DistributionList>(`/documents/${documentId}/distribution`, { departmentIds })).data,
   saveForRevision: async (revisionId: string, departmentIds: string[], reason?: string) =>
     (await apiClient.put<DistributionList>(`/revisions/${revisionId}/distribution`, { departmentIds, reason })).data,
+  /** The number of days of the training (null: the default of Training Properties). */
+  saveTrainingDays: async (target: { documentId?: string | null; revisionId?: string | null }, days: number | null) =>
+    (await apiClient.put<DistributionList>(target.revisionId ? `/revisions/${target.revisionId}/distribution/training-days` : `/documents/${target.documentId}/distribution/training-days`, { days })).data,
 };

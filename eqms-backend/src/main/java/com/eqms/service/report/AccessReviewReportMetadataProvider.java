@@ -79,7 +79,7 @@ public class AccessReviewReportMetadataProvider implements ReportMetadataProvide
         Map<String, String> equals = new LinkedHashMap<>();
         equals.put("campaign", "c.id"); equals.put("decision", "i.decision"); equals.put("campaignStatus", "c.status");
         ReportQueryKit.equalsFilters(sql, args, filters, equals);
-        ReportQueryKit.dates(sql, args, filters, "decided", "i.decided_at::date");
+        ReportQueryKit.dates(sql, args, filters, "decided", ReportQueryKit.day("i.decided_at"));
         return new Query(sql.toString(), args);
     }
 }

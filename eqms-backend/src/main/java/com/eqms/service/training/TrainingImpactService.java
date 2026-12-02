@@ -251,23 +251,44 @@ public class TrainingImpactService {
      */
     @Transactional(readOnly = true)
     public Map<String, Object> list(UserAccount actor, UUID departmentId, String status, String activityStatus, String search, boolean waitingForMe, String needs, String sortBy, String sortDirection, int page, int limit) {
+        return list(actor, departmentId, false, status, activityStatus, search, waitingForMe, needs, sortBy, sortDirection, page, limit);
+    }
+
+    /**
+     * {@code allDepartments}: the lines of every department in one list, only for a person who holds the all-department scope ({@link TrainingAccess#SCOPE_ALL}); anybody else is refused, whatever
+     * the screen offered. The department of the line is a column of the list.
+     */
+    @Transactional(readOnly = true)
+    public Map<String, Object> list(UserAccount actor, UUID departmentId, boolean allDepartments, String status, String activityStatus, String search, boolean waitingForMe, String needs, String sortBy, String sortDirection, int page, int limit) {
         // DEC-TRAINING-2026-12-01-02: the lines of any department can be looked at in the list (read only); the own department is the default, and what a line opens is checked per line (canOpen)
         access.require(actor, "training.matrix.view", "training.matrix.manage");
-        UUID department = departmentId != null ? departmentId : access.departmentOf(actor);
-        if (department == null) throw new IllegalArgumentException("TRAINING_DEPARTMENT_REQUIRED");
+        boolean manage = access.has(actor, "training.matrix.manage");
+        UUID own = access.departmentOf(actor);
         List<Object> args = new ArrayList<>();
-        args.add(department);
-        StringBuilder where = new StringBuilder(" where l.assessing_department_id = ?");
+        StringBuilder where;
+        // the line is a line of the person's own department that the person may act on (the same rule as next_action), as SQL for every line of the list
+        String mineSql;
+        if (allDepartments) {
+            if (!access.allDepartments(actor)) throw new SecurityException(TrainingAccess.DENIED);
+            where = new StringBuilder(" where true");
+            mineSql = manage && own != null ? "l.assessing_department_id = '" + own + "'::uuid" : "false";
+        } else {
+            UUID department = departmentId != null ? departmentId : own;
+            if (department == null) throw new IllegalArgumentException("TRAINING_DEPARTMENT_REQUIRED");
+            args.add(department);
+            where = new StringBuilder(" where l.assessing_department_id = ?");
+            mineSql = manage && department.equals(own) ? "true" : "false";
+        }
         if (waitingForMe) {
-            if (access.has(actor, "training.matrix.manage") && department.equals(access.departmentOf(actor))) {
-                where.append(" and l.assessable and (l.impact_status <> 'DONE' or l.list_pending)");
-            } else {
-                where.append(" and false");
-            }
+            where.append(" and ").append(mineSql).append(" and l.assessable and (l.impact_status <> 'DONE' or l.list_pending)");
         }
         if (needs != null && !needs.isBlank()) {
             if (!NEEDS.contains(needs)) throw new IllegalArgumentException("TRAINING_STATUS_INVALID");
-            where.append(needsCondition(needs, access.has(actor, "training.matrix.manage") && department.equals(access.departmentOf(actor))));
+            where.append(switch (needs) {
+                case "ASSESS", "SEND_LIST" -> needsCondition(needs, true) + " and " + mineSql;
+                case "AWAITING_ASSESSMENT", "AWAITING_LIST" -> needsCondition(needs, false) + " and not " + mineSql;
+                default -> needsCondition(needs, true);
+            });
         }
         if (status != null && !status.isBlank()) {
             if (!List.of("PENDING", "MATRIX_UPDATE_PENDING", "DONE", "OPEN").contains(status)) throw new IllegalArgumentException("TRAINING_STATUS_INVALID");
@@ -386,6 +407,37 @@ public class TrainingImpactService {
              where i.distribution_id = ? or (i.distribution_id is null and i.activity_id = ? and coalesce(i.department_id, (select organizer_department_id from training_activities where id = i.activity_id)) = ?)
              order by i.assessed_at desc limit 5
             """, distributionId, line.get("activity_id"), department)));
+        return out;
+    }
+
+    // ------------------------------------------------------------------------------------------------------------------------------------ the departments of a training (DEC-TRAINING-2026-12-02-01)
+
+    /**
+     * The departments of the Distribution List that the training of a document belongs to, for the training screen: where each department stands (not assessed, matrix to update, done), whether it
+     * needs training, how many people it listed, whether its list was sent, and whether the person may open the line (own department or all departments). A department is only listed for a person who may
+     * see the activity (the caller checks); the detail of another department stays closed to them. Empty for a training that does not come from a document.
+     */
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> departmentLines(UserAccount actor, UUID activityId) {
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (Map<String, Object> row : jdbc.queryForList("select l.* from (" + BASE + ") l where l.activity_id = ? order by l.owner_department desc, l.department_name", activityId)) {
+            String impact = String.valueOf(row.get("impact_status"));
+            boolean listPending = Boolean.TRUE.equals(row.get("list_pending"));
+            UUID department = (UUID) row.get("assessing_department_id");
+            Map<String, Object> line = new LinkedHashMap<>();
+            line.put("id", row.get("id"));
+            line.put("departmentName", row.get("department_name"));
+            line.put("ownerDepartment", Boolean.TRUE.equals(row.get("owner_department")));
+            line.put("impactStatus", impact);
+            line.put("outcome", row.get("outcome"));
+            line.put("needsTraining", Boolean.TRUE.equals(row.get("needs_training")));
+            line.put("requiredCount", row.get("required_count"));
+            line.put("listSubmittedAt", row.get("list_submitted_at") == null ? null : String.valueOf(row.get("list_submitted_at")));
+            line.put("listPending", listPending);
+            line.put("stage", "PENDING".equals(impact) ? "ASSESSMENT_PENDING" : listPending ? "LIST_PENDING" : "MATRIX_UPDATE_PENDING".equals(impact) ? "MATRIX_PENDING" : "DONE");
+            line.put("canOpen", department != null && access.inScope(actor, department));
+            out.add(line);
+        }
         return out;
     }
 

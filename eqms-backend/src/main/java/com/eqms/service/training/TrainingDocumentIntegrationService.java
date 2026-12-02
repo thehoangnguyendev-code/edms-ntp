@@ -150,7 +150,7 @@ public class TrainingDocumentIntegrationService implements TrainingRevisionHooks
         Integer lines = jdbc.queryForObject("select count(*) from document_distribution where revision_id = ?", Integer.class, revision.getId());
         if (lines == null || lines == 0 || ORIGIN_LEGACY.equals(revision.getTrainingOrigin())) return;
         boolean needs = impacts.anyNeedsTraining(documentId, revision.getId());
-        int days = settings.documentTrainingDaysDefault();
+        int days = daysFor(documentId, revision.getId());
         if (needs && store.byRevision(revision.getId()).isEmpty()) {
             entityManager.flush();
             createForDocument(revision.getDocument(), revision, days, currentUsers == null ? null : currentUsers.requireCurrentUser());
@@ -169,7 +169,7 @@ public class TrainingDocumentIntegrationService implements TrainingRevisionHooks
         boolean needs = impacts != null && impacts.anyNeedsTraining(documentId, revisionId);
         DocumentRecord document = entityManager.find(DocumentRecord.class, documentId);
         Optional<Map<String, Object>> existing = revisionId == null ? store.pendingByDocument(documentId) : store.byRevision(revisionId);
-        int days = settings.documentTrainingDaysDefault();
+        int days = daysFor(documentId, revisionId);
         UUID activityId = existing.map(a -> (UUID) a.get("id")).orElse(null);
         if (needs) {
             if (existing.isEmpty()) {
@@ -448,38 +448,115 @@ public class TrainingDocumentIntegrationService implements TrainingRevisionHooks
         jdbc.update("insert into training_session_topics(id, session_id, topic_text, document_id, document_revision_id, document_number, revision_number) values (?,?,?,?,?,?,?)",
                 UUID.randomUUID(), session, String.valueOf(activity.get("document_name")), activity.get("document_id"), activity.get("revision_id"), activity.get("document_number"), activity.get("revision_number"));
         if (department.get("distribution_id") != null) {
-            // the people the department sent (the latest list it submitted); a person who is away stays on the list, as SOP.0003 5.3.4 asks
-            jdbc.update("""
-                insert into training_participants(id, activity_id, session_id, person_user_id, employee_code, full_name, department, position, added_reason, created_by, planned_absence)
-                select gen_random_uuid(), ?, ?, u.id, u.employee_code, u.full_name, u.department, u.position, ?, ?, case when u.status = 'Suspended' then 'Account suspended (long leave or away)' end
-                  from training_list_submissions s cross join lateral jsonb_array_elements(s.people) e join app_users u on u.id = (e->>'personId')::uuid
-                 where s.id = (select x.id from training_list_submissions x where x.distribution_id = ? order by x.submitted_at desc limit 1)
-                   and u.status in ('Active', 'Suspended') and u.id is distinct from ?
-                """, id, session, listReason(department.get("department_name")), createdBy, department.get("distribution_id"), department.get("head_id"));
+            insertListParticipants(id, session, department, createdBy, false);
         }
         return sessionNo;
     }
 
     /**
-     * A department that needs training sent its list after the training opened (it was added to the Distribution List after the approval): it gets a session of its own, unless the list of the
-     * activity was already confirmed (SOP.0003 5.3.4: the list is not changed after that; a person who is not on it is trained in a make-up or a new training).
+     * Puts on a session the people the department sent (the latest list it submitted); a person who is away stays on the list, as SOP.0003 5.3.4 asks. With onlyMissing a person who is
+     * already on the session is not added again (the department sent its list once more).
+     */
+    private int insertListParticipants(UUID activityId, UUID session, Map<String, Object> department, UUID createdBy, boolean onlyMissing) {
+        return jdbc.update("""
+            insert into training_participants(id, activity_id, session_id, person_user_id, employee_code, full_name, department, position, added_reason, created_by, planned_absence)
+            select gen_random_uuid(), ?, ?, u.id, u.employee_code, u.full_name, u.department, u.position, ?, ?, case when u.status = 'Suspended' then 'Account suspended (long leave or away)' end
+              from training_list_submissions s cross join lateral jsonb_array_elements(s.people) e join app_users u on u.id = (e->>'personId')::uuid
+             where s.id = (select x.id from training_list_submissions x where x.distribution_id = ? order by x.submitted_at desc limit 1)
+               and u.status in ('Active', 'Suspended') and u.id is distinct from ?
+               and (? = false or not exists (select 1 from training_participants tp where tp.session_id = ? and tp.person_user_id = u.id))
+            """, activityId, session, listReason(department.get("department_name")), createdBy, department.get("distribution_id"), department.get("head_id"), onlyMissing, session);
+    }
+
+    /**
+     * A department that needs training sent its list after the training opened. DEC-TRAINING-2026-12-02-02: until the participants are notified (the lock, SOP.0003 5.3.4) the people of the
+     * training follow the list of the department, even after the organizer confirmed the list: a department that had no session gets one, a department that had one sees its people follow the
+     * new list. From Notified on nothing is changed (a person who is not on it is trained in a make-up or a new training).
      */
     public void addLateDepartmentSession(UUID activityId, UUID distributionId, UserAccount actor) {
         Optional<Map<String, Object>> found = store.activity(activityId);
         if (found.isEmpty() || impacts == null) return;
         Map<String, Object> activity = found.get();
-        if (!"PLANNED".equals(activity.get("status")) || activity.get("list_prepared_by") != null) return;
+        String status = String.valueOf(activity.get("status"));
+        // an activity that has not opened reads the latest list of each department when it opens
+        if ("RESERVED".equals(status)) return;
         Integer sessions = jdbc.queryForObject("select count(*) from training_sessions where activity_id = ?", Integer.class, activityId);
         if (sessions == null || sessions == 0) return;
+        // the lock is Notified: the same statuses in which a department may still assess the impact and send its list
+        boolean open = TrainingImpactService.ASSESSABLE.contains(status);
         for (Map<String, Object> line : impacts.linesNeedingTraining(activityId)) {
             if (!distributionId.equals(line.get("distribution_id"))) continue;
-            Integer done = jdbc.queryForObject("select count(*) from training_participants where activity_id = ? and added_reason = ?", Integer.class, activityId, listReason(line.get("department_name")));
-            if (done != null && done > 0) return;
-            Integer last = jdbc.queryForObject("select coalesce(max(session_no), 0) from training_sessions where activity_id = ?", Integer.class, activityId);
+            String reason = listReason(line.get("department_name"));
+            Integer done = jdbc.queryForObject("select count(*) from training_participants where activity_id = ? and added_reason = ?", Integer.class, activityId, reason);
             UUID createdBy = actor != null ? actor.getId() : (UUID) activity.get("created_by");
+            if (!open) {
+                // the participants were notified (or the training went on): the list is locked; the organizer is told what happened
+                reportListAfterLock(activity, line, done != null && done > 0, actor);
+                return;
+            }
+            if (done != null && done > 0) {
+                syncDepartmentList(activity, line, reason, createdBy, actor);
+                return;
+            }
+            Integer last = jdbc.queryForObject("select coalesce(max(session_no), 0) from training_sessions where activity_id = ?", Integer.class, activityId);
             addDepartmentSession(activity, line, (last == null ? 0 : last) + 1, createdBy);
             store.event(TrainingStore.OBJECT_ACTIVITY, activityId, activityId, "SESSION_ADDED", Map.of("sessionNo", (last == null ? 0 : last) + 1), actor == null ? null : actor.getId());
+            if (activity.get("list_prepared_by") != null) {
+                tellOrganizer(activity, line, actor, "Training: a department sent its list after the list was confirmed",
+                        "The department " + line.get("department_name") + " sent its list of people after the list of the training " + activity.get("training_number")
+                                + " was confirmed. A session for its people was added; check the list before the participants are notified.");
+            }
         }
+    }
+
+    /** The department sent its list again before the participants were notified: the people of its session follow the new list (people added, people taken off), and the Audit Trail says which. */
+    private void syncDepartmentList(Map<String, Object> activity, Map<String, Object> line, String reason, UUID createdBy, UserAccount actor) {
+        UUID activityId = (UUID) activity.get("id");
+        List<UUID> sessionIds = jdbc.queryForList("select distinct session_id from training_participants where activity_id = ? and added_reason = ?", UUID.class, activityId, reason);
+        if (sessionIds.isEmpty()) return;
+        UUID session = sessionIds.getFirst();
+        List<String> removed = jdbc.queryForList("""
+            delete from training_participants p
+             where p.activity_id = ? and p.added_reason = ?
+               and not exists (select 1 from training_list_submissions s cross join lateral jsonb_array_elements(s.people) e
+                                where s.id = (select x.id from training_list_submissions x where x.distribution_id = ? order by x.submitted_at desc limit 1) and (e->>'personId')::uuid = p.person_user_id)
+            returning p.full_name
+            """, String.class, activityId, reason, line.get("distribution_id"));
+        int added = insertListParticipants(activityId, session, line, createdBy, true);
+        if (added == 0 && removed.isEmpty()) return;
+        List<com.eqms.dto.audittrail.AuditTrailChangeResponse> changes = new java.util.ArrayList<>();
+        if (added > 0) changes.add(TrainingStore.change("People added from the list sent again", null, added + " people"));
+        if (!removed.isEmpty()) changes.add(TrainingStore.change("People taken off after the list was sent again", String.join(", ", removed), null));
+        store.event(TrainingStore.OBJECT_ACTIVITY, activityId, activityId, "LIST_RESENT", Map.of("department", String.valueOf(line.get("department_name")), "added", added, "removed", removed.size()), actor == null ? null : actor.getId());
+        store.auditActivity(actor, activity, "TRAINING_LIST_RESENT", String.valueOf(activity.get("status")), String.valueOf(activity.get("status")),
+                "The list of " + line.get("department_name") + " was sent again: " + added + " added, " + removed.size() + " taken off. The people of its session follow the new list.", changes);
+        if (activity.get("list_prepared_by") != null) {
+            // the organizer confirmed the list before: told once for each list sent, so that the list is checked again before the participants are notified
+            tellOrganizer(activity, line, actor, "Training: a list of people changed after the list was confirmed",
+                    "The department " + line.get("department_name") + " sent its list of people again after the list of the training " + activity.get("training_number") + " was confirmed: "
+                            + added + " added, " + removed.size() + " taken off. The people of the training follow the new list; check it before the participants are notified.");
+        }
+    }
+
+    /** The participants were already notified (the list is locked): nothing is changed on it, the Audit Trail keeps the fact and the organizer is told (in the application and by e-mail). */
+    private void reportListAfterLock(Map<String, Object> activity, Map<String, Object> line, boolean sentBefore, UserAccount actor) {
+        UUID activityId = (UUID) activity.get("id");
+        String text = "The department " + line.get("department_name") + (sentBefore ? " sent its list of people again" : " sent its list of people") + " after the participants of the training "
+                + activity.get("training_number") + " were notified. The people of the training were not changed; a person who is not on it is trained in a make-up or a new training (SOP.0003 5.3.4).";
+        store.event(TrainingStore.OBJECT_ACTIVITY, activityId, activityId, "LIST_SENT_AFTER_CONFIRMATION", Map.of("department", String.valueOf(line.get("department_name"))), actor == null ? null : actor.getId());
+        store.auditActivity(actor, activity, "TRAINING_LIST_SENT_AFTER_CONFIRMATION", String.valueOf(activity.get("status")), String.valueOf(activity.get("status")), text);
+        tellOrganizer(activity, line, actor, "Training: a list of people sent after the participants were notified", text);
+    }
+
+    /** The organizer of the activity is told (in the application and by e-mail), once for each list the department sent. */
+    private void tellOrganizer(Map<String, Object> activity, Map<String, Object> line, UserAccount actor, String title, String text) {
+        Object organizer = activity.get("created_by");
+        if (backgroundWork == null || organizer == null) return;
+        UserAccount receiver = entityManager.find(UserAccount.class, organizer);
+        if (receiver == null) return;
+        Long submissions = jdbc.queryForObject("select count(*) from training_list_submissions where distribution_id = ?", Long.class, line.get("distribution_id"));
+        backgroundWork.send("TRAINING_REQUIRED_LIST_SUBMITTED", receiver, actor, title, text,
+                "TRAINING_ACTIVITY", (UUID) activity.get("id"), "list-after-confirmation:" + line.get("distribution_id") + ":" + submissions);
     }
 
     /** The statuses of an activity whose Training Number may still be changed by hand: it has not opened, so nothing outside has used the number. */
@@ -575,17 +652,35 @@ public class TrainingDocumentIntegrationService implements TrainingRevisionHooks
     private void bind(Map<String, Object> activity, DocumentRevisionRecord revision, UserAccount actor) {
         UUID id = (UUID) activity.get("id");
         jdbc.update("update training_activities set revision_id=?, revision_number=?, training_period_days=?, version=version+1, updated_at=now() where id=?",
-                revision.getId(), revision.getRevisionNumber(), settings.documentTrainingDaysDefault(), id);
+                revision.getId(), revision.getRevisionNumber(), daysFor(revision.getDocument().getId(), revision.getId()), id);
         revision.setTrainingActivityId(id);
         revision.setTrainingNumber(String.valueOf(activity.get("training_number")));
         revision.setTrainingMode(MODE_INTEGRATED);
         // a department said it needs training on this document: the revision requires it
         revision.setRequiresTraining(true);
-        revision.setTrainingPeriodDays(settings.documentTrainingDaysDefault());
+        revision.setTrainingPeriodDays(daysFor(revision.getDocument().getId(), revision.getId()));
         store.event(TrainingStore.OBJECT_ACTIVITY, id, id, "BOUND_TO_REVISION", Map.of("revision", String.valueOf(revision.getRevisionNumber())), actor == null ? null : actor.getId());
         store.auditActivity(actor, activity, "TRAINING_ACTIVITY_LINKED", String.valueOf(activity.get("status")), String.valueOf(activity.get("status")),
                 "Linked to revision " + revision.getRevisionNumber(),
                 List.of(TrainingStore.change("Revision", null, revision.getRevisionNumber())));
+    }
+
+    /** The days of the training of a document: the number the Document Control Officer chose (SOP.0001 5.3.1 step 5), else the default of Training Properties. */
+    private int daysFor(UUID documentId, UUID revisionId) {
+        List<Integer> own = revisionId != null
+                ? jdbc.queryForList("select training_days_override from document_revisions where id = ? and training_days_override is not null", Integer.class, revisionId)
+                : jdbc.queryForList("select training_days_override from documents where id = ? and training_days_override is not null", Integer.class, documentId);
+        return own.isEmpty() ? settings.documentTrainingDaysDefault() : own.getFirst();
+    }
+
+    /** The Officer changed the days: an activity that has not begun follows (due date included); what the document and its revision say about the period follows too. */
+    @Override
+    public void onTrainingDaysChanged(UUID documentId, UUID revisionId, int days, UserAccount actor) {
+        Optional<Map<String, Object>> existing = revisionId == null ? store.pendingByDocument(documentId) : store.byRevision(revisionId);
+        if (existing.isEmpty()) return;
+        updatePeriod(existing.get(), days, actor);
+        jdbc.update("update documents set training_period_days = ? where id = ? and requires_training", days, documentId);
+        if (revisionId != null) jdbc.update("update document_revisions set training_period_days = ? where id = ? and requires_training", days, revisionId);
     }
 
     private void updatePeriod(Map<String, Object> activity, int days, UserAccount actor) {

@@ -198,7 +198,7 @@ public class TrainingRequiredListService {
             notifier.send("TRAINING_REQUIRED_LIST_SUBMITTED", receiver, actor, "Training: list of the people to be trained received",
                     actor.getFullName() + " sent the list of the people of " + line.get("department_name") + " who must be trained on " + number + " (" + count + " people). The list is on the Distribution List of the revision; "
                             + "the approval of the revision can be completed when every department has assessed the impact and sent its list (SOP.0003 5.3.4).",
-                    "TRAINING_DOCUMENT_IMPACT_ASSESSMENT", distributionId, "required-list:" + id + ":" + receiver.getId());
+                    TrainingNotifier.IMPACT_LINE, distributionId, "required-list:" + id + ":" + receiver.getId());
         }
         return get(actor, distributionId);
     }

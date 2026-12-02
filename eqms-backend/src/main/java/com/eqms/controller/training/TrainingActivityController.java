@@ -62,6 +62,9 @@ public class TrainingActivityController {
     @GetMapping("/activities/{id}")
     public ResponseEntity<?> get(@PathVariable UUID id) { return ResponseEntity.ok(activities.get(users.requireCurrentUser(), id)); }
 
+    @GetMapping("/activities/{id}/impact-lines")
+    public ResponseEntity<?> impactLines(@PathVariable UUID id) { return ResponseEntity.ok(activities.impactLines(users.requireCurrentUser(), id)); }
+
     @GetMapping("/activities/{id}/overview")
     public ResponseEntity<?> overview(@PathVariable UUID id, @RequestParam(required = false) UUID sessionId,
             @RequestParam(defaultValue = "false") boolean participantContext) {

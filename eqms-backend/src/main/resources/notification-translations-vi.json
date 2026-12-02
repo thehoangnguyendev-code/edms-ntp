@@ -1595,16 +1595,16 @@
   "eventCode": "training.periodic_requirement_due",
   "channel": "EMAIL",
   "english": "2b4e99cefaf9f2e383960e8758d3794c3adec7e9b064b109dd8ceec5184772f7",
-  "subject": "[EQMS] {{title}}",
-  "body": "<p>{{message}}</p>",
+  "subject": "[EQMS] {{titleVi}}",
+  "body": "<p>Kính gửi {{recipientName}},</p><p>{{messageVi}}</p>",
   "actionLabel": "Mở trong EQMS"
  },
  {
   "eventCode": "training.periodic_requirement_due",
   "channel": "IN_APP",
   "english": "5da2bee1152623b8fa7bb7cf58ea311bc8ffcf85c21b9ca469732dc82f14a820",
-  "title": "{{title}}",
-  "summary": "{{message}}"
+  "title": "{{titleVi}}",
+  "summary": "{{messageVi}}"
  },
  {
   "eventCode": "training.postponed",
@@ -2250,5 +2250,50 @@
   "english": "5da2bee1152623b8fa7bb7cf58ea311bc8ffcf85c21b9ca469732dc82f14a820",
   "title": "Chủ đề đào tạo đã chuyển sang tháng sau",
   "summary": "{{what}} trong {{requestNo}} chưa hoàn thành trong tháng {{fromMonth}} và được chuyển sang tháng {{toMonth}} (SOP.0003 5.3.6)."
+ },
+ {
+  "eventCode": "document.review_plan_due",
+  "channel": "EMAIL",
+  "english": "2b4e99cefaf9f2e383960e8758d3794c3adec7e9b064b109dd8ceec5184772f7",
+  "subject": "[EQMS] {{titleVi}}",
+  "body": "<p>Kính gửi {{recipientName}},</p><p>{{messageVi}}</p>",
+  "actionLabel": "Mở trong EQMS"
+ },
+ {
+  "eventCode": "document.review_plan_due",
+  "channel": "IN_APP",
+  "english": "5da2bee1152623b8fa7bb7cf58ea311bc8ffcf85c21b9ca469732dc82f14a820",
+  "title": "{{titleVi}}",
+  "summary": "{{messageVi}}"
+ },
+ {
+  "eventCode": "document.effective_list_due",
+  "channel": "EMAIL",
+  "english": "2b4e99cefaf9f2e383960e8758d3794c3adec7e9b064b109dd8ceec5184772f7",
+  "subject": "[EQMS] {{titleVi}}",
+  "body": "<p>Kính gửi {{recipientName}},</p><p>{{messageVi}}</p>",
+  "actionLabel": "Mở trong EQMS"
+ },
+ {
+  "eventCode": "document.effective_list_due",
+  "channel": "IN_APP",
+  "english": "5da2bee1152623b8fa7bb7cf58ea311bc8ffcf85c21b9ca469732dc82f14a820",
+  "title": "{{titleVi}}",
+  "summary": "{{messageVi}}"
+ },
+ {
+  "eventCode": "controlled_copy.list_due",
+  "channel": "EMAIL",
+  "english": "2b4e99cefaf9f2e383960e8758d3794c3adec7e9b064b109dd8ceec5184772f7",
+  "subject": "[EQMS] {{titleVi}}",
+  "body": "<p>Kính gửi {{recipientName}},</p><p>{{messageVi}}</p>",
+  "actionLabel": "Mở trong EQMS"
+ },
+ {
+  "eventCode": "controlled_copy.list_due",
+  "channel": "IN_APP",
+  "english": "5da2bee1152623b8fa7bb7cf58ea311bc8ffcf85c21b9ca469732dc82f14a820",
+  "title": "{{titleVi}}",
+  "summary": "{{messageVi}}"
  }
 ]

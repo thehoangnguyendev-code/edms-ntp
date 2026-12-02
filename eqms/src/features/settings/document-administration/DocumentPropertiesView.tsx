@@ -13,7 +13,8 @@ import { Select } from "@/components/ui/select/Select";
 import { AlertModal } from "@/components/ui/modal/AlertModal";
 import { useToast } from "@/components/ui/toast/Toast";
 import { usePermissions } from "@/hooks/usePermissions";
-import { settingsApi } from "@/services/api/settings";
+import { settingsApi, type DocumentDutyReminderOverview } from "@/services/api/settings";
+import { displayDate } from "@/utils/format";
 import { documentNameFormatApi } from "@/services/api";
 import { documentProperties } from "@/components/ui/breadcrumb/breadcrumbs.config";
 import { ROUTES } from "@/app/routes.constants";
@@ -58,8 +59,34 @@ const DEFAULT_REVIEW_REMINDERS: ReviewReminder[] = [
   { value: 1, unit: "DAYS" },
 ];
 
+/** The recurring duties of Document Control that are told to the Document Control Officers (SOP.0001 5.3.3, 5.3.4, 5.3.6); the codes are the server's. */
+type DutyCode = "REVIEW_PLAN" | "EFFECTIVE_LIST" | "CONTROLLED_COPY_LIST";
+interface DutySetting {
+  enabled: boolean;
+  value: number;
+  unit: ReviewReminderUnit;
+  lookaheadMonths?: number;
+}
+const DUTY_CODES: DutyCode[] = ["REVIEW_PLAN", "EFFECTIVE_LIST", "CONTROLLED_COPY_LIST"];
+/** What the system does until the Admin changes it. */
+const DEFAULT_DUTIES: Record<DutyCode, DutySetting> = {
+  REVIEW_PLAN: { enabled: true, value: 3, unit: "MONTHS", lookaheadMonths: 3 },
+  EFFECTIVE_LIST: { enabled: true, value: 12, unit: "MONTHS" },
+  CONTROLLED_COPY_LIST: { enabled: true, value: 1, unit: "MONTHS" },
+};
+const dutyTitle = (code: DutyCode) =>
+  code === "REVIEW_PLAN" ? tr("Document review plan") : code === "EFFECTIVE_LIST" ? tr("List of Effective documents") : tr("List of all Controlled Copies");
+const dutyHint = (code: DutyCode) =>
+  code === "REVIEW_PLAN"
+    ? tr("Lists the documents whose periodic review falls in the coming months, so that the Document Control Officer can prepare the review plan (SOP.0001 5.3.6, APD.0001).")
+    : code === "EFFECTIVE_LIST"
+      ? tr("Reminds the Document Control Officer to export the list of Effective documents from Reports (SOP.0001 5.3.3).")
+      : tr("Reminds the Document Control Officer to export the list of all Controlled Copies from Reports (SOP.0001 5.3.4).");
+
 interface DocumentPolicy {
   maxFileSizeMB: number;
+  /** Document Control duties told by e-mail on an interval, one setting for each duty code. */
+  documentDutyReminders?: Partial<Record<DutyCode, DutySetting>>;
   enableWatermark: boolean;
   allowDownload: boolean;
   revisionNumberSeed?: RevisionSeed;
@@ -203,6 +230,7 @@ export const DocumentPropertiesView: React.FC = () => {
     ] },
     { id: "workflow", label: tr("Review & Approval Workflow"), fields: ["parallelReviewEnabled", "workflowReminderAfterDays", "workflowEscalationAfterDays"] },
     { id: "review", label: tr("Document Review"), fields: ["periodicReviewReminders"] },
+    { id: "duties", label: tr("Duty Reminders"), fields: ["documentDutyReminders"] },
     { id: "storage", label: tr("Storage & Knowledge Base"), fields: ["maxFileSizeMB", "knowledgePortalTopCount", "knowledgePortalViewsWindowDays"] },
   ].map(({ fields, ...tab }) => ({
     ...tab,
@@ -210,6 +238,12 @@ export const DocumentPropertiesView: React.FC = () => {
     dotLabel: tr("Not saved yet"),
   }));
   const [eligibleFormats, setEligibleFormats] = React.useState<DocumentNameFormatItem[]>([]);
+  // The people who receive each duty and when it was last told and is next due: what is saved, so it is read again after a save.
+  const [dutyOverview, setDutyOverview] = React.useState<DocumentDutyReminderOverview | null>(null);
+  const [dutyOverviewFailed, setDutyOverviewFailed] = React.useState(false);
+  const loadDutyOverview = React.useCallback(() => {
+    settingsApi.getDocumentDutyReminders().then((overview) => { setDutyOverview(overview); setDutyOverviewFailed(false); }).catch(() => setDutyOverviewFailed(true));
+  }, []);
 
   React.useEffect(() => {
     documentNameFormatApi
@@ -233,7 +267,8 @@ export const DocumentPropertiesView: React.FC = () => {
 
   React.useEffect(() => {
     load();
-  }, [load]);
+    loadDutyOverview();
+  }, [load, loadDutyOverview]);
 
   const isDirty = JSON.stringify(documents) !== JSON.stringify(original);
   // Leaving with a change that was not saved asks first (the breadcrumb, the links to other pages, the sidebar, a reload).
@@ -250,6 +285,7 @@ export const DocumentPropertiesView: React.FC = () => {
       setDocuments(doc);
       setOriginal(JSON.parse(JSON.stringify(doc)));
       setShowSaveModal(false);
+      loadDutyOverview();
       showToast({ type: "success", title: tr("Changes saved"), message: "Document properties have been updated." });
     } catch (saveError) {
       setShowSaveModal(false);
@@ -686,6 +722,65 @@ export const DocumentPropertiesView: React.FC = () => {
                 emptyState={<TableEmptyState title={tr("No reminder before the review date")} description={tr("No reminder is sent before the review date. A document whose date has passed without the review is still reported once.")} />}
               />
             </Group>
+          </section>
+
+          {/* Duty reminders: what Document Control has to do again and again (DC-DUTY-REMINDERS-2026-12-01) */}
+          <section role="tabpanel" id="document-properties-panel-duties" aria-labelledby="document-properties-tab-duties" hidden={activeTab !== "duties"} className="p-4 md:p-5">
+            <div className="space-y-4">
+              {dutyOverviewFailed && <WarningBanner variant="warning" description={tr("The people who receive the reminders could not be loaded.")} />}
+              <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+                {DUTY_CODES.map((code) => {
+                  const setting: DutySetting = { ...DEFAULT_DUTIES[code], ...(documents.documentDutyReminders?.[code] ?? {}) };
+                  const info = dutyOverview?.duties.find((duty) => duty.code === code);
+                  const setDuty = (next: Partial<DutySetting>) =>
+                    patch({ documentDutyReminders: { ...(documents.documentDutyReminders ?? {}), [code]: { ...setting, ...next } } });
+                  const max = setting.unit === "MONTHS" ? 120 : 3660;
+                  return (
+                    <Group key={code} title={dutyTitle(code)}>
+                      <p className="text-xs leading-5 text-slate-500">{dutyHint(code)}</p>
+                      <Checkbox id={`duty-${code}-enabled`} label={tr("Send this reminder")} disabled={!canManage} checked={setting.enabled} onChange={(checked) => setDuty({ enabled: checked })} />
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <NumberField label={tr("Every")} value={setting.value} min={1} max={max} fallback={DEFAULT_DUTIES[code].value} disabled={!canManage || !setting.enabled} onChange={(value) => setDuty({ value })} />
+                        <Select
+                          label={tr("Unit")}
+                          value={setting.unit}
+                          disabled={!canManage || !setting.enabled}
+                          onChange={(value) => { const unit = value as ReviewReminderUnit; setDuty({ unit, value: Math.min(setting.value, unit === "MONTHS" ? 120 : 3660) }); }}
+                          options={[{ value: "MONTHS", label: tr("Months") }, { value: "DAYS", label: tr("Days") }]}
+                          enableSearch={false}
+                        />
+                      </div>
+                      {code === "REVIEW_PLAN" && (
+                        <NumberField label={tr("List the documents due within (months)")} value={setting.lookaheadMonths ?? 3} min={1} max={24} fallback={3} disabled={!canManage || !setting.enabled}
+                          hint={tr("SOP.0001 5.3.6 asks for the documents to be reviewed in the next 3 months.")} onChange={(lookaheadMonths) => setDuty({ lookaheadMonths })} />
+                      )}
+                      {info && (
+                        <p className="text-xs text-slate-500">
+                          {tr("Last notice")}: {info.lastSentOn ? displayDate(info.lastSentOn) : tr("none yet")}
+                          {" · "}
+                          {tr("Next notice")}: {info.nextDueOn ? displayDate(info.nextDueOn) : tr("switched off")}
+                          {" "}<span className="text-slate-400">({tr("as saved")})</span>
+                        </p>
+                      )}
+                      <div>
+                        <p className="mb-1.5 text-xs font-medium text-slate-700">{tr("Who receives it")}{info ? ` (${info.recipients.length})` : ""}</p>
+                        {info && info.recipients.length === 0 ? (
+                          <WarningBanner variant="warning" description={tr("Nobody holds the permission to receive this reminder. Give the Document Control workspace permission to an Access Profile.")} />
+                        ) : (
+                          <ul className="flex flex-wrap gap-1.5" aria-label={tr("Who receives it")}>
+                            {(info?.recipients ?? []).map((person) => (
+                              <li key={`${person.employeeCode ?? ""}${person.fullName}`} className="rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-700">
+                                {person.fullName}{person.department ? ` · ${person.department}` : ""}
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    </Group>
+                  );
+                })}
+              </div>
+            </div>
           </section>
 
           {/* 3. Files and what readers see */}

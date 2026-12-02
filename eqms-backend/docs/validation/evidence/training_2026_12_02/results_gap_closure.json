@@ -1,0 +1,174 @@
+{
+ "e2e_gap_closure": [
+  {
+   "check": "1.1 the list of a new document shows the default days and that none was chosen",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "1.2 the days chosen on the draft are saved (14)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "1.3 the revision took the 14 days of the document",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "1.4 the document no longer carries them (taken once)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "2.1 0 days is refused",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "2.2 400 days is refused (the limit is 365)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "2.3 a person without the permission to manage the Distribution List (a head of Logistics) cannot change the days",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "2.4 Document Control (dco.test1) sets 20 days",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "3.1 Quality Control: training needed",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "3.2 the activity made by the assessment has the 20 days chosen, not the default",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "3.3 the revision says 20 days",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "3.4 Document Control changes it to 12 while the training has not opened: the activity follows",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "3.5 each change of the days is in the Audit Trail",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "4.1 the list is sent with a signature",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "4.2 the approval completes and the revision is in Pending Training",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "4.3 the activity is Planned and its due date is the approval day + 12",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "4.4 one session with the people of the list",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "4.5 after the approval (Pending Training) Document Control can still change the days while the training has not begun, and the activity follows",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "5.1 the department takes one person off its list",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "5.2 a person of the department who is not on the list exists to be added",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "5.3 the department adds that person with a reason",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "5.4 the changed list is sent again with a signature",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "5.5 the session follows the new list: the person added is on it",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "5.6 the session follows the new list: the person taken off is gone",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "5.7 nobody else changed (the count is the same as before)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "5.8 the Audit Trail of the training says the list was sent again",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "6.1 the list of the activity is confirmed",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "6.2 the department takes the added person off again",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "6.3 the changed list is sent again",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "6.4 the people of the activity did NOT change (the list was confirmed)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "6.5 the Audit Trail of the training keeps the fact",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "6.6 the organizer of the activity was told",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7.1 the notice of the list sent to Document Control carries the line (object type of a line)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "7.2 the link in the inbox of a person told is the screen of the line",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}

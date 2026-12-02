@@ -33,9 +33,9 @@ public class DocumentReportMetadataProvider implements ReportMetadataProvider {
         column("owner", "Owner", "ou.full_name");
         column("validUntil", "Valid Until", "d.valid_until");
         column("reviewDate", "Next Periodic Review", "d.review_date");
-        column("daysToReview", "Days To Review", "case when d.review_date is null then null else d.review_date - current_date end");
+        column("daysToReview", "Days To Review", "case when d.review_date is null then null else d.review_date - " + ReportQueryKit.TODAY + " end");
         // Overdue: the review date is before the day of the run. Upcoming: it is that day or later. Empty when the document has no review date.
-        column("reviewStatus", "Review Status", "case when d.review_date is null then null when d.review_date < current_date then 'Overdue' else 'Upcoming' end");
+        column("reviewStatus", "Review Status", "case when d.review_date is null then null when d.review_date < " + ReportQueryKit.TODAY + " then 'Overdue' else 'Upcoming' end");
         column("reviewCycle", "Periodic Review Cycle (Months)", "d.periodic_review_cycle");
         column("requiresTraining", "Training Required", "case when d.requires_training then 'Yes' else 'No' end");
         column("language", "Language", "d.language");
@@ -46,9 +46,11 @@ public class DocumentReportMetadataProvider implements ReportMetadataProvider {
         group("Identity", "reviewRequirement", "Review Requirement", "d.review_requirement");
         group("People", "openedBy", "Opened By", ReportQueryKit.person("d.opened_by_user_id"));
         group("People", "lastModifiedBy", "Last Modified By", ReportQueryKit.person("d.last_modified_by_user_id"));
-        group("Lifecycle", "obsoletedAt", "Obsoleted", ReportQueryKit.timestamp("d.obsoleted_at"));
+        // DC-DUTY-REMINDERS-2026-12-01: SOP.0001 5.3.3 asks the yearly list of Effective documents for the co-authors too.
+        group("People", "coAuthors", "Co-Authors", "(select string_agg(cu.full_name, ', ' order by cp.sequence_order) from document_workflow_participants cp join app_users cu on cu.id = cp.user_id where cp.document_id = d.id and cp.participant_type = 'CO_AUTHOR')");
+        group("Lifecycle", "obsoletedAt", "Obsoleted", ReportQueryKit.utcTimestamp("d.obsoleted_at"));
         group("Lifecycle", "obsoletedBy", "Obsoleted By", ReportQueryKit.person("d.obsoleted_by_user_id"));
-        group("Lifecycle", "cancelledAt", "Cancelled", ReportQueryKit.timestamp("d.cancelled_at"));
+        group("Lifecycle", "cancelledAt", "Cancelled", ReportQueryKit.utcTimestamp("d.cancelled_at"));
         group("Lifecycle", "cancelledBy", "Cancelled By", ReportQueryKit.person("d.cancelled_by_user_id"));
         group("Training", "trainingPeriodDays", "Training Period (Days)", "d.training_period_days");
         group("Legacy Import", "legacyImport", "Legacy Import", ReportQueryKit.yesNo("d.is_legacy_import"));
@@ -121,7 +123,7 @@ public class DocumentReportMetadataProvider implements ReportMetadataProvider {
         Map<String, String> equals = new LinkedHashMap<>();
         equals.put("status", "d.status_code"); equals.put("department", "dep.id"); equals.put("businessUnit", "bu.id"); equals.put("documentType", "dt.id"); equals.put("author", "au.id");
         ReportQueryKit.equalsFilters(sql, args, filters, equals);
-        ReportQueryKit.dates(sql, args, filters, "created", "d.created_at::date");
+        ReportQueryKit.dates(sql, args, filters, "created", ReportQueryKit.day("d.created_at"));
         ReportQueryKit.dates(sql, args, filters, "effective", "d.effective_date");
         ReportQueryKit.dates(sql, args, filters, "review", "d.review_date");
         // Relative to the day of the run: a document whose next review falls within N days, or that is already overdue. Documents with no review date are not listed.
@@ -130,7 +132,7 @@ public class DocumentReportMetadataProvider implements ReportMetadataProvider {
             int days;
             try { days = Integer.parseInt(within); } catch (NumberFormatException invalid) { throw new IllegalArgumentException("REPORT_REVIEW_DAYS_INVALID"); }
             if (days < 0 || days > 3650) throw new IllegalArgumentException("REPORT_REVIEW_DAYS_INVALID");
-            sql.append(" and d.review_date is not null and d.review_date <= current_date + ?");
+            sql.append(" and d.review_date is not null and d.review_date <= " + ReportQueryKit.TODAY + " + ?");
             args.add(days);
         }
         ReportQueryKit.dates(sql, args, filters, "validUntil", "d.valid_until");

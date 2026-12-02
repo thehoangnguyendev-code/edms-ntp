@@ -91,7 +91,7 @@ public class TrainingMatrixReportMetadataProvider implements ReportMetadataProvi
         Map<String, String> equals = new LinkedHashMap<>();
         equals.put("versionStatus", "v.status"); equals.put("department", "dep.id"); equals.put("annual", "case when r.annual_required then 'YES' else 'NO' end");
         ReportQueryKit.equalsFilters(sql, args, filters, equals);
-        ReportQueryKit.dates(sql, args, filters, "effective", "v.effective_at::date");
+        ReportQueryKit.dates(sql, args, filters, "effective", ReportQueryKit.day("v.effective_at"));
         return new Query(sql.toString(), args);
     }
 }

@@ -97,7 +97,7 @@ public class TrainingRecordReportMetadataProvider implements ReportMetadataProvi
         equals.put("recordStatus", "case when v.id is null then 'VALID' else 'VOIDED' end");
         ReportQueryKit.equalsFilters(sql, args, filters, equals);
         ReportQueryKit.dates(sql, args, filters, "completed", "r.completed_on");
-        ReportQueryKit.dates(sql, args, filters, "recorded", "r.created_at::date");
+        ReportQueryKit.dates(sql, args, filters, "recorded", ReportQueryKit.day("r.created_at"));
         return new Query(sql.toString(), args);
     }
 }

@@ -85,10 +85,10 @@ class ReportDocumentSourcesTest {
     void theDocumentRegisterListsDocumentsDueForReviewWithinANumberOfDaysFromTheRunDay() {
         var provider = new DocumentReportMetadataProvider(ReportTestVisibility.everything());
         var query = provider.query(actor(), List.of("SYSTEM"), Map.of("reviewWithinDays", "60"));
-        assertTrue(query.fromWhere().contains("d.review_date is not null and d.review_date <= current_date + ?"));
+        assertTrue(query.fromWhere().contains("d.review_date is not null and d.review_date <= (now() at time zone 'Asia/Ho_Chi_Minh')::date + ?"));
         assertTrue(query.arguments().contains(60), "the number is a parameter, not part of the SQL");
-        assertTrue(provider.columns().get("daysToReview").contains("d.review_date - current_date"));
-        assertTrue(provider.columns().get("reviewStatus").contains("d.review_date < current_date then 'Overdue'"), "overdue means before the day of the run");
+        assertTrue(provider.columns().get("daysToReview").contains("d.review_date - (now() at time zone 'Asia/Ho_Chi_Minh')::date"));
+        assertTrue(provider.columns().get("reviewStatus").contains("d.review_date < (now() at time zone 'Asia/Ho_Chi_Minh')::date then 'Overdue'"), "overdue means before the day of the run");
         for (String bad : List.of("-1", "3651", "ten", "1.5")) {
             assertEquals("REPORT_REVIEW_DAYS_INVALID", assertThrows(IllegalArgumentException.class, () -> provider.query(actor(), List.of("SYSTEM"), Map.of("reviewWithinDays", bad))).getMessage(), bad);
         }

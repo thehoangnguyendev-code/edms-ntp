@@ -2681,5 +2681,82 @@
    "ok": true,
    "detail": ""
   }
+ ],
+ "e2e_lock_notified": [
+  {
+   "check": "1.1 the activity is Planned and its list is confirmed",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "1.2 before the change of rule the training still had a person the department took off",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "2.1 a person of the department who is on neither list exists",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "2.2 the department adds that person with a reason",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "2.3 the list is sent again with a signature",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "2.4 the training follows the list: the person added is on it",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "2.5 the training follows the list: the person the department took off before is gone",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "2.6 the Audit Trail of the training says the list was sent again",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "2.7 the organizer was told, because the list had been confirmed",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "3.1 the department takes the person off",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "3.2 the list is sent again",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "3.3 the training has exactly the people of the list of the department",
+   "ok": false,
+   "detail": "(['Pham Ngoc Huyen', 'Trần Thị Bình (UAT)'], ['Lê Văn Cường (UAT)', 'Pham Ngoc Huyen', 'Trần Thị Bình (UAT)'])"
+  },
+  {
+   "check": "3.4 the confirmation of the list stays (it is not the lock)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "4.1 the people of the list carry the department of the list (column Source)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "4.2 the card of Quality Control counts the same people as the table",
+   "ok": true,
+   "detail": ""
+  }
  ]
 }

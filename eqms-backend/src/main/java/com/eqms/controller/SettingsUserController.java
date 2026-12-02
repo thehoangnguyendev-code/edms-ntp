@@ -366,6 +366,16 @@ public class SettingsUserController {
         return ResponseEntity.ok(systemConfigurationService.requireConfiguration().getDocumentsConfig());
     }
 
+    /** The duties of Document Control that are told by e-mail on an interval, with the people who receive each one (DC-DUTY-REMINDERS-2026-12-01), for the Admin who sets them. */
+    @GetMapping("/system/document-properties/duty-reminders")
+    public ResponseEntity<java.util.Map<String, Object>> getDocumentDutyReminders() {
+        requireDocumentPropertiesView();
+        return ResponseEntity.ok(documentDutyReminderService.overview());
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.eqms.service.DocumentDutyReminderService documentDutyReminderService;
+
     @PutMapping("/system/document-properties")
     public ResponseEntity<com.fasterxml.jackson.databind.JsonNode> updateDocumentPropertiesConfig(
             @RequestBody com.fasterxml.jackson.databind.JsonNode documents
@@ -394,6 +404,7 @@ public class SettingsUserController {
             throw new IllegalArgumentException("Effective Date offset (Required Training) must be between 0 and 365 days");
         }
         requireValidPeriodicReviewReminders(documents == null ? null : documents.get("periodicReviewReminders"));
+        com.eqms.service.DocumentDutyReminderService.requireValid(documents == null ? null : documents.get("documentDutyReminders"));
         com.fasterxml.jackson.databind.JsonNode offsetNotRequired = documents == null ? null : documents.get("effectiveDateOffsetDaysTrainingNotRequired");
         if (offsetNotRequired != null && !offsetNotRequired.isNull() && (!offsetNotRequired.canConvertToInt() || offsetNotRequired.asInt() < 0 || offsetNotRequired.asInt() > 365)) {
             throw new IllegalArgumentException("Effective Date offset (Non-Required Training) must be between 0 and 365 days");

@@ -10,7 +10,7 @@ vi.mock("@/services/api/trainingActivities", async (importOriginal) => ({ ...(aw
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => ({ showToast: () => undefined }) }));
 vi.mock("@/features/realtime/useEntityChanged", () => ({ useEntityChanged: () => undefined }));
 vi.mock("@/features/documents/shared/components/AuditTrailTab", () => ({ AuditTrailTab: () => <div>audit-tab</div> }));
-vi.mock("../RequiredPeopleDialog", () => ({ RequiredPeopleDialog: ({ readOnly }: { readOnly?: boolean }) => <div>people-dialog {readOnly ? "read-only" : "editable"}</div>, WorkPositionBadges: () => <span>QA Specialist</span> }));
+vi.mock("../RequiredPeopleDialog", () => ({ RequiredPeopleEditor: ({ readOnly, list, signing }: { readOnly?: boolean; signing?: boolean; list?: { people: { fullName: string }[] } }) => <div>people-list {readOnly ? "read-only" : "editable"} {list?.people.map((p) => p.fullName).join(",")}{signing ? " signing" : ""}</div> }));
 vi.mock("../DocumentImpactAssessmentView", () => ({
   IMPACT_COLOR: { PENDING: "red", MATRIX_UPDATE_PENDING: "amber", DONE: "emerald" },
   IMPACT_LABEL: { PENDING: "Pending Impact Assessment", MATRIX_UPDATE_PENDING: "Pending Matrix Update", DONE: "Done" },
@@ -87,15 +87,26 @@ describe("Document Impact Assessment Details", () => {
   it("shows the commands the server allows and none of them when it allows nothing", async () => {
     await open();
     expect(screen.getByRole("button", { name: "Assess Again" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Send the List of People" })).toBeTruthy();
+    // the list is changed and sent in the tab itself, never through a second window
+    // nothing waits to be sent: no command to send it
+    expect(screen.queryByRole("button", { name: "Send the list to DCO" })).toBeNull();
+    fireEvent.click(screen.getByText("People to Be Trained"));
+    expect(await screen.findByText("people-list editable Binh Tran")).toBeTruthy();
     cleanup();
 
     api.impactDetail.mockResolvedValue({ ...detail, canAssess: false, canSendList: false, listPending: false });
     await open();
     expect(screen.queryByRole("button", { name: "Assess Again" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Send the List of People" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "People to Be Trained" }));
-    expect(await screen.findByText("people-dialog read-only")).toBeTruthy();
+    // a person who may only look sees the same list in the tab, unchangeable
+    fireEvent.click(screen.getByText("People to Be Trained"));
+    expect(await screen.findByText("people-list read-only Binh Tran")).toBeTruthy();
+  });
+
+  it("sends the list from the actions of the page: the signing opens over the tab of the people", async () => {
+    api.requiredPeople.mockResolvedValue({ people: [{ personId: "p1", fullName: "Binh Tran", email: "binh@example.com", source: "POSITION" }], needsTraining: true, pending: true, canEdit: true, canSubmit: true });
+    await open();
+    fireEvent.click(await screen.findByRole("button", { name: "Send the list to DCO" }));
+    expect(await screen.findByText("people-list editable Binh Tran signing")).toBeTruthy();
   });
 
   it("says why the page cannot be opened when the server refuses it, and reads nothing else", async () => {

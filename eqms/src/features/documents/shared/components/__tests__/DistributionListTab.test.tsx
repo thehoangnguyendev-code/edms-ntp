@@ -62,7 +62,7 @@ describe("DistributionListTab", () => {
     expect(screen.getByText("People to be trained on SOP.10600")).toBeTruthy();
     // nothing can be changed or sent from here
     expect(screen.queryByRole("button", { name: "Add People" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Send to Document Control" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Send the list to DCO" })).toBeNull();
     expect(screen.queryByLabelText("Take off Anne Trainee")).toBeNull();
     fireEvent.click(screen.getAllByRole("button", { name: "Close" }).at(-1) as HTMLElement);
     await waitFor(() => expect(screen.queryByText("Anne Trainee")).toBeNull());

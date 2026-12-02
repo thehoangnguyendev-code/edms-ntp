@@ -36,7 +36,7 @@ public class TrainingActivityReportMetadataProvider implements ReportMetadataPro
         column("approvedOn", "Approved On", "a.approved_on");
         column("dueDate", "Due Date", "a.due_date");
         column("completedOn", "Completed On", "a.completed_on");
-        column("daysOverdue", "Days Overdue", "case when " + OPEN + " and a.due_date < current_date then current_date - a.due_date else 0 end");
+        column("daysOverdue", "Days Overdue", "case when " + OPEN + " and a.due_date < " + ReportQueryKit.TODAY + " then " + ReportQueryKit.TODAY + " - a.due_date else 0 end");
         column("sessions", "Sessions", "(select count(*) from training_sessions s where s.activity_id=a.id and s.status <> 'CANCELLED')");
         column("participants", "Participants", "(select count(*) from training_participants p where p.activity_id=a.id)");
         column("attended", "Attended or Read", "(select count(*) from training_participants p where p.activity_id=a.id and " + PRESENT + ")");
@@ -135,7 +135,7 @@ public class TrainingActivityReportMetadataProvider implements ReportMetadataPro
         equals.put("status", "a.status"); equals.put("kind", "a.kind"); equals.put("department", "dep.id");
         ReportQueryKit.equalsFilters(sql, args, filters, equals);
         ReportQueryKit.dates(sql, args, filters, "due", "a.due_date");
-        ReportQueryKit.dates(sql, args, filters, "created", "a.created_at::date");
+        ReportQueryKit.dates(sql, args, filters, "created", ReportQueryKit.day("a.created_at"));
         ReportQueryKit.dates(sql, args, filters, "completed", "a.completed_on");
         return new Query(sql.toString(), args);
     }

@@ -36,7 +36,7 @@ public class TrainingParticipantReportMetadataProvider implements ReportMetadata
         column("organizer", "Organizing Department", "dep.name");
         column("dueDate", "Due Date", "a.due_date");
         column("daysOverdue", "Days Overdue", "case when a.status in ('PLANNED','PENDING_APPROVAL','NOTIFIED','IN_PROGRESS','PENDING_QA_CONFIRMATION') and p.state in ('INVITED','ABSENT') "
-                + "and a.due_date < current_date then current_date - a.due_date else 0 end");
+                + "and a.due_date < " + ReportQueryKit.TODAY + " then " + ReportQueryKit.TODAY + " - a.due_date else 0 end");
         column("notifiedAt", "Notified At", ReportQueryKit.timestamp("p.notified_at"));
         column("readConfirmedAt", "Read Confirmed At", ReportQueryKit.timestamp("p.read_confirmed_at"));
         column("addedAt", "Added At", ReportQueryKit.timestamp("p.created_at"));
@@ -111,7 +111,7 @@ public class TrainingParticipantReportMetadataProvider implements ReportMetadata
         equals.put("state", "p.state"); equals.put("result", "p.result"); equals.put("activityStatus", "a.status"); equals.put("department", "p.department");
         ReportQueryKit.equalsFilters(sql, args, filters, equals);
         ReportQueryKit.dates(sql, args, filters, "due", "a.due_date");
-        ReportQueryKit.dates(sql, args, filters, "added", "p.created_at::date");
+        ReportQueryKit.dates(sql, args, filters, "added", ReportQueryKit.day("p.created_at"));
         return new Query(sql.toString(), args);
     }
 }

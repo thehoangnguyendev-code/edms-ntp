@@ -13,6 +13,9 @@ public final class NotificationDefaultChannels {
     private static final Set<String> ALSO_BY_EMAIL = Set.of(
             "controlled_copy.cancel_notice",
             "controlled_copy.notice",
+            "document.review_plan_due",
+            "document.effective_list_due",
+            "controlled_copy.list_due",
             "document.edit_online",
             "document.publish_notice",
             "knowledge.share_notice",

@@ -1,7 +1,5 @@
 import { useViewState } from "@/hooks/useViewState";
 import { useCallback, useEffect, useState } from "react";
-import { IconArrowUp } from "@tabler/icons-react";
-import { Button } from "@/components/ui/button/Button";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { FormField } from "@/components/ui/form/ResponsiveForm";
 import { Select } from "@/components/ui/select/Select";
@@ -19,7 +17,8 @@ const INPUT = "w-full h-9 px-3 text-sm border border-slate-200 rounded-lg focus:
  * The counters of the Training Numbers (TRN/DC/YY-XXX): for each department and year, the last serial that was issued. At go-live the Administrator raises a counter to the last serial of the
  * paper log, so that the numbers the system issues go on after it. A counter only goes up: one that went down could issue a number twice.
  */
-export function TrainingNumberCountersPanel({ canManage }: { canManage: boolean }) {
+/** `raiseRequest` goes up each time the Raise Counter button in the page header is pressed; the dialog opens on every change. */
+export function TrainingNumberCountersPanel({ canManage, raiseRequest = 0 }: { canManage: boolean; raiseRequest?: number }) {
   const { showToast } = useToast();
   const [rows, setRows] = useState<TrainingNumberCounter[]>([]);
   const [page, setPage] = useViewState("TrainingNumberCountersPanel.page", 1);
@@ -50,6 +49,10 @@ export function TrainingNumberCountersPanel({ canManage }: { canManage: boolean 
     dictionaryApi.getDepartments().then((list) => setDepartments(list.filter((d) => d.isActive).map((d) => ({ label: d.name, value: d.id })))).catch(() => setDepartments([]));
   }, []);
 
+  useEffect(() => {
+    if (raiseRequest > 0 && canManage) setRaising({ departmentId: "", year: String(new Date().getFullYear()), lastSerial: "", reason: "" });
+  }, [raiseRequest, canManage]);
+
   const raise = async () => {
     if (!raising) return;
     setBusy(true);
@@ -78,15 +81,10 @@ export function TrainingNumberCountersPanel({ canManage }: { canManage: boolean 
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div>
         <p className="text-sm text-slate-600">
           {tr("The counter of the Training Numbers of each department and year (TRN/Department Code/Year-Serial). At go-live, raise a counter to the last serial of the paper log so that the numbers the system issues go on after it. A counter can only be raised, never lowered; a number that a paper record already carries is skipped in any case.")}
         </p>
-        {canManage && (
-          <Button size="sm" variant="outline-emerald" onClick={() => setRaising({ departmentId: "", year: String(new Date().getFullYear()), lastSerial: "", reason: "" })}>
-            <IconArrowUp className="h-4 w-4" /> {tr("Raise Counter")}
-          </Button>
-        )}
       </div>
       {error && (
         <p role="alert" className="text-sm text-red-700">

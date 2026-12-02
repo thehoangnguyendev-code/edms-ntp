@@ -12,13 +12,13 @@ import type { TabItem } from "@/components/ui/tabs/TabNav";
 import { useServerTable } from "@/features/settings/shared/hooks/useServerTable";
 import { AuditTrailTab } from "@/features/documents/shared/components/AuditTrailTab";
 import {
-  trainingError, trainingFollowUpApi, type TrainingImpactDetail, type TrainingImpactHistoryRow, type TrainingListSubmissionRow, type TrainingListedPerson, type TrainingRequiredList, type TrainingRequiredPerson,
+  trainingError, trainingFollowUpApi, type TrainingImpactDetail, type TrainingImpactHistoryRow, type TrainingListSubmissionRow, type TrainingListedPerson, type TrainingRequiredList,
 } from "@/services/api/trainingActivities";
 import { ReadonlyField, ReadonlyGrid, TrainingDetailLayout } from "../shared/TrainingDetailLayout";
 import { useTrainingBack } from "../shared/useTrainingBack";
-import { STATUS_COLOR, STATUS_LABEL, trainingBreadcrumbs, when } from "../shared/trainingLabels";
-import { IMPACT_COLOR, IMPACT_LABEL, NEXT_ACTION_LABEL, OUTCOME_LABEL } from "./DocumentImpactAssessmentView";
-import { RequiredPeopleDialog, WorkPositionBadges } from "./RequiredPeopleDialog";
+import { STATUS_LABEL, trainingBreadcrumbs, when } from "../shared/trainingLabels";
+import { IMPACT_LABEL, NEXT_ACTION_LABEL, OUTCOME_LABEL } from "./DocumentImpactAssessmentView";
+import { RequiredPeopleEditor } from "./RequiredPeopleDialog";
 import { tr } from "@/i18n";
 
 const LIST_PATH = "/training-management/document-impact-assessment";
@@ -62,9 +62,9 @@ function DocumentImpactAssessmentDetail({ distributionId }: { distributionId: st
   const [detail, setDetail] = useState<TrainingImpactDetail>();
   const [error, setError] = useState("");
   const [tab, setTab] = useState("overview");
+  const [signing, setSigning] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [people, setPeople] = useState<TrainingRequiredList>();
-  const [peopleOpen, setPeopleOpen] = useState(false);
   const [viewing, setViewing] = useState<{ title: string; load: () => Promise<TrainingListedPerson[]> }>();
 
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
@@ -90,17 +90,6 @@ function DocumentImpactAssessmentDetail({ distributionId }: { distributionId: st
     { id: "audit", label: tr("Audit Trail") },
   ];
 
-  const peopleColumns: DataTableColumn<TrainingRequiredPerson>[] = [
-    { id: "no", header: "No.", locked: true, cell: (_p, i) => i + 1 },
-    { id: "code", header: tr("Employee ID"), cell: (p) => p.employeeCode ?? "—" },
-    { id: "name", header: tr("Full Name"), cell: (p) => <span className="font-medium text-slate-900">{p.fullName}</span> },
-    { id: "email", header: tr("Email"), cell: (p) => p.email ?? "—" },
-    { id: "workPosition", header: tr("Work Position"), cell: (p) => <WorkPositionBadges person={p} /> },
-    { id: "position", header: tr("Job Title"), cell: (p) => p.position ?? "—" },
-    { id: "source", header: tr("Why on the list"), cell: (p) => (p.source === "POSITION"
-      ? <Badge color="slate">{tr("By position")}</Badge>
-      : <div className="max-w-64 whitespace-normal"><Badge color="blue">{tr("Added by hand")}</Badge>{p.reason ? <div className="text-xs text-slate-500">{p.reason}</div> : null}</div>) },
-  ];
   const assessmentColumns: DataTableColumn<TrainingImpactHistoryRow>[] = [
     { id: "no", header: "No.", locked: true, cell: (_r, i) => (assessments.currentPage - 1) * assessments.itemsPerPage + i + 1 },
     { id: "when", header: tr("Assessed On (Date - Time)"), cell: (r) => when(r.assessedAt) },
@@ -136,8 +125,9 @@ function DocumentImpactAssessmentDetail({ distributionId }: { distributionId: st
   const footer = (
     <>
       {detail.canAssess && <Button size="sm" variant="outline-emerald" onClick={() => navigate(`${LIST_PATH}?assess=${detail.id}`)}>{detail.impactStatus === "PENDING" ? tr("Assess Impact") : tr("Assess Again")}</Button>}
-      {detail.needsTraining && <Button size="sm" variant="outline-emerald" onClick={() => setPeopleOpen(true)}>{detail.canSendList && detail.listPending ? tr("Send the List of People") : tr("People to Be Trained")}</Button>}
       {detail.activityId && <Button size="sm" variant="outline-emerald" onClick={() => navigate(`/training-management/activities/${detail.activityId}`)}>{tr("View Training Activity")}</Button>}
+      {/* the list is changed in its tab and sent from here: the signing opens over that tab */}
+      {detail.canSendList && people?.canSubmit && <Button size="sm" variant="default" onClick={() => { setTab("people"); setSigning(true); }}>{tr("Send the list to DCO")}</Button>}
     </>
   );
   return (
@@ -150,8 +140,8 @@ function DocumentImpactAssessmentDetail({ distributionId }: { distributionId: st
             <ReadonlyField label={tr("Revision Number")} value={detail.revisionNumber} />
             <ReadonlyField label={tr("Training Number")} value={detail.trainingNumber} />
             <ReadonlyField label={tr("Department")} value={detail.departmentName} />
-            <ReadonlyField label={tr("Training Status")}><div className="flex min-h-9 items-center">{detail.activityStatus ? <Badge color={STATUS_COLOR[detail.activityStatus] ?? "slate"}>{STATUS_LABEL[detail.activityStatus] ?? detail.activityStatus}</Badge> : "—"}</div></ReadonlyField>
-            <ReadonlyField label={tr("Impact on the Matrix")}><div className="flex min-h-9 items-center"><Badge color={IMPACT_COLOR[detail.impactStatus]}>{tr(IMPACT_LABEL[detail.impactStatus])}</Badge></div></ReadonlyField>
+            <ReadonlyField label={tr("Training Status")} value={detail.activityStatus ? (STATUS_LABEL[detail.activityStatus] ?? detail.activityStatus) : "—"} />
+            <ReadonlyField label={tr("Impact on the Matrix")} value={tr(IMPACT_LABEL[detail.impactStatus])} />
             <ReadonlyField label={tr("Action Needed")} value={NEXT_ACTION_LABEL[detail.nextAction ?? ""] ? tr(NEXT_ACTION_LABEL[detail.nextAction ?? ""]) : "—"} />
             <ReadonlyField label={tr("Result of the assessment")} value={detail.outcome ? tr(OUTCOME_LABEL[detail.outcome] ?? detail.outcome) : "—"} />
             <ReadonlyField label={tr("Work Positions")} value={detail.positionNames.length ? detail.positionNames.join(", ") : "—"} />
@@ -162,8 +152,10 @@ function DocumentImpactAssessmentDetail({ distributionId }: { distributionId: st
           </ReadonlyGrid>
         )}
         {tab === "people" && (
-          <DataTable rows={people?.people ?? []} getRowKey={(p) => p.personId} columns={peopleColumns}
-            emptyState={<TableEmptyState title={detail.needsTraining ? tr("Nobody is on the list yet") : tr("This department needs no training on the document")} description="" />} />
+          detail.needsTraining
+            // people are added, taken off and the list is sent right here: every change shows in the tab at once
+            ? <RequiredPeopleEditor line={detail} list={people} readOnly={!detail.canSendList} onList={setPeople} onChanged={reload} onSent={submissions.reload} signing={signing} onSigning={setSigning} />
+            : <TableEmptyState title={tr("This department needs no training on the document")} description="" />
         )}
         {tab === "assessments" && (
           <DataTable rows={assessments.items} getRowKey={(r) => r.id} isLoading={assessments.isLoading} columns={assessmentColumns}
@@ -173,9 +165,8 @@ function DocumentImpactAssessmentDetail({ distributionId }: { distributionId: st
           <DataTable rows={submissions.items} getRowKey={(r) => r.id} isLoading={submissions.isLoading} columns={submissionColumns}
             emptyState={<TableEmptyState title={tr("No list was sent to Document Control yet")} description="" />} pagination={pagination(submissions)} />
         )}
-        {tab === "audit" && <AuditTrailTab entityId={detail.documentId} entityType="DOCUMENT" />}
+        {tab === "audit" && <AuditTrailTab entityId={detail.documentId} entityType="DOCUMENT" defaultSearch={detail.departmentName ?? ""} />}
       </TrainingDetailLayout>
-      {peopleOpen && <RequiredPeopleDialog line={detail} readOnly={!detail.canSendList} onClose={() => setPeopleOpen(false)} onChanged={reload} />}
       {viewing && <ListedPeopleModal title={viewing.title} load={viewing.load} onClose={() => setViewing(undefined)} />}
     </>
   );

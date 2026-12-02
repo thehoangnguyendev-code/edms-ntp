@@ -26,6 +26,7 @@ import { ESignatureModal } from "@/components/ui/esign-modal/ESignatureModal";
 import { PeriodicReviewAction } from "./components/PeriodicReviewAction";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import { AlertModal } from "@/components/ui/modal/AlertModal";
+import { OverdueReviewNotice } from "./OverdueReviewNotice";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { ArrowRight, RotateCcw } from "lucide-react";
 import { settingsApi } from "@/services/api/settings";
@@ -2362,6 +2363,8 @@ export const DetailDocumentView: React.FC<DetailDocumentViewProps> = ({
         title={tr("Document Expired")}
         description={tr("This document has passed its Valid Until date, so no copy can be requested. Electronic copies are voided automatically when a document expires. Do not use this document.")}
       />
+
+      <OverdueReviewNotice key={document.id} statusCode={document.statusCode} reviewDate={document.reviewDate} documentNumber={document.documentNumber} isLoading={isDetailLoading} />
 
       {canRequestUncontrolledCopy && (
         <RequestUncontrolledCopyModal

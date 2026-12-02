@@ -192,8 +192,9 @@ public class TrainingPersonnelEventService implements com.eqms.service.UserLifec
         UUID department = jdbc.queryForList("select id from departments where lower(trim(name)) = lower(trim(?))", UUID.class, e.get("department")).stream().findFirst().orElse(null);
         Map<UUID, UserAccount> who = new java.util.LinkedHashMap<>();
         for (UserAccount p : recipients.holders("training.job_assignment.manage", department)) who.put(p.getId(), p);
-        // Quality Assurance gives the training number of the initial training (SOP.0003 5.3.3); a reminder also reaches it
-        if ("NEW_HIRE".equals(e.get("kind")) || reminder) {
+        // Quality Assurance gives the training number of the initial training (SOP.0003 5.3.3); a reminder also reaches it. A return after a long absence (SOP.0003 5.1.1: more than the
+        // months of Training Properties) is told to Quality Assurance at once (owner decision 2026-12-01), by e-mail like the other notices (the channels are in the Notifications Administration).
+        if ("NEW_HIRE".equals(e.get("kind")) || "ABSENCE_RETURN".equals(e.get("kind")) || reminder) {
             for (UUID qa : jdbc.queryForList("select id from departments where code = 'QA'", UUID.class)) for (UserAccount p : recipients.holders("training.code.allocate", qa)) who.put(p.getId(), p);
         }
         String what = TITLE.getOrDefault(String.valueOf(e.get("kind")), "an event");

@@ -392,25 +392,58 @@ public class TrainingReminderScheduler {
         return count;
     }
 
+    /**
+     * DC-DUTY-REMINDERS-2026-12-01 (owner decision): the periodic training of a document is requested after its periodic review is done, and the review is done when Document Control records it
+     * (SOP.0001 5.3.6; the review date used to be guessed from the valid-until date, which moves on when the review is recorded). The day after the Officer records a review without change of a document that
+     * requires training, the people who prepare requirements in the department of the document are told once for the review, with the last day of the month as the due day (SOP.0003 5.3.2);
+     * in the last three days of the month those that are still in no approved periodic requirement of the year are named again.
+     */
     private int periodicRequirementReminders(LocalDate today) {
         LocalDate last = today.withDayOfMonth(today.lengthOfMonth());
-        if (today.isBefore(last.minusDays(2))) return 0;
         LocalDate first = today.withDayOfMonth(1);
         int count = 0;
+        // 1. each review that was just recorded, once
+        for (Map<String, Object> row : jdbc.queryForList("""
+            select pr.id as review_id, pr.reviewed_on, x.id as document_id, x.document_number, x.department_id, d.name
+              from document_periodic_reviews pr join documents x on x.id = pr.document_id join departments d on d.id = x.department_id
+                   join document_revisions r on r.document_id = x.id and r.status_code = 'EFFECTIVE' and r.requires_training
+             where pr.outcome = 'NO_CHANGE' and pr.recorded_at > now() - interval '31 days'
+               and not exists (select 1 from training_requirement_lines l join training_requirements q on q.id = l.requirement_id
+                                where l.document_id = x.id and q.kind = 'SOP_PERIODIC' and q.year = extract(year from pr.reviewed_on)::int and q.status = 'APPROVED')
+            """)) {
+            LocalDate reviewed = ((java.sql.Date) row.get("reviewed_on")).toLocalDate();
+            LocalDate dueBy = reviewed.withDayOfMonth(reviewed.lengthOfMonth());
+            for (UserAccount person : recipients.holders("training.requirement.prepare", (UUID) row.get("department_id"))) {
+                notifier.sendKeyed("TRAINING_PERIODIC_REQUIREMENT_DUE", person, null, "Training: the periodic review of " + row.get("document_number") + " is done",
+                        "The periodic review of " + row.get("document_number") + " was recorded on " + com.eqms.util.DateTimeFormatUtils.formatDate(reviewed) + " without change. Request its periodic training in a periodic requirement of "
+                                + row.get("name") + ", prepared and approved by " + com.eqms.util.DateTimeFormatUtils.formatDate(dueBy) + " (SOP.0003 5.3.2).",
+                        "TRAINING_REQUIREMENT_LIST", (UUID) row.get("department_id"), "review-done:" + row.get("review_id") + ":" + person.getId(), null, null,
+                        Map.of("documentNumber", String.valueOf(row.get("document_number")),
+                                "titleVi", "Đào tạo: đã rà soát định kỳ xong " + row.get("document_number"),
+                                "messageVi", "Rà soát định kỳ " + row.get("document_number") + " được ghi nhận ngày " + com.eqms.util.DateTimeFormatUtils.formatDate(reviewed)
+                                        + " không thay đổi. Hãy đề nghị đào tạo định kỳ trong yêu cầu đào tạo định kỳ của " + row.get("name") + ", lập và duyệt trước " + com.eqms.util.DateTimeFormatUtils.formatDate(dueBy) + " (SOP.0003 5.3.2)."));
+                count++;
+            }
+        }
+        if (today.isBefore(last.minusDays(2))) return count;
         for (Map<String, Object> row : jdbc.queryForList("""
             select x.department_id, d.name, count(distinct x.id) as n, string_agg(distinct x.document_number, ', ') as numbers
-              from documents x join document_revisions r on r.document_id = x.id and r.status_code = 'EFFECTIVE' join departments d on d.id = x.department_id
-             where r.valid_until between ? and ? and r.requires_training
+              from document_periodic_reviews pr join documents x on x.id = pr.document_id join departments d on d.id = x.department_id
+                   join document_revisions r on r.document_id = x.id and r.status_code = 'EFFECTIVE' and r.requires_training
+             where pr.outcome = 'NO_CHANGE' and pr.reviewed_on between ? and ?
                and not exists (select 1 from training_requirement_lines l join training_requirements q on q.id = l.requirement_id
                                 where l.document_id = x.id and q.kind = 'SOP_PERIODIC' and q.year = ? and q.status = 'APPROVED')
              group by x.department_id, d.name
             """, java.sql.Date.valueOf(first), java.sql.Date.valueOf(last), today.getYear())) {
             String stage = today.equals(last) ? "last" : "soon";
             for (UserAccount person : recipients.holders("training.requirement.prepare", (UUID) row.get("department_id"))) {
-                notifier.send("TRAINING_PERIODIC_REQUIREMENT_DUE", person, null, "Training: periodic training of reviewed documents is not requested",
-                        row.get("n") + " document(s) of " + row.get("name") + " reach their review date this month and are in no approved periodic training requirement: " + row.get("numbers")
+                notifier.sendKeyed("TRAINING_PERIODIC_REQUIREMENT_DUE", person, null, "Training: periodic training of reviewed documents is not requested",
+                        row.get("n") + " document(s) of " + row.get("name") + " had their periodic review recorded this month and are in no approved periodic training requirement: " + row.get("numbers")
                                 + ". The requirement is due by " + last + " (SOP.0003 5.3.2).",
-                        "TRAINING_REQUIREMENT_LIST", (UUID) row.get("department_id"), "req-periodic:" + row.get("department_id") + ":" + first.getYear() + "-" + first.getMonthValue() + ":" + stage);
+                        "TRAINING_REQUIREMENT_LIST", (UUID) row.get("department_id"), "req-periodic:" + row.get("department_id") + ":" + first.getYear() + "-" + first.getMonthValue() + ":" + stage, null, null,
+                        Map.of("titleVi", "Đào tạo: chưa đề nghị đào tạo định kỳ cho tài liệu đã rà soát",
+                                "messageVi", row.get("n") + " tài liệu của " + row.get("name") + " đã ghi nhận rà soát định kỳ trong tháng này nhưng chưa nằm trong yêu cầu đào tạo định kỳ nào được duyệt: " + row.get("numbers")
+                                        + ". Yêu cầu cần hoàn tất trước " + com.eqms.util.DateTimeFormatUtils.formatDate(last) + " (SOP.0003 5.3.2)."));
                 count++;
             }
         }

@@ -117,7 +117,52 @@ public class DocumentDistributionService {
         result.put("mode", mode);
         result.put("editable", "FREE".equals(mode));
         result.put("canAdd", "FREE".equals(mode) || "ADD_ONLY".equals(mode));
+        // the days of the training: the one the Officer chose, else the default of Training Properties
+        Integer own = revision == null ? one("select training_days_override from documents where id = ?", document.getId()) : one("select training_days_override from document_revisions where id = ?", revisionId);
+        Integer standard = one("select document_training_days_default from training_settings where id = 1", null);
+        result.put("trainingDaysDefault", standard == null ? 10 : standard);
+        result.put("trainingDaysOverride", own);
+        result.put("trainingDays", own != null ? own : (standard == null ? 10 : standard));
+        result.put("canEditTrainingDays", ("FREE".equals(mode) || "ADD_ONLY".equals(mode)) && !document.isTemplate());
         return result;
+    }
+
+    private Integer one(String sql, UUID id) {
+        List<Integer> rows = id == null ? jdbc.queryForList(sql, Integer.class) : jdbc.queryForList(sql, Integer.class, id);
+        return rows.isEmpty() ? null : rows.getFirst();
+    }
+
+    /**
+     * The Document Control Officer chooses the number of days of the training (SOP.0001 5.3.1 step 5); null goes back to the default of Training Properties. Only a person who may change the list, and
+     * only while it may still be changed (the training has not begun). The change goes to the Audit Trail with the old and the new value.
+     */
+    @Transactional
+    public Map<String, Object> setTrainingDays(UserAccount actor, UUID documentId, UUID revisionId, Integer days) {
+        DocumentRecord document;
+        DocumentRevisionRecord revision = null;
+        if (revisionId != null) {
+            revision = entityManager.find(DocumentRevisionRecord.class, revisionId);
+            if (revision == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Revision not found");
+            document = revision.getDocument();
+        } else {
+            document = entityManager.find(DocumentRecord.class, documentId);
+            if (document == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Document not found");
+        }
+        String mode = mode(actor, document, revision);
+        if ("NONE".equals(mode) || document.isTemplate()) throw new AccessDeniedException("The number of days of the training cannot be changed by this user or in this status.");
+        if (days != null && (days < 1 || days > 365)) throw new IllegalArgumentException("TRAINING_DAYS_OUT_OF_RANGE");
+        Integer before = revision == null ? one("select training_days_override from documents where id = ?", document.getId()) : one("select training_days_override from document_revisions where id = ?", revision.getId());
+        if (java.util.Objects.equals(before, days)) return revision == null ? build(actor, document, null, null) : forRevisionInner(actor, document, revision);
+        if (revision == null) jdbc.update("update documents set training_days_override = ? where id = ?", days, document.getId());
+        else jdbc.update("update document_revisions set training_days_override = ? where id = ?", days, revision.getId());
+        Integer standard = one("select document_training_days_default from training_settings where id = 1", null);
+        String from = before == null ? "default (" + standard + ")" : String.valueOf(before);
+        String to = days == null ? "default (" + standard + ")" : String.valueOf(days);
+        audit.logAs(actor, "DOCUMENT", label(document, null), document.getId(), "DISTRIBUTION_LIST_CHANGED", null, null,
+                "Number of days of the training of " + label(document, revision) + " changed to " + to,
+                List.of(new AuditTrailChangeResponse("Training Period (Days)", from, to)));
+        if (trainingHooks != null) trainingHooks.onTrainingDaysChanged(document.getId(), revision == null ? null : revision.getId(), days != null ? days : (standard == null ? 10 : standard), actor);
+        return revision == null ? build(actor, document, null, null) : forRevisionInner(actor, document, revision);
     }
 
     /** Only a person who holds the permission to manage the Distribution List (documents.distribution.manage) changes it: being the Author or a Co-Author of the draft is not enough. */
@@ -225,6 +270,9 @@ public class DocumentDistributionService {
         if (document == null || revision == null || revision.getId() == null || document.isTemplate()) return;
         Integer own = jdbc.queryForObject("select count(*) from document_distribution where revision_id = ?", Integer.class, revision.getId());
         if (own != null && own > 0) return;
+        // the days the Officer chose while the document carried its list go to the revision (once)
+        jdbc.update("update document_revisions set training_days_override = (select training_days_override from documents where id = ?) where id = ? and training_days_override is null", document.getId(), revision.getId());
+        jdbc.update("update documents set training_days_override = null where id = ?", document.getId());
         Integer carried = jdbc.queryForObject("select count(*) from document_distribution where document_id = ? and revision_id is null", Integer.class, document.getId());
         if (carried != null && carried > 0) {
             jdbc.update("update document_distribution set revision_id = ? where document_id = ? and revision_id is null", revision.getId(), document.getId());

@@ -30,6 +30,12 @@ interface TrainingInformationTabProps {
   revisionId?: string | null;
 }
 
+/** yyyy-mm-dd from Training Management to the dd/mm/yyyy the tab shows. */
+const isoToDisplay = (value?: string | null) => {
+  const match = value ? /^(\d{4})-(\d{2})-(\d{2})/.exec(value) : null;
+  return match ? `${match[3]}/${match[2]}/${match[1]}` : "";
+};
+
 const parseDate = (value: string) => {
   const match = value.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?$/);
   if (!match) return null;
@@ -113,7 +119,12 @@ export const TrainingInformationTab: React.FC<TrainingInformationTabProps> = ({
   }, [revisionId]);
   const shownNumber = trainingNumber ?? (fetchedLink?.status === "CANCELLED" ? null : fetchedLink?.trainingNumber ?? null);
   const shownStatus = trainingStatusLabel ?? fetchedLink?.statusLabel ?? "";
-  const trainingPeriodDays = useMemo(() => data?.trainingPeriodDays ?? null, [data?.trainingPeriodDays]);
+  // A revision run through Training Management shows what the training activity says (the revision keeps its own dates only once the training is completed).
+  const fromActivity = fetchedLink?.mode === "INTEGRATED";
+  const trainingPeriodDays = useMemo(
+    () => (fromActivity && fetchedLink?.trainingPeriodDays != null ? fetchedLink.trainingPeriodDays : data?.trainingPeriodDays ?? null),
+    [fromActivity, fetchedLink?.trainingPeriodDays, data?.trainingPeriodDays],
+  );
   const [trainingPlannedDate, setTrainingPlannedDate] = useState<string>(data?.trainingPlannedDate ?? "");
   const [trainingPeriodEndDate, setTrainingPeriodEndDate] = useState<string>(data?.trainingPeriodEndDate ?? "");
   const [trainingCompletionDate, setTrainingCompletionDate] = useState<string>(data?.trainingCompletionDate ?? "");
@@ -187,6 +198,9 @@ export const TrainingInformationTab: React.FC<TrainingInformationTabProps> = ({
     setTrainingCompletionDate(value);
   };
 
+  const plannedEditable = !isReadOnly && canEditPlannedDate && !fromActivity;
+  const completionEditable = !isReadOnly && canEditCompletionDate && !fromActivity;
+
   if (isTemplate) {
     return <TemplateNoTrainingNotice />;
   }
@@ -202,37 +216,47 @@ export const TrainingInformationTab: React.FC<TrainingInformationTabProps> = ({
             <FormField label={tr("Training Status")}>
               <Input type="text" value={tr(shownStatus)} disabled readOnly />
             </FormField>
-            {fetchedLink?.mode === "COVERED" ? (
-              <FormField label={tr("Covered by the training of")}>
-                <Input type="text" value={fetchedLink.coveredBy ?? ""} disabled readOnly />
-              </FormField>
-            ) : <div className="hidden xl:block" />}
           </>
         )}
-        <DateTimePicker
-          label={tr("Training Planned Date")}
-          value={trainingPlannedDate}
-          onChange={handlePlannedDateChange}
-          placeholder={tr("Select planned date")}
-          disabled={isReadOnly || !canEditPlannedDate}
-          error={localErrors.trainingPlannedDate}
-        />
+        {fetchedLink?.mode === "COVERED" ? (
+          <FormField label={tr("Covered by the training of")}>
+            <Input type="text" value={fetchedLink.coveredBy ?? ""} disabled readOnly />
+          </FormField>
+        ) : (
+          <FormField label={tr("Training Period (Days)")}>
+            <Input type="text" value={trainingPeriodDays != null ? String(trainingPeriodDays) : ""} placeholder={tr("Set by Document Control on the Distribution List tab.")} disabled readOnly />
+          </FormField>
+        )}
+        {plannedEditable ? (
+          <DateTimePicker
+            label={tr("Training Planned Date")}
+            value={trainingPlannedDate}
+            onChange={handlePlannedDateChange}
+            placeholder={tr("Select planned date")}
+            error={localErrors.trainingPlannedDate}
+          />
+        ) : (
+          <FormField label={tr("Training Planned Date")}>
+            <Input type="text" value={(fromActivity && isoToDisplay(fetchedLink?.approvedOn)) || trainingPlannedDate || ""} placeholder={tr("Filled in when the document is approved.")} disabled readOnly />
+          </FormField>
+        )}
 
-        <DateTimePicker
-          label={tr("Training Period End Date")}
-          value={trainingPeriodEndDate}
-          onChange={setTrainingPeriodEndDate}
-          placeholder={tr("Select end date")}
-          disabled={isReadOnly}
-        />
+        <FormField label={tr("Training Period End Date")}>
+          <Input type="text" value={(fromActivity && isoToDisplay(fetchedLink?.dueDate)) || trainingPeriodEndDate || ""} placeholder={tr("Filled in when the document is approved: the planned date plus the Training Period (Days).")} disabled readOnly />
+        </FormField>
 
-        <DateTimePicker
-          label={tr("Training Completion Date")}
-          value={trainingCompletionDate}
-          onChange={handleCompletionDateChange}
-          placeholder={tr("Select completion date")}
-          disabled={isReadOnly || !canEditCompletionDate}
-        />
+        {completionEditable ? (
+          <DateTimePicker
+            label={tr("Training Completion Date")}
+            value={trainingCompletionDate}
+            onChange={handleCompletionDateChange}
+            placeholder={tr("Select completion date")}
+          />
+        ) : (
+          <FormField label={tr("Training Completion Date")}>
+            <Input type="text" value={(fromActivity && isoToDisplay(fetchedLink?.completedOn)) || trainingCompletionDate || ""} placeholder={tr("Filled in when the training is completed.")} disabled readOnly />
+          </FormField>
+        )}
       </div>
 
       {fetchedLink?.mode === "COVERING" && (
@@ -249,10 +273,10 @@ export const TrainingInformationTab: React.FC<TrainingInformationTabProps> = ({
       )}
 
       <p className="!mt-1.5 text-xs text-slate-500">
-        {tr("Training Planned Date is the start of the training period (the day the document is approved), not the day the training is held; the period ends after the Training Period (Days). The Training Completion Date is the day the training was held.")}
+        {tr("The training period starts on the day the document is approved and lasts the Training Period (Days). The completion date is the day the training is completed.")}
       </p>
 
-      {!isReadOnly && (
+      {(plannedEditable || completionEditable) && (
         <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] sm:text-xs text-slate-600 leading-relaxed space-y-1.5">
           <p>
               <span className="font-medium text-slate-700">{tr("Training Planned Date:")}</span> {tr("editable only while the revision is in Pending Training and your assigned permissions allow training-plan management.")}

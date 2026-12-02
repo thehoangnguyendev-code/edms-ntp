@@ -55,7 +55,7 @@ public class ControlledCopyDistributionWorkerStore {
                   execution_actor_id=case when ? then ?::uuid when j.status='PENDING' then coalesce(?::uuid,j.requested_by_user_id)
                     else coalesce(j.execution_actor_id,j.requested_by_user_id) end,
                   worker_notify_zip=case when ? then false when j.status='PENDING' then true else j.worker_notify_zip end,
-                  started_at=coalesce(j.started_at,clock_timestamp()),completed_at=null
+                  started_at=coalesce(j.started_at,(clock_timestamp() at time zone 'UTC')),completed_at=null
                 from candidate where j.id=candidate.id
                 returning j.id,j.batch_id,j.execution_actor_id,j.worker_notify_zip
                 """.formatted(eligible),jobId,token,retry,actorId,actorId,retry);
@@ -85,7 +85,7 @@ public class ControlledCopyDistributionWorkerStore {
         var ids=jdbc.queryForList("select id from controlled_copy_distribution_job_items where job_id=? and status in ('PENDING','PROCESSING') order by id limit 1",UUID.class,claim.jobId());
         if(ids.isEmpty())return null;
         UUID id=ids.getFirst();
-        jdbc.update("update controlled_copy_distribution_job_items set attempts=attempts+case when status='PENDING' then 1 else 0 end,status='PROCESSING',processing_started_at=clock_timestamp() where id=? and job_id=?",id,claim.jobId());
+        jdbc.update("update controlled_copy_distribution_job_items set attempts=attempts+case when status='PENDING' then 1 else 0 end,status='PROCESSING',processing_started_at=(clock_timestamp() at time zone 'UTC') where id=? and job_id=?",id,claim.jobId());
         renew(claim);
         return id;
     }
@@ -153,7 +153,7 @@ public class ControlledCopyDistributionWorkerStore {
         lockJob(claim);
         var progress=progress(claim);
         if(progress.processed()!=progress.total())throw new IllegalStateException("Distribution items are not complete");
-        jdbc.update("update controlled_copy_distribution_jobs set status=?,succeeded_items=(select count(*) from controlled_copy_distribution_job_items where job_id=? and status='SUCCESS'),failed_items=?,completed_at=clock_timestamp(),worker_token=null,worker_lease_until=null where id=? and worker_token=?",
+        jdbc.update("update controlled_copy_distribution_jobs set status=?,succeeded_items=(select count(*) from controlled_copy_distribution_job_items where job_id=? and status='SUCCESS'),failed_items=?,completed_at=(clock_timestamp() at time zone 'UTC'),worker_token=null,worker_lease_until=null where id=? and worker_token=?",
                 progress.errors()?"COMPLETED_WITH_ERRORS":"COMPLETED",claim.jobId(),progress.failed(),claim.jobId(),claim.token());
         var succeeded=claim.notifyZip()?jdbc.queryForList("select controlled_copy_id from controlled_copy_distribution_job_items where job_id=? and status='SUCCESS' order by id",UUID.class,claim.jobId()):List.<UUID>of();
         return new Completion(progress,succeeded);
@@ -190,7 +190,7 @@ public class ControlledCopyDistributionWorkerStore {
                 &&copy.getRevision().getStatus()!=null&&"EFFECTIVE".equals(copy.getRevision().getStatus().getCode());
     }
     private void finishItem(UUID id,String status,String code,String message) {
-        jdbc.update("update controlled_copy_distribution_job_items set status=?,last_error_code=?,last_error_message=?,completed_at=clock_timestamp() where id=?",status,code,message,id);
+        jdbc.update("update controlled_copy_distribution_job_items set status=?,last_error_code=?,last_error_message=?,completed_at=(clock_timestamp() at time zone 'UTC') where id=?",status,code,message,id);
     }
     private void renew(Claim claim) {
         jdbc.update("update controlled_copy_distribution_jobs set worker_lease_until=clock_timestamp()+interval '2 minutes' where id=? and worker_token=?",claim.jobId(),claim.token());

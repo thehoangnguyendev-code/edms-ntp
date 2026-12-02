@@ -54,6 +54,10 @@ public interface TrainingRevisionHooks {
     default void onDistributionChanged(java.util.UUID documentId, java.util.UUID revisionId, java.util.Collection<java.util.UUID> addedLines, UserAccount actor) {
     }
 
+    /** The Document Control Officer changed the number of days of the training of a document (days is the one now in force: the one chosen, or the default). */
+    default void onTrainingDaysChanged(java.util.UUID documentId, java.util.UUID revisionId, int days, UserAccount actor) {
+    }
+
     /** A revision was created from a document (new revision, upload, upgrade). */
     void onRevisionCreated(DocumentRevisionRecord revision, UserAccount actor);
 

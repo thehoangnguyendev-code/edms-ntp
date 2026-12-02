@@ -52,7 +52,7 @@ public class UserAccessReportMetadataProvider implements ReportMetadataProvider 
         group("Personal", "address", "Address", "u.address");
         group("Personal", "idNumber", "Identity Number", "u.id_number");
         group("Access", "lockedUntil", "Locked Until", ReportQueryKit.timestamp("u.locked_until"));
-        group("Access", "accountLockedAt", "Account Locked At", ReportQueryKit.timestamp("u.account_locked_at"));
+        group("Access", "accountLockedAt", "Account Locked At", ReportQueryKit.utcTimestamp("u.account_locked_at"));
         group("Access", "accountLockReason", "Account Lock Reason", "u.account_lock_reason");
         group("Access", "suspendReason", "Suspend Reason", "u.suspend_reason");
         group("Access", "suspendedUntil", "Suspended Until", "u.suspended_until");
@@ -111,8 +111,8 @@ public class UserAccessReportMetadataProvider implements ReportMetadataProvider 
         Map<String, String> equals = new LinkedHashMap<>();
         equals.put("status", "u.status"); equals.put("department", "u.department"); equals.put("businessUnit", "u.business_unit"); equals.put("profileState", HAS_PROFILE);
         ReportQueryKit.equalsFilters(sql, args, filters, equals);
-        ReportQueryKit.dates(sql, args, filters, "lastLogin", "u.last_login_at::date");
-        ReportQueryKit.dates(sql, args, filters, "created", "u.created_at::date");
+        ReportQueryKit.dates(sql, args, filters, "lastLogin", ReportQueryKit.day("u.last_login_at"));
+        ReportQueryKit.dates(sql, args, filters, "created", ReportQueryKit.day("u.created_at"));
         return new Query(sql.toString(), args);
     }
 }

@@ -68,8 +68,8 @@ class TrainingLateCompletionNoticeTest {
         UserAccount actor = person("dco"), qa = person("qa");
         Map<String, Object> a = activity("NEW_SOP", LocalDate.of(2026, 11, 26));
         run(a, LocalDate.of(2026, 11, 29), notifier, actor, qa);
-        verify(notifier).send(eq("TRAINING_COMPLETED_LATE"), eq(qa), eq(actor), any(), any(), eq("TRAINING_ACTIVITY"), eq((UUID) a.get("id")), any());
-        verify(notifier, never()).send(eq("TRAINING_COMPLETED_LATE"), eq(actor), any(), any(), any(), any(), any(), any());
+        verify(notifier).sendKeyed(eq("TRAINING_COMPLETED_LATE"), eq(qa), eq(actor), any(), any(), eq("TRAINING_ACTIVITY"), eq((UUID) a.get("id")), any(), any(), any(), any());
+        verify(notifier, never()).sendKeyed(eq("TRAINING_COMPLETED_LATE"), eq(actor), any(), any(), any(), any(), any(), any(), any(), any(), any());
     }
 
     @Test

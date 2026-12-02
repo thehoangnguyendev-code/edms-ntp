@@ -1,26 +1,31 @@
 import React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-const state = vi.hoisted(() => ({ canManage: true, go: vi.fn(), load: vi.fn(), save: vi.fn() }));
+const state = vi.hoisted(() => ({ canManage: true, go: vi.fn(), load: vi.fn(), save: vi.fn(), duties: vi.fn() }));
 vi.mock('@/hooks/usePermissions', () => ({ usePermissions: () => ({ hasPermissionAlias: () => state.canManage }) }));
 vi.mock('@/hooks/useLeaveGuard', () => ({ useLeaveGuard: () => ({ go: state.go, modal: null }) }));
 vi.mock('@/components/ui/toast/Toast', () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 vi.mock('@/components/ui/page/PageHeader', () => ({ PageHeader: ({ title, actions }: any) => <header><h1>{title}</h1>{actions}</header> }));
-vi.mock('@/services/api/settings', () => ({ settingsApi: { getDocumentPropertiesConfig: state.load, updateDocumentPropertiesConfig: state.save } }));
+vi.mock('@/services/api/settings', () => ({ settingsApi: { getDocumentPropertiesConfig: state.load, updateDocumentPropertiesConfig: state.save, getDocumentDutyReminders: state.duties } }));
 vi.mock('@/services/api', () => ({ documentNameFormatApi: { getFormats: async () => [] } }));
 import { DocumentPropertiesView } from '../DocumentPropertiesView';
 
 beforeEach(() => {
   state.canManage = true; state.go.mockClear(); state.save.mockReset(); state.load.mockReset();
+  state.duties.mockReset(); state.duties.mockResolvedValue({ duties: [
+    { code: 'REVIEW_PLAN', enabled: true, value: 3, unit: 'MONTHS', lookaheadMonths: 3, lastSentOn: null, nextDueOn: '2027-02-28', recipients: [{ fullName: 'An Officer', department: 'Quality Assurance' }] },
+    { code: 'EFFECTIVE_LIST', enabled: true, value: 12, unit: 'MONTHS', lookaheadMonths: 3, lastSentOn: '2026-01-02', nextDueOn: '2027-01-02', recipients: [] },
+    { code: 'CONTROLLED_COPY_LIST', enabled: false, value: 1, unit: 'MONTHS', lookaheadMonths: 3, lastSentOn: null, nextDueOn: null, recipients: [{ fullName: 'An Officer', department: 'Quality Assurance' }] },
+  ] });
   state.load.mockResolvedValue({ maxFileSizeMB: 25, enableWatermark: false, allowDownload: true, serialNumberDigits: 4, knowledgeVisibilityMode: 'OWN_DEPARTMENT' });
 });
 afterEach(cleanup);
 
 describe('Document Properties tabs and contextual details', () => {
-  it('shows the five existing sections as tabs and retains unsaved edits across tabs', async () => {
+  it('shows the six sections as tabs and retains unsaved edits across tabs', async () => {
     render(<DocumentPropertiesView />);
     await screen.findByRole('tab', { name: 'Visibility' });
-    expect(screen.getAllByRole('tab')).toHaveLength(5);
+    expect(screen.getAllByRole('tab')).toHaveLength(6);
     expect(screen.getByRole('tabpanel')).toHaveAttribute('id', 'document-properties-panel-visibility');
     fireEvent.click(screen.getByRole('tab', { name: /^Numbering & Effective Date/ }));
     const panel = screen.getByRole('tabpanel');
@@ -160,6 +165,41 @@ describe('Document Properties tabs and contextual details', () => {
     expect(screen.getAllByRole('img', { name: 'Not saved yet' })).toHaveLength(3);
     fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
     expect(screen.queryAllByRole('img', { name: 'Not saved yet' })).toHaveLength(0);
+  });
+
+
+  it('sets how often each Document Control duty is told, shows who receives it, and saves the interval in months or days', async () => {
+    state.load.mockResolvedValue({ maxFileSizeMB: 25, enableWatermark: false, allowDownload: true });
+    state.save.mockImplementation(async (policy) => policy);
+    render(<DocumentPropertiesView />);
+    fireEvent.click(await screen.findByRole('tab', { name: /^Duty Reminders/ }));
+    const panel = screen.getByRole('tabpanel');
+    expect(within(panel).getByText('Document review plan')).toBeInTheDocument();
+    expect(within(panel).getByText('List of Effective documents')).toBeInTheDocument();
+    // who receives each one (the Admin must know), and the warning where nobody does
+    await waitFor(() => expect(within(panel).getAllByText(/An Officer/).length).toBe(2));
+    expect(within(panel).getByText(/Nobody holds the permission/)).toBeInTheDocument();
+    // the defaults: 3 months, 12 months and 1 month
+    const intervals = within(panel).getAllByRole('spinbutton').filter((input) => ['3', '12', '1'].includes((input as HTMLInputElement).value));
+    expect(intervals.length).toBeGreaterThanOrEqual(3);
+    const plan = within(panel).getAllByRole('spinbutton')[0];
+    expect(plan).toHaveValue(3);
+    fireEvent.change(plan, { target: { value: '4' } });
+    expect(within(screen.getByRole('tab', { name: /^Duty Reminders/ })).getByRole('img', { name: 'Not saved yet' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Save Document Properties?' })).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(state.save).toHaveBeenCalledWith(expect.objectContaining({
+      documentDutyReminders: expect.objectContaining({ REVIEW_PLAN: expect.objectContaining({ enabled: true, value: 4, unit: 'MONTHS', lookaheadMonths: 3 }) }),
+    })));
+    await waitFor(() => expect(state.duties).toHaveBeenCalledTimes(2));   // the people and the next day are read again after a save
+  });
+
+  it('does not let a person without the manage permission change a duty', async () => {
+    state.canManage = false;
+    render(<DocumentPropertiesView />);
+    fireEvent.click(await screen.findByRole('tab', { name: /^Duty Reminders/ }));
+    expect(within(screen.getByRole('tabpanel')).getAllByRole('spinbutton').every((input) => (input as HTMLInputElement).disabled)).toBe(true);
+    expect(within(screen.getByRole('tabpanel')).getAllByRole('checkbox').every((input) => (input as HTMLInputElement).disabled)).toBe(true);
   });
 
 });

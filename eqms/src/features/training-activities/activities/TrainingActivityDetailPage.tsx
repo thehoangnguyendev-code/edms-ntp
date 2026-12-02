@@ -71,6 +71,7 @@ import {
   DELIVERY_LABEL,
 } from "./components/TrainingPaperBlock";
 import { TrainingActivityFilesTab } from "./components/TrainingActivityFilesTab";
+import { TrainingDepartmentsPanel } from "./components/TrainingDepartmentsPanel";
 import { TrainingDateField, DATE_HINT } from "../shared/TrainingDateField";
 import {
   ParticipantsPanel,
@@ -826,11 +827,6 @@ export function TrainingActivityDetailPage({
             {!p.personUserId && p.externalOrg ? (
               <div className="text-xs text-slate-500">{p.externalOrg}</div>
             ) : null}
-            {p.addedReason ? (
-              <div className="max-w-64 whitespace-normal text-xs text-amber-700">
-                {trFormat("Added by hand: {reason}", { reason: tr(p.addedReason) })}
-              </div>
-            ) : null}
           </div>
         </div>
       ),
@@ -839,6 +835,22 @@ export function TrainingActivityDetailPage({
       id: "department",
       header: "Department",
       cell: (p) => p.department ?? "—",
+    },
+    {
+      // where the person comes from: the list a department sent, or the organizer by hand (with the reason)
+      id: "source",
+      header: tr("Source"),
+      cell: (p) =>
+        p.listDepartment ? (
+          trFormat("List of {department}", { department: p.listDepartment })
+        ) : p.addedReason ? (
+          <div className="max-w-64 whitespace-normal">
+            <div>{tr("Added by the organizer")}</div>
+            <div className="text-xs text-slate-500">{tr(p.addedReason)}</div>
+          </div>
+        ) : (
+          "—"
+        ),
     },
     {
       id: "session",
@@ -1056,7 +1068,7 @@ export function TrainingActivityDetailPage({
         notes={
           <>
             {!p.personUserId && p.externalOrg ? <div className="truncate text-xs text-slate-500">{p.externalOrg}</div> : null}
-              {p.addedReason ? <div className="text-xs text-amber-700">{trFormat("Added by hand: {reason}", { reason: tr(p.addedReason) })}</div> : null}
+              {p.listDepartment ? <div className="text-xs text-slate-500">{trFormat("List of {department}", { department: p.listDepartment })}</div> : p.addedReason ? <div className="text-xs text-amber-700">{trFormat("Added by hand: {reason}", { reason: tr(p.addedReason) })}</div> : null}
             {accountNote(p)}
           </>
         }
@@ -1243,12 +1255,18 @@ export function TrainingActivityDetailPage({
     },
     {
       done: allParticipantStats.total > 0,
-      text: tr("Add the participants of each session (tab Participants)"),
+      // a document training: the people come from the lists the departments send (DEC-TRAINING-2026-12-02-02)
+      text: activity.documentNumber
+        ? tr("Wait for every department to assess the impact and send its list (tab Participants)")
+        : tr("Add the participants of each session (tab Participants)"),
       tab: "participants",
     },
     {
       done: stepDone("ATTENDEE_LIST_PREPARED"),
       text: tr("Confirm the attendee list (button below)"),
+      hint: activity.documentNumber
+        ? tr("A list a department sends again after this step still updates the participants until they are notified.")
+        : undefined,
       tab: "participants",
     },
     ...(external
@@ -1309,13 +1327,17 @@ export function TrainingActivityDetailPage({
               >
                 {x.done ? "✓" : i + 1}
               </span>
-              <button
-                type="button"
-                className={`text-left ${x.done ? "text-slate-500 line-through" : "text-slate-800 hover:text-emerald-700 hover:underline"}`}
-                onClick={() => setTab(x.tab)}
-              >
-                {x.text}
-              </button>
+              <div>
+                <button
+                  type="button"
+                  className={`text-left ${x.done ? "text-slate-500 line-through" : "text-slate-800 hover:text-emerald-700 hover:underline"}`}
+                  onClick={() => setTab(x.tab)}
+                >
+                  {x.text}
+                </button>
+                {/* the hint stays readable once the step is done: it matters most then */}
+                {"hint" in x && x.hint ? <div className="mt-0.5 text-xs text-slate-500">{x.hint}</div> : null}
+              </div>
             </li>
           ))}
         </ol>
@@ -2162,6 +2184,8 @@ export function TrainingActivityDetailPage({
           {tab === "participants" && activity.kind === "LEGACY" && <LegacyPeopleTab activityId={activity.id} />}
           {tab === "participants" && activity.kind !== "LEGACY" && (
             <div className="space-y-6">
+              {/* Where each department of the document stands (the impact on the matrix and the list of its people): the way back to the Document Impact Assessment. */}
+              {activity.documentNumber ? <TrainingDepartmentsPanel activityId={activity.id} refreshKey={activity.version} /> : null}
               {!singleSession && sessionChips}
               {caps?.addParticipants &&
                 (targetSession ? (

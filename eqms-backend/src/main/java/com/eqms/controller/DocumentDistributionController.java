@@ -25,6 +25,7 @@ import java.util.UUID;
 public class DocumentDistributionController {
     public record DocumentListRequest(List<UUID> departmentIds) {}
     public record RevisionListRequest(List<UUID> departmentIds, String reason) {}
+    public record TrainingDaysRequest(Integer days) {}
 
     private final DocumentDistributionService distribution;
     private final CurrentUserService users;
@@ -56,6 +57,17 @@ public class DocumentDistributionController {
         }
         distribution.replaceForDocument(actor, document, request == null ? List.of() : request.departmentIds());
         return ResponseEntity.ok(distribution.forDocument(actor, documentId));
+    }
+
+    /** The number of days of the training of a document that has no revision yet (null: the default of Training Properties). */
+    @PutMapping("/documents/{documentId}/distribution/training-days")
+    public ResponseEntity<?> trainingDaysForDocument(@PathVariable UUID documentId, @RequestBody TrainingDaysRequest request) {
+        return ResponseEntity.ok(distribution.setTrainingDays(users.requireCurrentUser(), documentId, null, request == null ? null : request.days()));
+    }
+
+    @PutMapping("/revisions/{revisionId}/distribution/training-days")
+    public ResponseEntity<?> trainingDaysForRevision(@PathVariable UUID revisionId, @RequestBody TrainingDaysRequest request) {
+        return ResponseEntity.ok(distribution.setTrainingDays(users.requireCurrentUser(), null, revisionId, request == null ? null : request.days()));
     }
 
     @GetMapping("/revisions/{revisionId}/distribution")

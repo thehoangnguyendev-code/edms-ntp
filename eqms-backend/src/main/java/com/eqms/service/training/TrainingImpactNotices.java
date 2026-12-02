@@ -22,7 +22,7 @@ import java.util.UUID;
 @Component
 public class TrainingImpactNotices {
     /** Opens the Document Impact Assessment screen. */
-    private static final String SCREEN = "TRAINING_DOCUMENT_IMPACT_ASSESSMENT";
+    private static final String SCREEN = TrainingNotifier.IMPACT_LINE;
 
     private final JdbcTemplate jdbc;
     private final TrainingRecipients recipients;

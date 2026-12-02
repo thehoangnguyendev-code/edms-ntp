@@ -53,6 +53,8 @@ public final class NotificationPlaceholderCatalog {
         one(GENERAL, "actionComment", "Comment given with the action", "Restore for the rehearsal");
         one(GENERAL, "title", "Title of the notice (composed by the module)", "Training: your action is needed");
         one(GENERAL, "message", "Text of the notice (composed by the module)", "Approve the training content of SOP.0003.");
+        one(GENERAL, "titleVi", "Title of the notice in Vietnamese (composed by the module)", "Đào tạo: cần bạn xử lý");
+        one(GENERAL, "messageVi", "Text of the notice in Vietnamese (composed by the module)", "Hãy duyệt nội dung đào tạo của SOP.0003.");
 
         // Users and recipients
         one(USERS, "recipientName", "Recipient name", "Nguyen Van A");

@@ -427,6 +427,9 @@ public class NotificationEventCatalogBootstrap implements ApplicationRunner {
                     + "<p>Changed by {{changedBy}}.</p><p>Details: {{actionUrl}}</p>"});
 
     private static final String PASS_THROUGH_VARS = "recipientName,title,message,actionUrl,systemName";
+    /** DC-DUTY-REMINDERS-2026-12-02: the notices whose module composes the text in English and in Vietnamese (titleVi, messageVi): the Vietnamese wording of the event shows those. */
+    private static final String BILINGUAL_VARS = ",titleVi,messageVi";
+    static final java.util.Set<String> BILINGUAL_EVENTS = java.util.Set.of("document.review_plan_due", "document.effective_list_due", "controlled_copy.list_due", "training.periodic_requirement_due");
     /** What the Audit Trail raises says, in its own words: what was done, to which record, by whom, with which comment (the wording an administrator edits). */
     static final String AUDIT_SUMMARY = "{{actionName}}: {{entityName}} by {{actorName}}. {{actionComment}}";
     /** REPORT-TEMPLATE-REJECT-NOTICE-2026-11-15: the author is told which template was rejected, by whom, and the reason in so many words (migration V790 does the same for a database that has the event). */
@@ -444,7 +447,7 @@ public class NotificationEventCatalogBootstrap implements ApplicationRunner {
         List<EventSeed> all = new java.util.ArrayList<>(coreCatalog());
         for (com.eqms.service.training.TrainingNotificationEvents.Event event : com.eqms.service.training.TrainingNotificationEvents.all()) {
             all.add(new EventSeed(event.registryCode(), event.name(), event.description(), "TRAINING", event.priority(),
-                    "NOTIFY", "TRAINING", event.channels(), PASS_THROUGH_VARS + ",actorName,trainingNumber,documentNumber,trainingDueDate,requestNumber" + (TRAINING_SESSION_EMAIL.containsKey(event.registryCode()) ? TRAINING_SESSION_VARS : ""),
+                    "NOTIFY", "TRAINING", event.channels(), PASS_THROUGH_VARS + ",actorName,trainingNumber,documentNumber,trainingDueDate,requestNumber" + (TRAINING_SESSION_EMAIL.containsKey(event.registryCode()) ? TRAINING_SESSION_VARS : "") + (BILINGUAL_EVENTS.contains(event.registryCode()) ? BILINGUAL_VARS : ""),
                     new String[]{"RECIPIENT"}, "{{title}}", "{{message}}"));
         }
         for (com.eqms.service.OperationalNotificationEvents.Event event : com.eqms.service.OperationalNotificationEvents.all()) {
@@ -455,7 +458,7 @@ public class NotificationEventCatalogBootstrap implements ApplicationRunner {
                 rules.addObject().put("type", "PERMISSION").put("value", "documents.controlled_copy.recall");
             }
             all.add(new EventSeed(event.code(), event.name(), event.description(), event.module(), event.priority(),
-                    "NOTIFY", event.module(), event.channels(), PASS_THROUGH_VARS, new String[]{"RECIPIENT"}, "{{title}}", "{{message}}", rules, null));
+                    "NOTIFY", event.module(), event.channels(), BILINGUAL_EVENTS.contains(event.code()) ? PASS_THROUGH_VARS + BILINGUAL_VARS : PASS_THROUGH_VARS, new String[]{"RECIPIENT"}, "{{title}}", "{{message}}", rules, null));
         }
         for (com.eqms.service.AuditNotificationEvents.Event event : com.eqms.service.AuditNotificationEvents.all()) {
             ArrayNode rules = objectMapper.createArrayNode();

@@ -66,7 +66,7 @@ describe("RequiredPeopleDialog", () => {
     render(<RequiredPeopleDialog line={line} onClose={vi.fn()} onChanged={vi.fn()} />);
     await screen.findByText("Anne Tran");
 
-    expect((screen.getByRole("button", { name: "Send to Document Control" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: "Send the list to DCO" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Add People" })).toBeNull();
     expect(screen.queryByLabelText("Take off Anne Tran")).toBeNull();
   });
@@ -77,7 +77,7 @@ describe("RequiredPeopleDialog", () => {
     render(<RequiredPeopleDialog line={line} onClose={onClose} onChanged={vi.fn()} />);
     await screen.findByText("Anne Tran");
 
-    fireEvent.click(screen.getByRole("button", { name: "Send to Document Control" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send the list to DCO" }));
     fireEvent.click(await screen.findByRole("button", { name: "Sign now" }));
 
     await waitFor(() => expect(api.submitRequiredPeople).toHaveBeenCalledWith("l1", "tok"));

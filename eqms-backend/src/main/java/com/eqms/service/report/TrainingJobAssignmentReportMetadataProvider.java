@@ -91,7 +91,7 @@ public class TrainingJobAssignmentReportMetadataProvider implements ReportMetada
         Map<String, String> equals = new LinkedHashMap<>();
         equals.put("status", "a.status"); equals.put("caseType", "a.case_type"); equals.put("department", "dep.id");
         ReportQueryKit.equalsFilters(sql, args, filters, equals);
-        ReportQueryKit.dates(sql, args, filters, "effective", "a.effective_at::date");
+        ReportQueryKit.dates(sql, args, filters, "effective", ReportQueryKit.day("a.effective_at"));
         return new Query(sql.toString(), args);
     }
 }

@@ -60,6 +60,9 @@ public class TrainingNotifier {
         this.separate.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
+    /** A line of a Distribution List (a department and a document): the notice opens the screen of that line. */
+    public static final String IMPACT_LINE = "TRAINING_DOCUMENT_IMPACT_LINE";
+
     /** Where the person goes to do the work. */
     public static String path(String objectType, UUID id) {
         return switch (objectType == null ? "" : objectType) {
@@ -76,7 +79,8 @@ public class TrainingNotifier {
             case "TRAINING_MATRIX_LIST" -> "/training-management/matrix";
             case "TRAINING_COMPLIANCE_SUSPENSIONS" -> "/training-management/compliance?tab=suspensions";
             case "TRAINING_REQUIREMENT_LIST" -> "/training-management/requirements";
-            // the earlier key of the same screen stays for the notifications that were already sent with it
+            case IMPACT_LINE -> "/training-management/document-impact-assessment/" + id;
+            // the earlier key of the same screen (the list) stays for the notifications that were already sent with it and for the weekly reminder, which names a department
             case "TRAINING_DOCUMENT_IMPACT_ASSESSMENT", "TRAINING_DOCUMENT_TRAININGS" -> "/training-management/document-impact-assessment";
             default -> "/training-management/my-training/tasks";
         };

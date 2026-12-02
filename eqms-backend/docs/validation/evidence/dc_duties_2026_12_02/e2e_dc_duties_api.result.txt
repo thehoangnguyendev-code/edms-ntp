@@ -1,0 +1,29 @@
+PASS three duties, in order   [['REVIEW_PLAN', 'EFFECTIVE_LIST', 'CONTROLLED_COPY_LIST']]
+PASS defaults: every 3 months, 12 months, 1 month   [[(3, 'MONTHS'), (12, 'MONTHS'), (1, 'MONTHS')]]
+PASS the Admin sees who receives the review plan   [9 people: DCO Lead Two, DCO Test 1, DCV Operator, DCV Operator not ticked]
+PASS every recipient is an active user
+PASS a person without Document Properties access cannot read it   [403]
+PASS refused: a value of 0   [400 {"error":{"code":"BAD_REQUEST","message":"Document duty reminder REVIEW_PLAN: the interval]
+PASS refused: a unit that does not exist   [400 {"error":{"code":"BAD_REQUEST","message":"Document duty reminder REVIEW_PLAN: the unit mus]
+PASS refused: a duty that does not exist   [400 {"error":{"code":"BAD_REQUEST","message":"Unknown document duty reminder: OTHER","details"]
+PASS refused: more than 120 months   [400 {"error":{"code":"BAD_REQUEST","message":"Document duty reminder EFFECTIVE_LIST: the inter]
+PASS refused: more than 24 months ahead   [400 {"error":{"code":"BAD_REQUEST","message":"Document duty reminder REVIEW_PLAN: the months a]
+PASS a valid setting is saved (60 days, 4 months, one switched off)   [200 {"pdfPreview":{"showSearch":true,"defaultZoom":"actual-size","watermarkText":"FOR PREVIEW ]
+PASS the overview shows what was saved
+PASS the other settings of Document Properties are untouched
+PASS the review plan and the Effective list were told on the due day   [{'CONTROLLED_COPY_LIST': '', 'REVIEW_PLAN': '2026-12-02', 'EFFECTIVE_LIST': '2026-12-02'}]
+PASS the duty that is switched off was not told and its day was not used up
+PASS the review plan went out by e-mail   [{'document.review_plan_due': 9, 'document.effective_list_due': 9}]
+PASS the Effective list went out by e-mail
+PASS nothing was sent for the duty that is off
+PASS the e-mails went to people who receive the duty (the same number as the Admin saw)
+PASS the review plan names documents, the overdue ones and APD.0001   [7 Effective document(s) reach their periodic review date by 02/04/2027 (6 already overdue): SOP.0037 (11/08/2026); CCS.0002 (31/10/2026); SOP.7211 (17/11/2026); SOP.7208 (19/11/2026); SOP.10489 (27/11]
+PASS and in the application   [9]
+PASS the same due day is never told twice (no new e-mail in the next passes)   [18 -> 18]
+PASS the next notice is counted from the day of the last one (60 days)   [2026-12-02 2027-01-31]
+PASS a review without change of a document that requires training told the people who prepare the requirement   [('SOP.10109', 4, 4)]
+PASS ... once for each person (a second run sends nothing new)   [('SOP.10109', 4, 4)]
+PASS the participants table has the type the co-author column reads
+  documents with a co-author in the clone: 18
+
+ALL PASS 

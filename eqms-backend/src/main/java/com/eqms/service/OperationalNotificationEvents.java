@@ -21,6 +21,10 @@ public final class OperationalNotificationEvents {
     public static final String RECALL_OVERDUE = "controlled_copy.recall_overdue";
     public static final String REPORT_RUN_FAILED = "report.run_failed";
     public static final String MAINTENANCE_SCHEDULED = "system.maintenance_scheduled";
+    /** DC-DUTY-REMINDERS-2026-12-01: the recurring duties of Document Control (SOP.0001 5.3.3, 5.3.4, 5.3.6), told to the Document Control Officers on the interval set in Document Properties. */
+    public static final String REVIEW_PLAN_DUE = "document.review_plan_due";
+    public static final String EFFECTIVE_LIST_DUE = "document.effective_list_due";
+    public static final String CONTROLLED_COPY_LIST_DUE = "controlled_copy.list_due";
 
     private static final List<Event> ALL = List.of(
             new Event(REPORT_READY, "Report Ready", "A report is ready. The e-mail of a report you asked for yourself carries the file when it is small enough, and every notice has a link that downloads it after sign-in; the e-mail of a scheduled report is a link only.", "REPORTS", "MEDIUM", "IN_APP,EMAIL"),
@@ -29,7 +33,10 @@ public final class OperationalNotificationEvents {
             new Event(BACKUP_MAINTENANCE_DRAINED, "Maintenance Window Started", "The maintenance window drained and users were signed out. The e-mail to the administrator address is sent directly, because the outbox does not run during maintenance.", "BACKUP_RESTORE", "HIGH", "IN_APP"),
             new Event(STORAGE_USAGE_WARNING, "Storage Near Its Limit", "The object storage reached the warning level of the budget set in Configuration.", "SYSTEM", "HIGH", "IN_APP"),
             new Event(RECALL_OVERDUE, "Recalled Controlled Copy Not Returned", "A printed controlled copy was recalled more than seven days ago and its destruction is not recorded. The holder and Document Control are reminded every seven days.", "CONTROLLED_COPIES", "HIGH", "IN_APP"),
-            new Event(REPORT_RUN_FAILED, "Report Run Failed", "A report that a person asked for could not be produced. The person who asked is told.", "REPORTS", "HIGH", "IN_APP"));
+            new Event(REPORT_RUN_FAILED, "Report Run Failed", "A report that a person asked for could not be produced. The person who asked is told.", "REPORTS", "HIGH", "IN_APP"),
+            new Event(REVIEW_PLAN_DUE, "Document Review Plan Due", "On the interval set in Document Properties (every 3 months by default), the Document Control Officers are given the documents whose periodic review falls in the coming months, to prepare the review plan (SOP.0001 5.3.6, APD.0001).", "DOCUMENT_CONTROL", "MEDIUM", "IN_APP,EMAIL"),
+            new Event(EFFECTIVE_LIST_DUE, "Effective Document List Due", "On the interval set in Document Properties (every 12 months by default), the Document Control Officers are reminded to export the list of Effective documents from Reports (SOP.0001 5.3.3).", "DOCUMENT_CONTROL", "MEDIUM", "IN_APP,EMAIL"),
+            new Event(CONTROLLED_COPY_LIST_DUE, "Controlled Copy List Due", "On the interval set in Document Properties (every month by default), the Document Control Officers are reminded to export the list of all Controlled Copies from Reports (SOP.0001 5.3.4).", "CONTROLLED_COPIES", "MEDIUM", "IN_APP,EMAIL"));
 
     private OperationalNotificationEvents() {
     }

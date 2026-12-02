@@ -60,9 +60,9 @@ class TrainingImpactNoticesTest {
 
         assertThat(told).isEqualTo(2);
         verify(notifier).send(eq("TRAINING_IMPACT_ASSESSMENT_REQUIRED"), eq(qaHead), eq(null), contains("SOP.10500"), contains("is distributed to Quality Assurance"),
-                eq("TRAINING_DOCUMENT_IMPACT_ASSESSMENT"), eq(qaLine), eq("impact-required:" + qaLine));
+                eq("TRAINING_DOCUMENT_IMPACT_LINE"), eq(qaLine), eq("impact-required:" + qaLine));
         verify(notifier).send(eq("TRAINING_IMPACT_ASSESSMENT_REQUIRED"), eq(productionHead), eq(null), anyString(), contains("is distributed to Production"),
-                eq("TRAINING_DOCUMENT_IMPACT_ASSESSMENT"), eq(productionLine), eq("impact-required:" + productionLine));
+                eq("TRAINING_DOCUMENT_IMPACT_LINE"), eq(productionLine), eq("impact-required:" + productionLine));
     }
 
     @Test
@@ -71,7 +71,7 @@ class TrainingImpactNoticesTest {
 
         assertThat(told).isEqualTo(1);
         verify(notifier).send(eq("TRAINING_IMPACT_ASSESSMENT_OVERDUE"), eq(productionHead), eq(null), contains("waits for the assessment of Production"),
-                contains("approval of SOP.10500 - Cleaning of rooms (revision 01) cannot be completed"), eq("TRAINING_DOCUMENT_IMPACT_ASSESSMENT"), eq(productionLine), eq("impact-overdue:" + productionLine));
+                contains("approval of SOP.10500 - Cleaning of rooms (revision 01) cannot be completed"), eq("TRAINING_DOCUMENT_IMPACT_LINE"), eq(productionLine), eq("impact-overdue:" + productionLine));
         verify(notifier, never()).send(eq("TRAINING_IMPACT_ASSESSMENT_REQUIRED"), any(), any(), anyString(), anyString(), anyString(), any(), anyString());
     }
 

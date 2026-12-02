@@ -79,8 +79,8 @@ public class KnowledgeShareReportMetadataProvider implements ReportMetadataProvi
         Map<String, String> equals = new LinkedHashMap<>();
         equals.put("state", STATE_CODE);
         ReportQueryKit.equalsFilters(sql, args, filters, equals);
-        ReportQueryKit.dates(sql, args, filters, "created", "l.created_at::date");
-        ReportQueryKit.dates(sql, args, filters, "expires", "l.expires_at::date");
+        ReportQueryKit.dates(sql, args, filters, "created", ReportQueryKit.day("l.created_at"));
+        ReportQueryKit.dates(sql, args, filters, "expires", ReportQueryKit.day("l.expires_at"));
         return new Query(sql.toString(), args);
     }
 }

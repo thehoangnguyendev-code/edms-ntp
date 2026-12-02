@@ -112,8 +112,8 @@ public class UncontrolledCopyReportMetadataProvider implements ReportMetadataPro
         Map<String, String> equals = new LinkedHashMap<>();
         equals.put("status", "uc.status_code"); equals.put("department", "dep.id"); equals.put("businessUnit", "bu.id");
         ReportQueryKit.equalsFilters(sql, args, filters, equals);
-        ReportQueryKit.dates(sql, args, filters, "requested", "uc.requested_at::date");
-        ReportQueryKit.dates(sql, args, filters, "distributed", "uc.distributed_at::date");
+        ReportQueryKit.dates(sql, args, filters, "requested", ReportQueryKit.day("uc.requested_at"));
+        ReportQueryKit.dates(sql, args, filters, "distributed", ReportQueryKit.day("uc.distributed_at"));
         return new Query(sql.toString(), args);
     }
 }

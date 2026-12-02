@@ -1,0 +1,15 @@
+RPT.0040 EQMS - Effective Document List (SOP.0001 5.3.3) | preview 200 | pagination {'page': 1, 'totalPages': 50, 'limit': 10, 'total': 500}
+     ['Document Name', 'Document Number', 'Current Revision', 'Status', 'Author', 'Co-Authors', 'Effective Date', 'Valid Until']
+     ['Hoàng test 30072026', 'CCS.0002', '2.0.0', 'Active', 'User B (Author/Reviewer Test)', '', '31/07/2026', '31/10/2026']
+     ['Already Has Revision Test', 'CCS.0475', '1.0.0', 'Active', 'Nguyen The Hoang', '', '01/01/2019', '']
+     ['Already Has Revision Test', 'CCS.1006', '1.0.0', 'Active', 'Nguyen The Hoang', '', '01/01/2019', '']
+RPT.0041 EQMS - Document Review Plan (APD.0001) | preview 200 | pagination {'page': 1, 'totalPages': 1, 'limit': 10, 'total': 8}
+     ['Document Number', 'Document Name', 'Current Revision', 'Department', 'Author', 'Owner', 'Next Periodic Review', 'Review Status', 'Days To Review']
+     ['SOP.0037', 'Hoàng test 10/08/2026', '1.0.0', 'Logistics', 'User B (Author/Reviewer Test)', 'DCO Lead Two', '11/08/2026', 'Overdue', '-113']
+     ['SOP.10110', 'Hoàng test 25/09', '2.0.0', 'Human Resources & Administrator', 'Author Test 1', 'DCO Test 1', '26/09/2026', 'Overdue', '-67']
+     ['CCS.0002', 'Hoàng test 30072026', '2.0.0', 'Quality Control', 'User B (Author/Reviewer Test)', 'User A (DCO Test)', '31/10/2026', 'Overdue', '-32']
+RPT.0042 EQMS - All Controlled Copies (SOP.0001 5.3.4) | preview 200 | pagination {'page': 1, 'totalPages': 319, 'limit': 10, 'total': 3184}
+     ['Controlled Copy Number', 'Document Number', 'Document Name', 'Revision', 'Status', 'Recipient', 'Distributed At', 'Expiry', 'Recalled At']
+     ['CC.CCS.0002.001', 'CCS.0002', 'Hoàng test 30072026', '2.0.0', 'Obsoleted', 'User B (Author/Reviewer Test)', '01/08/2026 17:26:20', '02/08/2026 12:28:55', '']
+     ['CC.CCS.0002.002', 'CCS.0002', 'Hoàng test 30072026', '2.0.0', 'Ready for Distribution', 'User B (Author/Reviewer Test)', '', '03/08/2026 06:01:12', '']
+     ['CC.CCS.0002.003', 'CCS.0002', 'Hoàng test 30072026', '2.0.0', 'Ready for Distribution', 'User B (Author/Reviewer Test)', '', '03/08/2026 07:32:55', '']

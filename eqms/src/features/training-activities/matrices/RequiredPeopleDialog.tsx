@@ -14,7 +14,7 @@ import { trainingError, trainingFollowUpApi, type TrainingImpactRow, type Traini
 import { ProposedParticipantsPicker, type PeopleSource } from "../shared/ProposedParticipantsPicker";
 import { Input, Textarea } from "../shared/TrainingFields";
 import { statusChange, when } from "../shared/trainingLabels";
-import { tr, trFormat } from "@/i18n";
+import { tr, trFormat, trPlural } from "@/i18n";
 
 /** The Work Positions of a person, the named ones first (the server sends them as JSON text). */
 export function workPositionsOf(person: Pick<TrainingRequiredPerson, "workPositions">): TrainingWorkPosition[] {
@@ -76,39 +76,57 @@ function WorkPositionsDrawer({ person, positions, onClose }: { person: Pick<Trai
   );
 }
 
+type Line = Pick<TrainingImpactRow, "id" | "documentNumber" | "documentName" | "departmentName" | "revisionNumber">;
+
+type EditorProps = {
+  line: Line;
+  list?: TrainingRequiredList;
+  error?: string;
+  /** The list as the server returns it after a change. */
+  onList: (list: TrainingRequiredList) => void;
+  onChanged: () => void;
+  /** Document Control looks at the list the department sent: nothing can be changed or sent. */
+  readOnly?: boolean;
+  onSent?: () => void;
+  /** The signing of the list, when the command to send it sits outside the list (the actions of the page). */
+  signing?: boolean;
+  onSigning?: (signing: boolean) => void;
+};
+
+/** The list in a tab of a page: changed where it is shown, every change at once in the list; it is sent by the actions of the page (signing). */
+export function RequiredPeopleEditor(props: EditorProps) {
+  const { body, windows } = useRequiredPeopleEditor(props);
+  return <>{body}{windows}</>;
+}
+
 /**
  * The list of the people the department must have trained on a document (SOP.0003 5.3.4: every employee within the training scope, those who are away included). It starts from the people who
  * hold the Work Positions named in the assessment; the head adds or takes off people with a reason, then sends the list, signed, to Document Control. The approval of the revision is completed
- * when every department that needs training has sent its list, and the training starts from it.
+ * when every department that needs training has sent its list, and the training starts from it. The list (body) and its own windows (add, take off, sign) come apart, so that a window around the
+ * list can step aside while one of them is open (windowOpen).
  */
-export function RequiredPeopleDialog({ line, onClose, onChanged, readOnly = false }: { line: Pick<TrainingImpactRow, "id" | "documentNumber" | "documentName" | "departmentName" | "revisionNumber">; onClose: () => void; onChanged: () => void; /** Document Control looks at the list the department sent: nothing can be changed or sent. */ readOnly?: boolean }) {
+function useRequiredPeopleEditor({ line, list, error, onList, onChanged, readOnly = false, onSent, signing: signingFromPage, onSigning }: EditorProps) {
   const { showToast } = useToast();
   // only the people of the department of the line (Quality Assurance also the Head of its Business Unit); there is no other department or unit to choose from
   const peopleOfTheDepartment = useMemo<PeopleSource>(() => ({
     groups: async () => [],
     query: (params) => trainingFollowUpApi.eligiblePeople(line.id, { search: params.search, page: params.page, limit: params.limit }),
   }), [line.id]);
-  const [list, setList] = useState<TrainingRequiredList>();
-  const [error, setError] = useState("");
   const [adding, setAdding] = useState(false);
   const [chosen, setChosen] = useState<string[]>([]);
   const [reason, setReason] = useState("");
   const [removing, setRemoving] = useState<TrainingRequiredPerson>();
-  const [signing, setSigning] = useState(false);
+  const [ownSigning, setOwnSigning] = useState(false);
+  const signing = signingFromPage ?? ownSigning;
+  const setSigning = onSigning ?? setOwnSigning;
   const [busy, setBusy] = useState(false);
-
-  const load = useCallback(async () => {
-    try { setList(await trainingFollowUpApi.requiredPeople(line.id)); setError(""); } catch (e) { setError(trainingError(e)); }
-  }, [line.id]);
-  useEffect(() => { void load(); }, [load]);
 
   const act = async (work: () => Promise<TrainingRequiredList>, done: string) => {
     setBusy(true);
     try {
-      setList(await work());
-      setError("");
+      onList(await work());
       onChanged();
-      showToast({ type: "success", title: done, message: line.documentNumber ?? "" });
+      showToast({ type: "success", title: tr("Success"), message: done });
       return true;
     } catch (e) {
       showToast({ type: "error", title: tr("The action was not done"), message: trainingError(e) });
@@ -118,6 +136,9 @@ export function RequiredPeopleDialog({ line, onClose, onChanged, readOnly = fals
     }
   };
 
+  // the words of the toasts: who, on which document, for which department
+  const where = { document: line.documentNumber ?? list?.documentNumber ?? "", department: line.departmentName ?? list?.departmentName ?? "" };
+  const editable = !!list?.canEdit && !readOnly;
   const columns: DataTableColumn<TrainingRequiredPerson>[] = [
     { id: "no", header: "No.", locked: true, cell: (_p, i) => i + 1 },
     { id: "code", header: tr("Employee ID"), cell: (p) => p.employeeCode ?? "—" },
@@ -128,67 +149,54 @@ export function RequiredPeopleDialog({ line, onClose, onChanged, readOnly = fals
     { id: "workPosition", header: tr("Work Position"), cell: (p) => <WorkPositionBadges person={p} /> },
     { id: "department", header: tr("Department"), cell: (p) => p.department ?? "—" },
     { id: "position", header: tr("Job Title"), cell: (p) => p.position ?? "—" },
-    { id: "source", header: tr("Why on the list"), cell: (p) => (p.source === "POSITION" ? <Badge color="slate">{tr("By position")}</Badge> : <div className="max-w-64 whitespace-normal"><Badge color="blue">{tr("Added by hand")}</Badge><div className="text-xs text-slate-500">{p.reason}</div></div>) },
+    { id: "source", header: tr("Why on the list"), cell: (p) => (p.source === "POSITION" ? <Badge color="slate">{tr("By position")}</Badge> : <div className="max-w-64 whitespace-normal"><Badge color="blue">{tr("Added by hand")}</Badge>{p.reason ? <div className="text-xs text-slate-500">{p.reason}</div> : null}</div>) },
     { id: "away", header: tr("Account"), cell: (p) => (p.accountStatus === "Suspended" ? <Badge color="amber">{tr("Away")}</Badge> : "—") },
   ];
-  const action = list?.canEdit && !readOnly
-    ? { cell: (p: TrainingRequiredPerson) => <button type="button" aria-label={`${tr("Take off")} ${p.fullName}`} className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-200" onClick={() => setRemoving(p)}><IconTrash className="h-4 w-4" /></button> }
+  const action = editable
+    ? { cell: (p: TrainingRequiredPerson) => <button type="button" aria-label={`${tr("Take off")} ${p.fullName}`} title={tr("Take off")} className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-200" onClick={() => setRemoving(p)}><IconTrash className="h-4 w-4" /></button> }
     : undefined;
 
   const sent = list?.submission;
-  return (
-    <>
-      <FormModal
-        isOpen={!signing && !adding && !removing}
-        onClose={onClose}
-        title={trFormat("People to be trained on {document}", { document: line.documentNumber ?? list?.documentNumber ?? tr("the document") })}
-        description={`${line.departmentName ?? list?.departmentName ?? ""}${(line.revisionNumber ?? list?.revisionNumber) ? ` · ${trFormat("revision {number}", { number: line.revisionNumber ?? list?.revisionNumber })}` : ""}`}
-        confirmText={readOnly ? tr("Close") : tr("Send to Document Control")}
-        showCancel={!readOnly}
-        cancelText={tr("Close")}
-        size="3xl"
-        confirmDisabled={readOnly ? false : !list?.canSubmit || busy}
-        onConfirm={readOnly ? onClose : () => setSigning(true)}
-      >
-        <div className="space-y-4">
-          {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-          <p className="text-xs text-slate-500">{readOnly
-            ? tr("The list the department sent to Document Control. It cannot be changed here.")
-            : tr("The list starts from the people who hold the Work Positions named in the assessment. Add the people who must be trained although they do not hold them, and take off the people who must not. Adding a person needs a reason; taking one off needs only a confirmation. Every change stays in the Audit Trail.")}</p>
-          {sent && (
-            <WarningBanner variant={list?.pending ? "warning" : "success"} description={list?.pending
-              ? readOnly
-                ? trFormat("The department changed the list after sending it on {when} ({count} people were sent). The new list is not sent yet.", { when: when(sent.submittedAt), count: sent.peopleCount })
-                : trFormat("The list was sent on {when} by {name} ({count} people). It was changed afterwards: send it again.", { when: when(sent.submittedAt), name: sent.submittedByName, count: sent.peopleCount })
-              : trFormat("Sent to Document Control on {when} by {name} ({count} people).", { when: when(sent.submittedAt), name: sent.submittedByName, count: sent.peopleCount })} />
-          )}
-          {list?.canEdit && !readOnly && (
-            <div className="flex justify-end">
-              <Button size="sm" variant="default" onClick={() => { setAdding(true); setChosen([]); setReason(""); }}>
-                <IconPlus className="mr-1.5 h-4 w-4" />{tr("Add People")}
-              </Button>
-            </div>
-          )}
-          <DataTable
-            rows={list?.people ?? []}
-            getRowKey={(p) => p.personId}
-            columns={columns}
-            action={action}
-            isLoading={!list && !error}
-            emptyState={<TableEmptyState title={tr("Nobody on the list")} description={tr("Nobody holds the Work Positions named in the assessment. Add the people who must be trained, or assess the impact again.")} />}
-          />
-          <p className="text-xs text-slate-500">{trFormat("{count} people", { count: list?.people.length ?? 0 })}</p>
-          {(list?.paperTrainees?.length ?? 0) > 0 && (
-            <div className="rounded-lg border border-slate-200 p-3">
-              <p className="text-sm font-medium text-slate-700">{tr("Also on the paper record, with no account")}</p>
-              <p className="mt-0.5 text-xs text-slate-500">{tr("They left the company: kept for the history, with no personal training record.")}</p>
-              <ul className="mt-2 space-y-1 text-sm text-slate-800">
-                {list?.paperTrainees?.map((p, i) => <li key={`${p.fullName}-${i}`}>{p.fullName}{p.employeeCode ? ` (${p.employeeCode})` : ""} · {p.department}</li>)}
-              </ul>
-            </div>
-          )}
+  const body = (
+    <div className="space-y-4">
+      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      {editable && <p className="text-xs text-slate-500">{tr("The list starts from the people who hold the Work Positions named in the assessment. Add the people who must be trained although they do not hold them, and take off the people who must not. Adding a person needs a reason; taking one off needs only a confirmation. Every change stays in the Audit Trail.")}</p>}
+      {sent && (
+        <WarningBanner variant={list?.pending ? "warning" : "success"} description={list?.pending
+          ? readOnly
+            ? trFormat("The department changed the list after sending it on {when} ({count} people were sent). The new list is not sent yet.", { when: when(sent.submittedAt), count: sent.peopleCount })
+            : trFormat("The list was sent on {when} by {name} ({count} people). It was changed afterwards: send it again.", { when: when(sent.submittedAt), name: sent.submittedByName, count: sent.peopleCount })
+          : trFormat("Sent to Document Control on {when} by {name} ({count} people).", { when: when(sent.submittedAt), name: sent.submittedByName, count: sent.peopleCount })} />
+      )}
+      {editable && (
+        <div className="flex justify-end">
+          <Button size="sm" variant="default" onClick={() => { setAdding(true); setChosen([]); setReason(""); }}>
+            <IconPlus className="mr-1.5 h-4 w-4" />{tr("Add People")}
+          </Button>
         </div>
-      </FormModal>
+      )}
+      <DataTable
+        rows={list?.people ?? []}
+        getRowKey={(p) => p.personId}
+        columns={columns}
+        action={action}
+        isLoading={!list && !error}
+        emptyState={<TableEmptyState title={tr("Nobody on the list")} description={tr("Nobody holds the Work Positions named in the assessment. Add the people who must be trained, or assess the impact again.")} />}
+      />
+      <p className="text-xs text-slate-500">{trFormat("{count} people", { count: list?.people.length ?? 0 })}</p>
+      {(list?.paperTrainees?.length ?? 0) > 0 && (
+        <div className="rounded-lg border border-slate-200 p-3">
+          <p className="text-sm font-medium text-slate-700">{tr("Also on the paper record, with no account")}</p>
+          <p className="mt-0.5 text-xs text-slate-500">{tr("They left the company: kept for the history, with no personal training record.")}</p>
+          <ul className="mt-2 space-y-1 text-sm text-slate-800">
+            {list?.paperTrainees?.map((p, i) => <li key={`${p.fullName}-${i}`}>{p.fullName}{p.employeeCode ? ` (${p.employeeCode})` : ""} · {p.department}</li>)}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+  const windows = (
+    <>
       <FormModal
         isOpen={adding}
         onClose={() => setAdding(false)}
@@ -197,7 +205,7 @@ export function RequiredPeopleDialog({ line, onClose, onChanged, readOnly = fals
         size="3xl"
         isLoading={busy}
         confirmDisabled={chosen.length === 0 || !reason.trim()}
-        onConfirm={async () => { if (await act(() => trainingFollowUpApi.addRequiredPeople(line.id, chosen, reason.trim()), tr("People added to the list"))) setAdding(false); }}
+        onConfirm={async () => { if (await act(() => trainingFollowUpApi.addRequiredPeople(line.id, chosen, reason.trim()), trPlural(chosen.length, "{count} person was added to the list of the people to be trained on {document} ({department}).", "{count} people were added to the list of the people to be trained on {document} ({department}).", where))) setAdding(false); }}
       >
         <div className="space-y-4">
           <ProposedParticipantsPicker initialIds={[]} source={peopleOfTheDepartment} onChange={(ids: string[], _people: TrainingPerson[]) => setChosen(ids)} />
@@ -211,20 +219,53 @@ export function RequiredPeopleDialog({ line, onClose, onChanged, readOnly = fals
         confirmText={tr("Take off")}
         size="md"
         isLoading={busy}
-        onConfirm={async () => { if (removing && await act(() => trainingFollowUpApi.removeRequiredPerson(line.id, removing.personId), tr("Person taken off the list"))) setRemoving(undefined); }}
+        onConfirm={async () => { if (removing && await act(() => trainingFollowUpApi.removeRequiredPerson(line.id, removing.personId), trFormat("{name} was taken off the list of the people to be trained on {document} ({department}).", { ...where, name: removing.fullName }))) setRemoving(undefined); }}
       >
         <p className="text-sm text-slate-700">{trFormat("Take {name} off the list of the people to be trained? The change stays in the Audit Trail.", { name: removing?.fullName ?? "" })}</p>
       </FormModal>
       <ESignatureModal
         isOpen={signing}
         onClose={() => setSigning(false)}
-        onConfirm={async (d: { signatureToken: string }) => { if (await act(() => trainingFollowUpApi.submitRequiredPeople(line.id, d.signatureToken), tr("List sent to Document Control"))) { setSigning(false); onClose(); } }}
+        onConfirm={async (d: { signatureToken: string }) => { if (await act(() => trainingFollowUpApi.submitRequiredPeople(line.id, d.signatureToken), trPlural(list?.people.length ?? 0, "The list of the {count} person to be trained on {document} ({department}) was sent to Document Control.", "The list of the {count} people to be trained on {document} ({department}) was sent to Document Control.", where))) { setSigning(false); onSent?.(); } }}
         actionTitle="Send the List of the People to Be Trained to Document Control"
         changes={statusChange("Not sent", `${list?.people.length ?? 0} people`, "List of the people to be trained")}
         meaningDisplayName="Training List Submitted"
         meaningCode="TRAINING_LIST_SUBMITTED"
         targetDetails={{ code: line.documentNumber ?? "", title: line.documentName ?? "", revision: line.revisionNumber ?? "" }}
       />
+    </>
+  );
+  return { body, windows, windowOpen: adding || !!removing || signing, editable, canSend: editable && !!list?.canSubmit && !busy, send: () => setSigning(true) };
+}
+
+/** The list in a window, for the screens that only list the lines (Document Impact Assessment, the Distribution List of a document). */
+export function RequiredPeopleDialog({ line, onClose, onChanged, readOnly = false }: { line: Line; onClose: () => void; onChanged: () => void; /** Document Control looks at the list the department sent: nothing can be changed or sent. */ readOnly?: boolean }) {
+  const [list, setList] = useState<TrainingRequiredList>();
+  const [error, setError] = useState("");
+  const load = useCallback(async () => {
+    try { setList(await trainingFollowUpApi.requiredPeople(line.id)); setError(""); } catch (e) { setError(trainingError(e)); }
+  }, [line.id]);
+  useEffect(() => { void load(); }, [load]);
+  const editor = useRequiredPeopleEditor({ line, list, error, readOnly, onList: (l) => { setList(l); setError(""); }, onChanged, onSent: onClose });
+  return (
+    <>
+      <FormModal
+        isOpen={!editor.windowOpen}
+        onClose={onClose}
+        title={trFormat("People to be trained on {document}", { document: line.documentNumber ?? list?.documentNumber ?? tr("the document") })}
+        description={`${line.departmentName ?? list?.departmentName ?? ""}${(line.revisionNumber ?? list?.revisionNumber) ? ` · ${trFormat("revision {number}", { number: line.revisionNumber ?? list?.revisionNumber })}` : ""}`}
+        // the list is sent from the actions of the window, as from the actions of a page
+        confirmText={editor.editable ? tr("Send the list to DCO") : tr("Close")}
+        showCancel={editor.editable}
+        cancelText={tr("Close")}
+        confirmDisabled={editor.editable && !editor.canSend}
+        size="3xl"
+        onConfirm={editor.editable ? editor.send : onClose}
+      >
+        {readOnly && <p className="mb-4 text-xs text-slate-500">{tr("The list the department sent to Document Control. It cannot be changed here.")}</p>}
+        {editor.body}
+      </FormModal>
+      {editor.windows}
     </>
   );
 }

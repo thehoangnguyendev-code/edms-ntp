@@ -16,6 +16,19 @@ import type { PaginatedResponse } from '@/types';
 
 // ─── Security & Authorization types ──────────────────────────────────────────
 
+export interface DocumentDutyReminderOverview {
+  duties: Array<{
+    code: 'REVIEW_PLAN' | 'EFFECTIVE_LIST' | 'CONTROLLED_COPY_LIST';
+    enabled: boolean;
+    value: number;
+    unit: 'MONTHS' | 'DAYS';
+    lookaheadMonths: number;
+    lastSentOn: string | null;
+    nextDueOn: string | null;
+    recipients: Array<{ fullName: string; department?: string | null; employeeCode?: string | null }>;
+  }>;
+}
+
 export interface SecuritySignaturePayload {
   signatureToken: string;
   reason?: string;
@@ -800,6 +813,12 @@ export const settingsApi = {
 
   updateDocumentPropertiesConfig: async (documents: Record<string, any>): Promise<Record<string, any>> => {
     const response = await api.put<Record<string, any>>('/settings/system/document-properties', documents);
+    return response.data;
+  },
+
+  /** The duties of Document Control that are told by e-mail on an interval, with the people who receive each one (DC-DUTY-REMINDERS-2026-12-01). */
+  getDocumentDutyReminders: async (): Promise<DocumentDutyReminderOverview> => {
+    const response = await api.get<DocumentDutyReminderOverview>('/settings/system/document-properties/duty-reminders');
     return response.data;
   },
 

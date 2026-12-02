@@ -84,7 +84,7 @@ public class BackupRunReportMetadataProvider implements ReportMetadataProvider {
         Map<String, String> equals = new LinkedHashMap<>();
         equals.put("kind", "s.kind"); equals.put("status", "s.status");
         ReportQueryKit.equalsFilters(sql, args, filters, equals);
-        ReportQueryKit.dates(sql, args, filters, "started", "s.started_at::date");
+        ReportQueryKit.dates(sql, args, filters, "started", ReportQueryKit.day("s.started_at"));
         return new Query(sql.toString(), args);
     }
 }

@@ -168,7 +168,28 @@ final class ReportQueryKit {
         return "initcap(btrim(regexp_replace(regexp_replace(" + column + ",'([a-z])([A-Z])','\\1 \\2','g'),'[_[:space:]]+',' ','g')))";
     }
 
-    static String timestamp(String column) { return "to_char(" + column + ", 'YYYY-MM-DD HH24:MI:SS')"; }
+    /**
+     * REPORT-TIME-ZONE-2026-12-02: every time a report prints is the time of the site (UTC+7), whatever the time zone of the database session or of the server.
+     * {@link #timestamp} reads a column of type timestamptz; {@link #utcTimestamp} reads a column of type timestamp WITHOUT time zone, in which the application stores the UTC
+     * time of an Instant (controlled copies, document revisions, documents), so it must be read as UTC first; {@link #dateText} reads a plain date, which has no time to move.
+     */
+    static final String SITE_ZONE = "Asia/Ho_Chi_Minh";
+    private static final String TIME_FORMAT = "'YYYY-MM-DD HH24:MI:SS'";
+
+    /** The current calendar day of the site (not of the database session). */
+    static final String TODAY = "(now() at time zone '" + SITE_ZONE + "')::date";
+
+    static String timestamp(String column) { return "to_char((" + column + ") at time zone '" + SITE_ZONE + "', " + TIME_FORMAT + ")"; }
+
+    static String utcTimestamp(String column) { return "to_char(((" + column + ") at time zone 'UTC') at time zone '" + SITE_ZONE + "', " + TIME_FORMAT + ")"; }
+
+    static String dateText(String column) { return "to_char(" + column + ", 'YYYY-MM-DD')"; }
+
+    /** The calendar day of the site of a timestamptz column, for a date filter. */
+    static String day(String column) { return "((" + column + ") at time zone '" + SITE_ZONE + "')::date"; }
+
+    /** The calendar day of the site of a timestamp-without-zone column that holds UTC, for a date filter. */
+    static String utcDay(String column) { return "(((" + column + ") at time zone 'UTC') at time zone '" + SITE_ZONE + "')::date"; }
 
     /** "from" and "to" of one date filter (prefix + From, prefix + To), in order and within {@link #MAX_RANGE_DAYS} days. */
     static void dates(StringBuilder sql, List<Object> args, Map<String, Object> filters, String prefix, String column) {

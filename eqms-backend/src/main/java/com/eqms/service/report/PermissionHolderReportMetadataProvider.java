@@ -85,7 +85,7 @@ public class PermissionHolderReportMetadataProvider implements ReportMetadataPro
         Map<String, String> equals = new LinkedHashMap<>();
         equals.put("permission", "p.code"); equals.put("module", com.eqms.util.ModuleKeys.menuNameSql("p.module_key")); equals.put("status", "u.status"); equals.put("department", "u.department");
         ReportQueryKit.equalsFilters(sql, args, filters, equals);
-        ReportQueryKit.dates(sql, args, filters, "lastLogin", "u.last_login_at::date");
+        ReportQueryKit.dates(sql, args, filters, "lastLogin", ReportQueryKit.day("u.last_login_at"));
         return new Query(sql.toString(), args);
     }
 }

@@ -4,7 +4,7 @@ import { statusColor } from "@/components/ui/badge/statusColors";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import { Button } from "@/components/ui/button/Button";
 import { Checkbox } from "@/components/ui/checkbox/Checkbox";
-import { FormField, Textarea } from "@/components/ui/form/ResponsiveForm";
+import { FormField, Input, Textarea } from "@/components/ui/form/ResponsiveForm";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { DataTable, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
@@ -153,6 +153,42 @@ function DistributionEditDialog({ isOpen, data, departments, ownerId, documentId
   );
 }
 
+/** The number of days of the training: the Document Control Officer chooses it (SOP.0001 5.3.1), or leaves the default of Training Properties. */
+function TrainingDaysDialog({ isOpen, data, documentId, onClose, onSaved }: {
+  isOpen: boolean; data: DistributionList | null; documentId?: string | null; onClose: () => void; onSaved: (result: DistributionList) => void;
+}) {
+  const { showToast } = useToast();
+  const [value, setValue] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (isOpen) setValue(data?.trainingDaysOverride != null ? String(data.trainingDaysOverride) : "");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]);
+  const number = value.trim() === "" ? null : Number(value);
+  const invalid = number !== null && (!Number.isInteger(number) || number < 1 || number > 365);
+  const save = async () => {
+    setBusy(true);
+    try {
+      onSaved(await distributionApi.saveTrainingDays({ documentId: data?.documentId ?? documentId, revisionId: data?.revisionId }, number));
+      showToast({ type: "success", title: tr("Training period saved"), message: "" });
+    } catch (e) {
+      showToast({ type: "error", title: tr("The training period was not saved"), message: serverMessage(e) });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <FormModal isOpen={isOpen} onClose={onClose} title={tr("Training Period (Days)")} confirmText={tr("Save")} size="md" isLoading={busy} confirmDisabled={invalid} onConfirm={() => void save()}>
+      <div className="space-y-3">
+        <p className="text-xs text-slate-500">{tr("The number of days the departments have to train the people, counted from the day the revision is approved. Leave it empty to use the default of Training Properties.")}</p>
+        <FormField label={tr("Training Period (Days)")} hint={`${tr("Default")}: ${data?.trainingDaysDefault ?? 10}`} error={invalid ? tr("Enter a whole number from 1 to 365.") : undefined}>
+          <Input type="number" inputMode="numeric" min={1} max={365} step={1} value={value} placeholder={String(data?.trainingDaysDefault ?? 10)} onChange={(e) => setValue(e.target.value)} />
+        </FormField>
+      </div>
+    </FormModal>
+  );
+}
+
 export interface DistributionListTabProps {
   /** The document (its draft, or the next revision) and/or the revision whose list is shown. */
   documentId?: string | null;
@@ -184,6 +220,7 @@ export function DistributionListTab({ documentId, revisionId, isTemplate = false
   const { departments } = useDepartments();
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
+  const [editingDays, setEditingDays] = useState(false);
   const [viewingPeople, setViewingPeople] = useState<DistributionLine>();
   const loaded = useRef(onLoaded);
   loaded.current = onLoaded;
@@ -245,6 +282,14 @@ export function DistributionListTab({ documentId, revisionId, isTemplate = false
         {!formMode && !readOnly && data?.canAdd && <Button size="sm" variant="default" onClick={startEdit}>{tr("Edit Distribution List")}</Button>}
       </div>
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      {!formMode && data?.trainingDays != null && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm">
+          <span className="text-slate-500">{tr("Training Period (Days)")}</span>
+          <span className="font-semibold text-slate-900">{data.trainingDays}</span>
+          <span className="text-xs text-slate-500">{data.trainingDaysOverride != null ? tr("Chosen for this document") : tr("Default of Training Properties")}</span>
+          {!readOnly && data.canEditTrainingDays && <Button size="sm" variant="outline" onClick={() => setEditingDays(true)}>{tr("Change")}</Button>}
+        </div>
+      )}
       {formMode ? (
         <DepartmentPicker
           departments={departments}
@@ -269,6 +314,7 @@ export function DistributionListTab({ documentId, revisionId, isTemplate = false
           emptyState={<TableEmptyState title={tr("No department yet")} description={tr("The department of the document is put on the list when the document is saved.")} />}
         />
       ) : null}
+      <TrainingDaysDialog isOpen={editingDays} data={data} documentId={documentId} onClose={() => setEditingDays(false)} onSaved={(result) => { setData(result); setEditingDays(false); }} />
       <DistributionEditDialog
         isOpen={editing}
         data={data}

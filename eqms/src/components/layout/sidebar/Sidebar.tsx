@@ -116,6 +116,21 @@ const filterNavByServerDecision = (items: NavItem[], allowedIds: Set<string>): N
     return [{ ...item, ...(children ? { children } : {}) }];
   });
 
+/**
+ * A divider closes a section of the menu (for example the modules before the administration menus). It is set on the last item of the section in the configuration; when that item is not shown
+ * to the person, the divider moves to the last item of the section that is shown, so the section stays separated whatever the person may see.
+ */
+export const keepSectionDividers = (config: NavItem[], shown: NavItem[]): NavItem[] => {
+  const shownIds = new Set(shown.map((item) => item.id));
+  const dividerAfter = new Set<string>();
+  let lastShown: string | null = null;
+  for (const item of config) {
+    if (shownIds.has(item.id)) lastShown = item.id;
+    if (item.showDividerAfter && lastShown) dividerAfter.add(lastShown);
+  }
+  return shown.map((item) => (dividerAfter.has(item.id) && !item.showDividerAfter ? { ...item, showDividerAfter: true } : item));
+};
+
 const flattenNavigationIds = (items: NavItem[]): Set<string> => {
   const ids = new Set<string>();
   const visit = (nodes: NavItem[]) => nodes.forEach((node) => {
@@ -366,10 +381,10 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
     // availability fallback while its read-only navigation request is unavailable.
     const qualityNav = useMemo(
       () => {
-        if (authorizedNavigationIds) {
-          return applyNavigationLabels(filterNavByServerDecision(QUALITY_NAV_CONFIG, authorizedNavigationIds), navigationLabels);
-        }
-        return applyNavigationLabels(filterNavByPermissions(QUALITY_NAV_CONFIG, user?.permissions ?? []), navigationLabels);
+        const shown = authorizedNavigationIds
+          ? filterNavByServerDecision(QUALITY_NAV_CONFIG, authorizedNavigationIds)
+          : filterNavByPermissions(QUALITY_NAV_CONFIG, user?.permissions ?? []);
+        return applyNavigationLabels(keepSectionDividers(QUALITY_NAV_CONFIG, shown), navigationLabels);
       },
       [user?.permissions, authorizedNavigationIds, navigationLabels, getCatalogLanguage()],
     );
@@ -789,9 +804,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
           <React.Fragment key={item.id}>
             {/* Divider before item if specified */}
             {level === 0 && item.showDividerBefore && (
-              <div className={cn("my-0.5 md:my-1", isCollapsed ? "mx-3" : "mx-3 md:mx-4")}>
-                <div className="h-px bg-slate-200" />
-              </div>
+              <div className={cn("my-0.5 border-t border-slate-200 md:my-1", isCollapsed ? "mx-3" : "mx-3 md:mx-4")} />
             )}
             <div key={item.id} className="w-full relative group/navitem">
               {!isCollapsed && level > 0 && (
@@ -1015,9 +1028,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
 
             {/* Divider after item if specified */}
             {level === 0 && item.showDividerAfter && (
-              <div className={cn("my-0.5 md:my-1", isCollapsed ? "mx-3" : "mx-3 md:mx-4")}>
-                <div className="h-px bg-slate-200" />
-              </div>
+              <div className={cn("my-0.5 border-t border-slate-200 md:my-1", isCollapsed ? "mx-3" : "mx-3 md:mx-4")} />
             )}
           </React.Fragment>
         );

@@ -67,7 +67,7 @@ public class AnnouncementReportMetadataProvider implements ReportMetadataProvide
         Map<String, String> equals = new LinkedHashMap<>();
         equals.put("severity", "a.severity");
         ReportQueryKit.equalsFilters(sql, args, filters, equals);
-        ReportQueryKit.dates(sql, args, filters, "starts", "a.starts_at::date");
+        ReportQueryKit.dates(sql, args, filters, "starts", ReportQueryKit.day("a.starts_at"));
         return new Query(sql.toString(), args);
     }
 }

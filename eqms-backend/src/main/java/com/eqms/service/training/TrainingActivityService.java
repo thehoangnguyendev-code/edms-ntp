@@ -293,6 +293,14 @@ public class TrainingActivityService {
         return rows;
     }
 
+    /** The departments of the document of the training and where each stands (DEC-TRAINING-2026-12-02-01); only a person who may see the activity. A training that is not from a document has none. */
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> impactLines(UserAccount actor, UUID id) {
+        Map<String, Object> activity = visible(actor, id);
+        if (activity.get("document_id") == null || impactGate == null) return List.of();
+        return impactGate.departmentLines(actor, id);
+    }
+
     @Transactional(readOnly = true)
     public Map<String, Object> get(UserAccount actor, UUID id) {
         Map<String, Object> activity = visible(actor, id);
@@ -511,6 +519,8 @@ public class TrainingActivityService {
     private static final String PARTICIPANT_SELECT = """
 select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.department, p.position, p.external_name, p.external_org, p.state, p.result,
                    p.absence_reason, p.planned_absence, p.added_reason, p.sign_mode, p.read_confirmed_at, p.last_read_reminder_at,
+                   -- the department whose list put the person on the training (TrainingDocumentIntegrationService.listReason), null for a person the organizer added
+                   substring(p.added_reason from '^Sent to Document Control before the approval [(](.*)[)]$') as list_department,
                    p.participation_role, p.participation_reason, p.participation_set_at, (select su.full_name from app_users su where su.id = p.participation_set_by) as participation_set_by_name,
                    case when not exists (select 1 from training_exam_questions q where q.activity_id = p.activity_id) then null
                         when exists (select 1 from training_exam_attempts t where t.participant_id = p.id and t.status = 'SUBMITTED') then 'DONE'

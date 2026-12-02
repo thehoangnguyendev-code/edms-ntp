@@ -75,7 +75,7 @@ public class ReportRunReportMetadataProvider implements ReportMetadataProvider {
         Map<String, String> equals = new LinkedHashMap<>();
         equals.put("status", "r.status"); equals.put("templateCode", "r.definition_code");
         ReportQueryKit.equalsFilters(sql, args, filters, equals);
-        ReportQueryKit.dates(sql, args, filters, "queued", "r.queued_at::date");
+        ReportQueryKit.dates(sql, args, filters, "queued", ReportQueryKit.day("r.queued_at"));
         return new Query(sql.toString(), args);
     }
 }

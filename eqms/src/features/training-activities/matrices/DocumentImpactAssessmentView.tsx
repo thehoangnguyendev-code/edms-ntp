@@ -21,6 +21,7 @@ import { ImpactPositionsTable } from "./ImpactPositionsTable";
 import { GsapReveal } from "@/components/ui/GsapReveal";
 import { RequiredPeopleDialog } from "./RequiredPeopleDialog";
 import { departmentOptions, useOwnDepartment } from "../shared/useOwnDepartment";
+import { usePermissions } from "@/hooks/usePermissions";
 import { useTrainingRowMenu } from "../shared/useTrainingRowMenu";
 import { STATUS_COLOR, STATUS_LABEL, statusChange, trainingBreadcrumbs, TRAINING_PAGES, when } from "../shared/trainingLabels";
 import { tr, trFormat } from "@/i18n";
@@ -51,18 +52,25 @@ export const OUTCOME_LABEL: Record<string, string> = {
  */
 export function DocumentImpactAssessmentView() {
   const own = useOwnDepartment();
+  const { hasPermission } = usePermissions();
   if (!own.loaded) return <SectionLoading text="Loading…" />;
-  return <DocumentImpactAssessment ownDepartmentId={own.id} />;
+  // "All departments" is offered only to a person who holds the all-department scope (the server refuses anybody else)
+  return <DocumentImpactAssessment ownDepartmentId={own.id} canSeeAll={hasPermission("training.scope.all")} />;
 }
 
-function DocumentImpactAssessment({ ownDepartmentId }: { ownDepartmentId: string }) {
+/** The value of the Department filter that lists every department (never a department id). */
+const ALL_DEPARTMENTS = "ALL";
+
+function DocumentImpactAssessment({ ownDepartmentId, canSeeAll }: { ownDepartmentId: string; canSeeAll: boolean }) {
+  // the department the filter opens on: the person's own; a person without one who may see every department opens on all of them
+  const startDepartment = ownDepartmentId || (canSeeAll ? ALL_DEPARTMENTS : "");
   const navigate = useNavigate();
   const { showToast } = useToast();
   // every document of the department is listed by default (what the department can still act on comes first); the department is the person's own, and any other department can be chosen to look at (read only)
   const [status, setStatus] = usePersistedState("training.documentImpactAssessment.impactStatus", "");
   const [needs, setNeeds] = usePersistedState("training.documentImpactAssessment.needs", "");
   const [departments, setDepartments] = useState<{ label: string; value: string }[]>([]);
-  const [chosenDepartmentId, setDepartmentId] = useState(ownDepartmentId);
+  const [chosenDepartmentId, setDepartmentId] = useState(startDepartment);
   // DEC-TRAINING-2026-12-01-02: every department can be chosen to look at its lines; what a line opens is up to the server (canOpen)
   const departmentId = chosenDepartmentId;
   const [activityStatus, setActivityStatus] = usePersistedState("training.documentImpactAssessment.activityStatus", "");
@@ -80,10 +88,15 @@ function DocumentImpactAssessment({ ownDepartmentId }: { ownDepartmentId: string
   useEffect(() => { dictionaryApi.getDepartments().then((l) => setDepartments(l.map((d) => ({ label: d.name, value: d.id })))).catch(() => setDepartments([])); }, []);
 
   const fetcher = useCallback(
-    (params: Record<string, string | number | boolean | undefined>) => trainingFollowUpApi.documentImpactAssessments(params).catch((e) => { setError(trainingError(e)); throw e; }),
+    (params: Record<string, string | number | boolean | undefined>) =>
+      // a person whose account has no department of the list sees a prompt to choose one, not an error: nothing is asked of the server until a department is chosen
+      !params.departmentId && !params.allDepartments
+        ? Promise.resolve({ data: [], pagination: { page: 1, limit: Number(params.limit) || 10, total: 0, totalPages: 1 } })
+        : trainingFollowUpApi.documentImpactAssessments(params).then((page) => { setError(""); return page; }).catch((e) => { setError(trainingError(e)); throw e; }),
     [],
   );
-  const extra = useMemo(() => ({ departmentId: departmentId || undefined, status: status || undefined, needs: needs || undefined, activityStatus: activityStatus || undefined }), [departmentId, status, needs, activityStatus]);
+  const all = departmentId === ALL_DEPARTMENTS && canSeeAll;
+  const extra = useMemo(() => ({ departmentId: all ? undefined : departmentId || undefined, allDepartments: all || undefined, status: status || undefined, needs: needs || undefined, activityStatus: activityStatus || undefined }), [all, departmentId, status, needs, activityStatus]);
   const table = useServerTable<TrainingImpactRow>({ persistKey: "training.documentImpactAssessment.list", liveTypes: ["TRAINING"], fetcher,
     // no column is the default sort: the server lists what the department can still act on first, then the deviations, then what is done (a sort by the code of the status would put "DONE" first)
     defaultSortBy: "", extraParams: extra, initialItemsPerPage: 10, syncToUrl: false });
@@ -114,7 +127,7 @@ function DocumentImpactAssessment({ ownDepartmentId }: { ownDepartmentId: string
     { label: tr("View Details"), icon: <IconInfoCircle className="h-4 w-4" />, onClick: () => navigate(`/training-management/document-impact-assessment/${r.id}`) },
     ...(r.canAssess ? [{ label: r.impactStatus === "PENDING" ? tr("Assess Impact") : tr("Assess Again"), icon: <IconCircleOpenArrowRight className="h-4 w-4" />, onClick: () => void open(r) }] : []),
     ...(r.deviation ? [{ label: tr("Handle as a Deviation"), icon: <IconAlertTriangle className="h-4 w-4" />, onClick: () => setDeviation(r) }] : []),
-    ...(r.needsTraining ? [{ label: r.canSendList ? (r.listPending ? tr("Send the List of People") : tr("People to Be Trained")) : tr("View People to Be Trained"), icon: <IconListCheck className="h-4 w-4" />, onClick: () => setListLine(r) }] : []),
+    ...(r.needsTraining ? [{ label: r.canSendList ? (r.listPending ? tr("Send the list to DCO") : tr("People to Be Trained")) : tr("View People to Be Trained"), icon: <IconListCheck className="h-4 w-4" />, onClick: () => setListLine(r) }] : []),
     ...(r.activityId ? [{ label: tr("View Training Activity"), icon: <IconPhotoSensor className="h-4 w-4" />, onClick: () => navigate(`/training-management/activities/${r.activityId}`) }] : []),
   ]);
 
@@ -132,7 +145,7 @@ function DocumentImpactAssessment({ ownDepartmentId }: { ownDepartmentId: string
   ];
   const { layout, control } = useCustomColumnLayout("training.document.impact.assessment", columns, rowMenu.action);
   const filters: ReportSelectFilter[] = [
-    { id: "department", label: "Department", value: departmentId, options: departmentOptions(departments, ownDepartmentId), onChange: (v) => { setDepartmentId(v); table.setCurrentPage(1); } },
+    { id: "department", label: "Department", value: departmentId, options: canSeeAll ? [{ label: tr("All departments"), value: ALL_DEPARTMENTS }, ...departments] : departmentOptions(departments, ownDepartmentId), onChange: (v) => { setDepartmentId(v); table.setCurrentPage(1); } },
     {
       id: "needs", label: tr("Action Needed"), value: needs,
       // the same words as the column of that name: what the filter offers is what the column shows
@@ -176,14 +189,16 @@ function DocumentImpactAssessment({ ownDepartmentId }: { ownDepartmentId: string
         searchPlaceholder={tr("Search document or training number…")}
         search={table.searchQuery}
         onSearch={(v) => { table.setSearchQuery(v); table.setCurrentPage(1); }}
-        filters={filters} dates={[]} hasActiveFilters={Boolean(departmentId !== ownDepartmentId || activityStatus || status || needs || table.searchQuery)}
-        onClear={() => { setDepartmentId(ownDepartmentId); setActivityStatus(""); setStatus(""); setNeeds(""); table.setSearchQuery(""); table.setCurrentPage(1); }}
+        filters={filters} dates={[]} hasActiveFilters={Boolean(departmentId !== startDepartment || activityStatus || status || needs || table.searchQuery)}
+        onClear={() => { setDepartmentId(startDepartment); setActivityStatus(""); setStatus(""); setNeeds(""); table.setSearchQuery(""); table.setCurrentPage(1); }}
         customControl={control}
       >
         <DataTable
           rows={table.items} getRowKey={(r) => r.id} isLoading={table.isLoading}
           columns={columns} columnLayout={layout} action={rowMenu.action}
-          emptyState={<TableEmptyState title={tr("Nothing waits for an assessment")} description={tr("Every new or revised document of the department has been assessed.")} />}
+          emptyState={departmentId
+            ? <TableEmptyState title={tr("Nothing waits for an assessment")} description={tr("Every new or revised document of the department has been assessed.")} />
+            : <TableEmptyState title={tr("Choose a department")} description={tr("Your account is not linked to a department of the list. Choose one in the Department filter to see its documents.")} />}
           pagination={table.totalItems > 0 ? <TablePagination currentPage={table.currentPage} totalPages={table.totalPages} totalItems={table.totalItems} itemsPerPage={table.itemsPerPage} onPageChange={table.setCurrentPage} onItemsPerPageChange={table.setItemsPerPage} /> : undefined}
         />
       </ReportListToolbar>

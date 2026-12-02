@@ -47,7 +47,7 @@ public class StorageUsageReportMetadataProvider implements ReportMetadataProvide
         ReportQueryKit.requireSystemScope(scopes);
         List<Object> args = new ArrayList<>();
         StringBuilder sql = new StringBuilder("from storage_usage_snapshot s where true");
-        ReportQueryKit.dates(sql, args, filters, "measured", "s.measured_at::date");
+        ReportQueryKit.dates(sql, args, filters, "measured", ReportQueryKit.day("s.measured_at"));
         return new Query(sql.toString(), args);
     }
 }

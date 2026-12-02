@@ -91,6 +91,8 @@ export interface TrainingParticipant {
   avatar?: string | null;
   /** Why the person was added by hand after the list was made (the list normally comes from the matrix). */
   addedReason?: string | null;
+  /** The department whose list put the person on the training (server side); null for a person the organizer added by hand. */
+  listDepartment?: string | null;
   /** null: no test is written; READY, OPEN (started), USED (the one try is spent, the trainer may release another), DONE (submitted). */
   examState?: "READY" | "OPEN" | "USED" | "DONE" | null;
   id: string;
@@ -241,6 +243,8 @@ export const trainingActivitiesApi = {
   list: async (params: Record<string, string | number | boolean | undefined>) =>
     (await apiClient.get<TrainingPage<TrainingActivitySummary>>("/training/activities", { params })).data,
   get: async (id: string) => (await apiClient.get<TrainingActivityDetail>(`/training/activities/${id}`)).data,
+  /** The departments of the document of the training and where each stands: assessed, matrix, list sent. */
+  impactLines: async (id: string) => (await apiClient.get<TrainingActivityDepartmentLine[]>(`/training/activities/${id}/impact-lines`)).data,
   overview: async (id: string, params: { sessionId?: string; participantContext?: boolean } = {}) =>
     (await apiClient.get<TrainingActivityDetail>(`/training/activities/${id}/overview`, { params })).data,
   participantPage: async (id: string, params: { sessionId?: string; group: string; search?: string; page: number; limit: number; sortBy?: string; sortDirection?: "asc" | "desc" }) =>
@@ -821,6 +825,21 @@ export interface TrainingImpactRow {
 }
 /** The detail of one line of the Document Impact Assessment (own department, or all departments). */
 export interface TrainingImpactDetail extends TrainingImpactRow { positionNames: string[]; effectiveMatrixVersion?: number | null }
+/** One department of the Distribution List of the document of a training, and where it stands (DEC-TRAINING-2026-12-02-01). */
+export interface TrainingActivityDepartmentLine {
+  id: string;
+  departmentName: string;
+  ownerDepartment: boolean;
+  impactStatus: "PENDING" | "MATRIX_UPDATE_PENDING" | "DONE";
+  outcome?: "MATRIX_UPDATE_NEEDED" | "MATRIX_ALREADY_COVERS" | "NO_TRAINING_IMPACT" | null;
+  needsTraining: boolean;
+  requiredCount: number;
+  listSubmittedAt?: string | null;
+  listPending: boolean;
+  stage: "ASSESSMENT_PENDING" | "LIST_PENDING" | "MATRIX_PENDING" | "DONE";
+  canOpen: boolean;
+}
+
 export interface TrainingImpactHistoryRow { id: string; outcome: "MATRIX_UPDATE_NEEDED" | "MATRIX_ALREADY_COVERS" | "NO_TRAINING_IMPACT"; reason?: string | null; assessedAt: string; assessedByName: string; signed: boolean; positionNames?: string | null; hasPreviousList: boolean }
 export interface TrainingListSubmissionRow { id: string; submittedAt: string; submittedByName: string; peopleCount: number; signed: boolean }
 /** A person on a list kept for the history (a list sent to Document Control, or the list an assessment replaced). */

@@ -95,6 +95,27 @@ class TrainingImpactServiceTest {
         when(store.activity(activityId)).thenReturn(java.util.Optional.of(Map.of("id", activityId, "training_number", "TRN/QA/26-001")));
     }
 
+    /** "All departments" is only for a person who holds the all-department scope: the server refuses anybody else, whatever the screen offered. */
+    @Test
+    void allDepartmentsIsRefusedWithoutTheAllDepartmentScope() {
+        when(access.allDepartments(actor)).thenReturn(false);
+        assertThatThrownBy(() -> service.list(actor, null, true, null, null, null, false, null, null, null, 1, 10))
+                .isInstanceOf(SecurityException.class).hasMessage(TrainingAccess.DENIED);
+    }
+
+    /** With the scope the list reads every department (no department condition) and a line is the person's own step only in their own department. */
+    @Test
+    void allDepartmentsListsEveryDepartment() {
+        when(access.allDepartments(actor)).thenReturn(true);
+        when(access.has(actor, "training.matrix.manage")).thenReturn(true);
+        when(access.departmentOf(actor)).thenReturn(departmentId);
+        when(jdbc.queryForObject(contains("select count(*) from ("), eq(Long.class), any(Object[].class))).thenReturn(0L);
+        service.list(actor, null, true, null, null, null, false, "ASSESS", null, null, 1, 10);
+        org.mockito.ArgumentCaptor<String> sql = org.mockito.ArgumentCaptor.forClass(String.class);
+        org.mockito.Mockito.verify(jdbc).queryForObject(sql.capture(), eq(Long.class), any(Object[].class));
+        assertThat(sql.getValue()).contains(" where true").doesNotContain("l.assessing_department_id = ?").contains("l.assessing_department_id = '" + departmentId + "'::uuid");
+    }
+
     private TrainingImpactService.AssessRequest request(String outcome, String reason, List<UUID> positions, String token) {
         return new TrainingImpactService.AssessRequest(outcome, reason, positions, token);
     }

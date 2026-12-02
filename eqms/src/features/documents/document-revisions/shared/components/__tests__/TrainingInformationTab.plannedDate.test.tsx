@@ -31,7 +31,9 @@ describe("TrainingInformationTab planned date", () => {
 
   it("stays read-only for users without the planned-date permission", () => {
     render(<TrainingInformationTab data={{ trainingPlannedDate: "10/10/2026", trainingPeriodDays: 10 }} />);
-    const trigger = screen.getByText("10/10/2026").closest("button");
-    expect(trigger === null || trigger.hasAttribute("disabled") || trigger.getAttribute("aria-disabled") === "true").toBe(true);
+    // without the permission the date is a read-only text box, not a date picker
+    const box = screen.getByDisplayValue("10/10/2026") as HTMLInputElement;
+    expect(box.readOnly || box.disabled).toBe(true);
+    expect(screen.queryByText("Select planned date")).toBeNull();
   });
 });

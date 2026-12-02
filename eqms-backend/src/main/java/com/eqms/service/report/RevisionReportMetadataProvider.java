@@ -24,29 +24,29 @@ public class RevisionReportMetadataProvider implements ReportMetadataProvider {
         column("revisionNumber", "Revision", "r.revision_number");
         column("status", "Status", "coalesce(rs.label, r.status_code)");
         // Days since the revision entered its present status: the last change of status, or its creation when it has never changed.
-        column("daysInStatus", "Days in Status", "greatest(0, current_date - coalesce((select max(h.created_at) from revision_workflow_history h "
-                + "where h.revision_id=r.id and h.to_status=r.status_code and h.from_status is distinct from h.to_status), r.created_at)::date)");
+        column("daysInStatus", "Days in Status", "greatest(0, " + ReportQueryKit.TODAY + " - " + ReportQueryKit.day("coalesce((select max(h.created_at) from revision_workflow_history h "
+                + "where h.revision_id=r.id and h.to_status=r.status_code and h.from_status is distinct from h.to_status), r.created_at)") + ")");
         column("documentType", "Document Type", "dt.name");
         column("department", "Department", "dep.name");
         column("businessUnit", "Business Unit", "bu.name");
         column("author", "Author", "au.full_name");
         column("submittedBy", "Submitted By", "su.full_name");
-        column("submittedOn", "Submitted On", ReportQueryKit.timestamp("r.submitted_on"));
+        column("submittedOn", "Submitted On", ReportQueryKit.utcTimestamp("r.submitted_on"));
         column("requiresTraining", "Training Required", "case when r.requires_training then 'Yes' else 'No' end");
         column("trainingNumber", "Training Number", "r.training_number");
         column("trainingCompletionDate", "Training Completed", "r.training_completion_date");
-        column("publishedAt", "Published At", ReportQueryKit.timestamp("r.published_at"));
+        column("publishedAt", "Published At", ReportQueryKit.utcTimestamp("r.published_at"));
         column("effectiveDate", "Effective Date", "r.effective_date");
         column("validUntil", "Valid Until", "r.valid_until");
         column("createdAt", "Created At", ReportQueryKit.timestamp("r.created_at"));
         column("updatedAt", "Last Updated", ReportQueryKit.timestamp("r.updated_at"));
         // REPORT-FIELD-CATALOG-2026-11-15: more of the metadata the source holds.
         group("People", "rejectedBy", "Rejected By", ReportQueryKit.person("r.rejected_by_user_id"));
-        group("Lifecycle", "rejectedAt", "Rejected At", ReportQueryKit.timestamp("r.rejected_at"));
-        group("Lifecycle", "obsoletedAt", "Obsoleted At", ReportQueryKit.timestamp("r.obsoleted_at"));
+        group("Lifecycle", "rejectedAt", "Rejected At", ReportQueryKit.utcTimestamp("r.rejected_at"));
+        group("Lifecycle", "obsoletedAt", "Obsoleted At", ReportQueryKit.utcTimestamp("r.obsoleted_at"));
         group("People", "obsoletedBy", "Obsoleted By", ReportQueryKit.person("r.obsoleted_by_user_id"));
         group("Lifecycle", "obsoleteReason", "Obsolete Reason", "r.obsolete_reason");
-        group("Lifecycle", "cancelledAt", "Cancelled At", ReportQueryKit.timestamp("r.cancelled_at"));
+        group("Lifecycle", "cancelledAt", "Cancelled At", ReportQueryKit.utcTimestamp("r.cancelled_at"));
         group("People", "cancelledBy", "Cancelled By", ReportQueryKit.person("r.cancelled_by_user_id"));
         group("Lifecycle", "completedAt", "Completed At", ReportQueryKit.timestamp("r.completed_at"));
         group("People", "completedBy", "Completed By", ReportQueryKit.person("r.completed_by_user_id"));
@@ -67,7 +67,7 @@ public class RevisionReportMetadataProvider implements ReportMetadataProvider {
         group("File", "snapshotStatus", "Snapshot Status", "r.snapshot_status");
         group("Legacy Import", "legacyReviewers", "Historical Reviewers", "r.legacy_historical_reviewers");
         group("Legacy Import", "legacyApprover", "Historical Approver", "r.legacy_historical_approver");
-        group("Legacy Import", "legacyApprovalDate", "Historical Approval Date", ReportQueryKit.timestamp("r.legacy_historical_approval_date"));
+        group("Legacy Import", "legacyApprovalDate", "Historical Approval Date", ReportQueryKit.dateText("r.legacy_historical_approval_date"));
     }
     private static void column(String code, String label, String sql) { COLUMNS.put(code, sql); LABELS.put(code, label); }
     private static void group(String group, String code, String label, String sql) { column(code, label, sql); GROUPS.put(code, group); }
@@ -135,9 +135,9 @@ public class RevisionReportMetadataProvider implements ReportMetadataProvider {
         Map<String, String> equals = new LinkedHashMap<>();
         equals.put("status", "r.status_code"); equals.put("department", "dep.id"); equals.put("businessUnit", "bu.id"); equals.put("documentType", "dt.id");
         ReportQueryKit.equalsFilters(sql, args, filters, equals);
-        ReportQueryKit.dates(sql, args, filters, "created", "r.created_at::date");
-        ReportQueryKit.dates(sql, args, filters, "submitted", "r.submitted_on::date");
-        ReportQueryKit.dates(sql, args, filters, "published", "r.published_at::date");
+        ReportQueryKit.dates(sql, args, filters, "created", ReportQueryKit.day("r.created_at"));
+        ReportQueryKit.dates(sql, args, filters, "submitted", ReportQueryKit.utcDay("r.submitted_on"));
+        ReportQueryKit.dates(sql, args, filters, "published", ReportQueryKit.utcDay("r.published_at"));
         ReportQueryKit.dates(sql, args, filters, "effective", "r.effective_date");
         return new Query(sql.toString(), args);
     }

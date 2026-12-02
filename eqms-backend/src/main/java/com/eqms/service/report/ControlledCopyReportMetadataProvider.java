@@ -30,26 +30,26 @@ public class ControlledCopyReportMetadataProvider implements ReportMetadataProvi
         column("department", "Department", "dep.name");
         column("businessUnit", "Business Unit", "bu.name");
         column("requestedBy", "Requested By", "rq.full_name");
-        column("requestedAt", "Requested At", ReportQueryKit.timestamp("cc.requested_at"));
-        column("distributedAt", "Distributed At", ReportQueryKit.timestamp("cc.distributed_at"));
+        column("requestedAt", "Requested At", ReportQueryKit.utcTimestamp("cc.requested_at"));
+        column("distributedAt", "Distributed At", ReportQueryKit.utcTimestamp("cc.distributed_at"));
         column("recipient", "Recipient", "coalesce(ru.full_name, cc.recipient_name)");
         column("location", "Location", "cc.location");
         column("validUntil", "Valid Until", "cc.valid_until");
-        column("expiryDate", "Expiry", ReportQueryKit.timestamp("cc.expiry_date"));
-        column("recalledAt", "Recalled At", ReportQueryKit.timestamp("cc.recalled_at"));
+        column("expiryDate", "Expiry", ReportQueryKit.utcTimestamp("cc.expiry_date"));
+        column("recalledAt", "Recalled At", ReportQueryKit.utcTimestamp("cc.recalled_at"));
         column("downloadCount", "Downloads", "cc.download_count");
         column("printCount", "Prints", "cc.print_count");
         column("lastDownloadedAt", "Last Downloaded", ReportQueryKit.timestamp("cc.last_downloaded_at"));
-        column("createdAt", "Created At", ReportQueryKit.timestamp("cc.created_at"));
+        column("createdAt", "Created At", ReportQueryKit.utcTimestamp("cc.created_at"));
         // REPORT-FIELD-CATALOG-2026-11-15: more of the metadata the source holds.
         group("Identity", "copyIndex", "Copy Index", "cc.copy_number");
         group("Identity", "totalCopies", "Total Copies", "cc.total_copies");
         group("Identity", "requestReason", "Request Reason", "cc.request_reason");
         group("Identity", "currentStage", "Current Stage", "cc.current_stage");
         group("People", "approvedBy", "Approved By", ReportQueryKit.person("cc.approved_by_user_id"));
-        group("Dates", "approvedAt", "Approved At", ReportQueryKit.timestamp("cc.approved_at"));
+        group("Dates", "approvedAt", "Approved At", ReportQueryKit.utcTimestamp("cc.approved_at"));
         group("People", "printedBy", "Printed By", ReportQueryKit.person("cc.printed_by_user_id"));
-        group("Dates", "printedAt", "Printed At", ReportQueryKit.timestamp("cc.printed_at"));
+        group("Dates", "printedAt", "Printed At", ReportQueryKit.utcTimestamp("cc.printed_at"));
         group("People", "distributedBy", "Distributed By", ReportQueryKit.person("cc.distributed_by_user_id"));
         group("Distribution", "distributionScope", "Distribution Scope", "cc.distribution_scope");
         group("Distribution", "distributionComment", "Distribution Comment", "cc.distribution_comment");
@@ -58,15 +58,15 @@ public class ControlledCopyReportMetadataProvider implements ReportMetadataProvi
         group("Distribution", "usageHasExpiry", "Has Expiry", ReportQueryKit.yesNo("cc.has_expiry_date"));
         group("Lifecycle", "recalledBy", "Recalled By", ReportQueryKit.person("cc.recalled_by_user_id"));
         group("Lifecycle", "recallReason", "Recall Reason", "cc.recall_reason");
-        group("Lifecycle", "destroyedAt", "Destroyed At", ReportQueryKit.timestamp("cc.destroyed_at"));
+        group("Lifecycle", "destroyedAt", "Destroyed At", ReportQueryKit.utcTimestamp("cc.destroyed_at"));
         group("Lifecycle", "destroyedBy", "Destroyed By", ReportQueryKit.person("cc.destroyed_by_user_id"));
         group("Lifecycle", "destroyReason", "Destroy Reason", "cc.destroy_reason");
         group("Lifecycle", "destructionMethod", "Destruction Method", "cc.destruction_method");
         group("Lifecycle", "destructionType", "Destruction Type", "cc.destruction_type");
         group("Lifecycle", "witnessedBy", "Witnessed By", "cc.witnessed_by");
-        group("Lifecycle", "obsoletedAt", "Obsoleted At", ReportQueryKit.timestamp("cc.obsoleted_at"));
+        group("Lifecycle", "obsoletedAt", "Obsoleted At", ReportQueryKit.utcTimestamp("cc.obsoleted_at"));
         group("Lifecycle", "obsoleteReason", "Obsolete Reason", "cc.obsolete_reason");
-        group("Lifecycle", "cancelledAt", "Cancelled At", ReportQueryKit.timestamp("cc.cancelled_at"));
+        group("Lifecycle", "cancelledAt", "Cancelled At", ReportQueryKit.utcTimestamp("cc.cancelled_at"));
         group("Lifecycle", "effectiveDate", "Effective Date", "cc.effective_date");
         group("Marking", "markingApplied", "Marking Applied", ReportQueryKit.yesNo("cc.marking_applied"));
     }
@@ -131,9 +131,9 @@ public class ControlledCopyReportMetadataProvider implements ReportMetadataProvi
         Map<String, String> equals = new LinkedHashMap<>();
         equals.put("status", "cc.status_code"); equals.put("purpose", "cc.usage_purpose"); equals.put("department", "dep.id"); equals.put("businessUnit", "bu.id");
         ReportQueryKit.equalsFilters(sql, args, filters, equals);
-        ReportQueryKit.dates(sql, args, filters, "requested", "cc.requested_at::date");
-        ReportQueryKit.dates(sql, args, filters, "distributed", "cc.distributed_at::date");
-        ReportQueryKit.dates(sql, args, filters, "expiry", "cc.expiry_date::date");
+        ReportQueryKit.dates(sql, args, filters, "requested", ReportQueryKit.utcDay("cc.requested_at"));
+        ReportQueryKit.dates(sql, args, filters, "distributed", ReportQueryKit.utcDay("cc.distributed_at"));
+        ReportQueryKit.dates(sql, args, filters, "expiry", ReportQueryKit.utcDay("cc.expiry_date"));
         return new Query(sql.toString(), args);
     }
 }

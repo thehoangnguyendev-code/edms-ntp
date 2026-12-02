@@ -1,0 +1,104 @@
+{
+ "cc_case": [
+  {
+   "check": "1.1 the copy is requested",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "1.2 the copy is marked as printed",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "1.3 the copy is distributed",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "1.4 the status is Distributed and the print and distribution dates are set",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "2.1 the stamp CONTROLLED COPY is on the file",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "2.2 the document number is on the file",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "3.1 the copy is recalled",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "3.2 the copy is Obsoleted and the recall date is stored",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "3.3 a second recall is refused",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "3.4 a person without the permission cannot recall",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "4.1 copy B is requested",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "4.2 copy B is distributed",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "4.3 copy B is reported lost",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "4.4 copy B is Obsoleted with the reason LOST",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "4.5 a replacement is issued",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "4.6 a second replacement is refused",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "4.7 exactly one replacement exists",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "4.8 a recalled (not lost) copy cannot be replaced",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "5.1 the report answers",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "5.2 a recalled copy of SOP.7219 is in the report with a recall date",
+   "ok": false,
+   "detail": "[['Controlled Copy Number', 'Document Number', 'Revision', 'Status', 'Purpose', 'Recipient', 'Distributed At', 'Expiry', 'Recalled At'], ['TCDOC072AFTEREVENT.feef159f-770e-4605-98c1-94fe30e361e5-CC-1-acef0a7c', 'TCDOC072AFTEREVENT.feef159f-770e-4605-98c1-94fe30e361e5', '', 'Obsoleted', '', 'No Permission Test User', '18/11/2026 08:16:58', '', ''], ['TCDOC072AFTEREVENT.dc928bdf-27bc-4b4a-9a4c-4573a2e0e660-CC-1-297fb02f', 'TCDOC072AFTEREVENT.dc928bdf-27bc-4b4a-9a4c-4573a2e0e660', '', 'Obsoleted', '', 'No Permission Test User', '18/11/2026 11:25:20', '', ''], ['TCDOC072AFTEREVENT.d43d7aa0-eaf1-4e"
+  }
+ ]
+}

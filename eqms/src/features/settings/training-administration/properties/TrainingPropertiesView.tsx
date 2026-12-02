@@ -5,6 +5,7 @@ import { useSearchParams } from "react-router-dom";
 import { useLeaveGuard } from "@/hooks/useLeaveGuard";
 import { Archive, BellRing, CalendarClock, FileText, GraduationCap, NotebookPen, RotateCcw, Send, Timer, UserPlus } from "lucide-react";
 import { PageHeader } from "@/components/ui/page/PageHeader";
+import { IconArrowUp } from "@tabler/icons-react";
 import { SectionLoading } from "@/components/ui/loading/Loading";
 import { Button } from "@/components/ui/button/Button";
 import { TrainingNumberCountersPanel } from "./TrainingNumberCountersPanel";
@@ -96,6 +97,7 @@ export const TrainingPropertiesView: React.FC = () => {
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState(false);
   const [showSaveModal, setShowSaveModal] = React.useState(false);
+  const [raiseRequest, setRaiseRequest] = React.useState(0);
   const [saving, setSaving] = React.useState(false);
 
   // The fields each tab holds, so a tab with a change that is not saved yet shows the amber dot (same as the Configuration pages).
@@ -354,7 +356,7 @@ export const TrainingPropertiesView: React.FC = () => {
         </div>
       </FormSection>
       <FormSection title={tr("New Employees")} icon={<UserPlus className="h-4 w-4" />}>
-        <div className="max-w-md">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <NumberField
             label={tr("Days a person counts as a new employee")}
             hint={tr("SOP.0003 5.1: a new employee has an initial training of three parts. A person who started within this number of days shows the label New employee in Training Compliance, Initial Training. The start is the start date of the person, or the day the account was created.")}
@@ -489,7 +491,11 @@ export const TrainingPropertiesView: React.FC = () => {
         title={tr("Training Properties")}
         breadcrumbItems={trainingProperties(go)}
         actions={
-          settingTab && canManage && settings ? (
+          tab === "numbers" && canManage ? (
+            <Button size="sm" onClick={() => setRaiseRequest((n) => n + 1)}>
+              <IconArrowUp className="mr-1 h-4 w-4" /> {tr("Raise Counter")}
+            </Button>
+          ) : settingTab && canManage && settings ? (
             <Button size="sm" variant="outline-emerald" disabled={!isDirty || saving || hasFileNameProblem} onClick={() => setShowSaveModal(true)}>
               {tr("Save")}
             </Button>
@@ -522,7 +528,7 @@ export const TrainingPropertiesView: React.FC = () => {
             )}
           </>
         )}
-        {tab === "numbers" && <TrainingNumberCountersPanel canManage={canManage} />}
+        {tab === "numbers" && <TrainingNumberCountersPanel canManage={canManage} raiseRequest={raiseRequest} />}
           </div>
         </div>
       </div>
