@@ -65,14 +65,16 @@ class DashboardControllerAuthorizationTest {
         when(permissions.hasPermission(user, "dashboard.module.view")).thenReturn(false);
 
         assertThatThrownBy(() -> controller.getEffectiveDocumentsByType()).isInstanceOf(AccessDeniedException.class);
-        verify(dashboardService, never()).getEffectiveDocumentsByType();
+        verify(dashboardService, never()).getEffectiveDocumentsByType(org.mockito.ArgumentMatchers.any());
     }
 
     @Test
     void effectiveDocumentsByTypeIsServedToAHolderOfTheOrdinaryDashboardPermission() {
         when(permissions.hasPermission(user, "dashboard.module.view")).thenReturn(true);
-        when(dashboardService.getEffectiveDocumentsByType()).thenReturn(List.of());
+        when(dashboardService.getEffectiveDocumentsByType(user)).thenReturn(List.of());
 
         assertThat(controller.getEffectiveDocumentsByType().getBody()).isEmpty();
+        // the figures are counted for the signed-in person, so their document visibility applies
+        verify(dashboardService).getEffectiveDocumentsByType(user);
     }
 }

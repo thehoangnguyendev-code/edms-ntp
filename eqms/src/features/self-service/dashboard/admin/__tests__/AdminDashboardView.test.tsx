@@ -1,12 +1,11 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DashboardAdminStats, DashboardPendingWorkflowAction, DashboardSummary, DashboardSystemMonitoring } from '@/services/api/dashboard';
+import type { DashboardAdminStats, DashboardSummary, DashboardSystemMonitoring } from '@/services/api/dashboard';
 
 const api = vi.hoisted(() => ({
   getSummary: vi.fn(),
   getPendingWorkflowActions: vi.fn(),
-  getDocumentActivity: vi.fn(),
   getAdminStats: vi.fn(),
   getRecentActivity: vi.fn(),
   getEffectiveDocumentsByType: vi.fn(),
@@ -37,11 +36,6 @@ vi.mock('@/features/documents/shared/useDocumentPermissions', () => ({ useDocume
 
 import { AdminDashboardView } from '../AdminDashboardView';
 
-const task = (id: number, taskType: 'REVIEW' | 'APPROVAL' = 'REVIEW'): DashboardPendingWorkflowAction => ({
-  revisionId: `r${id}`, documentId: `d${id}`, documentNumber: `SOP-${id}`, documentName: `Procedure ${id}`,
-  revisionNumber: '1', status: 'PENDING_REVIEW', taskType, createdAt: '2026-10-01T00:00:00Z',
-});
-
 // Field names mirror com.eqms.dto.dashboard.DashboardSummaryResponse.
 const summary: DashboardSummary = {
   totalEffectiveDocuments: 30, pendingReview: 40, pendingApproval: 30, pendingTraining: 5, myPendingTasks: 35, totalDocuments: 100,
@@ -67,7 +61,6 @@ const renderInRouter = (node: React.ReactNode) => render(<MemoryRouter>{node}</M
 
 beforeEach(() => {
   Object.values(api).forEach((fn) => fn.mockReset());
-  api.getDocumentActivity.mockResolvedValue([]);
   api.getEffectiveDocumentsByType.mockResolvedValue([]);
   api.getInsightKeys.mockResolvedValue([]);
   api.getAttention.mockResolvedValue([]);
@@ -88,17 +81,6 @@ describe('AdminDashboardView figures', () => {
     // the legend row (the chart also writes the name under its column, now that it is drawn without a measured size)
     expect(await within(byStatus).findByText('Other', { selector: 'li span.block' })).toBeInTheDocument();
     expect(within(byStatus).getByText('110 total')).toBeInTheDocument();
-    expect(await screen.findByText('55% effective')).toBeInTheDocument(); // 60 of 110, not of the 100 the other counts add up to
-  });
-
-  it('derives pipeline shares from review, approval and training only', async () => {
-    api.getSummary.mockResolvedValue(summary);
-    api.getPendingWorkflowActions.mockResolvedValue([]);
-    api.getAdminStats.mockResolvedValue(stats);
-    renderInRouter(<AdminDashboardView />);
-    expect(await screen.findByRole('img', { name: 'Review: 4, Share of pipeline' })).toBeInTheDocument();
-    expect(screen.getByText('7 in review, approval or training · 3 ready to publish')).toBeInTheDocument();
-    expect(screen.getByText('70% active')).toBeInTheDocument();
   });
 
   it('keeps the page usable when admin stats fail', async () => {
@@ -106,32 +88,21 @@ describe('AdminDashboardView figures', () => {
     api.getPendingWorkflowActions.mockResolvedValue([]);
     api.getAdminStats.mockRejectedValue(new Error('boom'));
     renderInRouter(<AdminDashboardView />);
-    expect(await screen.findByText('Administrative statistics could not be loaded.')).toBeInTheDocument();
-    expect(await screen.findByText(/^35 assigned to you/)).toBeInTheDocument();
+    expect(await screen.findByText('Documents by status could not be loaded.')).toBeInTheDocument();
+    // the person's own figures still show
+    expect(await screen.findByRole('region', { name: 'Active sessions' })).toBeInTheDocument();
   });
 
-  it('lists the pending work with the document and status of each item', async () => {
-    api.getSummary.mockResolvedValue({ ...summary, myPendingTasks: 1 });
-    api.getPendingWorkflowActions.mockResolvedValue([
-      { ...task(7, 'APPROVAL'), status: 'PENDING_APPROVAL', documentName: 'Cleaning SOP', documentNumber: 'SOP-7' },
-    ]);
-    api.getAdminStats.mockResolvedValue(stats);
-    renderInRouter(<AdminDashboardView />);
-    expect(await screen.findByText('Cleaning SOP')).toBeInTheDocument();
-    expect(screen.getByText('SOP-7 · Revision 1')).toBeInTheDocument();
-    expect(screen.getByText('Pending approval')).toBeInTheDocument();
-    expect(api.getRecentActivity).not.toHaveBeenCalled();
-  });
-
-  it('keeps the table header pinned while the rows scroll', async () => {
+  it('no longer offers the cards taken off the library', async () => {
     api.getSummary.mockResolvedValue(summary);
-    api.getPendingWorkflowActions.mockResolvedValue([task(1)]);
+    api.getPendingWorkflowActions.mockResolvedValue([]);
     api.getAdminStats.mockResolvedValue(stats);
     renderInRouter(<AdminDashboardView />);
-    const header = await screen.findByRole('columnheader', { name: 'Document' });
-    expect(header.className).toContain('sticky');
-    expect(header.className).toContain('top-0');
-    expect(header.closest('div')?.className).toContain('overflow-y-auto');
+    await screen.findByRole('region', { name: 'Documents by status' });
+    for (const id of ['admin-total-users', 'admin-total-documents', 'admin-revisions-in-flight', 'admin-audit-events', 'revision-pipeline', 'pending-work',
+      'system-uptime', 'database-connections', 'failed-logins', 'open-access-reviews', 'open-controlled-copy-discrepancies']) {
+      expect(document.querySelector(`[data-dashboard-widget="${id}"]`)).toBeNull();
+    }
   });
 
   it('lists every document status, including those with no document, in the redesigned card', async () => {
@@ -155,34 +126,17 @@ describe('AdminDashboardView system monitoring', () => {
     api.getPendingWorkflowActions.mockResolvedValue([]);
     api.getAdminStats.mockResolvedValue(stats);
     renderInRouter(<AdminDashboardView />);
-    return screen.findByRole('region', { name: 'Server uptime' });
+    return screen.findByRole('region', { name: 'Active sessions' });
   };
 
   it('shows the real server, database and security figures', async () => {
-    const strip = await open();
-    expect(await within(strip).findByText('3d 4h')).toBeInTheDocument(); // 3 days 4 h 9 min
-    expect(within(strip).getByText('40% heap')).toBeInTheDocument(); // 400 of 1000 MB
-    expect(within(strip).getByText('Heap used of 1000 MB')).toBeInTheDocument();
-    const database = within(screen.getByRole('region', { name: 'Database connections' }));
-    expect(database.getByText('3 / 10')).toBeInTheDocument();
-    expect(database.getByText('schema v551')).toBeInTheDocument();
-    expect(database.getByText('Idle connections').previousElementSibling).toHaveTextContent('7');
-    const sessions = within(screen.getByRole('region', { name: 'Active sessions' }));
-    expect(sessions.getByLabelText('5')).toBeInTheDocument();
+    const sessions = within(await open());
+    expect(await sessions.findByLabelText('5')).toBeInTheDocument();
     expect(sessions.getByText('Locked accounts').previousElementSibling).toHaveTextContent('1');
-    expect(within(screen.getByRole('region', { name: 'Failed logins (24 h)' })).getByLabelText('9')).toBeInTheDocument();
     expect(within(screen.getByRole('region', { name: 'E-signatures (30 days)' })).getByLabelText('40')).toBeInTheDocument();
     expect(api.getSystemMonitoring).toHaveBeenCalledTimes(1);
     expect(document.querySelector('[data-dashboard-widget="system-monitoring"]')).toBeNull();
-    expect(document.querySelectorAll('[data-dashboard-widget]')).toHaveLength(21);
-  });
-
-  it('does not invent connection-pool numbers when the pool is not reported', async () => {
-    api.getSystemMonitoring.mockResolvedValue({ ...monitoring, database: { ...monitoring.database, poolActive: null, poolIdle: null, poolMax: null } });
-    const strip = await open();
-    await within(strip).findByText('3d 4h');
-    expect(within(strip).queryByText('3 / 10')).toBeNull();
-    expect(within(screen.getByRole('region', { name: 'Database connections' })).getByText('Idle connections').previousElementSibling).toHaveTextContent('—');
+    expect(document.querySelectorAll('[data-dashboard-widget]')).toHaveLength(12); // 21 before the 9 default cards taken off (DEC-DASH-2026-12-03-02 amendment 10)
   });
 
   it('lists every user status, largest first, with its share of all accounts', async () => {
@@ -279,11 +233,11 @@ describe('AdminDashboardView system monitoring', () => {
   it('says so and offers a retry when monitoring cannot be read, without blanking the rest of the page', async () => {
     api.getSystemMonitoring.mockRejectedValueOnce(new Error('boom')).mockResolvedValue(monitoring);
     const strip = await open();
-    expect(await screen.findByText('System monitoring could not be loaded.')).toBeInTheDocument();
+    expect(await screen.findByText('Active sessions could not be loaded.')).toBeInTheDocument();
     expect(within(strip).getAllByText('—')).toHaveLength(2); // this independent card has a value and footer
-    expect(await screen.findByText('70% active')).toBeInTheDocument(); // the rest of the page still works
+    expect(await screen.findByRole('region', { name: 'Documents by status' })).toBeInTheDocument(); // the rest of the page still works
 
     fireEvent.click(screen.getAllByRole('button', { name: /Try again/ })[0]);
-    expect(await within(strip).findByText('3d 4h')).toBeInTheDocument();
+    expect(await within(strip).findByLabelText('5')).toBeInTheDocument();
   });
 });

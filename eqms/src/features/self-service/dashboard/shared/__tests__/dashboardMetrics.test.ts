@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { DashboardPendingWorkflowAction } from '@/services/api/dashboard';
-import { ageInDays, describeMyWork, fillActivityPeriods, fillAuditDays, formatAge, share, statusSlices } from '../dashboardMetrics';
+import { fillAuditDays, share, statusSlices } from '../dashboardMetrics';
 
 const NOW = new Date(Date.UTC(2026, 9, 6, 15, 0, 0));
-
-const task = (taskType: 'REVIEW' | 'APPROVAL', id: string): DashboardPendingWorkflowAction => ({
-  revisionId: id, documentId: id, documentNumber: id, documentName: id, revisionNumber: '1', status: 'X', taskType, createdAt: '2026-10-01T00:00:00Z',
-});
 
 describe('share', () => {
   it('rounds and never divides by zero', () => {
@@ -32,64 +27,12 @@ describe('fillAuditDays', () => {
   });
 });
 
-describe('fillActivityPeriods', () => {
-  it('fills months, quarters and years in order', () => {
-    const months = fillActivityPeriods([{ label: 'Jan 2026', value: 2 }], 'month', NOW);
-    expect(months[0].label).toBe('Oct 2025');
-    expect(months.at(-1)?.label).toBe('Oct 2026');
-    expect(months.find((point) => point.label === 'Jan 2026')?.value).toBe(2);
-
-    const quarters = fillActivityPeriods([{ label: '3 2026', value: 5 }], 'quarter', NOW);
-    expect(quarters.at(-1)?.label).toBe('4 2026');
-    expect(quarters.find((point) => point.label === '3 2026')?.value).toBe(5);
-
-    const years = fillActivityPeriods([{ label: '2024', value: 9 }], 'year', NOW);
-    expect(years.map((point) => point.label)).toEqual(['2021', '2022', '2023', '2024', '2025', '2026']);
-    expect(years[3].value).toBe(9);
-  });
-});
-
-describe('describeMyWork', () => {
-  it('trusts the summary total and only splits when every task is loaded', () => {
-    const capped = describeMyWork(35, Array.from({ length: 20 }, (_, i) => task('REVIEW', String(i))));
-    expect(capped).toMatchObject({ total: 35, shown: 20, complete: false, review: null, approval: null });
-
-    const complete = describeMyWork(3, [task('REVIEW', 'a'), task('APPROVAL', 'b'), task('APPROVAL', 'c')]);
-    expect(complete).toMatchObject({ total: 3, complete: true, review: 1, approval: 2 });
-  });
-
-  it('never reports fewer than the tasks already loaded', () => {
-    expect(describeMyWork(undefined, [task('REVIEW', 'a')]).total).toBe(1);
-  });
-});
-
 describe('statusSlices', () => {
   it('adds an OTHER slice only when the total exceeds the listed statuses', () => {
     expect(statusSlices(10, { A: 4, B: 3 }, ['A', 'B', 'C'])).toEqual([
       { key: 'A', value: 4 }, { key: 'B', value: 3 }, { key: 'C', value: 0 }, { key: 'OTHER', value: 3 },
     ]);
     expect(statusSlices(7, { A: 4, B: 3 }, ['A', 'B'])).toHaveLength(2);
-  });
-});
-
-describe('age', () => {
-  it('counts whole days and formats them', () => {
-    expect(ageInDays('2026-10-04T00:00:00Z', NOW)).toBe(2);
-    expect(ageInDays('2030-01-01T00:00:00Z', NOW)).toBe(0);
-    expect(ageInDays('nope', NOW)).toBeNull();
-    expect([formatAge(0), formatAge(1), formatAge(5), formatAge(null)]).toEqual(['today', '1 day ago', '5 days ago', '-']);
-  });
-});
-
-describe('period labels', () => {
-  it('expands for tooltips and shortens for axes', async () => {
-    const { longPeriodLabel, shortPeriodLabel } = await import('../dashboardMetrics');
-    expect(longPeriodLabel('Oct 2025')).toBe('October, 2025');
-    expect(longPeriodLabel('3 2026')).toBe('Q3, 2026');
-    expect(longPeriodLabel('06 Sep')).toBe('06 Sep');
-    expect(shortPeriodLabel('Oct 2025')).toBe('Oct');
-    expect(shortPeriodLabel('3 2026')).toBe('Q3');
-    expect(shortPeriodLabel('2024')).toBe('2024');
   });
 });
 

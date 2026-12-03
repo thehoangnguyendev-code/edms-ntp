@@ -249,14 +249,6 @@ export function useSystemMonitoringWidgets() {
     };
   }, [reload]);
 
-  const heap = data
-    ? share(data.runtime.heapUsedBytes, data.runtime.heapMaxBytes)
-    : undefined;
-  const pool =
-    data && data.database.poolActive !== null && data.database.poolMax !== null
-      ? `${data.database.poolActive} / ${data.database.poolMax}`
-      : dash;
-
   const users = useMemo<DashboardResource<RankedCount[]>>(
     () => ({
       ...monitoring,
@@ -281,73 +273,6 @@ export function useSystemMonitoringWidgets() {
 
   return [
     {
-      id: "system-uptime",
-      label: tr("Server uptime"),
-      width: "half" as const,
-      content: (
-        <>
-          <KpiStrip
-            label={tr("Server uptime")}
-            className="!grid-cols-1"
-            cells={[
-              {
-                title: tr("Server uptime"),
-                accent: "#10b981",
-                value: data ? formatUptime(data.runtime.uptimeMillis) : dash,
-                chip: heap === undefined ? undefined : `${heap}% heap`,
-                footValue: data
-                  ? formatBytes(data.runtime.heapUsedBytes)
-                  : dash,
-                footLabel: data
-                  ? trFormat("Heap used of {size}", { size: formatBytes(data.runtime.heapMaxBytes) })
-                  : tr("Heap used"),
-              },
-            ]}
-          />
-          {error && !data && (
-            <PanelError
-              message={tr("System monitoring could not be loaded.")}
-              onRetry={reload}
-            />
-          )}
-        </>
-      ),
-    },
-    {
-      id: "database-connections",
-      label: tr("Database connections"),
-      width: "half" as const,
-      content: (
-        <>
-          <KpiStrip
-            label={tr("Database connections")}
-            className="!grid-cols-1"
-            cells={[
-              {
-                title: tr("Database connections"),
-                accent: "#059669",
-                value: pool,
-                chip: data
-                  ? `schema v${data.database.schemaMigrationVersion}`
-                  : undefined,
-                footValue:
-                  data && data.database.poolIdle !== null
-                    ? data.database.poolIdle
-                    : dash,
-                footLabel: tr("Idle connections"),
-              },
-            ]}
-          />
-          {error && !data && (
-            <PanelError
-              message={tr("Database connections could not be loaded.")}
-              onRetry={reload}
-            />
-          )}
-        </>
-      ),
-    },
-    {
       id: "active-sessions",
       label: tr("Active sessions"),
       width: "half" as const,
@@ -369,34 +294,6 @@ export function useSystemMonitoringWidgets() {
           {error && !data && (
             <PanelError
               message={tr("Active sessions could not be loaded.")}
-              onRetry={reload}
-            />
-          )}
-        </>
-      ),
-    },
-    {
-      id: "failed-logins",
-      label: tr("Failed logins (24 h)"),
-      width: "half" as const,
-      content: (
-        <>
-          <KpiStrip
-            label={tr("Failed logins (24 h)")}
-            className="!grid-cols-1"
-            cells={[
-              {
-                title: tr("Failed logins (24 h)"),
-                accent: "#6ee7b7",
-                value: data ? data.security.failedLogins24h : dash,
-                footValue: data ? data.security.electronicSignatures30d : dash,
-                footLabel: "E-signatures (30 days)",
-              },
-            ]}
-          />
-          {error && !data && (
-            <PanelError
-              message={tr("Failed logins (24 h) could not be loaded.")}
               onRetry={reload}
             />
           )}
@@ -490,54 +387,6 @@ export function useSystemMonitoringWidgets() {
             },
           ]}
         />
-      ),
-    },
-    {
-      id: "open-access-reviews",
-      label: tr("Open access reviews"),
-      width: "half" as const,
-      defaultVisible: false, // library only
-      content: (
-        <>
-          <KpiStrip
-            label={tr("Open access reviews")}
-            className="!grid-cols-1"
-            cells={[
-              {
-                title: tr("Open access reviews"),
-                accent: "#10b981",
-                value: data ? data.compliance.openAccessReviews : dash,
-                footValue: data ? data.compliance.openAuditTrailReviews : dash,
-                footLabel: "Open audit trail reviews",
-              },
-            ]}
-          />
-          {error && !data && <PanelError message={tr("Open access reviews could not be loaded.")} onRetry={reload} />}
-        </>
-      ),
-    },
-    {
-      id: "open-controlled-copy-discrepancies",
-      label: tr("Open controlled copy discrepancies"),
-      width: "half" as const,
-      defaultVisible: false, // library only
-      content: (
-        <>
-          <KpiStrip
-            label={tr("Open controlled copy discrepancies")}
-            className="!grid-cols-1"
-            cells={[
-              {
-                title: tr("Open controlled copy discrepancies"),
-                accent: "#f59e0b",
-                value: data ? data.compliance.openControlledCopyDiscrepancies : dash,
-                footValue: data ? data.compliance.openAccessReviews : dash,
-                footLabel: "Open access reviews",
-              },
-            ]}
-          />
-          {error && !data && <PanelError message={tr("Open controlled copy discrepancies could not be loaded.")} onRetry={reload} />}
-        </>
       ),
     },
   ];

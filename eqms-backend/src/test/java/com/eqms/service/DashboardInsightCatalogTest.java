@@ -25,7 +25,7 @@ class DashboardInsightCatalogTest {
         cards.addAll(new DocumentControlInsights(null, null, null, null, null, null, null).cards());
         cards.addAll(new TrainingInsights(null, null, null, null).cards());
         cards.addAll(new OversightInsights(null, null, null).cards());
-        cards.addAll(new OperationsInsights(null, null, null, null).cards());
+        cards.addAll(new OperationsInsights(null, null, null).cards());
 
         Set<String> keys = new HashSet<>();
         for (DashboardInsightService.Card card : cards) {
@@ -34,7 +34,11 @@ class DashboardInsightCatalogTest {
             assertThat(card.anyOf()).as(card.key()).isNotEmpty();
             assertThat(MENU_MODULES).as(card.key()).contains(card.module());
         }
-        assertThat(cards).hasSize(37);
+        assertThat(cards).hasSize(34);
+        // cards taken off the library (DEC-DASH-2026-12-03-02 amendment 10) stay allowed, so a layout saved with them can still be saved
+        assertThat(UserUiPreferenceService.DASHBOARD_WIDGET_IDS).contains("report-top-types", "system-announcements-active", "system-maintenance-state",
+                "user-pending-review", "pending-work", "document-activity", "backup-failed", "notifications-unread");
+        assertThat(keys).doesNotContain("report-top-types", "system-announcements-active", "system-maintenance-state");
     }
 
     @Test

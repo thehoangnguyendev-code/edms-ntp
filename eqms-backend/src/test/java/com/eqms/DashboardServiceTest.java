@@ -1,6 +1,17 @@
 package com.eqms;
 
 import com.eqms.auth.AuthenticatedUser;
+import com.eqms.entity.DocumentRecord;
+import com.eqms.entity.DocumentRevisionRecord;
+import com.eqms.entity.UserAccount;
+import com.eqms.service.DocumentAuthorizationService;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Root;
+import org.mockito.Answers;
+import org.mockito.ArgumentCaptor;
+import org.springframework.data.jpa.domain.Specification;
 import com.eqms.repository.AuditLogRepository;
 import com.eqms.repository.DocumentRecordRepository;
 import com.eqms.repository.DocumentRevisionRepository;
@@ -16,7 +27,11 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anySet;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -28,24 +43,55 @@ class DashboardServiceTest {
     @Mock DocumentRevisionRepository revisionRepository;
     @Mock AuditLogRepository auditLogRepository;
     @Mock UserAccountRepository userRepository;
+    @Mock DocumentAuthorizationService authorization;
+    @Mock(answer = Answers.RETURNS_DEEP_STUBS) Root<DocumentRecord> documentRoot;
+    @Mock(answer = Answers.RETURNS_DEEP_STUBS) Root<DocumentRevisionRecord> revisionRoot;
+    @Mock CriteriaQuery<Object> query;
+    @Mock CriteriaBuilder cb;
 
     @Test
-    void summary_countsActiveDocumentMastersAsEffectiveDocuments() {
-        when(documentRepository.countByStatus_Code("ACTIVE")).thenReturn(7L);
-        when(documentRepository.count()).thenReturn(10L);
-        when(revisionRepository.countByStatus_Code("PENDING_REVIEW")).thenReturn(1L);
-        when(revisionRepository.countByStatus_Code("PENDING_APPROVAL")).thenReturn(2L);
-        when(revisionRepository.countByStatus_Code("PENDING_TRAINING")).thenReturn(3L);
-        when(revisionRepository.findMyPendingTasks(eq(UUID.fromString("00000000-0000-0000-0000-000000000001")), anySet(), anySet()))
-                .thenReturn(List.of());
+    void summary_restrictedPerson_countsOnlyThroughTheDocumentAndRevisionListFilters() {
+        UserAccount user = user();
+        when(authorization.canListAllDocuments(user)).thenReturn(false);
+        when(documentRepository.count(any(Specification.class))).thenReturn(4L);
+        when(revisionRepository.count(any(Specification.class))).thenReturn(1L);
+        when(revisionRepository.findMyPendingTasks(eq(user.getId()), anySet(), anySet())).thenReturn(List.of());
 
-        DashboardService service = service();
-        var summary = service.getSummary(new AuthenticatedUser(
-                UUID.fromString("00000000-0000-0000-0000-000000000001"), UUID.randomUUID(), "user", "USER", Set.of()
-        ));
+        var summary = service().getSummary(user);
 
-        assertThat(summary.totalEffectiveDocuments()).isEqualTo(7L);
-        verify(documentRepository).countByStatus_Code("ACTIVE");
+        assertThat(summary.totalEffectiveDocuments()).isEqualTo(4L);
+        ArgumentCaptor<Specification<DocumentRecord>> documents = ArgumentCaptor.forClass(Specification.class);
+        verify(documentRepository, times(2)).count(documents.capture());
+        ArgumentCaptor<Specification<DocumentRevisionRecord>> revisions = ArgumentCaptor.forClass(Specification.class);
+        verify(revisionRepository, times(3)).count(revisions.capture());
+        documents.getAllValues().forEach(spec -> spec.toPredicate(documentRoot, query, cb));
+        revisions.getAllValues().forEach(spec -> spec.toPredicate(revisionRoot, query, cb));
+        verify(authorization, times(2)).documentListVisibilityPredicate(user, documentRoot, query, cb);
+        verify(authorization, times(3)).revisionListVisibilityPredicate(user, revisionRoot, query, cb);
+        verify(documentRepository, never()).count();
+        verify(documentRepository, never()).countByStatus_Code(any());
+        verify(revisionRepository, never()).countByStatus_Code(any());
+    }
+
+    @Test
+    void summary_personWhoMayListEveryDocument_addsNoRowFilter() {
+        UserAccount user = user();
+        when(authorization.canListAllDocuments(user)).thenReturn(true);
+        when(documentRepository.count(any(Specification.class))).thenReturn(7L);
+        when(revisionRepository.findMyPendingTasks(eq(user.getId()), anySet(), anySet())).thenReturn(List.of());
+
+        service().getSummary(user);
+
+        ArgumentCaptor<Specification<DocumentRecord>> documents = ArgumentCaptor.forClass(Specification.class);
+        verify(documentRepository, times(2)).count(documents.capture());
+        documents.getAllValues().forEach(spec -> spec.toPredicate(documentRoot, query, cb));
+        verify(authorization, never()).documentListVisibilityPredicate(any(), any(), any(), any());
+    }
+
+    private static UserAccount user() {
+        UserAccount user = new UserAccount();
+        user.setId(UUID.fromString("00000000-0000-0000-0000-000000000001"));
+        return user;
     }
 
     @Test
@@ -63,34 +109,8 @@ class DashboardServiceTest {
         assertThat(row.eventTime()).isEqualTo(written);
     }
 
-    @Test
-    void effectiveDocumentsByType_countsActiveDocumentMastersPerTypeInRepositoryOrder() {
-        UUID sop = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
-        UUID wi = UUID.fromString("00000000-0000-0000-0000-0000000000a2");
-        when(documentRepository.countDocumentsGroupedByTypeForStatus("ACTIVE")).thenReturn(List.of(
-                new Object[]{sop, "SOP", "Standard Operating Procedure", 12L},
-                new Object[]{wi, "WI", "Work Instruction", 5L}
-        ));
-
-        var rows = service().getEffectiveDocumentsByType();
-
-        assertThat(rows).extracting("typeId", "shortCode", "name", "documents").containsExactly(
-                org.assertj.core.groups.Tuple.tuple(sop, "SOP", "Standard Operating Procedure", 12L),
-                org.assertj.core.groups.Tuple.tuple(wi, "WI", "Work Instruction", 5L)
-        );
-        assertThat(rows.stream().mapToLong(r -> r.documents()).sum()).isEqualTo(17L);
-        verify(documentRepository).countDocumentsGroupedByTypeForStatus("ACTIVE");
-    }
-
-    @Test
-    void effectiveDocumentsByType_isEmptyWhenNoDocumentIsEffective() {
-        when(documentRepository.countDocumentsGroupedByTypeForStatus("ACTIVE")).thenReturn(List.of());
-
-        assertThat(service().getEffectiveDocumentsByType()).isEmpty();
-    }
-
     private DashboardService service() {
-        return new DashboardService(documentRepository, revisionRepository, auditLogRepository, userRepository);
+        return new DashboardService(documentRepository, revisionRepository, auditLogRepository, userRepository, authorization, mock(EntityManager.class));
     }
 
     @Test void pendingWorkSearchIsBoundToCurrentUserAndLimitedAfterRepositoryFiltering() {

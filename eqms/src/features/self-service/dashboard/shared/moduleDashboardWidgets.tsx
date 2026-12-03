@@ -79,11 +79,6 @@ function RecentCard({ title, subtitle, rows, loading, error, onRetry, empty, ope
   );
 }
 
-const NotificationsUnread = () => {
-  const summary = useDashboardResource(() => notificationApi.getSummary(), []);
-  return <KpiCard label={tr("Unread notifications")} resource={summary} cell={(n) => ({ title: tr('Unread notifications'), accent: '#10b981', value: n.unread, footValue: n.all, footLabel: 'All notifications' })} />;
-};
-
 const NotificationsRecent = () => {
   const navigate = useNavigate();
   const list = useDashboardResource(() => notificationApi.getNotifications({ page: 1, limit: LIST_ROWS }), []);
@@ -92,25 +87,6 @@ const NotificationsRecent = () => {
     onOpen: () => navigate(n.actionUrl || ROUTES.NOTIFICATIONS),
   })) ?? null;
   return <RecentCard title={tr("Recent notifications")} subtitle={tr("Your newest notifications")} rows={rows} loading={list.loading} error={list.error} onRetry={list.reload} empty={tr("You have no notifications.")} openAll={{ label: tr("Open all"), onClick: () => navigate(ROUTES.NOTIFICATIONS) }} />;
-};
-
-const TrainingCount = ({ field, label, accent, foot }: { field: 'tasks' | 'signatures'; label: string; accent: string; foot: { field: 'tasks' | 'signatures'; label: string } }) => {
-  const counts = useDashboardResource(() => myTrainingApi.counts(), []);
-  return <KpiCard label={label} resource={counts} cell={(c) => ({ title: label, accent, value: c[field], footValue: c[foot.field], footLabel: foot.label })} />;
-};
-
-const NotificationsPersonal = () => {
-  const summary = useDashboardResource(() => notificationApi.getSummary(), []);
-  return <KpiCard label={tr("Personal notifications")} resource={summary} cell={(n) => ({ title: tr('Personal notifications'), accent: '#14b8a6', value: n.personal, footValue: n.system, footLabel: 'System notifications' })} />;
-};
-
-const NotificationsByType = () => {
-  const summary = useDashboardResource(() => notificationApi.getSummary(), []);
-  const rows = summary.data
-    ? Object.entries(summary.data.byType).filter(([, count]) => count > 0).sort((a, b) => b[1] - a[1]).slice(0, LIST_ROWS)
-        .map<Row>(([type, count]) => ({ id: type, title: humanize(type), badge: <Badge color="slate" size="sm">{count.toLocaleString()}</Badge> }))
-    : null;
-  return <RecentCard title={tr("Notifications by type")} subtitle={tr("Which kinds you have, most frequent first")} rows={rows} loading={summary.loading} error={summary.error} onRetry={summary.reload} empty={tr("You have no notifications.")} />;
 };
 
 const NotificationsDeliveryFailures = () => {
@@ -208,14 +184,9 @@ export function useModuleDashboardWidgets(): DashboardWidget[] {
   return useMemo<DashboardWidget[]>(() => {
     const off = { defaultVisible: false } as const;
     return [
-      { id: 'notifications-unread', label: tr('Unread notifications'), width: 'half', ...off, content: <NotificationsUnread /> },
       { id: 'notifications-recent', label: tr('Recent notifications'), width: 'full', ...off, content: <NotificationsRecent /> },
-      { id: 'notifications-personal', label: tr('Personal notifications'), width: 'half', ...off, content: <NotificationsPersonal /> },
-      { id: 'notifications-by-type', label: tr('Notifications by type'), width: 'half', ...off, content: <NotificationsByType /> },
       ...(notificationPolicy ? [{ id: 'notifications-delivery-failures', label: tr('Failed notification deliveries'), width: 'half' as const, ...off, content: <NotificationsDeliveryFailures /> }] : []),
       ...(training ? [
-        { id: 'training-my-tasks', label: tr('My training tasks'), width: 'half' as const, ...off, content: <TrainingCount field="tasks" label={tr("My training tasks")} accent="#14b8a6" foot={{ field: 'signatures', label: tr('Signatures asked of you') }} /> },
-        { id: 'training-my-signatures', label: tr('Training signatures asked of me'), width: 'half' as const, ...off, content: <TrainingCount field="signatures" label={tr("Signatures asked of me")} accent="#059669" foot={{ field: 'tasks', label: tr('Trainings to do') }} /> },
         { id: 'training-my-task-list', label: tr('My trainings to do'), width: 'full' as const, ...off, content: <TrainingTaskList /> },
         { id: 'training-my-approval-list', label: tr('Training signatures asked of me (list)'), width: 'full' as const, ...off, content: <TrainingApprovalList /> },
         { id: 'training-my-records', label: tr('My recent training records'), width: 'full' as const, ...off, content: <TrainingMyRecords /> },

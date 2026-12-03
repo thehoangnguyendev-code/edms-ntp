@@ -1,7 +1,6 @@
 package com.eqms.controller;
 
 import com.eqms.auth.CurrentUserService;
-import com.eqms.dto.dashboard.DashboardActivityPointResponse;
 import com.eqms.dto.dashboard.DashboardAdminStatsResponse;
 import com.eqms.dto.dashboard.DashboardDocumentTypeCountResponse;
 import com.eqms.dto.dashboard.DashboardMyTaskResponse;
@@ -43,23 +42,12 @@ public class DashboardController {
 
     @GetMapping("/summary")
     public ResponseEntity<DashboardSummaryResponse> getSummary() {
-        requireDashboardView();
-        var user = currentUserService.requireAuthenticatedPrincipal();
-        return ResponseEntity.ok(dashboardService.getSummary(user));
-    }
-
-    @GetMapping("/document-activity")
-    public ResponseEntity<List<DashboardActivityPointResponse>> getDocumentActivity(
-            @RequestParam(defaultValue = "month") String period
-    ) {
-        requireDashboardView();
-        return ResponseEntity.ok(dashboardService.getDocumentActivity(period));
+        return ResponseEntity.ok(dashboardService.getSummary(requireDashboardView()));
     }
 
     @GetMapping("/effective-documents-by-type")
     public ResponseEntity<List<DashboardDocumentTypeCountResponse>> getEffectiveDocumentsByType() {
-        requireDashboardView();
-        return ResponseEntity.ok(dashboardService.getEffectiveDocumentsByType());
+        return ResponseEntity.ok(dashboardService.getEffectiveDocumentsByType(requireDashboardView()));
     }
 
     @GetMapping("/my-tasks")
@@ -87,10 +75,13 @@ public class DashboardController {
         return ResponseEntity.ok(dashboardService.getAdminStats());
     }
 
-    private void requireDashboardView() {
-        if (!permissionEvaluationService.hasPermission(currentUserService.requireCurrentUser(), "dashboard.module.view")) {
+    /** The signed-in person, once they may open the dashboard. */
+    private com.eqms.entity.UserAccount requireDashboardView() {
+        var user = currentUserService.requireCurrentUser();
+        if (!permissionEvaluationService.hasPermission(user, "dashboard.module.view")) {
             throw new AccessDeniedException("Dashboard view permission required");
         }
+        return user;
     }
 
     private void requireAdminDashboardView() {

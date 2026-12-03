@@ -296,12 +296,6 @@ const SPECS: InsightSpec[] = [
     row: (item) => ({ id: `${item.id}-${item.detail}`, title: item.label ?? '', detail: item.detail, at: item.at }),
     open: ROUTES.REPORT.TEMPLATE_MANAGEMENT, empty: 'No template is waiting for approval.',
   },
-  {
-    key: 'report-top-types', title: 'Most-run reports', width: 'half',
-    headline: (d) => ({ value: d.value, caption: tr('runs in 30 days') }),
-    row: (item) => ({ id: item.id ?? item.label ?? '', title: item.label ?? '', badge: countBadge(item.count, '{count} runs') }),
-    empty: 'No report was run in the last 30 days.',
-  },
   // ---- Audit Trail
   {
     key: 'audit-by-module', title: 'Audit events by module', width: 'half',
@@ -364,12 +358,6 @@ const SPECS: InsightSpec[] = [
     open: ROUTES.SETTINGS.CONFIGURATION_INTEGRATIONS,
   },
   {
-    key: 'system-announcements-active', title: 'Announcements shown now', width: 'half',
-    headline: (d) => ({ value: d.value, caption: trFormat('{count} will start later', { count: num(d.total) }) }),
-    row: (item, go) => ({ id: item.id ?? '', title: item.label ?? '', detail: item.detail, at: item.at, badge: codeBadge(item.code), onOpen: item.id ? () => go(ROUTES.SETTINGS.ANNOUNCEMENTS_EDIT(item.id!)) : undefined }),
-    open: ROUTES.SETTINGS.ANNOUNCEMENTS, empty: 'No announcement is shown now.',
-  },
-  {
     key: 'system-integrations', title: 'Connected services', width: 'half',
     headline: (d) => ({ value: d.value, caption: trFormat('down, of {total} services', { total: num(d.total) }), tone: (d.value ?? 0) > 0 ? 'bad' : 'good' }),
     row: (item) => ({ id: item.id ?? item.label ?? '', title: item.label ?? '', detail: item.detail, badge: <Badge color={item.code === 'UP' ? 'emerald' : 'red'} size="sm">{tr(item.code === 'UP' ? 'Running' : 'Not answering')}</Badge> }),
@@ -382,14 +370,6 @@ const SPECS: InsightSpec[] = [
     bucketLabels: {
       QUEUE_PENDING: 'Waiting to be sent', QUEUE_FAILED: 'Could not be sent', QUEUE_CANCELLED: 'Cancelled',
       EMAIL_PENDING: 'E-mails waiting', EMAIL_SENDING: 'E-mails being sent', EMAIL_FAILED: 'E-mails failed', EMAIL_UNKNOWN: 'E-mails with unknown outcome',
-    },
-  },
-  {
-    key: 'system-maintenance-state', title: 'Maintenance', width: 'half',
-    headline: (d) => {
-      const state = d.items.find((item) => isBucket(item) && item.code !== 'MANUAL_ON' && item.code !== 'MANUAL_OFF')?.code ?? 'UNKNOWN';
-      const ends = whenText(d.items.find((item) => item.code === 'ENDS_AT')?.at);
-      return { value: tr(MAINTENANCE_LABEL[state] ?? state), caption: [ends ? trFormat('ends {when}', { when: ends }) : null, hasBucket(d, 'MANUAL_ON') ? tr('maintenance switch is on') : null].filter(Boolean).join(' · '), tone: state === 'NORMAL' ? 'good' : 'warn' };
     },
   },
   // ---- Backup & Restore
@@ -416,13 +396,8 @@ const SPECS: InsightSpec[] = [
   },
 ];
 
-/** The states of the maintenance window (the backup agent's machine values). */
 /** What a knowledge-share link opens (knowledge_share_links.scope_kind). */
 const SCOPE_LABEL: Record<string, string> = { DOCUMENT: 'Document', DEPARTMENT: 'Whole Department', DOCUMENT_TYPE: 'Document Type', BUSINESS_UNIT: 'Business Unit' };
-
-const MAINTENANCE_LABEL: Record<string, string> = {
-  NORMAL: 'No maintenance', NOTICE: 'Notice running', DRAINED: 'Users signed out', LOCKED: 'In maintenance', UNKNOWN: 'Unknown',
-};
 
 /** The English title of a card and the screen it opens, for the "Needs attention" lines that point at the same screen as the card. */
 export const insightCardInfo = (key: string): { title: string; open?: string } | undefined => {

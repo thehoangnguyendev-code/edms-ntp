@@ -32,18 +32,18 @@ afterEach(cleanup);
 
 describe('Cards of the other modules', () => {
   it('offers each module only to a person who may use it, and keeps every one in the library', () => {
-    expect(ids()).toEqual(['notifications-unread', 'notifications-recent', 'notifications-personal', 'notifications-by-type']);
+    expect(ids()).toEqual(['notifications-recent']);
     cleanup();
     perms.granted = new Set(['training.self.view', 'report.module.view', 'dashboard.admin.view']);
     expect(ids()).toEqual([
-      'notifications-unread', 'notifications-recent', 'notifications-personal', 'notifications-by-type',
-      'training-my-tasks', 'training-my-signatures', 'training-my-task-list', 'training-my-approval-list', 'training-my-records',
+      'notifications-recent',
+      'training-my-task-list', 'training-my-approval-list', 'training-my-records',
       'reports-recent-runs', 'reports-failed-runs', 'audit-recent-events',
     ]);
     cleanup();
     perms.granted = new Set(['training.activity.view', 'settings.notification_policy.manage']);
     expect(ids()).toEqual([
-      'notifications-unread', 'notifications-recent', 'notifications-personal', 'notifications-by-type', 'notifications-delivery-failures',
+      'notifications-recent', 'notifications-delivery-failures',
       'training-activities-in-progress', 'training-activities-overdue', 'training-activities-awaiting-qa',
     ]);
     cleanup();
@@ -55,18 +55,10 @@ describe('Cards of the other modules', () => {
     expect(defaults.every((value) => value === false)).toBe(true);
   });
 
-  it('shows unread against all notifications, and nothing invented while it is unread', async () => {
-    api.summary.mockResolvedValue({ all: 12, unread: 3, personal: 0, system: 0, byType: {} });
-    show(['notifications-unread']);
-    expect(await screen.findByText('Unread notifications', { selector: 'h3' })).toBeTruthy();
-    await waitFor(() => expect(screen.getByText('12')).toBeTruthy());
-    expect(screen.getByText('All notifications')).toBeTruthy();
-  });
-
   it('says a failed read failed, with a retry, instead of showing zero', async () => {
-    api.counts.mockRejectedValue(new Error('down'));
-    perms.granted = new Set(['training.self.view']);
-    show(['training-my-tasks']);
+    api.failures.mockRejectedValue(new Error('down'));
+    perms.granted = new Set(['settings.notification_policy.manage']);
+    show(['notifications-delivery-failures']);
     expect(await screen.findByRole('button', { name: /Try again/ })).toBeTruthy();
     expect(screen.queryByText('0')).toBeNull();
   });
@@ -120,14 +112,6 @@ describe('Cards of the other modules', () => {
     expect(screen.queryByText(/null/)).toBeNull();
     expect(screen.queryByText(/DOCUMENT/)).toBeNull();
   });
-  it('ranks the kinds of notification by how many there are', async () => {
-    api.summary.mockResolvedValue({ all: 9, unread: 1, personal: 4, system: 5, byType: { DOCUMENT_REVIEW: 2, TRAINING_DUE: 6, EMPTY_ONE: 0 } });
-    show(['notifications-by-type']);
-    const card = await screen.findByRole('region', { name: 'Notifications by type' });
-    await waitFor(() => expect(within(card).getAllByRole('listitem')).toHaveLength(2)); // a kind with none is not listed
-    expect(within(card).getAllByRole('listitem')[0].textContent).toContain('Training due');
-  });
-
   it('counts the failed deliveries from the server total', async () => {
     perms.granted = new Set(['settings.notification_policy.manage']);
     api.failures.mockResolvedValue({ data: [], pagination: { page: 1, limit: 1, total: 4, totalPages: 4 } });

@@ -13,8 +13,10 @@ it('expands old groups in place while preserving hidden state and explicit child
 });
 
 it('has an independent catalogue that fits the server layout limit and retains unknown preferences', () => {
-  expect(DASHBOARD_WIDGETS).toHaveLength(93);
-  expect(new Set(DASHBOARD_WIDGETS.map(([id]) => id)).size).toBe(93);
+  // 93 before 28 cards were taken off the library (DEC-DASH-2026-12-03-02 amendment 10)
+  expect(DASHBOARD_WIDGETS).toHaveLength(65);
+  expect(new Set(DASHBOARD_WIDGETS.map(([id]) => id)).size).toBe(65);
+  expect(DASHBOARD_WIDGETS.map(([id]) => id)).not.toContain('pending-work');
   const unknown = { id: 'future-module', visible: false, width: 'half' as const };
   expect(expandDashboardWidgets([unknown])).toEqual([unknown]);
 });

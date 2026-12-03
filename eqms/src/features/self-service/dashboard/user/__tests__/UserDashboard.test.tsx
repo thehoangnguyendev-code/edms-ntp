@@ -1,12 +1,11 @@
-import { fireEvent, render, screen, within, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DashboardAdminStats, DashboardPendingWorkflowAction, DashboardSummary } from '@/services/api/dashboard';
+import type { DashboardSummary } from '@/services/api/dashboard';
 
 const api = vi.hoisted(() => ({
   getSummary: vi.fn(),
   getPendingWorkflowActions: vi.fn(),
-  getDocumentActivity: vi.fn(),
   getAdminStats: vi.fn(),
   getRecentActivity: vi.fn(),
   getEffectiveDocumentsByType: vi.fn(),
@@ -26,28 +25,15 @@ vi.mock('@/features/documents/shared/useDocumentPermissions', () => ({ useDocume
 
 import { UserDashboard } from '../UserDashboard';
 
-const task = (id: number, taskType: 'REVIEW' | 'APPROVAL' = 'REVIEW'): DashboardPendingWorkflowAction => ({
-  revisionId: `r${id}`, documentId: `d${id}`, documentNumber: `SOP-${id}`, documentName: `Procedure ${id}`,
-  revisionNumber: '1', status: 'PENDING_REVIEW', taskType, createdAt: '2026-10-01T00:00:00Z',
-});
-
 // Field names mirror com.eqms.dto.dashboard.DashboardSummaryResponse.
 const summary: DashboardSummary = {
   totalEffectiveDocuments: 30, pendingReview: 40, pendingApproval: 30, pendingTraining: 5, myPendingTasks: 35, totalDocuments: 100,
-};
-
-const stats: DashboardAdminStats = {
-  totalUsers: 10, activeUsers: 7, inactiveUsers: 3, totalDocuments: 100,
-  documentsByStatus: { ACTIVE: 60, DRAFT: 20, OBSOLETED: 5, CLOSED_CANCELLED: 5 },
-  revisionsByStatus: { PENDING_REVIEW: 4, PENDING_APPROVAL: 2, PENDING_TRAINING: 1, READY_FOR_PUBLISHING: 3 },
-  auditEventsLast30Days: 12, auditActivityByDay: [{ label: '01 Oct', value: 12 }],
 };
 
 const renderInRouter = (node: React.ReactNode) => render(<MemoryRouter>{node}</MemoryRouter>);
 
 beforeEach(() => {
   Object.values(api).forEach((fn) => fn.mockReset());
-  api.getDocumentActivity.mockResolvedValue([]);
   api.getEffectiveDocumentsByType.mockResolvedValue([]);
   api.getInsightKeys.mockResolvedValue([]);
   api.getAttention.mockResolvedValue([]);
@@ -56,58 +42,33 @@ beforeEach(() => {
 });
 
 describe('UserDashboard figures', () => {
-  it('uses the summary total, not the capped task list', async () => {
-    api.getSummary.mockResolvedValue(summary);
-    api.getPendingWorkflowActions.mockResolvedValue(Array.from({ length: 20 }, (_, i) => task(i)));
-    renderInRouter(<UserDashboard />);
-
-    // 35 assigned of (40 review + 30 approval) awaiting action = 50%
-    expect(await screen.findByText('35 assigned to you · 50% of the 70 revisions awaiting review or approval')).toBeInTheDocument();
-    expect(await screen.findByText('Showing 20 of 35 items.')).toBeInTheDocument();
-    expect(screen.getAllByRole('row')).toHaveLength(1 + 20);
-  });
-
-  it('shows every action and no "showing" note when the list is complete', async () => {
-    api.getSummary.mockResolvedValue({ ...summary, myPendingTasks: 2 });
-    api.getPendingWorkflowActions.mockResolvedValue([task(1), task(2, 'APPROVAL')]);
-    renderInRouter(<UserDashboard />);
-    expect(await screen.findByText('Procedure 2')).toBeInTheDocument();
-    expect(screen.queryByText(/^Showing /)).toBeNull();
-  });
-
-  it('computes workflow shares from the open items', async () => {
+  it('computes workflow shares from the open items the person may see', async () => {
     api.getSummary.mockResolvedValue(summary);
     api.getPendingWorkflowActions.mockResolvedValue([]);
     renderInRouter(<UserDashboard />);
-    // 40 of 75 open items
-    expect(await screen.findByText('53% of open')).toBeInTheDocument();
-    expect(screen.getByText('30% of all')).toBeInTheDocument();
-    // 35 of the 70 revisions awaiting review or approval are assigned to this user
-    expect(screen.getByText('50% of awaiting')).toBeInTheDocument();
-    expect(screen.getByText('Awaiting review or approval')).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'Review: 40, Share of open items' })).toBeInTheDocument();
+    // 40 of 75 open items; the server already counted them through the person's Revision list
+    expect(await screen.findByRole('img', { name: 'Review: 40, Share of open items' })).toBeInTheDocument();
+    expect(screen.getByText('75 revisions in review, approval or training')).toBeInTheDocument();
+    expect(screen.getByText('53%')).toBeInTheDocument();
   });
 
-  it('sends pending-work search to the server and renders its response without filtering locally', async () => {
-    api.getSummary.mockResolvedValue({ ...summary, myPendingTasks: 2 });
-    api.getPendingWorkflowActions.mockImplementation(async (query = '') => query === 'sop-2' ? [task(2)] : query === 'zzz' ? [] : [task(1), task(2)]);
+  it('no longer offers the cards taken off the library', async () => {
+    api.getSummary.mockResolvedValue(summary);
+    api.getPendingWorkflowActions.mockResolvedValue([]);
     renderInRouter(<UserDashboard />);
-    await screen.findByText('Procedure 1');
-    fireEvent.change(screen.getByLabelText('Search pending work'), { target: { value: 'sop-2' } });
-    await waitFor(() => expect(api.getPendingWorkflowActions).toHaveBeenLastCalledWith('sop-2'));
-    await waitFor(() => expect(screen.queryByText('Procedure 1')).toBeNull());
-    expect(screen.getByText('Procedure 2')).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('Search pending work'), { target: { value: 'zzz' } });
-    expect(await screen.findByText('Nothing is waiting for you')).toBeInTheDocument();
+    await screen.findByRole('img', { name: 'Review: 40, Share of open items' });
+    for (const gone of ['Pending work', 'My pending actions', 'Pending review', 'Pending approval', 'Pending training', 'Effective documents', 'Document activity']) {
+      expect(screen.queryByRole('region', { name: gone })).toBeNull();
+      expect(screen.queryByLabelText(gone)).toBeNull();
+    }
+    expect(screen.queryByLabelText('Search pending work')).toBeNull();
   });
 
-  it('shows a dash and an error instead of zeros when the summary cannot be loaded', async () => {
+  it('says the pipeline is unavailable instead of drawing zeros when the summary cannot be loaded', async () => {
     api.getSummary.mockRejectedValue(new Error('boom'));
     api.getPendingWorkflowActions.mockResolvedValue([]);
     renderInRouter(<UserDashboard />);
-    expect(await screen.findByText('Totals could not be loaded.')).toBeInTheDocument();
-    expect(screen.queryByLabelText('0')).toBeNull();
-    expect(screen.getAllByText('—').length).toBeGreaterThanOrEqual(4);
+    expect(await screen.findByText('Unavailable')).toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: /Review: 0/ })).toBeNull();
   });
 });
-

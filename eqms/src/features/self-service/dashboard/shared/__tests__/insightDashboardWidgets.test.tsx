@@ -17,9 +17,9 @@ beforeEach(() => { api.keys.mockReset(); api.insight.mockReset(); });
 afterEach(cleanup);
 
 describe('Module insight cards', () => {
-  it('knows 37 cards, each listed in the widget catalogue and kept in the library', () => {
-    expect(INSIGHT_CARD_KEYS).toHaveLength(37);
-    expect(new Set(INSIGHT_CARD_KEYS).size).toBe(37);
+  it('knows 34 cards, each listed in the widget catalogue and kept in the library', () => {
+    expect(INSIGHT_CARD_KEYS).toHaveLength(34);
+    expect(new Set(INSIGHT_CARD_KEYS).size).toBe(34);
     const catalogue = DASHBOARD_WIDGETS.map(([id]) => id);
     INSIGHT_CARD_KEYS.forEach((key) => {
       expect(catalogue).toContain(key);

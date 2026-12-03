@@ -179,7 +179,7 @@ describe("which cards exist, and how the status is read", () => {
     expect(api.overview).not.toHaveBeenCalled();
   });
 
-  it("starts with four cards on the dashboard and keeps the other five in the library", () => {
+  it("starts with three cards on the dashboard and keeps the other three in the library", () => {
     perms.granted = new Set(["backup.module.view"]);
     let widgets: ReturnType<typeof useBackupDashboardWidgets> = [];
     const Probe = () => {
@@ -187,7 +187,8 @@ describe("which cards exist, and how the status is read", () => {
       return null;
     };
     render(<Probe />);
-    expect(widgets.filter((w) => w.defaultVisible !== false).map((w) => w.id)).toEqual(["backup-last-success", "backup-failed", "backup-attention", "backup-daily"]);
+    expect(widgets.filter((w) => w.defaultVisible !== false).map((w) => w.id)).toEqual(["backup-last-success", "backup-attention", "backup-daily"]);
+    expect(widgets.map((w) => w.id)).not.toContain("backup-failed");
     const inLibrary = widgets.filter((w) => w.defaultVisible === false).map((w) => w.id);
     expect(inLibrary.every((id) => LIBRARY_ONLY_WIDGETS.has(id))).toBe(true); // the role-defaults screen starts from the same list
   });

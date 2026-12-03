@@ -1,16 +1,11 @@
-import type { DashboardActivityPoint, DashboardPendingWorkflowAction } from '@/services/api/dashboard';
+import type { DashboardActivityPoint } from '@/services/api/dashboard';
 
 /**
  * Pure helpers that turn dashboard API payloads into figures that are safe to display.
- * They exist because the API has three quirks a chart must not hide:
+ * They exist because the API has two quirks a chart must not hide:
  *  - series only contain buckets that have rows (a day with no audit events is missing),
- *  - /dashboard/my-tasks is capped, while /dashboard/summary carries the real total,
  *  - status maps list a fixed set of codes, so a total can exceed their sum.
  */
-
-export type ActivityPeriod = 'month' | 'quarter' | 'year';
-
-export const MY_TASKS_LIMIT = 20;
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -40,50 +35,6 @@ export function fillAuditDays(points: DashboardActivityPoint[], now: Date = new 
   return fill(points, labels);
 }
 
-/** Documents created per UTC month ("Mon YYYY"), quarter ("Q YYYY") or year ("YYYY"), including empty buckets. */
-export function fillActivityPeriods(points: DashboardActivityPoint[], period: ActivityPeriod, now: Date = new Date()): DashboardActivityPoint[] {
-  const year = now.getUTCFullYear();
-  const month = now.getUTCMonth();
-  const labels: string[] = [];
-  if (period === 'month') {
-    for (let back = 12; back >= 0; back -= 1) {
-      const bucket = new Date(Date.UTC(year, month - back, 1));
-      labels.push(`${MONTHS[bucket.getUTCMonth()]} ${bucket.getUTCFullYear()}`);
-    }
-  } else if (period === 'quarter') {
-    for (let back = 4; back >= 0; back -= 1) {
-      const bucket = new Date(Date.UTC(year, month - back * 3, 1));
-      labels.push(`${Math.floor(bucket.getUTCMonth() / 3) + 1} ${bucket.getUTCFullYear()}`);
-    }
-  } else {
-    for (let back = 5; back >= 0; back -= 1) labels.push(String(year - back));
-  }
-  return fill(points, labels);
-}
-
-export interface MyWork {
-  /** Authoritative total from /dashboard/summary. */
-  total: number;
-  /** Tasks actually loaded (the API caps the list). */
-  shown: number;
-  /** True when every task is loaded, so the review/approval split is exact. */
-  complete: boolean;
-  review: number | null;
-  approval: number | null;
-}
-
-export function describeMyWork(summaryTotal: number | undefined, tasks: DashboardPendingWorkflowAction[]): MyWork {
-  const total = Math.max(summaryTotal ?? 0, tasks.length);
-  const complete = tasks.length >= total;
-  return {
-    total,
-    shown: tasks.length,
-    complete,
-    review: complete ? tasks.filter((task) => task.taskType === 'REVIEW').length : null,
-    approval: complete ? tasks.filter((task) => task.taskType === 'APPROVAL').length : null,
-  };
-}
-
 export interface StatusSlice {
   key: string;
   value: number;
@@ -94,39 +45,6 @@ export function statusSlices(total: number, counts: Record<string, number>, orde
   const slices = order.map((key) => ({ key, value: counts[key] ?? 0 }));
   const known = slices.reduce((sum, slice) => sum + slice.value, 0);
   return total > known ? [...slices, { key: 'OTHER', value: total - known }] : slices;
-}
-
-/** Whole days between two instants, never negative. */
-export function ageInDays(from: string, now: Date = new Date()): number | null {
-  const start = Date.parse(from);
-  if (Number.isNaN(start)) return null;
-  return Math.max(0, Math.floor((now.getTime() - start) / 86_400_000));
-}
-
-export function formatAge(days: number | null): string {
-  if (days === null) return '-';
-  if (days === 0) return 'today';
-  if (days === 1) return '1 day ago';
-  return `${days} days ago`;
-}
-
-const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-
-/** "Oct 2025" -> "October, 2025", "3 2026" -> "Q3, 2026"; anything else is returned untouched. */
-export function longPeriodLabel(label: string): string {
-  const [first, year] = label.split(' ');
-  const month = MONTHS.indexOf(first);
-  if (month >= 0 && year) return `${MONTH_NAMES[month]}, ${year}`;
-  if (/^[1-4]$/.test(first) && year) return `Q${first}, ${year}`;
-  return label;
-}
-
-/** Compact axis label: "Oct 2025" -> "Oct", "3 2026" -> "Q3"; years and day labels are kept. */
-export function shortPeriodLabel(label: string): string {
-  const [first, year] = label.split(' ');
-  if (MONTHS.includes(first) && year) return first;
-  if (/^[1-4]$/.test(first) && year) return `Q${first}`;
-  return label;
 }
 
 export interface RankedCount {

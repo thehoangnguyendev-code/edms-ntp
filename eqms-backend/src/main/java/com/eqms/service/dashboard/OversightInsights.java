@@ -55,7 +55,6 @@ public class OversightInsights implements DashboardInsightService.Source {
         return List.of(
                 new Card("report-schedules-upcoming", AuditMenuModule.REPORTS, List.of("reports.schedule.view", "report.module.view"), this::schedules),
                 new Card("report-templates-pending-approval", AuditMenuModule.REPORTS, List.of("reports.definition.approve", "reports.definition.approve_gmp"), this::templateApprovals),
-                new Card("report-top-types", AuditMenuModule.REPORTS, List.of("reports.run.view_own", "report.module.view"), this::topReports),
                 new Card("audit-by-module", AuditMenuModule.AUDIT_TRAIL, AUDIT_VIEW, user -> auditByModule()),
                 new Card("audit-reviews-open", AuditMenuModule.AUDIT_TRAIL, List.of("audit.review.view"), user -> auditReviews()),
                 new Card("audit-configuration-changes", AuditMenuModule.AUDIT_TRAIL, AUDIT_VIEW, user -> configurationChanges()),
@@ -118,21 +117,6 @@ public class OversightInsights implements DashboardInsightService.Source {
                         rs.getObject("revision") == null ? rs.getString("code") : rs.getString("code") + " · " + rs.getInt("revision"),
                         iso(rs.getTimestamp("submitted_at")), rs.getString("code")));
         return Insight.of("report-templates-pending-approval").value(total).items(rows).build();
-    }
-
-    /** The report types run most in the last 30 days, among the runs the Report Run History shows the person. */
-    DashboardInsightResponse topReports(UserAccount user) {
-        boolean all = permissions.hasPermission(user, "reports.run.view_all");
-        String mine = all ? "" : " and r.requester_user_id = ?";
-        Object[] who = all ? new Object[0] : new Object[]{user.getId()};
-        String window = " from report_runs r left join report_definitions d on d.code = r.definition_code where r.queued_at >= now() - interval '30 days'" + mine;
-        long runs = count("select count(*)" + window, who);
-        List<Item> rows = jdbc.query("select r.definition_code, max(coalesce(d.display_name, r.report_title, r.definition_code)) as name, count(*) as runs, "
-                        + "count(*) filter (where r.status in ('FAILED','DEAD_LETTERED')) as failed" + window
-                        + " group by r.definition_code order by count(*) desc, 2 limit " + ROWS,
-                (rs, n) -> new Item("REPORT_TYPE", rs.getString("name"), rs.getLong("runs"), null, null, rs.getString("definition_code")),
-                who);
-        return Insight.of("report-top-types").value(runs).thresholdDays(30).items(rows).build();
     }
 
     // ---- Audit Trail ---------------------------------------------------------------------------------------------------------

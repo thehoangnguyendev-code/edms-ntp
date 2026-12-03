@@ -4,7 +4,6 @@ import com.eqms.dto.dashboard.DashboardInsightResponse;
 import com.eqms.dto.dashboard.DashboardInsightResponse.Item;
 import com.eqms.dto.dashboard.DashboardInsightResponse.Point;
 import com.eqms.dto.system.DependencyStatus;
-import com.eqms.maintenance.MaintenanceController;
 import com.eqms.service.DependencyHealthService;
 import com.eqms.service.StorageUsageSnapshotService;
 import com.eqms.service.dashboard.DashboardInsightService.Card;
@@ -24,7 +23,7 @@ import java.util.Map;
 
 /**
  * System Administration, Application Settings, Backup & Restore and Self-Service cards. Each is open to the holders of the permission of the
- * screen it summarises (the storage screen, the announcements, the notification policy, the backup module, the knowledge-share oversight);
+ * screen it summarises (the storage screen, the system information, the notification policy, the backup module, the knowledge-share oversight);
  * those screens already show every record to them.
  */
 @Component
@@ -37,23 +36,19 @@ public class OperationsInsights implements DashboardInsightService.Source {
     private final JdbcTemplate jdbc;
     private final StorageUsageSnapshotService storage;
     private final DependencyHealthService dependencies;
-    private final MaintenanceController maintenance;
 
-    public OperationsInsights(JdbcTemplate jdbc, StorageUsageSnapshotService storage, DependencyHealthService dependencies, MaintenanceController maintenance) {
+    public OperationsInsights(JdbcTemplate jdbc, StorageUsageSnapshotService storage, DependencyHealthService dependencies) {
         this.jdbc = jdbc;
         this.storage = storage;
         this.dependencies = dependencies;
-        this.maintenance = maintenance;
     }
 
     @Override
     public List<Card> cards() {
         return List.of(
                 new Card("system-storage-usage", AuditMenuModule.SYSTEM_ADMINISTRATION, List.of("settings.config_integrations.manage"), user -> storageUsage()),
-                new Card("system-announcements-active", AuditMenuModule.APPLICATION_SETTINGS, List.of("settings.announcement.view", "settings.announcement.manage"), user -> announcements()),
                 new Card("system-integrations", AuditMenuModule.SYSTEM_ADMINISTRATION, List.of("settings.config_integrations.view", "settings.system_info.view"), user -> integrations()),
                 new Card("system-notification-queue", AuditMenuModule.SYSTEM_ADMINISTRATION, List.of("settings.notification_policy.view", "settings.notification_policy.manage"), user -> notificationQueue()),
-                new Card("system-maintenance-state", AuditMenuModule.SYSTEM_ADMINISTRATION, List.of("dashboard.module.view"), user -> maintenanceState()),
                 new Card("backup-restore-rehearsal", AuditMenuModule.BACKUP_RESTORE, List.of("backup.module.view"), user -> rehearsals()),
                 new Card("backup-size-trend", AuditMenuModule.BACKUP_RESTORE, List.of("backup.module.view"), user -> backupSize()),
                 new Card("knowledge-share-links", AuditMenuModule.SELF_SERVICE, List.of("security.access_review.view", "security.object_rules.manage"), user -> shareLinks())
@@ -91,16 +86,6 @@ public class OperationsInsights implements DashboardInsightService.Source {
         return insight.build();
     }
 
-    /** Announcements shown now, and those that will start later. */
-    DashboardInsightResponse announcements() {
-        String live = " from system_announcements where enabled and starts_at <= now() and (ends_at is null or ends_at > now())";
-        long now = count("select count(*)" + live);
-        long later = count("select count(*) from system_announcements where enabled and starts_at > now()");
-        List<Item> rows = jdbc.query("select id, title, severity, announcement_number, ends_at" + live + " order by starts_at desc limit " + ROWS,
-                (rs, n) -> new Item(rs.getString("severity"), rs.getString("title"), null, rs.getString("announcement_number"), iso(rs.getTimestamp("ends_at")), rs.getString("id")));
-        return Insight.of("system-announcements-active").value(now).total(later).items(rows).build();
-    }
-
     /** Whether each service the application depends on answers now (the same probe as the System Information screen). */
     DashboardInsightResponse integrations() {
         List<DependencyStatus> statuses = dependencies.check();
@@ -127,18 +112,6 @@ public class OperationsInsights implements DashboardInsightService.Source {
             insight.bucket("EMAIL_" + row.get("status"), n);
         }
         return insight.value(waiting + problems).total(waiting).thresholdDays(30).build();
-    }
-
-    /** The maintenance window as everyone sees it (the public status the sign-in page reads). */
-    DashboardInsightResponse maintenanceState() {
-        Map<String, Object> state = maintenance.status().getBody();
-        if (state == null) return Insight.of("system-maintenance-state").bucket("UNKNOWN", 0).build();
-        Object ends = state.get("endsAt");
-        return Insight.of("system-maintenance-state")
-                .bucket(String.valueOf(state.get("state")), 0)
-                .bucket(Boolean.TRUE.equals(state.get("manual")) ? "MANUAL_ON" : "MANUAL_OFF", 0)
-                .item(new Item("ENDS_AT", null, null, null, ends == null ? null : String.valueOf(ends), null))
-                .build();
     }
 
     /** The restore rehearsals: the newest, and how many passed or failed in the last year. */

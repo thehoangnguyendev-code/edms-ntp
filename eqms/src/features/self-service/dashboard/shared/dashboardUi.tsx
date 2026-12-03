@@ -1,8 +1,6 @@
 import React from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Search } from 'lucide-react';
 import { CountUp } from '@/components/ui/animated-card';
-import { TableMarkup } from '@/components/ui/table/TablePrimitives';
 import { cn } from '@/components/ui/utils';
 import { LazyMount } from './LazyMount';
 import { useLanguage } from '@/i18n';
@@ -182,28 +180,6 @@ export const GrowthColumns: React.FC<{ columns: GrowthColumn[] }> = ({ columns }
   );
 };
 
-export const SearchBox: React.FC<{ value: string; onChange: (value: string) => void; placeholder: string; label: string }> = ({ value, onChange, placeholder, label }) => (
-  <label className="relative block w-full max-w-[260px]">
-    <span className="sr-only">{label}</span>
-    <Search aria-hidden className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-    <input
-      type="search"
-      value={value}
-      onChange={(event) => onChange(event.target.value)}
-      placeholder={placeholder}
-      className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-8 pr-3 text-[13px] text-slate-900 placeholder:text-slate-400 focus:border-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
-    />
-  </label>
-);
-
-export const ToolbarButton: React.FC<React.ButtonHTMLAttributes<HTMLButtonElement>> = ({ className, type = 'button', ...props }) => (
-  <button
-    type={type}
-    className={cn('inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[13px] font-medium text-slate-800 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500', className)}
-    {...props}
-  />
-);
-
 export const PrimaryButton: React.FC<React.ButtonHTMLAttributes<HTMLButtonElement>> = ({ className, type = 'button', ...props }) => (
   <button
     type={type}
@@ -218,60 +194,4 @@ export const OutlineButton: React.FC<React.ButtonHTMLAttributes<HTMLButtonElemen
     className={cn('inline-flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-900 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500', className)}
     {...props}
   />
-);
-
-export interface FlatColumn<T> {
-  key: string;
-  header: string;
-  className?: string;
-  render: (row: T) => React.ReactNode;
-}
-
-/** Ruled table: header and cells are separated by 1px lines both ways. The header row stays pinned while the container (see `className`) scrolls. */
-export function FlatTable<T>({ columns, rows, rowKey, onRowClick, rowLabel, className }: {
-  columns: FlatColumn<T>[];
-  rows: T[];
-  rowKey: (row: T) => string;
-  onRowClick?: (row: T) => void;
-  rowLabel?: (row: T) => string;
-  className?: string;
-}) {
-  const cell = 'border-b border-r border-slate-200 px-4 last:border-r-0';
-  return (
-    <div className={cn('overflow-x-auto', className)}>
-      <TableMarkup.Root className="w-full min-w-[640px] border-separate border-spacing-0 text-left">
-        <TableMarkup.Head>
-          <TableMarkup.Row>
-            {columns.map((column) => (
-              <TableMarkup.HeaderCell key={column.key} scope="col" className={cn(cell, 'sticky top-0 z-10 h-11 whitespace-nowrap bg-white text-[13px] font-medium text-slate-800', column.className)}>{column.header}</TableMarkup.HeaderCell>
-            ))}
-          </TableMarkup.Row>
-        </TableMarkup.Head>
-        <TableMarkup.Body>
-          {rows.map((row) => (
-            <TableMarkup.Row
-              key={rowKey(row)}
-              tabIndex={onRowClick ? 0 : undefined}
-              aria-label={rowLabel?.(row)}
-              onClick={onRowClick ? () => onRowClick(row) : undefined}
-              onKeyDown={onRowClick ? (event) => { if (event.key === 'Enter') onRowClick(row); } : undefined}
-              className={cn('bg-white', onRowClick && 'cursor-pointer transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500')}
-            >
-              {columns.map((column) => (
-                <TableMarkup.Cell key={column.key} className={cn(cell, 'py-3 align-middle text-[13px] text-slate-800', column.className)}>{column.render(row)}</TableMarkup.Cell>
-              ))}
-            </TableMarkup.Row>
-          ))}
-        </TableMarkup.Body>
-      </TableMarkup.Root>
-    </div>
-  );
-}
-
-/** Two-line cell: bold name over a grey caption. */
-export const NameCell: React.FC<{ name: React.ReactNode; caption?: React.ReactNode }> = ({ name, caption }) => (
-  <div className="min-w-0">
-    <p className="truncate text-sm font-medium text-slate-900">{name}</p>
-    {caption && <p className="mt-0.5 truncate text-xs text-slate-500">{caption}</p>}
-  </div>
 );

@@ -143,11 +143,6 @@ export const dashboardApi = {
   getSummary: () =>
     api.get<DashboardSummary>("/dashboard/summary").then((r) => r.data),
 
-  getDocumentActivity: (period: "month" | "quarter" | "year" = "month") =>
-    api
-      .get<DashboardActivityPoint[]>("/dashboard/document-activity", { params: { period } })
-      .then((r) => r.data),
-
   getEffectiveDocumentsByType: () =>
     api
       .get<DashboardDocumentTypeCount[]>("/dashboard/effective-documents-by-type")

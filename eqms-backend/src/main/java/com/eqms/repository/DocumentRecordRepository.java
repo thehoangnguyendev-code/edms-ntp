@@ -18,8 +18,10 @@ public interface DocumentRecordRepository extends JpaRepository<DocumentRecord, 
     boolean existsByAuthor_Id(UUID userId);
 
     /** The person who created the Document (owner_user_id) -- always allowed to see it. */
-    boolean existsByOwner_Id(UUID userId);
-
+    boolean existsByOwner_Id(UUID userId);
+
+
+
     boolean existsByDocumentNumber(String documentNumber);
 
     java.util.Optional<DocumentRecord> findFirstByDocumentNumberIgnoreCase(String documentNumber);
@@ -61,20 +63,6 @@ public interface DocumentRecordRepository extends JpaRepository<DocumentRecord, 
     long countByStatus_Code(String statusCode);
 
     /**
-     * Documents in the given lifecycle status grouped by Document Type, largest first.
-     * Each row is {typeId, shortCode, name, count}; types with no Document in that status are not returned.
-     * Inactive Document Types are included because their existing Documents still belong to the total.
-     */
-    @Query("""
-            select d.documentType.id, d.documentType.shortCode, d.documentType.name, count(d)
-            from DocumentRecord d
-            where d.status.code = :statusCode
-            group by d.documentType.id, d.documentType.shortCode, d.documentType.name
-            order by count(d) desc, d.documentType.name asc
-            """)
-    List<Object[]> countDocumentsGroupedByTypeForStatus(@Param("statusCode") String statusCode);
-
-    /**
      * Returns the highest issued numeric suffix for a document-number prefix.
      * The lookup deliberately uses the persisted number rather than the assigned
      * Document Type: historical records can have an incorrect type assignment,
@@ -102,34 +90,4 @@ public interface DocumentRecordRepository extends JpaRepository<DocumentRecord, 
             GROUP BY UPPER(SPLIT_PART(document_number, '.', 1))
             """, nativeQuery = true)
     List<Object[]> findMaxDocumentSequencesByPrefix();
-
-    @Query(value = """
-            SELECT TO_CHAR(DATE_TRUNC('month', created_at AT TIME ZONE 'UTC'), 'Mon YYYY') AS label,
-                   COUNT(*) AS value
-            FROM documents
-            WHERE created_at >= NOW() - INTERVAL '12 months'
-            GROUP BY DATE_TRUNC('month', created_at AT TIME ZONE 'UTC')
-            ORDER BY DATE_TRUNC('month', created_at AT TIME ZONE 'UTC')
-            """, nativeQuery = true)
-    List<Object[]> countDocumentsGroupedByMonth();
-
-    @Query(value = """
-            SELECT TO_CHAR(DATE_TRUNC('quarter', created_at AT TIME ZONE 'UTC'), 'Q YYYY') AS label,
-                   COUNT(*) AS value
-            FROM documents
-            WHERE created_at >= NOW() - INTERVAL '4 quarters'
-            GROUP BY DATE_TRUNC('quarter', created_at AT TIME ZONE 'UTC')
-            ORDER BY DATE_TRUNC('quarter', created_at AT TIME ZONE 'UTC')
-            """, nativeQuery = true)
-    List<Object[]> countDocumentsGroupedByQuarter();
-
-    @Query(value = """
-            SELECT TO_CHAR(DATE_TRUNC('year', created_at AT TIME ZONE 'UTC'), 'YYYY') AS label,
-                   COUNT(*) AS value
-            FROM documents
-            WHERE created_at >= NOW() - INTERVAL '5 years'
-            GROUP BY DATE_TRUNC('year', created_at AT TIME ZONE 'UTC')
-            ORDER BY DATE_TRUNC('year', created_at AT TIME ZONE 'UTC')
-            """, nativeQuery = true)
-    List<Object[]> countDocumentsGroupedByYear();
 }

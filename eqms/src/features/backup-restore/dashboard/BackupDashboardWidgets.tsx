@@ -415,7 +415,7 @@ const LedgerWidget: React.FC = () => (
 /**
  * The backup cards of the dashboard. They exist only for a person who may view Backup & Restore (the same permission the
  * server asks for on every backup read), so an id kept in a saved layout never shows them to anyone else.
- * The first four are on by default for those people; the others are in the library.
+ * The first three are on by default for those people; the others are in the library.
  */
 export function useBackupDashboardWidgets(): DashboardWidget[] {
   const { hasPermission } = usePermissions();
@@ -424,11 +424,8 @@ export function useBackupDashboardWidgets(): DashboardWidget[] {
       hasPermission("backup.module.view")
         ? [
             { id: "backup-last-success", label: tr("Last successful backup"), width: "half", content: <KpiWidget label={tr("Last successful backup")} title={tr("Last successful backup")} accent={OK} cell={(o) => ({ title: tr("Last successful backup"), accent: o.lastCompleted ? OK : BAD, value: o.lastCompleted ? formatDateTime(o.lastCompleted.finishedAt) : "None yet", footValue: o.lastCompleted ? formatBytes(o.lastCompleted.sizeBytes) : "—", footLabel: o.lastCompleted ? `backup ${o.lastCompleted.backupNumber}` : tr("no backup has completed") })} /> },
-            { id: "backup-failed", label: tr("Failed backups"), width: "half", content: <KpiWidget label={tr("Failed backups")} title={tr("Failed backups")} accent={OK} cell={(o) => ({ title: tr("Failed backups"), accent: o.failed > 0 ? BAD : OK, value: o.failed, footValue: o.openAlerts.length, footLabel: "open alerts" })} /> },
             { id: "backup-attention", label: tr("Backup: needs attention"), width: "half", content: <AttentionWidget /> },
             { id: "backup-daily", label: tr("Backup runs, last 30 days"), width: "half", content: <DailyWidget /> },
-            { id: "backup-completed", label: tr("Completed backups"), width: "half", defaultVisible: false, content: <KpiWidget label={tr("Completed backups")} title={tr("Completed backups")} accent={OK} cell={(o) => ({ title: tr("Completed backups"), accent: OK, value: o.completed, footValue: o.running, footLabel: "running now" })} /> },
-            { id: "backup-unverified", label: tr("Backups without a passing check"), width: "half", defaultVisible: false, content: <KpiWidget label={tr("Backups without a passing check")} title={tr("Without a passing check")} accent={OK} cell={(o) => ({ title: tr("Without a passing check"), accent: o.notVerified > 0 ? WARN : OK, value: o.notVerified, footValue: o.environment, footLabel: "environment" })} /> },
             { id: "backup-ledger", label: tr("Backup ledger"), width: "half", defaultVisible: false, content: <LedgerWidget /> },
             { id: "backup-store-check", label: tr("File store check"), width: "half", defaultVisible: false, content: <StoreScrubCard /> },
             { id: "backup-manual-copy", label: tr("Manual copy"), width: "half", defaultVisible: false, content: <ManualCopyCard /> },
