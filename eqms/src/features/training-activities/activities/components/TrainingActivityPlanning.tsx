@@ -92,12 +92,12 @@ export function SessionPanel({ dueDate, busy = false, onSave, onDraft, saveText 
             </div>
           ))}
           <button type="button" onClick={() => setForm({ ...form, moreTopics: [...form.moreTopics, ""] })} className="inline-flex items-center gap-1 text-sm font-medium text-emerald-600 hover:underline"><Plus className="h-4 w-4" />{tr("Add another topic")}</button>
-          <p className="!mt-1.5 text-xs text-slate-500">{tr("Use this when the same trainer teaches the same group more than one subject in this session (SOP.0003 4.2). A different trainer, group, day or place is another session: use Add session.")}</p>
+          <p className="!mt-1.5 text-xs text-slate-500">{tr("Use this when the same trainer teaches the same group more than one subject in this session. A different trainer, group, day or place is another session: use Add session.")}</p>
         </div>
         {!external && <Select label={tr("Mode")} value={form.method} enableSearch={false} onChange={(v) => setForm({ ...form, method: v, assessmentMethod: ASSESSMENT_BY_METHOD[v][0] })} options={Object.entries(METHOD_LABEL).map(([value, label]) => ({ label, value }))} />}
         {!external && <Select label={tr("Assessment")} value={form.assessmentMethod} enableSearch={false} onChange={(v) => setForm({ ...form, assessmentMethod: v })} options={Object.entries(ASSESSMENT_LABEL).map(([value, label]) => ({ label: ASSESSMENT_BY_METHOD[form.method].includes(value) ? `${label} (SOP default)` : label, value }))} />}
         {!external && !ASSESSMENT_BY_METHOD[form.method].includes(form.assessmentMethod) && (
-          <p className="text-xs text-amber-700 md:col-span-2">{trFormat("SOP.0003 5.1.2 gives {assessment} for {method}. A different way of assessment is allowed; it stays in the record of the session.", { assessment: ASSESSMENT_LABEL[ASSESSMENT_BY_METHOD[form.method][0]], method: METHOD_LABEL[form.method] })}</p>
+          <p className="text-xs text-amber-700 md:col-span-2">{trFormat("The usual assessment for {method} is {assessment}. A different way of assessment is allowed; it stays in the record of the session.", { assessment: ASSESSMENT_LABEL[ASSESSMENT_BY_METHOD[form.method][0]], method: METHOD_LABEL[form.method] })}</p>
         )}
         {external ? (
           <div className="md:col-span-2"><FormField label={tr("Trainer (outside the company, optional)")}><Input value={form.externalTrainerName} maxLength={255} placeholder={tr("Name of the external trainer or consultant")} onChange={(e) => setForm({ ...form, externalTrainerName: e.target.value })} /></FormField></div>

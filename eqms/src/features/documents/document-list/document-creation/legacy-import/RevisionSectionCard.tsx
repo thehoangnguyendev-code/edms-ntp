@@ -433,8 +433,8 @@ export const RevisionSectionCard: React.FC<RevisionSectionCardProps> = ({
                       section.fileError
                         ? undefined
                         : form.isTemplate
-                          ? `The DOCX (Word) file for this template revision. PDF is not accepted. Maximum file size: ${maxFileSizeMB} MB. Required for every revision.`
-                          : `The DOCX/PDF for this revision. Maximum file size: ${maxFileSizeMB} MB.${isLast ? " Required — this revision becomes Effective." : ""}`
+                          ? trFormat("The DOCX (Word) file for this template revision. PDF is not accepted. Maximum file size: {size} MB. Required for every revision.", { size: maxFileSizeMB })
+                          : `${trFormat("The DOCX/PDF for this revision. Maximum file size: {size} MB.", { size: maxFileSizeMB })}${isLast ? ` ${tr("Required — this revision becomes Effective.")}` : ""}`
                     }
                   >
                     <SectionFileField

@@ -45,7 +45,7 @@ const APPROVAL_OPTIONS = [
   { label: "Approved", value: "APPROVED" },
   { get label() { return tr("Not approved"); }, value: "NOT_APPROVED" },
 ];
-const STATUS_OPTIONS = [{ label: "All", value: ALL }, ...(["ACTIVE", "DRAFT", "SUPERSEDED", "DISCARDED"] as PolicyStatus[]).map((value) => ({ label: statusLabel(value), value }))];
+const STATUS_OPTIONS = [{ label: "All", value: ALL }, ...(["ACTIVE", "DRAFT", "SUPERSEDED", "DISCARDED"] as PolicyStatus[]).map((value) => ({ get label() { return statusLabel(value); }, value }))];
 
 /**
  * Backup Policy: what is backed up, where it is copied and when. A policy is never edited; a change is a new version proposed by

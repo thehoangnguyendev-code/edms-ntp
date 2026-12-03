@@ -343,7 +343,7 @@ export function TrainingActivityCreatePage() {
                   }
                 />
               </FormField>
-              <FormField label={tr("Vendor reference (SOP.0025)")}>
+              <FormField label={tr("Vendor reference")}>
                 <Input
                   value={form.vendorRef}
                   maxLength={120}
@@ -402,7 +402,7 @@ export function TrainingActivityCreatePage() {
                 <h3 className="text-sm font-semibold text-slate-800">{tr("Who attends which session")}</h3>
                 <p className="mt-0.5 text-xs text-slate-500">{tr("The same people can attend several sessions. Untick a session a person does not attend.")}</p>
               </div>
-              <div className="hidden overflow-hidden rounded-xl border border-slate-200 bg-white md:block">
+              <div className="hidden overflow-hidden md:block">
                 <DataTable
                   rows={rows}
                   getRowKey={(r) => r.key}

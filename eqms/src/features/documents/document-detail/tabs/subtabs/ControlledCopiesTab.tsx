@@ -1,3 +1,4 @@
+import { browserQuery } from "@/app/navigation/publicBrowserRouter";
 import { useViewState } from "@/hooks/useViewState";
 ﻿import React, { useEffect, useState } from "react";
 import { Search } from "lucide-react";
@@ -111,7 +112,7 @@ export const ControlledCopiesTab: React.FC<ControlledCopiesTabProps> = ({
         }
         navigate(ROUTES.DOCUMENTS.CONTROLLED_COPIES.DETAIL(copy.id), {
             state: {
-                from: window.location.pathname + window.location.search,
+                from: window.location.pathname + browserQuery(),
                 ...buildControlledCopySnapshotState(copy),
             },
         });

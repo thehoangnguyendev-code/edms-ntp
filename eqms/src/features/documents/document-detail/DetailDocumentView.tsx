@@ -1837,7 +1837,7 @@ export const DetailDocumentView: React.FC<DetailDocumentViewProps> = ({
 
       {/* SOP.0001 5.3.6 / 5.3.5: a document whose review date has passed is shown as such; it is only a notice, nothing is blocked */}
       {(localStatus ?? document.status) === "Active" && !document.isTemplate && isPastDate(document.reviewDate) && (
-        <WarningBanner variant="warning" description={trFormat("Overdue for periodic review: the review date was {date}. The Document Control Officer is asked to record the review (SOP.0001 5.3.6).", { date: document.reviewDate })} />
+        <WarningBanner variant="warning" description={trFormat("Overdue for periodic review: the review date was {date}. The Document Control Officer is asked to record the review.", { date: document.reviewDate })} />
       )}
 
       {/* Tab Navigation */}

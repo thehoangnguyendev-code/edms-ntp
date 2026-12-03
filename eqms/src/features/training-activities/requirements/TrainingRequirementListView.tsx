@@ -430,7 +430,7 @@ export function TrainingRequirementListView() {
             <Checkbox id="requirement-plant-wide" label={tr("One requirement for the whole plant")} checked={plantWide} onChange={setPlantWide} />
           )}
           {kind === "SOP_PERIODIC" && (
-            <FormField label={tr("Date the review of the SOPs was completed")} required hint={tr("SOP.0003 5.3.2: the requirement is prepared and approved at the latest on the last day of that month. The due date is set from it.")}>
+            <FormField label={tr("Date the review of the SOPs was completed")} required hint={tr("The requirement is prepared and approved at the latest on the last day of that month. The due date is set from it.")}>
               <TrainingDateField value={reviewDone} onChange={setReviewDone} label="" />
             </FormField>
           )}

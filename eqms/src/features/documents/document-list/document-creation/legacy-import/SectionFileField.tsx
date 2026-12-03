@@ -57,7 +57,7 @@ export const SectionFileField: React.FC<{
           {tr("Choose File")}
         </Button>
         <span className="min-w-0 flex-1 truncate text-sm text-slate-600">
-          {file ? file.name : "No file chosen"}
+          {file ? file.name : tr("No file chosen")}
         </span>
         {file && (
           <button

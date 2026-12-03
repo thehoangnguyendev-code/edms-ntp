@@ -15,6 +15,17 @@ import { systemInfoApi, type SystemInfoResponse } from "@/services/api/systemInf
 import { formatDateTime } from "@/utils/format";
 import metadata from "../../../../metadata.json";
 import packageJson from "../../../../package.json";
+import reactRouterIcon from "@/assets/images/tech/react-router.svg";
+import javaIcon from "@/assets/images/tech/java.svg";
+import springBootIcon from "@/assets/images/tech/spring-boot.svg";
+import springFrameworkIcon from "@/assets/images/tech/spring-framework.svg";
+import springSecurityIcon from "@/assets/images/tech/spring-security.svg";
+import hibernateIcon from "@/assets/images/tech/hibernate.svg";
+import postgresqlIcon from "@/assets/images/tech/postgresql.svg";
+import flywayIcon from "@/assets/images/tech/flyway.svg";
+import tomcatIcon from "@/assets/images/tech/tomcat.svg";
+import redisIcon from "@/assets/images/tech/redis.svg";
+import minioIcon from "@/assets/images/tech/minio.svg";
 import { tr, getCatalogLanguage } from "@/i18n";
 
 /* ------------------------------------------------------------------ */
@@ -31,16 +42,6 @@ const ReactMark: React.FC<MarkProps> = ({ className }) => (
       <ellipse rx="11" ry="4.2" transform="rotate(60)" />
       <ellipse rx="11" ry="4.2" transform="rotate(120)" />
     </g>
-  </svg>
-);
-
-const ReactRouterMark: React.FC<MarkProps> = ({ className }) => (
-  <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
-    <rect width="24" height="24" rx="6" fill="#F44250" />
-    <path d="M6.8 18.2c0-3.2 3.1-3.2 3.1-6.2s-3.1-3-3.1-6.2" stroke="#fff" strokeWidth="2.1" strokeLinecap="round" fill="none" />
-    <path d="M17.2 5.8c0 3.2-3.1 3.2-3.1 6.2s3.1 3 3.1 6.2" stroke="#fff" strokeWidth="2.1" strokeLinecap="round" fill="none" />
-    <circle cx="6.8" cy="5.8" r="1.7" fill="#fff" />
-    <circle cx="17.2" cy="18.2" r="1.7" fill="#fff" />
   </svg>
 );
 
@@ -77,34 +78,16 @@ const TypeScriptMark: React.FC<MarkProps> = ({ className }) => (
   </svg>
 );
 
-const SpringMark: React.FC<MarkProps> = ({ className }) => (
-  <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
-    <circle cx="12" cy="12" r="12" fill="#6DB33F" />
-    <path
-      d="M17.6 5.2c-.3 1-.9 1.7-1.6 2.4a7.7 7.7 0 0 0-5.6-2.4 7.8 7.8 0 0 0 0 15.6 7.8 7.8 0 0 0 7.7-6.7c.5-2.4-.2-5.6-.5-8.9ZM7.2 17.9a1 1 0 1 1 .1-2 1 1 0 0 1-.1 2Zm9-2c-1.6 2.2-5.1 1.4-7.3 1.5 0 0 .4 0 .5-.1 0 0 3.4-.1 5-1.5a3.4 3.4 0 0 0 1-2.4c0-.6-.3-1.2-.7-1.9-.7-1.1-1-2-.2-3.5C9.9 8.6 12 12.4 12 12.4c1 1.6.7 3-.3 3.5.9-.1 1.9-.4 2.7-1a3 3 0 0 0 .9-2.9c.7 2.1 1.2 4.3-.1 5.9Z"
-      fill="#fff"
-    />
-  </svg>
-);
-
-const PostgresMark: React.FC<MarkProps> = ({ className }) => (
-  <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
-    <rect width="24" height="24" rx="6" fill="#336791" />
-    <path
-      d="M17.4 6.5c-1.2-1.1-3.3-1.4-5.4-1.3-2 0-3.8.5-4.8 1.6-1.1 1.3-1.1 3.4-.9 5.4.2 1.9.7 3.9 1.6 5.2.4.6 1 1.1 1.7 1 .5 0 .9-.4 1.2-.9.2-.4.4-1 .5-1.5.2.5.6.9 1.2.9.8 0 1.3-.7 1.6-1.4.6.4 1.4.4 1.9-.2.7-.8.9-2.3 1-3.7.1-1.8.2-3.7-.4-4.9Z"
-      fill="#fff"
-      opacity="0.12"
-    />
-    <path
-      d="M8.5 9c.2 2 .6 4 1.3 5.4M12 8.8c0 1.9-.1 4.2.6 5.6M15.4 8.9c-.1 1.4-.3 2.9-.9 3.7"
-      stroke="#fff"
-      strokeWidth="1.3"
-      strokeLinecap="round"
-      fill="none"
-    />
-    <circle cx="9.4" cy="7.7" r="0.9" fill="#fff" />
-  </svg>
-);
+/**
+ * The official logos of the other technologies, as files (Devicon, MIT; Simple Icons, CC0, in the brand colour). An image never runs code,
+ * and the files are served by the application itself, so no network or CSP exception is needed.
+ */
+const imageMark = (src: string): React.FC<MarkProps> => {
+  const Mark: React.FC<MarkProps> = ({ className }) => <img src={src} alt="" aria-hidden="true" className={cn("object-contain", className)} />;
+  return Mark;
+};
+const ReactRouterMark = imageMark(reactRouterIcon);
+const PostgresMark = imageMark(postgresqlIcon);
 
 /* ------------------------------------------------------------------ */
 /*  Static frontend data (read from package.json / metadata.json)     */
@@ -120,11 +103,18 @@ const FRONTEND_STACK = [
 ] as const;
 
 const BACKEND_MARKS: Record<string, React.FC<MarkProps>> = {
-  "spring-boot": SpringMark,
-  "spring-framework": SpringMark,
-  "spring-security": SpringMark,
+  java: imageMark(javaIcon),
+  "spring-boot": imageMark(springBootIcon),
+  "spring-framework": imageMark(springFrameworkIcon),
+  "spring-security": imageMark(springSecurityIcon),
+  hibernate: imageMark(hibernateIcon),
   postgresql: PostgresMark,
   "postgresql-jdbc": PostgresMark,
+  flyway: imageMark(flywayIcon),
+  tomcat: imageMark(tomcatIcon),
+  // Lettuce is the Redis client of the server; it has no logo of its own, the tile shows Redis.
+  lettuce: imageMark(redisIcon),
+  minio: imageMark(minioIcon),
 };
 
 const CATEGORY_ICON: Record<string, React.ComponentType<{ className?: string }>> = {

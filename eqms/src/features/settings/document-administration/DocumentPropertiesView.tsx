@@ -78,10 +78,10 @@ const dutyTitle = (code: DutyCode) =>
   code === "REVIEW_PLAN" ? tr("Document review plan") : code === "EFFECTIVE_LIST" ? tr("List of Effective documents") : tr("List of all Controlled Copies");
 const dutyHint = (code: DutyCode) =>
   code === "REVIEW_PLAN"
-    ? tr("Lists the documents whose periodic review falls in the coming months, so that the Document Control Officer can prepare the review plan (SOP.0001 5.3.6, APD.0001).")
+    ? tr("Lists the documents whose periodic review falls in the coming months, so that the Document Control Officer can prepare the review plan.")
     : code === "EFFECTIVE_LIST"
-      ? tr("Reminds the Document Control Officer to export the list of Effective documents from Reports (SOP.0001 5.3.3).")
-      : tr("Reminds the Document Control Officer to export the list of all Controlled Copies from Reports (SOP.0001 5.3.4).");
+      ? tr("Reminds the Document Control Officer to export the list of Effective documents from Reports.")
+      : tr("Reminds the Document Control Officer to export the list of all Controlled Copies from Reports.");
 
 interface DocumentPolicy {
   maxFileSizeMB: number;
@@ -603,7 +603,7 @@ export const DocumentPropertiesView: React.FC = () => {
                     />
                   </div>
                   <p className="mt-1.5 text-xs text-slate-500">
-                    {tr("Applies to a revision that has training: at least one department of its Distribution List said that training is needed. Per SOP.0001 5.3.3 the Effective Date is the actual training completion date, which Document Control confirms. If the revision has no training completion or no approval record when the DCO publishes, the date falls back to the approval date and then the publish date.")}
+                    {tr("Applies to a revision that has training: at least one department of its Distribution List said that training is needed. The Effective Date is the actual training completion date, which Document Control confirms. If the revision has no training completion or no approval record when the DCO publishes, the date falls back to the approval date and then the publish date.")}
                   </p>
                 </Group>
 
@@ -627,7 +627,7 @@ export const DocumentPropertiesView: React.FC = () => {
                     />
                   </div>
                   <p className="mt-1.5 text-xs text-slate-500">
-                    {tr("Applies to a revision with no training (every department said that no training is needed): there is no training event to count from, so only After Approval or After DCO Publish are offered. Per SOP.0001 5.3.3 the Effective Date is the approval date. If the revision has no approval record when the DCO publishes, the date falls back to the publish date.")}
+                    {tr("Applies to a revision with no training (every department said that no training is needed): there is no training event to count from, so only After Approval or After DCO Publish are offered. The Effective Date is the approval date. If the revision has no approval record when the DCO publishes, the date falls back to the publish date.")}
                   </p>
                 </Group>
 
@@ -636,7 +636,7 @@ export const DocumentPropertiesView: React.FC = () => {
                   || (documents.effectiveDateOffsetDaysTrainingRequired ?? documents.effectiveDateOffsetDays ?? 0) !== 0
                   || (documents.effectiveDateOffsetDaysTrainingNotRequired ?? 0) !== 0) && (
                   <div className="col-span-full">
-                    <WarningBanner variant="warning" description={tr("These rules differ from SOP.0001 5.3.3: a revision with training becomes effective on its actual training completion date, and a revision without training on its approval date, with no days added. The change is allowed and is recorded in the Audit Trail.")} />
+                    <WarningBanner variant="warning" description={tr("These rules differ from the procedure: a revision with training becomes effective on its actual training completion date, and a revision without training on its approval date, with no days added. The change is allowed and is recorded in the Audit Trail.")} />
                   </div>
                 )}
                 <p className="col-span-full text-xs text-slate-500">
@@ -752,7 +752,7 @@ export const DocumentPropertiesView: React.FC = () => {
                       </div>
                       {code === "REVIEW_PLAN" && (
                         <NumberField label={tr("List the documents due within (months)")} value={setting.lookaheadMonths ?? 3} min={1} max={24} fallback={3} disabled={!canManage || !setting.enabled}
-                          hint={tr("SOP.0001 5.3.6 asks for the documents to be reviewed in the next 3 months.")} onChange={(lookaheadMonths) => setDuty({ lookaheadMonths })} />
+                          hint={tr("Usually 3 months.")} onChange={(lookaheadMonths) => setDuty({ lookaheadMonths })} />
                       )}
                       {info && (
                         <p className="text-xs text-slate-500">

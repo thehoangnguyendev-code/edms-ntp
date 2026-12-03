@@ -5,7 +5,6 @@ import EmbedPDF from '@/assets/images/logo-app/PDF_file_icon.svg.webp'
 import { Select } from '@/components/ui/select/Select';
 import { Button } from '@/components/ui/button/Button';
 import { Checkbox } from '@/components/ui/checkbox/Checkbox';
-import { FieldHint } from '@/components/ui/form/FieldHint';
 import { WatermarkTraceabilityEditor } from './WatermarkTraceabilityEditor';
 import { DocumentConfig, PdfPreviewConfig, OnlyOfficeStorageConfig, OnlyOfficeViewerConfig } from '../types';
 import { ConfigTabs, HISTORY_TAB } from './ConfigTabs';
@@ -173,7 +172,7 @@ export const PreviewFileTab: React.FC<PreviewFileTabProps> = ({
               onChange={(value) => setViewer({ pendingReviewMode: value as StageMode })}
               options={STAGE_MODE_OPTIONS}
             />
-            <p className="mt-1.5 text-xs text-slate-500">{STAGE_MODE_HINT[onlyOfficeConfig.viewer?.pendingReviewMode ?? 'REVIEW']}</p>
+            <p className="mt-1.5 text-xs text-slate-500">{tr(STAGE_MODE_HINT[onlyOfficeConfig.viewer?.pendingReviewMode ?? 'REVIEW'])}</p>
           </div>
           <div>
             <Select
@@ -183,7 +182,7 @@ export const PreviewFileTab: React.FC<PreviewFileTabProps> = ({
               onChange={(value) => setViewer({ pendingApprovalMode: value as StageMode })}
               options={STAGE_MODE_OPTIONS}
             />
-            <p className="mt-1.5 text-xs text-slate-500">{STAGE_MODE_HINT[onlyOfficeConfig.viewer?.pendingApprovalMode ?? 'COMMENT_ONLY']}</p>
+            <p className="mt-1.5 text-xs text-slate-500">{tr(STAGE_MODE_HINT[onlyOfficeConfig.viewer?.pendingApprovalMode ?? 'COMMENT_ONLY'])}</p>
           </div>
         </div>
       </div>
@@ -243,7 +242,8 @@ export const PreviewFileTab: React.FC<PreviewFileTabProps> = ({
             checked={!!documentsConfig.allowDownload}
             onChange={(checked) => onDocumentsChange({ ...documentsConfig, allowDownload: checked })}
           />
-          <FieldHint indent className="mt-0.5">{tr("When off, the PDF viewer hides export and print.")}</FieldHint>
+          {/* this card is a cell of a two-column grid: the hint takes the width of the card, not half of it */}
+          <p className="ml-7 mt-0.5 text-xs text-slate-500">{tr("When off, the PDF viewer hides export and print.")}</p>
         </section>
 
         <section className="rounded-xl border border-slate-200 p-4">

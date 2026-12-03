@@ -108,7 +108,7 @@ export const ExecutedRecordsTab: React.FC<{ formDocumentId?: string; controlledC
     <div className="space-y-4">
       {error && <p className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs text-rose-700">{error}</p>}
 
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="overflow-hidden">
         <DataTable
           rows={rows}
           columns={columns}

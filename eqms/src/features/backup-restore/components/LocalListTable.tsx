@@ -79,7 +79,7 @@ export function LocalListTable<T>({
   return (
     <div className="flex flex-col gap-3">
       <SearchInput value={search} onChange={setSearch} ariaLabel={searchLabel} placeholder={searchPlaceholder} />
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+      <div className="overflow-hidden">
         <DataTable
           rows={pageRows}
           getRowKey={getRowKey}

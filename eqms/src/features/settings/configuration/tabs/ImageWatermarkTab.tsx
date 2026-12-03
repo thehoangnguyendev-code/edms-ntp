@@ -238,9 +238,9 @@ export const ImageWatermarkCard: React.FC<CardProps> = ({ target, title, descrip
               {preview?.applied && preview.note && <p className="mt-1.5 text-xs text-amber-700">{preview.note}.</p>}
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <Button type="button" size="sm" variant="outline-emerald" onClick={() => pictureInput.current?.click()}>{tr("Try With Your Own Picture")}</Button>
-                <Button type="button" size="sm" variant="outline-emerald" disabled={nothingToStamp || needsLogo} aria-pressed={showOriginal} onClick={() => setShowOriginal((value) => !value)}>{showOriginal ? "Show With Watermark" : "Show Original"}</Button>
+                <Button type="button" size="sm" variant="outline-emerald" disabled={nothingToStamp || needsLogo} aria-pressed={showOriginal} onClick={() => setShowOriginal((value) => !value)}>{showOriginal ? tr("Show With Watermark") : tr("Show Original")}</Button>
                 {picture && <Button type="button" size="sm" variant="ghost" onClick={() => setPicture(null)}>{tr("Back To The Sample Picture")}</Button>}
-                <span className="min-w-0 truncate text-xs text-slate-500">{picture ? picture.name : "A sample picture is shown."}</span>
+                <span className="min-w-0 truncate text-xs text-slate-500">{picture ? picture.name : tr("A sample picture is shown.")}</span>
                 <input ref={pictureInput} type="file" accept="image/png,image/jpeg" className="hidden" aria-label={__ariaTrFormat("Choose a picture to preview the {v1} watermark", { v1: title })} onChange={(e) => { setPicture(e.target.files?.[0] ?? null); e.currentTarget.value = ""; }} />
               </div>
               <p className="mt-1 text-xs text-slate-500">{tr("Made by the server with the settings on this screen, before they are saved. The picture is not stored. The name and time shown are yours and now.")}</p>

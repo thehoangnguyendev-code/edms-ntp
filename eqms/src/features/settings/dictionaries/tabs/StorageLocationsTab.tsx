@@ -378,7 +378,7 @@ export const StorageLocationsTab = React.forwardRef<{ openAddModal: () => void }
 </ConfiguredDesktopFilters>
       </div>
 
-      <div className="flex-1 overflow-hidden border border-slate-200 rounded-xl bg-white shadow-sm flex flex-col">
+      <div className="flex-1 overflow-hidden flex flex-col">
         <DataTable
           rows={items}
           getRowKey={(item) => item.id}

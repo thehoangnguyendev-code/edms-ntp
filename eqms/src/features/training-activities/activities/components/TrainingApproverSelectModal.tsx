@@ -137,7 +137,7 @@ export function TrainingApproverSelectModal({ activityId, initialFirstId, initia
       onClose={onClose}
       onConfirm={() => complete && onSave(chosen[0].id, chosen[1].id)}
       title={tr("Select Approver")}
-      description={tr("Select two people who hold the permission to approve training content. They approve the content and the test of this training one after the other. SOP.0003 expects the head of the unit concerned and the Quality Manager.")}
+      description={tr("Select two people who hold the permission to approve training content. They approve the content and the test of this training one after the other. Usually the head of the unit concerned and the Quality Manager.")}
       confirmText={tr("Save")}
       confirmDisabled={!complete}
       isLoading={busy}

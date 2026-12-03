@@ -649,7 +649,7 @@ export const AnnouncementsView: React.FC = () => {
                 <SectionLoading text="Searching..." minHeight="150px" />
               </div>
             )}
-            <div className="relative flex flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white transition-all duration-300">
+            <div className="relative flex flex-1 flex-col overflow-hidden transition-all duration-300">
               <DataTable
                 rows={rows}
                 getRowKey={(row) => row.id}

@@ -22,10 +22,10 @@ import { tr, trFormat } from "@/i18n";
 
 /** What each alert is and what the SOP asks for (SOP.0003 5.1, 5.3.8, 5.3.11). The colour of each kind is in the one table of statusColors. */
 const KIND: Record<string, { label: string; hint: string }> = {
-  NEW_HIRE: { label: "New employee", hint: "Initial training, specimen signature and job assignment (SOP.0003 5.1.1, 5.3.8, 5.3.9)." },
-  ABSENCE_RETURN: { label: "Return after absence", hint: "Retraining after an absence of more than the months of the SOP (SOP.0003 5.1.1)." },
-  DEPT_TRANSFER: { label: "Transfer to another department", hint: "The receiving head and an assigned employee review the record (SOP.0003 5.3.11)." },
-  POSITION_CHANGE: { label: "Change of position", hint: "Check the Job Role and make a new job assignment (SOP.0003 5.3.8)." },
+  NEW_HIRE: { label: "New employee", hint: "Initial training, specimen signature and job assignment." },
+  ABSENCE_RETURN: { label: "Return after absence", hint: "Retraining after a long absence." },
+  DEPT_TRANSFER: { label: "Transfer to another department", hint: "The receiving head and an assigned employee review the record." },
+  POSITION_CHANGE: { label: "Change of position", hint: "Check the Job Role and make a new job assignment." },
   START_DATE_MISSING: { label: "Start date missing", hint: "Enter the start date in the user profile so that the training of a new employee can start." },
 };
 const STATUS_LABEL: Record<string, string> = { OPEN: "Open", HANDLED: "Handled", DISMISSED: "Dismissed" };

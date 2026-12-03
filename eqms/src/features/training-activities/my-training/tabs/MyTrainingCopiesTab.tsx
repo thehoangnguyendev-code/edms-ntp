@@ -55,7 +55,7 @@ export function MyTrainingCopiesTab() {
     },
   ];
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+    <div className="overflow-hidden">
       <DataTable rows={table.items} getRowKey={(r) => r.id} columns={columns} isLoading={table.isLoading} pagination={<TablePagination currentPage={table.currentPage} totalPages={table.totalPages} totalItems={table.totalItems} itemsPerPage={table.itemsPerPage} onPageChange={table.setCurrentPage} onItemsPerPageChange={table.setItemsPerPage} />} emptyState={<TableEmptyState title={tr("No copy")} description={tr("Copies of requirements and job assignments sent to your department appear here.")} />} />
     </div>
   );

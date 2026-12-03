@@ -628,7 +628,7 @@ export const NotificationsDropdown: React.FC<NotificationsDropdownProps> = ({ is
             </motion.div>
             {unreadCount > 0 && (
               <span
-                className="absolute -right-2 -top-2 grid h-4 min-w-[16px] place-items-center rounded-full bg-red-500 px-1 text-2xs font-bold leading-none text-white ring-2 ring-white"
+                className="absolute -right-2 -top-2 inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-500 px-1 pt-px text-2xs font-bold leading-none tabular-nums text-white ring-2 ring-white"
                 title={trFormat('{count} unread notifications', { count: unreadCount })}
               >
                 <span aria-hidden="true">{unreadLabel}</span>

@@ -50,10 +50,10 @@ describe("NewPersonnelReviewModal", () => {
     expect(openButton().disabled).toBe(true);
   });
 
-  it("asks a return to follow an absence of more than the months of the SOP", async () => {
+  it("asks a return to follow an absence of more than the months set", async () => {
     open({ ...emptyReviewForm, personId: "p1", kind: "ABSENCE_RETURN", absenceFrom: iso(-100), absenceTo: iso(-10), eventDate: iso(-5) });
 
-    expect(await screen.findByText("SOP.0003 asks for a review after an absence of more than 6 months.")).toBeTruthy();
+    expect(await screen.findByText("A review is needed after an absence of more than 6 months.")).toBeTruthy();
     expect(openButton().disabled).toBe(true);
   });
 

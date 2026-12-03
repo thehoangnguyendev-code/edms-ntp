@@ -94,7 +94,7 @@ export const NewPersonnelReviewModal: React.FC<NewPersonnelReviewModalProps> = (
   const absenceToError = !form.absenceTo ? ""
     : form.absenceTo < form.absenceFrom ? tr("Absent until cannot be before Absent from.")
     : form.absenceTo > today ? tr("The last day of the absence cannot be in the future.")
-    : form.absenceTo <= addMonths(form.absenceFrom, months) ? `SOP.0003 asks for a review after an absence of more than ${months} months.` : "";
+    : form.absenceTo <= addMonths(form.absenceFrom, months) ? `A review is needed after an absence of more than ${months} months.` : "";
   const eventDateError = !form.eventDate ? ""
     : form.eventDate > today ? tr("The date cannot be later than today: the event has already happened.")
     : isAbsence && form.absenceTo && form.eventDate < form.absenceTo ? "The return date cannot be before the last day of the absence." : "";
@@ -197,14 +197,14 @@ export const NewPersonnelReviewModal: React.FC<NewPersonnelReviewModalProps> = (
           <>
             <TrainingDateField label={tr("Absent From")} hint={tr("First day of the absence. It cannot be in the future.")} value={form.absenceFrom} disabled={!kindReady} error={absenceFromError || undefined}
               onChange={(value) => setForm({ ...form, absenceFrom: value, absenceTo: "", eventDate: "" })} />
-            <TrainingDateField label={tr("Absent Until (last day of the absence)")} hint={`Must be more than ${months} months after the first day (SOP.0003), and not in the future.`} value={form.absenceTo} disabled={!form.absenceFrom || Boolean(absenceFromError)} error={absenceToError || undefined}
+            <TrainingDateField label={tr("Absent Until (last day of the absence)")} hint={`Must be more than ${months} months after the first day, and not in the future.`} value={form.absenceTo} disabled={!form.absenceFrom || Boolean(absenceFromError)} error={absenceToError || undefined}
               onChange={(value) => setForm({ ...form, absenceTo: value, eventDate: "" })} />
           </>
         )}
 
         {eventDateField}
         {form.kind === "DEPT_TRANSFER" && (
-          <FormField label={tr("Employee assigned to review the record")} required hint={tr("The receiving head of department and this employee review the training record (SOP.0003 5.3.11).")}>
+          <FormField label={tr("Employee assigned to review the record")} required hint={tr("The receiving head of department and this employee review the training record.")}>
             <Select value={form.assigneeId} onChange={(value) => setForm({ ...form, assigneeId: value })} options={people.filter((p) => p.value !== form.personId)} onSearch={searchPeople} placeholder={tr("Search by name")} />
           </FormField>
         )}

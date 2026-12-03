@@ -212,7 +212,7 @@ export interface DistributionListTabProps {
 
 /**
  * The Distribution List of a document or revision. The Document Control Officer ticks the departments the document is distributed to instead of ticking "Requires Training": the head of each
- * department assesses the impact of the document on the training matrix (SOP.0003 5.3.1) and, when training is needed, sends Document Control the list of the people to be trained (5.3.4). The
+ * department assesses the impact of the document on the training matrix and, when training is needed, sends Document Control the list of the people to be trained (5.3.4). The
  * table shows where each department stands; the approval of the revision is completed when every department is done.
  */
 export function DistributionListTab({ documentId, revisionId, isTemplate = false, selectedIds, onSelectedChange, ownerDepartmentId, onLoaded, readOnly = false, ownerFixed = true }: DistributionListTabProps) {
@@ -264,7 +264,7 @@ export function DistributionListTab({ documentId, revisionId, isTemplate = false
   const noHead = formMode
     ? departments.filter((d) => (picked.has(d.id) || (ownerFixed && d.id === owner)) && !d.head).map((d) => d.name)
     : lines.filter((l) => !l.headName || !l.headActive).map((l) => l.departmentName);
-  const intro = tr("The departments this document is distributed to. The head of each department assesses the impact of the document on the training matrix (SOP.0003 5.3.1) and, when training is needed, sends Document Control the list of the people to be trained. The department of the document is always on the list.");
+  const intro = tr("The departments this document is distributed to. The head of each department assesses the impact of the document on the training matrix and, when training is needed, sends Document Control the list of the people to be trained. The department of the document is always on the list.");
 
   if (isTemplate) {
     return <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600">{tr("A controlled document template is not distributed and needs no training.")}</p>;

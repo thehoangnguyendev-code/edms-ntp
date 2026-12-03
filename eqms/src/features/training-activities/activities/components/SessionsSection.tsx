@@ -13,13 +13,13 @@ const PATTERNS: { id: string; title: string; description: string; topics: string
   {
     id: "INITIAL",
     get title() { return tr("Initial training of new employees"); },
-    get description() { return tr("Three parts, each given by another unit: Human Resources, QA and the department of the employee (SOP.0003 5.1.1)."); },
+    get description() { return tr("Three parts, each given by another unit: Human Resources, QA and the department of the employee."); },
     topics: ["Occupational safety and company policy", "General principles of GMP", "Job-specific training"],
   },
   {
     id: "ANNUAL",
     get title() { return tr("Annual periodic training"); },
-    get description() { return tr("The topics the annual training requirement has (SOP.0003 5.3.2)."); },
+    get description() { return tr("The topics the annual training requirement has."); },
     topics: ["General GMP", "Data integrity and aseptic technique", "Trends of the errors found in audits, complaints, OOS investigations and CAPA"],
   },
 ];

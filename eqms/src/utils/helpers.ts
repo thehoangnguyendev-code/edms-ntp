@@ -1,3 +1,5 @@
+import { browserQuery } from "@/app/navigation/publicBrowserRouter";
+
 /**
  * Helper Utilities
  * General helper functions
@@ -133,7 +135,7 @@ export function downloadBlob(blob: Blob, filename: string): void {
  * Get query parameter from URL
  */
 export function getQueryParam(param: string): string | null {
-  const urlParams = new URLSearchParams(window.location.search);
+  const urlParams = new URLSearchParams(browserQuery());
   return urlParams.get(param);
 }
 

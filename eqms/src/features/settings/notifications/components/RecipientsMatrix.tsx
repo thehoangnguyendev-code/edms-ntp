@@ -168,7 +168,7 @@ export const RecipientsMatrix: React.FC<Props> = ({ kinds, value, onChange, supp
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+      <div className="overflow-hidden">
         <DataTable
           rows={rows}
           columns={columns}

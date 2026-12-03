@@ -31,7 +31,8 @@ import { tr } from "@/i18n";
 type SortKey = "startedAt" | "backupNumber" | "status" | "type" | "trigger" | "duration" | "sizeBytes" | "createdBy" | "verification" | "verifiedAt";
 
 const ALL = "ALL";
-const option = (value: string) => ({ label: statusLabel(value), value });
+// A getter, so the label follows a language switch instead of keeping the language of the first load.
+const option = (value: string) => ({ get label() { return statusLabel(value); }, value });
 const STATUS_OPTIONS = [{ label: "All", value: ALL }, ...["COMPLETED", "RUNNING", "FAILED"].map(option)];
 const TYPE_OPTIONS = [{ label: "All", value: ALL }, { label: "Full", value: "FULL" }, { get label() { return tr("Pre-change"); }, value: "PRE_CHANGE" }];
 const TRIGGER_OPTIONS = [{ label: "All", value: ALL }, { label: "Scheduled", value: "SCHEDULED" }, { label: "Manual", value: "MANUAL" }, { get label() { return tr("Pre-change"); }, value: "PRE_CHANGE" }];

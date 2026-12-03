@@ -184,7 +184,7 @@ export const ObjectNumberingView: React.FC = () => {
       <PageHeader title={tr("Object Numbering")} breadcrumbItems={objectNumbering(navigate)} />
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
 
-      <div className="flex-1 min-h-0 overflow-hidden border border-slate-200 rounded-xl bg-white shadow-sm flex flex-col">
+      <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
         <DataTable
           rows={rows ?? []}
           getRowKey={(row) => row.kind}

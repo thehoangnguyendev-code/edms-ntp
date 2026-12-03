@@ -30,7 +30,7 @@ export const OverdueReviewNotice: React.FC<{ statusCode?: string | null; reviewD
         <div className="space-y-2 text-sm text-slate-600">
           <p>
             {documentNumber ? `${documentNumber}: ` : ""}
-            {tr("The periodic review of this document was due on")} <strong>{displayDate(reviewDate)}</strong> {tr("and has not been recorded. Document Control has to review it (SOP.0001 5.3.6).")}
+            {tr("The periodic review of this document was due on")} <strong>{displayDate(reviewDate)}</strong> {tr("and has not been recorded. Document Control has to review it.")}
           </p>
           <p>{tr("You can close this message and keep reading the document.")}</p>
         </div>

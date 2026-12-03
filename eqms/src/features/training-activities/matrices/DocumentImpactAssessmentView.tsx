@@ -228,7 +228,7 @@ function DocumentImpactAssessment({ ownDepartmentId, canSeeAll }: { ownDepartmen
                 onChange={setOutcome}
                 options={[
                   { value: "TRAINING_NEEDED", label: OUTCOME_LABEL.TRAINING_NEEDED, description: "Choose the Work Positions below. The system checks the effective matrix: if it already has the document for all of them, nothing is to be updated; if not, the matrix must be updated." },
-                  { value: "NO_TRAINING_IMPACT", label: OUTCOME_LABEL.NO_TRAINING_IMPACT, description: "SOP.0003 5.3.1: for example an editorial change that the impact assessment of Change Control found not to affect the content, requirements, responsibilities or the way of working. Give the basis in the reason of your signature." },
+                  { value: "NO_TRAINING_IMPACT", label: OUTCOME_LABEL.NO_TRAINING_IMPACT, description: "For example an editorial change that the impact assessment of Change Control found not to affect the content, requirements, responsibilities or the way of working. Give the basis in the reason of your signature." },
                 ]}
               />
             </div>
@@ -252,7 +252,7 @@ function DocumentImpactAssessment({ ownDepartmentId, canSeeAll }: { ownDepartmen
               {deviation.impactStatus === "PENDING"
                 ? tr("This training was implemented before the impact of the document on the training matrix was assessed.")
                 : tr("This training was implemented before the training matrix was updated for the document.")}{" "}
-              {tr("SOP.0003 5.3.1 asks for the assessment, and the update of the matrix, before the training is developed and implemented.")}
+              {tr("Assess the impact and update the matrix before the training is developed and implemented.")}
             </p>
             <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900">
               {tr("This is a deviation from the SOP. Handle it under the deviation procedure of the company. Nothing is recorded on this screen, and the assessment can no longer be made here.")}

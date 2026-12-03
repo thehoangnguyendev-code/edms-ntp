@@ -1,4 +1,5 @@
 import { statusColors } from "@/components/ui/badge/statusColors";
+import { tr } from "@/i18n";
 /**
  * Backup & Restore UI contract (preview).
  *
@@ -55,10 +56,13 @@ export const BACKUP_STATUS_COLOR = statusColors("RUNNING", "COMPLETED", "FAILED"
 
 export const VERIFICATION_COLOR = statusColors("VERIFIED", "NOT_VERIFIED", "FAILED");
 
+/** The display name of a code, in the reader's language. Display only: never compare it or send it back to the server. */
 export const statusLabel = (code: string) =>
-  code
-    .toLowerCase()
-    .split("_")
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(" ");
+  tr(
+    code
+      .toLowerCase()
+      .split("_")
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(" "),
+  );
 

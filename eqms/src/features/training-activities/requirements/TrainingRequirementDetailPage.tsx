@@ -169,7 +169,7 @@ export function TrainingRequirementDetailPage({ mode = "view" }: { mode?: Requir
   ];
   const postponing = typeof dialog === "object" && "postpone" in dialog ? req.lines.find((x) => x.id === dialog.postpone) : undefined;
   const postponeHelp = postponing
-    ? trFormat("The line moves from {from} to {to}, the month right after the registered one (SOP.0003 5.3.6). It cannot be moved further or a second time.", { from: monthText(postponing.plannedMonth), to: nextMonthText(postponing.plannedMonth) })
+    ? trFormat("The line moves from {from} to {to}, the month right after the registered one. It cannot be moved further or a second time.", { from: monthText(postponing.plannedMonth), to: nextMonthText(postponing.plannedMonth) })
     : "";
   const pending = req.approvers.filter((a) => a.status === "PENDING").map((a) => a.assigneeName).join(", ");
   const editLineColumns: DataTableColumn<DraftLine>[] = [
@@ -229,7 +229,7 @@ export function TrainingRequirementDetailPage({ mode = "view" }: { mode?: Requir
           </ReadonlyGrid>
         )}
         {tab === "lines" && (req.missingMandatory?.length ?? 0) > 0 && !["APPROVED"].includes(req.status) && (
-          <p role="status" className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">{trFormat("SOP.0003 5.3.2 says the annual requirement includes: {list}. No line covers it yet. This is a reminder; it does not stop you.", { list: req.missingMandatory?.map((n) => tr(n)).join(", ") ?? "" })}</p>
+          <p role="status" className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">{trFormat("The annual requirement should include: {list}. No line covers it yet. This is a reminder; it does not stop you.", { list: req.missingMandatory?.map((n) => tr(n)).join(", ") ?? "" })}</p>
         )}
         {tab === "lines" && (caps.edit ? (
           <div className="space-y-3">
@@ -306,7 +306,7 @@ function NextPersonDialog({ requirementId, step, busy, onClose, onPick }: { requ
   return (
     <FormModal isOpen onClose={onClose} onConfirm={() => onPick(id)} title={review ? tr("Choose who reviews") : tr("Choose who approves")}
       description={review ? tr("The reviewer is not you. Only people the system found eligible are listed.") : tr("The approver is neither the preparer nor you.")} confirmText={tr("Continue to Signature")} isLoading={busy} confirmDisabled={!id} size="md">
-      {step === "REQUIREMENT_APPROVE" && id && !people.find((p) => p.id === id)?.role && <p role="status" className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">{tr("SOP.0003 asks the Quality Manager to approve the training requirement. You can choose another person; the choice is recorded.")}</p>}
+      {step === "REQUIREMENT_APPROVE" && id && !people.find((p) => p.id === id)?.role && <p role="status" className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">{tr("Usually the Quality Manager approves the training requirement. You can choose another person; the choice is recorded.")}</p>}
       {loaded && people.length === 0 ? <p className="text-sm text-amber-700">{tr("No eligible person was found.")}</p> : <Select label={tr("Person")} value={id} onChange={setId} options={people.map((p) => ({ label: `${p.fullName}${p.position ? ` — ${p.position}` : ""}`, value: p.id }))} onSearch={search} placeholder={tr("Search by name")} />}
     </FormModal>
   );

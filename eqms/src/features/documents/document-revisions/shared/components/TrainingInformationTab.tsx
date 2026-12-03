@@ -268,7 +268,7 @@ export const TrainingInformationTab: React.FC<TrainingInformationTabProps> = ({
       {fetchedLink?.mode === "COVERED" && (
         <WarningBanner
           variant="info"
-          description={trFormat("This revision needs no training of its own: it was read in the training {number} of {document}, completed on the day shown, and was published with that document. For this reason its own Pending Training step is not part of its flow (SOP.0003: the need for training is decided for each document by the training impact assessment).", { number: shownNumber ?? "", document: fetchedLink.coveredBy ?? "" })}
+          description={trFormat("This revision needs no training of its own: it was read in the training {number} of {document}, completed on the day shown, and was published with that document. Its own Pending Training step is therefore not part of its flow.", { number: shownNumber ?? "", document: fetchedLink.coveredBy ?? "" })}
         />
       )}
 

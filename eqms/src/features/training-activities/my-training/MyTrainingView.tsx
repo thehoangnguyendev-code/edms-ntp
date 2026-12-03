@@ -1,3 +1,4 @@
+import { browserQuery } from "@/app/navigation/publicBrowserRouter";
 import { useCallback, useState } from "react";
 import { tr } from "@/i18n";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -27,7 +28,7 @@ export function MyTrainingView({
   const navigate = useNavigate();
   const [checkIn, setCheckIn] = useState(openCheckIn);
   const scannedCode = openCheckIn
-    ? (new URLSearchParams(window.location.search).get("code") ?? "")
+    ? (new URLSearchParams(browserQuery()).get("code") ?? "")
     : "";
   const [searchParams, setSearchParams] = useSearchParams();
   const initialTab = searchParams.get("tab");

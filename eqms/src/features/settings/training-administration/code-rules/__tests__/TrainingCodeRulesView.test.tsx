@@ -42,7 +42,7 @@ describe("TrainingCodeRulesView", () => {
     expect(screen.getAllByRole("row")).toHaveLength(4);
     expect(screen.getByText("TMX/QA")).toBeInTheDocument();
     expect(screen.getAllByText("Default rule")).toHaveLength(2);
-    expect(screen.getByText(/SOP.0003 sets the rule of the Training Number only/)).toBeInTheDocument();
+    expect(screen.getByText(/The procedure sets the rule of the Training Number only/)).toBeInTheDocument();
   });
 
   it("asks the server for the search and the filter, sorted and paged", async () => {

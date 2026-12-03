@@ -217,7 +217,7 @@ export function TrainingAssigneePicker({ onChange, matrix, initialPeople }: { on
           <p className="text-xs font-semibold text-slate-700 sm:text-sm">{tr("Selected Assignees")}</p>
           {resolved.length > 0 && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-bold text-emerald-700">{scope === "outside" ? trPlural(resolved.length, "{count} person", "{count} people") : trPlural(resolved.length, "{count} employee", "{count} employees")}</span>}
         </div>
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div className="overflow-hidden">
           <DataTable
             rows={rows}
             getRowKey={(p) => p.id}

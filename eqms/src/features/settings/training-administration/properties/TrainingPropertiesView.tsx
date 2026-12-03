@@ -217,7 +217,7 @@ export const TrainingPropertiesView: React.FC = () => {
         <FormSection title={tr("Results to QA")} icon={<NotebookPen className="h-4 w-4" />} className="h-full">
           <NumberField
             label={tr("Days to finish the training and send the results to QA")}
-            hint={tr("SOP.0003 5.3.7: the results go to QA within 7 working days from the day the training was held; the number is the company's to set. This is the deadline, not a wait: Finish Training sends the results at once, and the trainer is reminded on the last day, then every week while it is late.")}
+            hint={tr("The results go to QA within this many working days of the training. Finish Training sends them at once; the trainer is reminded on the last day, then every week while late.")}
             value={settings.resultsDueDays}
             min={1}
             max={60}
@@ -359,7 +359,7 @@ export const TrainingPropertiesView: React.FC = () => {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <NumberField
             label={tr("Days a person counts as a new employee")}
-            hint={tr("SOP.0003 5.1: a new employee has an initial training of three parts. A person who started within this number of days shows the label New employee in Training Compliance, Initial Training. The start is the start date of the person, or the day the account was created.")}
+            hint={tr("A person who started within this number of days shows the label New employee in Training Compliance, Initial Training. The start is the start date of the person, or the day the account was created.")}
             value={settings.initialTrainingDays}
             min={1}
             max={730}
@@ -397,7 +397,7 @@ export const TrainingPropertiesView: React.FC = () => {
           />
           <NumberField
             label={tr("Make-up reminder: days after the due date")}
-            hint={tr("SOP.0003 5.3.7 leaves the rescheduling of an absent person to the organizer. This many days after the due date of a training, and every week after, the organizer is told of each person still absent whom no supplementary training lists. People who left the company or are suspended are not chased.")}
+            hint={tr("This many days after the due date of a training, and every week after, the organizer is told of each person still absent whom no supplementary training lists. People who left the company or are suspended are not chased.")}
             value={settings.makeupReminderDays}
             min={1}
             max={365}

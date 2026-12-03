@@ -42,7 +42,7 @@ export function TrainingDepartmentsPanel({ activityId, refreshKey }: { activityI
   return (
     <section aria-label={tr("Departments of the Distribution List")} className="space-y-2">
       <h3 className="text-sm font-semibold text-slate-900">{tr("Departments of the Distribution List")}</h3>
-      <p className="text-xs text-slate-500">{tr("The participants can be notified once every department has assessed the impact and sent its list; until then the people below follow those lists (SOP.0003 5.3.1, 5.3.4).")}</p>
+      <p className="text-xs text-slate-500">{tr("The participants can be notified once every department has assessed the impact and sent its list; until then the people below follow those lists.")}</p>
       <ul className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
         {lines.map((r) => (
           <li key={r.id} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">

@@ -1,3 +1,4 @@
+import { browserQuery } from "@/app/navigation/publicBrowserRouter";
 import { useViewState, useViewFilterChange } from "@/hooks/useViewState";
 import { trFormat as __ariaTrFormat } from "@/i18n";
 import { ClearFiltersButton, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
@@ -57,7 +58,7 @@ export const ExecutedRecordsView: React.FC = () => {
   const [reloadKey, setReloadKey] = useState(0);
 
   // Opened from another screen with ?search=<record number> (the recall screen links each filed scan this way).
-  const [searchQuery, setSearchQuery] = useViewState("ExecutedRecordsView.searchQuery", () => new URLSearchParams(window.location.search).get("search") ?? "", new URLSearchParams(window.location.search).has("search"));
+  const [searchQuery, setSearchQuery] = useViewState("ExecutedRecordsView.searchQuery", () => new URLSearchParams(browserQuery()).get("search") ?? "", new URLSearchParams(browserQuery()).has("search"));
   const debouncedSearch = useDebounce(searchQuery, SEARCH_DEBOUNCE_MS);
   const [receivedFrom, setReceivedFrom] = useViewState("ExecutedRecordsView.receivedFrom", "");
   const [receivedTo, setReceivedTo] = useViewState("ExecutedRecordsView.receivedTo", "");
@@ -434,7 +435,7 @@ export const ExecutedRecordsView: React.FC = () => {
                 <SectionLoading text="Searching..." minHeight="150px" />
               </div>
             )}
-            <div className="border border-slate-200 rounded-xl overflow-hidden flex flex-col flex-1 bg-white transition-all duration-300 relative">
+            <div className="overflow-hidden flex flex-col flex-1 transition-all duration-300 relative">
               <DataTable
                 rows={rows}
                 getRowKey={(r) => r.id}

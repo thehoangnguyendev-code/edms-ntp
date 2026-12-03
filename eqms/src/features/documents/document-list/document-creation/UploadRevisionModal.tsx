@@ -359,7 +359,7 @@ export const UploadRevisionModal: React.FC<UploadRevisionModalProps> = ({
                   {tr("Choose File")}
                 </Button>
                 <span className="text-sm text-slate-600 truncate block">
-                  {selectedFile ? selectedFile.name : "No file chosen"}
+                  {selectedFile ? selectedFile.name : tr("No file chosen")}
                 </span>
               </div>
                 <p className="text-xs text-slate-500 mt-1">

@@ -7,9 +7,9 @@ interface FlagProps {
 
 /**
  * Flags as inline SVG, not as the flag emoji: Windows draws the emoji of a flag as two letters, so a picture is the only way to show one on every machine.
- * Both are drawn on a 3:2 box (24 x 16) with a thin outline, so a white or pale flag does not melt into a white background.
+ * Both are drawn on a 3:2 box (24 x 16) with slightly rounded corners and no outline.
  */
-const base = "shrink-0 rounded-[3px] ring-1 ring-inset ring-black/10";
+const base = "shrink-0 rounded-[3px]";
 
 /** The flag of Viet Nam: a red field with a five-pointed yellow star. */
 export const VietnamFlagIcon: React.FC<FlagProps> = ({ className }) => (

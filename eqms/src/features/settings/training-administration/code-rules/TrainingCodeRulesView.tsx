@@ -126,7 +126,7 @@ export function TrainingCodeRulesView() {
       <PageHeader title={tr("Training Code Rules")} breadcrumbItems={[...trainingAdministrationBase(navigate), { label: tr("Training Code Rules"), isActive: true }]} />
       <WarningBanner
         variant="info"
-        description={tr("SOP.0003 sets the rule of the Training Number only. The codes of the Training Requirement, the Training Matrix and the Training Assessment are set here. A rule applies to the codes made after it; the codes already issued do not change. The number goes on from the last one made: it does not start again when the pattern changes, so a number is never used twice.")}
+        description={tr("The procedure sets the rule of the Training Number only. The codes of the Training Requirement, the Training Matrix and the Training Assessment are set here. A rule applies to the codes made after it; the codes already issued do not change. The number goes on from the last one made: it does not start again when the pattern changes, so a number is never used twice.")}
       />
       {error && <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">{error}</p>}
       <ReportListToolbar

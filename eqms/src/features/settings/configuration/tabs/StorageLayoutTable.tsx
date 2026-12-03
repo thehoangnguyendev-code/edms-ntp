@@ -45,9 +45,9 @@ export const StorageLayoutTable: React.FC<StorageLayoutTableProps> = ({ preview 
             <TableMarkup.Row key={domain.key} className={domain.reserved ? 'text-slate-500' : 'text-slate-800'}>
               <TableMarkup.HeaderCell scope="row" className="whitespace-nowrap px-4 py-3 text-sm font-medium">{domain.name}</TableMarkup.HeaderCell>
               <TableMarkup.Cell className="whitespace-nowrap px-4 py-3 text-sm">{domain.bucket}</TableMarkup.Cell>
-              <TableMarkup.Cell className="break-all px-4 py-3 font-mono text-2xs md:text-xs">{key || 'Loading server-generated path…'}</TableMarkup.Cell>
+              <TableMarkup.Cell className="break-all px-4 py-3 font-mono text-2xs md:text-xs">{key || tr("Loading server-generated path…")}</TableMarkup.Cell>
               <TableMarkup.Cell className="px-4 py-3">
-                <Badge semantic={domain.reserved ? 'neutral' : 'success'}>{domain.reserved ? 'Reserved' : 'In use'}</Badge>
+                <Badge semantic={domain.reserved ? 'neutral' : 'success'}>{domain.reserved ? tr("Reserved") : tr("In use")}</Badge>
               </TableMarkup.Cell>
               <TableMarkup.Cell className="px-2 py-1">{key ? <CopyButton value={key} label={`Copy the object key of ${domain.name}`} /> : null}</TableMarkup.Cell>
             </TableMarkup.Row>

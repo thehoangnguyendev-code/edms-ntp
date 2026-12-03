@@ -863,7 +863,7 @@ function SubmitDialog({
       onConfirm={() => onSubmit(id)}
     >
       {stage === "approve" && id && !people.find((p) => p.id === id)?.role && (
-        <p role="status" className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">{tr("SOP.0003 asks the Head of the Quality Assurance department to approve the matrix. You can choose another person; the choice is recorded.")}</p>
+        <p role="status" className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">{tr("Usually the Head of the Quality Assurance department approves the matrix. You can choose another person; the choice is recorded.")}</p>
       )}
       {loaded && people.length === 0 ? (
         <p className="text-sm text-amber-700">

@@ -671,7 +671,7 @@ export function TrainingAssessmentDetailPage({
       {(d.kind === "SINGLE" || d.kind === "MULTI") && (
         <div className="space-y-2">
           <div className="text-sm font-medium text-slate-800">
-                  {tr("Answers (tick the right")} {d.kind === "SINGLE" ? tr("one") : tr("ones")})
+                  {/* whole sentences: a sentence put together from pieces cannot be translated */}{d.kind === "SINGLE" ? tr("Answers (tick the right one)") : tr("Answers (tick every right one)")}
           </div>
           {editable ? (
             <DraggableReorderList
@@ -1301,7 +1301,7 @@ export function TrainingAssessmentDetailPage({
                 <AssessmentPaperPane
                   make={(paper) => makePaper(paper)}
                   ready={valid}
-                  blockedReason="Complete the test name and every question or line to see the preview."
+                  blockedReason={tr("Complete the test name and every question or line to see the preview.")}
                   revision={paperKey}
                 />
               </aside>

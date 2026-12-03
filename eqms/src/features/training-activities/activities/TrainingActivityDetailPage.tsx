@@ -1199,11 +1199,11 @@ export function TrainingActivityDetailPage({
           description={
             <>
               {qa.state === "WAITING" &&
-                tr("This training is on a new or revised document. On the day it is held, send the attendance list to QA (SOP.0003 5.3.6).")}
+                tr("This training is on a new or revised document. On the day it is held, send the attendance list to QA.")}
               {qa.state === "DUE" &&
-                trFormat("Send the attendance list to QA on {date}, the day of the training (SOP.0003 5.3.6).", { date: day(qa.dueOn) })}
+                trFormat("Send the attendance list to QA on {date}, the day of the training.", { date: day(qa.dueOn) })}
               {qa.state === "DUE_TODAY" &&
-                tr("Today is the day of the training: send the attendance list to QA today (SOP.0003 5.3.6).")}
+                tr("Today is the day of the training: send the attendance list to QA today.")}
               {qa.state === "OVERDUE" &&
                 trFormat("The attendance list was due to QA on {date} and has not been sent. Send it now; the delay is recorded.", { date: day(qa.dueOn) })}
             </>
@@ -1215,9 +1215,9 @@ export function TrainingActivityDetailPage({
           role="status"
           className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800"
         >
-          {activity.vendorWarning === "VENDOR_NOT_NAMED" && "Name the training unit: it must be on the register of approved training vendors (SOP.0025)."}
-          {activity.vendorWarning === "VENDOR_NOT_APPROVED" && `The training unit "${activity.trainingUnitName ?? ""}" is not on the register of approved training vendors (SOP.0025). Approve it in Training Administration, Training Vendors, or check the name. The training is not blocked.`}
-          {activity.vendorWarning === "VENDOR_APPROVAL_ENDED" && `The approval of the training unit "${activity.trainingUnitName ?? ""}" has ended (SOP.0025). Renew it in Training Administration, Training Vendors. The training is not blocked.`}
+          {activity.vendorWarning === "VENDOR_NOT_NAMED" && "Name the training unit: it must be on the register of approved training vendors."}
+          {activity.vendorWarning === "VENDOR_NOT_APPROVED" && `The training unit "${activity.trainingUnitName ?? ""}" is not on the register of approved training vendors. Approve it in Training Administration, Training Vendors, or check the name. The training is not blocked.`}
+          {activity.vendorWarning === "VENDOR_APPROVAL_ENDED" && `The approval of the training unit "${activity.trainingUnitName ?? ""}" has ended. Renew it in Training Administration, Training Vendors. The training is not blocked.`}
         </p>
       )}
     </div>
@@ -1879,7 +1879,7 @@ export function TrainingActivityDetailPage({
           isOpen
           onClose={() => setCompletionDraft(null)}
           title={tr("Confirm Completion")}
-          description={tr("Document Control confirms the actual completion of the training. The revisions of this training move to Ready for Publishing with this date, and a revision with training becomes effective on it (SOP.0001 5.3.3).")}
+          description={tr("Document Control confirms the actual completion of the training. The revisions of this training move to Ready for Publishing with this date, and a revision with training becomes effective on it.")}
           confirmText={tr("Continue to sign")}
           size="md"
           confirmDisabled={!completionDraft.date || (completionDraft.date !== lastHeld && !completionDraft.reason.trim())}
@@ -2069,7 +2069,7 @@ export function TrainingActivityDetailPage({
                           }
                         />
                       </FormField>
-                      <FormField label={tr("Vendor reference (SOP.0025)")}>
+                      <FormField label={tr("Vendor reference")}>
                         <Input
                           value={form.vendorRef}
                           maxLength={120}
@@ -2086,7 +2086,7 @@ export function TrainingActivityDetailPage({
                         value={activity.trainingUnitName}
                       />
                       <ReadonlyField
-                        label={tr("Vendor reference (SOP.0025)")}
+                        label={tr("Vendor reference")}
                         value={activity.vendorRef}
                       />
                     </>
@@ -2554,7 +2554,7 @@ export function TrainingActivityDetailPage({
       {dialog?.type === "plannedAbsence" && (
         <ReasonDialog
           title={`Mark ${dialog.participant.fullName} Absent`}
-          help={tr("The person stays on the attendee list, as SOP.0003 5.3.4 requires. The reason is written on the row.")}
+          help={tr("The person stays on the attendee list. The reason is written on the row.")}
           confirmText={tr("Mark absent")}
           busy={busy}
           onClose={() => setDialog(undefined)}
@@ -2762,7 +2762,7 @@ function PostponeDialog({
         <TrainingDateField label={tr("New date")} value={date} onChange={setDate} />
         {afterDue && (
           <div role="alert" className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                <p>{trFormat("The new date is after the Due Date ({date}). SOP.0003 5.3.6: a training that cannot be completed in its month is conducted in the following month. If it comes from a training requirement, the line of the requirement moves to that month too; the month it was approved for stays on the line.", { date: day(dueDate) })}</p>
+                <p>{trFormat("The new date is after the Due Date ({date}). A training that cannot be completed in its month is conducted in the following month. If it comes from a training requirement, the line of the requirement moves to that month too; the month it was approved for stays on the line.", { date: day(dueDate) })}</p>
             <RadioGroup name="postpone-due" value={moveDue} onChange={(v) => setMoveDue(String(v))}
               options={[{ label: `Move the Due Date to ${day(newDue)}`, value: "MOVE" }, { label: `Keep the Due Date ${day(dueDate)} (the session is then after it)`, value: "KEEP" }]} />
           </div>

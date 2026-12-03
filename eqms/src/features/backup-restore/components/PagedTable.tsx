@@ -14,7 +14,7 @@ type Paging = {
 /** A table whose pagination sits inside its frame, as in every list of the application. Paging itself is done by the server. */
 export function PagedTable<T>({ paging, ...table }: DataTableProps<T> & { paging: Paging }) {
   return (
-    <div className="relative flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white">
+    <div className="relative flex flex-col overflow-hidden">
       <DataTable
         {...table}
         pagination={

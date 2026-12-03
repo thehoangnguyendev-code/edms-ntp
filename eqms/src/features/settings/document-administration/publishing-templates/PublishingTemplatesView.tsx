@@ -508,7 +508,7 @@ export const PublishingTemplatesView: React.FC = () => {
             </div>
           )}
 
-          <div className="border border-slate-200 rounded-xl overflow-hidden flex flex-col flex-1 bg-white transition-all duration-300 relative">
+          <div className="overflow-hidden flex flex-col flex-1 transition-all duration-300 relative">
           <DataTable
             rows={templates}
             getRowKey={(item) => item.id}
