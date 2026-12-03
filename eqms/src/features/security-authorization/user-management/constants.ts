@@ -26,6 +26,7 @@ export const DEFAULT_COLUMNS: TableColumn[] = [
   { id: "fullName", label: "Full Name", visible: true, order: 2, pinned: true },
   { id: "username", label: "Username", visible: true, order: 3 },
   { id: "email", label: "Email", visible: true, order: 4 },
+  { id: "gender", label: "Gender", visible: true, order: 5 },
   { id: "phone", label: "Phone Number", visible: true, order: 6 },
   // "role" is the query-param/column id kept for URL/API back-compat, but the data behind it is
   // now the user's real Access Profile assignment(s) (user_access_profiles), not the legacy

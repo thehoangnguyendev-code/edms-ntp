@@ -17,7 +17,7 @@ import { canBypassMaintenance } from '@/utils/maintenance';
 import { ROUTES } from './routes.constants';
 
 // Features - Auth (eager load for login page)
-import { LoginView, ForgotPasswordView, ResetPasswordView, TwoFactorView, ForcePasswordChangeView, MfaSetupView, MaintenanceModeView } from '@/features/auth';
+import { LoginView, ForgotPasswordView, TwoFactorView, ForcePasswordChangeView, MfaSetupView, MaintenanceModeView } from '@/features/auth';
 import { UnderConstruction } from './UnderConstruction';
 
 // Loading & Domain Routes
@@ -27,10 +27,10 @@ import { trainingRoutes } from './routes/TrainingRoutes';
 import { settingsRoutes } from './routes/SettingsRoutes';
 import { qualityRoutes } from './routes/QualityRoutes';
 import { securityRoutes } from './routes/SecurityRoutes';
-import { getApiErrorMessage } from '@/utils/apiError';
 import { navigateBack } from '@/app/navigation/backNavigation';
 import { ROUTE_REDIRECT_EVENT, type RouteRedirectDetail } from '@/app/navigation/routeRedirect';
 import { SessionTimeoutGuard } from '@/features/auth/components';
+import { authErrorEnglish } from '@/features/auth/authErrors';
 
 // ==================== CORE VIEWS ====================
 const DashboardView = lazy(() => import('@/features/self-service/dashboard').then(m => ({ default: m.DashboardView })));
@@ -198,7 +198,7 @@ export const AppRoutes: React.FC = () => {
     } catch (error) {
       return {
         success: false,
-        error: error instanceof Error ? error.message : 'Unable to resend code right now.',
+        error: authErrorEnglish(error, 'Unable to resend code right now.'),
       };
     }
   };
@@ -365,16 +365,8 @@ export const AppRoutes: React.FC = () => {
           )
         }
       />
-      <Route
-        path={ROUTES.RESET_PASSWORD}
-        element={
-          isAuthenticated ? (
-            <Navigate to={resolveAuthenticatedLandingRoute()} replace />
-          ) : (
-            <ResetPasswordView onBackToLogin={handleBackToLogin} />
-          )
-        }
-      />
+      {/* the reset link of e-mails sent before DEC-SEC-2026-12-03-06 leads to the request page: nobody resets their own password */}
+      <Route path={ROUTES.RESET_PASSWORD} element={<Navigate to={ROUTES.FORGOT_PASSWORD} replace />} />
       <Route
         path={ROUTES.FORCE_PASSWORD_CHANGE}
         element={
@@ -399,7 +391,7 @@ export const AppRoutes: React.FC = () => {
                 }, 0);
                 return { success: true };
               } catch (error) {
-                const message = getApiErrorMessage(error, 'Unable to update password.');
+                const message = authErrorEnglish(error, 'Unable to update password.');
                 return {
                   success: false,
                   error: message,

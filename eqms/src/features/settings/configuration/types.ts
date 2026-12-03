@@ -195,6 +195,12 @@ export interface SecurityConfig {
   maxConcurrentSessions?: number;
   /** Days without a sign-in after which an account is flagged as inactive in Access Review (0 switches the flag off; 90 when not set). Flag only: nobody is suspended by it. */
   inactiveAccountDays?: number;
+  /** Minutes the e-mail code of a multi-factor setup stays valid (1 to 60; 10 when not set). */
+  mfaSetupCodeMinutes?: number;
+  /** Wrong codes one multi-factor setup takes before a new code or a new setup is needed (3 to 10; 5 when not set). */
+  mfaSetupMaxAttempts?: number;
+  /** Wrong codes while turning on multi-factor authentication count toward Account Lockout, like wrong codes at sign-in (true when not set). */
+  mfaSetupCountsTowardLockout?: boolean;
 }
 
 export interface ESignatureSettings {

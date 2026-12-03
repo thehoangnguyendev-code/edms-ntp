@@ -319,6 +319,8 @@ export interface GetUsersParams {
   limit?: number;
   search?: string;
   role?: string;
+  /** Male, Female or Other; empty for all. */
+  gender?: string;
   status?: string;
   online?: "online" | "offline";
   businessUnit?: string;

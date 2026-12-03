@@ -189,8 +189,10 @@ public final class NotificationPlaceholderCatalog {
         one(SECURITY, "suspendedAt", "Suspended at", "12/11/2026 08:00:00");
         one(SECURITY, "terminatedAt", "Terminated at", "12/11/2026 08:00:00");
         one(SECURITY, "terminationReason", "Termination reason", "Left the company");
+        one(SECURITY, "email", "E-mail address of the person", "person@example.com");
+        one(SECURITY, "requesterName", "Person who asked for a new password", "Nguyen Van A");
+        one(SECURITY, "requestedAt", "When the new password was asked for", "03/12/2026 09:15:00");
         one(SECURITY, "tempPassword", "Temporary password", "Tmp#4821");
-        one(SECURITY, "resetLink", "Address to reset the password", "https://eqms.example.com/reset-password?token=abc");
         one(SECURITY, "loginLink", "Address to sign in", "https://eqms.example.com/login");
         one(SECURITY, "otpCode", "One-time verification code", "482913");
         one(SECURITY, "expiresIn", "Minutes the code is valid", "10");

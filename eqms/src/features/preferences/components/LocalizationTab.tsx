@@ -23,7 +23,7 @@ interface LocalizationTabProps {
 const NUMBER_FORMATS = [{ value: 'en-US', label: '1,234.56 (US/UK)' }, { value: 'de-DE', label: '1.234,56 (EU)' }, { value: 'fr-FR', label: '1 234,56 (FR)' }, { value: 'ja-JP', label: '1,234.56 (JP)' }];
 
 export const LocalizationTab: React.FC<LocalizationTabProps> = ({ onRegisterSaveHandler, onRegisterResetHandler, onDirtyChange }) => {
-  const { t, setLanguage } = useLanguage();
+  const { t, language, setLanguage } = useLanguage();
   const [system, setSystem] = useState<SystemLocalizationSettings>(readSystemLocalizationSettings);
   const [preferences, setPreferences] = useState<UserLocalizationPreferences>({ useSystemDefaults: true });
   const [originalPreferences, setOriginalPreferences] = useState<UserLocalizationPreferences | null>(null);
@@ -45,20 +45,30 @@ export const LocalizationTab: React.FC<LocalizationTabProps> = ({ onRegisterSave
   const effectiveLanguage = normalizeApplicationLanguage(preferences.language ?? effective.language);
   const setValue = <K extends Exclude<keyof SystemLocalizationSettings, 'language'>>(key: K, value: SystemLocalizationSettings[K]) => setPreferences(current => ({ ...current, useSystemDefaults: false, [key]: value }));
 
-  // The language is the person's own choice, independent of the regional formats: apply it at once, keep the rest.
+  // The language chosen here is a change of the page like the others: it takes effect when the person saves.
   const chooseLanguage = useCallback((value: string | number) => {
-    const next = normalizeApplicationLanguage(value);
-    setPreferences(current => ({ ...current, language: next }));
-    void setLanguage(next);
-  }, [setLanguage]);
+    setPreferences(current => ({ ...current, language: normalizeApplicationLanguage(value) }));
+  }, []);
+
+  // The switch of the sidebar is the quick way: it changes and keeps the language at once, so the choice here follows it
+  // (saved already: it is not a change waiting to be saved).
+  const loaded = originalPreferences !== null;
+  useEffect(() => {
+    if (!loaded) return;
+    const current = normalizeApplicationLanguage(language);
+    setPreferences(value => (value.language === current ? value : { ...value, language: current }));
+    setOriginalPreferences(value => (value && value.language !== current ? { ...value, language: current } : value));
+  }, [language, loaded]);
 
   const saveChanges = useCallback(async () => {
+    // the language is applied first (it changes the screen at once and keeps the language); the whole choice is then saved
+    if (effectiveLanguage !== normalizeApplicationLanguage(language)) await setLanguage(effectiveLanguage);
     const saved = await localizationApi.updateMine({ ...preferences, language: effectiveLanguage });
     setPreferences(saved);
     setOriginalPreferences(saved);
     const next = saved.useSystemDefaults ? { ...system, language: saved.language ?? system.language } : { ...system, ...saved };
     writeSystemLocalizationSettings(next);
-  }, [preferences, system, effectiveLanguage]);
+  }, [preferences, system, effectiveLanguage, language, setLanguage]);
 
   useEffect(() => { onRegisterSaveHandler?.(saveChanges); return () => onRegisterSaveHandler?.(null); }, [onRegisterSaveHandler, saveChanges]);
   useEffect(() => {
@@ -69,7 +79,7 @@ export const LocalizationTab: React.FC<LocalizationTabProps> = ({ onRegisterSave
 
   const languageLabel = LANGUAGE_OPTIONS.find(option => option.value === effectiveLanguage)?.label ?? LANGUAGE_OPTIONS[0].label;
 
-  return <div className="p-1 animate-in fade-in slide-in-from-bottom-2 duration-300 space-y-4">
+  return <div className="animate-in fade-in slide-in-from-bottom-2 duration-300 space-y-4">
     <FormSection title={t('preferences.language', 'Language')} icon={<Globe className="h-4 w-4" />}>
       <div className="space-y-2">
         <Select

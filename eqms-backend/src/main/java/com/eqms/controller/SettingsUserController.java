@@ -82,10 +82,11 @@ public class SettingsUserController {
             @RequestParam(defaultValue = "asc") String sortDirection,
             @RequestParam(required = false) String lastUpdatedFrom,
             @RequestParam(required = false) String lastUpdatedTo,
-            @RequestParam(defaultValue = "false") boolean includeTerminated
+            @RequestParam(defaultValue = "false") boolean includeTerminated,
+            @RequestParam(required = false) String gender
     ) {
         requireUserView();
-        return ResponseEntity.ok(service.getUsers(page, limit, search, role, status, online, businessUnit, department, position, dateFrom, dateTo, suspendFrom, suspendTo, terminateFrom, terminateTo, sortBy, sortDirection, includeTerminated, lastUpdatedFrom, lastUpdatedTo));
+        return ResponseEntity.ok(service.getUsers(page, limit, search, role, status, online, businessUnit, department, position, dateFrom, dateTo, suspendFrom, suspendTo, terminateFrom, terminateTo, sortBy, sortDirection, includeTerminated, lastUpdatedFrom, lastUpdatedTo, gender));
     }
 
     @GetMapping("/users/manager-options")

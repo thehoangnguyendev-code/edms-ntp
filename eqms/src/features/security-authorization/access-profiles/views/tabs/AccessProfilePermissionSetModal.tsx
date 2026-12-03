@@ -157,7 +157,7 @@ export const AccessProfilePermissionSetModal: React.FC<PermissionSetModalProps> 
             />
           </div>
         </div>
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <div className="overflow-hidden">
           <DataTable
             rows={rows}
             columns={columns}

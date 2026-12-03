@@ -8,6 +8,7 @@ export const ROUTES = {
   LOGIN: '/login',
   TWO_FACTOR: '/login/2fa',
   FORGOT_PASSWORD: '/forgot-password',
+  /** Only leads to FORGOT_PASSWORD: the reset link of e-mails sent before DEC-SEC-2026-12-03-06. */
   RESET_PASSWORD: '/reset-password',
   FORCE_PASSWORD_CHANGE: '/login/force-password-change',
   MFA_SETUP: '/login/mfa-setup',

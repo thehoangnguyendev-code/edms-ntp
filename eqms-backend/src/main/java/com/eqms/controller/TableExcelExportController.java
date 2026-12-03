@@ -132,18 +132,18 @@ public class TableExcelExportController {
             }
             case "users" -> {
                 if(!permissions.hasPermission(current.requireCurrentUser(),"settings.user.view")) throw new AccessDeniedException("Not allowed to view user accounts");
-                w.headers("Employee ID","Full Name","Username","Email","Phone Number","Access Profiles","Position","Business Unit","Department","Account Status","Suspended Until","Termination Date","Last Login","Created Date","Last Updated");
+                w.headers("Employee ID","Full Name","Gender","Username","Email","Phone Number","Access Profiles","Position","Business Unit","Department","Account Status","Suspended Until","Termination Date","Last Login","Created Date","Last Updated");
                 int page=1; boolean more;
                 do {
                     var result=users.getUsers(page++,500,search,q.get("role"),status,q.get("online"),q.get("businessUnit"),q.get("department"),q.get("position"),
                             q.get("dateFrom"),q.get("dateTo"),q.get("suspendFrom"),q.get("suspendTo"),q.get("terminateFrom"),q.get("terminateTo"),
-                            q.getOrDefault("sortBy","fullName"),direction,Boolean.parseBoolean(q.get("includeTerminated")),q.get("lastUpdatedFrom"),q.get("lastUpdatedTo"));
+                            q.getOrDefault("sortBy","fullName"),direction,Boolean.parseBoolean(q.get("includeTerminated")),q.get("lastUpdatedFrom"),q.get("lastUpdatedTo"),q.get("gender"));
                     // Fetch timestamps only for IDs returned by the authorized register query.
                     Map<String,java.time.Instant> updated = new HashMap<>();
                     for(var account:userRepository.findAllById(result.data().stream().map(r->UUID.fromString(r.id())).toList())) {
                         updated.put(account.getId().toString(),account.getUpdatedAt());
                     }
-                    for(var r:result.data()) w.row(r.employeeCode(),r.fullName(),r.username(),r.email(),r.phone(),String.join("; ",r.accessProfileNames()),r.position(),r.businessUnit(),r.department(),r.status(),r.suspendedUntil(),r.terminationDate(),r.lastLogin(),r.createdDate(),updated.get(r.id()));
+                    for(var r:result.data()) w.row(r.employeeCode(),r.fullName(),r.gender(),r.username(),r.email(),r.phone(),String.join("; ",r.accessProfileNames()),r.position(),r.businessUnit(),r.department(),r.status(),r.suspendedUntil(),r.terminationDate(),r.lastLogin(),r.createdDate(),updated.get(r.id()));
                     more=page<=result.pagination().totalPages();
                 } while(more);
             }

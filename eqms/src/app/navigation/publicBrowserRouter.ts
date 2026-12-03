@@ -2,6 +2,14 @@ import { createBrowserRouter, parsePath, type RouteObject, type To, type RouterN
 import { PublicIdentifiers, publicIdentifiers } from "./publicIdentifiers";
 
 export const PUBLIC_URL_ERROR_EVENT = "eqms:public-url-error";
+/** Where the query of an address is kept: in the state of its history entry, never in the address bar. */
+const QUERY_KEY = "__eqmsQueryV1";
+/** The query of the current address ("?a=b" or ""), for code that reads the address outside the router. */
+export function browserQuery(browser: Window = window): string {
+  if (browser.location.search) return browser.location.search;
+  const value = (browser.history.state as Record<string, unknown> | null)?.[QUERY_KEY];
+  return typeof value === "string" && value.startsWith("?") ? value : "";
+}
 export interface PublicUrlErrorDetail { error: unknown; retry: () => void }
 
 const hrefOf = (to: To) => typeof to === "string" ? to : `${to.pathname ?? ""}${to.search ?? ""}${to.hash ?? ""}`;
@@ -30,15 +38,32 @@ function mapBackAddresses(state: unknown, translate: (href: string) => string, d
  * href representation use public IDs. The real global Window is not patched.
  */
 export async function createPublicBrowserRouter(routes: RouteObject[], browser: Window = window, ids: PublicIdentifiers = publicIdentifiers) {
-  const actualHref = () => browser.location.pathname + browser.location.search + browser.location.hash;
+  // The query of an address (filters, search text, sorting, page, tab, tokens) never shows in the address bar: it travels in the state of
+  // its history entry, which belongs to the browser tab. Reload and Back/Forward keep it; closing the tab or copying the address does not.
+  // The router still sees the whole address, so the screens read and write their query as before.
+  const queryKey = QUERY_KEY;
+  const stashedQuery = () => browserQuery(browser);
+  const actualHref = () => browser.location.pathname + browserQuery(browser) + browser.location.hash;
   const historyKey = "__eqmsPublicIdentifiersV1";
   const withAliases = (state: unknown, href: string) => {
     const aliases = ids.historySnapshot(href);
     return aliases.length ? { ...(state && typeof state === "object" ? state : {}), [historyKey]: aliases } : state;
   };
+  /** Splits an address into what the address bar shows (no query) and the query, which goes into the state of the entry. */
+  const hideQuery = (state: unknown, href: string): [unknown, string] => {
+    const url = new URL(href, browser.location.href);
+    if (url.origin !== browser.location.origin) return [state, href];
+    const base = state && typeof state === "object" ? { ...(state as Record<string, unknown>) } : {};
+    delete base[queryKey];
+    if (url.search) base[queryKey] = url.search;
+    return [Object.keys(base).length || (state && typeof state === "object") ? base : state, url.pathname + url.hash];
+  };
   await ids.prepare(actualHref());
   const initial = ids.publicHref(actualHref());
-  if (initial !== actualHref() || ids.historySnapshot(actualHref()).length) browser.history.replaceState(withAliases(browser.history.state, actualHref()), "", initial);
+  if (initial !== actualHref() || browser.location.search || ids.historySnapshot(actualHref()).length) {
+    const [state, shown] = hideQuery(withAliases(browser.history.state, actualHref()), initial);
+    browser.history.replaceState(state, "", shown);
+  }
 
   let generation = 0;
   const listeners = new Map<EventListenerOrEventListenerObject, EventListener>();
@@ -46,7 +71,7 @@ export async function createPublicBrowserRouter(routes: RouteObject[], browser: 
   const virtualLocation = new Proxy({} as Location, {
     get(_target, key) {
       const target = browser.location;
-      const internal = new URL(ids.internalHref(target.href), target.origin);
+      const internal = new URL(ids.internalHref(target.origin + actualHref()), target.origin);
       if (key === "assign" || key === "replace") return (href: string) => target[key](ids.publicHref(href));
       if (key === "toString") return () => internal.href;
       if (key === "href" || key === "pathname" || key === "search" || key === "hash") return internal[key];
@@ -57,7 +82,14 @@ export async function createPublicBrowserRouter(routes: RouteObject[], browser: 
   const virtualHistory = new Proxy(browser.history, {
     get(target, key) {
       if (key === "pushState" || key === "replaceState") return (state: unknown, unused: string, url?: string | URL | null) => {
-        target[key](withAliases(state, url == null ? actualHref() : String(url)), unused, url == null ? url : ids.publicHref(String(url)));
+        if (url == null) {
+          // only the state changes: the entry keeps its query
+          const [kept] = hideQuery(withAliases(state, actualHref()), stashedQuery() || "?");
+          target[key](kept, unused, url);
+          return;
+        }
+        const [kept, shown] = hideQuery(withAliases(state, String(url)), ids.publicHref(String(url)));
+        target[key](kept, unused, shown);
       };
       const value = Reflect.get(target, key, target);
       return typeof value === "function" ? value.bind(target) : value;
@@ -77,7 +109,10 @@ export async function createPublicBrowserRouter(routes: RouteObject[], browser: 
           const complete = () => {
             if (ticket !== generation) return;
             const canonical = ids.publicHref(actualHref());
-            if (canonical !== actualHref()) target.history.replaceState(withAliases(target.history.state, actualHref()), "", canonical);
+            if (canonical !== actualHref() || browser.location.search) {
+              const [state, shown] = hideQuery(withAliases(target.history.state, actualHref()), canonical);
+              target.history.replaceState(state, "", shown);
+            }
             if (typeof listener === "function") listener(event); else listener.handleEvent(event);
           };
           if (ids.isPrepared(actualHref())) complete();

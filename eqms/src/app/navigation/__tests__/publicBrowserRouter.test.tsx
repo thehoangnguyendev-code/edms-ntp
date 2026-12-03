@@ -2,7 +2,7 @@ import React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, screen, fireEvent, waitFor, cleanup, act } from "@testing-library/react";
 import { RouterProvider, useParams, useLocation, useNavigate, useBlocker, Link, type RouteObject } from "react-router-dom";
-import { createPublicBrowserRouter } from "../publicBrowserRouter";
+import { browserQuery, createPublicBrowserRouter } from "../publicBrowserRouter";
 import { PublicIdentifiers } from "../publicIdentifiers";
 const uuid = "9cf5e728-3d7d-4532-ae0a-234e422668fa";
 const uuid2 = "117be1da-2308-4bba-9e2a-715c731344ba";
@@ -36,6 +36,9 @@ describe("public address data router", () => {
     expect(window.location.pathname).toBe(`/documents/${code}`);
     expect(screen.getByTestId("id")).toHaveTextContent(uuid);
     expect(screen.getByTestId("path")).toHaveTextContent(`/documents/${uuid}?tab=Review&page=3`);
+    // the query of a link opened from elsewhere leaves the address bar at once; the screen still has it
+    expect(window.location.search).toBe("");
+    expect(browserQuery()).toBe("?tab=Review&page=3");
     expect(window.location.hash).toBe("#anchor");
     expect(window.history.length).toBe(length);
   });
@@ -51,7 +54,8 @@ describe("public address data router", () => {
     expect(screen.getByTestId("id")).toHaveTextContent(uuid2);
     expect(screen.getByTestId("state")).toHaveTextContent('"from":"/documents/all?page=4"');
     expect(screen.getByTestId("state")).toHaveTextContent(uuid);
-    expect(window.location.search).toBe("?tab=Review&page=3");
+    expect(window.location.search).toBe("");
+    expect(screen.getByTestId("path")).toHaveTextContent(`/documents/${uuid2}?tab=Review&page=3`);
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
     await waitFor(() => expect(screen.getByTestId("blocker")).toHaveTextContent("blocked"));
     fireEvent.click(screen.getByRole("button", { name: "Stay" }));
@@ -61,8 +65,34 @@ describe("public address data router", () => {
     await waitFor(() => expect(screen.getByTestId("blocker")).toHaveTextContent("blocked"));
     fireEvent.click(screen.getByRole("button", { name: "Leave" }));
     await waitFor(() => expect(screen.getByTestId("id")).toHaveTextContent(uuid));
-    expect(window.location.search).toBe("?page=4");
+    // Back brings the query of the earlier entry back, still out of the address bar
+    expect(screen.getByTestId("path")).toHaveTextContent(`/documents/${uuid}?page=4`);
+    expect(window.location.search).toBe("");
     expect(window.location.pathname).toBe(`/documents/${code}`);
+  });
+  it("keeps the query of the entry over a reload, and over a change of the state alone", async () => {
+    const first = await open(`/documents/${uuid}?status=Inactive&search=Nguyen`);
+    expect(window.location.href).not.toContain("Nguyen");
+    window.history.replaceState({ ...window.history.state, extra: 1 }, "");
+    expect(browserQuery()).toBe("?status=Inactive&search=Nguyen");
+    // a reload: the address bar has no query, the tab still has the entry and its state
+    cleanup(); first.dispose(); routers = routers.filter(r => r !== first);
+    const router = await createPublicBrowserRouter(routes, window, ids()); routers.push(router);
+    render(<RouterProvider router={router} />);
+    expect(screen.getByTestId("path")).toHaveTextContent(`/documents/${uuid}?status=Inactive&search=Nguyen`);
+    expect(window.location.search).toBe("");
+    // the screen changes its filter: still nothing in the address bar
+    await act(async () => { await router.navigate(`/documents/${uuid}?status=Active`, { replace: true }); });
+    expect(screen.getByTestId("path")).toHaveTextContent(`/documents/${uuid}?status=Active`);
+    expect(window.location.search).toBe("");
+    expect(browserQuery()).toBe("?status=Active");
+    // without a query the entry carries none
+    await act(async () => { await router.navigate(`/documents/${uuid}`, { replace: true }); });
+    expect(browserQuery()).toBe("");
+  });
+  it("links keep their query, so a link opened in a new tab still opens with it", async () => {
+    const router = await open(`/documents/${uuid}`);
+    expect(router.createHref({ pathname: `/documents/${uuid2}`, search: "?tab=Review", hash: "", state: null, key: "k" })).toBe(`/documents/${code2}?tab=Review`);
   });
   it("only commits the last of two pending navigations", async () => {
     const registry = ids();

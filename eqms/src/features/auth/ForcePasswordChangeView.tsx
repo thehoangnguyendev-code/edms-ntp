@@ -14,6 +14,7 @@ import { usePasswordPolicy } from "./usePasswordPolicy";
 import { evaluatePasswordPolicy, passwordReuseNote } from "./passwordPolicyRules";
 import { tr } from "@/i18n";
 import { authApi, type AccountStatus } from "@/services/api/auth";
+import { localizeAuthMessage } from "./authErrors";
 
 // ============================================================================
 // CONSTANTS & CONFIGURATION
@@ -273,7 +274,7 @@ export const ForcePasswordChangeView: React.FC<ForcePasswordChangeViewProps> = (
                   <ShieldAlert className="h-5 w-5 text-red-600" />
                   <div>
                     <p className="text-sm font-semibold text-red-900">{tr("Security Update Failed")}</p>
-                    <p className="mt-0.5 text-sm text-red-700">{submitError}</p>
+                    <p className="mt-0.5 text-sm text-red-700">{localizeAuthMessage(submitError)}</p>
                   </div>
                 </div>
               </div>

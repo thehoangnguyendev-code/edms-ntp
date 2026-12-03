@@ -4,7 +4,7 @@ import { SecurityConfig } from '../types';
 import { Checkbox } from '@/components/ui/checkbox/Checkbox';
 import { trFormat, tr } from "@/i18n";
 import { FieldHint } from '@/components/ui/form/FieldHint';
-import { IconKey, IconNetwork, IconPasswordUser, IconShieldLock } from '@tabler/icons-react';
+import { IconKey, IconNetwork, IconPasswordUser, IconShieldLock, IconUserFlame } from '@tabler/icons-react';
 import { PasswordPolicyTester } from './PasswordPolicyTester';
 import { ConfigTabs, HISTORY_TAB, changedTabs, revertFields } from './ConfigTabs';
 import { ConfigHistory } from './ConfigHistory';
@@ -12,14 +12,14 @@ import type { SecurityTabId } from './securityTabs';
 
 const ALL_TABS = [
   { id: 'password-rules', get label() { return tr('Password Rules'); }, icon: IconPasswordUser },
-  { id: 'sessions-accounts', get label() { return tr('Sessions & Accounts'); }, icon: IconShieldLock },
+  { id: 'sessions-accounts', get label() { return tr('Sessions & Accounts'); }, icon: IconUserFlame },
   { id: 'network-access', get label() { return tr('Network Access'); }, icon: IconNetwork },
   HISTORY_TAB,
 ] as const;
 
 const FIELDS: Record<SecurityTabId, ReadonlyArray<string>> = {
   'password-rules': ['passwordMinLength', 'requireUppercase', 'requireLowercase', 'requireSpecialChars', 'requireNumbers', 'disallowWhitespace', 'disallowSequentialChars', 'disallowCommonPasswords', 'disallowUserInfo', 'minUniqueChars', 'maxRepeatedChars', 'enablePasswordExpiry', 'passwordExpiryDays', 'preventPasswordReuse', 'passwordHistoryCount', 'forcePasswordChangeOnFirstLogin'],
-  'sessions-accounts': ['sessionTimeoutEnabled', 'sessionTimeoutMinutes', 'enable2FA', 'maxConcurrentSessions', 'enableAccountLockout', 'maxLoginAttempts', 'maxSignatureAttempts', 'inactiveAccountDays'],
+  'sessions-accounts': ['sessionTimeoutEnabled', 'sessionTimeoutMinutes', 'enable2FA', 'maxConcurrentSessions', 'enableAccountLockout', 'maxLoginAttempts', 'maxSignatureAttempts', 'inactiveAccountDays', 'mfaSetupCodeMinutes', 'mfaSetupMaxAttempts', 'mfaSetupCountsTowardLockout'],
   // the network policy is not part of the security configuration: the page tells whether it changed
   'network-access': [],
   history: [],
@@ -254,6 +254,46 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({ config, onChange, acti
             <h3 className={headingClass}>{tr("Two-Factor Authentication")}</h3>
             <Checkbox id="enable2FA" label={tr("Enforce Two-Factor Authentication (2FA)")} checked={config.enable2FA} onChange={(checked) => handleChange('enable2FA', checked)} />
             <FieldHint indent>{tr("Every user must set up 2FA (authenticator app or e-mail). To start with some users only, use Require Multifactor Authentication on their Security &amp; Authorization tab in Users.")}</FieldHint>
+
+            {/* the setup of 2FA by a user (DEC-SEC-2026-12-03-05) */}
+            <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div>
+                <label htmlFor="mfaSetupCodeMinutes" className={labelClass}>{tr("E-mail Setup Code Validity (Minutes)")}</label>
+                <input
+                  id="mfaSetupCodeMinutes"
+                  type="number"
+                  value={config.mfaSetupCodeMinutes ?? 10}
+                  onChange={(e) => handleIntegerChange('mfaSetupCodeMinutes', e.target.value, 1, 60)}
+                  className={inputClass}
+                  min={1}
+                  max={60}
+                />
+                {/* a cell of a two-column grid is already half the page: a plain paragraph, the full width of the input (not FieldHint, which halves it again) */}
+                <p className="mt-1 text-xs text-slate-500">{trFormat("Valid for {count} minutes. From 1 to 60.", { count: config.mfaSetupCodeMinutes ?? 10 })}</p>
+              </div>
+              <div>
+                <label htmlFor="mfaSetupMaxAttempts" className={labelClass}>{tr("Maximum Wrong Codes Per Setup")}</label>
+                <input
+                  id="mfaSetupMaxAttempts"
+                  type="number"
+                  value={config.mfaSetupMaxAttempts ?? 5}
+                  onChange={(e) => handleIntegerChange('mfaSetupMaxAttempts', e.target.value, 3, 10)}
+                  className={inputClass}
+                  min={3}
+                  max={10}
+                />
+                <p className="mt-1 text-xs text-slate-500">{trFormat("After {count} wrong codes, a new code is needed. From 3 to 10.", { count: config.mfaSetupMaxAttempts ?? 5 })}</p>
+              </div>
+            </div>
+            <div className="mt-4">
+              <Checkbox
+                id="mfaSetupCountsTowardLockout"
+                label={tr("Count wrong setup codes toward Account Lockout")}
+                checked={config.mfaSetupCountsTowardLockout ?? true}
+                onChange={(checked) => handleChange('mfaSetupCountsTowardLockout', checked)}
+              />
+              <FieldHint indent>{tr("Counted with wrong sign-ins. A locked account is signed out.")}</FieldHint>
+            </div>
           </div>
 
           <div className={groupClass}>

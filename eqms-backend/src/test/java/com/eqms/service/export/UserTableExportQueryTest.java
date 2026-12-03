@@ -49,4 +49,30 @@ class UserTableExportQueryTest {
                 .isInstanceOf(IllegalArgumentException.class);
         verifyNoInteractions(repository);
     }
+    @SuppressWarnings("unchecked")
+    @Test void theGenderFilterNarrowsTheSameQueryAndAcceptsOnlyTheStoredValues() {
+        when(repository.findAll(any(Specification.class),any(Pageable.class))).thenReturn(Page.empty());
+        service.getUsers(1,10,null,null,null,null,null,null,null,null,null,null,null,null,null,"employeeCode","asc",false,null,null,"Female");
+        var spec=ArgumentCaptor.forClass(Specification.class);
+        verify(repository).findAll(spec.capture(),any(Pageable.class));
+        Root<UserAccount> root=mock(Root.class);
+        Path<Object> gender=mock(Path.class);
+        when(root.get("gender")).thenReturn(gender);
+        CriteriaBuilder cb=mock(CriteriaBuilder.class);
+        spec.getValue().toPredicate(root,mock(CriteriaQuery.class),cb);
+        verify(cb).equal(gender,"Female");
+
+        assertThatThrownBy(()->service.getUsers(1,10,null,null,null,null,null,null,null,null,null,null,null,null,null,"employeeCode","asc",false,null,null,"Unknown"))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("gender");
+    }
+    @SuppressWarnings("unchecked")
+    @Test void allGendersIsNoFilter() {
+        when(repository.findAll(any(Specification.class),any(Pageable.class))).thenReturn(Page.empty());
+        service.getUsers(1,10,null,null,null,null,null,null,null,null,null,null,null,null,null,"employeeCode","asc",false,null,null,"All");
+        var spec=ArgumentCaptor.forClass(Specification.class);
+        verify(repository).findAll(spec.capture(),any(Pageable.class));
+        Root<UserAccount> root=mock(Root.class);
+        spec.getValue().toPredicate(root,mock(CriteriaQuery.class),mock(CriteriaBuilder.class));
+        verify(root,never()).get("gender");
+    }
 }

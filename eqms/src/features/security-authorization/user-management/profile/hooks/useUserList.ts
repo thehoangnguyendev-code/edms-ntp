@@ -15,6 +15,7 @@ type UserQueryState = {
   search: string;
   role: UserRoleLabel | "All";
   position: string;
+  gender: string;
   status: UserStatus | "All";
   online: "All" | "online" | "offline";
   businessUnit: string;
@@ -36,6 +37,7 @@ const DEFAULT_QUERY: UserQueryState = {
   search: "",
   role: "All",
   position: "",
+  gender: "All",
   status: "All",
   online: "All",
   businessUnit: "All",
@@ -70,6 +72,7 @@ const parseQueryState = (params: URLSearchParams) => ({
   search: params.get("search") ?? DEFAULT_QUERY.search,
   role: (params.get("role") as UserRoleLabel | "All") ?? DEFAULT_QUERY.role,
   position: params.get("position") ?? DEFAULT_QUERY.position,
+  gender: params.get("gender") ?? DEFAULT_QUERY.gender,
   status: (params.get("status") as UserStatus | "All") ?? DEFAULT_QUERY.status,
   online: (params.get("online") as "All" | "online" | "offline") ?? DEFAULT_QUERY.online,
   businessUnit: params.get("businessUnit") ?? DEFAULT_QUERY.businessUnit,
@@ -93,6 +96,7 @@ const buildQueryParams = (state: {
   search: string;
   role: UserRoleLabel | "All";
   position: string;
+  gender: string;
   status: UserStatus | "All";
   online: "All" | "online" | "offline";
   businessUnit: string;
@@ -116,6 +120,7 @@ const buildQueryParams = (state: {
   if (state.search.trim()) params.set("search", state.search.trim());
   if (state.role !== "All") params.set("role", state.role);
   if (state.position.trim()) params.set("position", state.position.trim());
+  if (state.gender !== "All") params.set("gender", state.gender);
   if (state.status !== "All") params.set("status", state.status);
   if (state.online !== "All") params.set("online", state.online);
   if (state.businessUnit !== "All") params.set("businessUnit", state.businessUnit);
@@ -151,6 +156,7 @@ export function useUserList() {
   const [showTerminated, setShowTerminated] = useState(urlState.includeTerminated);
   const [roleFilter, setRoleFilter] = useState<UserRoleLabel | "All">(urlState.role);
   const [positionFilter, setPositionFilter] = useState(urlState.position);
+  const [genderFilter, setGenderFilter] = useState(urlState.gender);
   const [statusFilter, setStatusFilter] = useState<UserStatus | "All">(urlState.status);
   const [onlineFilter, setOnlineFilter] = useState<"All" | "online" | "offline">(urlState.online);
   const [businessUnitFilter, setBusinessUnitFilter] = useState(urlState.businessUnit);
@@ -186,6 +192,7 @@ export function useUserList() {
     setShowTerminated(urlState.includeTerminated);
     setRoleFilter(urlState.role);
     setPositionFilter(urlState.position);
+    setGenderFilter(urlState.gender);
     setStatusFilter(urlState.status);
     setOnlineFilter(urlState.online);
     setBusinessUnitFilter(urlState.businessUnit);
@@ -238,6 +245,7 @@ export function useUserList() {
         search: debouncedSearch.trim() || undefined,
         role: roleFilter === "All" ? undefined : roleFilter,
         position: positionFilter || undefined,
+        gender: genderFilter === "All" ? undefined : genderFilter,
         status: statusFilter === "All" ? undefined : statusFilter,
         online: onlineFilter === "All" ? undefined : onlineFilter,
         businessUnit: businessUnitFilter === "All" ? undefined : businessUnitFilter,
@@ -282,6 +290,7 @@ export function useUserList() {
     debouncedSearch,
     roleFilter,
     positionFilter,
+    genderFilter,
     statusFilter,
     onlineFilter,
     businessUnitFilter,
@@ -309,6 +318,7 @@ export function useUserList() {
       search: searchQuery,
       role: roleFilter,
       position: positionFilter,
+      gender: genderFilter,
       status: statusFilter,
       online: onlineFilter,
       businessUnit: businessUnitFilter,
@@ -332,6 +342,7 @@ export function useUserList() {
     searchQuery,
     roleFilter,
     positionFilter,
+    genderFilter,
     statusFilter,
     onlineFilter,
     businessUnitFilter,
@@ -383,6 +394,11 @@ export function useUserList() {
 
   const updateRoleFilter = (value: UserRoleLabel | "All") => {
     setRoleFilter(value);
+    setCurrentPage(1);
+  };
+
+  const updateGenderFilter = (value: string) => {
+    setGenderFilter(value);
     setCurrentPage(1);
   };
 
@@ -482,6 +498,7 @@ export function useUserList() {
     setSearchQueryState("");
     setRoleFilter("All");
     setPositionFilter("");
+    setGenderFilter("All");
     setStatusFilter("All");
     setOnlineFilter("All");
     setBusinessUnitFilter("All");
@@ -508,6 +525,7 @@ export function useUserList() {
         search: debouncedSearch.trim() || undefined,
         role: roleFilter === "All" ? undefined : roleFilter,
         position: positionFilter || undefined,
+        gender: genderFilter === "All" ? undefined : genderFilter,
         status: statusFilter === "All" ? undefined : statusFilter,
         online: onlineFilter === "All" ? undefined : onlineFilter,
         businessUnit: businessUnitFilter === "All" ? undefined : businessUnitFilter,
@@ -600,6 +618,8 @@ export function useUserList() {
     setRoleFilter: updateRoleFilter,
     positionFilter,
     setPositionFilter: updatePositionFilter,
+    genderFilter,
+    setGenderFilter: updateGenderFilter,
     statusFilter,
     setStatusFilter: updateStatusFilter,
     onlineFilter,

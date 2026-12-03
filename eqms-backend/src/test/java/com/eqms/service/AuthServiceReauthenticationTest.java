@@ -74,7 +74,7 @@ class AuthServiceReauthenticationTest {
     @BeforeEach
     void setUp() throws Exception {
         service = new AuthService(mock(com.eqms.repository.UserAccountRepository.class), sessionRepository, challengeRepository, mfaFactorRepository,
-                mock(com.eqms.repository.MfaTrustedDeviceRepository.class), mock(com.eqms.repository.PasswordResetTokenRepository.class), mock(com.eqms.repository.RoleDefinitionRepository.class),
+                mock(com.eqms.repository.MfaTrustedDeviceRepository.class), mock(com.eqms.repository.RoleDefinitionRepository.class),
                 mock(PermissionEvaluationService.class), tokenService, mock(com.eqms.auth.TotpService.class), passwordEncoder, auditService, trailService, currentUserService,
                 mock(UserManagementService.class), systemConfigurationService, mock(EmailService.class), notificationDispatcher, objectMapper,
                 mock(com.eqms.maintenance.MaintenanceGateFilter.class), 15, 7, 5, 5);

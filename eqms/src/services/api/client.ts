@@ -54,8 +54,6 @@ const PUBLIC_AUTH_ENDPOINTS = [
   "/auth/logout",
   "/auth/reauthenticate",
   "/auth/forgot-password",
-  "/auth/reset-password",
-  "/auth/reset-password/validate-token",
   "/auth/accept-invitation",
   "/auth/mfa/verify",
   "/auth/mfa/send-email-otp",

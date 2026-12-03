@@ -104,9 +104,9 @@ class NotificationMandatoryEventsTest {
     }
 
     @Test
-    void theAccountEmailsAreTheNineThatCarryASecretOrCannotBeDoneWithout() {
+    void theAccountEmailsAreTheEightThatCarryASecretOrCannotBeDoneWithout() {
         assertThat(NotificationMandatoryEvents.all()).containsExactlyInAnyOrder(
-                "security.mfa_login_code", "security.password_reset_link", "security.account_unlocked", "security.account_password_reset", "security.mfa_requirement_removed", "security.account_mfa_reset",
+                "security.mfa_login_code", "security.account_unlocked", "security.account_password_reset", "security.mfa_requirement_removed", "security.account_mfa_reset",
                 "security.email_verification_link", "security.account_created_temporary_password", "security.account_created");
         assertThat(NotificationMandatoryEvents.isMandatory("document.approved")).isFalse();
         assertThat(NotificationMandatoryEvents.isMandatory(null)).isFalse();

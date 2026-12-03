@@ -12,11 +12,11 @@ import { IconArrowBigUpFilled } from "@tabler/icons-react";
 import { AUTH_UI } from "./auth-ui";
 import { AuthField, AuthLayout } from "./components";
 import { AlertModal } from "@/components/ui/modal/AlertModal";
-import { getApiErrorMessage } from "@/utils/apiError";
 import { ACCOUNT_NOTICE_STORAGE_KEY } from "@/services/api/client";
 import { LoginMaintenanceNotice } from "@/features/maintenance/LoginMaintenanceNotice";
 import { useLanguage, tr } from "@/i18n";
 import { ROUTES } from "@/app/routes.constants";
+import { authErrorEnglish, localizeAuthMessage } from "./authErrors";
 
 
 // ============================================================================
@@ -142,6 +142,8 @@ const getLoginErrorTitle = (errorText: string, translate: (key: string, fallback
 export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onForgotPassword }) => {
   const { t } = useLanguage();
   const invalidCredentials = t("auth.invalidCredentials", ERROR_MESSAGES.INVALID_CREDENTIALS);
+  /** The English sentence, from which the title of the error is chosen. */
+  const invalidCredentialsEnglish = ERROR_MESSAGES.INVALID_CREDENTIALS;
   // ========================================================================
   // REFS
   // ========================================================================
@@ -273,21 +275,22 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onForgotPassword 
           return;
         }
 
-        setLoginError(result.error || invalidCredentials);
-        const errorText = result.error || invalidCredentials;
+        // English decides the title; the person reads it in the language of the screen
+        const errorText = result.error || invalidCredentialsEnglish;
+        setLoginError(localizeAuthMessage(errorText));
         setLoginErrorTitle(getLoginErrorTitle(errorText, t));
-        setLoginErrorDescription(errorText);
+        setLoginErrorDescription(localizeAuthMessage(errorText));
         setLoginErrorModalOpen(true);
       } catch (error) {
         setIsLoading(false);
-        const errorText = getApiErrorMessage(error, invalidCredentials);
-        setLoginError(errorText);
+        const errorText = authErrorEnglish(error, invalidCredentialsEnglish);
+        setLoginError(localizeAuthMessage(errorText));
         setLoginErrorTitle(getLoginErrorTitle(errorText, t));
-        setLoginErrorDescription(errorText);
+        setLoginErrorDescription(localizeAuthMessage(errorText));
         setLoginErrorModalOpen(true);
       }
     },
-    [formData, onLogin, invalidCredentials, t]
+    [formData, onLogin, invalidCredentials, invalidCredentialsEnglish, t]
   );
 
   // ========================================================================

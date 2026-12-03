@@ -50,7 +50,6 @@ public class AuthService {
     private final LoginChallengeRepository challengeRepository;
     private final MfaFactorRepository mfaFactorRepository;
     private final MfaTrustedDeviceRepository mfaTrustedDeviceRepository;
-    private final PasswordResetTokenRepository resetTokenRepository;
     private final RoleDefinitionRepository roleDefinitionRepository;
     private final PermissionEvaluationService permissionEvaluationService;
     private final TokenService tokenService;
@@ -70,6 +69,9 @@ public class AuthService {
     private final long loginChallengeTtlMinutes;
     private final long signatureTokenTtlMinutes;
 
+    /** The request of a person who forgot the password, to the people who reset passwords (DEC-SEC-2026-12-03-06). */
+    public static final String PASSWORD_RESET_REQUESTED = "security.password_reset_requested";
+
     private ConcurrentSessionService concurrentSessions;
     private EmailVerificationService emailVerification;
 
@@ -79,7 +81,6 @@ public class AuthService {
             LoginChallengeRepository challengeRepository,
             MfaFactorRepository mfaFactorRepository,
             MfaTrustedDeviceRepository mfaTrustedDeviceRepository,
-            PasswordResetTokenRepository resetTokenRepository,
             RoleDefinitionRepository roleDefinitionRepository,
             PermissionEvaluationService permissionEvaluationService,
             TokenService tokenService,
@@ -104,7 +105,6 @@ public class AuthService {
         this.challengeRepository = challengeRepository;
         this.mfaFactorRepository = mfaFactorRepository;
         this.mfaTrustedDeviceRepository = mfaTrustedDeviceRepository;
-        this.resetTokenRepository = resetTokenRepository;
         this.roleDefinitionRepository = roleDefinitionRepository;
         this.permissionEvaluationService = permissionEvaluationService;
         this.tokenService = tokenService;
@@ -774,19 +774,15 @@ public class AuthService {
             return;
         }
         UserAccount user = optionalUser.get();
-        String rawToken = UUID.randomUUID().toString().replace("-", "") + UUID.randomUUID().toString().replace("-", "");
-        PasswordResetToken token = new PasswordResetToken();
-        token.setUser(user);
-        token.setTokenHash(tokenService.hashToken(rawToken));
-        token.setExpiresAt(Instant.now().plusSeconds(24 * 60 * 60));
-        resetTokenRepository.save(token);
+        // A person does not reset their own password (owner, 2026-12-03, DEC-SEC-2026-12-03-06): the request goes to the people who reset passwords
+        // (settings.user.reset_password); one of them resets it in User Management and the new sign-in details are e-mailed to the person.
         auditService.log(
                 "password_reset_requested",
                 user,
                 auditDetails(
                         "identifier", normalizedIdentifier,
                         "reason", safeAuditText(request.reason()),
-                        "token", "[redacted]"
+                        "handledBy", "administrator"
                 ),
                 clientIp(httpRequest),
                 userAgent(httpRequest)
@@ -799,91 +795,30 @@ public class AuthService {
                 "REQUEST_PASSWORD_RESET",
                 null,
                 null,
-                "Password reset link requested",
+                "Password reset requested from the administrator",
                 List.of(
                         new AuditTrailChangeResponse("Identifier", null, normalizedIdentifier),
                         new AuditTrailChangeResponse("Reason", null, safeAuditText(request.reason()))
                 )
         );
 
-        String baseUrl = httpRequest.getHeader("Origin");
-        if (baseUrl == null || baseUrl.isBlank()) {
-            baseUrl = "http://localhost:3000";
+        String requestedAt = DateTimeFormatUtils.formatDateTime(Instant.now());
+        Map<String, String> variables = new java.util.HashMap<>();
+        variables.put("requesterName", user.getFullName() == null || user.getFullName().isBlank() ? user.getUsername() : user.getFullName());
+        variables.put("username", user.getUsername());
+        variables.put("email", user.getEmail() == null ? "" : user.getEmail());
+        variables.put("reason", safeAuditText(request.reason()) == null ? "" : safeAuditText(request.reason()));
+        variables.put("requestedAt", requestedAt);
+        variables.put("actionUrl", "/settings/users/profile/" + user.getId());
+        // the people who reset passwords, except the person who asks: nobody resets their own password
+        List<UserAccount> resetters = userRepository.findAllByStatus(UserStatus.Active).stream()
+                .filter(candidate -> !candidate.getId().equals(user.getId()))
+                .filter(candidate -> permissionEvaluationService.hasPermission(candidate, "settings.user.reset_password"))
+                .toList();
+        if (resetters.isEmpty()) {
+            org.slf4j.LoggerFactory.getLogger(AuthService.class).warn("A password reset was requested but no other active user may reset passwords");
         }
-        String resetLink = baseUrl + "/reset-password?token=" + rawToken;
-
-        runAfterCommit(() -> notificationDispatcher.dispatchIndependently(
-                NotificationMandatoryEvents.PASSWORD_RESET_LINK, List.of(user), Map.of("resetLink", resetLink)));
-    }
-
-    @Transactional
-    public void resetPassword(ResetPasswordRequest request, HttpServletRequest httpRequest) {
-        if (!request.newPassword().equals(request.confirmPassword())) {
-            throw new IllegalArgumentException("Passwords do not match");
-        }
-        PasswordResetToken token = resetTokenRepository.findByTokenHash(tokenService.hashToken(request.token()))
-                .orElseThrow(() -> new UnauthorizedException("Reset token is invalid"));
-        if (!token.isValid()) {
-            throw new UnauthorizedException("Reset token expired");
-        }
-        UserAccount user = token.getUser();
-
-        // Enforce password policy
-        systemConfigurationService.validatePasswordPolicy(request.newPassword(), user);
-
-        // Enforce password history
-        com.fasterxml.jackson.databind.JsonNode security = systemConfigurationService.requireConfiguration().getSecurityConfig();
-        if (security != null && security.path("preventPasswordReuse").asBoolean(true)) {
-            int historyCount = security.path("passwordHistoryCount").asInt(5);
-            systemConfigurationService.validatePasswordHistory(request.newPassword(), user.getPasswordHistory(), historyCount, passwordEncoder);
-        }
-
-        String newHash = passwordEncoder.encode(request.newPassword());
-        user.setPasswordHash(newHash);
-
-        // Update password history
-        if (security != null) {
-            int historyCount = security.path("passwordHistoryCount").asInt(5);
-            user.setPasswordHistory(systemConfigurationService.updatePasswordHistory(user.getPasswordHistory(), newHash, historyCount));
-        }
-
-        user.setMustChangePassword(false);
-        user.setPasswordChangedAt(Instant.now());
-        token.setUsedAt(Instant.now());
-        revokeTrustedDevices(user, "Password reset completed");
-        List<AuthSession> activeSessions = sessionRepository.findAllByUserIdAndRevokedAtIsNullOrderByCreatedAtDesc(user.getId());
-        activeSessions.forEach(session -> {
-            session.setRevokedAt(Instant.now());
-            session.setCurrentSession(false);
-        });
-        auditService.log(
-                "password_reset_completed",
-                user,
-                auditDetails("sessionsRevoked", activeSessions.size()),
-                clientIp(httpRequest),
-                userAgent(httpRequest)
-        );
-        trailService.logAs(
-                user,
-                "USER",
-                user.getFullName(),
-                user.getId(),
-                "RESET_PASSWORD",
-                null,
-                null,
-                "Password reset completed via reset token",
-                List.of(
-                        new AuditTrailChangeResponse("Password Changed At", null, DateTimeFormatUtils.formatDateTime(user.getPasswordChangedAt()))
-                )
-        );
-        notificationDispatcher.dispatch("security.password_changed", List.of(user), Map.of());
-    }
-
-    @Transactional(readOnly = true)
-    public ResetPasswordValidationResponse validateResetToken(String token) {
-        return resetTokenRepository.findByTokenHash(tokenService.hashToken(token))
-                .map(found -> new ResetPasswordValidationResponse(found.isValid(), DateTimeFormatUtils.formatDateTime(found.getExpiresAt())))
-                .orElse(new ResetPasswordValidationResponse(false, null));
+        runAfterCommit(() -> notificationDispatcher.dispatchIndependently(PASSWORD_RESET_REQUESTED, resetters, variables));
     }
 
     @Transactional
@@ -895,6 +830,9 @@ public class AuthService {
                 .orElseGet(MfaFactor::new);
         factor.setUser(user);
         factor.setMethod(toMfaMethod(method));
+        // a new setup: a new code, and the wrong codes are counted again from zero (DEC-SEC-2026-12-03-05)
+        factor.setSetupStartedAt(Instant.now());
+        factor.setSetupAttempts(0);
 
         if ("app".equals(method)) {
             String secret = totpService.generateSecret();
@@ -915,14 +853,16 @@ public class AuthService {
             return new SetupMfaResponse(secret, totpService.createOtpAuthUri("EQMS", user.getUsername(), secret), "app");
         }
 
+        // The code proves the person reads the mailbox: only its hash is kept, and it is never sent back to the browser (DEC-SEC-2026-12-03-04).
         String activationCode = generateOtp();
-        factor.setSecretEncrypted(activationCode);
+        factor.setSecretEncrypted(passwordEncoder.encode(activationCode));
         factor.setEnabled(false);
         mfaFactorRepository.save(factor);
 
+        String validMinutes = String.valueOf(mfaSetupCodeMinutes());
         runAfterCommit(() -> notificationDispatcher.dispatchIndependently(
                 NotificationMandatoryEvents.MFA_LOGIN_CODE, List.of(user),
-                Map.of("otpCode", activationCode, "expiresIn", String.valueOf(loginChallengeTtlMinutes))));
+                Map.of("otpCode", activationCode, "expiresIn", validMinutes)));
         auditService.log("mfa_setup_started", user, auditDetails("method", method), null, null);
         trailService.logAs(
                 user,
@@ -935,29 +875,76 @@ public class AuthService {
                 "Email MFA setup initialized"
         );
 
-        return new SetupMfaResponse(activationCode, "email-setup://" + user.getUsername(), "email");
+        return new SetupMfaResponse(null, null, "email");
     }
 
-    @Transactional
+    /** Security > Sessions & Accounts: how long the e-mail setup code is valid (DEC-SEC-2026-12-03-05). */
+    private int mfaSetupCodeMinutes() {
+        com.fasterxml.jackson.databind.JsonNode security = systemConfigurationService.requireConfiguration().getSecurityConfig();
+        return security == null ? 10 : Math.max(1, Math.min(60, security.path("mfaSetupCodeMinutes").asInt(10)));
+    }
+
+    // noRollbackFor: a wrong code is an expected outcome; the count of wrong codes (and of the account lockout) must persist although this method throws.
+    @Transactional(noRollbackFor = IllegalArgumentException.class)
     public void enableMfa(EnableMfaRequest request) {
         UserAccount user = currentUserService.requireCurrentUser();
         String method = request.method() == null ? "app" : request.method().toLowerCase(Locale.ROOT);
+        // A wrong or missing code is a 400, not a 401: the screen would read a 401 as "the session ended" and sign the person out (DEC-SEC-2026-12-03-04).
+        // Attempts are limited with the password change (RateLimitFilter).
         MfaFactor factor = mfaFactorRepository.findByUserIdAndMethod(user.getId(), toMfaMethod(method))
-                .orElseThrow(() -> new UnauthorizedException("MFA setup not found"));
+                .orElseThrow(() -> new IllegalArgumentException("Start the setup of multi-factor authentication again"));
+
+        // Security > Sessions & Accounts (DEC-SEC-2026-12-03-05): the e-mail code is valid for a set time, a setup takes a set number of wrong codes,
+        // and the wrong codes may count toward Account Lockout like wrong codes at sign-in.
+        com.fasterxml.jackson.databind.JsonNode security = systemConfigurationService.requireConfiguration().getSecurityConfig();
+        int maxSetupAttempts = security == null ? 5 : Math.max(3, Math.min(10, security.path("mfaSetupMaxAttempts").asInt(5)));
+        boolean countsTowardLockout = security == null || security.path("mfaSetupCountsTowardLockout").asBoolean(true);
+        String again = "email".equals(method) ? "Press Resend Code to get a new code" : "Start the setup again";
+        if (factor.getSetupAttempts() >= maxSetupAttempts) {
+            throw new IllegalArgumentException("Too many wrong codes for this setup. " + again);
+        }
+        if ("email".equals(method) && (factor.getSetupStartedAt() == null
+                || factor.getSetupStartedAt().plus(java.time.Duration.ofMinutes(mfaSetupCodeMinutes())).isBefore(Instant.now()))) {
+            throw new IllegalArgumentException("The code has expired. " + again);
+        }
 
         boolean valid;
         if ("app".equals(method)) {
             valid = totpService.verify(factor.getSecretEncrypted(), request.otp());
         } else {
-            valid = request.otp().equals(factor.getSecretEncrypted());
+            valid = factor.getSecretEncrypted() != null && request.otp() != null && passwordEncoder.matches(request.otp(), factor.getSecretEncrypted());
         }
 
         if (!valid) {
-            throw new UnauthorizedException("Invalid verification code");
+            factor.setSetupAttempts(factor.getSetupAttempts() + 1);
+            auditService.log("mfa_setup_failed", user, auditDetails("method", method, "attempt", factor.getSetupAttempts()), null, null);
+            String message = "Invalid verification code";
+            if (countsTowardLockout) {
+                message = registerFailedAttempt(user, null, "Verification code", () -> trailService.logAs(
+                        user, "USER", user.getFullName(), user.getId(), "MFA_SETUP", null, null,
+                        "Verification code is incorrect while turning on multi-factor authentication (" + method + ")"));
+                if (user.getLockedUntil() != null && user.getLockedUntil().isAfter(Instant.now())) {
+                    // a locked account keeps no session open
+                    sessionRepository.findAllByUserIdAndRevokedAtIsNullOrderByCreatedAtDesc(user.getId()).forEach(session -> {
+                        session.setRevokedAt(Instant.now());
+                        session.setCurrentSession(false);
+                        session.setStatus(AuthSession.SessionStatus.REVOKED);
+                    });
+                }
+            } else if (factor.getSetupAttempts() >= maxSetupAttempts) {
+                message = "Too many wrong codes for this setup. " + again;
+            }
+            throw new IllegalArgumentException(message);
         }
 
+        factor.setSetupAttempts(0);
+        factor.setSetupStartedAt(null);
         factor.setEnabled(true);
         user.setMfaEnabled(true);
+        // Signing in asks the e-mail code when the e-mail method is on: without this the e-mail set up here was never asked for (DEC-SEC-2026-12-03-04)
+        if ("email".equals(method)) {
+            user.setMfaEmailFallbackEnabled(true);
+        }
         revokeTrustedDevices(user, "MFA enabled");
         auditService.log("mfa_enabled", user, auditDetails("method", method), null, null);
         trailService.logAs(
@@ -976,8 +963,9 @@ public class AuthService {
     @Transactional
     public void disableMfa(DisableMfaRequest request) {
         UserAccount user = currentUserService.requireCurrentUser();
-        if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
-            throw new UnauthorizedException("Password verification failed");
+        if (request.password() == null || !passwordEncoder.matches(request.password(), user.getPasswordHash())) {
+            // 400, not 401: a 401 would sign the person out of the screen they are on (DEC-SEC-2026-12-03-04)
+            throw new IllegalArgumentException("Password verification failed");
         }
         mfaFactorRepository.findByUserIdAndMethod(user.getId(), MfaMethod.app)
                 .ifPresent(factor -> factor.setEnabled(false));

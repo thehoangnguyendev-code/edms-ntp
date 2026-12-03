@@ -7,7 +7,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { PortalDropdownMenu } from "@/components/ui/dropdown";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/components/ui/toast";
-import { SmartphoneNfc, Search, Plus, MoreVertical, KeyRound, Download, PauseCircle, RotateCcw, X, ChevronUp, ChevronDown, ChevronRight, Check, UserPen, SquareX, LockOpen } from "lucide-react";
+import { SmartphoneNfc, Search, Plus, MoreVertical, KeyRound, Download, PauseCircle, RotateCcw, X, ChevronRight, Check, UserPen, SquareX, LockOpen } from "lucide-react";
 import { IconBan, IconBrandTelegram, IconFilter2, IconMailUp, IconRestore, IconUserX } from "@tabler/icons-react";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { TableExportModal } from "@/components/ui/modal/TableExportModal";
@@ -20,7 +20,6 @@ import { AlertModal } from "@/components/ui/modal/AlertModal";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
-import { SkeletonTable } from "@/components/ui/loading/Skeleton";
 import { cn } from "@/components/ui/utils";
 import { ResetPasswordModal } from "../components/ResetPasswordModal";
 import { ResetMfaModal } from "../components/ResetMfaModal";
@@ -41,7 +40,6 @@ import { useUserList } from "../hooks/useUserList";
 import {
   usePortalDropdown,
   useNavigateWithLoading,
-  useTableDragScroll,
   PortalDropdownPosition,
 } from "@/hooks";
 import {
@@ -51,14 +49,22 @@ import {
 import { settingsApi } from "@/services/api/settings";
 import type { UserActionCapabilitiesResponse } from "@/services/api/settings";
 import { subscribeNotificationRealtime } from "@/features/notifications/notificationRealtime";
-import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
-import { CustomColumnDrawer, useStickyPinnedColumns, useTableColumnPreferences } from "@/components/ui/table";
+import { DataTable, type DataTableAction, type DataTableColumn, type DataTableColumnLayout } from "@/components/ui/table/DataTable";
+import { CustomColumnDrawer, useTableColumnPreferences } from "@/components/ui/table";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useBranding } from "@/components/branding/BrandLogo";
 import { useLanguage, tr, getCatalogLanguage } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
 
 // --- Main Component ---
+
+/** The genders an account can hold; the values are the ones the server stores and filters by. */
+const GENDER_OPTIONS = [
+  { label: "All", value: "All" },
+  { label: "Male", value: "Male" },
+  { label: "Female", value: "Female" },
+  { label: "Other", value: "Other" },
+];
 
 export const UserManagementView: React.FC = () => {
   const { tLabel } = useLanguage();
@@ -87,6 +93,8 @@ export const UserManagementView: React.FC = () => {
     setRoleFilter,
     positionFilter,
     setPositionFilter,
+    genderFilter,
+    setGenderFilter,
     statusFilter,
     setStatusFilter,
     businessUnitFilter,
@@ -141,8 +149,6 @@ export const UserManagementView: React.FC = () => {
   // Pinning applies only to the desktop table; on mobile the table keeps its native touch scrolling.
   const isDesktop = useMediaQuery("(min-width: 768px)");
   const compactFilters = useBranding().compactDesktopFilters ?? false;
-  // Custom Column is a desktop feature. On mobile the table always shows its default layout.
-  const tableColumns = isDesktop ? columns : DEFAULT_COLUMNS;
   const {
     openId: openDropdownId,
     position: dropdownPosition,
@@ -150,13 +156,6 @@ export const UserManagementView: React.FC = () => {
     toggle: handleDropdownToggle,
     close: closeDropdown,
   } = usePortalDropdown();
-  const { scrollerRef, isDragging, dragEvents } = useTableDragScroll();
-  // The scroller mounts only once rows exist, so its element is kept as state to re-run pinning then.
-  const [scrollerEl, setScrollerEl] = useState<HTMLDivElement | null>(null);
-  const attachScroller = (node: HTMLDivElement | null) => {
-    scrollerRef.current = node;
-    setScrollerEl(node);
-  };
   const { navigateTo, isNavigating } = useNavigateWithLoading();
   const [resetMfaModal, setResetMfaModal] = useState({ isOpen: false, userId: "", userName: "" });
   const [resetPasswordModal, setResetPasswordModal] = useState({
@@ -210,17 +209,6 @@ export const UserManagementView: React.FC = () => {
     });
   };
 
-  // Visible columns
-  const visibleColumns = tableColumns
-    .filter((col) => col.visible && col.id !== "expand")
-    .sort((a, b) => a.order - b.order);
-
-  // Include structural columns only when their own pin preference is enabled.
-  useStickyPinnedColumns(isDesktop ? scrollerEl : null, [
-    ...(columns.find((column) => column.id === "expand")?.pinned ? ["expand"] : []),
-    ...visibleColumns.filter((col) => col.pinned).map((col) => col.id),
-  ]);
-
   // One control, placed by breakpoint and filter mode (see the filter section and the table section below).
   const customizeDrawer = (
     <CustomColumnDrawer
@@ -235,6 +223,147 @@ export const UserManagementView: React.FC = () => {
       allowPin={isDesktop}
     />
   );
+
+  /** One cell of the users table, by column id. */
+  const renderUserCell = (user: User, columnId: string, index: number): React.ReactNode => {
+    switch (columnId) {
+      case "no":
+        return <span className="text-slate-500 font-medium">{startIndex + index + 1}</span>;
+      case "status": {
+        const lockedOut = user.accountLocked && user.status === "Active";
+        return (
+          <Badge
+            size="sm"
+            color={lockedOut ? "red" : statusColor(user.status)}
+            pill
+            title={lockedOut ? tr("Login is locked out after too many failed attempts") : USER_STATUS_DESCRIPTIONS[user.status]}
+          >
+            {lockedOut ? "Locked" : user.status}
+          </Badge>
+        );
+      }
+      case "lastLogin":
+        return (
+          <span className={user.inactive ? "text-amber-700" : "text-slate-700"} title={user.inactive ? tr("Still Active: this is only a reminder that the account has not been used for a long time.") : undefined}>
+            {user.lastLogin && user.lastLogin !== "Never" ? user.lastLogin : tr("Never signed in")}
+            {typeof user.inactiveDays === "number" && (
+              <span className="block text-2xs text-slate-500">
+                {user.inactiveDays === 0 ? tr("Signed in today") : `${user.inactiveDays} ${tr("days since the last sign-in")}`}
+              </span>
+            )}
+          </span>
+        );
+      case "role": {
+        const profiles = user.accessProfileNames ?? [];
+        if (profiles.length === 0) {
+          return (
+            <Badge size="sm" color="amber" title={tr("No Access Profile assigned -- this user cannot use any permission-gated function until one is granted.")}>
+              {tr("Unassigned")}
+            </Badge>
+          );
+        }
+        return (
+          <span className="inline-flex items-center gap-1.5">
+            <Badge size="sm" color="slate">{profiles[0]}</Badge>
+            {profiles.length > 1 && <span className="text-2xs text-slate-500 font-medium">+{profiles.length - 1}</span>}
+          </span>
+        );
+      }
+      case "gender":
+        return user.gender ? tr(user.gender) : "—";
+      case "fullName":
+        return (
+          <div className="flex items-center gap-2.5">
+            <Avatar name={user.fullName || user.username || "User"} src={user.avatar} tone="brand" className="h-8 w-8" />
+            <span className="font-medium text-slate-900">{user.fullName}</span>
+          </div>
+        );
+      case "employeeCode":
+        return (
+          <span
+            className="font-medium text-emerald-600 cursor-pointer hover:underline"
+            onClick={() => navigateTo(USER_MANAGEMENT_ROUTES.PROFILE(user.id))}
+          >
+            {user.employeeCode}
+          </span>
+        );
+      case "suspendedUntil":
+        return user.suspendedUntil ? formatDateNumeric(user.suspendedUntil) : "-";
+      case "terminationDate":
+        return user.terminationDate ? formatDateNumeric(user.terminationDate) : "-";
+      case "lastUpdated":
+        return user.lastUpdated || "-";
+      default:
+        return String(user[columnId as keyof User] ?? "");
+    }
+  };
+
+  const userColumns: DataTableColumn<User>[] = customizableColumns.map((column) =>
+    column.id === "expand"
+      ? {
+          id: "expand",
+          header: "",
+          label: "Expand",
+          locked: true,
+          headerClassName: "w-9 px-2",
+          cellClassName: "px-2 text-center",
+          cell: (user) => {
+            const expanded = expandedAccessProfileRowIds.has(user.id);
+            return (
+              <button
+                type="button"
+                onClick={() => toggleAccessProfileRow(user.id)}
+                aria-label={tr(expanded ? "Collapse" : "Expand")}
+                aria-expanded={expanded}
+                className="flex items-center justify-center h-5 w-5 md:h-6 md:w-6 rounded-lg hover:bg-slate-200 transition-colors mx-auto"
+              >
+                <motion.span
+                  animate={{ rotate: expanded ? 90 : 0 }}
+                  transition={chevronTransitionConfig}
+                  className="inline-flex items-center justify-center"
+                >
+                  <ChevronRight className="h-3.5 w-3.5 md:h-4 md:w-4 text-slate-500" />
+                </motion.span>
+              </button>
+            );
+          },
+        }
+      : {
+          id: column.id,
+          header: column.label,
+          label: column.label,
+          locked: column.locked,
+          cell: (user, index) => renderUserCell(user, column.id, index),
+          sort: column.id === "no"
+            ? undefined
+            : { direction: sortConfig.key === column.id ? sortConfig.direction : undefined, onSort: () => handleSort(column.id) },
+        },
+  );
+  // The saved layout of this table (key "users.list") decides the order, the hidden and the pinned columns on desktop;
+  // a phone always shows the default layout, without pinning. The chevron column is always there.
+  const layoutColumns = (isDesktop ? columns : customizableColumns)
+    .filter((column) => column.visible || column.id === "expand")
+    .sort((a, b) => a.order - b.order);
+  const userColumnById = new Map(userColumns.map((column) => [column.id, column]));
+  const userColumnLayout: DataTableColumnLayout<User> = {
+    columns: layoutColumns
+      .map((column) => userColumnById.get(column.id))
+      .filter((column): column is DataTableColumn<User> => column !== undefined),
+    pinnedIds: isDesktop ? layoutColumns.filter((column) => column.pinned).map((column) => column.id) : [],
+  };
+  const userAction: DataTableAction<User> = {
+    header: "Action",
+    cell: (user) => (
+      <button
+        ref={getRef(user.id)}
+        onClick={(e) => handleActionMenuToggle(user.id, e)}
+        aria-label={tr("More actions")}
+        className="inline-flex items-center justify-center h-7 w-7 md:h-8 md:w-8 rounded-lg hover:bg-slate-200 text-slate-600 transition-colors"
+      >
+        <MoreVertical className="h-3.5 w-3.5 md:h-4 md:w-4" />
+      </button>
+    ),
+  };
 
   const handleResetPassword = (user: User) => {
     setResetPasswordModal({
@@ -520,6 +649,13 @@ export const UserManagementView: React.FC = () => {
       options: [{ label: "All", value: "" }, ...lookupPositions],
       onChange: (value) => setPositionFilter(value),
     },
+    {
+      id: "genderFilter",
+      label: "Gender",
+      value: genderFilter,
+      options: GENDER_OPTIONS,
+      onChange: setGenderFilter,
+    },
   ]}
   dates={[
     {
@@ -654,6 +790,14 @@ export const UserManagementView: React.FC = () => {
                 placeholder={tr("All")}
               />
 
+              {/* Gender Filter */}
+              <Select
+                label={tr("Gender")}
+                value={genderFilter}
+                onChange={setGenderFilter}
+                options={GENDER_OPTIONS}
+              />
+
               {/* Created Date Range Filter */}
               <DateRangePicker
                 label={tr("Created Date Range")}
@@ -730,7 +874,7 @@ export const UserManagementView: React.FC = () => {
               />
 
               <div className="filter-actions flex items-end gap-2">
-                <ClearFiltersButton onClearSearch={() => setSearchQuery("")} onClear={clearFilters}  disabled={!hasFilterValue(searchQuery, roleFilter, positionFilter, statusFilter, businessUnitFilter, departmentFilter, dateFrom, dateTo, lastUpdatedFrom, lastUpdatedTo, suspendFrom, suspendTo, terminateFrom, terminateTo)} />
+                <ClearFiltersButton onClearSearch={() => setSearchQuery("")} onClear={clearFilters}  disabled={!hasFilterValue(searchQuery, roleFilter, positionFilter, genderFilter, statusFilter, businessUnitFilter, departmentFilter, dateFrom, dateTo, lastUpdatedFrom, lastUpdatedTo, suspendFrom, suspendTo, terminateFrom, terminateTo)} />
                 {customizeDrawer}
               </div>
             </div>
@@ -746,278 +890,33 @@ export const UserManagementView: React.FC = () => {
             </div>
           )}
 
-          <div
-            className={cn(
-              "border border-slate-200 rounded-xl overflow-hidden flex flex-col flex-1 bg-white transition-all duration-300",
-              isLoading && "blur-[2px] opacity-80",
-            )}
-          >
-            {currentUsers.length > 0 ? (
-              <>
-                <div
-                  ref={attachScroller}
-                    tabIndex={0}
-                    role="region"
-                    aria-label={tr("Users table scroll area")}
-                  className={cn(
-                    "flex-1 overflow-x-auto overflow-y-hidden scrollbar-thin scrollbar-thumb-slate-300 scrollbar-track-slate-50 hover:scrollbar-thumb-slate-400",
-                    isDragging ? "cursor-grabbing select-none" : "cursor-grab",
-                  )}
-                  {...dragEvents}
-                >
-                  <TableMarkup.Root className="user-management-table w-full min-w-max border-spacing-0 text-left">
-                    <TableMarkup.Head className="sticky top-0 z-30">
-                      <TableMarkup.Row>
-                        <TableMarkup.HeaderCell data-user-column="expand" className={TABLE_STYLES.emptyCell4} />
-                        {visibleColumns.map((col) => {
-                          const isSorted = sortConfig.key === col.id;
-                          const canSort = col.id !== "no";
-                          return (
-                            <TableMarkup.HeaderCell
-                              key={col.id}
-                              data-user-column={col.id}
-                              onClick={
-                                canSort ? () => handleSort(col.id) : undefined
-                              }
-                              className={cn(
-                                "sticky top-0 z-20 bg-slate-50 py-3 px-4 text-2xs md:text-xs font-bold text-slate-500 uppercase tracking-wider border-b-2 border-slate-200 whitespace-nowrap transition-colors",
-                                canSort &&
-                                  "cursor-pointer hover:bg-slate-100 hover:text-slate-700 group",
-                                col.id === "no" && "text-center",
-                              )}
-                            >
-                              <div
-                                className={cn(
-                                  "flex items-center justify-between gap-2 w-full",
-                                  col.id === "no" && "justify-center",
-                                )}
-                              >
-                                <span className="truncate">{tLabel(col.label)}</span>
-                                {canSort && (
-                                  <div className="flex flex-col text-slate-500 flex-shrink-0 group-hover:text-slate-700 transition-colors">
-                                    <ChevronUp
-                                      className={cn(
-                                        "h-3 w-3 -mb-1",
-                                        isSorted &&
-                                          sortConfig.direction === "asc"
-                                          ? "text-emerald-600"
-                                          : "",
-                                      )}
-                                    />
-                                    <ChevronDown
-                                      className={cn(
-                                        "h-3 w-3",
-                                        isSorted &&
-                                          sortConfig.direction === "desc"
-                                          ? "text-emerald-600"
-                                          : "",
-                                      )}
-                                    />
-                                  </div>
-                                )}
-                              </div>
-                            </TableMarkup.HeaderCell>
-                          );
-                        })}
-                        <TableMarkup.HeaderCell className={TABLE_STYLES.headerCell24}>
-                          {tr("Action")}
-                        </TableMarkup.HeaderCell>
-                      </TableMarkup.Row>
-                    </TableMarkup.Head>
-                    <TableMarkup.Body className="divide-y divide-slate-200 bg-white">
-                      {currentUsers.map((user, index) => {
-                        const tdClass =
-                          "py-3 px-4 text-xs sm:text-sm text-slate-700 whitespace-nowrap";
-
-                        const isAccessProfileRowExpanded = expandedAccessProfileRowIds.has(user.id);
-
-                        return (
-                          <React.Fragment key={user.id}>
-                          <TableMarkup.Row
-                            className="hover:bg-slate-50/80 transition-colors group"
-                          >
-                            <TableMarkup.Cell
-                              data-user-column="expand"
-                              className="py-3 px-2 text-center whitespace-nowrap"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                toggleAccessProfileRow(user.id);
-                              }}
-                            >
-                              <button className="flex items-center justify-center h-5 w-5 md:h-6 md:w-6 rounded-lg hover:bg-slate-200 transition-colors mx-auto">
-                                <motion.span
-                                  animate={{ rotate: isAccessProfileRowExpanded ? 90 : 0 }}
-                                  transition={chevronTransitionConfig}
-                                  className="inline-flex items-center justify-center"
-                                >
-                                  <ChevronRight className="h-3.5 w-3.5 md:h-4 md:w-4 text-slate-500" />
-                                </motion.span>
-                              </button>
-                            </TableMarkup.Cell>
-                            {visibleColumns.map((col) => (
-                              <TableMarkup.Cell
-                                key={col.id}
-                                data-user-column={col.id}
-                                className={cn(
-                                  tdClass,
-                                  col.id === "no" && "text-center",
-                                )}
-                              >
-                                {col.id === "no" && (
-                                  <span className="text-slate-500 font-medium">
-                                    {startIndex + index + 1}
-                                  </span>
-                                )}
-                                {col.id === "status" && (
-                                  <Badge
-                                    size="sm"
-                                    color={
-                                      user.accountLocked && user.status === "Active" ? "red" : statusColor(user.status)
-                                    }
-                                    pill
-                                    title={
-                                      user.accountLocked && user.status === "Active"
-                                        ? tr("Login is locked out after too many failed attempts")
-                                        : USER_STATUS_DESCRIPTIONS[user.status]
-                                    }
-                                  >
-                                    {user.accountLocked && user.status === "Active"
-                                      ? "Locked"
-                                      : user.status}
-                                  </Badge>
-                                )}
-                                {col.id === "lastLogin" && (
-                                  <span className={user.inactive ? "text-amber-700" : "text-slate-700"} title={user.inactive ? tr("Still Active: this is only a reminder that the account has not been used for a long time.") : undefined}>
-                                    {user.lastLogin && user.lastLogin !== "Never" ? user.lastLogin : tr("Never signed in")}
-                                    {typeof user.inactiveDays === "number" && (
-                                      <span className="block text-2xs text-slate-500">
-                                        {user.inactiveDays === 0 ? tr("Signed in today") : `${user.inactiveDays} ${tr("days since the last sign-in")}`}
-                                      </span>
-                                    )}
-                                  </span>
-                                )}
-                                {col.id === "role" && (() => {
-                                  const profiles = user.accessProfileNames ?? [];
-                                  if (profiles.length === 0) {
-                                    return (
-                                      <Badge size="sm" color="amber" title={tr("No Access Profile assigned -- this user cannot use any permission-gated function until one is granted.")}>
-                                        {tr("Unassigned")}
-                                      </Badge>
-                                    );
-                                  }
-                                  return (
-                                    <span className="inline-flex items-center gap-1.5">
-                                      <Badge size="sm" color="slate">
-                                        {profiles[0]}
-                                      </Badge>
-                                      {profiles.length > 1 && (
-                                        <span className="text-2xs text-slate-500 font-medium">+{profiles.length - 1}</span>
-                                      )}
-                                    </span>
-                                  );
-                                })()}
-                                {col.id === "email" && (
-                                  <span className="text-slate-700">
-                                    {user.email}
-                                  </span>
-                                )}
-                                {col.id === "phone" && (
-                                  <div className="flex items-center gap-2 text-slate-700">
-                                    {user.phone}
-                                  </div>
-                                )}
-                                {col.id === "fullName" && (
-                                  <div className="flex items-center gap-2.5">
-                                    <Avatar
-                                      name={user.fullName || user.username || "User"}
-                                      src={user.avatar}
-                                      tone="brand"
-                                      className="h-8 w-8"
-                                    />
-                                    <span className="font-medium text-slate-900">
-                                      {user.fullName}
-                                    </span>
-                                  </div>
-                                )}
-                                {col.id === "employeeCode" && (
-                                  <span
-                                    className="font-medium text-emerald-600 cursor-pointer hover:underline"
-                                    onClick={() =>
-                                      navigateTo(
-                                        USER_MANAGEMENT_ROUTES.PROFILE(user.id),
-                                      )
-                                    }
-                                  >
-                                    {user.employeeCode}
-                                  </span>
-                                )}
-                                {col.id === "suspendedUntil" && (
-                                  <span className="text-slate-700">
-                                    {user.suspendedUntil
-                                      ? formatDateNumeric(user.suspendedUntil)
-                                      : "-"}
-                                  </span>
-                                )}
-                                {col.id === "terminationDate" && (
-                                  <span className="text-slate-700">
-                                    {user.terminationDate
-                                      ? formatDateNumeric(user.terminationDate)
-                                      : "-"}
-                                  </span>
-                                )}
-                                {col.id === "lastUpdated" && (
-                                  <span className="text-slate-700">
-                                    {user.lastUpdated || "-"}
-                                  </span>
-                                )}
-                                {![
-                                  "status",
-                                  "role",
-                                  "email",
-                                  "phone",
-                                  "fullName",
-                                  "employeeCode",
-                                  "no",
-                                  "suspendedUntil",
-                                  "terminationDate",
-                                  "lastUpdated",
-                                  "lastLogin",
-                                ].includes(col.id) && (
-                                  <span className="text-slate-700">
-                                    {String(user[col.id as keyof User] ?? "")}
-                                  </span>
-                                )}
-                              </TableMarkup.Cell>
-                            ))}
-                            <TableMarkup.Cell
-                              onClick={(e) => e.stopPropagation()}
-                              className={TABLE_STYLES.cell34}
-                            >
-                              <button
-                                ref={getRef(user.id)}
-                                onClick={(e) =>
-                                  handleActionMenuToggle(user.id, e)
-                                }
-                                className="inline-flex items-center justify-center h-7 w-7 md:h-8 md:w-8 rounded-lg hover:bg-slate-200 text-slate-600 transition-colors"
-                              >
-                                <MoreVertical className="h-3.5 w-3.5 md:h-4 md:w-4" />
-                              </button>
-                            </TableMarkup.Cell>
-                          </TableMarkup.Row>
-                          <ExpandUserAccessProfilesRow
-                            userId={user.id}
-                            accessProfileNames={user.accessProfileNames ?? []}
-                            isExpanded={isAccessProfileRowExpanded}
-                            totalColumnsCount={visibleColumns.length + 2}
-                          />
-                          </React.Fragment>
-                        );
-                      })}
-                    </TableMarkup.Body>
-                  </TableMarkup.Root>
-                </div>
-
-                {/* Pagination */}
+          <div className="overflow-hidden flex flex-col flex-1 transition-all duration-300 relative">
+            <DataTable<User>
+              rows={currentUsers}
+              getRowKey={(user) => user.id}
+              columns={userColumns}
+              columnLayout={userColumnLayout}
+              action={userAction}
+              isLoading={isLoading}
+              expandedRow={{
+                isExpanded: (user) => expandedAccessProfileRowIds.has(user.id),
+                render: (user) => (
+                  <ExpandUserAccessProfilesRow
+                    userId={user.id}
+                    accessProfileNames={user.accessProfileNames ?? []}
+                    isExpanded={true}
+                    totalColumnsCount={userColumnLayout.columns.length + 1}
+                  />
+                ),
+                asRow: false,
+              }}
+              emptyState={
+                <TableEmptyState
+                  title={tr("No Users Found")}
+                  description={tr("We couldn't find any users matching your filters. Try adjusting your search criteria.")}
+                />
+              }
+              pagination={
                 <TablePagination
                   currentPage={currentPage}
                   totalPages={totalPages}
@@ -1027,15 +926,8 @@ export const UserManagementView: React.FC = () => {
                   onItemsPerPageChange={setItemsPerPage}
                   showItemCount={true}
                 />
-              </>
-            ) : isLoading ? (
-              <SkeletonTable rows={10} columns={8} />
-            ) : (
-              <TableEmptyState
-                title={tr("No Users Found")}
-                description={tr("We couldn't find any users matching your filters. Try adjusting your search criteria.")}
-              />
-            )}
+              }
+            />
           </div>
         </div>
       </div>
@@ -1211,6 +1103,27 @@ export const UserManagementView: React.FC = () => {
                 </button>
               ),
             )}
+          </div>
+        </FilterAccordionItem>
+
+        <FilterAccordionItem
+          label={tr("Gender")}
+          isExpanded={expandedSections.has("gender")}
+          onToggle={() => toggleSection("gender")}
+        >
+          <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
+            {GENDER_OPTIONS.map((opt) => (
+              <button
+                key={opt.value}
+                onClick={() => setGenderFilter(opt.value)}
+                className={getOptionClassName(genderFilter === opt.value)}
+              >
+                <span className="text-xs">{tr(opt.label)}</span>
+                {genderFilter === opt.value && (
+                  <Check size={16} className="text-emerald-500" />
+                )}
+              </button>
+            ))}
           </div>
         </FilterAccordionItem>
 

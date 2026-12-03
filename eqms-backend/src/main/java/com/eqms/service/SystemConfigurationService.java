@@ -1676,7 +1676,10 @@ public class SystemConfigurationService {
               "enableAccountLockout": true,
               "maxLoginAttempts": 5,
               "maxSignatureAttempts": 5,
-              "maxConcurrentSessions": 0
+              "maxConcurrentSessions": 0,
+              "mfaSetupCodeMinutes": 10,
+              "mfaSetupMaxAttempts": 5,
+              "mfaSetupCountsTowardLockout": true
             }
             """));
         config.setDocumentsConfig(parse("""
@@ -2005,6 +2008,18 @@ public class SystemConfigurationService {
         }
     }
 
+    private static void requireIntegerBetween(JsonNode config, String key, String label, int min, int max) {
+        JsonNode node = config.get(key);
+        if (node == null || node.isNull()) return;
+        if (!node.isIntegralNumber()) {
+            throw new IllegalArgumentException(label + " must be an integer");
+        }
+        int value = node.asInt();
+        if (value < min || value > max) {
+            throw new IllegalArgumentException(label + " must be between " + min + " and " + max);
+        }
+    }
+
     private void validateSecurityConfig(JsonNode securityConfig) {
         JsonNode enabled = securityConfig == null ? null : securityConfig.get("sessionTimeoutEnabled");
         if (enabled != null && !enabled.isBoolean()) throw new IllegalArgumentException("Session timeout enabled must be true or false");
@@ -2079,6 +2094,13 @@ public class SystemConfigurationService {
             if (maxSignatureAttempts < 3 || maxSignatureAttempts > 10) {
                 throw new IllegalArgumentException("Maximum Signature Attempts must be between 3 and 10");
             }
+        }
+        // the setup of multi-factor authentication (DEC-SEC-2026-12-03-05)
+        requireIntegerBetween(securityConfig, "mfaSetupCodeMinutes", "E-mail Setup Code Validity (Minutes)", 1, 60);
+        requireIntegerBetween(securityConfig, "mfaSetupMaxAttempts", "Maximum Wrong Codes Per Setup", 3, 10);
+        JsonNode countsTowardLockoutNode = securityConfig.get("mfaSetupCountsTowardLockout");
+        if (countsTowardLockoutNode != null && !countsTowardLockoutNode.isNull() && !countsTowardLockoutNode.isBoolean()) {
+            throw new IllegalArgumentException("Count wrong setup codes toward Account Lockout must be true or false");
         }
         JsonNode maxConcurrentSessionsNode = securityConfig.get("maxConcurrentSessions");
         if (maxConcurrentSessionsNode != null && !maxConcurrentSessionsNode.isNull()) {

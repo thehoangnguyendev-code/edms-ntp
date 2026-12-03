@@ -98,7 +98,7 @@ export const NotificationSettingsTab: React.FC<NotificationSettingsTabProps> = (
   }, [pendingChanges, onDirtyChange]);
 
   return (
-    <div className="p-1 animate-in fade-in slide-in-from-bottom-2 duration-300">
+    <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
       <div className="space-y-4">
         <FormSection title={tr("Notification Channels")} icon={<BellRing className="h-4 w-4" />}>
           <div className="space-y-1">

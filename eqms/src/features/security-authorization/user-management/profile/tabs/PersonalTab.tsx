@@ -153,7 +153,7 @@ export const PersonalTab: React.FC<PersonalTabProps> = ({
           error={fieldErrors.username}
           />
         <EditableField
-          label={tr("Gender")} value={user.gender} draftValue={draft.gender}
+          label={tr("Gender")} value={user.gender ? tr(user.gender) : user.gender} draftValue={draft.gender}
           isEditing={isEditing}
           field={{ type: "select", fieldKey: "gender", options: [
             { label: "Male", value: "Male" },

@@ -28,7 +28,8 @@ describe("the page of the verification e-mail (a page of its own)", () => {
     expect(await screen.findByText("Verification Link Unavailable")).toBeTruthy();
     expect(screen.getByRole("alert")).toHaveTextContent("The verification link is not valid or has expired");
     expect(screen.getByText("The link is valid for 24 hours only.")).toBeTruthy();
-    expect(screen.getByRole("link", { name: /Open Personal Information/ }).getAttribute("href")).toBe("/profile");
+    // one way on: Personal Information needs a sign-in too
+    expect(screen.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/login"]);
   });
 
   it("does not call the server without a link", () => {

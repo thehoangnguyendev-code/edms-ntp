@@ -2971,5 +2971,228 @@
    "ok": true,
    "detail": ""
   }
+ ],
+ "e2e_mfa": [
+  {
+   "check": "L0 dco.test1 signs in without MFA (none set up)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "E1 the code is e-mailed",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "E2 the code is NOT sent back to the browser (it would make the e-mail step pointless)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "E3 a wrong code is refused without ending the session (400, not 401)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "E4 the session still works after the wrong code",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "E5 the right code enables it",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "E6 the next sign-in asks for a code (e-mail MFA really protects the account)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "E7 the e-mailed sign-in code signs in",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "A1 a secret and an otpauth address are given for the QR code",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "A2 a wrong app code is refused without ending the session (400, not 401)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "A3 the code of the app enables it",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "A4 the next sign-in asks for a code, the app is offered",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "A5 a wrong code at sign-in is refused",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "A6 the app code signs in",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "D1 a wrong password is refused without ending the session (400, not 401)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "D2 the session still works after the wrong password",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "D3 the right password turns it off",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "D4 turning the app off leaves only the e-mail code (switched on its own in Preferences); the app is no longer offered",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "F1 asking for a reset link answers the same as for an unknown name",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "F2 an unknown name gets the same answer (no account discovery)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "F3 the reset link is e-mailed",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "F4 the link is valid",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "F5 a made-up link is not valid",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "F6 a wrong password is refused with a clear message",
+   "ok": true,
+   "detail": ""
+  }
+ ],
+ "e2e_mfa_setup_limits": [
+  {
+   "check": "W1 a wrong code says how many attempts are left before the lock (counted toward Account Lockout by default)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "W2 the wrong code is counted on the account",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "W3 Resend Code starts the setup again (its wrong codes from zero)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "W4 after 10 minutes the code has expired (Resend Code)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "W5 the fifth wrong code in a row locks the account",
+   "ok": false,
+   "detail": "('f', '')"
+  },
+  {
+   "check": "W6 the lock ends the session",
+   "ok": false,
+   "detail": "200"
+  }
+ ],
+ "e2e_forgot_request": [
+  {
+   "check": "R1 the request is accepted",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "R2 an unknown name gets the same answer",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "R3 the people who reset passwords get the request by e-mail",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "R4 it names the person, the reason, and opens the person in User Management",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "R5 the person who asks is not among them, and no reset link is sent",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "R6 the password of the person is unchanged",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "S1 POST /auth/reset-password no longer exists",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "S2 GET /auth/reset-password/validate-token no longer exists",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "S3 no reset link waits to be used",
+   "ok": true,
+   "detail": ""
+  }
+ ],
+ "e2e_mfa_setup_lockout": [
+  {
+   "check": "K1 the fifth wrong code locks the account and says so",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "K2 the answers before it count down (4, 3, 2, 1 left)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "K3 the lock ends the session",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "K4 signing in again is refused while locked",
+   "ok": true,
+   "detail": ""
+  }
  ]
 }

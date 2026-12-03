@@ -1,3 +1,4 @@
+import { browserQuery } from "@/app/navigation/publicBrowserRouter";
 import { useViewState } from "@/hooks/useViewState";
 import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
 import { ConfiguredDesktopFilters } from '@/components/ui/filter/ConfiguredDesktopFilters';
@@ -424,7 +425,7 @@ export const WorkflowTransitionsView = React.forwardRef<WorkflowTransitionsViewH
   const policyAction: DataTableAction<PolicyRow> = {
     header: "Action",
     cell: (policy) => {
-      const navigateTo = (path: string) => navigate(path, { state: { from: `${window.location.pathname}${window.location.search}` } });
+      const navigateTo = (path: string) => navigate(path, { state: { from: `${window.location.pathname}${browserQuery()}` } });
       return (
         <>
           <button

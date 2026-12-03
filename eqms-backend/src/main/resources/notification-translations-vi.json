@@ -1209,14 +1209,6 @@
   "summary": "Mật khẩu của bạn vừa được thay đổi."
  },
  {
-  "eventCode": "security.password_reset_link",
-  "channel": "EMAIL",
-  "english": "503c2f6e9a7ee6c23574b476d3a97ffa2738b8fd183b4f6226b1b20dcbbd9a93",
-  "subject": "Yêu cầu đặt lại mật khẩu EQMS",
-  "body": "<p>Xin chào {{recipientName}},</p><p>Bạn đã yêu cầu đặt lại mật khẩu. Vui lòng bấm vào liên kết dưới đây để đặt mật khẩu mới:</p><p><a href=\"{{resetLink}}\">{{resetLink}}</a></p><p>Liên kết có hiệu lực trong 24 giờ.</p><p>Nếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua e-mail này.</p>",
-  "actionLabel": "Mở trong EQMS"
- },
- {
   "eventCode": "security.permission_set_changed",
   "channel": "EMAIL",
   "english": "6c317e30d333ffe46dd84710685429d4530542d477152c6d568b2d161dbea748",
@@ -2319,5 +2311,20 @@
   "subject": "Tài khoản EQMS của bạn đã được tạo",
   "body": "<p>Xin chào {{recipientName}},</p><p>Quản trị viên đã tạo tài khoản EQMS cho bạn. Thông tin đăng nhập:</p><p><strong>Tên đăng nhập:</strong> {{username}}<br/><strong>Email:</strong> {{email}}<br/><strong>Mật khẩu:</strong> {{tempPassword}}</p><p>Bạn có thể đăng nhập bằng tên đăng nhập hoặc địa chỉ email. Bạn có thể đổi mật khẩu bất cứ lúc nào trong Thông tin cá nhân.</p><p>Hãy giữ kín thông tin này. Nếu bạn không chờ đợi email này, hãy liên hệ quản trị viên.</p>",
   "actionLabel": "Đăng nhập EQMS"
+ },
+ {
+  "eventCode": "security.password_reset_requested",
+  "channel": "EMAIL",
+  "english": "9d9f4d3de32042e46fba7a25cb8d311940881ce8fdf9c6559157d034120a5344",
+  "subject": "[EQMS] Yêu cầu đặt lại mật khẩu: {{requesterName}}",
+  "body": "<p>Kính gửi {{recipientName}},</p><p><b>{{requesterName}}</b> ({{username}}, {{email}}) đã quên mật khẩu và yêu cầu mật khẩu mới lúc {{requestedAt}}.</p><p><b>Lý do:</b> {{reason}}</p><p>Hãy xác nhận yêu cầu là thật, sau đó mở người dùng này trong Quản lý người dùng và dùng <b>Đặt lại mật khẩu</b>. Thông tin đăng nhập mới sẽ được gửi qua email cho người dùng.</p>",
+  "actionLabel": "Mở trong EQMS"
+ },
+ {
+  "eventCode": "security.password_reset_requested",
+  "channel": "IN_APP",
+  "english": "3dae9cb1226b6c314c3bb7d2dac86facce05a736cf74a672915436538b895b3e",
+  "title": "Yêu cầu đặt lại mật khẩu",
+  "summary": "{{requesterName}} ({{username}}) đã yêu cầu mật khẩu mới. Lý do: {{reason}}"
  }
 ]

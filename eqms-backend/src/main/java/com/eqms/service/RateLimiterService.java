@@ -128,7 +128,7 @@ public class RateLimiterService {
 
     /**
      * @param action Distinguishes unrelated auth-adjacent endpoints (login, reauthenticate,
-     *               mfa-verify, mfa-send-otp, forgot-password, reset-password) so they don't
+     *               mfa-verify, mfa-send-otp, forgot-password) so they don't
      *               drain a single shared 5-attempts budget -- e.g. two mistyped login passwords
      *               should not eat into a legitimate MFA-code resend, and (for unauthenticated,
      *               IP-keyed clients) one careless user's failed attempts must not lock out a

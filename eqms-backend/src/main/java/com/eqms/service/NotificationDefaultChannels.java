@@ -89,6 +89,7 @@ public final class NotificationDefaultChannels {
             "report.template_rejected",
             "report.template_submitted",
             "security.account_locked",
+            "security.password_reset_requested",
             "security.esignature_settings_changed",
             "security.mfa_updated",
             "security.password_changed",

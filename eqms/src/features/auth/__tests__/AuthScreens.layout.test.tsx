@@ -31,7 +31,7 @@ it("draws every authentication screen in the split design when the administrator
   expect(document.querySelector(".auth-brand")).toBeTruthy();
   expect(screen.getByRole("heading", { name: "Forgot Password" })).toBeTruthy();
   expect(screen.getByPlaceholderText("Enter your email or username").className).toContain("rounded-[10px]");
-  expect(screen.getByRole("button", { name: "Send Reset Link" }).className).toContain("bg-emerald-900");
+  expect(screen.getByRole("button", { name: "Send Request" }).className).toContain("bg-emerald-900");
 });
 
 it("keeps the classic design for the same screen when nothing was chosen", () => {
@@ -40,7 +40,7 @@ it("keeps the classic design for the same screen when nothing was chosen", () =>
 
   expect(document.querySelector('[data-login-layout="SPLIT"]')).toBeNull();
   expect(screen.getByPlaceholderText("Enter your email or username").className).toContain("rounded-xl");
-  expect(screen.getByRole("button", { name: "Send Reset Link" }).className).toContain("bg-emerald-900");
+  expect(screen.getByRole("button", { name: "Send Request" }).className).toContain("bg-emerald-900");
 });
 
 it("draws the slides of the administrator in the right-hand panel instead of the product preview", () => {

@@ -11,9 +11,9 @@ import { secureStorage, clientDiagnostics, csrfToken } from '@/utils/security';
 import { authTokenStore } from '@/services/authTokenStore';
 import { setActiveUserId, clearActiveUserId } from '@/services/activeUser';
 import type { AuthResponse, LoginChallengeResponse, MfaMethod, AuthUser } from '@/services/api/auth';
-import { getApiErrorMessage } from '@/utils/apiError';
 import { SESSION_ENDED_EVENT } from '@/app/navigation/routeRedirect';
 import { clearDismissedAnnouncements } from '@/components/layout/announcementDismissal';
+import { authErrorEnglish } from '@/features/auth/authErrors';
 
 interface AuthContextType {
   user: User | null;
@@ -291,7 +291,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         username: credentials.username,
         error: String(error) 
       });
-      return { success: false, error: new Error(getApiErrorMessage(error, 'Unable to sign in. Please try again.')) };
+      // the English sentence: the sign-in screen reads it to choose the title, and shows it in the language of the screen
+      return { success: false, error: new Error(authErrorEnglish(error, 'Unable to sign in. Please try again.')) };
     }
   };
 
@@ -322,7 +323,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         method,
         error: String(error),
       });
-      return { success: false, error: new Error(getApiErrorMessage(error, 'Unable to sign in. Please try again.')) };
+      return { success: false, error: new Error(authErrorEnglish(error, 'Unable to sign in. Please try again.')) };
     }
   };
 

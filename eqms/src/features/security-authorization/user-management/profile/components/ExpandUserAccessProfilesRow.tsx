@@ -1,5 +1,5 @@
 import React from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { EXPAND_CONTENT_MOTION, useExpandTransition } from "@/components/ui/table/expandMotion";
 import { Badge } from "@/components/ui/badge/Badge";
 import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
@@ -14,7 +14,8 @@ interface ExpandUserAccessProfilesRowProps {
   totalColumnsCount: number;
 }
 
-/** Mirrors ExpandControlledCopiesRow's visual pattern (documents/controlled-copies) for a
+/** Opens and closes exactly as ExpandedDocumentRow does: no presence boundary of its own (the table's AnimatePresence plays the
+ *  opening and closing motion), and a last cell under the sticky Action column. Mirrors ExpandControlledCopiesRow's visual pattern (documents/controlled-copies) for a
  *  different kind of child list: the real Access Profile(s) assigned to one user
  *  (user_access_profiles), already loaded with the row -- no separate fetch needed here since the
  *  list is short and comes back with the page itself (UserManagementResponse.accessProfileNames). */
@@ -27,7 +28,7 @@ export const ExpandUserAccessProfilesRow: React.FC<ExpandUserAccessProfilesRowPr
   const transitionConfig = useExpandTransition();
 
   return (
-    <AnimatePresence initial={false}>
+    <>
       {isExpanded && (
         <motion.tr
           key={`expanded-user-access-profiles-${userId}`}
@@ -37,7 +38,7 @@ export const ExpandUserAccessProfilesRow: React.FC<ExpandUserAccessProfilesRowPr
           transition={transitionConfig}
           className="bg-slate-50/50"
         >
-          <TableMarkup.Cell colSpan={totalColumnsCount} className="p-0 border-b border-slate-200">
+          <TableMarkup.Cell colSpan={totalColumnsCount - 1} className="p-0 border-b border-slate-200">
             <motion.div
               {...EXPAND_CONTENT_MOTION}
               transition={transitionConfig}
@@ -80,8 +81,9 @@ export const ExpandUserAccessProfilesRow: React.FC<ExpandUserAccessProfilesRowPr
               </div>
             </motion.div>
           </TableMarkup.Cell>
+          <TableMarkup.Cell className={TABLE_STYLES.emptyCell1}></TableMarkup.Cell>
         </motion.tr>
       )}
-    </AnimatePresence>
+    </>
   );
 };

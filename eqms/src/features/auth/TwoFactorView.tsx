@@ -13,6 +13,7 @@ import { AuthBackLink, AuthLayout, AuthTopBackButton } from "./components";
 import { AlertModal } from "@/components/ui/modal/AlertModal";
 import { OtpInput } from "@/components/ui/otp-input";
 import { tr, trFormat } from "@/i18n";
+import { localizeAuthMessage } from "./authErrors";
 
 // ============================================================================
 // CONSTANTS & CONFIGURATION
@@ -223,7 +224,7 @@ export const TwoFactorView: React.FC<TwoFactorViewProps> = ({
         onClose={() => setErrorModalOpen(false)}
         type="error"
         title={tr("Verification Failed")}
-        description={error}
+        description={localizeAuthMessage(error)}
         confirmText="Close"
       />
 
@@ -325,7 +326,7 @@ export const TwoFactorView: React.FC<TwoFactorViewProps> = ({
 
                     {error && (
                       <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-700" role="alert" aria-live="assertive">
-                        {error}
+                        {localizeAuthMessage(error)}
                       </div>
                     )}
 

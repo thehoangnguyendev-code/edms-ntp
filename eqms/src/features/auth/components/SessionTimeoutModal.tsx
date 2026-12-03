@@ -15,6 +15,7 @@ import { authTokenStore } from "@/services/authTokenStore";
 import { useAuth } from "@/contexts/AuthContext";
 import { SECURITY_CONFIG_STORAGE_KEY } from "@/config/security";
 import { tr, trPlural, getCatalogLanguage } from "@/i18n";
+import { authErrorEnglish, localizeAuthMessage } from "../authErrors";
 
 const SESSION_LOCKED_EVENT = "eqms:session-locked";
 const SESSION_UNLOCKED_EVENT = "eqms:session-unlocked";
@@ -139,11 +140,8 @@ export const SessionTimeoutModal: React.FC<SessionTimeoutModalProps> = ({
     return () => window.clearTimeout(timer);
   }, [resendIn]);
 
-  const errorMessageOf = (err: unknown, fallback: string) => {
-    const data = typeof err === "object" && err && "response" in err ? (err as any).response?.data : undefined; // eslint-disable-line @typescript-eslint/no-explicit-any
-    const message: string | undefined = data?.message || data?.error?.message;
-    return message || (err instanceof Error && err.message.trim() ? err.message : fallback);
-  };
+  // the English sentence (the locking check below reads it), shown in the language of the screen; never a code or "Request failed ..."
+  const errorMessageOf = (err: unknown, fallback: string) => authErrorEnglish(err, fallback);
 
   /** The account was locked by the failed attempts: the session has ended on the server, so the person goes back to the sign-in page. */
   const leaveWhenLocked = (message: string) => {
@@ -276,8 +274,7 @@ export const SessionTimeoutModal: React.FC<SessionTimeoutModalProps> = ({
         ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
           (err as any).response?.data?.message || (err as any).response?.data?.error?.message
         : undefined;
-      const rawMessage = err instanceof Error && err.message.trim() ? err.message : "";
-      const message = responseMessage || rawMessage || "Incorrect password. Please try again.";
+      const message = authErrorEnglish(err, "Incorrect password. Please try again.");
 
       // Keep the locked session modal open for invalid credentials so the user
       // can retry without losing the page they were working on. The server
@@ -342,7 +339,7 @@ export const SessionTimeoutModal: React.FC<SessionTimeoutModalProps> = ({
 
               {error && (
                 <div className="mb-4 rounded-md bg-red-50 p-3 text-sm font-medium text-red-700">
-                  {error}
+                  {localizeAuthMessage(error)}
                 </div>
               )}
 

@@ -1,5 +1,6 @@
 ﻿import React from "react";
 import { useAuthUi } from "../useAuthUi";
+import { localizeAuthMessage } from "../authErrors";
 
 interface AuthFieldProps {
   htmlFor: string;
@@ -21,7 +22,7 @@ export const AuthField: React.FC<AuthFieldProps> = ({ htmlFor, label, required, 
       {children}
       {error && (
         <p id={errorId} className="mt-1.5 text-xs font-medium text-red-600" role="alert">
-          {error}
+          {localizeAuthMessage(error)}
         </p>
       )}
     </div>

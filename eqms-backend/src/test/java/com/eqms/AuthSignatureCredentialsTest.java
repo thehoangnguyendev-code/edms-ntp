@@ -62,7 +62,7 @@ class AuthSignatureCredentialsTest {
         when(current.requireAuthenticatedPrincipal()).thenReturn(new AuthenticatedUser(actor.getId(), session.getId(), "admin", null, Set.of()));
         when(sessions.findById(session.getId())).thenReturn(Optional.of(session));
         lockout(true, 5, 5);
-        service = new AuthService(null, sessions, null, null, null, null, null, null,
+        service = new AuthService(null, sessions, null, null, null, null, null,
                 tokens, null, passwords, audit, mock(com.eqms.service.AuditTrailService.class), current, null, configuration, null, notifications, null, null,
                 15, 1, 5, 5);
     }

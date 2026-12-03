@@ -13,6 +13,7 @@ import { BrandLogo } from "@/components/branding/BrandLogo";
 import { authApi } from "@/services/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { tr } from "@/i18n";
+import { authErrorEnglish, localizeAuthMessage } from "./authErrors";
 
 type MfaMethod = "email" | "app";
 type SetupStep = "selection" | "config" | "success";
@@ -64,7 +65,8 @@ export const MfaSetupView: React.FC<MfaSetupViewProps> = ({
       const response = await authApi.setupMFA(selectedMethod);
       setSetupData({ ...response, method: selectedMethod });
     } catch (err) {
-      setError(err instanceof Error ? err.message : tr("Unable to initialize MFA setup."));
+      // the reason the server gives (axios only says "Request failed with status code ...")
+      setError(authErrorEnglish(err, "Unable to initialize MFA setup."));
     } finally {
       setIsLoading(false);
     }
@@ -112,7 +114,10 @@ export const MfaSetupView: React.FC<MfaSetupViewProps> = ({
       setConfirmed(true);
       setStep("success");
     } catch (err) {
-      setError(err instanceof Error ? err.message : tr("Invalid verification code. Please try again."));
+      // a wrong code keeps the person on this screen (the server answers 400, not 401)
+      setError(authErrorEnglish(err, "Invalid verification code. Please try again."));
+      setOtp(new Array(6).fill(""));
+      setTimeout(() => inputRefs.current[0]?.focus(), 0);
     } finally {
       setIsLoading(false);
     }
@@ -203,7 +208,7 @@ export const MfaSetupView: React.FC<MfaSetupViewProps> = ({
           <h1 className={ui.pageTitle}>{method === "app" ? tr("Scan QR Code") : tr("Verify Email")}</h1>
           <p className={ui.description}>
             {method === "app" ? (
-              "Open your authenticator app and scan the code below."
+              tr("Open your authenticator app and scan the code below.")
             ) : (
               <span className="sm:whitespace-nowrap">
                 {tr("We've prepared a code for")} <span className="font-semibold text-slate-700">{maskEmail(email)}</span>.
@@ -237,7 +242,7 @@ export const MfaSetupView: React.FC<MfaSetupViewProps> = ({
             onClick={handleCopyCode}
             className="flex items-center gap-2 rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-200 transition-colors"
           >
-            <code>{setupData?.secret || "Waiting for setup..."}</code>
+            <code>{setupData?.secret || tr("Waiting for setup...")}</code>
             <span className="relative flex h-3.5 w-3.5 items-center justify-center">
               <AnimatePresence mode="wait" initial={false}>
                 {copied ? <motion.span key="check" className="absolute text-emerald-600"><IconCheck size={14} /></motion.span> : <motion.span key="copy" className="absolute"><IconCopy size={14} /></motion.span>}
@@ -273,7 +278,7 @@ export const MfaSetupView: React.FC<MfaSetupViewProps> = ({
       <div className="space-y-3">
         {error && (
           <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-700" role="alert">
-            {error}
+            {localizeAuthMessage(error)}
           </div>
         )}
 

@@ -335,6 +335,39 @@ public class UserManagementService {
             String lastUpdatedFrom,
             String lastUpdatedTo
     ) {
+        return getUsers(page, limit, search, role, status, online, businessUnit, department, position,
+                dateFrom, dateTo, suspendFrom, suspendTo, terminateFrom, terminateTo,
+                sortBy, sortDirection, includeTerminated, lastUpdatedFrom, lastUpdatedTo, null);
+    }
+
+    /** The genders a user account can hold; the list filter accepts only these (or All). */
+    private static final Set<String> GENDERS = Set.of("Male", "Female", "Other");
+
+    public PageResponse<UserManagementResponse> getUsers(
+            int page,
+            int limit,
+            String search,
+            String role,
+            String status,
+            String online,
+            String businessUnit,
+            String department,
+            String position,
+            String dateFrom,
+            String dateTo,
+            String suspendFrom,
+            String suspendTo,
+            String terminateFrom,
+            String terminateTo,
+            String sortBy,
+            String sortDirection,
+            boolean includeTerminated,
+            String lastUpdatedFrom,
+            String lastUpdatedTo,
+            String gender
+    ) {
+        String genderFilter = gender == null || gender.isBlank() || "All".equalsIgnoreCase(gender) ? null : gender.trim();
+        if (genderFilter != null && !GENDERS.contains(genderFilter)) throw new IllegalArgumentException("Invalid gender");
         int safePage = Math.max(page, 1);
         int safeLimit = Math.max(limit, 1);
         String sortProperty = resolveSortProperty(sortBy);
@@ -354,6 +387,7 @@ public class UserManagementService {
             List<jakarta.persistence.criteria.Predicate> dates = new ArrayList<>();
             if (updatedFrom != null) dates.add(cb.greaterThanOrEqualTo(root.get("updatedAt"), updatedFrom.atStartOfDay(DateTimeFormatUtils.ZONE).toInstant()));
             if (updatedTo != null) dates.add(cb.lessThan(root.get("updatedAt"), updatedTo.plusDays(1).atStartOfDay(DateTimeFormatUtils.ZONE).toInstant()));
+            if (genderFilter != null) dates.add(cb.equal(root.get("gender"), genderFilter));
             return cb.and(dates.toArray(jakarta.persistence.criteria.Predicate[]::new));
         });
         Page<UserAccount> result = userRepository.findAll(specification, pageable);

@@ -7,8 +7,8 @@ import { isValidEmail } from "@/utils/validation";
 import { BrandLogo } from "@/components/branding/BrandLogo";
 import { useAuthUi } from "./useAuthUi";
 import { AuthBackLink, AuthField, AuthLayout, AuthTopBackButton } from "./components";
-import { getApiErrorMessage } from "@/utils/apiError";
 import { tr } from "@/i18n";
+import { authErrorEnglish, localizeAuthMessage } from "./authErrors";
 
 // ============================================================================
 // CONSTANTS & CONFIGURATION
@@ -20,7 +20,8 @@ const ERROR_MESSAGES = {
   INVALID_EMAIL_FORMAT: "Please enter a valid email address",
 } as const;
 
-const SUCCESS_MESSAGE = "If the account exists and is eligible for self-service recovery, a password reset link has been sent to the registered email address.";
+// Nobody resets their own password (DEC-SEC-2026-12-03-06): the request goes to the administrator, who resets it; the new sign-in details arrive by e-mail.
+const SUCCESS_MESSAGE = "Your request was sent to the administrator. Once your password is reset, your new sign-in details will be sent to your registered e-mail address.";
 
 // ============================================================================
 // TYPES
@@ -161,7 +162,7 @@ export const ForgotPasswordView: React.FC<ForgotPasswordViewProps> = ({
         blurActiveInput();
         resetViewportZoom();
       } catch (error) {
-        setSubmitError(getApiErrorMessage(error, "Unable to submit password reset request."));
+        setSubmitError(authErrorEnglish(error, "Unable to submit password reset request."));
       } finally {
         setIsLoading(false);
       }
@@ -187,7 +188,7 @@ export const ForgotPasswordView: React.FC<ForgotPasswordViewProps> = ({
               <div className={ui.headerArea}>
                 <div className={ui.headingBlock}>
                   <h1 className={ui.pageTitle}>{tr("Request Sent")}</h1>
-                  <p className={ui.description}>{SUCCESS_MESSAGE}</p>
+                  <p className={ui.description}>{tr(SUCCESS_MESSAGE)}</p>
                 </div>
               </div>
 
@@ -209,14 +210,14 @@ export const ForgotPasswordView: React.FC<ForgotPasswordViewProps> = ({
                 <div className={ui.headingBlock}>
                   <h1 className={ui.pageTitle}>{tr("Forgot Password")}</h1>
                   <p className={ui.description}>
-                    {tr("Enter your username or email. If the account is eligible, the system will send a password reset link to the registered email address.")}
+                    {tr("Enter your username or e-mail and the reason. Your request goes to the administrator, who resets your password and e-mails you the new sign-in details.")}
                   </p>
                 </div>
               </div>
 
               {submitError && (
                 <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">
-                  {submitError}
+                  {localizeAuthMessage(submitError)}
                 </div>
               )}
 
@@ -268,7 +269,7 @@ export const ForgotPasswordView: React.FC<ForgotPasswordViewProps> = ({
                 disabled={isLoading}
                 aria-busy={isLoading}
               >
-                {isLoading ? <ButtonLoading text="Submitting Request..." light /> : tr("Send Reset Link")}
+                {isLoading ? <ButtonLoading text="Submitting Request..." light /> : tr("Send Request")}
               </Button>
 
               <div className="hidden sm:block">

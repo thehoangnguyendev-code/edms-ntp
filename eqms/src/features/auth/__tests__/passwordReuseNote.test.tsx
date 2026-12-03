@@ -7,10 +7,9 @@ import { passwordReuseNote } from "../passwordPolicyRules";
 const base: PasswordPolicy = { passwordMinLength: 8, requireUppercase: false, requireLowercase: false, requireNumbers: false, requireSpecialChars: false };
 const state = vi.hoisted(() => ({ policy: null as unknown as PasswordPolicy }));
 vi.mock("../usePasswordPolicy", () => ({ usePasswordPolicy: () => state.policy }));
-vi.mock("@/services/api/auth", () => ({ authApi: { validateResetToken: vi.fn().mockResolvedValue({ valid: true }), resetPassword: vi.fn(), getAccountStatus: vi.fn().mockRejectedValue(new Error("offline")) } }));
+vi.mock("@/services/api/auth", () => ({ authApi: { getAccountStatus: vi.fn().mockRejectedValue(new Error("offline")) } }));
 
 import { ForcePasswordChangeView } from "../ForcePasswordChangeView";
-import { ResetPasswordView } from "../ResetPasswordView";
 
 describe("passwordReuseNote", () => {
   it("names the number of passwords, in the singular for one", () => {
@@ -39,14 +38,5 @@ describe("the reuse rule on the sign-in password screens", () => {
     state.policy = { ...base, preventPasswordReuse: false, passwordHistoryCount: 0 };
     render(<ForcePasswordChangeView loginIdentifier="qa.user" />);
     expect(screen.queryByText(/Must be different from your last/)).toBeNull();
-  });
-
-  it("is shown on the reset password screen", async () => {
-    render(
-      <MemoryRouter initialEntries={["/reset-password?token=abc"]}>
-        <ResetPasswordView />
-      </MemoryRouter>,
-    );
-    expect(await screen.findByText(/Must be different from your last 5 passwords/)).toBeTruthy();
   });
 });

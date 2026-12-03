@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
-import { ArrowRight, Check, Clock, Link2Off, LogIn, MailCheck, MailX, RefreshCw, UserRound } from "lucide-react";
+import { ArrowRight, Check, Clock, Link2Off, LogIn, MailCheck, MailX, RefreshCw } from "lucide-react";
 import { BrandLogo } from "@/components/branding/BrandLogo";
 import { AuthLanguageSwitch } from "@/features/auth/components/AuthLanguageSwitch";
 import { ROUTES } from "@/app/routes.constants";
@@ -160,22 +160,13 @@ const Failed: React.FC<{ reason: string }> = ({ reason }) => (
       </div>
     </div>
 
-    <div className="mt-8 flex flex-col-reverse gap-3 sm:flex-row sm:justify-center">
-      <Link
-        to={ROUTES.LOGIN}
-        className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/20"
-      >
-        <LogIn className="h-4 w-4" />
-        {tr("Sign In")}
-      </Link>
-      <Link
-        to={ROUTES.PROFILE}
-        className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 text-sm font-semibold text-white transition-colors hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/30"
-      >
-        <UserRound className="h-4 w-4" />
-        {tr("Open Personal Information")}
-      </Link>
-    </div>
+    {/* Personal Information needs a sign-in too, so the only way on is to sign in */}
+    <Link
+      to={ROUTES.LOGIN}
+      className="mt-8 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 text-sm font-semibold text-white transition-colors hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-500/30 sm:w-auto sm:min-w-56"
+    >
+      {tr("Sign In")}
+    </Link>
   </Card>
 );
 

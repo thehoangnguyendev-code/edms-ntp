@@ -157,17 +157,6 @@ public class AuthController {
         return ResponseEntity.ok().build();
     }
 
-    @PostMapping("/reset-password")
-    public ResponseEntity<Void> resetPassword(@Valid @RequestBody ResetPasswordRequest request, HttpServletRequest httpRequest) {
-        authService.resetPassword(request, httpRequest);
-        return ResponseEntity.ok().build();
-    }
-
-    @GetMapping("/reset-password/validate-token")
-    public ResponseEntity<ResetPasswordValidationResponse> validateToken(@org.springframework.web.bind.annotation.RequestParam String token) {
-        return ResponseEntity.ok(authService.validateResetToken(token));
-    }
-
     @PostMapping("/mfa/verify")
     public ResponseEntity<AuthResponse> verifyMfa(@Valid @RequestBody VerifyMfaRequest request, HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
         MfaVerificationOutcome result = authService.verifyMfa(request, httpRequest);

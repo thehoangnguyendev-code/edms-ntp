@@ -39,11 +39,35 @@ public class MfaFactor {
     @Column(nullable = false)
     private boolean enabled;
 
+    /** When the current setup started (its code was issued); the e-mail setup code is valid for a set time from it. */
+    @Column(name = "setup_started_at")
+    private Instant setupStartedAt;
+
+    /** Wrong codes entered since the setup started; the setup is void once the set maximum is reached. */
+    @Column(name = "setup_attempts", nullable = false)
+    private int setupAttempts;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
+
+    public Instant getSetupStartedAt() {
+        return setupStartedAt;
+    }
+
+    public void setSetupStartedAt(Instant setupStartedAt) {
+        this.setupStartedAt = setupStartedAt;
+    }
+
+    public int getSetupAttempts() {
+        return setupAttempts;
+    }
+
+    public void setSetupAttempts(int setupAttempts) {
+        this.setupAttempts = setupAttempts;
+    }
 
     @PrePersist
     void onCreate() {

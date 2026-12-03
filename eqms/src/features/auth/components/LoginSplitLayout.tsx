@@ -6,6 +6,7 @@ import { AuthLanguageSwitch } from "./AuthLanguageSwitch";
 import type { LoginCarouselConfig, SlideVideoSource } from "@/services/api/branding";
 import { tr } from "@/i18n";
 import { ROUTES } from "@/app/routes.constants";
+import { localizeAuthMessage } from "../authErrors";
 
 /**
  * The "Split" sign-in screen: a rounded card on a light page, the form on the left and a blue product
@@ -23,16 +24,17 @@ export const SPLIT_UI = {
   card: "relative w-full max-w-[1354px] overflow-hidden bg-white sm:rounded-[40px] sm:shadow-[0_0_0_1px_rgba(15,23,42,0.04),0_18px_50px_rgba(15,23,42,0.08)]",
   grid: "grid min-h-dvh w-full grid-cols-1 sm:min-h-[640px] lg:min-h-[max(800px,calc(100dvh-120px))] lg:grid-cols-2",
   left: "flex min-w-0 flex-col px-6 py-8 sm:px-10 sm:py-10 lg:px-[45px] lg:py-[45px]",
-  title: "text-center text-[32px] font-semibold leading-tight tracking-tight text-[#111111] sm:text-[40px]",
-  subtitle: "mt-3 text-center text-[15px] leading-6 text-[#6b7280]",
-  label: "mb-2 block text-[13px] font-medium capitalize text-[#111111]",
+  title: "text-center text-2xl font-semibold leading-tight tracking-tight text-[#111111] sm:text-3xl sm:font-bold lg:text-4xl",
+  subtitle: "mt-3 text-center text-sm leading-6 sm:leading-7 text-[#6b7280]",
+  label: "mb-2 block text-sm font-medium capitalize text-[#111111]",
+  // auth-input: one font size whether typed, saved-login preview or filled (globals.css).
   input:
-    "h-[46px] w-full rounded-[10px] border border-[#e4e4e7] bg-white px-3.5 text-[15px] text-[#111111] shadow-[0_1px_2px_rgba(16,24,40,0.04)] transition-colors placeholder:text-[#9ca3af] hover:border-[#c7c7d1] focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 disabled:opacity-60",
+    "auth-input h-[46px] w-full rounded-[10px] border border-[#e4e4e7] bg-white px-3.5 text-base text-[#111111] md:text-sm shadow-[0_1px_2px_rgba(16,24,40,0.04)] transition-colors placeholder:text-[#9ca3af] hover:border-[#c7c7d1] focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 disabled:opacity-60",
   inputError: "border-red-300 hover:border-red-300 focus:border-red-500 focus:ring-red-500/20",
-  link: "text-[14px] font-medium text-emerald-800 transition-colors hover:text-emerald-950 focus:outline-none focus-visible:underline",
+  link: "text-sm font-medium text-emerald-800 transition-colors hover:text-emerald-950 focus:outline-none focus-visible:underline",
   button:
-    "mt-7 h-[46px] w-full rounded-[10px] bg-emerald-900 text-[15px] font-medium text-white transition-colors hover:bg-emerald-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/40 focus-visible:ring-offset-2 disabled:opacity-60",
-  footer: "mt-8 flex items-center justify-between gap-4 text-[12px] text-[#8a8f98] sm:text-[13px]",
+    "mt-7 h-[46px] w-full rounded-[10px] bg-emerald-900 text-sm font-medium text-white sm:text-base transition-colors hover:bg-emerald-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/40 focus-visible:ring-offset-2 disabled:opacity-60",
+  footer: "mt-8 flex items-center justify-between gap-4 text-xs text-[#8a8f98] sm:text-sm",
   eye: "absolute inset-y-0 right-1.5 my-auto flex size-10 items-center justify-center rounded-lg text-[#9ca3af] transition-colors hover:text-[#6b7280] focus:outline-none focus:text-[#374151]",
 } as const;
 
@@ -40,7 +42,7 @@ export const SplitField: React.FC<{ htmlFor: string; label: string; error?: stri
   <div>
     <label htmlFor={htmlFor} className={SPLIT_UI.label}>{label}</label>
     {children}
-    {error && <p id={`${htmlFor}-error`} className="mt-1.5 text-xs text-red-600" role="alert">{error}</p>}
+    {error && <p id={`${htmlFor}-error`} className="mt-1.5 text-xs font-medium text-red-600" role="alert">{localizeAuthMessage(error)}</p>}
   </div>
 );
 
@@ -185,7 +187,10 @@ export const LoginSplitLayout: React.FC<LoginSplitLayoutProps> = ({ logo, childr
         <div className={SPLIT_UI.grid}>
           <div className={`${SPLIT_UI.left} relative [&_.auth-brand]:absolute [&_.auth-brand]:left-6 [&_.auth-brand]:top-8 [&_.auth-brand]:!m-0 sm:[&_.auth-brand]:left-10 sm:[&_.auth-brand]:top-10 lg:[&_.auth-brand]:left-[45px] lg:[&_.auth-brand]:top-[45px]`}>
             <AuthLanguageSwitch className="absolute right-6 top-8 z-20 sm:right-10 sm:top-10 lg:right-[45px] lg:top-[45px]" />
-            {logo ? <div className="flex items-center gap-3 text-slate-900">{logo}</div> : null}
+            {/* The screens on AuthLayout lift their own logo to this corner (absolute), so they keep a row of the same height here: the form is then
+                centred between the logo and the footer exactly as on the sign-in screen, not pushed up by half a logo. */}
+            {/* mb-8 mirrors the mt-8 of the footer, so the form sits exactly in the middle */}
+            {logo ? <div className="mb-8 flex items-center gap-3 text-slate-900">{logo}</div> : <div aria-hidden="true" data-logo-row className="mb-8 h-8 sm:h-9" />}
             <div className="mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-center py-16">{children}</div>
             <div className={SPLIT_UI.footer}>
               <span className="flex flex-wrap items-center gap-x-3 gap-y-1"><span>{footerLeft}</span><a href={ROUTES.PRIVACY_NOTICE} target="_blank" rel="noopener noreferrer" className="font-medium text-emerald-800 underline-offset-2 hover:text-emerald-950 hover:underline focus:outline-none focus-visible:underline">{tr("Data Privacy Notice")}</a></span>

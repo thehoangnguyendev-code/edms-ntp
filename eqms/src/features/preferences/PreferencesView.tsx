@@ -1,3 +1,4 @@
+import { getApiErrorMessage } from '@/utils/apiError';
 import { tr as __ariaTr } from "@/i18n";
 import React, { useCallback, useEffect, useState } from 'react';
 import { Globe, BellRing, ShieldCheck } from 'lucide-react';
@@ -68,7 +69,8 @@ export const PreferencesView: React.FC = () => {
             showToast({
                 type: 'error',
                 title: 'Error',
-                message: error instanceof Error ? error.message : 'Failed to update preferences.',
+                // the reason the server gives, for example "Invalid verification code" (axios alone says "Request failed with status code 400")
+                message: getApiErrorMessage(error, 'Failed to update preferences.'),
             });
         } finally {
             setIsSaving(false);
@@ -115,7 +117,6 @@ export const PreferencesView: React.FC = () => {
                             size="sm"
                             onClick={handleSave}
                             disabled={isSaving || !isDirty}
-                            className="min-w-[120px]"
                         >
                             {tr("Save")}
                         </Button>

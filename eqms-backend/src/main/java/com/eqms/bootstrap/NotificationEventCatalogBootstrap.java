@@ -173,6 +173,7 @@ public class NotificationEventCatalogBootstrap implements ApplicationRunner {
 
     /** NOTIFICATION-REVIEW-2026-11-25: the e-mail wording of events that were in-app only by default; the administrator edits it in the Notification Administration. */
     private static final java.util.Map<String, String[]> FULL_EMAIL_CONTENT = java.util.Map.ofEntries(
+            java.util.Map.entry(com.eqms.service.AuthService.PASSWORD_RESET_REQUESTED, new String[]{"[EQMS] Password reset requested: {{requesterName}}", "<p>Dear {{recipientName}},</p><p><b>{{requesterName}}</b> ({{username}}, {{email}}) forgot the password and asked for a new one on {{requestedAt}}.</p><p><b>Reason:</b> {{reason}}</p><p>Check that the request is genuine, then open the person in User Management and use <b>Reset Password</b>. The new sign-in details are e-mailed to the person.</p>"}),
             java.util.Map.entry("document.coauthor_edit_ready", new String[]{"[EQMS] {{documentNumber}} is ready to co-edit", "<p>Dear {{recipientName}},</p><p>You are a <b>Co-Author</b> of document <b>{{documentNumber}} - {{documentTitle}}</b> (revision {{revisionNumber}}). The file has been uploaded; please <b>join the editing</b>.</p>"}),
             java.util.Map.entry("document.author_assigned", new String[]{"[EQMS] You are the Author of {{documentNumber}}", "<p>Dear {{recipientName}},</p><p>You have been assigned as the <b>Author</b> of document <b>{{documentNumber}} - {{documentTitle}}</b>. Please <b>upload the revision</b>.</p>"}),
             java.util.Map.entry("access_review.campaign_completed", new String[]{"[EQMS] Access review completed: {{entityName}}", "<p>Dear {{recipientName}},</p><p>The access review campaign you created was <b>completed and signed</b>. The result is kept as evidence of the periodic review of access.</p><p><b>Record:</b> {{entityName}}<br/><b>Done by:</b> {{actorName}}</p><p>{{actionComment}}</p><p>This notice is kept in the Audit Trail of the record.</p>"}),
@@ -330,15 +331,18 @@ public class NotificationEventCatalogBootstrap implements ApplicationRunner {
         return array;
     }
 
+    private com.fasterxml.jackson.databind.JsonNode passwordResetRecipients() {
+        ArrayNode rules = objectMapper.createArrayNode();
+        // the module names them: the active holders of settings.user.reset_password except the person who asks (nobody resets their own password)
+        rules.addObject().put("type", "RECIPIENT");
+        return rules;
+    }
+
     /** The wording of the account e-mails (they started from the e-mail messages of the same name, which are kept for older callers). */
     private static final java.util.Map<String, String[]> ACCOUNT_EMAIL_CONTENT = java.util.Map.of(
             com.eqms.service.NotificationMandatoryEvents.MFA_LOGIN_CODE, new String[]{
                     "Your EQMS verification code: {{otpCode}}",
                     "<p>Hello {{recipientName}},</p><p>Your verification code is: <strong>{{otpCode}}</strong></p><p>This code will expire in {{expiresIn}} minutes.</p><p>If you did not request this code, please ignore this email.</p>"
-            },
-            com.eqms.service.NotificationMandatoryEvents.PASSWORD_RESET_LINK, new String[]{
-                    "EQMS password reset request",
-                    "<p>Hello {{recipientName}},</p><p>You requested a password reset. Please click the link below to set a new password:</p><p><a href=\"{{resetLink}}\">{{resetLink}}</a></p><p>This link is valid for 24 hours.</p><p>If you did not request a password reset, please ignore this email.</p>"
             },
             com.eqms.service.NotificationMandatoryEvents.ACCOUNT_UNLOCKED, new String[]{
                     "Your EQMS account has been unlocked",
@@ -745,13 +749,15 @@ new EventSeed(
                         new String[]{"AFFECTED_USERS"},
                         "MFA sign-in code", "Your verification code is {{otpCode}}."
                 ),
+                // The request of a person who forgot the password: to the people who reset passwords; nobody resets their own (DEC-SEC-2026-12-03-06)
                 new EventSeed(
-                        com.eqms.service.NotificationMandatoryEvents.PASSWORD_RESET_LINK, "Password Reset Link",
-                        "The link to set a new password, sent when a user asks to reset it. E-mail only and always sent: it carries a secret and cannot be switched off.",
+                        com.eqms.service.AuthService.PASSWORD_RESET_REQUESTED, "Password Reset Requested",
+                        "A person who forgot the password asked for a new one from the sign-in screen. Sent to the people who reset passwords (settings.user.reset_password); the button opens the person in User Management, where Reset Password e-mails the new sign-in details to them.",
                         "SECURITY", NotificationEventDefinition.PRIORITY_HIGH,
-                        "REQUEST_PASSWORD_RESET", "USER_ACCOUNT", "EMAIL", "recipientName,systemName,resetLink",
-                        new String[]{"AFFECTED_USERS"},
-                        "Password reset link", "Use the link to set a new password."
+                        "REQUEST_PASSWORD_RESET", "USER_ACCOUNT", "IN_APP,EMAIL", "recipientName,systemName,requesterName,username,email,reason,requestedAt,actionUrl",
+                        new String[]{"RECIPIENT"},
+                        "Password reset requested", "{{requesterName}} ({{username}}) asked for a new password. Reason: {{reason}}",
+                        passwordResetRecipients(), null
                 ),
                 new EventSeed(
                         com.eqms.service.NotificationMandatoryEvents.ACCOUNT_UNLOCKED, "Account Unlocked - Temporary Password",

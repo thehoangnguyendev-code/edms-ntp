@@ -17,7 +17,6 @@ import java.util.Set;
 public final class NotificationMandatoryEvents {
 
     public static final String MFA_LOGIN_CODE = "security.mfa_login_code";
-    public static final String PASSWORD_RESET_LINK = "security.password_reset_link";
     public static final String ACCOUNT_UNLOCKED = "security.account_unlocked";
     public static final String ACCOUNT_PASSWORD_RESET = "security.account_password_reset";
     public static final String MFA_REQUIREMENT_REMOVED = "security.mfa_requirement_removed";
@@ -32,7 +31,7 @@ public final class NotificationMandatoryEvents {
     public static final String ACCOUNT_CREATED_TEMPORARY_PASSWORD = "security.account_created_temporary_password";
     public static final String ACCOUNT_CREATED = "security.account_created";
 
-    private static final Set<String> CODES = Set.of(MFA_LOGIN_CODE, PASSWORD_RESET_LINK, ACCOUNT_UNLOCKED, ACCOUNT_PASSWORD_RESET, MFA_REQUIREMENT_REMOVED, ACCOUNT_MFA_RESET, EMAIL_VERIFICATION_LINK,
+    private static final Set<String> CODES = Set.of(MFA_LOGIN_CODE, ACCOUNT_UNLOCKED, ACCOUNT_PASSWORD_RESET, MFA_REQUIREMENT_REMOVED, ACCOUNT_MFA_RESET, EMAIL_VERIFICATION_LINK,
             ACCOUNT_CREATED_TEMPORARY_PASSWORD, ACCOUNT_CREATED);
 
     private NotificationMandatoryEvents() {

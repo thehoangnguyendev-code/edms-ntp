@@ -50,11 +50,6 @@ export interface LoginChallengeResponse {
   rememberDeviceAllowed?: boolean;
 }
 
-export interface ResetPasswordValidationResponse {
-  valid: boolean;
-  expiresAt: string | null;
-}
-
 export interface PasswordPolicy {
   passwordMinLength: number;
   requireUppercase: boolean;
@@ -338,26 +333,9 @@ export const authApi = {
 
   // ─── Password Reset ───────────────────────────────────────────────────────────
 
-  /** POST /auth/forgot-password */
+  /** POST /auth/forgot-password: sends the request to the administrator (no reset link; DEC-SEC-2026-12-03-06) */
   forgotPassword: async (data: { identifier: string; reason?: string }): Promise<void> => {
     await apiClient.post('/auth/forgot-password', data);
-  },
-
-  /** POST /auth/reset-password */
-  resetPassword: async (data: {
-    token: string;
-    newPassword: string;
-    confirmPassword: string;
-  }): Promise<void> => {
-    await apiClient.post('/auth/reset-password', data);
-  },
-
-  /** GET /auth/reset-password/validate-token */
-  validateResetToken: async (token: string): Promise<ResetPasswordValidationResponse> => {
-    const response = await apiClient.get<ResetPasswordValidationResponse>('/auth/reset-password/validate-token', {
-      params: { token },
-    });
-    return response.data;
   },
 
   getPasswordPolicy: async (): Promise<PasswordPolicy> => {

@@ -110,7 +110,7 @@ export const SuspendModal: React.FC<SuspendModalProps> = ({
               ))}
             </div>
             {kindError && <p role="alert" className="mt-1.5 text-xs text-red-600">{kindError}</p>}
-            <p className="mt-1.5 text-xs text-slate-500">{tr("When a person returns after a long leave, Training Management is told so that a training review can be opened (SOP.0003 5.1.1).")}</p>
+            <p className="mt-1.5 text-xs text-slate-500">{tr("When a person returns after a long leave, Training Management is told so that a training review can be opened.")}</p>
           </div>
 
           <div>
