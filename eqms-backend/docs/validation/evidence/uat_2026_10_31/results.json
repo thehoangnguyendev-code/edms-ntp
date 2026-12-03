@@ -2758,5 +2758,218 @@
    "ok": true,
    "detail": ""
   }
+ ],
+ "e2e_profile": [
+  {
+   "check": "A1 the screen reads the person of the database",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "A2 a new phone is saved",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "A3 an e-mail of another account is refused",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "A4 an e-mail that is not an e-mail is refused",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "A5 a picture too large is refused",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "A6 a person cannot rename themselves (the name printed on their signatures)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "A7 sending the same name back is accepted",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "B1 the screen reads the password policy",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "B2 two different passwords are refused",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "B3 a password against the policy is refused",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "B4 the password in use is refused (history)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "B5 a wrong current password is refused with 400 (a 401 would sign the person out)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "B7 the password is changed without the current password, as the screen sends it",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "B8 the history keeps the new password",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "B9 the change is in the Audit Trail",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "B10 the new password is the one that works now",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "B11 (cleanup) the original password works again",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "C1 the other session is listed, the current one marked",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "C2 each session says which device it is (not \"Unknown Device\")",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "C3 a session ended from the screen can no longer be used",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "C4 the session of another person cannot be ended",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "C5 a wrong session id is a clean 400/404, not a server error",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "C6 \"end the other sessions\" ends them and keeps this one",
+   "ok": true,
+   "detail": ""
+  }
+ ],
+ "e2e_profile_change": [
+  {
+   "check": "B7 with the current password the password is changed",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "B8 the history keeps the new password",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "B9 the change is in the Audit Trail",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "B10 the new password is the one that works now",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "B11 (cleanup) the original password works again",
+   "ok": true,
+   "detail": ""
+  }
+ ],
+ "e2e_email_reauth": [
+  {
+   "check": "E1 without username and password: refused, e-mail unchanged",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "E2 the username of another person (with that person's right password): refused",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "E3 own username, wrong password: refused, 400 (the session stays)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "E4 own username (any case) and right password: the e-mail changes",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "E5 the change is in the Audit Trail",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "E6 (cleanup) the e-mail is put back the same way",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "E7 a phone change with the same e-mail asks for nothing",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "F1 required change without the current password: refused",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "F2 required change with a wrong current password: refused, 400",
+   "ok": true,
+   "detail": ""
+  }
+ ],
+ "e2e_verify_and_created": [
+  {
+   "check": "N1 admin creates the account",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "N2 the person gets an e-mail with the username, the e-mail and the password",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "check": "N3 the step \"change it at the first sign-in\" is there exactly when Security requires it",
+   "ok": false,
+   "detail": "(True, False)"
+  },
+  {
+   "check": "N4 the button opens the sign-in page",
+   "ok": true,
+   "detail": ""
+  }
  ]
 }
