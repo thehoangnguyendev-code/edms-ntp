@@ -111,11 +111,24 @@ public class UserUiPreferenceService {
     }
 
     /** Every card a layout may mention. An id never grants access: the page draws only the cards its viewer is authorised for. */
-    private static final java.util.Set<String> DASHBOARD_WIDGET_IDS = java.util.Set.of("user-kpis", "admin-kpis", "audit-activity", "revision-pipeline", "effective-by-type", "documents-by-status", "system-monitoring", "pending-work", "document-activity", "workflow-pipeline", "my-documents", "admin-total-users", "admin-total-documents", "admin-revisions-in-flight", "admin-audit-events", "user-pending-actions", "user-pending-review", "user-pending-approval", "user-effective-documents", "user-pending-training", "system-uptime", "database-connections", "active-sessions", "failed-logins", "users-by-status", "compliance-queues", "system-runtime", "locked-accounts", "electronic-signatures",
+    static final java.util.Set<String> DASHBOARD_WIDGET_IDS = java.util.Set.of("overview-my-figures", "overview-my-work", "overview-attention", "user-kpis", "admin-kpis", "audit-activity", "revision-pipeline", "effective-by-type", "documents-by-status", "system-monitoring", "pending-work", "document-activity", "workflow-pipeline", "my-documents", "admin-total-users", "admin-total-documents", "admin-revisions-in-flight", "admin-audit-events", "user-pending-actions", "user-pending-review", "user-pending-approval", "user-effective-documents", "user-pending-training", "system-uptime", "database-connections", "active-sessions", "failed-logins", "users-by-status", "compliance-queues", "system-runtime", "locked-accounts", "electronic-signatures",
         "backup-last-success", "backup-completed", "backup-failed", "backup-unverified", "backup-daily", "backup-attention", "backup-ledger", "backup-store-check", "backup-manual-copy",
         "notifications-unread", "notifications-recent", "training-my-tasks", "training-my-signatures", "reports-recent-runs", "reports-failed-runs", "audit-recent-events", "open-access-reviews", "open-audit-trail-reviews", "open-controlled-copy-discrepancies",
-        "notifications-personal", "notifications-by-type", "notifications-delivery-failures", "training-my-task-list", "training-my-approval-list", "training-my-records", "training-activities-in-progress", "training-activities-overdue", "training-activities-awaiting-qa");
-    private static final int MAX_DASHBOARD_WIDGETS = 80;
+        "notifications-personal", "notifications-by-type", "notifications-delivery-failures", "training-my-task-list", "training-my-approval-list", "training-my-records", "training-activities-in-progress", "training-activities-overdue", "training-activities-awaiting-qa",
+        // the module cards of the widget library (DashboardInsightService, DASH-INSIGHTS-2026-12-03)
+        "doc-review-due", "doc-my-review-due", "doc-stuck-revisions", "doc-cycle-time", "doc-new-effective", "doc-controlled-copies", "doc-uncontrolled-copies", "doc-publishing-failures",
+        "training-compliance", "training-gaps", "training-sessions-upcoming", "training-absent-makeup", "training-failed-retraining", "training-self-reading", "training-pending-approval", "training-matrix-gaps", "training-certificates-expiring",
+        "report-schedules-upcoming", "report-templates-pending-approval", "report-top-types",
+        "audit-by-module", "audit-reviews-open", "audit-configuration-changes",
+        "security-mfa-not-enabled", "security-temporary-access-expiring", "security-sod-violations", "security-inactive-accounts", "security-no-access-profile", "security-failed-logins-daily",
+        "system-storage-usage", "system-announcements-active", "system-integrations", "system-notification-queue", "system-maintenance-state",
+        "backup-restore-rehearsal", "backup-size-trend", "knowledge-share-links");
+    /** Room for every card above once (the list of a layout never repeats an id). */
+    private static final int MAX_DASHBOARD_WIDGETS = 120;
+    /** A card's width in twelfths of a wide dashboard: 3, 4, 6, 8, 9 or 12 (the frontend's DASHBOARD_WIDTHS). */
+    static final java.util.Set<String> DASHBOARD_WIDTHS = java.util.Set.of("quarter", "third", "half", "two-thirds", "three-quarters", "full");
+    private static final int MIN_DASHBOARD_ROWS = 2;
+    private static final int MAX_DASHBOARD_ROWS = 16;
 
     /** Layout preferences never grant access to a widget or its data. */
     static void validateDashboardLayout(JsonNode value) {
@@ -129,12 +142,17 @@ public class UserUiPreferenceService {
         for (JsonNode widget : widgets) {
             if (!widget.isObject()) throw new IllegalArgumentException("Invalid dashboard widget");
             widget.fieldNames().forEachRemaining(field -> {
-                if (!java.util.Set.of("id", "visible", "width").contains(field)) throw new IllegalArgumentException("Unknown widget setting: " + field);
+                if (!java.util.Set.of("id", "visible", "width", "height").contains(field)) throw new IllegalArgumentException("Unknown widget setting: " + field);
             });
             JsonNode id = widget.get("id"), visible = widget.get("visible"), width = widget.get("width");
             if (id == null || !id.isTextual() || !DASHBOARD_WIDGET_IDS.contains(id.asText()) || !seen.add(id.asText())) throw new IllegalArgumentException("Invalid or duplicate widget ID");
             if (visible == null || !visible.isBoolean()) throw new IllegalArgumentException("Widget visibility must be true or false");
-            if (width == null || !width.isTextual() || !java.util.Set.of("half", "full").contains(width.asText())) throw new IllegalArgumentException("Invalid widget width");
+            if (width == null || !width.isTextual() || !DASHBOARD_WIDTHS.contains(width.asText())) throw new IllegalArgumentException("Invalid widget width");
+            // height: rows of 80 px the card's content is tall; absent means as tall as its content
+            JsonNode height = widget.get("height");
+            if (height != null && !height.isNull() && (!height.isInt() || height.asInt() < MIN_DASHBOARD_ROWS || height.asInt() > MAX_DASHBOARD_ROWS)) {
+                throw new IllegalArgumentException("Widget height must be a whole number of rows from " + MIN_DASHBOARD_ROWS + " to " + MAX_DASHBOARD_ROWS);
+            }
         }
     }
 

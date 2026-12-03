@@ -12,6 +12,8 @@ import { trainingActivitiesApi, trainingRecordsApi } from '@/services/api/traini
 import { reportsApi } from '@/services/api/reports';
 import { humanize, runStatusColor, runStatusLabel } from '@/features/report/shared/reportLabels';
 import { formatDate, formatDateTime } from '@/utils/format';
+import { formatAuditActionLabel } from '@/features/audit-trail/utils/actionBadge';
+import { formatWorkflowStatusLabel } from '@/features/audit-trail/utils/statusLabel';
 import { PanelError, RowsSkeleton } from './dashboardParts';
 import { Card, CardHeader, KpiStrip, type KpiCellData } from './dashboardUi';
 import { useDashboardResource, type DashboardResource } from './useDashboardResource';
@@ -175,12 +177,18 @@ const ReportsFailedRuns = () => {
   return <KpiCard label={tr("Failed report runs")} resource={failed} cell={(f) => ({ title: tr('Failed report runs'), accent: f.failed + f.deadLettered > 0 ? '#ef4444' : '#10b981', value: f.failed + f.deadLettered, footValue: f.deadLettered, footLabel: 'Dead-lettered' })} />;
 };
 
+const statusWord = (status: string | null) => (status ? tr(formatWorkflowStatusLabel(status)) : dash);
 const AuditRecentEvents = () => {
   const recent = useDashboardResource(() => dashboardApi.getRecentActivity(), []);
   const rows = recent.data?.slice(0, LIST_ROWS).map<Row>((event) => ({
     id: event.id,
-    title: [event.entityType, event.entityCode || event.entityName].filter(Boolean).join(' · '),
-    detail: `${event.action}${event.fromStatus || event.toStatus ? ` (${event.fromStatus ?? dash} → ${event.toStatus ?? dash})` : ''} · ${event.userFullName || 'System'}`,
+    // the record type and the action in words, as the Audit Trail screen shows them, never the raw codes
+    title: [event.entityType ? formatAuditActionLabel(event.entityType) : null, event.entityCode || event.entityName].filter(Boolean).join(' · '),
+    detail: [
+      // the status change only when there was one (a view keeps the status), in words
+      `${formatAuditActionLabel(event.action || event.actionType || '')}${(event.fromStatus || event.toStatus) && event.fromStatus !== event.toStatus ? ` (${statusWord(event.fromStatus)} → ${statusWord(event.toStatus)})` : ''}`,
+      event.userFullName || tr('System'),
+    ].filter(Boolean).join(' · '),
     at: event.eventTime,
   })) ?? null;
   return <RecentCard title={tr("Recent audit events")} subtitle={tr("The newest events written to the audit trail")} rows={rows} loading={recent.loading} error={recent.error} onRetry={recent.reload} empty={tr("No audit events.")} />;

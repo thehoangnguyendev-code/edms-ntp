@@ -10,6 +10,9 @@ const api = vi.hoisted(() => ({
   getAdminStats: vi.fn(),
   getRecentActivity: vi.fn(),
   getEffectiveDocumentsByType: vi.fn(),
+  getInsightKeys: vi.fn(),
+  getAttention: vi.fn(),
+  getInsight: vi.fn(),
 }));
 
 const documents = vi.hoisted(() => ({ getDocumentsPage: vi.fn() }));
@@ -46,6 +49,8 @@ beforeEach(() => {
   Object.values(api).forEach((fn) => fn.mockReset());
   api.getDocumentActivity.mockResolvedValue([]);
   api.getEffectiveDocumentsByType.mockResolvedValue([]);
+  api.getInsightKeys.mockResolvedValue([]);
+  api.getAttention.mockResolvedValue([]);
   documents.getDocumentsPage.mockReset();
   documents.getDocumentsPage.mockResolvedValue({ data: [], pagination: { page: 1, limit: 1, total: 0, totalPages: 0 } });
 });

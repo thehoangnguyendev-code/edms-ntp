@@ -165,12 +165,13 @@ public class DashboardService {
                 a.getEntityType(),
                 a.getEntityName(),
                 a.getEntityCode(),
-                a.getAction(),
+                // an old row may have no action; its action type is always written
+                a.getAction() != null ? a.getAction() : a.getActionType(),
                 a.getActionType(),
                 a.getUserFullName(),
                 AuditStatusWords.display(a.getEntityType(), a.getFromStatus()),
                 AuditStatusWords.display(a.getEntityType(), a.getToStatus()),
-                a.getEventTime()
+                a.getEventTime() != null ? a.getEventTime() : a.getCreatedAt()
         );
     }
 }

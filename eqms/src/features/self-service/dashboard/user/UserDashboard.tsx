@@ -9,8 +9,10 @@ import { EffectiveByTypePanel } from '../shared/EffectiveByTypePanel';
 import { PendingWorkPanel } from '../shared/PendingWorkPanel';
 import { describeMyWork } from '../shared/dashboardMetrics';
 import { useDashboardResource } from '../shared/useDashboardResource';
+import { useOverviewWidgets } from '../shared/DashboardOverview';
 import { DashboardWidgets } from '../shared/DashboardWidgets';
 import { useModuleDashboardWidgets } from '../shared/moduleDashboardWidgets';
+import { useInsightDashboardWidgets } from '../shared/insightDashboardWidgets';
 import { userDashboardWidgets } from '../shared/userDashboardWidgets';
 import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
 
@@ -26,7 +28,9 @@ export function UserDashboard() {
   const { user } = useAuth();
   const backupWidgets = useBackupDashboardWidgets();
   const moduleWidgets = useModuleDashboardWidgets();
+  const insightWidgets = useInsightDashboardWidgets();
   const summary = useDashboardResource(() => dashboardApi.getSummary(), []);
+  const overviewWidgets = useOverviewWidgets(summary);
   const [taskQuery, setTaskQuery] = useState('');
   const taskSearch = useDebounce(taskQuery, SEARCH_DEBOUNCE_MS);
   const tasks = useDashboardResource(() => dashboardApi.getPendingWorkflowActions(taskSearch), [taskSearch]);
@@ -38,17 +42,13 @@ export function UserDashboard() {
 
   return (
     <div className="w-full space-y-4">
-      <header className="flex flex-col gap-3 border-b border-slate-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="truncate text-xl font-semibold tracking-tight text-slate-900">{greeting()}, {fullName}</h1>
-        </div>
-      </header>
-
-      <DashboardWidgets widgets={[
+      <DashboardWidgets title={`${greeting()}, ${fullName}`} widgets={[
+      ...overviewWidgets,
       ...userDashboardWidgets(summary),
       { id: 'effective-by-type', label: tr('Effective documents by type'), width: 'half', content: <EffectiveByTypePanel /> },
       ...backupWidgets,
       ...moduleWidgets,
+      ...insightWidgets,
 
       { id: 'pending-work', label: tr('Pending work'), width: 'full', content: <PendingWorkPanel
         query={taskQuery}

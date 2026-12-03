@@ -517,30 +517,6 @@ export function useSystemMonitoringWidgets() {
       ),
     },
     {
-      id: "open-audit-trail-reviews",
-      label: tr("Open audit trail reviews"),
-      width: "half" as const,
-      defaultVisible: false, // library only
-      content: (
-        <>
-          <KpiStrip
-            label={tr("Open audit trail reviews")}
-            className="!grid-cols-1"
-            cells={[
-              {
-                title: tr("Open audit trail reviews"),
-                accent: "#059669",
-                value: data ? data.compliance.openAuditTrailReviews : dash,
-                footValue: data ? data.compliance.openAccessReviews : dash,
-                footLabel: "Open access reviews",
-              },
-            ]}
-          />
-          {error && !data && <PanelError message={tr("Open audit trail reviews could not be loaded.")} onRetry={reload} />}
-        </>
-      ),
-    },
-    {
       id: "open-controlled-copy-discrepancies",
       label: tr("Open controlled copy discrepancies"),
       width: "half" as const,

@@ -1,8 +1,8 @@
 .grid { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: stretch; }
 .tile { position: relative; display: flex; min-width: 0; }
-.surface, .pulse, .content { display: flex; flex-direction: column; min-width: 0; width: 100%; flex: 1; }
+.surface, .body, .content { display: flex; flex-direction: column; min-width: 0; width: 100%; flex: 1; }
 .content > :first-child { flex: 1; min-width: 0; }
-.editing { border-radius: .875rem; outline: 1px dashed #6ee7b7; outline-offset: 3px; }
+.editing { border-radius: .875rem; }
 .editing .content { pointer-events: none; user-select: none; }
 .surface.editing { touch-action: pan-y; }
 .tile[data-widget-resizing] .surface { overflow: hidden; border-radius: .875rem; }
@@ -13,7 +13,36 @@
 .tile[data-dnd-dragging] { border-radius: .875rem; background: white; outline: 1px solid #34d399; box-shadow: 0 20px 40px rgb(15 23 42 / 18%); }
 .tile[data-dnd-placeholder] { visibility: visible !important; background: #ecfdf5; outline: 2px dashed #34d399; border-radius: .875rem; }
 .tile[data-dnd-placeholder] > * { visibility: hidden; }
-.breathing { animation: dashboard-breathe 2.6s ease-in-out infinite; transform-origin: center; }
-@keyframes dashboard-breathe { 0%, 100% { transform: scale(.997); } 50% { transform: scale(1.003); } }
-@media (min-width: 1024px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .full { grid-column: span 2; } }
-@media (prefers-reduced-motion: reduce) { .breathing { animation: none; } }
+/* The grid follows its own width, not the window: one column when narrow, two when mid-size (a card wider than half takes both),
+   twelve twelfths when wide (a card takes 3, 4, 6, 8, 9 or 12 of them, so 3 or 4 cards fit in a row). */
+.frame { container: dashboard / inline-size; }
+.resize { position: absolute; right: .25rem; bottom: .25rem; z-index: 4; display: none; place-items: center; width: 1.75rem; height: 1.75rem;
+  border: 1px solid #a7f3d0; border-radius: .5rem; background: white; color: #047857; cursor: nwse-resize; touch-action: none;
+  -webkit-tap-highlight-color: transparent; box-shadow: 0 1px 2px rgb(15 23 42 / 8%);
+  transition: background-color .15s, border-color .15s, color .15s, box-shadow .2s, scale .2s cubic-bezier(.22,1,.36,1); }
+/* a 44 px touch target around the small corner */
+.resize::before { content: ""; position: absolute; inset: -.5rem; border-radius: .75rem; }
+.resize:hover { background: #ecfdf5; border-color: #34d399; scale: 1.08; }
+.resizeActive, .resizeActive:hover { background: #047857; border-color: #047857; color: white; scale: 1.12; box-shadow: 0 0 0 6px rgb(16 185 129 / 18%); }
+/* the outline that follows the finger; the card glides to the nearest grid size underneath it */
+.ghost { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; border: 2px dashed #34d399; border-radius: .875rem;
+  background: rgb(16 185 129 / 6%); box-shadow: 0 12px 32px -18px rgb(4 120 87 / 45%); will-change: width, height; }
+.readoutAnchor { position: absolute; left: 0; top: 0; will-change: transform; }
+.resize:focus-visible { outline: 2px solid #10b981; outline-offset: 2px; }
+.resize:disabled { cursor: default; opacity: .5; }
+.readout { position: absolute; right: 0; bottom: 2.75rem; display: inline-block; white-space: nowrap; padding: .125rem .5rem; border-radius: 9999px; background: #064e3b;
+  color: white; font-size: .75rem; line-height: 1.25rem; font-variant-numeric: tabular-nums; pointer-events: none; }
+@container dashboard (min-width: 48rem) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wide { grid-column: span 2; }
+  .resize { display: grid; }
+  /* a card with a set height: its content is that tall and scrolls inside, so it no longer stretches with its neighbour */
+  .fixed { align-self: start; }
+  .fixed .content { height: calc(var(--rows) * 80px); flex: none; overflow-y: auto; }
+  .fixed .content > :first-child { flex: 1 0 auto; }
+}
+@container dashboard (min-width: 64rem) {
+  .grid { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .tile { grid-column: span var(--span, 6); }
+}
+

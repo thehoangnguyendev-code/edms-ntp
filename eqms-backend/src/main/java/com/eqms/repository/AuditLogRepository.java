@@ -56,10 +56,12 @@ public interface AuditLogRepository extends JpaRepository<AuditLog, UUID>, JpaSp
 
     // Match the canonical stored spellings (see AuditTrailService.ENTITY_TYPE_STORAGE_CANONICAL);
     // 'DOCUMENT_REVISION' never matched a real row (revisions store 'REVISION').
+    // Newest first by the time of the event, else the time it was written: a row without an event time (old seed rows) must not lead
+    // the list, which it did with "ORDER BY eventTime DESC" because PostgreSQL puts NULL first in a descending order.
     @Query("""
             SELECT a FROM AuditLog a
             WHERE a.entityType IN ('DOCUMENT', 'REVISION', 'CONTROLLED_COPY', 'CONTROLLED_COPY_DISTRIBUTION_BATCH')
-            ORDER BY a.eventTime DESC
+            ORDER BY COALESCE(a.eventTime, a.createdAt) DESC
             LIMIT 20
             """)
     List<AuditLog> findRecentSystemActivity();

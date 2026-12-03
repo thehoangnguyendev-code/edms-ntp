@@ -105,6 +105,21 @@ describe('Cards of the other modules', () => {
     show(['audit-recent-events']);
     expect(await screen.findByText('No audit events.')).toBeTruthy();
   });
+  it('shows the record type and action in words, never "null", and "System" for a row without a person', async () => {
+    perms.granted = new Set(['dashboard.admin.view']);
+    api.recent.mockResolvedValue([
+      { id: 'e1', entityType: 'DOCUMENT', entityName: 'Cleaning', entityCode: 'SOP.0001', action: null, actionType: 'CREATE', userFullName: null, fromStatus: null, toStatus: null, eventTime: '2026-08-11T01:54:10Z' },
+      { id: 'e2', entityType: 'REVISION', entityName: 'Cleaning', entityCode: 'SOP.0001', action: 'SUBMIT_FOR_REVIEW', actionType: 'SUBMIT_FOR_REVIEW', userFullName: 'A Person', fromStatus: 'DRAFT', toStatus: 'PENDING_REVIEW', eventTime: '2026-12-03T01:00:00Z' },
+      { id: 'e3', entityType: 'DOCUMENT', entityName: 'Cleaning', entityCode: 'SOP.0002', action: 'VIEW', actionType: 'VIEW', userFullName: 'A Person', fromStatus: 'ACTIVE', toStatus: 'ACTIVE', eventTime: '2026-12-03T02:00:00Z' },
+    ]);
+    show(['audit-recent-events']);
+    expect(await screen.findByText('Create · System')).toBeTruthy();
+    expect(screen.getByText('Document · SOP.0001')).toBeTruthy();
+    expect(screen.getByText('Submit For Review (Draft → Pending Review) · A Person')).toBeTruthy();
+    expect(screen.getByText('View · A Person')).toBeTruthy(); // no "(Active → Active)" for a view
+    expect(screen.queryByText(/null/)).toBeNull();
+    expect(screen.queryByText(/DOCUMENT/)).toBeNull();
+  });
   it('ranks the kinds of notification by how many there are', async () => {
     api.summary.mockResolvedValue({ all: 9, unread: 1, personal: 4, system: 5, byType: { DOCUMENT_REVIEW: 2, TRAINING_DUE: 6, EMPTY_ONE: 0 } });
     show(['notifications-by-type']);

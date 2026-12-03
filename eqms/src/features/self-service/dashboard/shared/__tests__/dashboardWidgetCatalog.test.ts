@@ -2,8 +2,8 @@ import { expect, it } from 'vitest';
 import { DASHBOARD_WIDGET_INFO, DASHBOARD_WIDGETS, WIDGET_MODULES, expandDashboardWidgets } from '../dashboardWidgetCatalog';
 
 it('expands old groups in place while preserving hidden state and explicit child preferences', () => {
-  const child = { id: 'active-sessions', visible: true, width: 'full' as const };
-  const old = { id: 'system-monitoring', visible: false, width: 'full' as const };
+  const child = { id: 'active-sessions', visible: true, width: 'full' };
+  const old = { id: 'system-monitoring', visible: false, width: 'full' };
   const result = expandDashboardWidgets([old, child]);
   expect(result).toHaveLength(9);
   expect(result.at(-1)).toEqual(child);
@@ -13,8 +13,8 @@ it('expands old groups in place while preserving hidden state and explicit child
 });
 
 it('has an independent catalogue that fits the server layout limit and retains unknown preferences', () => {
-  expect(DASHBOARD_WIDGETS).toHaveLength(54);
-  expect(new Set(DASHBOARD_WIDGETS.map(([id]) => id)).size).toBe(54);
+  expect(DASHBOARD_WIDGETS).toHaveLength(93);
+  expect(new Set(DASHBOARD_WIDGETS.map(([id]) => id)).size).toBe(93);
   const unknown = { id: 'future-module', visible: false, width: 'half' as const };
   expect(expandDashboardWidgets([unknown])).toEqual([unknown]);
 });

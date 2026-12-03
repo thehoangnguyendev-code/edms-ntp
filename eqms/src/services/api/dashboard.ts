@@ -90,7 +90,56 @@ export interface DashboardAdminStats {
   auditActivityByDay: DashboardActivityPoint[];
 }
 
+/** One figure of a module card (DashboardInsightResponse): `code` is a machine value the screen translates; `label` is a record's own name. */
+export interface DashboardInsightItem {
+  code: string | null;
+  label: string | null;
+  count: number | null;
+  detail: string | null;
+  /** ISO date or instant. */
+  at: string | null;
+  id: string | null;
+}
+
+export interface DashboardInsightPoint {
+  /** yyyy-MM-dd or yyyy-MM. */
+  bucket: string;
+  count: number;
+  average: number | null;
+}
+
+/** The figures of one card of the widget library, counted by the server within what the person may see. */
+/** One line of "Needs attention": a card whose figure passed its rule (CRITICAL to act on, WARNING to watch); failed = could not be counted. */
+export interface DashboardAttentionItem {
+  key: string;
+  severity: 'CRITICAL' | 'WARNING';
+  count: number | null;
+  failed: boolean;
+}
+
+export interface DashboardInsight {
+  key: string;
+  value: number | null;
+  total: number | null;
+  percent: number | null;
+  thresholdDays: number | null;
+  items: DashboardInsightItem[];
+  series: DashboardInsightPoint[];
+  generatedAt: string;
+}
+
 export const dashboardApi = {
+  /** "Needs attention": the cards the person may open whose figure passed its rule, most urgent first. */
+  getAttention: () =>
+    api.get<{ items: DashboardAttentionItem[] }>("/dashboard/insights/attention").then((r) => r.data.items),
+
+  /** The module cards this person may add to the dashboard (decided by the server, from the permissions of each card's screen). */
+  getInsightKeys: () =>
+    api.get<{ keys: string[] }>("/dashboard/insights").then((r) => r.data.keys),
+
+  getInsight: (key: string) =>
+    api.get<DashboardInsight>(`/dashboard/insights/${encodeURIComponent(key)}`).then((r) => r.data),
+
   getSummary: () =>
     api.get<DashboardSummary>("/dashboard/summary").then((r) => r.data),
 

@@ -12,8 +12,10 @@ import { useSystemMonitoringWidgets } from './SystemMonitoringSection';
 import { EffectiveByTypePanel } from '../shared/EffectiveByTypePanel';
 import { PendingWorkPanel } from '../shared/PendingWorkPanel';
 import { useDashboardResource } from '../shared/useDashboardResource';
+import { useOverviewWidgets } from '../shared/DashboardOverview';
 import { DashboardWidgets } from '../shared/DashboardWidgets';
 import { useModuleDashboardWidgets } from '../shared/moduleDashboardWidgets';
+import { useInsightDashboardWidgets } from '../shared/insightDashboardWidgets';
 import { userDashboardWidgets } from '../shared/userDashboardWidgets';
 import { useBackupDashboardWidgets } from '@/features/backup-restore/dashboard/BackupDashboardWidgets';
 import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
@@ -26,7 +28,9 @@ export function AdminDashboardView() {
   const monitoringWidgets = useSystemMonitoringWidgets();
   const backupWidgets = useBackupDashboardWidgets();
   const moduleWidgets = useModuleDashboardWidgets();
+  const insightWidgets = useInsightDashboardWidgets();
   const summary = useDashboardResource(() => dashboardApi.getSummary(), []);
+  const overviewWidgets = useOverviewWidgets(summary);
   const [taskQuery, setTaskQuery] = useState('');
   const taskSearch = useDebounce(taskQuery, SEARCH_DEBOUNCE_MS);
   const tasks = useDashboardResource(() => dashboardApi.getPendingWorkflowActions(taskSearch), [taskSearch]);
@@ -47,13 +51,8 @@ export function AdminDashboardView() {
 
   return (
     <div className="w-full space-y-4">
-      {/* <header className="flex flex-col gap-3 border-b border-slate-200 pb-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="truncate text-xl font-semibold tracking-tight text-slate-900">Admin Dashboard</h1>
-        </div>
-      </header> */}
-
-      <DashboardWidgets widgets={[
+      <DashboardWidgets title={tr('Dashboard')} widgets={[
+      ...overviewWidgets,
       { id: 'admin-total-users', label: tr('Total users'), width: 'half', content: <><KpiStrip label={tr("Total users")} className="!grid-cols-1" cells={[{ title: tr('Total users'), accent: '#10b981', value: st ? st.totalUsers : dash, chip: st ? trFormat("{rate}% active", { rate: activeRate }) : undefined, footValue: st ? st.activeUsers : dash, footLabel: tr("Active users") }]} />{stats.error && <PanelError message={tr("Administrative statistics could not be loaded.")} onRetry={stats.reload} />}</> },
       { id: 'admin-total-documents', label: tr('Total documents'), width: 'half', content: <><KpiStrip label={tr("Total documents")} className="!grid-cols-1" cells={[{ title: tr('Total documents'), accent: '#059669', value: st ? st.totalDocuments : dash, chip: st ? trFormat("{rate}% effective", { rate: share(effective, st.totalDocuments) }) : undefined, footValue: st ? effective : dash, footLabel: tr("Effective documents") }]} />{stats.error && <PanelError message={tr("Total documents could not be loaded.")} onRetry={stats.reload} />}</> },
       { id: 'admin-revisions-in-flight', label: tr('Revisions in flight'), width: 'half', content: <><KpiStrip label={tr("Revisions in flight")} className="!grid-cols-1" cells={[{ title: tr('Revisions in flight'), accent: '#34d399', value: st ? inFlight : dash, footValue: st ? revision('READY_FOR_PUBLISHING') : dash, footLabel: tr("Ready to publish") }]} />{stats.error && <PanelError message={tr("Revisions in flight could not be loaded.")} onRetry={stats.reload} />}</> },
@@ -94,6 +93,7 @@ export function AdminDashboardView() {
       ...userDashboardWidgets(summary, true),
       ...backupWidgets,
       ...moduleWidgets,
+      ...insightWidgets,
 
       { id: 'pending-work', label: tr('Pending work'), width: 'full', content: <PendingWorkPanel
         query={taskQuery}

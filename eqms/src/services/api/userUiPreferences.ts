@@ -8,7 +8,8 @@ export const SIDEBAR_FAVORITES_PREFERENCE = 'sidebar-favorites';
 /** Ordered widget visibility and width, scoped to the signed-in user. */
 export const DASHBOARD_LAYOUT_PREFERENCE = 'dashboard-layout';
 export interface DashboardLayoutPreference {
-  widgets: Array<{ id: string; visible: boolean; width: 'half' | 'full' }>;
+  /** width: quarter | third | half | two-thirds | three-quarters | full; height: rows of 80 px, absent = as tall as the content. */
+  widgets: Array<{ id: string; visible: boolean; width: string; height?: number }>;
 }
 
 /** The menu entries the user starred, in the order they were starred. Absent until the user has starred or unstarred one. */

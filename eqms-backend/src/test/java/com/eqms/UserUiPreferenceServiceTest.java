@@ -155,7 +155,11 @@ class UserUiPreferenceServiceTest {
         when(repository.findByUserIdAndPrefKey(ADA, key)).thenReturn(Optional.empty());
         var result = service().save(ADA, key, mapper.readTree("{\"widgets\":[{\"id\":\"my-documents\",\"visible\":true,\"width\":\"half\"}]}"));
         assertThat(result.path("widgets").size()).isEqualTo(1);
-        for (String invalid : new String[]{"{}", "{\"widgets\":[{\"id\":\"not-real\",\"visible\":true,\"width\":\"full\"}]}", "{\"widgets\":[{\"id\":\"my-documents\",\"visible\":true,\"width\":\"bad\"}]}", "{\"widgets\":[{\"id\":\"my-documents\",\"visible\":true,\"width\":\"half\"},{\"id\":\"my-documents\",\"visible\":false,\"width\":\"full\"}]}"}) {
+        // the six widths and a height in rows (2..16) are accepted
+        var sized = service().save(ADA, key, mapper.readTree("{\"widgets\":[{\"id\":\"my-documents\",\"visible\":true,\"width\":\"quarter\",\"height\":2},"
+                + "{\"id\":\"pending-work\",\"visible\":true,\"width\":\"two-thirds\",\"height\":16},{\"id\":\"audit-activity\",\"visible\":true,\"width\":\"three-quarters\"}]}"));
+        assertThat(sized.path("widgets").get(0).path("height").asInt()).isEqualTo(2);
+        for (String invalid : new String[]{"{}", "{\"widgets\":[{\"id\":\"not-real\",\"visible\":true,\"width\":\"full\"}]}", "{\"widgets\":[{\"id\":\"my-documents\",\"visible\":true,\"width\":\"bad\"}]}", "{\"widgets\":[{\"id\":\"my-documents\",\"visible\":true,\"width\":\"third\",\"height\":1}]}", "{\"widgets\":[{\"id\":\"my-documents\",\"visible\":true,\"width\":\"third\",\"height\":17}]}", "{\"widgets\":[{\"id\":\"my-documents\",\"visible\":true,\"width\":\"third\",\"height\":\"5\"}]}", "{\"widgets\":[{\"id\":\"my-documents\",\"visible\":true,\"width\":\"third\",\"height\":4.5}]}", "{\"widgets\":[{\"id\":\"my-documents\",\"visible\":true,\"width\":\"half\"},{\"id\":\"my-documents\",\"visible\":false,\"width\":\"full\"}]}"}) {
             assertThatThrownBy(() -> service().save(ADA, key, mapper.readTree(invalid))).isInstanceOf(IllegalArgumentException.class);
         }
     }

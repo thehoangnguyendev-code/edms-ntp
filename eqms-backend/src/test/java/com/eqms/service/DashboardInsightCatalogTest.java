@@ -1,0 +1,44 @@
+package com.eqms.service;
+
+import com.eqms.service.dashboard.DashboardInsightService;
+import com.eqms.service.dashboard.DocumentControlInsights;
+import com.eqms.service.dashboard.OperationsInsights;
+import com.eqms.service.dashboard.OversightInsights;
+import com.eqms.service.dashboard.TrainingInsights;
+import org.junit.jupiter.api.Test;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/** Every module card can be kept in a saved dashboard layout, names a menu module, and is closed behind at least one permission. */
+class DashboardInsightCatalogTest {
+
+    private static final Set<String> MENU_MODULES = Set.of("Document Control", "Training Management", "Reports", "Audit Trail", "Security & Authorization",
+            "System Administration", "Application Settings", "Backup & Restore", "Self-Service");
+
+    @Test
+    void everyCardIsAllowedInASavedLayoutAndGuardedByAPermission() {
+        List<DashboardInsightService.Card> cards = new java.util.ArrayList<>();
+        cards.addAll(new DocumentControlInsights(null, null, null, null, null, null, null).cards());
+        cards.addAll(new TrainingInsights(null, null, null, null).cards());
+        cards.addAll(new OversightInsights(null, null, null).cards());
+        cards.addAll(new OperationsInsights(null, null, null, null).cards());
+
+        Set<String> keys = new HashSet<>();
+        for (DashboardInsightService.Card card : cards) {
+            assertThat(keys.add(card.key())).as(card.key()).isTrue();
+            assertThat(UserUiPreferenceService.DASHBOARD_WIDGET_IDS).as(card.key()).contains(card.key());
+            assertThat(card.anyOf()).as(card.key()).isNotEmpty();
+            assertThat(MENU_MODULES).as(card.key()).contains(card.module());
+        }
+        assertThat(cards).hasSize(37);
+    }
+
+    @Test
+    void everyNeedsAttentionRuleReadsACardOfTheLibrary() {
+        assertThat(UserUiPreferenceService.DASHBOARD_WIDGET_IDS).containsAll(com.eqms.service.dashboard.DashboardAttentionService.ruleKeys());
+    }
+}

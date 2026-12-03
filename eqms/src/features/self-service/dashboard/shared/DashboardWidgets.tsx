@@ -9,7 +9,10 @@ import { Feedback } from "@dnd-kit/dom";
 import { LayoutGroup, useReducedMotion } from "framer-motion";
 import {
   applyDashboardDrop,
+  dashboardHeight,
+  isDashboardWidth,
   moveDashboardWidget,
+  toSavedWidget,
   type DashboardWidgetSetting,
 } from "./dashboardLayout";
 import styles from "./DashboardWidgets.module.css";
@@ -30,12 +33,15 @@ export type DashboardWidget = {
   content: ReactNode;
   /** false: the card is in the widget library and appears on the dashboard only once a person adds it. */
   defaultVisible?: boolean;
+  /** true: a card that leads the dashboard; a saved layout that does not know it yet shows it first, not last. */
+  leading?: boolean;
 };
 type Widget = DashboardWidget;
 type Setting = DashboardWidgetSetting;
 
 /** Only caller-provided, authorized widgets can be rendered; a stored ID cannot grant data access. */
-export function DashboardWidgets({ widgets }: { widgets: Widget[] }) {
+/** `title` sits at the left of the toolbar, and stays above the editing bar while the layout is being customised. */
+export function DashboardWidgets({ widgets, title }: { widgets: Widget[]; title?: ReactNode }) {
   const { t } = useLanguage();
   const defaults = useMemo(
     () =>
@@ -101,14 +107,17 @@ export function DashboardWidgets({ widgets }: { widgets: Widget[] }) {
       if (
         original &&
         typeof item.visible === "boolean" &&
-        (item.width === "half" || item.width === "full")
+        isDashboardWidth(item.width)
       ) {
-        result.push({ ...original, visible: item.visible, width: item.width });
+        result.push({ ...original, visible: item.visible, width: item.width, height: dashboardHeight(item.height) });
         lookup.delete(item.id);
       }
     }
-    return [...result, ...lookup.values()];
-  }, [defaults, saved]);
+    // cards the saved layout does not know yet: a leading card comes first, any other at the end
+    const unknown = [...lookup.values()];
+    const leading = new Set(widgets.filter((widget) => widget.leading).map((widget) => widget.id));
+    return [...unknown.filter((item) => leading.has(item.id)), ...result, ...unknown.filter((item) => !leading.has(item.id))];
+  }, [defaults, saved, widgets]);
   const update = (id: string, patch: Partial<Setting>) =>
     setDraft((items) =>
       items.map((item) => (item.id === id ? { ...item, ...patch } : item)),
@@ -133,7 +142,7 @@ export function DashboardWidgets({ widgets }: { widgets: Widget[] }) {
         (item) => !defaults.some((allowed) => allowed.id === item.id),
       );
       const next = [
-        ...draft.map(({ id, visible, width }) => ({ id, visible, width })),
+        ...draft.map(toSavedWidget),
         ...unrelated,
       ];
       await userUiPreferencesApi.save(DASHBOARD_LAYOUT_PREFERENCE, {
@@ -179,11 +188,12 @@ export function DashboardWidgets({ widgets }: { widgets: Widget[] }) {
   const layout = editing ? draft : ordered;
   return (
     <div className="space-y-4">
+      {editing && title && <h1 className="min-w-0 truncate text-xl font-semibold tracking-tight text-slate-900">{title}</h1>}
       <div
         className={
           editing
             ? "sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-white p-3 shadow-sm"
-            : "flex justify-end"
+            : title ? "flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" : "flex justify-end"
         }
       >
         {editing ? (
@@ -193,7 +203,7 @@ export function DashboardWidgets({ widgets }: { widgets: Widget[] }) {
                 {t("dashboard.customize", "Customize Dashboard")}
               </p>
               <p className="mt-0.5 text-xs text-slate-500">
-                {t("dashboard.customizeHint", "Drag a card to move it. Choose Half or Full to resize. Add more cards from the Widget Library.")}
+                {t("dashboard.customizeHint", "Drag a card to move it. Drag its bottom-right corner to resize it. Add more cards from the Widget Library.")}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -239,6 +249,8 @@ export function DashboardWidgets({ widgets }: { widgets: Widget[] }) {
             </div>
           </>
         ) : (
+          <>
+          {title && <h1 className="min-w-0 truncate text-xl font-semibold tracking-tight text-slate-900">{title}</h1>}
           <div className="flex flex-wrap items-center gap-2">
             <Button
               variant="outline"
@@ -269,6 +281,7 @@ export function DashboardWidgets({ widgets }: { widgets: Widget[] }) {
               {t("dashboard.customize", "Customize Dashboard")}
             </Button>
           </div>
+          </>
         )}
       </div>
       <DragDropProvider
@@ -290,6 +303,8 @@ export function DashboardWidgets({ widgets }: { widgets: Widget[] }) {
         }}
       >
         <LayoutGroup>
+          {/* the grid takes its columns from its own width (container query), not from the window */}
+          <div className={styles.frame}>
           <div ref={gridRef} className={styles.grid} aria-label={t("dashboard.widgets", "Dashboard widgets")}>
             {layout
               .filter((item) => item.visible)
@@ -302,17 +317,18 @@ export function DashboardWidgets({ widgets }: { widgets: Widget[] }) {
                   disabled={saving}
                   sorting={!!dragging}
                   resizeVersion={resizeVersion}
-                  onWidth={(width) => {
-                    if (item.width !== width) {
-                      update(item.id, { width });
-                      setResizeVersion((version) => version + 1);
-                    }
+                  onResize={(patch, animate) => {
+                    update(item.id, patch);
+                    // a keyboard step glides to its new size; a corner drag follows the pointer, so it does not animate
+                    if (animate) setResizeVersion((version) => version + 1);
                   }}
                   onMove={(delta) => move(item.id, delta)}
+                  onRemove={() => update(item.id, { visible: false })}
                 >
                   {widgets.find((widget) => widget.id === item.id)?.content}
                 </DashboardWidgetTile>
               ))}
+          </div>
           </div>
         </LayoutGroup>
       </DragDropProvider>

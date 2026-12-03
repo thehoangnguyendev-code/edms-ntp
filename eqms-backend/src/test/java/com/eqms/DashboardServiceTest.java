@@ -49,6 +49,21 @@ class DashboardServiceTest {
     }
 
     @Test
+    void recentActivity_oldRowWithoutActionOrEventTime_usesActionTypeAndWrittenTime() {
+        var old = new com.eqms.entity.AuditLog();
+        old.setEntityType("DOCUMENT");
+        old.setActionType("CREATE");
+        java.time.Instant written = java.time.Instant.parse("2026-08-11T01:54:10Z");
+        old.setCreatedAt(written);
+        when(auditLogRepository.findRecentSystemActivity()).thenReturn(List.of(old));
+
+        var row = service().getRecentActivity().get(0);
+
+        assertThat(row.action()).isEqualTo("CREATE");
+        assertThat(row.eventTime()).isEqualTo(written);
+    }
+
+    @Test
     void effectiveDocumentsByType_countsActiveDocumentMastersPerTypeInRepositoryOrder() {
         UUID sop = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
         UUID wi = UUID.fromString("00000000-0000-0000-0000-0000000000a2");

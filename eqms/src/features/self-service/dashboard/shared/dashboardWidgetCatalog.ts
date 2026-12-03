@@ -1,5 +1,9 @@
 /** Shared personal/role layout catalogue. IDs never grant access to widget data. */
 export const DASHBOARD_WIDGETS: Array<[string, string, 'half' | 'full']> = [
+  // the three cards that lead the dashboard (DEC-DASH-2026-12-03-02)
+  ['overview-my-figures', 'My figures', 'full'],
+  ['overview-my-work', 'Work waiting for me', 'half'],
+  ['overview-attention', 'Needs attention', 'half'],
   ['admin-total-users', 'Total users', 'half'],
   ['admin-total-documents', 'Total documents', 'half'],
   ['admin-revisions-in-flight', 'Revisions in flight', 'half'],
@@ -43,7 +47,6 @@ export const DASHBOARD_WIDGETS: Array<[string, string, 'half' | 'full']> = [
   ['reports-failed-runs', 'Failed report runs', 'half'],
   ['audit-recent-events', 'Recent audit events', 'full'],
   ['open-access-reviews', 'Open access reviews', 'half'],
-  ['open-audit-trail-reviews', 'Open audit trail reviews', 'half'],
   ['open-controlled-copy-discrepancies', 'Open controlled copy discrepancies', 'half'],
   ['notifications-personal', 'Personal notifications', 'half'],
   ['notifications-by-type', 'Notifications by type', 'half'],
@@ -54,17 +57,56 @@ export const DASHBOARD_WIDGETS: Array<[string, string, 'half' | 'full']> = [
   ['training-activities-in-progress', 'Training activities in progress', 'half'],
   ['training-activities-overdue', 'Overdue training activities', 'half'],
   ['training-activities-awaiting-qa', 'Trainings awaiting QA confirmation', 'half'],
+  // the module cards counted by the server (DashboardInsightService, DASH-INSIGHTS-2026-12-03)
+  ['doc-review-due', 'Periodic review due', 'half'],
+  ['doc-my-review-due', 'My documents due for periodic review', 'half'],
+  ['doc-stuck-revisions', 'Stuck revisions', 'half'],
+  ['doc-cycle-time', 'Time to effective', 'full'],
+  ['doc-new-effective', 'Newly effective documents', 'half'],
+  ['doc-controlled-copies', 'Controlled copies', 'half'],
+  ['doc-uncontrolled-copies', 'Uncontrolled copies handed out', 'full'],
+  ['doc-publishing-failures', 'Failed publishing jobs', 'half'],
+  ['training-compliance', 'Training compliance', 'half'],
+  ['training-gaps', 'Training gaps', 'half'],
+  ['training-sessions-upcoming', 'Training sessions in the next 7 days', 'half'],
+  ['training-absent-makeup', 'Absent, waiting for a make-up', 'half'],
+  ['training-failed-retraining', 'Failed, waiting for retraining', 'half'],
+  ['training-self-reading', 'Self-reading progress', 'half'],
+  ['training-pending-approval', 'Trainings pending approval', 'half'],
+  ['training-matrix-gaps', 'Training matrix gaps', 'half'],
+  ['training-certificates-expiring', 'Certificates expiring', 'half'],
+  ['report-schedules-upcoming', 'Scheduled reports in the next 7 days', 'half'],
+  ['report-templates-pending-approval', 'Report templates pending approval', 'half'],
+  ['report-top-types', 'Most-run reports', 'half'],
+  ['audit-by-module', 'Audit events by module', 'half'],
+  ['audit-reviews-open', 'Open audit trail reviews', 'half'],
+  ['audit-configuration-changes', 'Configuration and access changes', 'full'],
+  ['security-mfa-not-enabled', 'Accounts without 2FA', 'half'],
+  ['security-temporary-access-expiring', 'Time-limited access ending', 'half'],
+  ['security-sod-violations', 'Segregation of duties violations', 'half'],
+  ['security-inactive-accounts', 'Accounts not used for 90 days', 'half'],
+  ['security-no-access-profile', 'Accounts without an Access Profile', 'half'],
+  ['security-failed-logins-daily', 'Failed sign-ins per day', 'full'],
+  ['system-storage-usage', 'File storage used', 'half'],
+  ['system-announcements-active', 'Announcements shown now', 'half'],
+  ['system-integrations', 'Connected services', 'half'],
+  ['system-notification-queue', 'Notification sending', 'half'],
+  ['system-maintenance-state', 'Maintenance', 'half'],
+  ['backup-restore-rehearsal', 'Restore rehearsals', 'half'],
+  ['backup-size-trend', 'Backup size', 'full'],
+  ['knowledge-share-links', 'Knowledge share links', 'half'],
 ];
 
 /** Cards that start in the widget library, not on the dashboard, for a person who has no saved layout. */
 export const LIBRARY_ONLY_WIDGETS: ReadonlySet<string> = new Set([
   'backup-completed', 'backup-unverified', 'backup-ledger', 'backup-store-check', 'backup-manual-copy',
-  'notifications-unread', 'notifications-recent', 'training-my-tasks', 'training-my-signatures', 'reports-recent-runs', 'reports-failed-runs', 'audit-recent-events', 'open-access-reviews', 'open-audit-trail-reviews', 'open-controlled-copy-discrepancies',
+  'notifications-unread', 'notifications-recent', 'training-my-tasks', 'training-my-signatures', 'reports-recent-runs', 'reports-failed-runs', 'audit-recent-events', 'open-access-reviews', 'open-controlled-copy-discrepancies',
   'notifications-personal', 'notifications-by-type', 'notifications-delivery-failures', 'training-my-task-list', 'training-my-approval-list', 'training-my-records', 'training-activities-in-progress', 'training-activities-overdue', 'training-activities-awaiting-qa',
+  'doc-review-due', 'doc-my-review-due', 'doc-stuck-revisions', 'doc-cycle-time', 'doc-new-effective', 'doc-controlled-copies', 'doc-uncontrolled-copies', 'doc-publishing-failures', 'training-compliance', 'training-gaps', 'training-sessions-upcoming', 'training-absent-makeup', 'training-failed-retraining', 'training-self-reading', 'training-pending-approval', 'training-matrix-gaps', 'training-certificates-expiring', 'report-schedules-upcoming', 'report-templates-pending-approval', 'report-top-types', 'audit-by-module', 'audit-reviews-open', 'audit-configuration-changes', 'security-mfa-not-enabled', 'security-temporary-access-expiring', 'security-sod-violations', 'security-inactive-accounts', 'security-no-access-profile', 'security-failed-logins-daily', 'system-storage-usage', 'system-announcements-active', 'system-integrations', 'system-notification-queue', 'system-maintenance-state', 'backup-restore-rehearsal', 'backup-size-trend', 'knowledge-share-links',
 ]);
 
 /** The modules a card belongs to, named as their menus are; the widget library lists a card under its module. */
-export const WIDGET_MODULES = ['Document Control', 'Training Management', 'Reports', 'Audit Trail', 'Security & Authorization', 'System Administration', 'Backup & Restore', 'Notifications'] as const;
+export const WIDGET_MODULES = ['Document Control', 'Training Management', 'Reports', 'Audit Trail', 'Security & Authorization', 'Application Settings', 'System Administration', 'Backup & Restore', 'Notifications', 'Self-Service'] as const;
 export type WidgetModule = (typeof WIDGET_MODULES)[number];
 
 /** What a card is, for the widget library. A card missing here is listed under Document Control without a description rather than hidden. */
@@ -73,6 +115,9 @@ export const DASHBOARD_WIDGET_INFO: Record<string, { module: WidgetModule; descr
   'admin-total-documents': { module: 'Document Control', description: 'All documents, and the share that is effective.' },
   'admin-revisions-in-flight': { module: 'Document Control', description: 'Revisions that are not finished yet, and how many are ready to publish.' },
   'admin-audit-events': { module: 'Audit Trail', description: 'Audit events of the last 30 days and the busiest day.' },
+  'overview-my-figures': { module: 'Self-Service', description: 'Your own figures: work, documents due for review, trainings and signatures.' },
+  'overview-my-work': { module: 'Self-Service', description: 'Your trainings and reviews or approvals, the most urgent first.' },
+  'overview-attention': { module: 'Self-Service', description: 'What needs acting on or watching in the modules you may open.' },
   'user-pending-actions': { module: 'Document Control', description: 'Review and approval tasks waiting for you right now.' },
   'user-pending-review': { module: 'Document Control', description: 'Revisions waiting for review.' },
   'user-pending-approval': { module: 'Document Control', description: 'Revisions waiting for approval.' },
@@ -112,7 +157,6 @@ export const DASHBOARD_WIDGET_INFO: Record<string, { module: WidgetModule; descr
   'reports-failed-runs': { module: 'Reports', description: 'Report runs that failed, in total.' },
   'audit-recent-events': { module: 'Audit Trail', description: 'The newest events written to the audit trail, across the system.' },
   'open-access-reviews': { module: 'Security & Authorization', description: 'Access reviews that are still open.' },
-  'open-audit-trail-reviews': { module: 'Audit Trail', description: 'Audit trail reviews that are still open.' },
   'open-controlled-copy-discrepancies': { module: 'Document Control', description: 'Controlled copy discrepancies that are still open.' },
   'notifications-personal': { module: 'Notifications', description: 'Notifications sent to you personally, against those sent to everyone.' },
   'notifications-by-type': { module: 'Notifications', description: 'Which kinds of notification you have, most frequent first.' },
@@ -123,6 +167,43 @@ export const DASHBOARD_WIDGET_INFO: Record<string, { module: WidgetModule; descr
   'training-activities-in-progress': { module: 'Training Management', description: 'Training activities that have started and are not finished.' },
   'training-activities-overdue': { module: 'Training Management', description: 'Training activities past their due date.' },
   'training-activities-awaiting-qa': { module: 'Training Management', description: 'Training activities waiting for QA to confirm them.' },
+  'doc-review-due': { module: 'Document Control', description: 'Effective documents whose periodic review is overdue or falls due within 90 days.' },
+  'doc-my-review-due': { module: 'Document Control', description: 'Your own effective documents whose periodic review is overdue or falls due within 90 days.' },
+  'doc-stuck-revisions': { module: 'Document Control', description: 'Revisions that have stayed 14 days or more in review, approval, training or publishing.' },
+  'doc-cycle-time': { module: 'Document Control', description: 'Average days from opening a revision to its effective date, per month, last 6 months.' },
+  'doc-new-effective': { module: 'Document Control', description: 'Documents that became effective in the last 30 days, and revisions that will become effective later.' },
+  'doc-controlled-copies': { module: 'Document Control', description: 'Controlled copies in use, those expiring within 30 days, and those ready for distribution.' },
+  'doc-uncontrolled-copies': { module: 'Document Control', description: 'Uncontrolled copies distributed per month, last 6 months.' },
+  'doc-publishing-failures': { module: 'Document Control', description: 'Publishing jobs that failed in the last 30 days (for administrators).' },
+  'training-compliance': { module: 'Training Management', description: 'Share of the required trainings done in your department, and the positions that lag most.' },
+  'training-gaps': { module: 'Training Management', description: 'Trainings still owed in your department: to redo after a new revision, never done, yearly due.' },
+  'training-sessions-upcoming': { module: 'Training Management', description: 'Planned sessions of the next 7 days, with their place and number of people.' },
+  'training-absent-makeup': { module: 'Training Management', description: 'People marked absent who have not attended the same training since.' },
+  'training-failed-retraining': { module: 'Training Management', description: 'People who failed the assessment and have not passed the same training since.' },
+  'training-self-reading': { module: 'Training Management', description: 'Self-reading not read yet, past the due date, and confirmed, in the running activities.' },
+  'training-pending-approval': { module: 'Training Management', description: 'Training activities waiting for approval, and how many wait for you.' },
+  'training-matrix-gaps': { module: 'Training Management', description: 'People without a training position, new employees with gaps, and a missing effective matrix.' },
+  'training-certificates-expiring': { module: 'Training Management', description: 'Certificates of active people that expire within 60 days or have expired.' },
+  'report-schedules-upcoming': { module: 'Reports', description: 'The next runs of the schedules you may see, and the paused or suspended ones.' },
+  'report-templates-pending-approval': { module: 'Reports', description: 'Report templates and template revisions waiting for an approval you may give.' },
+  'report-top-types': { module: 'Reports', description: 'The report types run most in the last 30 days.' },
+  'audit-by-module': { module: 'Audit Trail', description: 'Events written to the audit trail in the last 30 days, by module.' },
+  'audit-reviews-open': { module: 'Audit Trail', description: 'Audit trail reviews in progress, and how long ago the last reviewed period ended.' },
+  'audit-configuration-changes': { module: 'Audit Trail', description: 'The newest changes to settings, security and access, and how many there were in 30 days.' },
+  'security-mfa-not-enabled': { module: 'Security & Authorization', description: 'Active accounts that have not turned two-factor authentication on.' },
+  'security-temporary-access-expiring': { module: 'Security & Authorization', description: 'Time-limited access that ends within 7 days.' },
+  'security-sod-violations': { module: 'Security & Authorization', description: 'The result of the newest Segregation of Duties scan.' },
+  'security-inactive-accounts': { module: 'Security & Authorization', description: 'Active accounts not signed in for 90 days or more, or never.' },
+  'security-no-access-profile': { module: 'Security & Authorization', description: 'Active accounts that hold no Access Profile.' },
+  'security-failed-logins-daily': { module: 'Security & Authorization', description: 'Failed sign-in attempts per day, last 30 days.' },
+  'system-storage-usage': { module: 'System Administration', description: 'The newest measurement of the file store, by area.' },
+  'system-announcements-active': { module: 'Application Settings', description: 'System announcements on screen now, and those that will start later.' },
+  'system-integrations': { module: 'System Administration', description: 'Whether each service the application depends on answers now.' },
+  'system-notification-queue': { module: 'System Administration', description: 'Notifications still to be sent, and e-mails that failed in the last 30 days.' },
+  'system-maintenance-state': { module: 'System Administration', description: 'The maintenance window as everyone sees it now.' },
+  'backup-restore-rehearsal': { module: 'Backup & Restore', description: 'Restore rehearsals of the last year and how each ended.' },
+  'backup-size-trend': { module: 'Backup & Restore', description: 'Size of the newest completed backup of each day, last 30 days.' },
+  'knowledge-share-links': { module: 'Self-Service', description: 'Knowledge share links that work now, those ending within 7 days, and who opened one.' },
 };
 
 const legacyGroups: Record<string, readonly string[]> = {
@@ -132,9 +213,9 @@ const legacyGroups: Record<string, readonly string[]> = {
 };
 
 /** Expand legacy groups without overwriting a user's explicit child settings. No DB data is discarded. */
-export function expandDashboardWidgets(items: Array<{ id: string; visible: boolean; width: 'half' | 'full' }>) {
+export function expandDashboardWidgets<T extends { id: string; width: unknown }>(items: T[]): T[] {
   const explicit = new Set(items.map(item => item.id));
   return items.flatMap(item => legacyGroups[item.id]
-    ? legacyGroups[item.id].filter(id => !explicit.has(id)).map(id => ({ ...item, id, width: 'half' as const }))
+    ? legacyGroups[item.id].filter(id => !explicit.has(id)).map(id => ({ ...item, id, width: 'half' }))
     : [item]);
 }

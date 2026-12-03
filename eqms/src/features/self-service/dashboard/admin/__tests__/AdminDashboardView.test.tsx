@@ -10,6 +10,9 @@ const api = vi.hoisted(() => ({
   getAdminStats: vi.fn(),
   getRecentActivity: vi.fn(),
   getEffectiveDocumentsByType: vi.fn(),
+  getInsightKeys: vi.fn(),
+  getAttention: vi.fn(),
+  getInsight: vi.fn(),
   getSystemMonitoring: vi.fn(),
 }));
 const permissions = vi.hoisted(() => ({ granted: new Set<string>() }));
@@ -66,6 +69,8 @@ beforeEach(() => {
   Object.values(api).forEach((fn) => fn.mockReset());
   api.getDocumentActivity.mockResolvedValue([]);
   api.getEffectiveDocumentsByType.mockResolvedValue([]);
+  api.getInsightKeys.mockResolvedValue([]);
+  api.getAttention.mockResolvedValue([]);
   api.getSystemMonitoring.mockResolvedValue(monitoring);
   permissions.granted = new Set();
   documents.getDocumentsPage.mockReset();
@@ -169,7 +174,7 @@ describe('AdminDashboardView system monitoring', () => {
     expect(within(screen.getByRole('region', { name: 'E-signatures (30 days)' })).getByLabelText('40')).toBeInTheDocument();
     expect(api.getSystemMonitoring).toHaveBeenCalledTimes(1);
     expect(document.querySelector('[data-dashboard-widget="system-monitoring"]')).toBeNull();
-    expect(document.querySelectorAll('[data-dashboard-widget]')).toHaveLength(18);
+    expect(document.querySelectorAll('[data-dashboard-widget]')).toHaveLength(21);
   });
 
   it('does not invent connection-pool numbers when the pool is not reported', async () => {
