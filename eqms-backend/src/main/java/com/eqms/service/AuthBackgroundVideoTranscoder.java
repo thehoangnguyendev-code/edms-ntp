@@ -14,7 +14,22 @@ public class AuthBackgroundVideoTranscoder {
     private static final long MAX_INPUT_BYTES = 30L * 1024 * 1024;
     private static final long MAX_OUTPUT_BYTES = 8L * 1024 * 1024;
 
+    /** A slide of the sign-in screen: up to 30 seconds, at most 1920 pixels on its long side, and up to 12 MB once optimized. */
+    public static final Profile SLIDE = new Profile(30.0, 12L * 1024 * 1024, 1920, "slow");
+    private static final Profile BACKGROUND = new Profile(15.0, MAX_OUTPUT_BYTES, 0, "medium");
+
+    /** How a video is optimized: longest duration, largest result, longest side (0: as it is) and the x264 preset (slower presets give a smaller file at the same quality). */
+    public record Profile(double maxSeconds, long maxOutputBytes, int maxSide, String preset) {}
+
     public byte[] transcode(MultipartFile file) throws IOException {
+        return transcode(file, BACKGROUND);
+    }
+
+    /**
+     * The video is encoded again as H.264 at constant quality (CRF 20, visually the same as the source), without sound, subtitles or data, and with its index at
+     * the front so that it starts playing before it is fully read.
+     */
+    public byte[] transcode(MultipartFile file, Profile profile) throws IOException {
         if (file == null || file.isEmpty() || file.getSize() > MAX_INPUT_BYTES) {
             throw new IllegalArgumentException("Video must be between 1 byte and 30 MB");
         }
@@ -36,12 +51,15 @@ public class AuthBackgroundVideoTranscoder {
             double duration;
             try { duration = Double.parseDouble(Files.readString(probe).trim()); }
             catch (NumberFormatException ex) { throw new IllegalArgumentException("Cannot determine video duration", ex); }
-            if (!Double.isFinite(duration) || duration <= 0 || duration > 15.0) throw new IllegalArgumentException("Video duration must not exceed 15 seconds");
+            if (!Double.isFinite(duration) || duration <= 0 || duration > profile.maxSeconds()) throw new IllegalArgumentException("Video duration must not exceed " + Math.round(profile.maxSeconds()) + " seconds");
             var encodeCommand = new java.util.ArrayList<>(java.util.List.of("ffmpeg", "-nostdin", "-v", "error", "-protocol_whitelist", "file,pipe"));
             encodeCommand.addAll(java.util.List.of(inputOptions));
-            encodeCommand.addAll(java.util.List.of("-i", input.toString(), "-map", "0:v:0", "-an", "-sn", "-dn", "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-threads", "2", "-y", output.toString()));
-            run(dir.resolve("encode.log"), 120, encodeCommand.toArray(String[]::new));
-            if (!Files.isRegularFile(output) || Files.size(output) == 0 || Files.size(output) > MAX_OUTPUT_BYTES) throw new IllegalArgumentException("Optimized video exceeds 8 MB; choose a shorter or smaller source");
+            encodeCommand.addAll(java.util.List.of("-i", input.toString(), "-map", "0:v:0", "-an", "-sn", "-dn"));
+            // a larger picture is reduced (never enlarged) to the longest side; the sides stay even, as H.264 needs
+            if (profile.maxSide() > 0) encodeCommand.addAll(java.util.List.of("-vf", "scale='if(gte(iw,ih),min(" + profile.maxSide() + ",iw),-2)':'if(gte(iw,ih),-2,min(" + profile.maxSide() + ",ih))'"));
+            encodeCommand.addAll(java.util.List.of("-c:v", "libx264", "-preset", profile.preset(), "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-threads", "2", "-y", output.toString()));
+            run(dir.resolve("encode.log"), 240, encodeCommand.toArray(String[]::new));
+            if (!Files.isRegularFile(output) || Files.size(output) == 0 || Files.size(output) > profile.maxOutputBytes()) throw new IllegalArgumentException("Optimized video exceeds " + profile.maxOutputBytes() / 1024 / 1024 + " MB; choose a shorter or smaller source");
             return Files.readAllBytes(output);
         } finally {
             try (var files = Files.list(dir)) { for (Path path : files.toList()) Files.deleteIfExists(path); }

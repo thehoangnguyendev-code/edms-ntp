@@ -73,6 +73,7 @@ export interface AppearanceSettings {
   loginLayout?: 'CLASSIC' | 'SPLIT';
   /** Pictures, titles, subtitles and the speed of the right-hand panel of the Split sign-in screen. */
   loginCarousel?: import('@/services/api/branding').LoginCarouselConfig | null;
+  loginPanelSide?: import('@/services/api/branding').LoginPanelSide;
   /** How the materials of a training are drawn on every Training screen: a table (default) or tiles. */
   trainingMaterialsLayout?: 'TABLE' | 'TILES';
   /** The Audit Trail tab of a record (document, revision, copy, training ...): a table (default) or a vertical timeline. Not the Audit Trail module. */

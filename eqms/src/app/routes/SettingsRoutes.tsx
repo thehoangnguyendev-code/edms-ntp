@@ -10,7 +10,6 @@ import { ConfigurationIndexRedirect } from '@/features/settings/configuration/Co
 
 // ==================== LAZY LOADED ====================
 const ProfileView = lazy(() => import('@/features/settings').then(m => ({ default: m.ProfileView })));
-const DataPrivacyNoticeView = lazy(() => import('@/features/settings').then(m => ({ default: m.DataPrivacyNoticeView })));
 const UserManagementView = lazy(() => import('@/features/settings').then(m => ({ default: m.UserManagementView })));
 const AddUserView = lazy(() => import('@/features/settings').then(m => ({ default: m.AddUserView })));
 const UserProfileView = lazy(() => import('@/features/settings').then(m => ({ default: m.UserProfileView })));
@@ -270,7 +269,8 @@ export function settingsRoutes(navigate: NavigateFunction) {
 
       {/* ===== PROFILE ===== */}
       <Route path="profile" element={<ProfileViewWrapper navigate={navigate} />} />
-      <Route path="profile/data-privacy" element={<Suspense fallback={<LoadingFallback />}><DataPrivacyNoticeView /></Suspense>} />
+      {/* the notice moved to a public page of its own */}
+      <Route path="profile/data-privacy" element={<Navigate to={ROUTES.PRIVACY_NOTICE} replace />} />
     </>
   );
 }

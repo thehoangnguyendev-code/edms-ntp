@@ -18,6 +18,17 @@ export interface AuthResponse {
 export type MfaMethod = 'email' | 'app';
 export type PasswordChangeReason = 'FIRST_LOGIN' | 'ADMIN_RESET' | 'PASSWORD_EXPIRED' | 'SECURITY_INCIDENT' | 'LEGACY_REQUIRED';
 
+/** GET /auth/me/account-status */
+export interface AccountStatus {
+  passwordChangeReason: PasswordChangeReason | null;
+  /** True only at the first sign-in of a new account. */
+  currentPasswordRequired: boolean;
+  emailVerified: boolean;
+  /** dd/MM/yyyy HH:mm:ss, as the server writes it */
+  emailVerifiedAt: string | null;
+  emailVerificationSentAt: string | null;
+}
+
 export interface NotificationChannelPreferences {
   email?: boolean;
   inApp?: boolean;
@@ -206,8 +217,26 @@ export const authApi = {
   },
 
   /** PUT /auth/me/profile */
-  updateProfile: async (data: { fullName?: string; phone?: string; email?: string; avatar?: string }): Promise<AuthUser> => {
+  /** A new e-mail goes with the person's own username and password (the server checks both). */
+  updateProfile: async (data: { fullName?: string; phone?: string; email?: string; avatar?: string; username?: string; password?: string }): Promise<AuthUser> => {
     const response = await apiClient.put<AuthUser>('/auth/me/profile', data);
+    return response.data;
+  },
+
+  /** GET /auth/me/account-status: why a password change is required, whether the current password is asked (first sign-in only), the e-mail verification. */
+  getAccountStatus: async (): Promise<AccountStatus> => {
+    const response = await apiClient.get<AccountStatus>('/auth/me/account-status');
+    return response.data;
+  },
+
+  /** POST /auth/me/email-verification: send the verification e-mail again (not more than once a minute). */
+  resendEmailVerification: async (): Promise<void> => {
+    await apiClient.post('/auth/me/email-verification');
+  },
+
+  /** POST /auth/verify-email: the button of the verification e-mail; works without a session. */
+  verifyEmail: async (token: string): Promise<{ email: string }> => {
+    const response = await apiClient.post<{ email: string }>('/auth/verify-email', { token });
     return response.data;
   },
 

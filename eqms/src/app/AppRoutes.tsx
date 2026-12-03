@@ -34,6 +34,8 @@ import { SessionTimeoutGuard } from '@/features/auth/components';
 
 // ==================== CORE VIEWS ====================
 const DashboardView = lazy(() => import('@/features/self-service/dashboard').then(m => ({ default: m.DashboardView })));
+const DataPrivacyNoticePage = lazy(() => import('@/features/legal/privacy/DataPrivacyNoticePage').then(m => ({ default: m.DataPrivacyNoticePage })));
+const VerifyEmailPage = lazy(() => import('@/features/account/verify-email/VerifyEmailPage').then(m => ({ default: m.VerifyEmailPage })));
 const ControlledCopyPreviewView = lazy(() => import('@/features/documents/controlled-copies').then(m => ({ default: m.ControlledCopyPreviewView })));
 const KnowledgeExplorerPage = lazy(() => import('@/features/self-service/knowledge/explorer/KnowledgeExplorerPage').then(m => ({ default: m.KnowledgeExplorerPage })));
 const KnowledgeLinkPage = lazy(() => import('@/features/self-service/knowledge/KnowledgeLinkPage').then(m => ({ default: m.KnowledgeLinkPage })));
@@ -261,6 +263,10 @@ export const AppRoutes: React.FC = () => {
         }
       />
       <Route path={ROUTES.MAINTENANCE} element={<MaintenanceModeView />} />
+      {/* Public: the Data Privacy Notice can be read before signing in (link on the sign-in screen); its own page, outside MainLayout. */}
+      <Route path={ROUTES.PRIVACY_NOTICE} element={<Suspense fallback={<LoadingFallback />}><DataPrivacyNoticePage /></Suspense>} />
+      {/* the button of the verification e-mail: signed in or not, the secret of the link is the proof */}
+      <Route path={ROUTES.VERIFY_EMAIL} element={<Suspense fallback={<LoadingFallback />}><VerifyEmailPage /></Suspense>} />
       {/* Public, token-secured controlled-copy preview link (distribution emails) — intentionally
           outside ProtectedRoute/MainLayout: recipients open a PDF preview only, no system login. */}
       <Route

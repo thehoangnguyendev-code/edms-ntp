@@ -1,4 +1,4 @@
-﻿import React, { useState, useCallback } from "react";
+﻿import React, { useState, useCallback, useEffect } from "react";
 import { Eye, EyeOff, ShieldCheck, ShieldAlert } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button/Button";
@@ -13,6 +13,7 @@ import { IconArrowBigUpFilled } from "@tabler/icons-react";
 import { usePasswordPolicy } from "./usePasswordPolicy";
 import { evaluatePasswordPolicy, passwordReuseNote } from "./passwordPolicyRules";
 import { tr } from "@/i18n";
+import { authApi, type AccountStatus } from "@/services/api/auth";
 
 // ============================================================================
 // CONSTANTS & CONFIGURATION
@@ -98,10 +99,21 @@ export const ForcePasswordChangeView: React.FC<ForcePasswordChangeViewProps> = (
   const [isCapsLockOn, setIsCapsLockOn] = useState(false);
   const [focusedField, setFocusedField] = useState<"new" | "confirm" | null>(null);
 
+  // The server says why the change is required and whether the current password is asked: only at the first sign-in of a new account
+  // (DEC-SEC-2026-12-03-02), not after a reset or an unlock by the administrator, nor for an expired password. Until it answers, the field is shown.
+  const [accountStatus, setAccountStatus] = useState<AccountStatus | null>(null);
+  useEffect(() => {
+    let alive = true;
+    authApi.getAccountStatus().then((status) => { if (alive) setAccountStatus(status); }).catch(() => undefined);
+    return () => { alive = false; };
+  }, []);
+  const changeReason = accountStatus?.passwordChangeReason ?? passwordChangeReason;
+  const askCurrentPassword = accountStatus ? accountStatus.currentPasswordRequired : true;
+
   const strength = checkPasswordStrength(formData.newPassword, passwordPolicy);
   const reuseNote = passwordReuseNote(passwordPolicy);
   const continueDisabled =
-    isLoading || !strength.isValid || formData.newPassword !== formData.confirmPassword || !formData.currentPassword;
+    isLoading || !strength.isValid || formData.newPassword !== formData.confirmPassword || (askCurrentPassword && !formData.currentPassword);
   const passwordChangeContext = {
     FIRST_LOGIN: {
       title: tr("Create Your Password"),
@@ -123,7 +135,7 @@ export const ForcePasswordChangeView: React.FC<ForcePasswordChangeViewProps> = (
       title: tr("Password Update Required"),
       description: tr("Create a new password to continue securely."),
     },
-  }[passwordChangeReason || 'LEGACY_REQUIRED'];
+  }[changeReason || 'LEGACY_REQUIRED'];
 
   // ========================================================================
   // EVENT HANDLERS
@@ -154,7 +166,7 @@ export const ForcePasswordChangeView: React.FC<ForcePasswordChangeViewProps> = (
       confirmPassword: "",
     };
 
-    if (!formData.currentPassword) {
+    if (askCurrentPassword && !formData.currentPassword) {
       newErrors.currentPassword = "Current password is required";
     }
 
@@ -190,7 +202,7 @@ export const ForcePasswordChangeView: React.FC<ForcePasswordChangeViewProps> = (
       }
 
       const result = await onSubmit({
-        currentPassword: formData.currentPassword,
+        currentPassword: askCurrentPassword ? formData.currentPassword : "",
         newPassword: formData.newPassword,
         confirmPassword: formData.confirmPassword,
       });
@@ -208,7 +220,7 @@ export const ForcePasswordChangeView: React.FC<ForcePasswordChangeViewProps> = (
 
       setSubmitError(result.error || "Failed to update password. Please try again.");
     },
-    [formData, onSubmit, strength]
+    [formData, onSubmit, strength, askCurrentPassword]
   );
 
   // ========================================================================
@@ -288,6 +300,7 @@ export const ForcePasswordChangeView: React.FC<ForcePasswordChangeViewProps> = (
                 className="sr-only"
               />
 
+              {askCurrentPassword && (
               <AuthField htmlFor="current-password" label={tr("Current Password")} required={true} error={errors.currentPassword}>
                 <div className="relative">
                   <input
@@ -306,6 +319,7 @@ export const ForcePasswordChangeView: React.FC<ForcePasswordChangeViewProps> = (
                   </div>
                 </div>
               </AuthField>
+              )}
 
               <AuthField
                 htmlFor="new-password"
@@ -420,7 +434,9 @@ export const ForcePasswordChangeView: React.FC<ForcePasswordChangeViewProps> = (
               </Button>
               {continueDisabled && !isLoading && (
                 <p id="continue-hint" className={ui.hintText}>
-                  {tr("Enter your current password and meet every password rule to continue.")}
+                  {askCurrentPassword
+                    ? tr("Enter your current password and meet every password rule to continue.")
+                    : tr("Meet every password rule to continue.")}
                 </p>
               )}
 

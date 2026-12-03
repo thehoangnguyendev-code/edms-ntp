@@ -95,3 +95,37 @@ it("does not break when the list gets shorter while a later slide is shown", asy
 });
 
 vi.setConfig({ testTimeout: 15000 });
+
+it("draws the first frame of a video slide at once and plays the video over it once it is read, the slide on screen first", async () => {
+  const created: Blob[] = [];
+  URL.createObjectURL = ((blob: Blob) => { created.push(blob); return `blob:video-${created.length}`; }) as typeof URL.createObjectURL;
+  const read: string[] = [];
+  const source = vi.fn(async (id: string) => { read.push(id); return new Blob([id], { type: "video/mp4" }); });
+  const withVideos = [
+    { ...slides[0], video: "11111111-1111-4111-8111-111111111111" },
+    slides[1],
+    { ...slides[2], video: "33333333-3333-4333-8333-333333333333" },
+  ];
+  const { container } = render(<LoginCarousel carousel={{ intervalSeconds: 5, slides: withVideos }} videoSource={source} />);
+
+  // the picture is there before anything is read
+  expect(container.querySelector('img[src="data:image/png;base64,AAAA"]')).toBeTruthy();
+  const video = await vi.waitFor(() => { const v = container.querySelector("video"); if (!v) throw new Error("no video yet"); return v; });
+  expect(video.getAttribute("src")).toMatch(/^blob:video-/);
+  expect(video.muted).toBe(true);
+  expect(video.loop).toBe(true);
+  // hidden until it really plays, so no black frame shows over the picture
+  expect(video.className).toContain("opacity-0");
+  fireEvent.playing(video);
+  expect(video.className).toContain("opacity-100");
+  await vi.waitFor(() => expect(read).toEqual(["11111111-1111-4111-8111-111111111111", "33333333-3333-4333-8333-333333333333"]));
+});
+
+it("keeps the first frame when the video cannot be read", async () => {
+  const source = vi.fn(async () => { throw new Error("404"); });
+  const { container } = render(<LoginCarousel carousel={{ intervalSeconds: 5, slides: [{ ...slides[0], video: "22222222-2222-4222-8222-222222222222" }] }} videoSource={source} />);
+  await act(async () => { await Promise.resolve(); });
+  expect(source).toHaveBeenCalled();
+  expect(container.querySelector("video")).toBeNull();
+  expect(container.querySelector('img[src="data:image/png;base64,AAAA"]')).toBeTruthy();
+});

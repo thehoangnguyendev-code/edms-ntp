@@ -8,7 +8,6 @@
     {
       "id": "summary",
       "title": "Summary and Commitment to Privacy",
-      "icon": "shield",
       "paragraphs": [
         "Công ty Cổ phần Thương mại và Dược phẩm Ngọc Thiện (Ngoc Thien Pharmaceutical and Trading Joint Stock Company) (the \"Company\", \"Ngoc Thien\", \"we\", \"us\", or \"our\") takes the protection of personal data, confidentiality, data integrity, and regulated electronic records seriously. This Data Privacy Notice (the \"Notice\") describes who we are, the categories of personal data that may be processed, the sources from which data may be obtained, the purposes and legal grounds for processing, the persons or organizations with whom data may be shared, the safeguards applied to personal data, the circumstances in which data may be transferred outside Vietnam, the period for which data may be retained, and the rights and responsibilities of data subjects.",
         "The electronic quality management system referred to in this Notice (the \"EQMS\" or the \"System\") was designed and developed by Nguyễn Thế Hoàng (Nguyen The Hoang) for the Company. The System supports regulated quality and compliance activities, including document control, revision control, controlled copies, training, quality events, deviations, corrective and preventive actions, change control, risk management, electronic signatures, audit trails, notifications, access control, security administration, reporting, archival, and other functions that may be enabled by the Company from time to time.",
@@ -24,7 +23,6 @@
     {
       "id": "who-we-are",
       "title": "Who We Are",
-      "icon": "file",
       "paragraphs": [
         "Công ty Cổ phần Thương mại và Dược phẩm Ngọc Thiện (Ngoc Thien Pharmaceutical and Trading Joint Stock Company) is a pharmaceutical and trading organization operating in a regulated environment. The Company uses the EQMS to establish accountability, maintain evidence of quality decisions, preserve the integrity of controlled records, assign responsibilities, demonstrate personnel qualification, and support compliance with applicable pharmaceutical, data-integrity, cybersecurity, employment, contractual, and personal-data-protection requirements.",
         "The EQMS was developed by Nguyễn Thế Hoàng (Nguyen The Hoang) for the Company's authorized business use. References in this Notice to the developer do not mean that the developer independently owns, sells, or determines the purposes of the Company's employee, contractor, supplier, customer, visitor, or quality-system data. Unless a different written agreement or processing arrangement applies, personal data processed in the Company's production environment is controlled by the Company and may be accessed by the developer only when access is authorized and necessary for approved development, maintenance, validation, troubleshooting, security, support, migration, backup, restoration, or incident-response activities.",
@@ -34,7 +32,6 @@
     {
       "id": "scope",
       "title": "Scope of This Notice",
-      "icon": "file",
       "paragraphs": [
         "This Notice applies to personal data processed by the Company in connection with the EQMS and related support activities when we act as a party responsible for determining why and how the data is processed. Depending on the context, it may apply to employees, temporary personnel, interns, consultants, contractors, authorized representatives of suppliers or customers, auditors, inspectors, applicants, visitors, system administrators, external recipients of controlled copies, and other individuals whose information is included in an authorized quality or compliance record.",
         "This Notice may apply when you access or use the EQMS, receive an account, authenticate to the System, use single sign-on or multifactor authentication, submit or review a controlled document, participate in a workflow, complete training, sign an electronic record, receive a notification, request support, participate in testing or validation, receive a controlled copy, respond to an investigation, attend a Company training session, or communicate with an authorized Company representative about the System.",
@@ -52,7 +49,6 @@
     {
       "id": "legal-framework",
       "title": "Vietnamese Legal Framework and Processing Principles",
-      "icon": "scale",
       "paragraphs": [
         "The Company intends to process personal data in accordance with the laws of Vietnam that apply to personal data, privacy, cybersecurity, electronic transactions, employment, pharmaceutical quality records, and regulated electronic systems. The applicable framework may include the Law on Personal Data Protection effective from 01 January 2026, Decree No. 13/2023/ND-CP on personal data protection to the extent it remains applicable, transitional, supplementary, or otherwise relevant, and other implementing legislation, sector-specific rules, official guidance, and legally binding orders that apply to the Company's processing activities.",
         "The Company has also requested that this Notice refer to Decree No. 356/2025/ND-CP as an instrument governing or guiding personal-data processing in Vietnam. Because the exact title, official text, effective status, and interaction of that cited instrument with Decree No. 13/2023/ND-CP could not be independently verified during preparation of this version, Legal or Compliance must verify the citation against an official Vietnamese legal database before the Notice is formally issued. Until that verification is completed, this reference must not be interpreted as a definitive legal conclusion.",
@@ -78,7 +74,6 @@
     {
       "id": "processing-activities",
       "title": "Processing Activities Covered",
-      "icon": "database",
       "paragraphs": [
         "Personal data may be processed throughout the lifecycle of an EQMS account and throughout the lifecycle of the records in which an individual participates. Processing may begin before an account is created, continue during active employment or engagement, and continue after access is disabled where retention is required for traceability, legal compliance, quality assurance, security, audit readiness, or the preservation of regulated evidence.",
         "The precise processing activities depend on the modules configured by the Company, the individual's role, the workflows in which the individual participates, the records assigned to the individual, the permissions granted, and the infrastructure and third-party services used by the Company. Not every category described in this Notice will apply to every user."
@@ -99,7 +94,6 @@
     {
       "id": "information-provided",
       "title": "Personal Data You or an Authorized Person Provide",
-      "icon": "database",
       "paragraphs": [
         "You, your manager, Human Resources, Quality Assurance, Information Technology, a system administrator, a department administrator, a training coordinator, or another authorized person may provide personal data for the purpose of creating and administering your account, assigning work, documenting qualification, processing a quality event, responding to a support request, or maintaining a complete and accurate regulated record.",
         "When a free-text field, comment box, attachment, investigation narrative, training response, CAPA record, deviation description, or other open-entry field is available, users must avoid entering personal data that is excessive, irrelevant, unlawfully obtained, discriminatory, defamatory, or unrelated to the approved business purpose. Sensitive personal data should be entered only when specifically required, authorized, and appropriately protected."
@@ -120,7 +114,6 @@
     {
       "id": "automatic-information",
       "title": "Information Collected or Generated Automatically",
-      "icon": "database",
       "paragraphs": [
         "The EQMS and its supporting infrastructure may automatically create or collect technical, security, and usage data when a person accesses the System, views a record, downloads or previews an authorized file, applies an electronic signature, changes a setting, completes a workflow step, interacts with an integration, or otherwise uses the service. Some of this information may identify a person directly or become identifiable when combined with account or employment information.",
         "Automatically generated records are important for cybersecurity, operational support, data integrity, auditability, traceability, validation, incident investigation, and regulated compliance. Because audit trails and security logs may be legally or operationally required, users may not be able to opt out of all such collection while continuing to use the System."
@@ -139,7 +132,6 @@
     {
       "id": "other-sources",
       "title": "Information Obtained from Other Sources",
-      "icon": "users",
       "paragraphs": [
         "The Company may receive personal data from internal departments, affiliated organizations, authorized customers or suppliers, identity providers, Microsoft 365 or similar collaboration services, training platforms, human-resources systems, physical-access systems, validation tools, email services, or other approved systems where integration or synchronization is necessary for a documented purpose.",
         "Information received from another source will be used only in a manner consistent with the purpose for which it was obtained, the notices provided to the data subject, the Company's agreements with the relevant source, and applicable law. The Company should assess the reliability, accuracy, and legal basis of third-party data before relying on it for a significant decision."
@@ -156,7 +148,6 @@
     {
       "id": "sensitive-data",
       "title": "Sensitive Personal Data and Special Handling",
-      "icon": "lock",
       "paragraphs": [
         "Certain personal data may be considered sensitive under Vietnamese law or under the Company's internal classification standards. Examples may include health information, biometric information, financial information, precise location, private-life information, authentication credentials, criminal or disciplinary information, and data revealing characteristics that could create a heightened risk to an individual if misused.",
         "The EQMS is not intended to function as a general repository for sensitive personal data. Sensitive data may be processed only where it is necessary for an approved quality, safety, employment, legal, security, or compliance purpose; where an appropriate legal basis exists; where required notices or consent have been provided; and where enhanced safeguards, restricted access, confidentiality, and retention controls are applied.",
@@ -170,7 +161,6 @@
     {
       "id": "purposes",
       "title": "How and Why We Use Personal Data",
-      "icon": "scale",
       "paragraphs": [
         "The Company uses personal data only for legitimate, documented, and authorized purposes connected with employment or engagement, pharmaceutical quality management, regulatory compliance, information security, system administration, support, legal obligations, and the protection of the Company and affected individuals. Personal data will not be repurposed in a manner that is incompatible with the original purpose unless an additional lawful basis and appropriate transparency measures are established.",
         "Where processing is necessary to operate a regulated quality system, certain data is mandatory. Refusal to provide required identity, role, training, signature, security, or workflow information may prevent the Company from creating an account, assigning regulated work, accepting an electronic signature, demonstrating qualification, or allowing continued access to the System."
@@ -194,7 +184,6 @@
     {
       "id": "automated-processing-ai",
       "title": "Automated Processing, Analytics, and Artificial Intelligence",
-      "icon": "scale",
       "paragraphs": [
         "The EQMS may use automated rules to calculate due dates, determine workflow routing, identify overdue training, generate notifications, apply document status transitions, detect duplicate or inconsistent data, enforce validation rules, display dashboards, or identify records that meet configured criteria. These rules support administration and compliance but do not replace the responsibility of authorized personnel to review significant quality or employment decisions.",
         "The Company may introduce artificial-intelligence or advanced-analytics features for functions such as document search, summarization, classification, metadata extraction, identifying documents approaching expiry, detecting potential inconsistencies, suggesting related records, drafting non-binding text, or assisting with trend analysis. Any such feature must be assessed, authorized, validated where required, and governed by documented controls before production use.",
@@ -209,7 +198,6 @@
     {
       "id": "sharing",
       "title": "How We Share Personal Data",
-      "icon": "users",
       "paragraphs": [
         "Personal data may be disclosed internally or externally only where the recipient has an authorized purpose, a legitimate need to know, and an appropriate legal, contractual, employment, quality, security, or regulatory basis. Access within the EQMS is generally controlled through user accounts, roles, groups, permissions, workflow participation, department or business-unit scope, record ownership, document responsibility, and administrative controls.",
         "The fact that a person works for the Company does not automatically entitle that person to view every record. Quality events, investigations, audit evidence, security logs, disciplinary matters, supplier information, controlled documents, and sensitive personal data should be restricted according to least-privilege and need-to-know principles.",
@@ -229,7 +217,6 @@
     {
       "id": "cross-border",
       "title": "Cross-Border Data Transfers and Remote Access",
-      "icon": "users",
       "paragraphs": [
         "A cross-border transfer may occur when personal data is stored on infrastructure outside Vietnam, transmitted to a foreign service provider, accessed remotely by personnel located in another country, included in an overseas support ticket, backed up to a foreign region, or otherwise made available to an organization or individual outside Vietnam.",
         "Before an applicable cross-border transfer takes place, the Company should identify the categories of data, purposes, destination countries, recipients, systems, retention periods, access arrangements, risks, and security safeguards. The Company should also determine whether consent, notification, contractual terms, a transfer-impact assessment, a personal-data-processing impact assessment, a filing or dossier, regulatory notification, localization measure, or other condition is required.",
@@ -244,7 +231,6 @@
     {
       "id": "security",
       "title": "Security Measures",
-      "icon": "lock",
       "paragraphs": [
         "The Company applies administrative, physical, and technical safeguards intended to protect personal data and regulated records against accidental or unlawful destruction, loss, alteration, unauthorized disclosure, unauthorized access, misuse, and other security threats. Safeguards are selected according to the nature, volume, sensitivity, context, purpose, and risk of the processing and may be updated as technology, threats, business requirements, and legal obligations change.",
         "No information system, network, transmission method, storage platform, or security measure can provide an absolute guarantee of security. Users also have responsibilities, including protecting credentials, using only approved devices and networks, reporting suspicious activity, avoiding unauthorized sharing, and following Company procedures."
@@ -269,7 +255,6 @@
     {
       "id": "incident-response",
       "title": "Personal Data Incidents and Breach Response",
-      "icon": "lock",
       "paragraphs": [
         "A personal-data incident may include unauthorized access, disclosure, alteration, loss, destruction, encryption by malware, accidental transmission to the wrong recipient, misuse of credentials, improper export, lost media, insecure disposal, or another event affecting the confidentiality, integrity, availability, or lawful processing of personal data.",
         "The Company will assess reported or detected incidents according to its incident-response, data-integrity, cybersecurity, deviation, CAPA, and legal procedures. The assessment may consider the data involved, number and characteristics of affected individuals, sensitivity, volume, likelihood of misuse, potential harm, containment status, legal obligations, and whether notification to authorities, customers, business partners, or affected individuals is required.",
@@ -280,7 +265,6 @@
     {
       "id": "retention",
       "title": "Retention, Archival, and Deletion",
-      "icon": "database",
       "paragraphs": [
         "The Company retains personal data for no longer than necessary for the purposes described in this Notice, except where a longer period is required or justified by pharmaceutical quality requirements, GxP record-retention rules, employment law, tax or accounting obligations, contractual commitments, audit requirements, cybersecurity needs, limitation periods, litigation holds, regulatory investigations, product or patient safety, business continuity, or another lawful purpose.",
         "Retention periods may differ by record category. Account profile data may be retained for the period of active access and an appropriate post-termination period. Audit trails, electronic signatures, document histories, training records, quality-event records, controlled-copy histories, and validation evidence may need to be retained for the same period as the associated regulated record or for another period defined in an approved retention schedule.",
@@ -295,7 +279,6 @@
     {
       "id": "rights",
       "title": "Rights of Data Subjects",
-      "icon": "shield",
       "paragraphs": [
         "Subject to applicable Vietnamese law, the role of the Company in the relevant processing activity, identity verification, protection of other persons, and lawful limitations, a data subject may have rights concerning personal data processed by or on behalf of the Company. The availability, scope, response period, and exceptions applicable to each right depend on the legal basis and context of the processing.",
         "The Company will not discriminate or retaliate against an individual for exercising a lawful privacy right. However, the exercise of a right does not exempt a user from legitimate employment, security, quality, legal, or contractual obligations, and the Company may continue processing where another lawful ground applies.",
@@ -321,7 +304,6 @@
     {
       "id": "user-obligations",
       "title": "Responsibilities of Users and Data Subjects",
-      "icon": "shield",
       "paragraphs": [
         "Privacy and data protection depend on both Company controls and responsible user behaviour. Every authorized user must use the EQMS only for approved business purposes, follow Company policies and procedures, respect the confidentiality of records, and process personal data only within the user's assigned authority.",
         "Users are responsible for providing accurate information, promptly correcting known inaccuracies through an approved process, and avoiding the inclusion of irrelevant personal data in comments, attachments, screenshots, exports, or free-text fields. Users must not access records out of curiosity, disclose information to unauthorized persons, use another person's account, or attempt to circumvent system controls.",
@@ -341,7 +323,6 @@
     {
       "id": "children",
       "title": "Children and Persons Under 18",
-      "icon": "shield",
       "paragraphs": [
         "The EQMS is designed for authorized professional and business use and is not directed to or marketed to children. The Company does not knowingly create ordinary EQMS user accounts for persons under 18 years of age unless a lawful and specifically approved employment, internship, training, visitor, clinical, safety, or other process requires limited processing and appropriate safeguards are in place.",
         "Where the Company becomes aware that personal data of a child has been collected without an appropriate legal basis or required authorization, it will assess the circumstances and take reasonable steps to restrict, correct, delete, or otherwise lawfully handle the data."
@@ -350,7 +331,6 @@
     {
       "id": "third-party-services",
       "title": "Third-Party Services and External Links",
-      "icon": "users",
       "paragraphs": [
         "The EQMS may integrate with or link to services provided by third parties, such as identity providers, email platforms, Microsoft 365 or Word Online, cloud infrastructure, file storage, backup platforms, electronic-signature components, monitoring services, or support tools. The data exchanged with each service should be limited to what is necessary for the approved integration.",
         "A third-party service may act as the Company's processor, an independent controller, or another legally recognized party depending on the service and contract. The Company should evaluate privacy, security, hosting location, subcontractors, retention, incident response, audit rights, and cross-border transfer implications before approving a service.",
@@ -360,7 +340,6 @@
     {
       "id": "changes",
       "title": "Changes to This Notice",
-      "icon": "file",
       "paragraphs": [
         "The Company may revise this Notice to reflect changes in law, regulatory guidance, Company structure, EQMS functionality, processing activities, data recipients, hosting arrangements, security practices, retention schedules, or contact information. The date shown in the introduction indicates when this version was last updated.",
         "Where a change is material, the Company may provide additional notice through the EQMS, email, an internal announcement, training, an acknowledgement workflow, or another appropriate channel. Where the law requires new consent or another specific action, the Company will seek that action before the relevant processing begins or continues.",
@@ -370,7 +349,6 @@
     {
       "id": "contact",
       "title": "How to Contact Us or Exercise a Privacy Right",
-      "icon": "shield",
       "paragraphs": [
         "Questions, concerns, incident reports, and requests concerning personal data should be submitted through the Company's approved privacy, Legal, Compliance, Human Resources, Quality Assurance, Information Technology, Information Security, or service-desk channel. Before this Notice is formally published, the Company should insert the responsible department, physical address, email address, telephone number, service-desk link, and escalation route.",
         "When submitting a request, provide your full name, work contact information, relationship to the Company, the EQMS account or records involved, the right or concern being raised, and sufficient detail to allow the Company to understand and respond. Do not send passwords, authentication tokens, or unnecessary sensitive data in the request.",

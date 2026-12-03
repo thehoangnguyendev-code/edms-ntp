@@ -1506,6 +1506,9 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
                 placeholder={tr("Search...")}
                 ariaLabel={tr("Search...")}
                 inputProps={{
+                  // a filter of the menu, never a sign-in field: the browser must not fill a saved user name into it
+                  autoComplete: "off",
+                  name: "sidebar-menu-filter",
                   "aria-controls": sidebarTab === "all" ? "sidebar-panel-all" : "sidebar-panel-favorites",
                   onKeyDown: (event) => {
                     if (event.key === "Escape" && menuSearch) {

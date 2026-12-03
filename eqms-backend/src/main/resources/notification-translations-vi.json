@@ -2295,5 +2295,29 @@
   "english": "5da2bee1152623b8fa7bb7cf58ea311bc8ffcf85c21b9ca469732dc82f14a820",
   "title": "{{titleVi}}",
   "summary": "{{messageVi}}"
+ },
+ {
+  "eventCode": "security.email_verification_link",
+  "channel": "EMAIL",
+  "english": "97e9ccda7423549676f1764cecdd09170f38d75c317d61f0207f79e09f50866c",
+  "subject": "Xác minh địa chỉ email EQMS của bạn",
+  "body": "<p>Xin chào {{recipientName}},</p><p>Tài khoản EQMS của bạn hiện dùng địa chỉ email <strong>{{email}}</strong>. Bấm nút bên dưới để xác nhận địa chỉ này là của bạn.</p><p>Nút chỉ dùng được một lần và trong 24 giờ.</p><p>Nếu bạn không đổi địa chỉ email, đừng bấm nút và hãy liên hệ quản trị viên ngay.</p>",
+  "actionLabel": "Xác minh địa chỉ email"
+ },
+ {
+  "eventCode": "security.account_created_temporary_password",
+  "channel": "EMAIL",
+  "english": "962feadf7c286b8543cf0074f6ebcc71b96ee59740013d3f91c976c51eacc139",
+  "subject": "Tài khoản EQMS của bạn đã được tạo",
+  "body": "<p>Xin chào {{recipientName}},</p><p>Quản trị viên đã tạo tài khoản EQMS cho bạn. Thông tin đăng nhập:</p><p><strong>Tên đăng nhập:</strong> {{username}}<br/><strong>Email:</strong> {{email}}<br/><strong>Mật khẩu tạm:</strong> {{tempPassword}}</p><p>Bạn có thể đăng nhập bằng tên đăng nhập hoặc địa chỉ email. <strong>Ở lần đăng nhập đầu tiên, bạn sẽ được yêu cầu đổi mật khẩu tạm này thành mật khẩu của riêng bạn.</strong></p><p>Hãy giữ kín thông tin này. Nếu bạn không chờ đợi email này, hãy liên hệ quản trị viên.</p>",
+  "actionLabel": "Đăng nhập EQMS"
+ },
+ {
+  "eventCode": "security.account_created",
+  "channel": "EMAIL",
+  "english": "8536d777d21d96730f85d08b3d7ecc2d86bd2aac79177949e65e36f1801957ee",
+  "subject": "Tài khoản EQMS của bạn đã được tạo",
+  "body": "<p>Xin chào {{recipientName}},</p><p>Quản trị viên đã tạo tài khoản EQMS cho bạn. Thông tin đăng nhập:</p><p><strong>Tên đăng nhập:</strong> {{username}}<br/><strong>Email:</strong> {{email}}<br/><strong>Mật khẩu:</strong> {{tempPassword}}</p><p>Bạn có thể đăng nhập bằng tên đăng nhập hoặc địa chỉ email. Bạn có thể đổi mật khẩu bất cứ lúc nào trong Thông tin cá nhân.</p><p>Hãy giữ kín thông tin này. Nếu bạn không chờ đợi email này, hãy liên hệ quản trị viên.</p>",
+  "actionLabel": "Đăng nhập EQMS"
  }
 ]

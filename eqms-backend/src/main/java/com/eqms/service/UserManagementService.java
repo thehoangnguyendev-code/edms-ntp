@@ -538,6 +538,17 @@ public class UserManagementService {
                 "Created user account: " + user.getUsername() + " (" + user.getEmployeeCode() + ")"
         );
 
+        // The sign-in details are e-mailed to the person (owner request 2026-12-03), with the step "change it at the first sign-in" when Security requires it.
+        // A mandatory e-mail-only event: the password is never kept as an in-app notification. The button opens the sign-in page.
+        notificationDispatcher.dispatch(
+                forcePasswordChange ? NotificationMandatoryEvents.ACCOUNT_CREATED_TEMPORARY_PASSWORD : NotificationMandatoryEvents.ACCOUNT_CREATED,
+                List.of(user), Map.of(
+                        "username", user.getUsername(),
+                        "email", user.getEmail() == null ? "" : user.getEmail(),
+                        "tempPassword", rawPassword,
+                        "actionUrl", "/login"
+                ));
+
         tellListeners(user.getId(), "CREATED");
         return new UserCreationResponse(toResponse(user, true), rawPassword);
     }
@@ -1016,7 +1027,7 @@ public class UserManagementService {
                             u.getEmail(),
                             u.getDepartment(),
                             u.getPosition(),
-                            session.getDeviceName(),
+                            com.eqms.util.DeviceDescriptions.forSession(session.getDeviceName(), session.getUserAgent()),
                             session.getIpAddress(),
                             session.getUserAgent(),
                             session.isCurrentSession(),

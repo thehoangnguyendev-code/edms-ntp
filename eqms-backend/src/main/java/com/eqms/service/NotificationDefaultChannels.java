@@ -94,7 +94,6 @@ public final class NotificationDefaultChannels {
             "security.password_changed",
             "security.refresh_token_reuse",
             "security.sod_constraint_changed",
-            "user.account_created",
             "user.account_reinstated",
             "user.time_limited_access_changed",
             "user.time_limited_access_expiring",

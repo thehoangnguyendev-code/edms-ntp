@@ -255,6 +255,9 @@ public class SystemConfigurationService {
         validateNotificationInboxLayout(nextGeneral);
         validateLoginLayout(nextGeneral);
         validateLoginCarousel(nextGeneral);
+        for (String slideVideo : loginCarouselVideoIds(nextGeneral)) {
+            if (authBackgroundVideoStore == null || !authBackgroundVideoStore.exists(UUID.fromString(slideVideo))) throw new IllegalArgumentException("loginCarousel slide video does not exist");
+        }
         validateKnowledgeFolderNames(nextGeneral);
         validateSystemHeaderTitle(nextGeneral);
         validateFooter(nextGeneral);
@@ -482,7 +485,8 @@ public class SystemConfigurationService {
                 loginLayout(appearance),
                 loginCarousel(appearance),
                 LoadingAppearancePolicy.publicStyle(appearance),
-                LoadingAppearancePolicy.publicColor(appearance)
+                LoadingAppearancePolicy.publicColor(appearance),
+                loginPanelSide(appearance)
         );
     }
 
@@ -652,6 +656,18 @@ public class SystemConfigurationService {
         if (layout != null && !layout.isNull() && (!layout.isTextual() || !LOGIN_LAYOUTS.contains(layout.asText()))) {
             throw new IllegalArgumentException("loginLayout must be one of " + LOGIN_LAYOUTS);
         }
+        JsonNode side = appearance == null ? null : appearance.get("loginPanelSide");
+        if (side != null && !side.isNull() && (!side.isTextual() || !LOGIN_PANEL_SIDES.contains(side.asText()))) {
+            throw new IllegalArgumentException("loginPanelSide must be one of " + LOGIN_PANEL_SIDES);
+        }
+    }
+
+    /** Where the picture panel of the Split screen stands; RIGHT is the screen as it was first made. Unknown values fall back to RIGHT. */
+    static final java.util.Set<String> LOGIN_PANEL_SIDES = java.util.Set.of("RIGHT", "LEFT");
+
+    String loginPanelSide(JsonNode appearance) {
+        String value = appearance == null ? null : textValue(appearance, "loginPanelSide");
+        return value != null && LOGIN_PANEL_SIDES.contains(value) ? value : "RIGHT";
     }
 
     static final int LOGIN_CAROUSEL_MAX_SLIDES = 6;
@@ -660,7 +676,14 @@ public class SystemConfigurationService {
     static final int LOGIN_CAROUSEL_DEFAULT_SECONDS = 6;
     static final int LOGIN_CAROUSEL_MAX_TITLE = 80;
     static final int LOGIN_CAROUSEL_MAX_SUBTITLE = 200;
+    static final int LOGIN_CAROUSEL_MAX_LABEL = 40;
+    /** The texts of a slide beside title and subtitle (English): the Vietnamese title and subtitle, and the small label at the top in both languages. */
+    static final java.util.List<String> LOGIN_CAROUSEL_TEXT_FIELDS = java.util.List.of("titleVi", "subtitleVi", "label", "labelVi");
+    /** How one slide gives way to the next: cross-fade with a slow zoom (the first behaviour), plain cross-fade, sideways slide, quick zoom. */
+    static final java.util.Set<String> LOGIN_CAROUSEL_TRANSITIONS = java.util.Set.of("KEN_BURNS", "FADE", "SLIDE", "ZOOM");
+    static final String LOGIN_CAROUSEL_DEFAULT_TRANSITION = "KEN_BURNS";
     private static final int LOGIN_CAROUSEL_MAX_IMAGE_BYTES = 1048576;
+    private static final java.util.regex.Pattern LOGIN_CAROUSEL_VIDEO_ID = java.util.regex.Pattern.compile("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$");
     private static final java.util.regex.Pattern LOGIN_CAROUSEL_IMAGE = java.util.regex.Pattern.compile("^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$");
 
     /**
@@ -674,12 +697,19 @@ public class SystemConfigurationService {
         com.fasterxml.jackson.databind.node.ObjectNode safe = new com.fasterxml.jackson.databind.ObjectMapper().createObjectNode();
         JsonNode seconds = value.get("intervalSeconds");
         safe.put("intervalSeconds", seconds != null && seconds.isIntegralNumber() && seconds.canConvertToInt() ? seconds.intValue() : LOGIN_CAROUSEL_DEFAULT_SECONDS);
+        String transition = value.path("transition").asText("");
+        safe.put("transition", LOGIN_CAROUSEL_TRANSITIONS.contains(transition) ? transition : LOGIN_CAROUSEL_DEFAULT_TRANSITION);
         com.fasterxml.jackson.databind.node.ArrayNode out = safe.putArray("slides");
         for (JsonNode slide : slides) {
             com.fasterxml.jackson.databind.node.ObjectNode item = out.addObject();
             item.put("title", slide.path("title").asText(""));
             item.put("subtitle", slide.path("subtitle").asText(""));
             item.put("image", slide.path("image").asText(""));
+            // the texts of a slide in the two languages of the application: title/subtitle/label are English, the *Vi fields Vietnamese (empty: the other language is shown)
+            for (String field : LOGIN_CAROUSEL_TEXT_FIELDS) item.put(field, slide.path(field).asText(""));
+            // a slide may play a video (optimized on upload); its picture is the first frame, drawn at once while the video loads
+            String video = slide.path("video").asText("");
+            if (LOGIN_CAROUSEL_VIDEO_ID.matcher(video).matches()) item.put("video", video);
         }
         return safe;
     }
@@ -694,6 +724,10 @@ public class SystemConfigurationService {
         if (seconds != null && (!seconds.isIntegralNumber() || !seconds.canConvertToInt() || seconds.intValue() < LOGIN_CAROUSEL_MIN_SECONDS || seconds.intValue() > LOGIN_CAROUSEL_MAX_SECONDS)) {
             throw new IllegalArgumentException("loginCarousel intervalSeconds must be between " + LOGIN_CAROUSEL_MIN_SECONDS + " and " + LOGIN_CAROUSEL_MAX_SECONDS);
         }
+        JsonNode transition = value.get("transition");
+        if (transition != null && !transition.isNull() && (!transition.isTextual() || !LOGIN_CAROUSEL_TRANSITIONS.contains(transition.asText()))) {
+            throw new IllegalArgumentException("loginCarousel transition must be one of " + new java.util.TreeSet<>(LOGIN_CAROUSEL_TRANSITIONS));
+        }
         JsonNode slides = value.get("slides");
         if (slides == null || !slides.isArray() || slides.size() > LOGIN_CAROUSEL_MAX_SLIDES) {
             throw new IllegalArgumentException("loginCarousel slides must be a list of at most " + LOGIN_CAROUSEL_MAX_SLIDES);
@@ -703,13 +737,31 @@ public class SystemConfigurationService {
             JsonNode title = slide.get("title"), subtitle = slide.get("subtitle"), image = slide.get("image");
             if (title != null && (!title.isTextual() || title.asText().length() > LOGIN_CAROUSEL_MAX_TITLE)) throw new IllegalArgumentException("loginCarousel title is too long");
             if (subtitle != null && (!subtitle.isTextual() || subtitle.asText().length() > LOGIN_CAROUSEL_MAX_SUBTITLE)) throw new IllegalArgumentException("loginCarousel subtitle is too long");
+            for (String field : LOGIN_CAROUSEL_TEXT_FIELDS) {
+                JsonNode text = slide.get(field);
+                int max = field.startsWith("label") ? LOGIN_CAROUSEL_MAX_LABEL : field.startsWith("title") ? LOGIN_CAROUSEL_MAX_TITLE : LOGIN_CAROUSEL_MAX_SUBTITLE;
+                if (text != null && !text.isNull() && (!text.isTextual() || text.asText().length() > max)) throw new IllegalArgumentException("loginCarousel " + field + " is too long");
+            }
             if (image == null || !image.isTextual() || image.asText().length() > 1400000 || !LOGIN_CAROUSEL_IMAGE.matcher(image.asText()).matches()) throw new IllegalArgumentException("loginCarousel slide has invalid image");
             try {
                 if (java.util.Base64.getDecoder().decode(image.asText().substring(image.asText().indexOf(',') + 1)).length > LOGIN_CAROUSEL_MAX_IMAGE_BYTES) throw new IllegalArgumentException("loginCarousel image is too large");
             } catch (IllegalArgumentException ex) {
                 throw new IllegalArgumentException("loginCarousel slide has invalid image", ex);
             }
+            JsonNode video = slide.get("video");
+            if (video != null && !video.isNull() && (!video.isTextual() || !LOGIN_CAROUSEL_VIDEO_ID.matcher(video.asText()).matches())) throw new IllegalArgumentException("loginCarousel slide has invalid video");
         }
+    }
+
+    /** The videos of the slides of the sign-in screen (their ids); empty when no slide plays a video. */
+    public static java.util.List<String> loginCarouselVideoIds(JsonNode general) {
+        JsonNode slides = general == null ? null : general.path("appearance").path("loginCarousel").path("slides");
+        java.util.List<String> ids = new java.util.ArrayList<>();
+        if (slides != null && slides.isArray()) for (JsonNode slide : slides) {
+            String video = slide.path("video").asText("");
+            if (LOGIN_CAROUSEL_VIDEO_ID.matcher(video).matches()) ids.add(video);
+        }
+        return ids;
     }
 
     static void validateTrainingMaterialsLayout(JsonNode general) {

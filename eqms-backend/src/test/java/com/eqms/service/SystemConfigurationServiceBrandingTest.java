@@ -158,6 +158,79 @@ class SystemConfigurationServiceBrandingTest {
     }
 
     @Test
+    void thePicturePanelOfTheSplitScreenStandsRightUnlessTheAdministratorPutsItLeft() throws Exception {
+        assertEquals("RIGHT", serviceWithGeneral("{}").getPublicBranding().loginPanelSide());
+        assertEquals("LEFT", serviceWithGeneral("{\"appearance\":{\"loginPanelSide\":\"LEFT\"}}").getPublicBranding().loginPanelSide());
+        assertEquals("RIGHT", serviceWithGeneral("{\"appearance\":{\"loginPanelSide\":\"top\"}}").getPublicBranding().loginPanelSide());
+        for (String ok : new String[] {"\"LEFT\"", "\"RIGHT\"", "null"}) {
+            var general = mapper.readTree("{\"appearance\":{\"loginPanelSide\":" + ok + "}}");
+            assertDoesNotThrow(() -> SystemConfigurationService.validateLoginLayout(general), ok);
+        }
+        for (String bad : new String[] {"\"left\"", "\"TOP\"", "1"}) {
+            var general = mapper.readTree("{\"appearance\":{\"loginPanelSide\":" + bad + "}}");
+            assertThrows(IllegalArgumentException.class, () -> SystemConfigurationService.validateLoginLayout(general), bad);
+        }
+    }
+
+    @Test
+    void theSignInCarouselTransitionIsOneOfTheKnownStylesAndDefaultsToTheSlowZoom() throws Exception {
+        String slide = "{\"title\":\"A\",\"image\":\"" + PNG_PIXEL + "\"}";
+        assertEquals("KEN_BURNS", serviceWithGeneral("{\"appearance\":{\"loginCarousel\":{\"slides\":[" + slide + "]}}}").getPublicBranding().loginCarousel().get("transition").asText());
+        assertEquals("SLIDE", serviceWithGeneral("{\"appearance\":{\"loginCarousel\":{\"transition\":\"SLIDE\",\"slides\":[" + slide + "]}}}").getPublicBranding().loginCarousel().get("transition").asText());
+        assertEquals("KEN_BURNS", serviceWithGeneral("{\"appearance\":{\"loginCarousel\":{\"transition\":\"spin\",\"slides\":[" + slide + "]}}}").getPublicBranding().loginCarousel().get("transition").asText());
+        for (String ok : new String[] {"KEN_BURNS", "FADE", "SLIDE", "ZOOM"}) {
+            var general = mapper.readTree("{\"appearance\":{\"loginCarousel\":{\"transition\":\"" + ok + "\",\"slides\":[" + slide + "]}}}");
+            assertDoesNotThrow(() -> SystemConfigurationService.validateLoginCarousel(general), ok);
+        }
+        for (String bad : new String[] {"\"spin\"", "\"fade\"", "3"}) {
+            var general = mapper.readTree("{\"appearance\":{\"loginCarousel\":{\"transition\":" + bad + ",\"slides\":[" + slide + "]}}}");
+            assertThrows(IllegalArgumentException.class, () -> SystemConfigurationService.validateLoginCarousel(general), bad);
+        }
+    }
+
+    @Test
+    void theSignInCarouselCarriesItsTextsInBothLanguagesWithinTheirLimits() throws Exception {
+        String both = "{\"title\":\"Docs\",\"subtitle\":\"Sub\",\"label\":\"Document Control\",\"titleVi\":\"Tài liệu\",\"subtitleVi\":\"Phụ đề\",\"labelVi\":\"Kiểm soát Tài liệu\",\"image\":\"" + PNG_PIXEL + "\"}";
+        var shown = serviceWithGeneral("{\"appearance\":{\"loginCarousel\":{\"slides\":[" + both + "]}}}").getPublicBranding().loginCarousel().get("slides").get(0);
+        assertEquals("Tài liệu", shown.get("titleVi").asText());
+        assertEquals("Phụ đề", shown.get("subtitleVi").asText());
+        assertEquals("Document Control", shown.get("label").asText());
+        assertEquals("Kiểm soát Tài liệu", shown.get("labelVi").asText());
+        // a slide saved before the two languages still shows, with empty Vietnamese texts
+        var old = serviceWithGeneral("{\"appearance\":{\"loginCarousel\":{\"slides\":[{\"title\":\"A\",\"image\":\"" + PNG_PIXEL + "\"}]}}}").getPublicBranding().loginCarousel().get("slides").get(0);
+        assertEquals("", old.get("titleVi").asText());
+        assertEquals("", old.get("label").asText());
+
+        assertDoesNotThrow(() -> SystemConfigurationService.validateLoginCarousel(mapper.readTree("{\"appearance\":{\"loginCarousel\":{\"slides\":[" + both + "]}}}")));
+        for (String bad : new String[] {"\"titleVi\":\"" + "t".repeat(81) + "\"", "\"subtitleVi\":\"" + "s".repeat(201) + "\"", "\"label\":\"" + "l".repeat(41) + "\"",
+                "\"labelVi\":\"" + "l".repeat(41) + "\"", "\"titleVi\":5"}) {
+            var general = mapper.readTree("{\"appearance\":{\"loginCarousel\":{\"slides\":[{" + bad + ",\"image\":\"" + PNG_PIXEL + "\"}]}}}");
+            assertThrows(IllegalArgumentException.class, () -> SystemConfigurationService.validateLoginCarousel(general), bad);
+        }
+    }
+
+    @Test
+    void aSlideMayPlayAVideoGivenByItsIdAndOnlyThatIdIsPassedOn() throws Exception {
+        String id = "0b6f1d2e-3c4a-4b5c-8d6e-7f8091a2b3c4";
+        String video = "{\"title\":\"A\",\"image\":\"" + PNG_PIXEL + "\",\"video\":\"" + id + "\"}";
+        String picture = "{\"title\":\"B\",\"image\":\"" + PNG_PIXEL + "\"}";
+        var general = mapper.readTree("{\"appearance\":{\"loginCarousel\":{\"slides\":[" + video + "," + picture + "]}}}");
+        var slides = serviceWithGeneral(general.toString()).getPublicBranding().loginCarousel().get("slides");
+        assertEquals(id, slides.get(0).get("video").asText());
+        assertNull(slides.get(1).get("video"), "a picture slide carries no video");
+        assertEquals(java.util.List.of(id), SystemConfigurationService.loginCarouselVideoIds(general));
+        assertDoesNotThrow(() -> SystemConfigurationService.validateLoginCarousel(general));
+        // a value that is not an id is never passed on to the sign-in screen, and is refused on save
+        var odd = serviceWithGeneral("{\"appearance\":{\"loginCarousel\":{\"slides\":[{\"title\":\"A\",\"image\":\"" + PNG_PIXEL + "\",\"video\":\"../x\"}]}}}").getPublicBranding().loginCarousel().get("slides").get(0);
+        assertNull(odd.get("video"));
+        for (String bad : new String[] {"\"../x\"", "5", "\"" + id.toUpperCase() + "x\"", "{}"}) {
+            var refused = mapper.readTree("{\"appearance\":{\"loginCarousel\":{\"slides\":[{\"title\":\"A\",\"image\":\"" + PNG_PIXEL + "\",\"video\":" + bad + "}]}}}");
+            assertThrows(IllegalArgumentException.class, () -> SystemConfigurationService.validateLoginCarousel(refused), bad);
+        }
+        assertEquals(java.util.List.of(), SystemConfigurationService.loginCarouselVideoIds(mapper.readTree("{}")));
+    }
+
+    @Test
     void knowledgeFolderNamesAreFullUnlessTheAdministratorChoosesAbbreviationAndOnlyKnownValuesAreSaved() throws Exception {
         assertEquals("FULL", serviceWithGeneral("{}").getPublicBranding().knowledgeFolderNames());
         assertEquals("ABBREVIATION", serviceWithGeneral("{\"appearance\":{\"knowledgeFolderNames\":\"ABBREVIATION\"}}").getPublicBranding().knowledgeFolderNames());

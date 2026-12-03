@@ -66,6 +66,8 @@ public record PublicBrandingResponse(
         /** Selected Loading UI machine identifier; system keeps the pre-existing indicator. */
         String loadingStyle,
         /** Shared six-digit hex colour for loading indicators. */
-        String loadingColor
+        String loadingColor,
+        /** Where the picture panel of the Split sign-in screen stands: RIGHT (the form on the left, as before) or LEFT (the two swapped). RIGHT when the administrator set nothing. */
+        String loginPanelSide
 ) {
 }

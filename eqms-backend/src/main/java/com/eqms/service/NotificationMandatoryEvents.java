@@ -23,8 +23,17 @@ public final class NotificationMandatoryEvents {
     public static final String MFA_REQUIREMENT_REMOVED = "security.mfa_requirement_removed";
     /** An administrator removed the authenticator of the person (lost device); they enrol again at the next sign-in. A security notice the person must always get. */
     public static final String ACCOUNT_MFA_RESET = "security.account_mfa_reset";
+    /** The link (a button) that verifies a person's e-mail address (DEC-SEC-2026-12-03-02). It carries a secret. */
+    public static final String EMAIL_VERIFICATION_LINK = "security.email_verification_link";
+    /**
+     * The sign-in details of an account an administrator created (owner request 2026-12-03): user name, e-mail, password, the address to sign in. Two wordings so
+     * each is translated whole: with the step "change it at the first sign-in" when Security requires it, and without.
+     */
+    public static final String ACCOUNT_CREATED_TEMPORARY_PASSWORD = "security.account_created_temporary_password";
+    public static final String ACCOUNT_CREATED = "security.account_created";
 
-    private static final Set<String> CODES = Set.of(MFA_LOGIN_CODE, PASSWORD_RESET_LINK, ACCOUNT_UNLOCKED, ACCOUNT_PASSWORD_RESET, MFA_REQUIREMENT_REMOVED, ACCOUNT_MFA_RESET);
+    private static final Set<String> CODES = Set.of(MFA_LOGIN_CODE, PASSWORD_RESET_LINK, ACCOUNT_UNLOCKED, ACCOUNT_PASSWORD_RESET, MFA_REQUIREMENT_REMOVED, ACCOUNT_MFA_RESET, EMAIL_VERIFICATION_LINK,
+            ACCOUNT_CREATED_TEMPORARY_PASSWORD, ACCOUNT_CREATED);
 
     private NotificationMandatoryEvents() {
     }

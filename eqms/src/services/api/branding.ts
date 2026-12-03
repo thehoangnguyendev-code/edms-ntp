@@ -1,5 +1,6 @@
 import { api } from './client';
 import type { PageBackground } from '@/config/page-background';
+import { config } from '@/config';
 
 /** Shown in the Dashboard top bar when the administrator has not set a header title. */
 /** The left footer when the administrator never set one. {year} is replaced by the current year. */
@@ -9,18 +10,63 @@ export const DEFAULT_SYSTEM_HEADER_TITLE = 'Electronic Quality Management Softwa
 
 /** One slide of the right-hand panel of the Split sign-in screen. The image is a data URL (PNG, JPEG or WebP). */
 export interface LoginCarouselSlide {
+  /** English texts; the *Vi fields are the Vietnamese ones. An empty text of one language shows the other. */
   title: string;
   subtitle: string;
+  /** The small label at the top of the slide (for example the name of the module). */
+  label?: string;
+  titleVi?: string;
+  subtitleVi?: string;
+  labelVi?: string;
+  /** For a video slide, the first frame of the video: drawn at once while the video loads. */
   image: string;
+  /** The id of the video the slide plays (optimized by the server on upload); missing: the slide is the picture. */
+  video?: string;
 }
+
+/** Reads the video of a slide: the sign-in screen reads the published video, the preview of Configuration the one just uploaded. */
+export type SlideVideoSource = (id: string) => Promise<Blob>;
+
+/** The published video of a slide, readable before sign-in only while a saved slide uses it (kept a year by the browser: a video never changes). */
+export const publicSlideVideo: SlideVideoSource = async (id) => {
+  const response = await fetch(`${config.api.baseURL}/branding/auth-background-video/${encodeURIComponent(id)}`);
+  if (!response.ok) throw new Error(`video ${response.status}`);
+  return response.blob();
+};
+
+/** The video of a slide as Configuration reads it, saved or only uploaded. */
+export const adminSlideVideo: SlideVideoSource = async (id) =>
+  (await api.get<Blob>(`/settings/system/auth-background-video/${encodeURIComponent(id)}`, { responseType: 'blob' })).data;
+
+/** Uploads a video for a slide; the server optimizes it (H.264, no sound, at most 1920 px, 30 seconds) and returns its id. */
+export const uploadSlideVideo = async (file: File): Promise<string> => {
+  const body = new FormData();
+  body.append('video', file);
+  return (await api.post<{ id: string }>('/settings/system/login-slide-video', body, { timeout: 300000 })).data.id;
+};
+
+/** Where the picture panel of the Split sign-in screen stands; the form takes the other side. */
+export type LoginPanelSide = 'RIGHT' | 'LEFT';
+
+/** How one slide gives way to the next. Machine values, stored and checked by the server. */
+export type LoginCarouselTransition = 'KEN_BURNS' | 'FADE' | 'SLIDE' | 'ZOOM';
+export const LOGIN_CAROUSEL_TRANSITIONS: readonly LoginCarouselTransition[] = ['KEN_BURNS', 'FADE', 'SLIDE', 'ZOOM'];
 
 export interface LoginCarouselConfig {
   /** Seconds each slide stays (3 to 30). */
   intervalSeconds?: number;
+  transition?: LoginCarouselTransition;
   slides: LoginCarouselSlide[];
 }
 
-export const LOGIN_CAROUSEL_LIMITS = { maxSlides: 6, minSeconds: 3, maxSeconds: 30, defaultSeconds: 6, maxTitle: 80, maxSubtitle: 200 } as const;
+export const LOGIN_CAROUSEL_LIMITS = { maxSlides: 6, minSeconds: 3, maxSeconds: 30, defaultSeconds: 6, maxTitle: 80, maxSubtitle: 200, maxLabel: 40 } as const;
+
+/** The texts of a slide in the language of the screen, falling back to the other language when one is empty. */
+export function slideTexts(slide: LoginCarouselSlide, language: string): { label: string; title: string; subtitle: string } {
+  const vi = language === 'vi';
+  const pick = (en?: string, other?: string) => ((vi ? other : en) || (vi ? en : other) || '').trim();
+  return { label: pick(slide.label, slide.labelVi), title: pick(slide.title, slide.titleVi), subtitle: pick(slide.subtitle, slide.subtitleVi) };
+}
 
 export interface PublicBranding {
   loadingStyle?: import('@/config/loading').LoadingStyle;
@@ -48,6 +94,8 @@ export interface PublicBranding {
   loginLayout?: 'CLASSIC' | 'SPLIT';
   /** The pictures and texts of the right-hand panel of the Split sign-in screen; null or missing: the product preview is drawn. */
   loginCarousel?: LoginCarouselConfig | null;
+  /** Where the picture panel of the Split screen stands: RIGHT (default) or LEFT. */
+  loginPanelSide?: LoginPanelSide;
   /** How the materials of a training are drawn: TABLE (default) or TILES. Chosen by the administrator. */
   trainingMaterialsLayout?: 'TABLE' | 'TILES';
   /** How the Audit Trail tab of a record is drawn (the Audit Trail module itself is always a table), and the look of the timeline. */

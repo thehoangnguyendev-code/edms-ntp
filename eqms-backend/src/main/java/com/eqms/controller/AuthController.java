@@ -125,6 +125,26 @@ public class AuthController {
         return ResponseEntity.ok(authService.updateNotificationSettings(request));
     }
 
+    /** The reason of a required password change, whether the current password is asked, and the verification of the e-mail address. */
+    @GetMapping("/me/account-status")
+    public ResponseEntity<java.util.Map<String, Object>> accountStatus() {
+        return ResponseEntity.ok(authService.accountStatus());
+    }
+
+    /** Personal Information: send the verification e-mail again (not more than once a minute). */
+    @PostMapping("/me/email-verification")
+    public ResponseEntity<Void> resendEmailVerification() {
+        authService.resendEmailVerification();
+        return ResponseEntity.noContent().build();
+    }
+
+    /** The button of the verification e-mail: no session, the secret of the link is the proof. */
+    @PostMapping("/verify-email")
+    public ResponseEntity<java.util.Map<String, String>> verifyEmail(@RequestBody java.util.Map<String, String> body) {
+        // the address the link was for: the person who holds the link already has it
+        return ResponseEntity.ok(java.util.Map.of("email", authService.verifyEmail(body == null ? null : body.get("token"))));
+    }
+
     @PostMapping("/me/change-password")
     public ResponseEntity<Void> changePassword(@Valid @RequestBody ChangePasswordRequest request) {
         authService.changePassword(request);

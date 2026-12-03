@@ -51,3 +51,37 @@ export function readSlideImage(file: File): Promise<string> {
     reader.readAsDataURL(file);
   });
 }
+
+/** The videos a slide may play: the server optimizes them; 30 MB and 30 seconds at most before that. */
+export const SLIDE_VIDEO_EXTENSIONS = /\.(mp4|mov|m4v|3gp|webm|mkv|avi|wmv|asf|flv|mpg|mpeg|ts|mts|ogv|ogg)$/i;
+export const SLIDE_VIDEO_MAX_UPLOAD = 30 * 1024 * 1024;
+
+/**
+ * The first frame of a video as a slide picture (a JPEG data URL, reduced as readSlideImage does). The sign-in screen draws it at once, before the video is
+ * read, and the video then fades in over the same frame.
+ */
+export function readVideoFirstFrame(video: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(video);
+    const element = document.createElement('video');
+    const done = (action: () => void) => { URL.revokeObjectURL(url); element.removeAttribute('src'); action(); };
+    element.muted = true;
+    element.playsInline = true;
+    element.preload = 'auto';
+    element.onerror = () => done(() => reject(new Error('video')));
+    element.onloadeddata = () => { element.currentTime = 0; };
+    element.onseeked = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = element.videoWidth;
+      canvas.height = element.videoHeight;
+      const context = canvas.getContext('2d');
+      if (!canvas.width || !canvas.height || !context) { done(() => reject(new Error('frame'))); return; }
+      context.drawImage(element, 0, 0);
+      canvas.toBlob((frame) => done(() => {
+        if (!frame) { reject(new Error('frame')); return; }
+        readSlideImage(new File([frame], 'frame.jpg', { type: 'image/jpeg' })).then(resolve, reject);
+      }), 'image/jpeg', 0.95);
+    };
+    element.src = url;
+  });
+}

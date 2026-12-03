@@ -71,6 +71,7 @@ public class AuthService {
     private final long signatureTokenTtlMinutes;
 
     private ConcurrentSessionService concurrentSessions;
+    private EmailVerificationService emailVerification;
 
     public AuthService(
             UserAccountRepository userRepository,
@@ -572,6 +573,11 @@ public class AuthService {
         session.setStatus(AuthSession.SessionStatus.ACTIVE);
         session.setLastActivityAt(now);
         session.setCurrentSession(true);
+        // a session made before the application sent its device (or by a browser that learned more since) gets the precise name
+        String device = com.eqms.util.DeviceDescriptions.sentBy(httpRequest);
+        if (device != null && !device.equals(session.getDeviceName())) {
+            session.setDeviceName(device);
+        }
     }
 
     @Transactional(readOnly = true)
@@ -589,12 +595,10 @@ public class AuthService {
         String oldAvatar = user.getAvatar();
         List<AuditTrailChangeResponse> changes = new java.util.ArrayList<>();
 
-        if (request.fullName() != null && !request.fullName().isBlank()) {
-            String newFullName = request.fullName().trim();
-            if (!equalsIgnoringNull(oldFullName, newFullName)) {
-                changes.add(new AuditTrailChangeResponse("Full Name", oldFullName, newFullName));
-            }
-            user.setFullName(newFullName);
+        // A person does not rename themselves: the full name is the one printed on their electronic signatures and in the Audit Trail, and it is
+        // kept by the administrator of the accounts (User Management). The same name sent back is accepted.
+        if (request.fullName() != null && !request.fullName().isBlank() && !equalsIgnoringNull(oldFullName, request.fullName().trim())) {
+            throw new IllegalArgumentException("Your full name is changed by the administrator of the accounts");
         }
         if (request.phone() != null) {
             String newPhone = request.phone().trim();
@@ -623,10 +627,16 @@ public class AuthService {
                     .ifPresent(existing -> {
                         throw new IllegalArgumentException("Email is already in use by another account");
                     });
-            if (!equalsIgnoringNull(oldEmail, normalizedEmail)) {
+            boolean emailChanged = !equalsIgnoringNull(oldEmail, normalizedEmail);
+            if (emailChanged) {
+                requireOwnCredentials(user, request.username(), request.password());
                 changes.add(new AuditTrailChangeResponse("Email", oldEmail, normalizedEmail));
             }
             user.setEmail(normalizedEmail);
+            // the new address is not verified until the person presses the button of the e-mail sent to it (DEC-SEC-2026-12-03-02)
+            if (emailChanged && emailVerification != null) {
+                emailVerification.addressChanged(user, normalizedEmail);
+            }
         }
 
         if (!changes.isEmpty()) {
@@ -643,6 +653,19 @@ public class AuthService {
             );
         }
         return toUserProfileResponse(user, currentUserService.requireAuthenticatedPrincipal().sessionId());
+    }
+
+    /**
+     * The person proves it is them before the e-mail address changes: their own username (not someone else's) and their password.
+     * A wrong pair is a 400, not a 401, which would read as "the session ended"; attempts are limited with the password change (RateLimitFilter).
+     */
+    private void requireOwnCredentials(UserAccount user, String username, String password) {
+        if (username == null || username.isBlank() || password == null || password.isEmpty()) {
+            throw new IllegalArgumentException("Enter your username and password to change the e-mail address");
+        }
+        if (!username.trim().equalsIgnoreCase(user.getUsername()) || !passwordEncoder.matches(password, user.getPasswordHash())) {
+            throw new IllegalArgumentException("The username or password is not right");
+        }
     }
 
     @Transactional
@@ -689,6 +712,21 @@ public class AuthService {
         }
         UserAccount user = currentUserService.requireCurrentUser();
 
+        // The current password is asked only at the first sign-in of a new account (owner decision DEC-SEC-2026-12-03-02): not after a reset or an unlock by
+        // the administrator, not for an expired password, not in Personal Information (DEC-SEC-2026-12-02-02); a value sent there is not used.
+        // A wrong one is a 400, not a 401: a 401 would read as "the session ended".
+        if (isFirstSignIn(user)) {
+            if (request.currentPassword() == null || request.currentPassword().isBlank()) {
+                throw new IllegalArgumentException("Enter your current password");
+            }
+            if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
+                throw new IllegalArgumentException("Current password is invalid");
+            }
+        }
+        if (passwordEncoder.matches(request.newPassword(), user.getPasswordHash())) {
+            throw new IllegalArgumentException("The new password must be different from the current password");
+        }
+
         // Enforce password policy
         systemConfigurationService.validatePasswordPolicy(request.newPassword(), user);
 
@@ -700,11 +738,6 @@ public class AuthService {
         }
 
         String oldPasswordChangedAt = DateTimeFormatUtils.formatDateTime(user.getPasswordChangedAt());
-        if (request.currentPassword() != null && !request.currentPassword().isBlank()) {
-            if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
-                throw new UnauthorizedException("Current password is invalid");
-            }
-        }
 
         String newHash = passwordEncoder.encode(request.newPassword());
         user.setPasswordHash(newHash);
@@ -1052,7 +1085,7 @@ public class AuthService {
                 .limit(MAX_LISTED_SESSIONS)
                 .map(session -> new SessionResponse(
                         session.getId().toString(),
-                        session.getDeviceName() == null || session.getDeviceName().isBlank() ? "Unknown Device" : session.getDeviceName(),
+                        deviceOf(session),
                         session.getIpAddress(),
                         DateTimeFormatUtils.formatDateTime(session.getLastActivityAt()),
                         session.getId().equals(principal.sessionId())
@@ -1060,10 +1093,21 @@ public class AuthService {
                 .toList();
     }
 
+    /** The device of a session: its saved name, or one read from its User-Agent (the sessions made before the name was saved), else "Unknown Device". */
+    private static String deviceOf(AuthSession session) {
+        return com.eqms.util.DeviceDescriptions.forSession(session.getDeviceName(), session.getUserAgent());
+    }
+
     @Transactional
     public void revokeSession(String sessionId) {
         AuthenticatedUser principal = currentUserService.requireAuthenticatedPrincipal();
-        AuthSession session = sessionRepository.findById(UUID.fromString(sessionId))
+        UUID id;
+        try {
+            id = UUID.fromString(sessionId);
+        } catch (IllegalArgumentException ex) {
+            throw new EntityNotFoundException("Session not found");
+        }
+        AuthSession session = sessionRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Session not found"));
         if (!session.getUser().getId().equals(principal.userId())) {
             throw new UnauthorizedException("Session does not belong to current user");
@@ -1285,7 +1329,7 @@ public class AuthService {
         AuthSession session = new AuthSession();
         session.setUser(user);
         session.setRefreshTokenHash(tokenService.hashToken(rawRefreshToken));
-        session.setDeviceName(deviceName);
+        session.setDeviceName(deviceName != null ? deviceName : com.eqms.util.DeviceDescriptions.fromRequest(request));
         session.setIpAddress(clientIp(request));
         session.setUserAgent(userAgent(request));
         session.setExpiresAt(Instant.now().plusSeconds(refreshTokenTtlDays * 24 * 60 * 60));
@@ -1302,6 +1346,58 @@ public class AuthService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     void setConcurrentSessions(ConcurrentSessionService concurrentSessions) {
         this.concurrentSessions = concurrentSessions;
+    }
+
+    /** Optional for the same reason; Spring always provides it. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setEmailVerification(EmailVerificationService emailVerification) {
+        this.emailVerification = emailVerification;
+    }
+
+    /**
+     * The first sign-in of a new account: the person must replace the temporary password and has never changed it. A reset or an unlock by the administrator
+     * records when the password was set, and an expired password has been changed before, so neither is a first sign-in.
+     */
+    static boolean isFirstSignIn(UserAccount user) {
+        return user != null && user.isMustChangePassword() && user.getPasswordChangedAt() == null;
+    }
+
+    /** Why the person must change the password now (the wording of the change screen), or null when nothing is required. */
+    private String passwordChangeReason(UserAccount user) {
+        if (isFirstSignIn(user)) return "FIRST_LOGIN";
+        if (user.isMustChangePassword()) return "ADMIN_RESET";
+        return systemConfigurationService.isPasswordExpired(user) ? "PASSWORD_EXPIRED" : null;
+    }
+
+    /** Personal Information: send the verification e-mail of the person's address again. */
+    @Transactional
+    public void resendEmailVerification() {
+        requireEmailVerification().resend(currentUserService.requireCurrentUser());
+    }
+
+    /** The button of the verification e-mail (no session). */
+    @Transactional
+    public String verifyEmail(String token) {
+        return requireEmailVerification().verify(token);
+    }
+
+    private EmailVerificationService requireEmailVerification() {
+        if (emailVerification == null) throw new IllegalStateException("E-mail verification is not available");
+        return emailVerification;
+    }
+
+    /** What the screens of the person's own account need: the reason of a required password change, whether the current password is asked, and the e-mail verification. */
+    @Transactional(readOnly = true)
+    public Map<String, Object> accountStatus() {
+        UserAccount user = currentUserService.requireCurrentUser();
+        Map<String, Object> status = new java.util.LinkedHashMap<>();
+        status.put("passwordChangeReason", passwordChangeReason(user));
+        status.put("currentPasswordRequired", isFirstSignIn(user));
+        EmailVerificationService.Status email = emailVerification == null ? null : emailVerification.status(user);
+        status.put("emailVerified", email != null && email.verified());
+        status.put("emailVerifiedAt", email == null ? null : email.verifiedAt());
+        status.put("emailVerificationSentAt", email == null ? null : email.lastSentAt());
+        return status;
     }
 
     private void authSessionInit(AuthSession session) {
@@ -1558,11 +1654,8 @@ public class AuthService {
     }
 
     private String resolveDeviceName(HttpServletRequest request) {
-        String userAgent = userAgent(request);
-        if (userAgent == null || userAgent.isBlank()) {
-            return "Unknown Device";
-        }
-        return userAgent.length() > 255 ? userAgent.substring(0, 255) : userAgent;
+        String device = com.eqms.util.DeviceDescriptions.fromRequest(request);
+        return device == null ? "Unknown Device" : device;
     }
 
     private String generateOtp() {

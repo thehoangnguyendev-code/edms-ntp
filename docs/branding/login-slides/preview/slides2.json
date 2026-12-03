@@ -1,0 +1,194 @@
+[
+ {
+  "file": "kiem-soat-tai-lieu",
+  "chip": "Kiểm soát Tài liệu",
+  "bg1": "#0f6a52",
+  "bg2": "#073a2e",
+  "accent": "#34d399",
+  "title": "Mọi tài liệu GMP ở một nơi, luôn đúng phiên bản.",
+  "subtitle": "Soạn thảo, rà soát, phê duyệt và ban hành tài liệu theo đúng quy trình; ai cũng làm việc với bản hiệu lực mới nhất.",
+  "devices": [
+   {
+    "kind": "mac",
+    "shot": "d-documents",
+    "x": 40,
+    "y": 165,
+    "w": 450
+   },
+   {
+    "kind": "iphone",
+    "shot": "p-documents",
+    "x": 410,
+    "y": 222,
+    "w": 140,
+    "z": 2
+   }
+  ],
+  "labelVi": "Kiểm soát Tài liệu",
+  "titleVi": "Mọi tài liệu GMP ở một nơi, luôn đúng phiên bản.",
+  "subtitleVi": "Soạn thảo, rà soát, phê duyệt và ban hành tài liệu theo đúng quy trình; ai cũng làm việc với bản hiệu lực mới nhất.",
+  "label": "Document Control",
+  "titleEn": "Every GMP document in one place, always the right version.",
+  "subtitleEn": "Draft, review, approve and issue documents through the right process; everyone works from the latest effective version."
+ },
+ {
+  "file": "ban-sua-doi-chu-ky",
+  "chip": "Bản sửa đổi & Chữ ký điện tử",
+  "bg1": "#0e6070",
+  "bg2": "#06323d",
+  "accent": "#22d3ee",
+  "title": "Mỗi bản sửa đổi đi đúng từng bước, có chữ ký điện tử.",
+  "subtitle": "Từ bản nháp đến hiệu lực: rà soát, phê duyệt và đào tạo nối liền nhau, mỗi bước được ký theo 21 CFR Part 11.",
+  "devices": [
+   {
+    "kind": "mac",
+    "shot": "d-revision",
+    "x": 40,
+    "y": 158,
+    "w": 450
+   },
+   {
+    "kind": "ipad",
+    "shot": "v-revision-training",
+    "x": 362,
+    "y": 238,
+    "w": 192,
+    "z": 2
+   }
+  ],
+  "labelVi": "Bản sửa đổi & Chữ ký điện tử",
+  "titleVi": "Mỗi bản sửa đổi đi đúng từng bước, có chữ ký điện tử.",
+  "subtitleVi": "Từ bản nháp đến hiệu lực: rà soát, phê duyệt và đào tạo nối liền nhau, mỗi bước được ký theo 21 CFR Part 11.",
+  "label": "Revisions & E-Signatures",
+  "titleEn": "Every revision follows each step, with electronic signatures.",
+  "subtitleEn": "From draft to effective: review, approval and training run as one flow, each step signed under 21 CFR Part 11."
+ },
+ {
+  "file": "danh-gia-tac-dong",
+  "chip": "Đánh giá tác động Tài liệu",
+  "bg1": "#3f6a14",
+  "bg2": "#173410",
+  "accent": "#a3e635",
+  "title": "Tài liệu thay đổi, nhu cầu đào tạo được xác định ngay.",
+  "subtitle": "Từng bộ phận đánh giá tác động và gửi danh sách người cần đào tạo; người tham gia tự cập nhật cho đến khi gửi thông báo.",
+  "devices": [
+   {
+    "kind": "mac",
+    "shot": "d-impact",
+    "x": 110,
+    "y": 165,
+    "w": 450
+   },
+   {
+    "kind": "iphone",
+    "shot": "p-activity",
+    "x": 50,
+    "y": 222,
+    "w": 140,
+    "z": 2
+   }
+  ],
+  "labelVi": "Đánh giá tác động Tài liệu",
+  "titleVi": "Tài liệu thay đổi, nhu cầu đào tạo được xác định ngay.",
+  "subtitleVi": "Từng bộ phận đánh giá tác động và gửi danh sách người cần đào tạo; người tham gia tự cập nhật cho đến khi gửi thông báo.",
+  "label": "Document Impact Assessment",
+  "titleEn": "When a document changes, training needs are known at once.",
+  "subtitleEn": "Each department assesses the impact and sends who must be trained; participants stay in sync until they are notified."
+ },
+ {
+  "file": "hoat-dong-dao-tao",
+  "chip": "Hoạt động Đào tạo",
+  "bg1": "#0f766e",
+  "bg2": "#083f3b",
+  "accent": "#5eead4",
+  "title": "Tổ chức đào tạo gọn gàng, theo dõi đến từng người.",
+  "subtitle": "Lên lịch buổi học, điểm danh, bài kiểm tra và hồ sơ đào tạo, trên máy tính, máy tính bảng hay điện thoại.",
+  "devices": [
+   {
+    "kind": "ipad",
+    "shot": "v-activity",
+    "x": 105,
+    "y": 140,
+    "w": 255
+   },
+   {
+    "kind": "iphone",
+    "shot": "p-mytraining",
+    "x": 330,
+    "y": 215,
+    "w": 140,
+    "z": 2
+   }
+  ],
+  "labelVi": "Hoạt động Đào tạo",
+  "titleVi": "Tổ chức đào tạo gọn gàng, theo dõi đến từng người.",
+  "subtitleVi": "Lên lịch buổi học, điểm danh, bài kiểm tra và hồ sơ đào tạo, trên máy tính, máy tính bảng hay điện thoại.",
+  "label": "Training Activities",
+  "titleEn": "Organise training neatly and follow every person.",
+  "subtitleEn": "Schedule sessions, take attendance, run tests and keep training records on a computer, tablet or phone."
+ },
+ {
+  "file": "ma-tran-bao-cao",
+  "chip": "Ma trận Đào tạo & Báo cáo",
+  "bg1": "#1e3f8f",
+  "bg2": "#0b1f4d",
+  "accent": "#60a5fa",
+  "title": "Ma trận đào tạo và báo cáo GMP luôn sẵn sàng cho thanh tra.",
+  "subtitle": "Ma trận theo vị trí công việc được phê duyệt, cùng thư viện báo cáo xuất ra PDF hay Excel chỉ với vài thao tác.",
+  "devices": [
+   {
+    "kind": "mac",
+    "shot": "d-reports",
+    "x": 40,
+    "y": 158,
+    "w": 450
+   },
+   {
+    "kind": "ipad",
+    "shot": "v-matrix",
+    "x": 362,
+    "y": 238,
+    "w": 192,
+    "z": 2
+   }
+  ],
+  "labelVi": "Ma trận Đào tạo & Báo cáo",
+  "titleVi": "Ma trận đào tạo và báo cáo GMP luôn sẵn sàng cho thanh tra.",
+  "subtitleVi": "Ma trận theo vị trí công việc được phê duyệt, cùng thư viện báo cáo xuất ra PDF hay Excel chỉ với vài thao tác.",
+  "label": "Training Matrix & Reports",
+  "titleEn": "Training matrix and GMP reports, always ready for inspection.",
+  "subtitleEn": "An approved matrix by work position, plus a report library exported to PDF or Excel in a few clicks."
+ },
+ {
+  "file": "nhat-ky-kiem-toan",
+  "chip": "Nhật ký Kiểm toán",
+  "bg1": "#155e57",
+  "bg2": "#0a302c",
+  "accent": "#2dd4bf",
+  "title": "Mọi thao tác đều được ghi lại, minh bạch và toàn vẹn.",
+  "subtitle": "Nhật ký kiểm toán theo ALCOA+: ai, làm gì, lúc nào, trạng thái thay đổi ra sao và chữ ký điện tử đi kèm.",
+  "devices": [
+   {
+    "kind": "mac",
+    "shot": "d-audit",
+    "x": 40,
+    "y": 165,
+    "w": 450
+   },
+   {
+    "kind": "iphone",
+    "shot": "p-dashboard",
+    "x": 410,
+    "y": 222,
+    "w": 140,
+    "z": 2
+   }
+  ],
+  "labelVi": "Nhật ký Kiểm toán",
+  "titleVi": "Mọi thao tác đều được ghi lại, minh bạch và toàn vẹn.",
+  "subtitleVi": "Nhật ký kiểm toán theo ALCOA+: ai, làm gì, lúc nào, trạng thái thay đổi ra sao và chữ ký điện tử đi kèm.",
+  "label": "Audit Trail",
+  "titleEn": "Every action is recorded, transparent and intact.",
+  "subtitleEn": "An ALCOA+ audit trail: who did what, when, how the status changed, and the electronic signature that goes with it."
+ }
+]

@@ -1,0 +1,364 @@
+{
+  "title": "Thông báo về Bảo vệ Dữ liệu Cá nhân",
+  "intro": {
+    "title": "Quyền riêng tư của bạn trong EQMS Ngọc Thiện",
+    "description": "Cập nhật lần cuối: 20/07/2026. Thông báo về Bảo vệ Dữ liệu Cá nhân này giải thích một cách minh bạch và chi tiết cách dữ liệu cá nhân có thể được thu thập, tạo ra, ghi nhận, sắp xếp, lưu trữ, truy cập, sử dụng, tiết lộ, chuyển giao, lưu giữ, lưu trữ dài hạn, chỉnh sửa, hạn chế, xoá hoặc được xử lý theo cách khác khi một cá nhân truy cập, quản trị, hỗ trợ hoặc sử dụng hệ thống quản lý chất lượng điện tử do Nguyễn Thế Hoàng (Nguyen The Hoang) phát triển cho Công ty Cổ phần Thương mại và Dược phẩm Ngọc Thiện (Ngoc Thien Pharmaceutical and Trading Joint Stock Company)."
+  },
+  "sections": [
+    {
+      "id": "summary",
+      "title": "Tóm tắt và Cam kết về Quyền riêng tư",
+      "paragraphs": [
+        "Công ty Cổ phần Thương mại và Dược phẩm Ngọc Thiện (Ngoc Thien Pharmaceutical and Trading Joint Stock Company) (sau đây gọi là \"Công ty\", \"Ngọc Thiện\", \"chúng tôi\" hoặc \"của chúng tôi\") coi trọng việc bảo vệ dữ liệu cá nhân, tính bảo mật, tính toàn vẹn của dữ liệu và các hồ sơ điện tử chịu quản lý. Thông báo về Bảo vệ Dữ liệu Cá nhân này (\"Thông báo\") mô tả chúng tôi là ai, các loại dữ liệu cá nhân có thể được xử lý, các nguồn có thể thu được dữ liệu, mục đích và căn cứ pháp lý của việc xử lý, những người hoặc tổ chức có thể được chia sẻ dữ liệu, các biện pháp bảo vệ áp dụng cho dữ liệu cá nhân, các trường hợp dữ liệu có thể được chuyển ra ngoài Việt Nam, thời hạn lưu giữ dữ liệu, cùng các quyền và trách nhiệm của chủ thể dữ liệu.",
+        "Hệ thống quản lý chất lượng điện tử nêu trong Thông báo này (\"EQMS\" hoặc \"Hệ thống\") do Nguyễn Thế Hoàng (Nguyen The Hoang) thiết kế và phát triển cho Công ty. Hệ thống hỗ trợ các hoạt động chất lượng và tuân thủ chịu quản lý, bao gồm kiểm soát tài liệu, kiểm soát phiên bản, bản sao có kiểm soát, đào tạo, sự kiện chất lượng, sai lệch, hành động khắc phục và phòng ngừa, kiểm soát thay đổi, quản lý rủi ro, chữ ký điện tử, nhật ký kiểm toán, thông báo, kiểm soát truy cập, quản trị bảo mật, báo cáo, lưu trữ và các chức năng khác mà Công ty có thể kích hoạt theo từng thời điểm.",
+        "Đối với phần lớn hoạt động xử lý diễn ra trong môi trường vận hành của Công ty, Công ty là bên quyết định mục đích và phương tiện xử lý, do đó đóng vai trò Bên Kiểm soát dữ liệu cá nhân, Bên Kiểm soát và xử lý dữ liệu cá nhân, hoặc một bên chịu trách nhiệm khác được pháp luật công nhận, tuỳ theo từng trường hợp. Nguyễn Thế Hoàng và những người phát triển hệ thống, quản trị viên, nhân sự kỹ thuật, nhà thầu hoặc nhà cung cấp dịch vụ được uỷ quyền khác chỉ được xử lý dữ liệu cá nhân trong phạm vi nhiệm vụ được giao, hướng dẫn bằng văn bản, quyền truy cập, nghĩa vụ bảo mật và quy định pháp luật hiện hành.",
+        "Thông báo này được soạn thảo nhằm đầy đủ, nhưng không loại bỏ nghĩa vụ cung cấp một thông báo cụ thể hơn, lấy sự đồng ý, thực hiện đánh giá tác động, ký kết thoả thuận xử lý dữ liệu, hoàn thiện hồ sơ chuyển dữ liệu ra nước ngoài hoặc đáp ứng một yêu cầu thủ tục khác khi hoạt động xử lý cụ thể đòi hỏi. Khi có mẫu đồng ý, thông báo về lao động, thông báo lâm sàng, thông báo cho nhà cung cấp, thông báo cho khách tham quan, thông báo điều tra hoặc điều khoản quyền riêng tư trong hợp đồng cụ thể được áp dụng, văn bản cụ thể đó cần được đọc cùng với Thông báo này.",
+        "Chúng tôi không bán dữ liệu cá nhân. Chúng tôi không sử dụng dữ liệu cá nhân được xử lý qua EQMS nội bộ cho mục đích quảng cáo theo hành vi không liên quan. Chúng tôi không chủ ý thu thập dữ liệu cá nhân của trẻ em qua EQMS, và Hệ thống không được thiết kế hoặc cung cấp cho người dưới 18 tuổi sử dụng, trừ khi một quy trình kinh doanh hợp pháp cụ thể yêu cầu rõ ràng và các biện pháp bảo vệ pháp lý phù hợp đã được phê duyệt trước."
+      ],
+      "notice": {
+        "title": "Lưu ý quan trọng về rà soát pháp lý",
+        "description": "Thông báo này là thông báo quyền riêng tư vận hành chi tiết và không thay thế cho ý kiến tư vấn chính thức của luật sư Việt Nam có chuyên môn. Trước khi công bố ra bên ngoài hoặc phê duyệt chính thức, Công ty cần xác nhận toàn bộ các trích dẫn văn bản pháp luật, tình trạng pháp lý, thông tin liên hệ, thời hạn lưu giữ, các thoả thuận chuyển dữ liệu và mô tả chức năng thực tế của hệ thống."
+      }
+    },
+    {
+      "id": "who-we-are",
+      "title": "Chúng tôi là ai",
+      "paragraphs": [
+        "Công ty Cổ phần Thương mại và Dược phẩm Ngọc Thiện (Ngoc Thien Pharmaceutical and Trading Joint Stock Company) là tổ chức kinh doanh dược phẩm và thương mại hoạt động trong môi trường chịu quản lý. Công ty sử dụng EQMS để xác lập trách nhiệm giải trình, lưu giữ bằng chứng của các quyết định chất lượng, bảo toàn tính toàn vẹn của các hồ sơ có kiểm soát, phân công trách nhiệm, chứng minh năng lực của nhân sự và hỗ trợ việc tuân thủ các yêu cầu hiện hành về dược phẩm, tính toàn vẹn dữ liệu, an ninh mạng, lao động, hợp đồng và bảo vệ dữ liệu cá nhân.",
+        "EQMS do Nguyễn Thế Hoàng (Nguyen The Hoang) phát triển để Công ty sử dụng cho mục đích kinh doanh được uỷ quyền. Việc Thông báo này nhắc đến người phát triển không có nghĩa là người phát triển độc lập sở hữu, bán hoặc quyết định mục đích sử dụng dữ liệu về nhân viên, nhà thầu, nhà cung cấp, khách hàng, khách tham quan hoặc dữ liệu của hệ thống chất lượng của Công ty. Trừ khi có thoả thuận bằng văn bản hoặc cơ chế xử lý khác được áp dụng, dữ liệu cá nhân được xử lý trong môi trường vận hành chính thức của Công ty do Công ty kiểm soát, và người phát triển chỉ được truy cập khi được uỷ quyền và cần thiết cho các hoạt động phát triển, bảo trì, thẩm định, khắc phục sự cố, bảo mật, hỗ trợ, chuyển đổi dữ liệu, sao lưu, phục hồi hoặc ứng phó sự cố đã được phê duyệt.",
+        "Công ty có thể chỉ định một hoặc nhiều bộ phận điều phối việc tuân thủ quyền riêng tư, chẳng hạn như Pháp chế, Tuân thủ, Đảm bảo Chất lượng, Nhân sự, Công nghệ Thông tin, An ninh Thông tin, Cán bộ Bảo vệ Dữ liệu hoặc một đại diện được uỷ quyền khác. Danh tính và thông tin liên hệ của bộ phận chịu trách nhiệm cần được lưu trong danh bạ nội bộ đã phê duyệt hoặc được bổ sung vào mục liên hệ của Thông báo này trước khi công bố."
+      ]
+    },
+    {
+      "id": "scope",
+      "title": "Phạm vi của Thông báo",
+      "paragraphs": [
+        "Thông báo này áp dụng cho dữ liệu cá nhân được Công ty xử lý liên quan đến EQMS và các hoạt động hỗ trợ liên quan khi chúng tôi là bên chịu trách nhiệm quyết định lý do và cách thức xử lý dữ liệu. Tuỳ theo bối cảnh, Thông báo có thể áp dụng cho nhân viên, nhân sự tạm thời, thực tập sinh, chuyên gia tư vấn, nhà thầu, đại diện được uỷ quyền của nhà cung cấp hoặc khách hàng, kiểm toán viên, thanh tra viên, ứng viên, khách tham quan, quản trị viên hệ thống, người nhận bản sao có kiểm soát ở bên ngoài và những cá nhân khác có thông tin trong một hồ sơ chất lượng hoặc tuân thủ được uỷ quyền.",
+        "Thông báo này có thể áp dụng khi bạn truy cập hoặc sử dụng EQMS, được cấp tài khoản, xác thực vào Hệ thống, sử dụng đăng nhập một lần hoặc xác thực đa yếu tố, nộp hoặc rà soát một tài liệu có kiểm soát, tham gia một quy trình công việc, hoàn thành đào tạo, ký một hồ sơ điện tử, nhận thông báo, yêu cầu hỗ trợ, tham gia kiểm thử hoặc thẩm định, nhận bản sao có kiểm soát, phản hồi một cuộc điều tra, tham dự buổi đào tạo của Công ty hoặc trao đổi với đại diện được uỷ quyền của Công ty về Hệ thống.",
+        "Thông báo này không mặc nhiên điều chỉnh một trang web, ứng dụng, nhà cung cấp định danh, dịch vụ đám mây, nền tảng email, dịch vụ chỉnh sửa văn bản, mạng xã hội hoặc dịch vụ bên ngoài khác của bên thứ ba chỉ vì EQMS có liên kết hoặc tích hợp với dịch vụ đó. Hoạt động bảo vệ quyền riêng tư của các bên thứ ba đó được điều chỉnh bởi thông báo và nghĩa vụ hợp đồng của chính họ. Công ty không chịu trách nhiệm đối với hoạt động xử lý độc lập của dịch vụ bên ngoài, trừ trường hợp pháp luật hiện hành yêu cầu hoặc đã được thoả thuận trong hợp đồng bằng văn bản.",
+        "Khi Công ty chỉ xử lý dữ liệu thay mặt một tổ chức khác theo một thoả thuận xử lý dữ liệu bằng văn bản, tổ chức đó có thể là bên kiểm soát dữ liệu và thông báo quyền riêng tư của tổ chức đó có thể được áp dụng. Trong trường hợp này, Công ty sẽ xử lý dữ liệu cá nhân theo hướng dẫn bằng văn bản, các điều khoản hợp đồng và yêu cầu pháp luật hiện hành, và yêu cầu của chủ thể dữ liệu có thể cần được gửi tới bên kiểm soát liên quan."
+      ],
+      "bullets": [
+        "Sử dụng ứng dụng web EQMS, giao diện tương thích thiết bị di động, giao diện lập trình ứng dụng (API), bảng điều khiển quản trị, công cụ báo cáo và các tích hợp đã được phê duyệt.",
+        "Các hoạt động hỗ trợ kỹ thuật, hỗ trợ người dùng, khắc phục sự cố, thẩm định, đánh giá chất lượng, cấu hình, quản lý thay đổi, sao lưu, phục hồi, khôi phục sau thảm hoạ và an ninh mạng.",
+        "Các quy trình của hệ thống chất lượng, bao gồm soạn thảo, rà soát, phê duyệt, đào tạo, ban hành, huỷ bỏ tài liệu, phân phối bản sao có kiểm soát, sai lệch, CAPA, kiểm soát thay đổi, đánh giá rủi ro, quản lý đánh giá, chất lượng nhà cung cấp và các hoạt động liên quan.",
+        "Các thông tin được gửi qua hoặc liên quan đến Hệ thống, bao gồm email, tin nhắn trong ứng dụng, lời nhắc, thông báo leo thang, cảnh báo, thông báo dịch vụ và thông báo sự cố.",
+        "Các buổi trình diễn, kiểm thử chấp nhận người dùng, môi trường đào tạo, môi trường kiểm thử hoặc môi trường thẩm định được uỷ quyền, trong đó dữ liệu cá nhân chỉ được sử dụng khi cần thiết và chịu các biện pháp kiểm soát phù hợp."
+      ]
+    },
+    {
+      "id": "legal-framework",
+      "title": "Khung pháp lý Việt Nam và Nguyên tắc xử lý",
+      "paragraphs": [
+        "Công ty dự định xử lý dữ liệu cá nhân theo pháp luật Việt Nam áp dụng cho dữ liệu cá nhân, quyền riêng tư, an ninh mạng, giao dịch điện tử, lao động, hồ sơ chất lượng dược phẩm và các hệ thống điện tử chịu quản lý. Khung pháp lý áp dụng có thể bao gồm Luật Bảo vệ dữ liệu cá nhân có hiệu lực từ ngày 01/01/2026, Nghị định số 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân trong phạm vi còn được áp dụng, chuyển tiếp, bổ sung hoặc có liên quan, cùng các văn bản hướng dẫn thi hành, quy định chuyên ngành, hướng dẫn chính thức và mệnh lệnh có giá trị pháp lý ràng buộc áp dụng cho hoạt động xử lý của Công ty.",
+        "Công ty cũng đã yêu cầu Thông báo này tham chiếu Nghị định số 356/2025/NĐ-CP như một văn bản điều chỉnh hoặc hướng dẫn việc xử lý dữ liệu cá nhân tại Việt Nam. Do tên gọi chính xác, văn bản chính thức, tình trạng hiệu lực và mối quan hệ của văn bản được trích dẫn này với Nghị định số 13/2023/NĐ-CP chưa thể được kiểm chứng độc lập trong quá trình soạn thảo phiên bản này, bộ phận Pháp chế hoặc Tuân thủ phải kiểm tra trích dẫn này trên cơ sở dữ liệu văn bản pháp luật chính thức của Việt Nam trước khi Thông báo được ban hành chính thức. Cho đến khi việc kiểm tra hoàn tất, tham chiếu này không được hiểu là một kết luận pháp lý chắc chắn.",
+        "Theo nguyên tắc chung, mọi hoạt động liên quan đến việc thu thập, ghi nhận, phân tích, lưu trữ, sử dụng, tiết lộ, chia sẻ, chuyển giao, kết hợp, truy cập, chỉnh sửa, hạn chế, xoá, huỷ hoặc xử lý dữ liệu cá nhân theo cách khác đều phải có mục đích xác định và hợp pháp, chỉ giới hạn ở dữ liệu cần thiết một cách hợp lý cho mục đích đó, được thông báo minh bạch cho chủ thể dữ liệu khi được yêu cầu, và được bảo vệ bằng các biện pháp tổ chức và kỹ thuật phù hợp.",
+        "Sự đồng ý sẽ được lấy khi đó là căn cứ pháp lý bắt buộc. Sự đồng ý phải tự nguyện, cụ thể, có hiểu biết, rõ ràng, có thể chứng minh được, và được thể hiện dưới hình thức cho phép chủ thể dữ liệu hiểu được loại dữ liệu cá nhân liên quan, mục đích xử lý, các tổ chức hoặc cá nhân liên quan, cũng như quyền và nghĩa vụ của chủ thể dữ liệu. Sự im lặng, không phản hồi, lựa chọn được đánh dấu sẵn hoặc việc không phản đối sẽ không được coi là sự đồng ý trong trường hợp yêu cầu phải có sự đồng ý chủ động.",
+        "Sự đồng ý không phải là căn cứ hợp pháp duy nhất để xử lý. Tuỳ theo pháp luật hiện hành và hoàn cảnh cụ thể, việc xử lý cũng có thể cần thiết để thực hiện hợp đồng lao động, dịch vụ, thương mại hoặc hợp đồng khác; tuân thủ nghĩa vụ pháp lý; bảo vệ tính mạng, sức khoẻ hoặc quyền hợp pháp trong tình huống khẩn cấp; xác lập, thực hiện hoặc bảo vệ các yêu cầu pháp lý; duy trì an ninh; thực hiện nhiệm vụ theo quy định của pháp luật; đáp ứng nghĩa vụ về chất lượng dược phẩm và lưu giữ hồ sơ; hoặc theo đuổi một mục đích hợp pháp khác được pháp luật hiện hành công nhận.",
+        "Khi dữ liệu cá nhân được chuyển ra ngoài Việt Nam, tiết lộ cho bên nhận ở nước ngoài, lưu trữ trên hạ tầng đặt ngoài Việt Nam, được truy cập từ xa từ một quốc gia khác hoặc được cung cấp xuyên biên giới theo cách khác, Công ty sẽ đánh giá việc chuyển giao và áp dụng các biện pháp bảo vệ về minh bạch, sự đồng ý, hợp đồng, đánh giá tác động, nộp hồ sơ, lưu giữ hồ sơ, bảo mật và các biện pháp khác theo yêu cầu của pháp luật Việt Nam hiện hành."
+      ],
+      "bullets": [
+        "Hợp pháp, công bằng và minh bạch: việc xử lý phải dựa trên căn cứ pháp lý áp dụng và được mô tả trung thực, dễ hiểu.",
+        "Giới hạn mục đích: dữ liệu cá nhân chỉ được xử lý cho các mục đích cụ thể, rõ ràng và hợp pháp, trừ khi xác lập được một mục đích tương thích hoặc hợp pháp riêng.",
+        "Tối thiểu hoá dữ liệu: chỉ thu thập hoặc sử dụng dữ liệu có liên quan và cần thiết một cách hợp lý cho mục đích đã được phê duyệt.",
+        "Chính xác: cần thực hiện các bước hợp lý để giữ dữ liệu cá nhân chính xác, đầy đủ và được cập nhật phù hợp.",
+        "Giới hạn lưu giữ: dữ liệu cá nhân có thể định danh không được lưu giữ lâu hơn mức cần thiết, trừ khi pháp luật, GxP, kiểm toán, điều tra, yêu cầu tạm giữ phục vụ tố tụng, bảo mật hoặc hợp đồng biện minh cho việc lưu giữ.",
+        "Toàn vẹn và bảo mật: dữ liệu cá nhân phải được bảo vệ khỏi việc xử lý trái phép hoặc bất hợp pháp và khỏi việc vô tình bị mất, phá huỷ, thay đổi hoặc hư hỏng.",
+        "Trách nhiệm giải trình: Công ty phải chứng minh được rằng đã có các cơ chế quản trị, quy trình, đánh giá, hồ sơ, kiểm soát truy cập và biện pháp bảo mật phù hợp."
+      ],
+      "notice": {
+        "title": "Trích dẫn pháp lý cần được xác nhận",
+        "description": "Trước khi Thông báo này có hiệu lực, Công ty cần thay nội dung kiểm chứng này bằng tên chính thức, phạm vi, ngày ban hành, ngày hiệu lực và tình trạng đã được xác nhận của Nghị định số 356/2025/NĐ-CP, hoặc loại bỏ trích dẫn nếu đó không phải là văn bản pháp luật được áp dụng."
+      }
+    },
+    {
+      "id": "processing-activities",
+      "title": "Các hoạt động xử lý được điều chỉnh",
+      "paragraphs": [
+        "Dữ liệu cá nhân có thể được xử lý trong suốt vòng đời của một tài khoản EQMS và trong suốt vòng đời của các hồ sơ mà cá nhân tham gia. Việc xử lý có thể bắt đầu trước khi tài khoản được tạo, tiếp tục trong thời gian làm việc hoặc cộng tác, và tiếp tục sau khi quyền truy cập bị vô hiệu hoá nếu cần lưu giữ để bảo đảm truy xuất nguồn gốc, tuân thủ pháp luật, đảm bảo chất lượng, bảo mật, sẵn sàng cho kiểm toán hoặc bảo toàn bằng chứng chịu quản lý.",
+        "Các hoạt động xử lý cụ thể phụ thuộc vào các phân hệ được Công ty cấu hình, vai trò của cá nhân, các quy trình công việc mà cá nhân tham gia, các hồ sơ được giao cho cá nhân, các quyền được cấp, cùng với hạ tầng và dịch vụ của bên thứ ba mà Công ty sử dụng. Không phải loại dữ liệu nào được mô tả trong Thông báo này cũng áp dụng cho mọi người dùng."
+      ],
+      "bullets": [
+        "Tạo, cấp phát, cập nhật, tạm ngưng, kích hoạt lại và chấm dứt tài khoản người dùng.",
+        "Xác thực danh tính, kiểm tra mật khẩu hoặc mã thông báo, vận hành đăng nhập một lần, áp dụng xác thực đa yếu tố và quản lý phiên làm việc hoặc thiết bị tin cậy.",
+        "Phân công vai trò, nhóm, bộ phận, đơn vị kinh doanh, trách nhiệm đối với tài liệu, việc tham gia quy trình, chương trình đào tạo và quyền bảo mật.",
+        "Ghi nhận việc soạn thảo, đồng soạn thảo, rà soát, phê duyệt, từ chối, chữ ký điện tử, xác nhận đã đọc, nhận xét, quyết định, ngày hoàn thành và thời điểm của các bước trong quy trình.",
+        "Quản lý phiên bản tài liệu, biểu mẫu có kiểm soát, trang bìa, đầu trang, chân trang, hình mờ, hoạt động ban hành, bản sao có kiểm soát, thu hồi, hết hạn, huỷ bỏ và lưu trữ.",
+        "Quản lý các sự kiện chất lượng như sai lệch, CAPA, sự không phù hợp, khiếu nại, thay đổi, đánh giá rủi ro, đánh giá, thanh tra, điều tra, kiểm tra hiệu quả và các hoạt động về chất lượng nhà cung cấp.",
+        "Tổ chức đào tạo, ghi nhận việc giao và hoàn thành đào tạo, tính hạn hoàn thành, gửi lời nhắc và thông báo leo thang, đánh giá tình trạng đủ năng lực và lưu giữ bằng chứng đào tạo.",
+        "Tạo các báo cáo, bảng điều khiển, chỉ số, tóm tắt hoạt động, bằng chứng kiểm toán, bộ hồ sơ thanh tra và dữ liệu xuất được Công ty cho phép.",
+        "Giám sát tính sẵn sàng, hiệu năng, cấu hình, dung lượng, lỗi, nhật ký, sự kiện bảo mật, hành vi bất thường và việc tuân thủ các yêu cầu sử dụng hợp lệ.",
+        "Cung cấp dịch vụ hỗ trợ người dùng, hỗ trợ kỹ thuật, gỡ lỗi, ứng phó sự cố, thẩm định, chuyển đổi dữ liệu, sao lưu, phục hồi, khôi phục sau thảm hoạ và duy trì hoạt động liên tục."
+      ]
+    },
+    {
+      "id": "information-provided",
+      "title": "Dữ liệu cá nhân do bạn hoặc người được uỷ quyền cung cấp",
+      "paragraphs": [
+        "Bạn, quản lý của bạn, bộ phận Nhân sự, Đảm bảo Chất lượng, Công nghệ Thông tin, quản trị viên hệ thống, quản trị viên bộ phận, điều phối viên đào tạo hoặc một người được uỷ quyền khác có thể cung cấp dữ liệu cá nhân nhằm tạo và quản trị tài khoản của bạn, giao việc, ghi nhận năng lực, xử lý một sự kiện chất lượng, phản hồi yêu cầu hỗ trợ hoặc duy trì một hồ sơ chịu quản lý đầy đủ và chính xác.",
+        "Khi có trường nhập tự do, ô nhận xét, tệp đính kèm, mô tả điều tra, câu trả lời trong đào tạo, hồ sơ CAPA, mô tả sai lệch hoặc trường nhập mở khác, người dùng phải tránh nhập dữ liệu cá nhân quá mức, không liên quan, thu thập trái phép, mang tính phân biệt đối xử, phỉ báng hoặc không liên quan đến mục đích kinh doanh đã được phê duyệt. Dữ liệu cá nhân nhạy cảm chỉ được nhập khi có yêu cầu cụ thể, được uỷ quyền và được bảo vệ phù hợp."
+      ],
+      "bullets": [
+        "Dữ liệu định danh, như họ và tên, tên thường gọi, tên dùng khi ký, mã nhân viên hoặc mã nhà thầu, tên đăng nhập, ảnh, chữ viết tắt tên và các thông tin định danh khác cần thiết để phân biệt người dùng này với người dùng khác.",
+        "Dữ liệu nghề nghiệp và tổ chức, như chức danh, vai trò, bộ phận, đơn vị kinh doanh, địa điểm làm việc, người quản lý trực tiếp, loại hình lao động, trình độ, trách nhiệm, nhóm tham gia và cấp độ phân quyền.",
+        "Dữ liệu liên hệ công việc, như địa chỉ email công việc, số điện thoại công việc, vị trí văn phòng, địa chỉ doanh nghiệp và thông tin liên hệ khẩn cấp hoặc hỗ trợ đã được phê duyệt.",
+        "Dữ liệu tài khoản, như tên đăng nhập, thông tin liên quan đến mật khẩu, thông tin khôi phục, mã định danh đăng nhập một lần, việc đăng ký xác thực đa yếu tố, câu hỏi bảo mật khi được bật và các thiết lập tài khoản.",
+        "Dữ liệu quy trình và chất lượng, như việc giao tài liệu, nhận xét rà soát, quyết định phê duyệt, lý do từ chối, mô tả sự kiện chất lượng, kết quả điều tra, người phụ trách CAPA, đánh giá rủi ro, kết quả kiểm tra hiệu quả và thông tin nhận bản sao có kiểm soát.",
+        "Dữ liệu đào tạo và năng lực, như khoá học được giao, chương trình đào tạo, hạn hoàn thành, điểm danh, điểm số, số lần thực hiện, hồ sơ hoàn thành, xác nhận, chứng chỉ, năng lực và tình trạng đủ năng lực.",
+        "Dữ liệu chữ ký điện tử, như ý nghĩa của chữ ký, ngày và giờ ký, hồ sơ liên quan, bằng chứng xác thực, lý do ký và xác nhận rằng chữ ký do đúng cá nhân có tên thực hiện.",
+        "Dữ liệu hỗ trợ và trao đổi, như nội dung yêu cầu hỗ trợ, email, tin nhắn trò chuyện, biên bản họp, ảnh chụp màn hình, tệp đính kèm, mô tả kỹ thuật và các phản hồi được cung cấp trong quá trình khắc phục sự cố hoặc hỗ trợ người dùng.",
+        "Dữ liệu của khách tham quan, nhà cung cấp, khách hàng, kiểm toán viên hoặc người nhận bên ngoài khi có liên quan đến một quy trình chất lượng được uỷ quyền, như thông tin liên hệ, tổ chức, mục đích truy cập, thông tin giao nhận bản sao có kiểm soát, cam kết bảo mật và lịch sử trao đổi.",
+        "Mọi dữ liệu cá nhân khác do cá nhân tự nguyện cung cấp hoặc do người đại diện được uỷ quyền nhập hợp pháp vào Hệ thống cho một mục đích đã được ghi nhận và phê duyệt."
+      ]
+    },
+    {
+      "id": "automatic-information",
+      "title": "Thông tin được thu thập hoặc tạo ra tự động",
+      "paragraphs": [
+        "EQMS và hạ tầng hỗ trợ có thể tự động tạo ra hoặc thu thập dữ liệu kỹ thuật, bảo mật và sử dụng khi một người truy cập Hệ thống, xem hồ sơ, tải xuống hoặc xem trước một tệp được phép, ký điện tử, thay đổi thiết lập, hoàn thành một bước trong quy trình, tương tác với một tích hợp hoặc sử dụng dịch vụ theo cách khác. Một phần thông tin này có thể trực tiếp định danh một người hoặc trở nên có thể định danh khi kết hợp với thông tin tài khoản hoặc thông tin lao động.",
+        "Các hồ sơ được tạo tự động có vai trò quan trọng đối với an ninh mạng, hỗ trợ vận hành, tính toàn vẹn dữ liệu, khả năng kiểm toán, truy xuất nguồn gốc, thẩm định, điều tra sự cố và tuân thủ quy định. Do nhật ký kiểm toán và nhật ký bảo mật có thể là yêu cầu bắt buộc về pháp lý hoặc vận hành, người dùng có thể không từ chối được toàn bộ việc thu thập này nếu vẫn tiếp tục sử dụng Hệ thống."
+      ],
+      "bullets": [
+        "Ngày và giờ truy cập, đăng xuất, xác thực, đổi mật khẩu, hết hạn phiên, ký điện tử, tạo hồ sơ, xem, tải xuống, chỉnh sửa, chuyển tiếp, rà soát, phê duyệt, từ chối, ban hành, thu hồi, thử xoá hoặc thao tác quản trị.",
+        "Địa chỉ IP, thông tin máy chủ trung gian, mã định danh thiết bị, loại và phiên bản trình duyệt, hệ điều hành, đặc điểm màn hình hoặc giao diện, ngôn ngữ, múi giờ và thông tin mạng.",
+        "Mã định danh phiên, mã thông báo bảo mật, xác nhận đăng nhập một lần, sự kiện xác thực đa yếu tố, lần đăng nhập không thành công, sự kiện khoá tài khoản, tình trạng thiết bị tin cậy và các dấu hiệu rủi ro của phiên.",
+        "Trang, hồ sơ, tệp, tính năng, liên kết, phân hệ và báo cáo đã truy cập; từ khoá tìm kiếm; thao tác trong quy trình; yêu cầu xuất dữ liệu; thời gian sử dụng; và các thông tin tương tác hoặc sử dụng khác.",
+        "Thông tin nhật ký kiểm toán, bao gồm danh tính người thực hiện, thao tác đã thực hiện, hồ sơ hoặc đối tượng bị ảnh hưởng, giá trị trước, giá trị sau, ngày và giờ, lý do thay đổi khi được yêu cầu và các mã liên kết kỹ thuật.",
+        "Nhật ký ứng dụng, máy chủ, cơ sở dữ liệu, lưu trữ, email, tích hợp, nhà cung cấp định danh, sao lưu và bảo mật được dùng để vận hành, bảo vệ, khắc phục sự cố, thẩm định và giám sát Hệ thống.",
+        "Thông báo lỗi, thông tin chẩn đoán, thông tin hiệu năng, dữ liệu cấu hình, báo cáo sự cố ứng dụng, dữ liệu đo lường phục vụ hỗ trợ, thông tin dung lượng và thông tin về các dịch vụ không khả dụng hoặc suy giảm.",
+        "Vị trí tương đối được suy ra từ thông tin mạng khi cần thiết để phát hiện truy cập đáng ngờ, áp dụng các hạn chế bảo mật hoặc điều tra sự cố; EQMS không nhằm theo dõi liên tục vị trí chính xác của cá nhân trừ khi được cấu hình rõ ràng và được phê duyệt hợp pháp."
+      ]
+    },
+    {
+      "id": "other-sources",
+      "title": "Thông tin thu được từ các nguồn khác",
+      "paragraphs": [
+        "Công ty có thể nhận dữ liệu cá nhân từ các bộ phận nội bộ, tổ chức liên kết, khách hàng hoặc nhà cung cấp được uỷ quyền, nhà cung cấp định danh, Microsoft 365 hoặc các dịch vụ cộng tác tương tự, nền tảng đào tạo, hệ thống nhân sự, hệ thống kiểm soát ra vào, công cụ thẩm định, dịch vụ email hoặc các hệ thống được phê duyệt khác khi việc tích hợp hoặc đồng bộ là cần thiết cho một mục đích đã được ghi nhận.",
+        "Thông tin nhận được từ nguồn khác sẽ chỉ được sử dụng theo cách phù hợp với mục đích thu thập, các thông báo đã cung cấp cho chủ thể dữ liệu, thoả thuận giữa Công ty với nguồn liên quan và pháp luật hiện hành. Công ty cần đánh giá độ tin cậy, độ chính xác và căn cứ pháp lý của dữ liệu từ bên thứ ba trước khi dựa vào đó để đưa ra một quyết định quan trọng."
+      ],
+      "bullets": [
+        "Hệ thống nhân sự hoặc quản lý lực lượng lao động, về danh tính, bộ phận, chức danh, người quản lý, ngày bắt đầu, ngày kết thúc, tình trạng lao động và điều kiện tham gia đào tạo.",
+        "Hệ thống quản lý định danh và truy cập, về đăng nhập một lần, nhóm trong danh bạ, tình trạng xác thực, mã định danh người dùng và các thuộc tính bảo mật.",
+        "Người quản lý, chủ sở hữu quy trình, Đảm bảo Chất lượng, Kiểm soát Tài liệu, điều phối viên đào tạo, chủ sở hữu hệ thống và quản trị viên bộ phận, về phân công, trách nhiệm, năng lực và phê duyệt quyền truy cập.",
+        "Khách hàng, nhà cung cấp, nhà thầu, kiểm toán viên bên ngoài, thanh tra viên và đối tác kinh doanh, về đầu mối liên hệ được uỷ quyền, hồ sơ chất lượng, điều tra, khiếu nại, bản sao có kiểm soát hoặc các hoạt động theo hợp đồng.",
+        "Các dịch vụ kỹ thuật được phê duyệt cho việc gửi email, lưu trữ tệp, sao lưu, giám sát, bảo mật, phân tích, chỉnh sửa văn bản hoặc hỗ trợ, tuân theo các thoả thuận và biện pháp bảo vệ hiện hành.",
+        "Các nguồn công khai hoặc chính thức khi việc sử dụng là hợp pháp và cần thiết, như sổ đăng ký hành nghề, quyết định của cơ quan nhà nước, danh sách trừng phạt hoặc các ấn phẩm quản lý liên quan đến một nghĩa vụ tuân thủ."
+      ]
+    },
+    {
+      "id": "sensitive-data",
+      "title": "Dữ liệu cá nhân nhạy cảm và cách xử lý đặc biệt",
+      "paragraphs": [
+        "Một số dữ liệu cá nhân có thể được coi là nhạy cảm theo pháp luật Việt Nam hoặc theo tiêu chuẩn phân loại nội bộ của Công ty. Ví dụ có thể gồm thông tin sức khoẻ, thông tin sinh trắc học, thông tin tài chính, vị trí chính xác, thông tin về đời sống riêng tư, thông tin xác thực, thông tin về tiền án hoặc kỷ luật, và dữ liệu thể hiện các đặc điểm có thể gây rủi ro cao hơn cho cá nhân nếu bị lạm dụng.",
+        "EQMS không nhằm được dùng như một kho lưu trữ chung cho dữ liệu cá nhân nhạy cảm. Dữ liệu nhạy cảm chỉ được xử lý khi cần thiết cho một mục đích chất lượng, an toàn, lao động, pháp lý, bảo mật hoặc tuân thủ đã được phê duyệt; khi có căn cứ pháp lý phù hợp; khi đã cung cấp thông báo hoặc lấy sự đồng ý theo yêu cầu; và khi áp dụng các biện pháp bảo vệ tăng cường, hạn chế truy cập, bảo mật và kiểm soát việc lưu giữ.",
+        "Người dùng không được tải lên hồ sơ bệnh án, giấy tờ tuỳ thân, thông tin ngân hàng, mẫu sinh trắc học, thư từ cá nhân hoặc dữ liệu có rủi ro cao khác chỉ vì tiện lợi. Khi một sự kiện chất lượng liên quan đến sức khoẻ, thương tích, hiệu quả công việc, hành vi sai phạm bị cáo buộc hoặc vấn đề nhạy cảm khác của một cá nhân, hồ sơ chỉ nên chứa thông tin cần thiết để điều tra và ghi nhận sự kiện, và quyền truy cập nên được giới hạn cho những người có nhu cầu chính đáng cần biết."
+      ],
+      "notice": {
+        "title": "Không nhập dữ liệu nhạy cảm không cần thiết",
+        "description": "Các trường nhập tự do và tệp đính kèm có thể tạo ra rủi ro về quyền riêng tư. Người dùng nên che các chi tiết cá nhân không liên quan và sử dụng các phân hệ bị hạn chế hoặc kho lưu trữ bên ngoài đã được phê duyệt khi Công ty đã chỉ định một nơi phù hợp hơn cho thông tin nhạy cảm."
+      }
+    },
+    {
+      "id": "purposes",
+      "title": "Cách thức và lý do chúng tôi sử dụng dữ liệu cá nhân",
+      "paragraphs": [
+        "Công ty chỉ sử dụng dữ liệu cá nhân cho các mục đích chính đáng, đã được ghi nhận và được uỷ quyền, liên quan đến việc làm hoặc cộng tác, quản lý chất lượng dược phẩm, tuân thủ quy định, an ninh thông tin, quản trị hệ thống, hỗ trợ, nghĩa vụ pháp lý và việc bảo vệ Công ty cùng các cá nhân bị ảnh hưởng. Dữ liệu cá nhân sẽ không được sử dụng lại theo cách không tương thích với mục đích ban đầu, trừ khi đã xác lập thêm căn cứ hợp pháp và các biện pháp minh bạch phù hợp.",
+        "Khi việc xử lý là cần thiết để vận hành một hệ thống chất lượng chịu quản lý, một số dữ liệu là bắt buộc. Việc từ chối cung cấp thông tin bắt buộc về danh tính, vai trò, đào tạo, chữ ký, bảo mật hoặc quy trình có thể khiến Công ty không thể tạo tài khoản, giao công việc chịu quản lý, chấp nhận chữ ký điện tử, chứng minh năng lực hoặc cho phép tiếp tục truy cập Hệ thống."
+      ],
+      "bullets": [
+        "Cung cấp, vận hành, bảo trì, cấu hình, thẩm định, đánh giá, hỗ trợ và cải tiến EQMS cùng các tích hợp đã được phê duyệt.",
+        "Tạo và quản trị tài khoản, xác minh danh tính, áp dụng phân quyền theo vai trò, thực thi phân tách nhiệm vụ và ngăn chặn việc sử dụng trái phép.",
+        "Chuyển công việc tới người soạn thảo, người rà soát, người phê duyệt, giảng viên, học viên, người điều tra, người phụ trách CAPA, chủ sở hữu quy trình, Đảm bảo Chất lượng, Kiểm soát Tài liệu và những người tham gia được uỷ quyền khác.",
+        "Ghi nhận các thao tác có ý nghĩa pháp lý và vận hành, bao gồm chữ ký điện tử, quyết định, xác nhận, nhận xét, phê duyệt, từ chối, thay đổi và việc hoàn thành công việc được giao.",
+        "Duy trì lịch sử tài liệu có kiểm soát, lịch sử phiên bản, nhật ký kiểm toán, hồ sơ đào tạo, bằng chứng sự kiện chất lượng, hồ sơ bản sao có kiểm soát và các thông tin khác cần thiết cho việc truy xuất nguồn gốc và sẵn sàng cho thanh tra.",
+        "Gửi các thông tin giao dịch, bao gồm việc giao công việc, lời nhắc, thông báo quá hạn, thông báo leo thang, cảnh báo bảo mật, thư đặt lại mật khẩu, yêu cầu phê duyệt, thông báo ban hành, thông báo bản sao có kiểm soát và thông báo dịch vụ.",
+        "Giám sát hiệu năng hệ thống, chẩn đoán lỗi, quản lý dung lượng, phòng tránh mất dữ liệu, khôi phục dịch vụ, kiểm tra bản sao lưu và hỗ trợ duy trì hoạt động liên tục cũng như khôi phục sau thảm hoạ.",
+        "Bảo vệ tính bảo mật, toàn vẹn, sẵn sàng, xác thực và trách nhiệm giải trình của Hệ thống và các hồ sơ; phát hiện hoạt động đáng ngờ; điều tra sự cố; thực thi các quy tắc sử dụng hợp lệ; và ngăn chặn gian lận hoặc lạm dụng.",
+        "Thực hiện đánh giá nội bộ, đánh giá bên ngoài, thanh tra của cơ quan quản lý, xem xét của lãnh đạo, chỉ số chất lượng, phân tích xu hướng, phân tích nguyên nhân gốc rễ, kiểm tra hiệu quả và các hoạt động cải tiến liên tục.",
+        "Phản hồi các yêu cầu hợp pháp, lệnh của toà án, yêu cầu của cơ quan nhà nước hoặc cơ quan quản lý, các vấn đề lao động, yêu cầu pháp lý, nghĩa vụ hợp đồng, yêu cầu bảo hiểm hoặc các cuộc điều tra.",
+        "Xác lập, thực hiện hoặc bảo vệ quyền của Công ty và bảo vệ quyền, sự an toàn, tài sản, hệ thống và lợi ích hợp pháp của Công ty, nhân sự, khách hàng, nhà cung cấp và những người bị ảnh hưởng khác.",
+        "Tạo thông tin tổng hợp, đã loại bỏ định danh, ẩn danh hoặc thống kê phục vụ quản trị hệ thống, lập kế hoạch dung lượng, cải tiến chất lượng và báo cáo quản lý khi các cá nhân không thể bị nhận dạng một cách hợp lý.",
+        "Đánh giá và cải thiện trải nghiệm người dùng, quy trình, biểu mẫu, thông báo, báo cáo và quy trình hỗ trợ, với điều kiện việc giám sát là tương xứng và phù hợp với pháp luật hiện hành cũng như chính sách của Công ty."
+      ]
+    },
+    {
+      "id": "automated-processing-ai",
+      "title": "Xử lý tự động, phân tích dữ liệu và trí tuệ nhân tạo",
+      "paragraphs": [
+        "EQMS có thể sử dụng các quy tắc tự động để tính hạn hoàn thành, xác định luồng chuyển của quy trình, xác định đào tạo quá hạn, tạo thông báo, áp dụng chuyển trạng thái tài liệu, phát hiện dữ liệu trùng lặp hoặc không nhất quán, thực thi quy tắc kiểm tra, hiển thị bảng điều khiển hoặc xác định các hồ sơ đáp ứng tiêu chí đã cấu hình. Các quy tắc này hỗ trợ việc quản trị và tuân thủ nhưng không thay thế trách nhiệm của nhân sự được uỷ quyền trong việc xem xét các quyết định quan trọng về chất lượng hoặc lao động.",
+        "Công ty có thể đưa vào các tính năng trí tuệ nhân tạo hoặc phân tích nâng cao cho các chức năng như tìm kiếm tài liệu, tóm tắt, phân loại, trích xuất siêu dữ liệu, xác định tài liệu sắp hết hạn, phát hiện điểm có thể không nhất quán, gợi ý hồ sơ liên quan, soạn thảo văn bản không mang tính ràng buộc hoặc hỗ trợ phân tích xu hướng. Mọi tính năng như vậy phải được đánh giá, cho phép, thẩm định khi có yêu cầu và được quản lý bằng các biện pháp kiểm soát đã ghi nhận trước khi đưa vào sử dụng chính thức.",
+        "Kết quả do AI tạo ra có thể không đầy đủ, không chính xác, lỗi thời, thiên lệch hoặc không phù hợp cho một quyết định chịu quản lý. Người dùng phải tự kiểm tra kết quả có sự hỗ trợ của AI dựa trên hồ sơ gốc có thẩm quyền, quy trình đã phê duyệt, quy định hiện hành và đánh giá chuyên môn. Kết quả AI không được coi là phê duyệt cuối cùng, chữ ký điện tử, nguyên nhân gốc rễ, kết luận tuân thủ, quyết định xuất xưởng hoặc kết luận pháp lý, trừ khi một người có thẩm quyền đã xem xét và chấp nhận thông qua quy trình đã phê duyệt.",
+        "Dữ liệu cá nhân không nên được gửi tới dịch vụ AI bên ngoài hoặc công cộng, trừ khi Công ty đã phê duyệt dịch vụ, đánh giá luồng dữ liệu, xác lập căn cứ hợp pháp, cấu hình các biện pháp bảo vệ phù hợp về bảo mật và lưu giữ, và hoàn tất mọi thủ tục chuyển dữ liệu ra nước ngoài hoặc thẩm định nhà cung cấp theo yêu cầu."
+      ],
+      "notice": {
+        "title": "Không có quyết định quan trọng hoàn toàn tự động",
+        "description": "Trừ khi được công bố cụ thể và phê duyệt hợp pháp, Công ty không sử dụng EQMS để đưa ra các quyết định gây ra hệ quả pháp lý hoặc hệ quả quan trọng tương tự đối với một cá nhân chỉ thông qua xử lý tự động mà không có sự tham gia thực chất của con người."
+      }
+    },
+    {
+      "id": "sharing",
+      "title": "Cách chúng tôi chia sẻ dữ liệu cá nhân",
+      "paragraphs": [
+        "Dữ liệu cá nhân chỉ được tiết lộ trong nội bộ hoặc ra bên ngoài khi bên nhận có mục đích được uỷ quyền, nhu cầu chính đáng cần biết và căn cứ phù hợp về pháp lý, hợp đồng, lao động, chất lượng, bảo mật hoặc quản lý. Quyền truy cập trong EQMS nhìn chung được kiểm soát qua tài khoản người dùng, vai trò, nhóm, quyền, việc tham gia quy trình, phạm vi bộ phận hoặc đơn vị kinh doanh, quyền sở hữu hồ sơ, trách nhiệm đối với tài liệu và các biện pháp kiểm soát quản trị.",
+        "Việc một người làm việc cho Công ty không mặc nhiên cho phép người đó xem mọi hồ sơ. Các sự kiện chất lượng, cuộc điều tra, bằng chứng kiểm toán, nhật ký bảo mật, vấn đề kỷ luật, thông tin nhà cung cấp, tài liệu có kiểm soát và dữ liệu cá nhân nhạy cảm cần được hạn chế theo nguyên tắc đặc quyền tối thiểu và cần biết.",
+        "Chúng tôi không bán dữ liệu cá nhân. Chúng tôi không tiết lộ dữ liệu cá nhân trong EQMS cho các bên môi giới dữ liệu hoặc sử dụng cho quảng cáo nhắm mục tiêu không liên quan. Khi một bên thứ ba xử lý dữ liệu cá nhân cho Công ty, Công ty cần thực hiện thẩm định phù hợp và xác lập các nghĩa vụ bằng văn bản về bảo mật, an ninh, mục đích được phép, hỗ trợ xử lý yêu cầu của chủ thể dữ liệu, thông báo sự cố, xoá hoặc trả lại dữ liệu, quyền kiểm tra, bên thầu phụ và chuyển dữ liệu ra nước ngoài."
+      ],
+      "bullets": [
+        "Nhân sự được uỷ quyền của Công ty, người quản lý, chủ sở hữu quy trình, Đảm bảo Chất lượng, Kiểm soát Tài liệu, Nhân sự, Pháp chế, Tuân thủ, Công nghệ Thông tin, An ninh Thông tin, Kiểm toán Nội bộ và lãnh đạo cấp cao khi việc truy cập là cần thiết cho trách nhiệm của họ.",
+        "Người phát triển và quản trị hệ thống, bao gồm Nguyễn Thế Hoàng (Nguyen The Hoang), chỉ khi việc truy cập được uỷ quyền và cần thiết cho phát triển, bảo trì, hỗ trợ, thẩm định, chuyển đổi dữ liệu, khắc phục sự cố, bảo mật, sao lưu, phục hồi hoặc ứng phó sự cố.",
+        "Các nhà cung cấp dịch vụ lưu trữ đám mây, trung tâm dữ liệu, lưu trữ, sao lưu, email, định danh, cộng tác, chỉnh sửa văn bản, giám sát, an ninh mạng, hỗ trợ và dịch vụ khác hoạt động theo hợp đồng và hướng dẫn bằng văn bản.",
+        "Chuyên gia tư vấn, kiểm toán viên, nhà tư vấn, tổ chức chứng nhận, công ty bảo hiểm, phòng thí nghiệm bên ngoài, nhà thầu hoặc người đại diện pháp lý khi việc tiết lộ là cần thiết và có nghĩa vụ bảo mật áp dụng.",
+        "Khách hàng, nhà cung cấp, đối tác kinh doanh, người nhận bản sao có kiểm soát hoặc các bên bên ngoài khác khi thông tin là cần thiết để thực hiện một quy trình chất lượng, hợp đồng, phân phối, khiếu nại, đánh giá hoặc điều tra đã được phê duyệt.",
+        "Cơ quan quản lý, thanh tra viên, cơ quan thực thi pháp luật, toà án, cơ quan nhà nước hoặc cơ quan có thẩm quyền khác khi việc tiết lộ được pháp luật yêu cầu hoặc cho phép, cần thiết để bảo vệ quyền hoặc sự an toàn, hoặc được yêu cầu cho một cuộc thanh tra hay điều tra của cơ quan quản lý.",
+        "Bên kế thừa, bên mua, nhà đầu tư, bên cấp vốn hoặc cố vấn liên quan đến một giao dịch sáp nhập, tái cấu trúc, cấp vốn, chuyển nhượng tài sản, thay đổi quyền kiểm soát hoặc giao dịch tương tự dự kiến hoặc đã hoàn tất, với các hạn chế phù hợp về bảo mật và sử dụng hợp pháp.",
+        "Bất kỳ bên nhận nào khác được thông báo cụ thể cho chủ thể dữ liệu khi có sự đồng ý hợp lệ hoặc một căn cứ hợp pháp khác cho việc tiết lộ."
+      ]
+    },
+    {
+      "id": "cross-border",
+      "title": "Chuyển dữ liệu ra nước ngoài và truy cập từ xa",
+      "paragraphs": [
+        "Việc chuyển dữ liệu ra nước ngoài có thể xảy ra khi dữ liệu cá nhân được lưu trữ trên hạ tầng ngoài Việt Nam, được truyền tới nhà cung cấp dịch vụ nước ngoài, được nhân sự ở quốc gia khác truy cập từ xa, nằm trong một yêu cầu hỗ trợ ở nước ngoài, được sao lưu tới một vùng dữ liệu ở nước ngoài hoặc được cung cấp theo cách khác cho tổ chức hay cá nhân ở ngoài Việt Nam.",
+        "Trước khi diễn ra việc chuyển dữ liệu ra nước ngoài thuộc phạm vi điều chỉnh, Công ty cần xác định loại dữ liệu, mục đích, quốc gia đến, bên nhận, hệ thống, thời hạn lưu giữ, cách thức truy cập, rủi ro và biện pháp bảo vệ an ninh. Công ty cũng cần xác định liệu có cần sự đồng ý, thông báo, điều khoản hợp đồng, đánh giá tác động chuyển dữ liệu, đánh giá tác động xử lý dữ liệu cá nhân, hồ sơ nộp cơ quan có thẩm quyền, thông báo cho cơ quan quản lý, biện pháp lưu trữ trong nước hoặc điều kiện khác hay không.",
+        "Khi sử dụng bên nhận hoặc nhà cung cấp dịch vụ ở nước ngoài, Công ty cần yêu cầu bên nhận chỉ xử lý dữ liệu cho mục đích được uỷ quyền; giữ bí mật; áp dụng biện pháp bảo mật phù hợp; hạn chế việc chuyển tiếp; thông báo sự cố cho Công ty; hỗ trợ xử lý yêu cầu của chủ thể dữ liệu; xoá hoặc trả lại dữ liệu khi kết thúc dịch vụ; và cho phép kiểm tra việc tuân thủ một cách phù hợp.",
+        "Công ty có thể tạm dừng việc chuyển dữ liệu, hạn chế truy cập từ xa, yêu cầu lưu trữ dữ liệu tại Việt Nam, thay đổi nhà cung cấp dịch vụ, áp dụng thêm mã hoá hoặc triển khai các biện pháp bổ sung khác khi việc chuyển giao có rủi ro không thể chấp nhận được hoặc khi pháp luật hay cơ quan có thẩm quyền yêu cầu."
+      ],
+      "notice": {
+        "title": "Minh bạch khi chuyển dữ liệu ra nước ngoài",
+        "description": "Khi pháp luật Việt Nam yêu cầu, Công ty sẽ thông báo cho chủ thể dữ liệu về bên nhận ở nước ngoài, loại dữ liệu được chuyển, mục đích, phương thức chuyển, rủi ro có thể xảy ra và các quyền hiện có, đồng thời lấy sự đồng ý hoặc đáp ứng một điều kiện hợp pháp khác trước khi chuyển."
+      }
+    },
+    {
+      "id": "security",
+      "title": "Biện pháp bảo mật",
+      "paragraphs": [
+        "Công ty áp dụng các biện pháp bảo vệ về hành chính, vật lý và kỹ thuật nhằm bảo vệ dữ liệu cá nhân và hồ sơ chịu quản lý khỏi việc vô tình hoặc cố ý bị phá huỷ, mất mát, thay đổi, tiết lộ trái phép, truy cập trái phép, lạm dụng và các mối đe doạ bảo mật khác. Các biện pháp bảo vệ được lựa chọn theo tính chất, khối lượng, mức độ nhạy cảm, bối cảnh, mục đích và rủi ro của hoạt động xử lý, và có thể được cập nhật khi công nghệ, mối đe doạ, yêu cầu kinh doanh và nghĩa vụ pháp lý thay đổi.",
+        "Không có hệ thống thông tin, mạng, phương thức truyền, nền tảng lưu trữ hay biện pháp bảo mật nào có thể bảo đảm an toàn tuyệt đối. Người dùng cũng có trách nhiệm, bao gồm bảo vệ thông tin đăng nhập, chỉ sử dụng thiết bị và mạng đã được phê duyệt, báo cáo hoạt động đáng ngờ, không chia sẻ trái phép và tuân thủ các quy trình của Công ty."
+      ],
+      "bullets": [
+        "Kiểm soát truy cập theo vai trò, cấu hình đặc quyền tối thiểu, phân tách nhiệm vụ, phân quyền theo quy trình, hạn chế ở cấp hồ sơ và rà soát quyền truy cập định kỳ.",
+        "Tài khoản người dùng riêng biệt, kiểm soát mật khẩu, xác thực đa yếu tố khi được bật, kiểm soát đăng nhập một lần, hết hạn phiên, khoá tài khoản, hạn chế theo thiết bị hoặc mạng và khôi phục tài khoản có kiểm soát.",
+        "Nhật ký kiểm toán, nhật ký sự kiện, kiểm soát chữ ký điện tử, đóng dấu thời gian, lịch sử thay đổi, giá trị trước và sau, trường lý do thay đổi và khả năng truy xuất các thao tác quản trị.",
+        "Mã hoá khi truyền, giao thức mạng an toàn, mã hoá khi lưu trữ khi phù hợp, bản sao lưu được bảo vệ, quản lý khoá hoặc thông tin bí mật an toàn và hạn chế truy cập cơ sở dữ liệu hoặc kho lưu trữ.",
+        "Phát triển an toàn, rà soát mã nguồn, quản lý lỗ hổng, quản lý thư viện phụ thuộc, vá lỗi, kiểm soát thay đổi, kiểm soát cấu hình, kiểm thử, thẩm định và triển khai có kiểm soát.",
+        "Tường lửa, bảo vệ thiết bị đầu cuối, chống mã độc, giám sát, phát hiện xâm nhập, phát hiện bất thường, giới hạn tần suất truy cập, ghi nhật ký an toàn, cảnh báo và quy trình ứng phó sự cố khi phù hợp.",
+        "Sao lưu, kiểm tra khả năng phục hồi, khôi phục sau thảm hoạ, duy trì hoạt động liên tục, dự phòng, kiểm tra tính toàn vẹn và lưu giữ các bản sao có thể phục hồi theo quy trình đã phê duyệt.",
+        "Bảo vệ vật lý đối với máy chủ, thiết bị mạng, phương tiện sao lưu, văn phòng và các cơ sở khác chứa hoặc cho phép truy cập dữ liệu cá nhân.",
+        "Thoả thuận bảo mật, đào tạo về quyền riêng tư và bảo mật, quy trình bằng văn bản, thẩm định nhà cung cấp, kiểm soát bằng hợp đồng, biện pháp kỷ luật và đánh giá định kỳ.",
+        "Tối thiểu hoá dữ liệu, che dữ liệu, giả danh hoá, ẩn danh hoá, che nội dung, hạn chế xuất dữ liệu, hình mờ, bản sao có kiểm soát và các biện pháp bảo vệ khác khi phù hợp."
+      ],
+      "notice": {
+        "title": "Trách nhiệm bảo mật của bạn",
+        "description": "Không bao giờ chia sẻ mật khẩu hoặc mã xác thực, ký điện tử thay cho người khác, để phiên làm việc đang mở mà không có người trông coi, xuất dữ liệu khi chưa được phép, vượt qua các biện pháp kiểm soát truy cập hoặc tải hồ sơ bảo mật lên dịch vụ chưa được phê duyệt. Mọi nghi ngờ bị xâm phạm phải được báo cáo ngay qua kênh báo cáo sự cố đã được Công ty phê duyệt."
+      }
+    },
+    {
+      "id": "incident-response",
+      "title": "Sự cố dữ liệu cá nhân và ứng phó vi phạm",
+      "paragraphs": [
+        "Sự cố dữ liệu cá nhân có thể bao gồm truy cập, tiết lộ, thay đổi, mất mát hoặc phá huỷ trái phép, bị mã độc mã hoá, vô tình gửi nhầm người nhận, lạm dụng thông tin đăng nhập, xuất dữ liệu không đúng quy định, mất phương tiện lưu trữ, tiêu huỷ không an toàn hoặc sự kiện khác ảnh hưởng đến tính bảo mật, toàn vẹn, sẵn sàng hoặc tính hợp pháp của việc xử lý dữ liệu cá nhân.",
+        "Công ty sẽ đánh giá các sự cố được báo cáo hoặc phát hiện theo quy trình ứng phó sự cố, tính toàn vẹn dữ liệu, an ninh mạng, sai lệch, CAPA và quy trình pháp lý. Việc đánh giá có thể xem xét dữ liệu liên quan, số lượng và đặc điểm của các cá nhân bị ảnh hưởng, mức độ nhạy cảm, khối lượng, khả năng bị lạm dụng, tác hại có thể xảy ra, tình trạng ngăn chặn, nghĩa vụ pháp lý và việc có cần thông báo cho cơ quan có thẩm quyền, khách hàng, đối tác kinh doanh hoặc các cá nhân bị ảnh hưởng hay không.",
+        "Khi pháp luật yêu cầu phải thông báo, Công ty sẽ cố gắng cung cấp thông tin chính xác trong thời hạn áp dụng, bao gồm bản chất của sự cố, loại dữ liệu bị ảnh hưởng, hệ quả có thể xảy ra, các biện pháp đã thực hiện hoặc đề xuất và thông tin liên hệ để biết thêm chi tiết. Thông báo ban đầu có thể được bổ sung khi việc điều tra tiến triển.",
+        "Nhân viên và người dùng được uỷ quyền phải báo cáo ngay các sự cố nghi ngờ, truy cập bất thường, thông tin gửi nhầm, thiết bị bị mất, mật khẩu bị lộ, tải xuống trái phép, thay đổi dữ liệu bất ngờ, cảnh báo mã độc hoặc hành vi cố vượt qua các biện pháp kiểm soát. Người dùng không được che giấu, tự ý điều tra vượt quá phạm vi được uỷ quyền hoặc xoá bằng chứng của sự cố nghi ngờ."
+      ]
+    },
+    {
+      "id": "retention",
+      "title": "Lưu giữ, lưu trữ dài hạn và xoá dữ liệu",
+      "paragraphs": [
+        "Công ty lưu giữ dữ liệu cá nhân không lâu hơn mức cần thiết cho các mục đích nêu trong Thông báo này, trừ khi cần một thời hạn dài hơn theo yêu cầu hoặc có căn cứ từ yêu cầu chất lượng dược phẩm, quy định lưu giữ hồ sơ GxP, pháp luật lao động, nghĩa vụ thuế hoặc kế toán, cam kết hợp đồng, yêu cầu kiểm toán, nhu cầu an ninh mạng, thời hiệu, yêu cầu tạm giữ phục vụ tố tụng, điều tra của cơ quan quản lý, an toàn sản phẩm hoặc người bệnh, duy trì hoạt động liên tục hoặc một mục đích hợp pháp khác.",
+        "Thời hạn lưu giữ có thể khác nhau theo loại hồ sơ. Dữ liệu hồ sơ tài khoản có thể được lưu giữ trong thời gian còn quyền truy cập và một khoảng thời gian phù hợp sau khi chấm dứt. Nhật ký kiểm toán, chữ ký điện tử, lịch sử tài liệu, hồ sơ đào tạo, hồ sơ sự kiện chất lượng, lịch sử bản sao có kiểm soát và bằng chứng thẩm định có thể cần được lưu giữ trong cùng thời hạn với hồ sơ chịu quản lý liên quan hoặc trong thời hạn khác được quy định tại lịch lưu giữ đã được phê duyệt.",
+        "Việc vô hiệu hoá hoặc xoá tài khoản người dùng không nhất thiết xoá các hồ sơ lịch sử về việc soạn thảo, rà soát, phê duyệt, ký, phân công, đào tạo hoặc nhật ký kiểm toán của người đó. Việc xoá các hồ sơ này có thể ảnh hưởng đến tính toàn vẹn dữ liệu, bằng chứng pháp lý, khả năng truy xuất nguồn gốc hoặc việc tuân thủ quy định. Khi phù hợp, tài khoản có thể được vô hiệu hoá trong khi các thao tác lịch sử vẫn được giữ nguyên và gắn với cá nhân đã thực hiện.",
+        "Khi không còn cần lưu giữ, Công ty có thể xoá, huỷ, ẩn danh hoá hoặc loại bỏ định danh dữ liệu một cách an toàn và không thể đảo ngược theo quy trình đã phê duyệt. Việc xoá khỏi hệ thống đang vận hành có thể không xoá ngay dữ liệu khỏi các bản sao lưu được bảo vệ; các bản sao lưu có thể còn tồn tại cho tới khi hết chu kỳ sao lưu, với điều kiện chúng được cách ly, bảo vệ và không được phục hồi trừ cho mục đích duy trì hoạt động hoặc khôi phục chính đáng."
+      ],
+      "notice": {
+        "title": "Giới hạn theo GMP và tính toàn vẹn dữ liệu",
+        "description": "Yêu cầu xoá hoặc thay đổi dữ liệu cá nhân có thể bị hạn chế khi thông tin là một phần của nhật ký kiểm toán, chữ ký điện tử, tài liệu có kiểm soát, hồ sơ đào tạo, điều tra chất lượng, CAPA, hồ sơ nộp cơ quan quản lý, hồ sơ thanh tra hoặc bằng chứng khác mà Công ty có nghĩa vụ lưu giữ. Công ty cần giải thích giới hạn áp dụng và có thể hạn chế việc sử dụng trong khi vẫn lưu giữ hồ sơ."
+      }
+    },
+    {
+      "id": "rights",
+      "title": "Quyền của chủ thể dữ liệu",
+      "paragraphs": [
+        "Tuỳ thuộc vào pháp luật Việt Nam hiện hành, vai trò của Công ty trong hoạt động xử lý liên quan, việc xác minh danh tính, việc bảo vệ người khác và các giới hạn hợp pháp, chủ thể dữ liệu có thể có các quyền đối với dữ liệu cá nhân do Công ty xử lý hoặc được xử lý thay mặt Công ty. Mức độ sẵn có, phạm vi, thời hạn phản hồi và các ngoại lệ áp dụng cho từng quyền phụ thuộc vào căn cứ pháp lý và bối cảnh của việc xử lý.",
+        "Công ty sẽ không phân biệt đối xử hoặc trả đũa một cá nhân vì đã thực hiện quyền riêng tư hợp pháp. Tuy nhiên, việc thực hiện một quyền không miễn trừ người dùng khỏi các nghĩa vụ chính đáng về lao động, bảo mật, chất lượng, pháp lý hoặc hợp đồng, và Công ty có thể tiếp tục xử lý khi có một căn cứ hợp pháp khác.",
+        "Yêu cầu cần nêu rõ quyền đang được thực hiện, hệ thống hoặc hồ sơ liên quan, khoảng thời gian gần đúng và đủ thông tin để tìm được dữ liệu. Công ty có thể đề nghị cung cấp thêm thông tin khi cần thiết để xác minh danh tính, ngăn chặn việc tiết lộ trái phép, làm rõ yêu cầu, bảo vệ quyền của người khác hoặc xác định bên kiểm soát liên quan."
+      ],
+      "bullets": [
+        "Quyền được biết về việc xử lý, bao gồm loại dữ liệu, mục đích, bên nhận, phương thức, thời hạn lưu giữ, rủi ro và các quyền khi có yêu cầu.",
+        "Quyền đồng ý, từ chối hoặc rút lại sự đồng ý khi việc xử lý dựa trên sự đồng ý, mà không ảnh hưởng đến tính hợp pháp của việc xử lý đã hoàn tất trước khi rút lại.",
+        "Quyền truy cập hoặc nhận thông tin về dữ liệu cá nhân của bạn đang được xử lý, trong giới hạn hợp pháp và với điều kiện bảo vệ thông tin bảo mật hoặc thông tin của bên thứ ba.",
+        "Quyền yêu cầu chỉnh sửa hoặc bổ sung dữ liệu cá nhân không chính xác hoặc chưa đầy đủ.",
+        "Quyền yêu cầu xoá hoặc huỷ dữ liệu khi đáp ứng các điều kiện pháp lý và không có nghĩa vụ lưu giữ nào được ưu tiên hơn.",
+        "Quyền yêu cầu hạn chế, tạm dừng hoặc chấm dứt một số hoạt động xử lý khi được pháp luật công nhận.",
+        "Quyền phản đối việc xử lý trong các trường hợp được pháp luật hiện hành công nhận.",
+        "Quyền yêu cầu bản sao, chuyển giao hoặc cung cấp dữ liệu cá nhân theo định dạng phù hợp khi quyền di chuyển hoặc quyền được cung cấp dữ liệu được áp dụng.",
+        "Quyền khiếu nại, tố cáo vi phạm bị nghi ngờ, yêu cầu bồi thường khi pháp luật cho phép hoặc liên hệ với cơ quan có thẩm quyền.",
+        "Quyền yêu cầu thông tin về việc xử lý tự động và yêu cầu con người xem xét lại khi một quyết định quan trọng được đưa ra bằng phương tiện tự động và pháp luật hiện hành có quy định bảo vệ như vậy."
+      ],
+      "notice": {
+        "title": "Xác minh danh tính và bảo vệ hồ sơ",
+        "description": "Để bảo vệ dữ liệu cá nhân và hồ sơ chịu quản lý, Công ty có thể xác minh danh tính, thẩm quyền và mối quan hệ của người yêu cầu với tài khoản liên quan. Công ty có thể từ chối, giới hạn hoặc hoãn một yêu cầu khi pháp luật cho phép, bao gồm khi yêu cầu sẽ ảnh hưởng đến quyền của người khác, làm lộ thông tin bảo mật, cản trở một cuộc điều tra, làm suy giảm bảo mật hệ thống hoặc đòi hỏi xoá một hồ sơ phải được lưu giữ."
+      }
+    },
+    {
+      "id": "user-obligations",
+      "title": "Trách nhiệm của người dùng và chủ thể dữ liệu",
+      "paragraphs": [
+        "Quyền riêng tư và bảo vệ dữ liệu phụ thuộc vào cả các biện pháp kiểm soát của Công ty lẫn hành vi có trách nhiệm của người dùng. Mọi người dùng được uỷ quyền phải sử dụng EQMS chỉ cho các mục đích kinh doanh đã được phê duyệt, tuân thủ chính sách và quy trình của Công ty, tôn trọng tính bảo mật của hồ sơ và chỉ xử lý dữ liệu cá nhân trong phạm vi thẩm quyền được giao.",
+        "Người dùng có trách nhiệm cung cấp thông tin chính xác, kịp thời chỉnh sửa những điểm không chính xác đã biết thông qua quy trình được phê duyệt, và tránh đưa dữ liệu cá nhân không liên quan vào nhận xét, tệp đính kèm, ảnh chụp màn hình, dữ liệu xuất hoặc trường nhập tự do. Người dùng không được truy cập hồ sơ vì tò mò, tiết lộ thông tin cho người không được phép, sử dụng tài khoản của người khác hoặc tìm cách vượt qua các biện pháp kiểm soát của hệ thống.",
+        "Khi người dùng nhận một bản sao có kiểm soát hoặc hồ sơ đã xuất có chứa dữ liệu cá nhân, người dùng phải bảo vệ nó khỏi việc sử dụng, sao chép, chuyển tiếp, in, lưu trữ hoặc tiêu huỷ trái phép và phải tuân thủ các yêu cầu về thu hồi, hết hạn, trả lại, huỷ và bảo mật."
+      ],
+      "bullets": [
+        "Giữ bí mật thông tin đăng nhập và sử dụng xác thực đa yếu tố hoặc các biện pháp bảo vệ bắt buộc khác.",
+        "Kiểm tra người nhận trước khi gửi dữ liệu cá nhân hoặc hồ sơ có kiểm soát.",
+        "Sử dụng các kênh lưu trữ, liên lạc và cộng tác đã được phê duyệt.",
+        "Kịp thời báo cáo dữ liệu không chính xác, quyền truy cập vượt mức, hoạt động đáng ngờ hoặc sự cố về quyền riêng tư.",
+        "Tuân thủ các yêu cầu về bàn làm việc gọn gàng, khoá màn hình, an ninh vật lý, in ấn, bản sao có kiểm soát và tiêu huỷ an toàn.",
+        "Không trích xuất, thu thập tự động, tải xuống hàng loạt, sao chép hoặc sử dụng lại dữ liệu cá nhân ngoài mục đích kinh doanh được giao.",
+        "Không tải dữ liệu của Công ty lên email cá nhân, kho lưu trữ đám mây công cộng, công cụ AI công cộng, ứng dụng nhắn tin hoặc phương tiện lưu trữ di động, trừ khi được cho phép rõ ràng.",
+        "Hoàn thành các khoá đào tạo về quyền riêng tư, an ninh mạng, tính toàn vẹn dữ liệu, chữ ký điện tử và sử dụng hệ thống do Công ty giao."
+      ]
+    },
+    {
+      "id": "children",
+      "title": "Trẻ em và người dưới 18 tuổi",
+      "paragraphs": [
+        "EQMS được thiết kế cho mục đích chuyên môn và kinh doanh được uỷ quyền, không hướng tới hoặc quảng bá cho trẻ em. Công ty không chủ ý tạo tài khoản EQMS thông thường cho người dưới 18 tuổi, trừ khi một quy trình hợp pháp và được phê duyệt cụ thể về lao động, thực tập, đào tạo, khách tham quan, lâm sàng, an toàn hoặc quy trình khác yêu cầu việc xử lý ở mức giới hạn và đã có các biện pháp bảo vệ phù hợp.",
+        "Khi Công ty biết rằng dữ liệu cá nhân của trẻ em đã được thu thập mà không có căn cứ pháp lý phù hợp hoặc sự cho phép bắt buộc, Công ty sẽ đánh giá tình huống và thực hiện các bước hợp lý để hạn chế, chỉnh sửa, xoá hoặc xử lý dữ liệu đó theo cách hợp pháp khác."
+      ]
+    },
+    {
+      "id": "third-party-services",
+      "title": "Dịch vụ của bên thứ ba và liên kết bên ngoài",
+      "paragraphs": [
+        "EQMS có thể tích hợp hoặc liên kết với các dịch vụ do bên thứ ba cung cấp, như nhà cung cấp định danh, nền tảng email, Microsoft 365 hoặc Word Online, hạ tầng đám mây, lưu trữ tệp, nền tảng sao lưu, thành phần chữ ký điện tử, dịch vụ giám sát hoặc công cụ hỗ trợ. Dữ liệu trao đổi với từng dịch vụ cần được giới hạn ở mức cần thiết cho việc tích hợp đã được phê duyệt.",
+        "Một dịch vụ của bên thứ ba có thể đóng vai trò là bên xử lý của Công ty, một bên kiểm soát độc lập hoặc một bên khác được pháp luật công nhận, tuỳ theo dịch vụ và hợp đồng. Công ty cần đánh giá các tác động về quyền riêng tư, bảo mật, vị trí lưu trữ, bên thầu phụ, việc lưu giữ, ứng phó sự cố, quyền kiểm tra và việc chuyển dữ liệu ra nước ngoài trước khi phê duyệt một dịch vụ.",
+        "Các liên kết bên ngoài được cung cấp để thuận tiện và không có nghĩa là Công ty kiểm soát dịch vụ được liên kết. Người dùng nên đọc thông báo quyền riêng tư của bên thứ ba liên quan và không được cung cấp dữ liệu cá nhân của Công ty cho bên thứ ba trừ khi việc chuyển giao đã được cho phép."
+      ]
+    },
+    {
+      "id": "changes",
+      "title": "Thay đổi đối với Thông báo",
+      "paragraphs": [
+        "Công ty có thể sửa đổi Thông báo này để phản ánh những thay đổi về pháp luật, hướng dẫn của cơ quan quản lý, cơ cấu Công ty, chức năng của EQMS, hoạt động xử lý, bên nhận dữ liệu, cách thức lưu trữ hạ tầng, biện pháp bảo mật, lịch lưu giữ hoặc thông tin liên hệ. Ngày ghi ở phần giới thiệu cho biết thời điểm phiên bản này được cập nhật lần cuối.",
+        "Khi có thay đổi quan trọng, Công ty có thể thông báo bổ sung qua EQMS, email, thông báo nội bộ, đào tạo, quy trình xác nhận đã đọc hoặc kênh phù hợp khác. Khi pháp luật yêu cầu sự đồng ý mới hoặc một hành động cụ thể khác, Công ty sẽ đề nghị thực hiện hành động đó trước khi hoạt động xử lý liên quan bắt đầu hoặc tiếp tục.",
+        "Các phiên bản trước có thể được lưu giữ phục vụ trách nhiệm giải trình, kiểm toán, pháp lý và kiểm soát thay đổi. Việc tiếp tục sử dụng EQMS sau khi Thông báo được cập nhật tự nó không cấu thành sự đồng ý trong trường hợp pháp luật yêu cầu phải có sự đồng ý chủ động."
+      ]
+    },
+    {
+      "id": "contact",
+      "title": "Cách liên hệ với chúng tôi hoặc thực hiện quyền riêng tư",
+      "paragraphs": [
+        "Câu hỏi, mối quan ngại, báo cáo sự cố và yêu cầu liên quan đến dữ liệu cá nhân cần được gửi qua kênh đã được Công ty phê duyệt về quyền riêng tư, Pháp chế, Tuân thủ, Nhân sự, Đảm bảo Chất lượng, Công nghệ Thông tin, An ninh Thông tin hoặc bộ phận hỗ trợ dịch vụ. Trước khi Thông báo này được công bố chính thức, Công ty cần bổ sung bộ phận chịu trách nhiệm, địa chỉ, địa chỉ email, số điện thoại, đường dẫn tới bộ phận hỗ trợ dịch vụ và lộ trình leo thang.",
+        "Khi gửi yêu cầu, hãy cung cấp họ và tên, thông tin liên hệ công việc, mối quan hệ với Công ty, tài khoản EQMS hoặc hồ sơ liên quan, quyền hoặc vấn đề được nêu, và đủ chi tiết để Công ty hiểu và phản hồi. Không gửi mật khẩu, mã xác thực hoặc dữ liệu nhạy cảm không cần thiết trong yêu cầu.",
+        "Công ty có thể xác nhận đã nhận yêu cầu, xác minh danh tính, làm rõ phạm vi, tham khảo ý kiến của chủ sở hữu hồ sơ liên quan hoặc bộ phận pháp lý, và phản hồi trong thời hạn theo quy định của pháp luật hiện hành. Khi Công ty không thể đáp ứng đầy đủ một yêu cầu, Công ty sẽ giải thích lý do trong phạm vi pháp luật cho phép và có thể chỉ ra kênh khiếu nại hoặc leo thang hiện có.",
+        "Đối với sự cố khẩn cấp về bảo mật hoặc dữ liệu cá nhân, hãy sử dụng ngay kênh báo cáo sự cố đã được Công ty chỉ định thay vì chờ quy trình yêu cầu quyền riêng tư thông thường."
+      ],
+      "notice": {
+        "title": "Danh mục kiểm tra trước khi công bố",
+        "description": "Bổ sung thông tin liên hệ đã được xác minh; xác nhận tư cách pháp lý và địa chỉ của Công ty; xác nhận các trích dẫn văn bản pháp luật Việt Nam chính thức; xác nhận các nhà cung cấp và việc chuyển dữ liệu ra nước ngoài thực tế; thống nhất nội dung về thời hạn lưu giữ với các SOP đã phê duyệt; và được Pháp chế, Đảm bảo Chất lượng, An ninh Thông tin và Chủ sở hữu Hệ thống phê duyệt trước khi ban hành."
+      }
+    }
+  ]
+}

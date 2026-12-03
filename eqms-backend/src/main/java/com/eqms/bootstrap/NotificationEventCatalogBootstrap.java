@@ -137,7 +137,7 @@ public class NotificationEventCatalogBootstrap implements ApplicationRunner {
                             seed.inAppTitle(), seed.inAppSummary(), seed.variables());
                     email.setSubject(content[0]);
                     email.setBody(content[1]);
-                    email.setActionLabel("Open in EQMS");
+                    email.setActionLabel(ACCOUNT_EMAIL_ACTION_LABEL.getOrDefault(seed.code(), "Open in EQMS"));
                     templateVersionRepository.save(email);
                 }
             } else {
@@ -355,7 +355,25 @@ public class NotificationEventCatalogBootstrap implements ApplicationRunner {
             com.eqms.service.NotificationMandatoryEvents.ACCOUNT_MFA_RESET, new String[]{
                     "Your EQMS multi-factor authentication was reset",
                     "<p>Hello {{recipientName}},</p><p>An administrator has reset the multi-factor authentication of your EQMS account, so that you can set it up again. All your sessions were signed out.</p><p>The next time you sign in you will be asked to set up multi-factor authentication again.</p><p>If you did not ask for this, contact your administrator at once.</p>"
+            },
+            com.eqms.service.NotificationMandatoryEvents.EMAIL_VERIFICATION_LINK, new String[]{
+                    "Verify your EQMS e-mail address",
+                    "<p>Hello {{recipientName}},</p><p>Your EQMS account now uses the e-mail address <strong>{{email}}</strong>. Press the button below to confirm that this address is yours.</p><p>The button works once and for 24 hours.</p><p>If you did not change your e-mail address, do not press the button and contact your administrator at once.</p>"
+            },
+            com.eqms.service.NotificationMandatoryEvents.ACCOUNT_CREATED_TEMPORARY_PASSWORD, new String[]{
+                    "Your EQMS account has been created",
+                    "<p>Hello {{recipientName}},</p><p>An administrator has created your EQMS account. Your sign-in details are:</p><p><strong>Username:</strong> {{username}}<br/><strong>E-mail:</strong> {{email}}<br/><strong>Temporary password:</strong> {{tempPassword}}</p><p>You can sign in with your username or your e-mail address. <strong>At your first sign-in you will be asked to replace this temporary password with a password of your own.</strong></p><p>Keep these details to yourself. If you did not expect this e-mail, contact your administrator.</p>"
+            },
+            com.eqms.service.NotificationMandatoryEvents.ACCOUNT_CREATED, new String[]{
+                    "Your EQMS account has been created",
+                    "<p>Hello {{recipientName}},</p><p>An administrator has created your EQMS account. Your sign-in details are:</p><p><strong>Username:</strong> {{username}}<br/><strong>E-mail:</strong> {{email}}<br/><strong>Password:</strong> {{tempPassword}}</p><p>You can sign in with your username or your e-mail address. You can change the password at any time in Personal Information.</p><p>Keep these details to yourself. If you did not expect this e-mail, contact your administrator.</p>"
             });
+
+    /** The words of the button of an account e-mail whose button does something other than open EQMS. */
+    private static final java.util.Map<String, String> ACCOUNT_EMAIL_ACTION_LABEL = java.util.Map.of(
+            com.eqms.service.NotificationMandatoryEvents.EMAIL_VERIFICATION_LINK, "Verify e-mail address",
+            com.eqms.service.NotificationMandatoryEvents.ACCOUNT_CREATED_TEMPORARY_PASSWORD, "Sign in to EQMS",
+            com.eqms.service.NotificationMandatoryEvents.ACCOUNT_CREATED, "Sign in to EQMS");
 
     /** Email subject and body (HTML) per event code. Index 0 = subject, 1 = body. English only. */
     private static final java.util.Map<String, String[]> EMAIL_CONTENT = java.util.Map.of(
@@ -766,6 +784,30 @@ new EventSeed(
                         "RESET_MFA", "USER_ACCOUNT", "EMAIL", "recipientName,systemName",
                         new String[]{"AFFECTED_USERS"},
                         "MFA reset", "An administrator reset the multi-factor authentication of your account."
+                ),
+                new EventSeed(
+                        com.eqms.service.NotificationMandatoryEvents.EMAIL_VERIFICATION_LINK, "E-mail Verification Link",
+                        "Sent to a person's new e-mail address, or when they ask for it from Personal Information: a button that confirms the address is theirs. E-mail only and always sent: it carries a secret and cannot be switched off.",
+                        "SECURITY", NotificationEventDefinition.PRIORITY_HIGH,
+                        "SEND_EMAIL_VERIFICATION", "USER_ACCOUNT", "EMAIL", "recipientName,systemName,email,actionUrl",
+                        new String[]{"AFFECTED_USERS"},
+                        "Verify your e-mail address", "Confirm that {{email}} is your e-mail address."
+                ),
+                new EventSeed(
+                        com.eqms.service.NotificationMandatoryEvents.ACCOUNT_CREATED_TEMPORARY_PASSWORD, "Account Created - Temporary Password",
+                        "Sent when an administrator creates an account and Security requires a new password at the first sign-in: the user name, the e-mail, the temporary password and the address to sign in. E-mail only and always sent: it carries a secret and cannot be switched off.",
+                        "SECURITY", NotificationEventDefinition.PRIORITY_HIGH,
+                        "CREATE_USER", "USER_ACCOUNT", "EMAIL", "recipientName,systemName,username,email,tempPassword,actionUrl",
+                        new String[]{"AFFECTED_USERS"},
+                        "Account created", "Your account was created; change the temporary password at your first sign-in."
+                ),
+                new EventSeed(
+                        com.eqms.service.NotificationMandatoryEvents.ACCOUNT_CREATED, "Account Created - Password",
+                        "Sent when an administrator creates an account and Security does not require a new password at the first sign-in: the user name, the e-mail, the password and the address to sign in. E-mail only and always sent: it carries a secret and cannot be switched off.",
+                        "SECURITY", NotificationEventDefinition.PRIORITY_HIGH,
+                        "CREATE_USER", "USER_ACCOUNT", "EMAIL", "recipientName,systemName,username,email,tempPassword,actionUrl",
+                        new String[]{"AFFECTED_USERS"},
+                        "Account created", "Your account was created."
                 ),
 
                 // ── System ───────────────────────────────────────────────────────

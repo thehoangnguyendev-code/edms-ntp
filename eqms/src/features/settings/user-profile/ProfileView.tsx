@@ -16,6 +16,7 @@ import { useBranding } from '@/components/branding/BrandLogo';
 import { navigateBack } from '@/app/navigation/backNavigation';
 import { AccountInfoTab } from "./AccountInfoTab";
 import { PasswordTab } from "./PasswordTab";
+import { EmailConfirmModal } from "./EmailConfirmModal";
 import { usePasswordPolicy } from '@/features/auth/usePasswordPolicy';
 import { evaluatePasswordPolicy } from '@/features/auth/passwordPolicyRules';
 import { authApi } from '@/services/api/auth';
@@ -60,6 +61,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ onBack }) => {
         confirmPassword: '',
     });
     const [logoutAllSessions, setLogoutAllSessions] = useState(true);
+    // A new e-mail is confirmed with the person's own username and password before anything is saved
+    const [emailConfirm, setEmailConfirm] = useState({ open: false, error: '' });
 
     const [originalFormData, setOriginalFormData] = useState({
         fullName: '',
@@ -100,6 +103,30 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ onBack }) => {
     // Leaving with changes that were not saved asks first (Back, the breadcrumb, the sidebar, a reload).
     const { go, confirmLeave, modal: leaveModal } = useLeaveGuard(hasChanges, tr('Personal Information'), tr('the previous page'));
 
+    // The verification of the saved e-mail address (DEC-SEC-2026-12-03-02); null while unknown, so nothing is claimed before the server answers
+    const [emailStatus, setEmailStatus] = useState<{ verified: boolean; verifiedAt: string | null; sentAt: string | null } | null>(null);
+    const [resendingVerification, setResendingVerification] = useState(false);
+    const loadEmailStatus = async () => {
+        try {
+            const status = await authApi.getAccountStatus();
+            setEmailStatus({ verified: status.emailVerified, verifiedAt: status.emailVerifiedAt, sentAt: status.emailVerificationSentAt });
+        } catch {
+            setEmailStatus(null);
+        }
+    };
+    const handleResendVerification = async () => {
+        setResendingVerification(true);
+        try {
+            await authApi.resendEmailVerification();
+            showToast({ type: 'success', title: 'Success', message: tr('A verification e-mail was sent to {email}.').replace('{email}', originalFormData.email) });
+            await loadEmailStatus();
+        } catch (error) {
+            showToast({ type: 'error', title: 'Error', message: getApiErrorMessage(error, 'The verification e-mail could not be sent.') });
+        } finally {
+            setResendingVerification(false);
+        }
+    };
+
     const loadProfile = async () => {
         try {
             setIsLoadingProfile(true);
@@ -132,6 +159,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ onBack }) => {
             if (user.passwordChangedAt) {
                 setPasswordChangedAt(user.passwordChangedAt);
             }
+            void loadEmailStatus();
         } catch (error) {
             showToast({ type: 'error', title: 'Error', message: 'Failed to load user profile.' });
         } finally {
@@ -199,15 +227,21 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ onBack }) => {
         return displayName ? `${base} - ${displayName}` : base;
     }, [navigationLabelOverrides, authUser?.fullName, authUser?.username, getCatalogLanguage()]);
 
-    const handleSubmit = async () => {
+    const handleSubmit = async (credentials?: { username: string; password: string }) => {
         let hasError = false;
         const newErrors = {
             newPassword: '',
             confirmPassword: '',
         };
 
+        // A new e-mail is checked here first; the server checks it again (format, not used by another account)
+        if (formData.email !== originalFormData.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
+            showToast({ type: 'error', title: 'Error', message: 'Enter a valid e-mail address' });
+            return;
+        }
+
         // If user is changing password, validate it
-        if (passwordData.newPassword || passwordData.confirmPassword) {
+        if (hasPasswordChanges) {
             if (!passwordData.newPassword) {
                 newErrors.newPassword = 'New password is required';
                 hasError = true;
@@ -230,6 +264,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ onBack }) => {
         }
 
         if (hasError) return;
+
+        const emailChanged = formData.email !== originalFormData.email;
+        if (emailChanged && !credentials) {
+            setEmailConfirm({ open: true, error: '' });
+            return;
+        }
 
         try {
             setIsNavigating(true);
@@ -259,10 +299,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ onBack }) => {
                     email?: string;
                     phone?: string;
                     avatar?: string;
+                    username?: string;
+                    password?: string;
                 } = {};
 
-                if (formData.email !== originalFormData.email) {
+                if (emailChanged && credentials) {
                     profileUpdates.email = formData.email;
+                    profileUpdates.username = credentials.username;
+                    profileUpdates.password = credentials.password;
                 }
                 if (formData.phone !== originalFormData.phone) {
                     profileUpdates.phone = formData.phone;
@@ -285,10 +329,18 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ onBack }) => {
                 }
             };
 
-            await savePasswordChanges();
+            // The profile first: a refused e-mail confirmation then leaves the password as it was, so the person can simply try again
             await saveProfileChanges();
+            await savePasswordChanges();
+            setEmailConfirm({ open: false, error: '' });
 
-            showToast({ type: 'success', title: 'Success', message: 'Changes saved successfully.' });
+            showToast({
+                type: 'success',
+                title: 'Success',
+                message: emailChanged
+                    ? tr('Changes saved. A verification e-mail was sent to {email}: press its button to verify the address.').replace('{email}', formData.email.trim())
+                    : 'Changes saved successfully.',
+            });
             
             await loadProfile();
 
@@ -300,6 +352,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ onBack }) => {
             setEditingFields({ email: false, phone: false });
         } catch (error) {
             console.error('Failed to save profile changes', error);
+            if (credentials) {
+                // Shown in the confirmation dialog, which stays open for another try
+                setEmailConfirm({ open: true, error: getApiErrorMessage(error, 'Failed to save changes. Please try again.') });
+                return;
+            }
             // The server's own reason, for example "You cannot reuse any of your last 5 passwords", so the person knows what to change.
             showToast({ type: 'error', title: 'Error', message: getApiErrorMessage(error, 'Failed to save changes. Please try again.') });
         } finally {
@@ -353,7 +410,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ onBack }) => {
                         </Button>
                         <Button
                             size='sm'
-                            onClick={handleSubmit}
+                            onClick={() => handleSubmit()}
                             variant="outline-emerald"
                             disabled={!hasChanges}
                             className="whitespace-nowrap flex items-center gap-1.5 md:gap-2 touch-manipulation disabled:opacity-50 disabled:cursor-not-allowed"
@@ -383,6 +440,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ onBack }) => {
                             onInputChange={handleInputChange}
                             onAvatarChange={handleAvatarChange}
                             onToggleEdit={handleToggleEdit}
+                            emailStatus={emailStatus}
+                            onResendVerification={handleResendVerification}
+                            resendingVerification={resendingVerification}
                         />
                     )}
 
@@ -398,6 +458,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ onBack }) => {
                             passwordChangedAt={passwordChangedAt}
                             passwordPolicy={passwordPolicy}
                             userTokens={passwordUserTokens}
+                            username={originalFormData.username}
                         />
                     )}
                 </div>
@@ -415,7 +476,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ onBack }) => {
                 </Button>
                 <Button
                     size='sm'
-                    onClick={handleSubmit}
+                    onClick={() => handleSubmit()}
                     variant="outline-emerald"
                     disabled={!hasChanges}
                     className="whitespace-nowrap flex items-center gap-1.5 md:gap-2 touch-manipulation disabled:opacity-50 disabled:cursor-not-allowed"
@@ -423,7 +484,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ onBack }) => {
                     {tr("Save")}
                 </Button>
             </div>
-            {isNavigating && <FullPageLoading text="Loading..." />}
+            <EmailConfirmModal
+                isOpen={emailConfirm.open}
+                newEmail={formData.email.trim()}
+                isLoading={isNavigating}
+                error={emailConfirm.error}
+                onClose={() => setEmailConfirm({ open: false, error: '' })}
+                onConfirm={(credentials) => void handleSubmit(credentials)}
+            />
+            {isNavigating && !emailConfirm.open && <FullPageLoading text="Loading..." />}
             {leaveModal}
         </div>
     );

@@ -16,6 +16,7 @@ import { getApiErrorMessage } from "@/utils/apiError";
 import { ACCOUNT_NOTICE_STORAGE_KEY } from "@/services/api/client";
 import { LoginMaintenanceNotice } from "@/features/maintenance/LoginMaintenanceNotice";
 import { useLanguage, tr } from "@/i18n";
+import { ROUTES } from "@/app/routes.constants";
 
 
 // ============================================================================
@@ -313,8 +314,8 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onForgotPassword 
           headline={t("auth.splitHeadline", "Keep your quality processes under control.")}
           tagline={t("auth.splitTagline", "Sign in to access your eQMS and manage your quality.")}
         >
-          <h1 className={SPLIT_UI.title}>{t("auth.welcomeBack", "Welcome Back")}</h1>
-          <p className={SPLIT_UI.subtitle}>{t("auth.splitSubtitle", "Enter your credentials to access your account.")}</p>
+          <h1 className={SPLIT_UI.title}>{t("auth.signInTitle", "Sign In To Your Account")}</h1>
+          <p className={SPLIT_UI.subtitle}>{t("auth.signInSubtitle", "Sign in with your account to access and manage your quality processes efficiently.")}</p>
 
           {!isSignInAccepted && <div className="mt-6"><LoginMaintenanceNotice /></div>}
 
@@ -382,12 +383,12 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onForgotPassword 
 
               <div className="mt-3 flex justify-end">
                 <button type="button" onClick={handleForgotPasswordClick} className={cn(SPLIT_UI.link, "flex min-h-8 items-center")} disabled={isLoading} aria-label={t("auth.forgotPasswordAria", "Forgot password")}>
-                  {t("auth.forgotPassword", "Forgot Your Password?")}
+                  {t("auth.forgotPassword", "Forgot password?")}
                 </button>
               </div>
 
               <Button type="submit" size="default" className={SPLIT_UI.button} disabled={isLoading} aria-busy={isLoading}>
-                {t("auth.logIn", "Log In")}
+                {t("auth.signIn", "Sign In")}
               </Button>
             </form>
           )}
@@ -521,6 +522,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onForgotPassword 
 
             <div className="text-center">
               <p className="text-xs text-slate-500 sm:text-sm">{t("auth.developedBy", "Product is developed by")} {tr("Nguyen The Hoang")}</p>
+              <p className="mt-2 text-xs sm:text-sm"><a href={ROUTES.PRIVACY_NOTICE} target="_blank" rel="noopener noreferrer" className="font-medium text-emerald-800 underline-offset-2 hover:text-emerald-950 hover:underline focus:outline-none focus-visible:underline">{tr("Data Privacy Notice")}</a></p>
             </div>
           </div>
         }

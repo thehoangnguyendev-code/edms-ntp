@@ -1,7 +1,7 @@
 import React from 'react';
-import type { LoginCarouselConfig } from '@/services/api/branding';
+import { adminSlideVideo, type LoginCarouselConfig, type LoginPanelSide } from '@/services/api/branding';
 import { SPLIT_UI, SplitPanel } from '@/features/auth/components/LoginSplitLayout';
-import { tr } from "@/i18n";
+import { tr, useLanguage } from "@/i18n";
 
 const SCREEN_WIDTH = 1280;
 const SCREEN_HEIGHT = 800;
@@ -11,7 +11,9 @@ const SCREEN_HEIGHT = 800;
  * the width it is given. The right-hand panel is the real one, so the pictures, the texts and the speed move exactly as they will for everyone. It cannot be
  * clicked or reached with the keyboard: it is a picture of the screen, not the screen.
  */
-export const LoginScreenPreview: React.FC<{ carousel?: LoginCarouselConfig | null; logo?: string }> = ({ carousel, logo }) => {
+export const LoginScreenPreview: React.FC<{ carousel?: LoginCarouselConfig | null; logo?: string; panelSide?: LoginPanelSide }> = ({ carousel, logo, panelSide }) => {
+  // the form of the preview says what the sign-in form says (the same keys)
+  const { t } = useLanguage();
   const frame = React.useRef<HTMLDivElement>(null);
   const inner = React.useRef<HTMLDivElement>(null);
   const [scale, setScale] = React.useState(0.4);
@@ -46,13 +48,13 @@ export const LoginScreenPreview: React.FC<{ carousel?: LoginCarouselConfig | nul
     >
       <div ref={inner} aria-hidden="true" className="origin-top-left select-none" style={{ width: SCREEN_WIDTH, height: SCREEN_HEIGHT, transform: `scale(${scale})` }}>
         <div className="flex h-full w-full items-center justify-center p-[60px]">
-          <div className="h-full w-full max-w-[1354px] overflow-hidden rounded-[28px] bg-white shadow-[0_0_0_1px_rgba(15,23,42,0.04),0_18px_50px_rgba(15,23,42,0.08)]">
+          <div className="h-full w-full max-w-[1354px] overflow-hidden rounded-[40px] bg-white shadow-[0_0_0_1px_rgba(15,23,42,0.04),0_18px_50px_rgba(15,23,42,0.08)]">
             <div className="grid h-full grid-cols-2">
               <div className="relative flex flex-col px-[45px] py-[45px]">
                 {logo ? <img src={logo} alt="" className="h-10 w-auto self-start object-contain" /> : <div className="h-10 w-28 rounded-md bg-slate-100" />}
                 <div className="mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-center">
-                  <p className={SPLIT_UI.title}>{tr("Welcome Back")}</p>
-                  <p className={SPLIT_UI.subtitle}>{tr("Enter your credentials to access your account.")}</p>
+                  <p className={SPLIT_UI.title}>{t("auth.signInTitle", "Sign In To Your Account")}</p>
+                  <p className={SPLIT_UI.subtitle}>{t("auth.signInSubtitle", "Sign in with your account to access and manage your quality processes efficiently.")}</p>
                   <div className="mt-10 space-y-5">
                     <div><p className={SPLIT_UI.label}>{tr("Email or Username")}</p><div className="h-[46px] rounded-[10px] border border-[#e4e4e7]" /></div>
                     <div><p className={SPLIT_UI.label}>{tr("Password")}</p><div className="h-[46px] rounded-[10px] border border-[#e4e4e7]" /></div>
@@ -60,8 +62,9 @@ export const LoginScreenPreview: React.FC<{ carousel?: LoginCarouselConfig | nul
                   <div className="mt-7 h-[46px] rounded-[10px] bg-emerald-900" />
                 </div>
               </div>
-              <div className="relative py-[22px] pr-[22px]">
-                <SplitPanel carousel={carousel} />
+              <div className={`relative py-[22px] ${panelSide === 'LEFT' ? 'order-first pl-[22px]' : 'pr-[22px]'}`}>
+                {/* the videos are read as Configuration reads them: one just uploaded is not published before it is saved */}
+                <SplitPanel carousel={carousel} videoSource={adminSlideVideo} />
               </div>
             </div>
           </div>

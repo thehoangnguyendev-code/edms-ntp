@@ -31,14 +31,14 @@ it("shows the split sign-in screen when the administrator chose SPLIT, and signi
   branding.value = { loginLayout: "SPLIT", systemFooterLeft: "© {year} Example. All rights reserved.", systemFooterRight: "" };
   const onLogin = renderLogin();
 
-  expect(screen.getByRole("heading", { name: "Welcome Back" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Sign In To Your Account" })).toBeTruthy();
   expect(document.querySelector('[data-login-layout="SPLIT"]')).toBeTruthy();
   expect(screen.getByText(`© ${new Date().getFullYear()} Example. All rights reserved.`)).toBeTruthy();
   expect(screen.getByRole("button", { name: "Forgot password" })).toBeTruthy();
 
   fireEvent.change(screen.getByLabelText("Email or Username"), { target: { value: "admin" } });
   fireEvent.change(screen.getByLabelText("Password"), { target: { value: "secret1" } });
-  fireEvent.click(screen.getByRole("button", { name: "Log In" }));
+  fireEvent.click(screen.getByRole("button", { name: "Sign In" }));
 
   await waitFor(() => expect(onLogin).toHaveBeenCalledWith("admin", "secret1"));
 });
@@ -57,7 +57,7 @@ it("shows the field error under the field in the split screen", async () => {
   branding.value = { loginLayout: "SPLIT" };
   renderLogin();
 
-  fireEvent.click(screen.getByRole("button", { name: "Log In" }));
+  fireEvent.click(screen.getByRole("button", { name: "Sign In" }));
 
   expect(await screen.findByText("Username or email is required")).toBeTruthy();
   expect(screen.getByText("Password is required")).toBeTruthy();

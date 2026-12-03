@@ -1,5 +1,5 @@
 import React, { useRef, useState, ChangeEvent, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { ROUTES } from "@/app/routes.constants";
 import { Camera, User as UserIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button/Button';
 import { Checkbox } from '@/components/ui/checkbox/Checkbox';
@@ -35,8 +35,10 @@ interface AccountInfoTabProps {
     onAvatarChange: (file: File) => void;
     onToggleEdit: (field: 'email' | 'phone') => void;
     // Verification status
-    emailVerified?: boolean;
-    phoneVerified?: boolean;
+    /** The verification of the saved e-mail address, from the server; null while it is not known. */
+    emailStatus?: { verified: boolean; verifiedAt: string | null; sentAt: string | null } | null;
+    onResendVerification?: () => void;
+    resendingVerification?: boolean;
 }
 
 export const AccountInfoTab: React.FC<AccountInfoTabProps> = ({
@@ -46,8 +48,9 @@ export const AccountInfoTab: React.FC<AccountInfoTabProps> = ({
     onInputChange,
     onAvatarChange,
     onToggleEdit,
-    emailVerified = true,
-    phoneVerified = false,
+    emailStatus = null,
+    onResendVerification,
+    resendingVerification = false,
 }) => {
     const fileInputRef = useRef<HTMLInputElement>(null);
     const { showToast } = useToast();
@@ -55,7 +58,6 @@ export const AccountInfoTab: React.FC<AccountInfoTabProps> = ({
     // Crop modal state
     const [cropModalOpen, setCropModalOpen] = useState(false);
     const [imageToCrop, setImageToCrop] = useState<string>('');
-    const navigate = useNavigate();
 
     const handleAvatarClick = () => {
         fileInputRef.current?.click();
@@ -142,13 +144,15 @@ export const AccountInfoTab: React.FC<AccountInfoTabProps> = ({
 
                     {/* Privacy Link */}
                     <div className="mt-4 sm:mt-6 pt-4 sm:pt-6 border-t border-slate-200 w-full flex justify-center">
-                        <button
-                            type="button"
-                            onClick={() => navigate('/profile/data-privacy')}
+                        {/* the notice opens in a new tab, as its own page; this screen and what is typed in it stay as they are */}
+                        <a
+                            href={ROUTES.PRIVACY_NOTICE}
+                            target="_blank"
+                            rel="noopener noreferrer"
                             className="text-xs text-emerald-600 hover:text-emerald-700 hover:underline inline-flex items-center gap-1"
                         >
-                            <span>{tr("Data Privacy Request")}</span>
-                        </button>
+                            <span>{tr("Data Privacy Notice")}</span>
+                        </a>
                     </div>
                 </div>
             </div>
@@ -234,28 +238,41 @@ export const AccountInfoTab: React.FC<AccountInfoTabProps> = ({
                                         <IconPencilMinus className="h-4 w-4" />
                                     </Button>
                                 </div>
-                                {/* Email Verification Status */}
-                                <div className="mt-1.5 flex items-center gap-1.5">
-                                    {emailVerified ? (
-                                        <>
-                                            <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600">
-                                                <svg className="h-3.5 w-3.5" fill="currentColor" viewBox="0 0 20 20">
-                                                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                                                </svg>
-                                                {tr("Verified")}
-                                            </span>
-                                        </>
+                                {/* Email Verification Status: read from the server (DEC-SEC-2026-12-03-02); unknown while it loads */}
+                                {emailStatus && (
+                                <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+                                    {emailStatus.verified ? (
+                                        <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600" title={emailStatus.verifiedAt ?? undefined}>
+                                            <svg className="h-3.5 w-3.5" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                                                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                                            </svg>
+                                            {tr("Verified")}
+                                        </span>
                                     ) : (
                                         <>
                                             <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-600">
-                                                <svg className="h-3.5 w-3.5 animate-pulse" fill="currentColor" viewBox="0 0 20 20">
+                                                <svg className="h-3.5 w-3.5" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
                                                     <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clipRule="evenodd" />
                                                 </svg>
-                                                {tr("Pending verification")}
+                                                {tr("Not verified")}
                                             </span>
+                                            {emailStatus.sentAt && (
+                                                <span className="text-xs text-slate-500">{tr("Verification e-mail sent {time}").replace('{time}', emailStatus.sentAt)}</span>
+                                            )}
+                                            {onResendVerification && (
+                                                <button
+                                                    type="button"
+                                                    onClick={onResendVerification}
+                                                    disabled={resendingVerification || editingFields.email}
+                                                    className="text-xs font-medium text-emerald-700 underline-offset-2 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+                                                >
+                                                    {emailStatus.sentAt ? tr("Send again") : tr("Send verification e-mail")}
+                                                </button>
+                                            )}
                                         </>
                                     )}
                                 </div>
+                                )}
                             </div>
                             <div>
                                 <label className="block text-xs sm:text-sm font-medium text-slate-700 mb-1.5 capitalize">
@@ -285,28 +302,6 @@ export const AccountInfoTab: React.FC<AccountInfoTabProps> = ({
                                     >
                                         <IconPencilMinus className="h-4 w-4" />
                                     </Button>
-                                </div>
-                                {/* Phone Verification Status */}
-                                <div className="mt-1.5 flex items-center gap-1.5">
-                                    {phoneVerified ? (
-                                        <>
-                                            <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600">
-                                                <svg className="h-3.5 w-3.5" fill="currentColor" viewBox="0 0 20 20">
-                                                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                                                </svg>
-                                                {tr("Verified")}
-                                            </span>
-                                        </>
-                                    ) : (
-                                        <>
-                                            <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-600">
-                                                <svg className="h-3.5 w-3.5 animate-pulse" fill="currentColor" viewBox="0 0 20 20">
-                                                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clipRule="evenodd" />
-                                                </svg>
-                                                {tr("Pending verification")}
-                                            </span>
-                                        </>
-                                    )}
                                 </div>
                             </div>
                         </div>

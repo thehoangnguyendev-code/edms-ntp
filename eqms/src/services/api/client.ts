@@ -3,6 +3,7 @@
  * Central place for all API calls
  */
 
+import { deviceHeader } from "@/utils/deviceDescription";
 import axios, {
   AxiosError,
   AxiosInstance,
@@ -355,6 +356,9 @@ apiClient.interceptors.request.use(
     }
 
     config.headers["X-Correlation-ID"] = safeRandomUUID();
+    // the device, as precise as the browser tells it, for the list of sign-in sessions (shown only, never used for access)
+    const device = deviceHeader();
+    if (device) config.headers["X-Client-Device"] = device;
     return config;
   },
   (error) => Promise.reject(error),

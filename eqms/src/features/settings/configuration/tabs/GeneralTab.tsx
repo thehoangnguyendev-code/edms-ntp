@@ -335,9 +335,21 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({ config, onChange, onVali
                     { label: tr('Split with product panel'), value: 'SPLIT' },
                   ]}
                 />
+                {(config.appearance?.loginLayout ?? 'CLASSIC') === 'SPLIT' && (
+                  <Select
+                    label={tr("Picture panel position")}
+                    value={config.appearance?.loginPanelSide ?? 'RIGHT'}
+                    enableSearch={false}
+                    onChange={(val) => handleAppearanceChange('loginPanelSide', val)}
+                    options={[
+                      { label: tr('Right (form on the left)'), value: 'RIGHT' },
+                      { label: tr('Left (form on the right)'), value: 'LEFT' },
+                    ]}
+                  />
+                )}
               </div>
               {(config.appearance?.loginLayout ?? 'CLASSIC') === 'SPLIT' && (
-                <LoginCarouselEditor value={config.appearance?.loginCarousel} logo={config.systemLogo} onChange={(value) => handleAppearanceChange('loginCarousel', value)} />
+                <LoginCarouselEditor value={config.appearance?.loginCarousel} logo={config.systemLogo} panelSide={config.appearance?.loginPanelSide} onChange={(value) => handleAppearanceChange('loginCarousel', value)} />
               )}
             </div>
             <div className="border-t border-slate-200 pt-6">

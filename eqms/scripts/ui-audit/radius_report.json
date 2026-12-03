@@ -1,0 +1,1773 @@
+{
+ "pages": [
+  "login",
+  "dashboard",
+  "documents",
+  "documents (dropdown open)",
+  "document-detail",
+  "revision-detail",
+  "training-activities",
+  "training-activities (dropdown open)",
+  "activity-detail",
+  "activity-participants",
+  "impact-assessment",
+  "matrix",
+  "tests-library",
+  "my-training",
+  "compliance",
+  "notifications",
+  "audit-trail",
+  "report-library",
+  "report-history",
+  "users",
+  "config-general",
+  "config-signin",
+  "notification-settings",
+  "backups"
+ ],
+ "mismatches": [
+  {
+   "page": "login",
+   "corner": "TopRight",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    4,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative",
+    "attrs": "",
+    "text": "Tiếng Việt English"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "dashboard",
+   "corner": "TopLeft",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    4,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative",
+    "attrs": "",
+    "text": "All Items Favourite 0"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "dashboard",
+   "corner": "TopRight",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    3,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative",
+    "attrs": "",
+    "text": "Tiếng Việt English"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "dashboard",
+   "corner": "TopLeft",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    4,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full w-auto!",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative w-auto!",
+    "attrs": "",
+    "text": "Bar Donut"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "documents",
+   "corner": "TopLeft",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    4,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative",
+    "attrs": "",
+    "text": "All Items Favourite 0"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "documents",
+   "corner": "TopRight",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    3,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative",
+    "attrs": "",
+    "text": "Tiếng Việt English"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "documents (dropdown open)",
+   "corner": "TopLeft",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    4,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative",
+    "attrs": "",
+    "text": "All Items Favourite 0"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "documents (dropdown open)",
+   "corner": "TopRight",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    3,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative",
+    "attrs": "",
+    "text": "Tiếng Việt English"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "document-detail",
+   "corner": "TopLeft",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    4,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative",
+    "attrs": "",
+    "text": "All Items Favourite 0"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "document-detail",
+   "corner": "TopRight",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    3,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative",
+    "attrs": "",
+    "text": "Tiếng Việt English"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "revision-detail",
+   "corner": "TopLeft",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    4,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative",
+    "attrs": "",
+    "text": "All Items Favourite 0"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "revision-detail",
+   "corner": "TopRight",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    3,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative",
+    "attrs": "",
+    "text": "Tiếng Việt English"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "training-activities",
+   "corner": "TopLeft",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    4,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative",
+    "attrs": "",
+    "text": "All Items Favourite 0"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "training-activities",
+   "corner": "TopRight",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    3,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative",
+    "attrs": "",
+    "text": "Tiếng Việt English"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "training-activities (dropdown open)",
+   "corner": "TopLeft",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    4,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative",
+    "attrs": "",
+    "text": "All Items Favourite 0"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "training-activities (dropdown open)",
+   "corner": "TopRight",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    3,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative",
+    "attrs": "",
+    "text": "Tiếng Việt English"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "activity-detail",
+   "corner": "TopLeft",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    4,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative",
+    "attrs": "",
+    "text": "All Items Favourite 0"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "activity-detail",
+   "corner": "TopRight",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    3,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative",
+    "attrs": "",
+    "text": "Tiếng Việt English"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "activity-participants",
+   "corner": "TopLeft",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    4,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative",
+    "attrs": "",
+    "text": "All Items Favourite 0"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "activity-participants",
+   "corner": "TopRight",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    3,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative",
+    "attrs": "",
+    "text": "Tiếng Việt English"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "impact-assessment",
+   "corner": "TopLeft",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    4,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative",
+    "attrs": "",
+    "text": "All Items Favourite 0"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "impact-assessment",
+   "corner": "TopRight",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    3,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative",
+    "attrs": "",
+    "text": "Tiếng Việt English"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "matrix",
+   "corner": "TopLeft",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    4,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative",
+    "attrs": "",
+    "text": "All Items Favourite 0"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "matrix",
+   "corner": "TopRight",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    3,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative",
+    "attrs": "",
+    "text": "Tiếng Việt English"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "tests-library",
+   "corner": "TopLeft",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    4,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative",
+    "attrs": "",
+    "text": "All Items Favourite 0"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "tests-library",
+   "corner": "TopRight",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    3,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative",
+    "attrs": "",
+    "text": "Tiếng Việt English"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "my-training",
+   "corner": "TopLeft",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    4,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative",
+    "attrs": "",
+    "text": "All Items Favourite 0"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "my-training",
+   "corner": "TopRight",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    3,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative",
+    "attrs": "",
+    "text": "Tiếng Việt English"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "compliance",
+   "corner": "TopLeft",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    4,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative",
+    "attrs": "",
+    "text": "All Items Favourite 0"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "compliance",
+   "corner": "TopRight",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    3,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative",
+    "attrs": "",
+    "text": "Tiếng Việt English"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "notifications",
+   "corner": "TopLeft",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    4,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative",
+    "attrs": "",
+    "text": "All Items Favourite 0"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "notifications",
+   "corner": "TopRight",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    3,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative",
+    "attrs": "",
+    "text": "Tiếng Việt English"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "audit-trail",
+   "corner": "TopLeft",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    4,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative",
+    "attrs": "",
+    "text": "All Items Favourite 0"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "audit-trail",
+   "corner": "TopRight",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    3,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative",
+    "attrs": "",
+    "text": "Tiếng Việt English"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "report-library",
+   "corner": "TopLeft",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    4,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative",
+    "attrs": "",
+    "text": "All Items Favourite 0"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "report-library",
+   "corner": "TopRight",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    3,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative",
+    "attrs": "",
+    "text": "Tiếng Việt English"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "report-history",
+   "corner": "TopLeft",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    4,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative",
+    "attrs": "",
+    "text": "All Items Favourite 0"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "report-history",
+   "corner": "TopRight",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    3,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative",
+    "attrs": "",
+    "text": "Tiếng Việt English"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "users",
+   "corner": "TopLeft",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    4,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative",
+    "attrs": "",
+    "text": "All Items Favourite 0"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "users",
+   "corner": "TopRight",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    3,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative",
+    "attrs": "",
+    "text": "Tiếng Việt English"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "config-general",
+   "corner": "TopLeft",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    4,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative",
+    "attrs": "",
+    "text": "All Items Favourite 0"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "config-general",
+   "corner": "TopRight",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    3,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative",
+    "attrs": "",
+    "text": "Tiếng Việt English"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "config-general",
+   "corner": "TopLeft",
+   "outer": 8,
+   "gap": 2.4,
+   "gapXY": [
+    2,
+    2
+   ],
+   "inner": 0,
+   "expected": 5.6,
+   "parent": {
+    "tag": "div",
+    "cls": "h-12 w-12 rounded-lg",
+    "allCls": "flex h-12 w-12 items-center justify-center overflow-hidden rounded-lg ring-1 ring-slate-200",
+    "attrs": "",
+    "text": ""
+   },
+   "child": {
+    "tag": "img",
+    "cls": "h-[90%] w-[90%]",
+    "allCls": "h-[90%] w-[90%] object-contain",
+    "attrs": "",
+    "text": "Shortcut icon preview"
+   }
+  },
+  {
+   "page": "config-general",
+   "corner": "TopLeft",
+   "outer": 22,
+   "gap": 3.2,
+   "gapXY": [
+    3,
+    3
+   ],
+   "inner": 0,
+   "expected": 18.8,
+   "parent": {
+    "tag": "div",
+    "cls": "h-16 w-16 shadow-md rounded-[22%]",
+    "allCls": "flex h-16 w-16 items-center justify-center overflow-hidden shadow-md ring-1 ring-black/10 rounded-[22%]",
+    "attrs": "",
+    "text": ""
+   },
+   "child": {
+    "tag": "img",
+    "cls": "",
+    "allCls": "object-contain",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "config-general",
+   "corner": "TopLeft",
+   "outer": 32,
+   "gap": 12.8,
+   "gapXY": [
+    13,
+    13
+   ],
+   "inner": 0,
+   "expected": 19.2,
+   "parent": {
+    "tag": "div",
+    "cls": "h-16 w-16 shadow-md rounded-full",
+    "allCls": "flex h-16 w-16 items-center justify-center overflow-hidden shadow-md ring-1 ring-black/10 rounded-full",
+    "attrs": "",
+    "text": ""
+   },
+   "child": {
+    "tag": "img",
+    "cls": "",
+    "allCls": "object-contain",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "config-signin",
+   "corner": "TopLeft",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    4,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative",
+    "attrs": "",
+    "text": "All Items Favourite 0"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "config-signin",
+   "corner": "TopRight",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    3,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative",
+    "attrs": "",
+    "text": "Tiếng Việt English"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "config-signin",
+   "corner": "TopLeft",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    4,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-56",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg relative w-56",
+    "attrs": "",
+    "text": "English Tiếng Việt"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "config-signin",
+   "corner": "TopLeft",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    4,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-56",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg relative w-56",
+    "attrs": "",
+    "text": "English Tiếng Việt"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "config-signin",
+   "corner": "TopLeft",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    4,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-56",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg relative w-56",
+    "attrs": "",
+    "text": "English Tiếng Việt"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "config-signin",
+   "corner": "TopLeft",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    4,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-56",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg relative w-56",
+    "attrs": "",
+    "text": "English Tiếng Việt"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "config-signin",
+   "corner": "TopLeft",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    4,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-56",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg relative w-56",
+    "attrs": "",
+    "text": "English Tiếng Việt"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "config-signin",
+   "corner": "TopLeft",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    4,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-56",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg relative w-56",
+    "attrs": "",
+    "text": "English Tiếng Việt"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "config-signin",
+   "corner": "TopLeft",
+   "outer": 40,
+   "gap": 9.2,
+   "gapXY": [
+    9,
+    9
+   ],
+   "inner": 18,
+   "expected": 30.8,
+   "parent": {
+    "tag": "div",
+    "cls": "h-full w-full rounded-[40px] bg-white shadow-[0_0_0_1px_rgba(15,23,42,0.04),0_18px_50px_rgba(15,23,42,0.08)]",
+    "allCls": "h-full w-full max-w-[1354px] overflow-hidden rounded-[40px] bg-white shadow-[0_0_0_1px_rgba(15,23,42,0.04),0_18px_50px_rgba(15,23,42,0.08)]",
+    "attrs": "",
+    "text": "Welcome Back Enter your credentials to a"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "h-full rounded-[18px] bg-[#4340f5]",
+    "allCls": "relative h-full overflow-hidden rounded-[18px] bg-[#4340f5]",
+    "attrs": "",
+    "text": "Document Control Every GMP document in o"
+   }
+  },
+  {
+   "page": "notification-settings",
+   "corner": "TopLeft",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    4,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative",
+    "attrs": "",
+    "text": "All Items Favourite 0"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "notification-settings",
+   "corner": "TopRight",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    3,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative",
+    "attrs": "",
+    "text": "Tiếng Việt English"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "backups",
+   "corner": "TopLeft",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    4,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative",
+    "attrs": "",
+    "text": "All Items Favourite 0"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  },
+  {
+   "page": "backups",
+   "corner": "TopRight",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    3,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative",
+    "attrs": "",
+    "text": "Tiếng Việt English"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   }
+  }
+ ],
+ "groups": [
+  {
+   "page": "login",
+   "corner": "TopRight",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    4,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative",
+    "attrs": "",
+    "text": "Tiếng Việt English"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   },
+   "pages": [
+    "login",
+    "dashboard",
+    "documents",
+    "documents (dropdown open)",
+    "document-detail",
+    "revision-detail",
+    "training-activities",
+    "training-activities (dropdown open)",
+    "activity-detail",
+    "activity-participants",
+    "impact-assessment",
+    "matrix",
+    "tests-library",
+    "my-training",
+    "compliance",
+    "notifications",
+    "audit-trail",
+    "report-library",
+    "report-history",
+    "users",
+    "config-general",
+    "config-signin",
+    "notification-settings",
+    "backups"
+   ],
+   "count": 47
+  },
+  {
+   "page": "config-signin",
+   "corner": "TopLeft",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    4,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-56",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg relative w-56",
+    "attrs": "",
+    "text": "English Tiếng Việt"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   },
+   "pages": [
+    "config-signin"
+   ],
+   "count": 6
+  },
+  {
+   "page": "dashboard",
+   "corner": "TopLeft",
+   "outer": 8,
+   "gap": 4,
+   "gapXY": [
+    4,
+    4
+   ],
+   "inner": 8,
+   "expected": 4,
+   "parent": {
+    "tag": "div",
+    "cls": "p-1 bg-slate-100 rounded-lg w-full w-auto!",
+    "allCls": "flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg w-full relative w-auto!",
+    "attrs": "",
+    "text": "Bar Donut"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "bg-white rounded-lg shadow-sm",
+    "allCls": "absolute top-0 bottom-0 bg-white rounded-lg shadow-sm z-0 pointer-events-none",
+    "attrs": "",
+    "text": ""
+   },
+   "pages": [
+    "dashboard"
+   ],
+   "count": 1
+  },
+  {
+   "page": "config-general",
+   "corner": "TopLeft",
+   "outer": 8,
+   "gap": 2.4,
+   "gapXY": [
+    2,
+    2
+   ],
+   "inner": 0,
+   "expected": 5.6,
+   "parent": {
+    "tag": "div",
+    "cls": "h-12 w-12 rounded-lg",
+    "allCls": "flex h-12 w-12 items-center justify-center overflow-hidden rounded-lg ring-1 ring-slate-200",
+    "attrs": "",
+    "text": ""
+   },
+   "child": {
+    "tag": "img",
+    "cls": "h-[90%] w-[90%]",
+    "allCls": "h-[90%] w-[90%] object-contain",
+    "attrs": "",
+    "text": "Shortcut icon preview"
+   },
+   "pages": [
+    "config-general"
+   ],
+   "count": 1
+  },
+  {
+   "page": "config-general",
+   "corner": "TopLeft",
+   "outer": 22,
+   "gap": 3.2,
+   "gapXY": [
+    3,
+    3
+   ],
+   "inner": 0,
+   "expected": 18.8,
+   "parent": {
+    "tag": "div",
+    "cls": "h-16 w-16 shadow-md rounded-[22%]",
+    "allCls": "flex h-16 w-16 items-center justify-center overflow-hidden shadow-md ring-1 ring-black/10 rounded-[22%]",
+    "attrs": "",
+    "text": ""
+   },
+   "child": {
+    "tag": "img",
+    "cls": "",
+    "allCls": "object-contain",
+    "attrs": "",
+    "text": ""
+   },
+   "pages": [
+    "config-general"
+   ],
+   "count": 1
+  },
+  {
+   "page": "config-general",
+   "corner": "TopLeft",
+   "outer": 32,
+   "gap": 12.8,
+   "gapXY": [
+    13,
+    13
+   ],
+   "inner": 0,
+   "expected": 19.2,
+   "parent": {
+    "tag": "div",
+    "cls": "h-16 w-16 shadow-md rounded-full",
+    "allCls": "flex h-16 w-16 items-center justify-center overflow-hidden shadow-md ring-1 ring-black/10 rounded-full",
+    "attrs": "",
+    "text": ""
+   },
+   "child": {
+    "tag": "img",
+    "cls": "",
+    "allCls": "object-contain",
+    "attrs": "",
+    "text": ""
+   },
+   "pages": [
+    "config-general"
+   ],
+   "count": 1
+  },
+  {
+   "page": "config-signin",
+   "corner": "TopLeft",
+   "outer": 40,
+   "gap": 9.2,
+   "gapXY": [
+    9,
+    9
+   ],
+   "inner": 18,
+   "expected": 30.8,
+   "parent": {
+    "tag": "div",
+    "cls": "h-full w-full rounded-[40px] bg-white shadow-[0_0_0_1px_rgba(15,23,42,0.04),0_18px_50px_rgba(15,23,42,0.08)]",
+    "allCls": "h-full w-full max-w-[1354px] overflow-hidden rounded-[40px] bg-white shadow-[0_0_0_1px_rgba(15,23,42,0.04),0_18px_50px_rgba(15,23,42,0.08)]",
+    "attrs": "",
+    "text": "Welcome Back Enter your credentials to a"
+   },
+   "child": {
+    "tag": "div",
+    "cls": "h-full rounded-[18px] bg-[#4340f5]",
+    "allCls": "relative h-full overflow-hidden rounded-[18px] bg-[#4340f5]",
+    "attrs": "",
+    "text": "Document Control Every GMP document in o"
+   },
+   "pages": [
+    "config-signin"
+   ],
+   "count": 1
+  }
+ ]
+}

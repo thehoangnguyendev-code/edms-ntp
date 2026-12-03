@@ -264,7 +264,10 @@ export const ROUTES = {
 
   // Profile
   PROFILE: '/profile',
-  PROFILE_DATA_PRIVACY: '/profile/data-privacy',
+  /** The Data Privacy Notice: a public page of its own (no sign-in, no menu), opened in a new tab. */
+  PRIVACY_NOTICE: '/privacy-notice',
+  /** The button of the e-mail verification message opens it; public (signed in or not). */
+  VERIFY_EMAIL: '/verify-email',
 } as const;
 
 /**

@@ -33,6 +33,8 @@ interface PasswordTabProps {
     passwordPolicy: PasswordPolicy;
     /** Username / e-mail name / name parts, for the "no user information" rule. */
     userTokens?: string[];
+    /** The user name of the account, given to the password manager of the browser (hidden field). */
+    username?: string;
 }
 
 export const PasswordTab: React.FC<PasswordTabProps> = ({
@@ -46,6 +48,7 @@ export const PasswordTab: React.FC<PasswordTabProps> = ({
     passwordChangedAt,
     passwordPolicy,
     userTokens = [],
+    username,
 }) => {
     const lastChangeText = passwordChangedAt || "Never";
     const [sessions, setSessions] = useState<{
@@ -190,6 +193,11 @@ export const PasswordTab: React.FC<PasswordTabProps> = ({
                                 </p>
                             </div>
 
+                            {/* The account the password belongs to, for the password manager of the browser: without it the browser takes
+                                another text box of the page (the search of the menu) for the user name and fills it. Not shown. The password is
+                                changed without the current one (owner decision DEC-SEC-2026-12-02-02). */}
+                            <input type="text" name="username" autoComplete="username" value={username ?? ''} readOnly hidden aria-hidden="true" tabIndex={-1} />
+
                             {/* New Password */}
                             <div>
                                 <label className="block text-xs sm:text-sm font-medium text-slate-700 mb-1.5 capitalize">
@@ -198,6 +206,9 @@ export const PasswordTab: React.FC<PasswordTabProps> = ({
                                 <div className="relative">
                                     <input
                                         type={showPasswords.new ? "text" : "password"}
+                                        // a new password: the browser must not fill in the saved one, nor take this form for a sign-in form
+                                        autoComplete="new-password"
+                                        name="new-password"
                                         value={passwordData.newPassword}
                                         onChange={(e) => onPasswordChange('newPassword', e.target.value)}
                                         className={cn(
@@ -229,7 +240,7 @@ export const PasswordTab: React.FC<PasswordTabProps> = ({
                                 {passwordErrors.newPassword && (
                                     <p className="mt-1.5 text-xs text-red-600 flex items-center gap-1">
                                         <X className="h-3 w-3" />
-                                        {passwordErrors.newPassword}
+                                        {tr(passwordErrors.newPassword)}
                                     </p>
                                 )}
                             </div>
@@ -242,6 +253,8 @@ export const PasswordTab: React.FC<PasswordTabProps> = ({
                                 <div className="relative">
                                     <input
                                         type={showPasswords.confirm ? "text" : "password"}
+                                        autoComplete="new-password"
+                                        name="confirm-new-password"
                                         value={passwordData.confirmPassword}
                                         onChange={(e) => onPasswordChange('confirmPassword', e.target.value)}
                                         className={cn(
@@ -263,7 +276,7 @@ export const PasswordTab: React.FC<PasswordTabProps> = ({
                                 {passwordErrors.confirmPassword && (
                                     <p className="mt-1.5 text-xs text-red-600 flex items-center gap-1">
                                         <X className="h-3 w-3" />
-                                        {passwordErrors.confirmPassword}
+                                        {tr(passwordErrors.confirmPassword)}
                                     </p>
                                 )}
                             </div>

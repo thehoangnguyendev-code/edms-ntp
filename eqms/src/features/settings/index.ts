@@ -37,7 +37,6 @@ export { PublishingTemplateEditorView } from './document-administration/publishi
 export { ElectronicSignatureSettingsView } from './electronic-signature/ElectronicSignatureSettingsView';
 export { ControlledCopiesPolicyView } from './document-administration/controlled-copies-policy/ControlledCopiesPolicyView';
 export { UncontrolledCopyPolicyView } from './document-administration/uncontrolled-copy-policy/UncontrolledCopyPolicyView';
-export { DataPrivacyNoticeView } from './user-profile/DataPrivacyNoticeView';
 export { DocumentAdministrationView } from './document-administration/DocumentAdministrationView';
 export { DocumentTypesView } from './document-administration/document-types/DocumentTypesView';
 export { DocumentSubTypesView } from './document-administration/document-types/DocumentSubTypesView';

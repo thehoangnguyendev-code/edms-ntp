@@ -3,29 +3,36 @@ import { motion, useReducedMotion } from "framer-motion";
 import { useBranding } from "@/components/branding/BrandLogo";
 import { LoginCarousel } from "./LoginCarousel";
 import { AuthLanguageSwitch } from "./AuthLanguageSwitch";
-import type { LoginCarouselConfig } from "@/services/api/branding";
+import type { LoginCarouselConfig, SlideVideoSource } from "@/services/api/branding";
 import { tr } from "@/i18n";
+import { ROUTES } from "@/app/routes.constants";
 
 /**
  * The "Split" sign-in screen: a rounded card on a light page, the form on the left and a blue product
  * panel with a dashboard preview on the right (hidden below lg). The Classic screen is AuthLayout.
  * The blue is the colour of this design, not the green of the app, so it is kept here as literals.
  */
+/**
+ * The corners of the card and of the picture panel inside it are concentric: the panel stands PANEL_GAP from the edge of the card, so the card is rounded by
+ * the radius of the panel plus that gap (18 + 22 = 40). Equal radii would make the outer curve look flatter than the inner one.
+ */
+const PANEL_RADIUS = "rounded-[18px]";
+
 export const SPLIT_UI = {
   page: "relative isolate flex min-h-dvh w-full items-center justify-center bg-[#eceef2] p-0 sm:p-6 lg:p-[60px]",
-  card: "relative w-full max-w-[1354px] overflow-hidden bg-white sm:rounded-[28px] sm:shadow-[0_0_0_1px_rgba(15,23,42,0.04),0_18px_50px_rgba(15,23,42,0.08)]",
+  card: "relative w-full max-w-[1354px] overflow-hidden bg-white sm:rounded-[40px] sm:shadow-[0_0_0_1px_rgba(15,23,42,0.04),0_18px_50px_rgba(15,23,42,0.08)]",
   grid: "grid min-h-dvh w-full grid-cols-1 sm:min-h-[640px] lg:min-h-[max(800px,calc(100dvh-120px))] lg:grid-cols-2",
   left: "flex min-w-0 flex-col px-6 py-8 sm:px-10 sm:py-10 lg:px-[45px] lg:py-[45px]",
   title: "text-center text-[32px] font-semibold leading-tight tracking-tight text-[#111111] sm:text-[40px]",
   subtitle: "mt-3 text-center text-[15px] leading-6 text-[#6b7280]",
-  label: "mb-2 block text-[13px] font-medium text-[#111111]",
+  label: "mb-2 block text-[13px] font-medium capitalize text-[#111111]",
   input:
     "h-[46px] w-full rounded-[10px] border border-[#e4e4e7] bg-white px-3.5 text-[15px] text-[#111111] shadow-[0_1px_2px_rgba(16,24,40,0.04)] transition-colors placeholder:text-[#9ca3af] hover:border-[#c7c7d1] focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20 disabled:opacity-60",
   inputError: "border-red-300 hover:border-red-300 focus:border-red-500 focus:ring-red-500/20",
   link: "text-[14px] font-medium text-emerald-800 transition-colors hover:text-emerald-950 focus:outline-none focus-visible:underline",
   button:
     "mt-7 h-[46px] w-full rounded-[10px] bg-emerald-900 text-[15px] font-medium text-white transition-colors hover:bg-emerald-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/40 focus-visible:ring-offset-2 disabled:opacity-60",
-  footer: "mt-8 flex items-center justify-between gap-4 text-[13px] text-[#8a8f98] sm:text-[15px]",
+  footer: "mt-8 flex items-center justify-between gap-4 text-[12px] text-[#8a8f98] sm:text-[13px]",
   eye: "absolute inset-y-0 right-1.5 my-auto flex size-10 items-center justify-center rounded-lg text-[#9ca3af] transition-colors hover:text-[#6b7280] focus:outline-none focus:text-[#374151]",
 } as const;
 
@@ -124,12 +131,12 @@ export const SPLIT_TAGLINE = "Sign in to access your eQMS and manage your qualit
  * The blue panel at the right of the Split screen: the slides the administrator configured, or, when there are none, the headline and a picture of the product.
  * The screen and the preview in Configuration draw the same panel, so what the administrator sees there is what the sign-in screen shows.
  */
-export const SplitPanel: React.FC<{ carousel?: LoginCarouselConfig | null; headline?: string; tagline?: string }> = ({ carousel, headline = SPLIT_HEADLINE, tagline = SPLIT_TAGLINE }) => {
+export const SplitPanel: React.FC<{ carousel?: LoginCarouselConfig | null; headline?: string; tagline?: string; videoSource?: SlideVideoSource }> = ({ carousel, headline = SPLIT_HEADLINE, tagline = SPLIT_TAGLINE, videoSource }) => {
   const slides = carousel?.slides?.filter((slide) => slide.image) ?? [];
   return (
-        <div className="relative h-full overflow-hidden rounded-[28px] bg-[#4340f5]">
+        <div className={`relative h-full overflow-hidden ${PANEL_RADIUS} bg-[#4340f5]`}>
           {slides.length > 0 && carousel ? (
-            <LoginCarousel carousel={{ ...carousel, slides }} />
+            <LoginCarousel carousel={{ ...carousel, slides }} videoSource={videoSource} />
           ) : (
           <>
             <div aria-hidden="true" className="pointer-events-none absolute inset-0">
@@ -162,7 +169,10 @@ interface LoginSplitLayoutProps {
 
 export const LoginSplitLayout: React.FC<LoginSplitLayoutProps> = ({ logo, children, footerLeft, footerRight, headline = SPLIT_HEADLINE, tagline = SPLIT_TAGLINE }) => {
   const reduced = useReducedMotion();
-  const carousel = useBranding().loginCarousel;
+  const branding = useBranding();
+  const carousel = branding.loginCarousel;
+  // the administrator may put the picture panel on the left; the form then takes the right
+  const panelLeft = branding.loginPanelSide === 'LEFT';
   return (
     <div className={SPLIT_UI.page} role="main" data-auth-layout data-login-layout="SPLIT">
       <motion.div
@@ -178,12 +188,12 @@ export const LoginSplitLayout: React.FC<LoginSplitLayoutProps> = ({ logo, childr
             {logo ? <div className="flex items-center gap-3 text-slate-900">{logo}</div> : null}
             <div className="mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-center py-16">{children}</div>
             <div className={SPLIT_UI.footer}>
-              <span>{footerLeft}</span>
+              <span className="flex flex-wrap items-center gap-x-3 gap-y-1"><span>{footerLeft}</span><a href={ROUTES.PRIVACY_NOTICE} target="_blank" rel="noopener noreferrer" className="font-medium text-emerald-800 underline-offset-2 hover:text-emerald-950 hover:underline focus:outline-none focus-visible:underline">{tr("Data Privacy Notice")}</a></span>
               {footerRight ? <span className="text-right">{footerRight}</span> : null}
             </div>
           </div>
 
-          <div className="relative hidden overflow-hidden lg:block lg:py-[22px] lg:pr-[22px]">
+          <div className={`relative hidden overflow-hidden lg:block lg:py-[22px] ${panelLeft ? "lg:order-first lg:pl-[22px]" : "lg:pr-[22px]"}`} data-login-panel-side={panelLeft ? "LEFT" : "RIGHT"}>
             <SplitPanel carousel={carousel} headline={headline} tagline={tagline} />
           </div>
         </div>

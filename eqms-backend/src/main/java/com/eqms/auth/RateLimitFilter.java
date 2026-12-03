@@ -44,7 +44,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
             "/api/auth/mfa/verify", "mfa-verify",
             "/api/auth/mfa/send-email-otp", "mfa-send-otp",
             "/api/auth/forgot-password", "forgot-password",
-            "/api/auth/reset-password", "reset-password"
+            "/api/auth/reset-password", "reset-password",
+            "/api/auth/verify-email", "verify-email"
     );
 
     private static final Set<String> SUCCESSFUL_AUTHENTICATION_PATHS = Set.of(
@@ -59,6 +60,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
     // brute-force bucket without locking out routine, legitimate e-signature usage.
     private static final String SIGNATURE_VERIFICATION_PATH = "/api/auth/verify-signature";
     private static final String PASSWORD_CHANGE_PATH = "/api/auth/me/change-password";
+    private static final String PROFILE_UPDATE_PATH = "/api/auth/me/profile";
     private static final String CONTROLLED_COPY_PREVIEW_SUFFIX = "/preview";
 
     /**
@@ -114,8 +116,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
         boolean authenticationAttempt = authenticationAction != null;
         boolean signatureVerificationAttempt = HttpMethod.POST.matches(request.getMethod())
                 && SIGNATURE_VERIFICATION_PATH.equals(request.getRequestURI());
-        boolean passwordChangeAttempt = HttpMethod.POST.matches(request.getMethod())
-                && PASSWORD_CHANGE_PATH.equals(request.getRequestURI());
+        // The e-mail change asks for the password too, so a save of the profile shares the same limit of attempts.
+        boolean passwordChangeAttempt = (HttpMethod.POST.matches(request.getMethod()) && PASSWORD_CHANGE_PATH.equals(request.getRequestURI()))
+                || (HttpMethod.PUT.matches(request.getMethod()) && PROFILE_UPDATE_PATH.equals(request.getRequestURI()));
         boolean controlledCopyPreviewAttempt = isControlledCopyPreviewAttempt(request);
         boolean pollingRequest = HttpMethod.GET.matches(request.getMethod())
                 && POLLING_EXEMPT_PATHS.contains(request.getRequestURI());
@@ -201,7 +204,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
             if (body == null) return null;
             String value = switch (action) {
                 case "login", "forgot-password" -> textValue(body, "identifier");
-                case "reset-password", "mfa-send-otp", "mfa-verify" -> textValue(body, "token", "mfaToken");
+                case "reset-password", "verify-email", "mfa-send-otp", "mfa-verify" -> textValue(body, "token", "mfaToken");
                 default -> null;
             };
             return value == null ? null : sha256(value);
