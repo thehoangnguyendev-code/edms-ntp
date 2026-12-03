@@ -62,7 +62,7 @@ export const WatermarkTraceabilityEditor: React.FC<WatermarkTraceabilityEditorPr
         const tiled = pdf?.watermarkTiled ?? false;
         const angle = Math.max(MIN_WATERMARK_ANGLE, Math.min(MAX_WATERMARK_ANGLE, Math.round(pdf?.watermarkAngle ?? DEFAULT_WATERMARK_ANGLE)));
         // The viewer line: code and name together, as the server prints them.
-        const viewer = [pdf?.watermarkShowEmployeeCode ? 'NTP.0005' : null, pdf?.watermarkShowViewerName ? 'Nguyen The Hoang' : null]
+        const viewer = [pdf?.watermarkShowEmployeeCode ? 'NV.0001' : null, pdf?.watermarkShowViewerName ? 'Nguyen Van A' : null]
           .filter(Boolean).join(' - ') || null;
         const sample = [
           text,

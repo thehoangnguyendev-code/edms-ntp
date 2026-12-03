@@ -33,7 +33,7 @@ export interface BackupRecord {
   verification: BackupVerification;
   verifiedAt?: string;
   schemaVersion: string;
-  /** Sample data only; real backups are kept for ever (decision BR-2) and carry `retention: "PERMANENT"`. */
+  /** End of the retention period, when a backup has one; real backups are kept for ever (decision BR-2) and carry `retention: "PERMANENT"`. */
   retentionUntil?: string;
   retention?: "PERMANENT";
   legalHold: boolean;

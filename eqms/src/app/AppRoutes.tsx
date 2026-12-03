@@ -413,7 +413,7 @@ export const AppRoutes: React.FC = () => {
         element={
           isAuthenticated ? (
           <MfaSetupView
-              email={user?.email || 'user@example.com'}
+              email={user?.email}
               onBackToLogin={handleMfaSetupBackToLogin}
               onComplete={() => navigateAfterStateFlush(resolvePostAuthRoute(user?.permissions, user?.maintenanceMode, user?.homePage))}
             />

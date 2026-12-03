@@ -81,17 +81,17 @@ export const getEmailTemplateTypeConfig = (type?: string | null) => {
 // Available Variables for Email Templates
 export const EMAIL_VARIABLES: EmailVariable[] = [
   // User Variables
-  { key: "userName", label: "User Name", description: "Full name of the recipient", example: "John Doe", category: "user" },
+  { key: "userName", label: "User Name", description: "Full name of the recipient", example: "Nguyễn Văn A", category: "user" },
   { key: "userEmail", label: "User Email", description: "Email address of the recipient", example: "john.doe@company.com", category: "user" },
   { key: "userRole", label: "User Role", description: "Role of the recipient user", example: "QA Manager", category: "user" },
   { key: "userDepartment", label: "User Department", description: "Department of the recipient", example: "Quality Assurance", category: "user" },
   { key: "userPosition", label: "User Position", description: "Position of the recipient", example: "Document Controller", category: "user" },
   { key: "businessUnit", label: "Business Unit", description: "Business unit of the recipient", example: "Manufacturing", category: "user" },
   { key: "employeeCode", label: "Employee ID", description: "Employee ID of the recipient", example: "EMP001", category: "user" },
-  { key: "actorName", label: "Actor Name", description: "Name of the user who performed the action", example: "Jane Doe", category: "user" },
+  { key: "actorName", label: "Actor Name", description: "Name of the user who performed the action", example: "Trần Thị B", category: "user" },
   { key: "actorEmail", label: "Actor Email", description: "Email address of the user who performed the action", example: "jane.doe@company.com", category: "user" },
   { key: "actorRole", label: "Actor Role", description: "Role of the user who performed the action", example: "DCO", category: "user" },
-  { key: "recipientName", label: "Recipient Name", description: "Display name of the email recipient", example: "John Doe", category: "user" },
+  { key: "recipientName", label: "Recipient Name", description: "Display name of the email recipient", example: "Nguyễn Văn A", category: "user" },
   { key: "recipientEmail", label: "Recipient Email", description: "Email address of the email recipient", example: "john.doe@company.com", category: "user" },
 
   // System Variables
@@ -116,7 +116,7 @@ export const EMAIL_VARIABLES: EmailVariable[] = [
   { key: "documentEffectiveDate", label: "Document Effective Date", description: "Effective date of the document", example: "March 01, 2026", category: "date" },
   { key: "documentValidUntil", label: "Document Valid Until", description: "Document validity end date", example: "March 01, 2027", category: "date" },
   { key: "documentReviewDate", label: "Document Review Date", description: "Scheduled document review date", example: "February 28, 2027", category: "date" },
-  { key: "documentAuthorName", label: "Document Author Name", description: "Author of the document", example: "John Doe", category: "user" },
+  { key: "documentAuthorName", label: "Document Author Name", description: "Author of the document", example: "Nguyễn Văn A", category: "user" },
   { key: "documentAuthorEmail", label: "Document Author Email", description: "Email of the document author", example: "john.doe@company.com", category: "user" },
   { key: "documentDepartment", label: "Document Department", description: "Department owning the document", example: "Quality Assurance", category: "document" },
   { key: "documentBusinessUnit", label: "Document Business Unit", description: "Business unit owning the document", example: "Manufacturing", category: "document" },
@@ -127,7 +127,7 @@ export const EMAIL_VARIABLES: EmailVariable[] = [
   { key: "revisionEffectiveDate", label: "Revision Effective Date", description: "Effective date of the revision", example: "March 01, 2026", category: "date" },
   { key: "revisionValidUntil", label: "Revision Valid Until", description: "Revision validity end date", example: "March 01, 2027", category: "date" },
   { key: "revisionPublishedAt", label: "Revision Published At", description: "When the revision was published", example: "March 01, 2026 14:30", category: "date" },
-  { key: "revisionPublishedBy", label: "Revision Published By", description: "Who published the revision", example: "Jane Doe", category: "user" },
+  { key: "revisionPublishedBy", label: "Revision Published By", description: "Who published the revision", example: "Trần Thị B", category: "user" },
   { key: "trainingPlannedDate", label: "Training Planned Date", description: "Planned training date for the revision", example: "March 05, 2026", category: "date" },
   { key: "trainingCompletionDate", label: "Training Completion Date", description: "Actual training completion date", example: "March 06, 2026", category: "date" },
   { key: "trainingDueDate", label: "Training Due Date", description: "Due date for training completion", example: "March 30, 2024", category: "date" },
@@ -157,14 +157,14 @@ export const EMAIL_VARIABLES: EmailVariable[] = [
   { key: "distributionList", label: "Distribution List", description: "Distribution list for the controlled copy", example: "QM, QA, Production", category: "workflow" },
   { key: "distributionScope", label: "Distribution Scope", description: "Distribution scope of the controlled copy", example: "Internal", category: "workflow" },
   { key: "distributionLocation", label: "Distribution Location", description: "Distribution location of the controlled copy", example: "Warehouse A", category: "workflow" },
-  { key: "recipientSignature", label: "Recipient Signature", description: "Recipient signature for controlled copy", example: "John Doe", category: "user" },
+  { key: "recipientSignature", label: "Recipient Signature", description: "Recipient signature for controlled copy", example: "Nguyễn Văn A", category: "user" },
   { key: "recipientDate", label: "Recipient Date", description: "Date recipient acknowledged the copy", example: "March 06, 2026", category: "date" },
   { key: "destroyReason", label: "Destroy Reason", description: "Reason for destroying the controlled copy", example: "Damaged copy", category: "workflow" },
   { key: "destructionType", label: "Destruction Type", description: "Type of destruction applied", example: "Damaged", category: "workflow" },
   { key: "destructionMethod", label: "Destruction Method", description: "Method used to destroy the copy", example: "Shredded", category: "workflow" },
   { key: "destroyedAt", label: "Destroyed At", description: "When the controlled copy was destroyed", example: "March 06, 2026 14:30", category: "date" },
-  { key: "destroyedBy", label: "Destroyed By", description: "Who destroyed the controlled copy", example: "Jane Doe", category: "user" },
-  { key: "witnessName", label: "Witness Name", description: "Witness for destruction", example: "John Doe", category: "user" },
+  { key: "destroyedBy", label: "Destroyed By", description: "Who destroyed the controlled copy", example: "Trần Thị B", category: "user" },
+  { key: "witnessName", label: "Witness Name", description: "Witness for destruction", example: "Nguyễn Văn A", category: "user" },
   { key: "recallReason", label: "Recall Reason", description: "Reason for recalling the controlled copy", example: "Superseded", category: "workflow" },
 
   // Custom Variables (can be extended)

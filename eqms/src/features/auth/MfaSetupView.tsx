@@ -27,7 +27,7 @@ interface MfaSetupViewProps {
 export const MfaSetupView: React.FC<MfaSetupViewProps> = ({
   onComplete,
   onBackToLogin,
-  email = "a***n@eqms.com",
+  email,
 }) => {
   const ui = useAuthUi();
   const { updateUser } = useAuth();
@@ -42,8 +42,9 @@ export const MfaSetupView: React.FC<MfaSetupViewProps> = ({
   const prefersReducedMotion = useReducedMotion();
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
-  const maskEmail = (emailStr: string) => {
-    if (!emailStr || !emailStr.includes("@")) return emailStr;
+  // No address on the account: a dash, never a made-up address.
+  const maskEmail = (emailStr?: string) => {
+    if (!emailStr || !emailStr.includes("@")) return emailStr || "—";
     const [name, domain] = emailStr.split("@");
     if (name.length <= 2) return `${name}***@${domain}`;
     return `${name[0]}***${name[name.length - 1]}@${domain}`;
@@ -172,7 +173,7 @@ export const MfaSetupView: React.FC<MfaSetupViewProps> = ({
             <span className="text-slate-600"><IconMailOpened size={26} stroke={1.5} /></span>
             <div>
               <p className="text-xs font-semibold text-slate-900 sm:text-sm">{tr("Email Authentication")}</p>
-              <p className="text-xs text-slate-500">{tr("Receive codes at")} <span className="font-semibold text-slate-700">{email}</span></p>
+              <p className="text-xs text-slate-500">{tr("Receive codes at")} <span className="font-semibold text-slate-700">{email || "—"}</span></p>
             </div>
           </div>
         </button>
@@ -378,7 +379,7 @@ export const MfaSetupView: React.FC<MfaSetupViewProps> = ({
             <div>
               <p className="text-xs font-semibold uppercase text-emerald-800">{tr("Primary Method")}</p>
               <p className="text-sm font-semibold text-emerald-900">
-                {method === "app" ? tr("Authenticator Application") : `Email: ${email}`}
+                {method === "app" ? tr("Authenticator Application") : `Email: ${email || "—"}`}
               </p>
             </div>
           </div>

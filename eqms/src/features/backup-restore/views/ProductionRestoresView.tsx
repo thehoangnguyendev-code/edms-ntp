@@ -229,7 +229,6 @@ export const ProductionRestoresView: React.FC = () => {
     <BackupRestorePage
       title={tr("Restore Backup")}
       group="Restore"
-      preview={false}
       actions={
         <>
           <BackupExportButton

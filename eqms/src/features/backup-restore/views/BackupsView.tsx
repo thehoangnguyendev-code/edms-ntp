@@ -234,7 +234,6 @@ export const BackupsView: React.FC = () => {
     <BackupRestorePage
       title={tr("Backup History")}
       group="Backup"
-      preview={false}
       actions={
         <>
           <BackupExportButton

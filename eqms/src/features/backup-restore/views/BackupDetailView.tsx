@@ -118,7 +118,7 @@ export const BackupDetailView: React.FC = () => {
 
   if (error) {
     return (
-      <BackupRestorePage title={tr("Backup Details")} group="Backup" parent={parent} preview={false}>
+      <BackupRestorePage title={tr("Backup Details")} group="Backup" parent={parent}>
         <WarningBanner variant="error" title={tr("Unable to open the backup")} description={error} />
         <div>
           <Button size="sm" variant="outline-emerald" onClick={back}>
@@ -130,7 +130,7 @@ export const BackupDetailView: React.FC = () => {
   }
   if (!backup) {
     return (
-      <BackupRestorePage title={tr("Backup Details")} group="Backup" parent={parent} preview={false}>
+      <BackupRestorePage title={tr("Backup Details")} group="Backup" parent={parent}>
         <SectionLoading minHeight="40vh" />
       </BackupRestorePage>
     );
@@ -183,7 +183,6 @@ export const BackupDetailView: React.FC = () => {
       title={tr("Backup Details")}
       group="Backup"
       parent={parent}
-      preview={false}
       actions={<div className="flex flex-wrap items-center justify-end gap-2 md:gap-3">{actionButtons}</div>}
     >
       {backup.status === "FAILED" && <WarningBanner variant="error" title={tr("This backup failed")} description={backup.errorMessage ?? "No detail recorded."} />}

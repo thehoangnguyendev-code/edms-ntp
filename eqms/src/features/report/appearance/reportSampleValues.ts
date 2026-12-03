@@ -5,7 +5,7 @@ export const SAMPLE_VALUES: Record<string, string> = {
   "report.code": "RPT.0023",
   "template.version": "1.0",
   "report.runId": "RUN-000123",
-  "report.executor": "Nguyen The Hoang",
+  "report.executor": "Nguyen Van A",
   "report.executorDepartment": "Quality Assurance",
   "report.executorPosition": "QA Manager",
   "report.filters": "status = ACTIVE; daysToReview <= 30",

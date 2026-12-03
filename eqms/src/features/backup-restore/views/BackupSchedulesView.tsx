@@ -153,7 +153,7 @@ export const BackupSchedulesView: React.FC = () => {
   const last = policy?.lastScheduledRun;
 
   return (
-    <BackupRestorePage title={tr("Backup Schedules")} group="Backup" preview={false}>
+    <BackupRestorePage title={tr("Backup Schedules")} group="Backup">
       {policyError && <WarningBanner variant="error" title={tr("Unable to read the backup schedule")} description={policyError} />}
       {policy && (
         <FormSection title={tr("Schedule")} icon={<IconCalendarTime className="h-4 w-4" />}>
