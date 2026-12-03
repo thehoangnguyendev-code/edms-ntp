@@ -1,16 +1,17 @@
 import { statusColor } from "@/components/ui/badge/statusColors";
 import type { BadgeColor } from "@/components/ui/badge/Badge";
+import { tr } from "@/i18n";
 
 /**
  * Display text for the machine values of the report module (REPORT-LIST-STANDARD-2026-10-14). The machine value (COMPLETED, RETRY_SCHEDULED) stays
  * what the server sends and what the logic and the API use; only what the person reads is turned into ordinary text ("Completed", "Retry scheduled").
  */
 
-/** "REPORT_ROW_LIMIT_EXCEEDED" -> "Report row limit exceeded". An empty value stays empty. */
+/** "REPORT_ROW_LIMIT_EXCEEDED" -> "Report row limit exceeded", in the language of the reader when the catalog has the words. An empty value stays empty. */
 export function humanize(code?: string | null): string {
   if (!code) return "";
   const words = code.replace(/[_\-]+/g, " ").trim().toLowerCase();
-  return words.charAt(0).toUpperCase() + words.slice(1);
+  return tr(words.charAt(0).toUpperCase() + words.slice(1));
 }
 
 const RUN_STATUS: Record<string, string> = {
@@ -27,7 +28,7 @@ export const runStatusColor = (status?: string | null): BadgeColor =>
   statusColor(status);
 
 /** Status of a report run. */
-export const runStatusLabel = (status?: string | null): string => (status ? (RUN_STATUS[status] ?? humanize(status)) : "—");
+export const runStatusLabel = (status?: string | null): string => (status ? (RUN_STATUS[status] ? tr(RUN_STATUS[status]) : humanize(status)) : "—");
 
 const SCHEDULE_REASON: Record<string, string> = {
   SUSPENDED_AUTHORIZATION_CHANGED: "Authorization changed",
@@ -39,7 +40,7 @@ const SCHEDULE_REASON: Record<string, string> = {
 
 /** Status of a report schedule: Active, Paused or Suspended. Why a schedule is suspended is `scheduleReasonLabel`, a column of its own. */
 export const scheduleStatusLabel = (status?: string | null): string =>
-  !status ? "—" : status === "ACTIVE" ? "Active" : status === "PAUSED" ? "Paused" : status.startsWith("SUSPENDED_") ? "Suspended" : humanize(status);
+  !status ? "—" : status === "ACTIVE" ? tr("Active") : status === "PAUSED" ? tr("Paused") : status.startsWith("SUSPENDED_") ? tr("Suspended") : humanize(status);
 
 /** Colour of the status badge: Active green, Paused amber, Suspended red. */
 export const scheduleStatusColor = (status?: string | null): BadgeColor =>
@@ -47,7 +48,7 @@ export const scheduleStatusColor = (status?: string | null): BadgeColor =>
 
 /** Why a schedule is suspended ("Template not approved"); "—" when it is not suspended. */
 export const scheduleReasonLabel = (status?: string | null): string =>
-  status && status.startsWith("SUSPENDED_") ? (SCHEDULE_REASON[status] ?? humanize(status.replace(/^SUSPENDED_/, ""))) : "—";
+  status && status.startsWith("SUSPENDED_") ? (SCHEDULE_REASON[status] ? tr(SCHEDULE_REASON[status]) : humanize(status.replace(/^SUSPENDED_/, ""))) : "—";
 
 /** A reason code or an event name as ordinary text; "—" when there is none. */
 export const codeLabel = (code?: string | null): string => (code ? humanize(code) : "—");

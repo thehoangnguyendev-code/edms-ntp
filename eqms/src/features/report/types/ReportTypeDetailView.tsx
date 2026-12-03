@@ -100,7 +100,7 @@ export const ReportTypeDetailView: React.FC = () => {
                 <ReadOnlyField value={detail.code} className="font-mono text-xs" />
               </FormField>
               <FormField label={tr("Report Type Category")}>
-                <ReadOnlyField value={detail.category} />
+                <ReadOnlyField value={tr(detail.category)} />
               </FormField>
               <FormField label={tr("Report Templates")}>
                 <ReadOnlyField value={detail.templateCount} />

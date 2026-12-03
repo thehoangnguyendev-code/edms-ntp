@@ -40,7 +40,7 @@ public class TrainingJobRoleReportMetadataProvider implements ReportMetadataProv
 
     public String code() { return "TRAINING_JOB_ROLES"; }
     public String name() { return "Training Job Roles"; }
-    public String category() { return "Training"; }
+    public String category() { return TRAINING_MANAGEMENT; }
     public String description() { return "Job Roles with their department, position, state, version and how many people hold them."; }
     public List<String> usePermissions() { return List.of("training.matrix.view"); }
     public List<String> allowedScopes() { return List.of("DEPARTMENT", "SYSTEM"); }

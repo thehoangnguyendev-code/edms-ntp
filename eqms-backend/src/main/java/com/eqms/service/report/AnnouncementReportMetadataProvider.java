@@ -34,7 +34,7 @@ public class AnnouncementReportMetadataProvider implements ReportMetadataProvide
 
     public String code() { return "SYSTEM_ANNOUNCEMENTS"; }
     public String name() { return "System Announcements"; }
-    public String category() { return "Security"; }
+    public String category() { return APPLICATION_SETTINGS; }
     public String description() { return "Announcements shown to everyone: the title, the severity, whether it is on, the period it shows and who wrote it."; }
     public List<String> usePermissions() { return List.of("settings.announcement.view"); }
     public List<String> allowedScopes() { return List.of("SYSTEM"); }

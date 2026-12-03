@@ -33,7 +33,7 @@ public class AuthEventReportMetadataProvider implements ReportMetadataProvider {
 
     public String code() { return "AUTH_EVENTS"; }
     public String name() { return "Authentication Events"; }
-    public String category() { return "Audit"; }
+    public String category() { return SECURITY_AND_AUTHORIZATION; }
     public String description() { return "Sign-ins, failed sign-ins, password and session events of the authentication log, with the user and the address."; }
     public List<String> requiredPermissions() { return List.of("audit.view", "audit.export"); }
     public List<String> allowedScopes() { return List.of("SYSTEM"); }

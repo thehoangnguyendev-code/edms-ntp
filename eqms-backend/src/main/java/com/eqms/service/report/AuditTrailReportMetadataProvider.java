@@ -63,7 +63,7 @@ public class AuditTrailReportMetadataProvider implements ReportMetadataProvider 
 
     public String code() { return "AUDIT_TRAIL"; }
     public String name() { return "Audit Trail"; }
-    public String category() { return "Audit"; }
+    public String category() { return AUDIT_TRAIL; }
     public String description() { return "Records of the Audit Trail: who did what to which record, when, from where, and whether an electronic signature was applied."; }
     public List<String> requiredPermissions() { return List.of("audit.view", "audit.export"); }
     public List<String> allowedScopes() { return List.of("SYSTEM"); }

@@ -44,8 +44,8 @@ public class ReportAppearanceService {
     }
 
     /** What the list can be narrowed by; every value is checked against a fixed list. Dates are instants (ISO-8601). */
-    public record Filters(String search, String status, String orientation, String font, String cover, String logo, String changedFrom, String changedTo, String activatedFrom, String activatedTo) {
-        public Filters(String search, String status) { this(search, status, null, null, null, null, null, null, null, null); }
+    public record Filters(String search, String status, String orientation, String cover, String logo, String changedFrom, String changedTo, String activatedFrom, String activatedTo) {
+        public Filters(String search, String status) { this(search, status, null, null, null, null, null, null, null); }
     }
     public record Update(Integer version, String name, ReportLayout appearance) {}
 
@@ -65,10 +65,6 @@ public class ReportAppearanceService {
         if (filters.orientation() != null && !filters.orientation().isBlank()) {
             if (!Set.of("PORTRAIT", "LANDSCAPE").contains(filters.orientation())) throw new IllegalArgumentException("REPORT_APPEARANCE_FILTER_INVALID");
             where.append(" and coalesce(a.appearance->>'orientation','LANDSCAPE')=?"); args.add(filters.orientation());
-        }
-        if (filters.font() != null && !filters.font().isBlank()) {
-            if (!ReportFonts.KEYS.contains(filters.font())) throw new IllegalArgumentException("REPORT_APPEARANCE_FILTER_INVALID");
-            where.append(" and coalesce(a.appearance->>'fontFamily','NOTO_SANS')=?"); args.add(filters.font());
         }
         onOff(where, args, filters.cover(), "coalesce((a.appearance->>'cover')::boolean,false)");
         onOff(where, args, filters.logo(), "coalesce((a.appearance->'logo'->>'enabled')::boolean,false)");
@@ -90,7 +86,7 @@ public class ReportAppearanceService {
         args.add((current - 1) * size);
         List<Map<String, Object>> rows = jdbc.queryForList("""
                 select a.id, a.name, a.status, a.version, a.created_at as "createdAt", a.updated_at as "updatedAt", u.full_name as "updatedByName", a.activated_at as "activatedAt",
-                       coalesce(a.appearance->>'orientation','LANDSCAPE') as "orientation", coalesce(a.appearance->>'fontFamily','NOTO_SANS') as "fontFamily",
+                       coalesce(a.appearance->>'orientation','LANDSCAPE') as "orientation",
                        coalesce((a.appearance->>'cover')::boolean,false) as "cover", coalesce((a.appearance->'logo'->>'enabled')::boolean,false) as "logo"
                 from report_appearances a left join app_users u on u.id = a.updated_by""" + where + " order by " + order + " limit ? offset ?", args.toArray());
         var result = new LinkedHashMap<String, Object>();

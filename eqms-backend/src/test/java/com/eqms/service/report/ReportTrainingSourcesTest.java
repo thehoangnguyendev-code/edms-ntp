@@ -50,7 +50,7 @@ class ReportTrainingSourcesTest {
     @ParameterizedTest @MethodSource("providers")
     void aTypeOfTrainingHasNoBusinessUnitScopeAndNeedsThePermissionOfItsScreen(ReportMetadataProvider provider) {
         assertEquals(List.of("PERSONAL", "DEPARTMENT", "SYSTEM"), provider.allowedScopes());
-        assertEquals("Training", provider.category());
+        assertEquals("Training Management", provider.category());
         assertFalse(provider.usePermissions().isEmpty(), "a type of training is not open to everyone who holds a template scope");
         assertTrue(provider.usePermissions().stream().allMatch(code -> code.startsWith("training.")));
         assertThrows(SecurityException.class, () -> provider.query(actor("QA"), List.of("BUSINESS_UNIT"), Map.of()));

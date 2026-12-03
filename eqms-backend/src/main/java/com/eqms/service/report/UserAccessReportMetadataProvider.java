@@ -70,7 +70,7 @@ public class UserAccessReportMetadataProvider implements ReportMetadataProvider 
 
     public String code() { return "USER_ACCESS"; }
     public String name() { return "Users and Access Profiles"; }
-    public String category() { return "Security"; }
+    public String category() { return SECURITY_AND_AUTHORIZATION; }
     public String description() { return "User accounts with their status, department, position, access profiles, second factor and last sign-in."; }
     public List<String> usePermissions() { return List.of("settings.user.view"); }
     public Map<String, String> columns() { return COLUMNS; }

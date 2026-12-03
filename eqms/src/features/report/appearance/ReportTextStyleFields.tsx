@@ -152,7 +152,7 @@ export function ReportTextStyleFields({
   };
   return (
     <div className="space-y-3" role="group" aria-label={__ariaTrFormat("{v1} style", { v1: label })}>
-      {!leading && <SectionLabel>{title}</SectionLabel>}
+      {!leading && <SectionLabel>{tr(title)}</SectionLabel>}
       <div className="flex flex-wrap items-center gap-2">
         {leading}
         <ButtonGroup label={`${label} emphasis`}>

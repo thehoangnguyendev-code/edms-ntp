@@ -49,7 +49,7 @@ public class TrainingMatrixReportMetadataProvider implements ReportMetadataProvi
 
     public String code() { return "TRAINING_MATRIX"; }
     public String name() { return "Training Matrix Requirements"; }
-    public String category() { return "Training"; }
+    public String category() { return TRAINING_MANAGEMENT; }
     public String description() { return "The requirements of each version of a department's training matrix: the document or topic, yearly or not, who it applies to, and who prepared and approved the version."; }
     public List<String> usePermissions() { return List.of("training.matrix.view"); }
     public List<String> allowedScopes() { return List.of("DEPARTMENT", "SYSTEM"); }

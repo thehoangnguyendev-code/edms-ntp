@@ -113,11 +113,18 @@ it("Create Appearance opens the screen of a new appearance, and Duplicate opens 
   expect(await screen.findByTestId("where")).toHaveTextContent("/settings/report-appearance/new?copyFrom=a2");
 });
 
-it("the list has filters for the status, the paper, the font, the cover page and the logo, and for the two dates, and the server applies them", async () => {
+it("the list has filters for the status, the paper, the cover page and the logo, and for the two dates, and the server applies them", async () => {
   renderView();
   await screen.findByText("Audit look");
-  for (const label of ["Appearance Status", "Paper", "Font", "Cover page", "Logo", "Last Updated", "Activated At"]) expect(screen.getAllByText(label).length).toBeGreaterThan(0);
-  expect(reportAppearanceApi.list).toHaveBeenCalledWith(expect.objectContaining({ status: undefined, orientation: undefined, font: undefined, cover: undefined, logo: undefined }));
+  for (const label of ["Appearance Status", "Paper", "Cover page", "Logo", "Last Updated", "Activated At"]) expect(screen.getAllByText(label).length).toBeGreaterThan(0);
+  expect(reportAppearanceApi.list).toHaveBeenCalledWith(expect.objectContaining({ status: undefined, orientation: undefined, cover: undefined, logo: undefined }));
+});
+
+it("has no Font filter or column, and never sends a font to the server", async () => {
+  renderView();
+  await screen.findByText("Audit look");
+  expect(screen.queryByText("Font")).not.toBeInTheDocument();
+  for (const [query] of vi.mocked(reportAppearanceApi.list).mock.calls) expect(query).not.toHaveProperty("font");
 });
 
 it("without the manage permission the list can be read and previewed but not changed", async () => {

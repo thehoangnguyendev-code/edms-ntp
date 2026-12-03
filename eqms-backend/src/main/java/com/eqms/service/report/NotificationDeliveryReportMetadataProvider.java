@@ -33,7 +33,7 @@ public class NotificationDeliveryReportMetadataProvider implements ReportMetadat
 
     public String code() { return "NOTIFICATION_DELIVERY"; }
     public String name() { return "Notification Delivery"; }
-    public String category() { return "Audit"; }
+    public String category() { return SYSTEM_ADMINISTRATION; }
     public String description() { return "E-mails the system sent or tried to send: the event, the module, the state, the times and the recipient address."; }
     public List<String> requiredPermissions() { return List.of("audit.view", "audit.export"); }
     public List<String> allowedScopes() { return List.of("SYSTEM"); }

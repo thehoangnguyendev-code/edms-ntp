@@ -23,7 +23,7 @@ public class StorageUsageReportMetadataProvider implements ReportMetadataProvide
 
     public String code() { return "STORAGE_USAGE"; }
     public String name() { return "Storage Usage"; }
-    public String category() { return "Storage"; }
+    public String category() { return APPLICATION_SETTINGS; }
     public String description() { return "Measurements of the object storage over time: total size and number of stored object versions."; }
     public List<String> usePermissions() { return List.of("settings.storage_location.view"); }
     public List<String> allowedScopes() { return List.of("SYSTEM"); }

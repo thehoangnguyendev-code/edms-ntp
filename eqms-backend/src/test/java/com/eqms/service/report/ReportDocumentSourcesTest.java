@@ -168,7 +168,7 @@ class ReportDocumentSourcesTest {
         var codes = providers().stream().map(ReportMetadataProvider::code).toList();
         assertEquals(List.of("DOCUMENT_STATUS", "DOCUMENT_REVISIONS", "CONTROLLED_COPIES", "UNCONTROLLED_COPIES"), codes);
         assertEquals(codes.size(), new HashSet<>(codes).size());
-        providers().forEach(provider -> assertEquals("Documents", provider.category()));
+        providers().forEach(provider -> assertEquals("Document Control", provider.category()));
     }
 
     @Test

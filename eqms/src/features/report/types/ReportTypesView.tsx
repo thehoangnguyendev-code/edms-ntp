@@ -138,7 +138,7 @@ export const ReportTypesView: React.FC = () => {
     { id: "no", header: "No.", label: "No.", headerClassName: TABLE_STYLES.headerCell35, cell: (_item, index) => (currentPage - 1) * itemsPerPage + index + 1 },
     { id: "name", header: tr("Report Type Name"), label: tr("Report Type Name"), sort: sortOf("name"), cell: (item) => <span className="font-medium text-emerald-700 hover:underline">{item.name}</span> },
     { id: "code", header: tr("Report Type Code"), label: tr("Report Type Code"), sort: sortOf("code"), cell: (item) => <code className="bg-slate-100 px-1.5 py-0.5 rounded text-slate-700">{item.code}</code> },
-    { id: "category", header: tr("Report Type Category"), label: tr("Report Type Category"), sort: sortOf("category"), cell: (item) => item.category },
+    { id: "category", header: tr("Report Type Category"), label: tr("Report Type Category"), sort: sortOf("category"), cell: (item) => tr(item.category) },
     { id: "description", header: "Description", label: "Description", cellClassName: "text-slate-600 max-w-md truncate", cell: (item) => item.description || "-" },
     { id: "columns", header: tr("Number of Columns"), label: tr("Number of Columns"), sort: sortOf("columns"), cellClassName: "text-slate-600", cell: (item) => item.columnCount },
     { id: "templates", header: tr("Number of Templates"), label: tr("Number of Templates"), sort: sortOf("templates"), cellClassName: "text-slate-600", cell: (item) => item.templateCount },
@@ -270,7 +270,7 @@ export const ReportTypesView: React.FC = () => {
                 </ConfiguredDesktopFilters>
               </div>
 
-              <div className="flex-1 overflow-hidden border border-slate-200 rounded-xl bg-white shadow-sm flex flex-col">
+              <div className="flex-1 overflow-hidden flex flex-col">
                 <DataTable
                   rows={items}
                   getRowKey={(item) => item.code}

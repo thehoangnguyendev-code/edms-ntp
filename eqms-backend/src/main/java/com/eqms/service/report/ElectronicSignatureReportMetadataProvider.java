@@ -44,7 +44,7 @@ public class ElectronicSignatureReportMetadataProvider implements ReportMetadata
 
     public String code() { return "ELECTRONIC_SIGNATURES"; }
     public String name() { return "Electronic Signatures"; }
-    public String category() { return "Audit"; }
+    public String category() { return SECURITY_AND_AUTHORIZATION; }
     public String description() { return "Electronic signatures: the signer, the meaning, the date and time, and the record that was signed."; }
     public List<String> requiredPermissions() { return List.of("audit.view", "audit.export"); }
     public List<String> allowedScopes() { return List.of("SYSTEM"); }

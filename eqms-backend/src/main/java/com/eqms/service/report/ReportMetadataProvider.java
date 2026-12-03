@@ -7,8 +7,19 @@ import java.util.Map;
 /** A module supplies allowlisted metadata only. Never includes source files or signed content. */
 public interface ReportMetadataProvider {
     String code();
-    /** The group a Report Type is listed under (Documents, Audit, Backup and Restore ...). */
-    default String category() { return "Documents"; }
+    /** The menu of the sidebar a Report Type belongs to: the category is always the name of a top-level menu (Decision Log DEC-UI-2026-12-03-06). */
+    String DOCUMENT_CONTROL = "Document Control";
+    String TRAINING_MANAGEMENT = "Training Management";
+    String REPORTS = "Reports";
+    String AUDIT_TRAIL = "Audit Trail";
+    String BACKUP_AND_RESTORE = "Backup & Restore";
+    String SECURITY_AND_AUTHORIZATION = "Security & Authorization";
+    String APPLICATION_SETTINGS = "Application Settings";
+    String SYSTEM_ADMINISTRATION = "System Administration";
+    String SELF_SERVICE = "Self-Service";
+
+    /** The group a Report Type is listed under: the name of its top-level menu (Document Control, Training Management, Backup & Restore ...). */
+    default String category() { return DOCUMENT_CONTROL; }
     /** What the Report Type reports on, in a sentence. */
     default String description() { return ""; }
     /**

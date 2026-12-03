@@ -1,7 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { MoreVertical } from "lucide-react";
-import { IconTrash, IconUserEdit, IconUserPlus } from "@tabler/icons-react";
-import { Button } from "@/components/ui/button/Button";
+import { IconTrash } from "@tabler/icons-react";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { DataTable, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
@@ -20,7 +19,7 @@ const recipientSource: PeopleSource = {
 };
 
 /**
- * "Recipients" of a scheduled report, built like the list of the participants of a Training: the title with the number of people, the button Add/Edit Recipients, the table of
+ * "Recipients" of a scheduled report, built like the list of the participants of a Training: the title with the number of people, the table of
  * the people (employee ID, name with the avatar, user name, e-mail, department, position) with Remove in the menu of the row, and one window to choose the people (search, Business
  * Unit, Department, "Select all shown"), which the server pages. The list belongs to the form: the people are sent when the schedule is saved.
  */
@@ -28,10 +27,13 @@ export function ScheduleRecipientsField({
   people,
   onChange,
   disabled = false,
+  openSignal = 0,
 }: {
   people: ReportRecipientPerson[];
   onChange: (people: ReportRecipientPerson[]) => void;
   disabled?: boolean;
+  /** The page puts the button Add/Edit Recipients among its own action buttons; each press raises this number and opens the window. */
+  openSignal?: number;
 }) {
   const [adding, setAdding] = useState(false);
   const [openNo, setOpenNo] = useState(0);
@@ -43,6 +45,15 @@ export function ScheduleRecipientsField({
   const current = Math.min(page, totalPages);
   const shown = people.slice((current - 1) * limit, current * limit);
   const hasPeople = people.length > 0;
+
+  useEffect(() => {
+    if (!openSignal || disabled) return;
+    setSelection(people);
+    setOpenNo((n) => n + 1);
+    setAdding(true);
+    // only a new press opens the window, not a change of the list
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openSignal]);
 
   const columns: DataTableColumn<ReportRecipientPerson>[] = [
     { id: "rowNo", header: "No.", locked: true, cell: (_p, i) => (current - 1) * limit + i + 1 },
@@ -79,20 +90,6 @@ export function ScheduleRecipientsField({
           </h3>
           <p className="text-xs text-slate-500">{tr("These people are told when a run of the schedule is ready. Each must be active and allowed to download report files.")}</p>
         </div>
-        {!disabled && (
-          <Button
-            size="sm"
-            variant="default"
-            onClick={() => {
-              setSelection(people);
-              setOpenNo((n) => n + 1);
-              setAdding(true);
-            }}
-          >
-            {hasPeople ? <IconUserEdit className="mr-1.5 h-4 w-4" /> : <IconUserPlus className="mr-1.5 h-4 w-4" />}
-            {hasPeople ? tr("Edit Recipients") : tr("Add Recipients")}
-          </Button>
-        )}
       </div>
       <DataTable
         rows={shown}

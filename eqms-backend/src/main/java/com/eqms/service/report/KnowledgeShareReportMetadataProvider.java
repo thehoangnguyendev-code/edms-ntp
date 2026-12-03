@@ -40,7 +40,7 @@ public class KnowledgeShareReportMetadataProvider implements ReportMetadataProvi
 
     public String code() { return "KNOWLEDGE_SHARE_LINKS"; }
     public String name() { return "Knowledge Share Links"; }
-    public String category() { return "Security"; }
+    public String category() { return SELF_SERVICE; }
     public String description() { return "Links that share Knowledge Base documents: what each covers, who made it, when it expires, and whether it was revoked."; }
     public List<String> usePermissions() { return List.of("security.access_review.view"); }
     public List<String> allowedScopes() { return List.of("SYSTEM"); }

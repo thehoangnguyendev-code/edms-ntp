@@ -38,7 +38,7 @@ public class TrainingComplianceReportMetadataProvider implements ReportMetadataP
 
     public String code() { return "TRAINING_COMPLIANCE"; }
     public String name() { return "Training Compliance"; }
-    public String category() { return "Training"; }
+    public String category() { return TRAINING_MANAGEMENT; }
     public String description() { return "Who is trained on what the effective training matrix of the department requires: trained, annual training due, new revision not trained, or not trained."; }
     public List<String> usePermissions() { return List.of("training.compliance.view"); }
     public List<String> allowedScopes() { return List.of("PERSONAL", "DEPARTMENT", "SYSTEM"); }

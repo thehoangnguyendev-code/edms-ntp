@@ -51,7 +51,7 @@ public class TrainingJobAssignmentReportMetadataProvider implements ReportMetada
 
     public String code() { return "TRAINING_JOB_ASSIGNMENTS"; }
     public String name() { return "Training Job Assignments"; }
-    public String category() { return "Training"; }
+    public String category() { return TRAINING_MANAGEMENT; }
     public String description() { return "Job assignments of people: the person, the job roles, the department and position, the case, the status and when it took effect."; }
     public List<String> usePermissions() { return List.of("training.job_assignment.view"); }
     public List<String> allowedScopes() { return List.of("PERSONAL", "DEPARTMENT", "SYSTEM"); }

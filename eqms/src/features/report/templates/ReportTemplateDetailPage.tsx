@@ -9,7 +9,6 @@ import { CONTROL_STATE_CLASSES } from "@/components/ui/controlState";
 import { Button } from "@/components/ui/button/Button";
 import {
   DataTable,
-  useCustomColumnLayout,
   type DataTableColumn,
 } from "@/components/ui/table/DataTable";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
@@ -161,13 +160,9 @@ export function ReportTemplateDetailPage({
     {
       id: "scope",
       header: tr("Data scope"),
-      cell: (row) => SCOPE_LABEL[row.scope] ?? row.scope,
+      cell: (row) => (SCOPE_LABEL[row.scope] ? tr(SCOPE_LABEL[row.scope]) : row.scope),
     },
   ];
-  const { layout: scopeLayout, control: scopeControl } = useCustomColumnLayout(
-    "reportTemplateScopes",
-    scopeColumns,
-  );
 
   // The same tab layout as the Document details page; the Audit Trail is a tab and shows the entries of this template only.
   const tabs = useMemo<TabItem[]>(() => {
@@ -324,8 +319,8 @@ export function ReportTemplateDetailPage({
                   <ReadonlyField
                     label="Status"
                     value={
-                      lifecycle?.label ??
-                      (template.active ? "Active" : "Disabled")
+                      tr(lifecycle?.label ??
+                      (template.active ? "Active" : "Disabled"))
                     }
                   />
                   <ReadonlyField
@@ -333,7 +328,7 @@ export function ReportTemplateDetailPage({
                     value={
                       template.effectiveRevision != null
                         ? reportRevisionLabel(template.effectiveRevision)
-                        : "None yet"
+                        : tr("None yet")
                     }
                   />
                   {/* A revision still being written is for the people who make the template; someone who runs the report sees only what is in force. */}
@@ -342,7 +337,7 @@ export function ReportTemplateDetailPage({
                       label={tr("Revision In Progress")}
                       value={
                         template.openRevision != null
-                          ? `${reportRevisionLabel(template.openRevision, template.openRevisionStatus ?? "DRAFT")} · ${template.openRevisionStatus === "PENDING_APPROVAL" ? tr("Pending Approval") : "Draft"}`
+                          ? `${reportRevisionLabel(template.openRevision, template.openRevisionStatus ?? "DRAFT")} · ${template.openRevisionStatus === "PENDING_APPROVAL" ? tr("Pending Approval") : tr("Draft")}`
                           : "—"
                       }
                     />
@@ -367,9 +362,9 @@ export function ReportTemplateDetailPage({
                   <ReadonlyField
                     label={tr("Page Orientation")}
                     value={
-                      template.layout?.orientation === "PORTRAIT"
+                      tr(template.layout?.orientation === "PORTRAIT"
                         ? "Portrait"
-                        : "Landscape"
+                        : "Landscape")
                     }
                   />
                   <div className="flex items-center gap-3">
@@ -453,12 +448,10 @@ export function ReportTemplateDetailPage({
               {shownTab === "scopes" && inAdministration && (
                 <>
                   <div>
-                    <div className="mb-2 flex justify-end">{scopeControl}</div>
                     <DataTable
                       rows={template.roleScopes ?? []}
                       getRowKey={(row) => row.roleId}
                       columns={scopeColumns}
-                      columnLayout={scopeLayout}
                       emptyState={
                         <TableEmptyState
                           title={tr("No role scopes")}

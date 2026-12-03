@@ -29,11 +29,11 @@ public class ReportAppearanceController {
 
     @GetMapping
     public ResponseEntity<?> list(@RequestParam(required = false) String search, @RequestParam(required = false) String status, @RequestParam(required = false) String orientation,
-            @RequestParam(required = false) String font, @RequestParam(required = false) String cover, @RequestParam(required = false) String logo,
+            @RequestParam(required = false) String cover, @RequestParam(required = false) String logo,
             @RequestParam(required = false) String changedFrom, @RequestParam(required = false) String changedTo, @RequestParam(required = false) String activatedFrom,
             @RequestParam(required = false) String activatedTo, @RequestParam(required = false) String sort, @RequestParam(required = false) String direction,
             @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "10") int limit) {
-        var filters = new ReportAppearanceService.Filters(search, status, orientation, font, cover, logo, changedFrom, changedTo, activatedFrom, activatedTo);
+        var filters = new ReportAppearanceService.Filters(search, status, orientation, cover, logo, changedFrom, changedTo, activatedFrom, activatedTo);
         return ResponseEntity.ok(appearances.list(users.requireCurrentUser(), filters, sort, direction, page, limit));
     }
 

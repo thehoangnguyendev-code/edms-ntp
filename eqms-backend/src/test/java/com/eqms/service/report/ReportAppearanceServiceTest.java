@@ -58,9 +58,9 @@ class ReportAppearanceServiceTest {
     @Test
     void aFilterThatIsNotInItsFixedListOrADateThatIsNotAnInstantIsRefusedBeforeAnythingIsAsked() {
         UserAccount viewer = actor("reports.appearance.view");
-        for (var bad : List.of(new ReportAppearanceService.Filters(null, "DELETED"), new ReportAppearanceService.Filters(null, null, "SIDEWAYS", null, null, null, null, null, null, null),
-                new ReportAppearanceService.Filters(null, null, null, "COMIC", null, null, null, null, null, null), new ReportAppearanceService.Filters(null, null, null, null, "MAYBE", null, null, null, null, null),
-                new ReportAppearanceService.Filters(null, null, null, null, null, null, "yesterday", null, null, null))) {
+        for (var bad : List.of(new ReportAppearanceService.Filters(null, "DELETED"), new ReportAppearanceService.Filters(null, null, "SIDEWAYS", null, null, null, null, null, null),
+                new ReportAppearanceService.Filters(null, null, null, "MAYBE", null, null, null, null, null),
+                new ReportAppearanceService.Filters(null, null, null, null, null, "yesterday", null, null, null))) {
             assertThatThrownBy(() -> service.list(viewer, bad, null, null, 1, 10)).isInstanceOf(IllegalArgumentException.class).hasMessage("REPORT_APPEARANCE_FILTER_INVALID");
         }
         verifyNoInteractions(jdbc);

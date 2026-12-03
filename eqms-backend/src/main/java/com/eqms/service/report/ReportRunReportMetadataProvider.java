@@ -39,7 +39,7 @@ public class ReportRunReportMetadataProvider implements ReportMetadataProvider {
 
     public String code() { return "REPORT_RUNS"; }
     public String name() { return "Report Runs"; }
-    public String category() { return "Reports"; }
+    public String category() { return REPORTS; }
     public String description() { return "The history of report runs: the template, the format, the state, the times and who asked for the run."; }
     public List<String> usePermissions() { return List.of("reports.run.view_own", "report.module.view"); }
     public List<String> allowedScopes() { return List.of("PERSONAL", "SYSTEM"); }

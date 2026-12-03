@@ -45,7 +45,7 @@ public class TrainingRecordReportMetadataProvider implements ReportMetadataProvi
 
     public String code() { return "TRAINING_RECORDS"; }
     public String name() { return "Training Records"; }
-    public String category() { return "Training"; }
+    public String category() { return TRAINING_MANAGEMENT; }
     public String description() { return "Training records of people: the training, the document and revision, the date, the method and result, and whether the record is voided."; }
     public List<String> usePermissions() { return List.of("training.record.view"); }
     public List<String> allowedScopes() { return List.of("PERSONAL", "DEPARTMENT", "SYSTEM"); }

@@ -32,7 +32,7 @@ class PermissionHolderReportSourceTest {
         assertEquals(List.of("SYSTEM"), provider.allowedScopes());
         assertThrows(SecurityException.class, () -> provider.query(actor, List.of("DEPARTMENT"), Map.of()));
         assertThrows(SecurityException.class, () -> provider.query(actor, List.of(), Map.of()));
-        assertEquals("Security", provider.category());
+        assertEquals("Security & Authorization", provider.category());
     }
 
     @Test

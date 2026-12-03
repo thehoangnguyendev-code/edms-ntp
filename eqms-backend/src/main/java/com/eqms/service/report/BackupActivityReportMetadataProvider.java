@@ -37,7 +37,7 @@ public class BackupActivityReportMetadataProvider implements ReportMetadataProvi
 
     public String code() { return "BACKUP_ACTIVITY"; }
     public String name() { return "Backup and Restore Activity"; }
-    public String category() { return "Backup and Restore"; }
+    public String category() { return BACKUP_AND_RESTORE; }
     public String description() { return "Audit records of backups, verifications, restore requests and approvals, policy changes and alerts: who did what, when, and whether an electronic signature was applied."; }
     public List<String> requiredPermissions() { return List.of("backup.module.view", "audit.view", "audit.export"); }
     public List<String> allowedScopes() { return List.of("SYSTEM"); }

@@ -20,21 +20,20 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("ScheduleRecipientsField", () => {
-  it("shows the recipients as the people of a Training are shown: the count, the table, and Edit Recipients", () => {
+  it("shows the recipients as the people of a Training are shown: the count and the table; the button sits among the page's actions", () => {
     render(<ScheduleRecipientsField people={[anne]} onChange={vi.fn()} />);
 
     expect(screen.getByText("List of recipients (1)")).toBeInTheDocument();
     for (const header of ["Employee ID", "Full Name", "Username", "Email", "Department", "Position"]) expect(screen.getByText(header)).toBeInTheDocument();
     expect(screen.getByText("E-001")).toBeInTheDocument();
     expect(screen.getByText("Anne Tran")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Edit Recipients" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Recipients$/ })).not.toBeInTheDocument();
   });
 
-  it("an empty list says what to do, and offers Add Recipients", () => {
+  it("an empty list says what to do", () => {
     render(<ScheduleRecipientsField people={[]} onChange={vi.fn()} />);
 
     expect(screen.getByText("No recipient selected")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Add Recipients" })).toBeInTheDocument();
   });
 
   it("Remove in the menu of a row takes the person off the list", async () => {
@@ -49,9 +48,11 @@ describe("ScheduleRecipientsField", () => {
 
   it("the window looks for the people through the server, and Save sends the people who are ticked", async () => {
     const onChange = vi.fn();
-    render(<ScheduleRecipientsField people={[]} onChange={onChange} />);
+    const view = render(<ScheduleRecipientsField people={[]} onChange={onChange} openSignal={0} />);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Add Recipients" }));
+    // the page's Add Recipients button raises the signal
+    view.rerender(<ScheduleRecipientsField people={[]} onChange={onChange} openSignal={1} />);
     const dialog = await screen.findByRole("dialog");
     await within(dialog).findByText("Anne Tran");
     expect(api.recipientPeople).toHaveBeenCalledWith({ search: undefined, businessUnit: undefined, department: undefined, page: 1, limit: 20 });
@@ -66,10 +67,11 @@ describe("ScheduleRecipientsField", () => {
   });
 
   it("a person who may not manage the schedule sees the list and no button, no menu", () => {
-    render(<ScheduleRecipientsField people={[anne]} onChange={vi.fn()} disabled />);
+    render(<ScheduleRecipientsField people={[anne]} onChange={vi.fn()} disabled openSignal={1} />);
 
     expect(screen.getByText("Anne Tran")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Recipients$/ })).not.toBeInTheDocument();
     expect(screen.queryByLabelText("More actions")).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });

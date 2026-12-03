@@ -85,7 +85,7 @@ public class TrainingActivityReportMetadataProvider implements ReportMetadataPro
 
     public String code() { return "TRAINING_ACTIVITIES"; }
     public String name() { return "Training Activities"; }
-    public String category() { return "Training"; }
+    public String category() { return TRAINING_MANAGEMENT; }
     public String description() { return "Training activities with their kind, status, organizing department, due date, days overdue and the number of people who attended, were absent, qualified or not qualified."; }
     public List<String> usePermissions() { return List.of("training.activity.view", "training.compliance.view"); }
     public List<String> allowedScopes() { return List.of("PERSONAL", "DEPARTMENT", "SYSTEM"); }

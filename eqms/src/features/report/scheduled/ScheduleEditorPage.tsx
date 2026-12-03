@@ -104,6 +104,7 @@ export function ScheduleEditorPage() {
   };
 
   const [activeTab, setActiveTab] = useViewState("ScheduleEditorPage.activeTab", "general");
+  const [recipientsOpenNo, setRecipientsOpenNo] = useState(0);
   // The same tab layout as the Report Template Details and the Document details.
   const tabs = useMemo<TabItem[]>(
     () => [
@@ -276,6 +277,7 @@ export function ScheduleEditorPage() {
                 <ScheduleRecipientsField
                   people={draft.recipients ?? []}
                   disabled={!canManage}
+                  openSignal={recipientsOpenNo}
                   onChange={(people) => patch({ recipients: people, recipientUserIds: people.map((person) => person.id) })}
                 />
               )}
@@ -283,6 +285,11 @@ export function ScheduleEditorPage() {
           </div>
           <div className="flex flex-wrap items-center gap-2 md:gap-3">
             {actions}
+            {activeTab === "recipients" && canManage && (
+              <Button size="sm" variant="outline-emerald" onClick={() => setRecipientsOpenNo((n) => n + 1)} className="whitespace-nowrap touch-manipulation">
+                {(draft.recipients ?? []).length > 0 ? tr("Edit Recipients") : tr("Add Recipients")}
+              </Button>
+            )}
           </div>
         </>
       )}

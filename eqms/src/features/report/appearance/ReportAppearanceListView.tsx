@@ -22,13 +22,11 @@ import { reportBreadcrumbs } from "../shared/reportBreadcrumbs";
 import { reportAppearanceApi, type ReportAppearanceRow } from "@/services/api/reportAppearance";
 import { reportError } from "@/services/api/reportTemplates";
 import { displayDateTime } from "@/utils/format";
-import { REPORT_FONTS } from "./ReportTextStyleFields";
 import { ReportAppearancePreview } from "./ReportAppearancePreview";
 import { tr, trFormat } from "@/i18n";
 
 const ANY = { label: "All", value: "" };
 const ON_OFF = [ANY, { label: "On", value: "ON" }, { label: "Off", value: "OFF" }];
-const FONT_LABEL = Object.fromEntries(REPORT_FONTS.map((font) => [font.value, font.label]));
 
 /**
  * The appearances of the reports, as a list (REPORT-APPEARANCE-LIST-2026-11-15): many can be made, exactly one is Active, and activating another makes the present one Inactive.
@@ -42,7 +40,7 @@ export function ReportAppearanceListView() {
   const canManage = hasAnyPermission(["reports.appearance.manage"]);
   const menu = usePortalDropdown();
   const drag = useTableDragScroll();
-  const [filter, setFilter] = useState({ status: "", orientation: "", font: "", cover: "", logo: "" });
+  const [filter, setFilter] = useState({ status: "", orientation: "", cover: "", logo: "" });
   const [changed, setChanged] = useState({ from: "", to: "" });
   const [activated, setActivated] = useState({ from: "", to: "" });
   const [error, setError] = useState("");
@@ -59,7 +57,6 @@ export function ReportAppearanceListView() {
           search: params.search as string | undefined,
           status: (params.status as string) || undefined,
           orientation: (params.orientation as string) || undefined,
-          font: (params.font as string) || undefined,
           cover: (params.cover as string) || undefined,
           logo: (params.logo as string) || undefined,
           changedFrom: (params.changedFrom as string) || undefined,
@@ -114,10 +111,9 @@ export function ReportAppearanceListView() {
       ),
     },
     { id: "status", header: tr("Appearance Status"), label: tr("Appearance Status"), sort: sortOf("status"), cell: (row) => <Badge color={flagColor(row.status === "ACTIVE")}>{row.status === "ACTIVE" ? "Active" : "Inactive"}</Badge> },
-    { id: "paper", header: "Paper", label: "Paper", cell: (row) => (row.orientation === "PORTRAIT" ? "Portrait" : "Landscape") },
-    { id: "font", header: "Font", label: "Font", cell: (row) => FONT_LABEL[row.fontFamily ?? "NOTO_SANS"] ?? row.fontFamily },
-    { id: "cover", header: tr("Cover page"), label: tr("Cover page"), cell: (row) => (row.cover ? "On" : "Off") },
-    { id: "logo", header: "Logo", label: "Logo", cell: (row) => (row.logo ? "On" : "Off") },
+    { id: "paper", header: "Paper", label: "Paper", cell: (row) => tr(row.orientation === "PORTRAIT" ? "Portrait" : "Landscape") },
+    { id: "cover", header: tr("Cover page"), label: tr("Cover page"), cell: (row) => tr(row.cover ? "On" : "Off") },
+    { id: "logo", header: "Logo", label: "Logo", cell: (row) => tr(row.logo ? "On" : "Off") },
     { id: "updated", header: tr("Last Updated"), label: tr("Last Updated"), sort: sortOf("updatedAt"), cell: (row) => displayDateTime(row.updatedAt) },
     { id: "updatedBy", header: tr("Last Updated By"), label: tr("Last Updated By"), cell: (row) => row.updatedByName ?? "—" },
     { id: "activated", header: tr("Activated At"), label: tr("Activated At"), sort: sortOf("activatedAt"), cell: (row) => (row.activatedAt ? displayDateTime(row.activatedAt) : "—") },
@@ -144,7 +140,6 @@ export function ReportAppearanceListView() {
   const filters: ReportSelectFilter[] = [
     { id: "status", label: tr("Appearance Status"), value: filter.status, options: [ANY, { label: "Active", value: "ACTIVE" }, { label: "Inactive", value: "INACTIVE" }], onChange: choose("status") },
     { id: "orientation", label: "Paper", value: filter.orientation, options: [ANY, { label: "Landscape", value: "LANDSCAPE" }, { label: "Portrait", value: "PORTRAIT" }], onChange: choose("orientation") },
-    { id: "font", label: "Font", value: filter.font, options: [ANY, ...REPORT_FONTS.map((font) => ({ label: font.label, value: font.value }))], onChange: choose("font") },
     { id: "cover", label: tr("Cover page"), value: filter.cover, options: ON_OFF, onChange: choose("cover") },
     { id: "logo", label: "Logo", value: filter.logo, options: ON_OFF, onChange: choose("logo") },
   ];
@@ -183,7 +178,7 @@ export function ReportAppearanceListView() {
         dates={dates}
         hasActiveFilters={hasActiveFilters}
         onClear={() => {
-          setFilter({ status: "", orientation: "", font: "", cover: "", logo: "" });
+          setFilter({ status: "", orientation: "", cover: "", logo: "" });
           setChanged({ from: "", to: "" });
           setActivated({ from: "", to: "" });
           table.setCurrentPage(1);

@@ -67,7 +67,7 @@ class ReportSecuritySourcesTest {
     void theLogTypesNeedBothAuditPermissionsAndARangeOfAtMost92Days() {
         for (var provider : List.of(new AuthEventReportMetadataProvider(), new ElectronicSignatureReportMetadataProvider())) {
             assertEquals(List.of("audit.view", "audit.export"), provider.requiredPermissions());
-            assertEquals("Audit", provider.category());
+            assertEquals("Security & Authorization", provider.category());
             var from = provider.code().equals("AUTH_EVENTS") ? "createdFrom" : "signedFrom";
             var to = provider.code().equals("AUTH_EVENTS") ? "createdTo" : "signedTo";
             assertThrows(IllegalArgumentException.class, () -> provider.validateRun(Map.of()), "both dates are required");
@@ -195,7 +195,7 @@ class ReportSecuritySourcesTest {
         ReportDocumentSourcesTest.providers().forEach(p -> all.add(p.code()));
         all.add("AUDIT_TRAIL");
         assertEquals(all.size(), new HashSet<>(all).size());
-        assertEquals(List.of("Audit", "Audit", "Security", "Security", "Security", "Storage", "Backup and Restore", "Security"), providers().stream().map(ReportMetadataProvider::category).toList());
+        assertEquals(List.of("Security & Authorization", "Security & Authorization", "Security & Authorization", "Security & Authorization", "Self-Service", "Application Settings", "Backup & Restore", "Security & Authorization"), providers().stream().map(ReportMetadataProvider::category).toList());
     }
 
     @Test

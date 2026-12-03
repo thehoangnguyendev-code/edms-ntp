@@ -49,7 +49,7 @@ public class BackupRunReportMetadataProvider implements ReportMetadataProvider {
 
     public String code() { return "BACKUP_RUNS"; }
     public String name() { return "Backup and Restore Runs"; }
-    public String category() { return "Backup and Restore"; }
+    public String category() { return BACKUP_AND_RESTORE; }
     public String description() { return "Every backup, verification, restore, restore rehearsal and store scrub: how it ended, when, who, how big and how long. A copy of the summary kept by the backup system."; }
     public List<String> requiredPermissions() { return List.of("backup.module.view", "audit.export"); }
     public List<String> allowedScopes() { return List.of("SYSTEM"); }

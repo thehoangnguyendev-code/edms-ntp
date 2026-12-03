@@ -287,7 +287,7 @@ export function ReportTemplateCatalog({ inAdministration = false }: { inAdminist
           cell: (row: ReportTemplate) =>
             row.openRevision != null ? (
               <span className="whitespace-nowrap">
-                {reportRevisionLabel(row.openRevision, row.openRevisionStatus ?? "DRAFT")} · {row.openRevisionStatus === "PENDING_APPROVAL" ? tr("Pending Approval") : "Draft"}
+                {reportRevisionLabel(row.openRevision, row.openRevisionStatus ?? "DRAFT")} · {row.openRevisionStatus === "PENDING_APPROVAL" ? tr("Pending Approval") : tr("Draft")}
               </span>
             ) : (
               "—"
@@ -304,7 +304,7 @@ export function ReportTemplateCatalog({ inAdministration = false }: { inAdminist
       id: "orientation",
       header: tr("Page Orientation"),
       cell: (row) =>
-        row.layout?.orientation === "PORTRAIT" ? "Portrait" : "Landscape",
+        tr(row.layout?.orientation === "PORTRAIT" ? "Portrait" : "Landscape"),
     },
     {
       id: "status",

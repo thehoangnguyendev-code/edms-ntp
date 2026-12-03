@@ -63,7 +63,7 @@ public class TrainingParticipantReportMetadataProvider implements ReportMetadata
 
     public String code() { return "TRAINING_PARTICIPANTS"; }
     public String name() { return "Training Participants"; }
-    public String category() { return "Training"; }
+    public String category() { return TRAINING_MANAGEMENT; }
     public String description() { return "People on the list of a training activity with their state (invited, attended, read, absent), result and the activity they belong to."; }
     public List<String> usePermissions() { return List.of("training.activity.view", "training.compliance.view"); }
     public List<String> allowedScopes() { return List.of("PERSONAL", "DEPARTMENT", "SYSTEM"); }

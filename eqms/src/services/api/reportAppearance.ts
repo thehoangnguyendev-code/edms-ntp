@@ -11,9 +11,8 @@ export interface ReportAppearanceRow {
   updatedAt: string;
   updatedByName?: string | null;
   activatedAt?: string | null;
-  /** What the list shows and can be narrowed by: the paper, the font, whether the cover page and the logo are on. */
+  /** What the list shows and can be narrowed by: the paper, whether the cover page and the logo are on. */
   orientation?: "PORTRAIT" | "LANDSCAPE";
-  fontFamily?: string;
   cover?: boolean;
   logo?: boolean;
 }
@@ -25,7 +24,6 @@ export interface ReportAppearanceQuery {
   search?: string;
   status?: string;
   orientation?: string;
-  font?: string;
   /** "ON" or "OFF". */
   cover?: string;
   logo?: string;

@@ -472,19 +472,6 @@ export function ReportTemplateEditor() {
           <>
           {/* The same stepper as a document revision: where this revision of the template stands. */}
           <ReportRevisionStepper isNew={create || !stored} workflow={stored?.workflow} />
-          {locked && stored && (
-            <div className="mb-4 rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <p>
-                  {trFormat("Revision {revision} is effective and cannot be edited. To change this template, upgrade it: the new revision is written and approved while {revision} stays in use, then {revision} becomes Obsoleted.", { revision: reportRevisionLabel(stored.effectiveRevision) })}
-                </p>
-                {can("upgrade") && (
-                  <Button size="sm" variant="outline-emerald" onClick={() => setUpgrading(true)}>
-                    {tr("Upgrade Report Template")}</Button>
-                )}
-              </div>
-            </div>
-          )}
           <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
             <TabNav
               tabs={tabs.filter((item) => !create && can("viewAuditTrail") && stored?.auditEntityId ? true : item.id !== "audit").map((item) => {

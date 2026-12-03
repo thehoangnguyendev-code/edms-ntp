@@ -41,7 +41,7 @@ public class PermissionHolderReportMetadataProvider implements ReportMetadataPro
 
     public String code() { return "PERMISSION_HOLDERS"; }
     public String name() { return "Permission Holders"; }
-    public String category() { return "Security"; }
+    public String category() { return SECURITY_AND_AUTHORIZATION; }
     public String description() { return "Who holds each permission, and through which access profile and permission set."; }
     public List<String> usePermissions() { return List.of("settings.user.view", "security.access_profiles.view"); }
     public List<String> allowedScopes() { return List.of("SYSTEM"); }

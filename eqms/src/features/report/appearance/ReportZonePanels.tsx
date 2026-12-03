@@ -27,7 +27,7 @@ import {
   type ReportPlace,
   type ReportSlot,
 } from "@/services/api/reportTemplates";
-import { tr } from "@/i18n";
+import { tr, trFormat } from "@/i18n";
 
 /** The parts of a page a person can point at (REPORT-APPEARANCE-2026-11-14). Each has one panel of fields. */
 export type ZoneKey = "hl" | "hc" | "hr" | "logo" | "info" | "fl" | "fc" | "fr" | "appr" | "notes" | "wm" | "stamp" | "cover";
@@ -59,9 +59,9 @@ const TEXT_FIELD: Record<string, keyof ReportFrame> = {
 
 const sizes = [6, 7, 8, 9, 10, 11, 12, 14, 16].map((n) => ({ value: String(n), label: `${n} pt` }));
 const places: { value: ReportPlace; label: string }[] = [
-  { value: "LEFT", label: "Left" },
-  { value: "CENTER", label: "Centre" },
-  { value: "RIGHT", label: "Right" },
+  { value: "LEFT", get label() { return tr("Left"); } },
+  { value: "CENTER", get label() { return tr("Centre"); } },
+  { value: "RIGHT", get label() { return tr("Right"); } },
 ];
 const pageOptions = [
   { value: "ALL", get label() { return tr("Every page"); } },
@@ -127,7 +127,6 @@ function PlaceText({ zone, value, onChange, disabled }: PanelProps) {
   );
 }
 
-const PLACE_NAMES: Record<ReportPlace, string> = { LEFT: "Left", CENTER: "Centre", RIGHT: "Right" };
 
 /** One place of the header or the footer, as a section of its own with a switch: when it is off its text is kept and nothing is printed. */
 function PlaceSection(props: PanelProps & { place: ZoneKey }) {
@@ -135,19 +134,18 @@ function PlaceSection(props: PanelProps & { place: ZoneKey }) {
   const frame = effectiveReportFrame(value);
   const key = TEXT_FIELD[place];
   const slot = frame[key] as ReportSlot;
-  const header = place[0] === "h";
   const placeName = PLACE_OF[place];
   const on = slot.enabled ?? !!slot.text.trim();
   const Icon = placeName === "LEFT" ? IconAlignLeft : placeName === "CENTER" ? IconAlignCenter : IconAlignRight;
-  const title = `${header ? "Header" : "Footer"} ${PLACE_NAMES[placeName].toLowerCase()}`;
+  const title = tr(ZONE_TITLES[place]);
   const setOn = (enabled: boolean) => onChange({ ...value, frame: { ...frame, [key]: { ...slot, enabled } } });
   return (
     <Panel
-      title={title.charAt(0).toUpperCase() + title.slice(1)}
+      title={title}
       icon={<Icon className="h-4 w-4" />}
-      toggle={<Toggle label={`Show ${title.toLowerCase()}`} checked={on} disabled={disabled} onChange={setOn} />}
+      toggle={<Toggle label={`${tr("Show")} ${title.toLowerCase()}`} checked={on} disabled={disabled} onChange={setOn} />}
     >
-      {on ? <PlaceText {...props} zone={place} /> : <p className="text-xs text-slate-500">{tr("Off: nothing is printed in this place.")}{slot.text.trim() ? " Its text is kept." : ""}</p>}
+      {on ? <PlaceText {...props} zone={place} /> : <p className="text-xs text-slate-500">{tr("Off: nothing is printed in this place.")}{slot.text.trim() ? ` ${tr("Its text is kept.")}` : ""}</p>}
     </Panel>
   );
 }
@@ -217,7 +215,7 @@ function LogoZone({ value, onChange, disabled, onError }: PanelProps) {
         />
         <p className="text-xs text-slate-500">{tr("The logo has its own room in the header: the table starts below it, so it never covers the data. You can also drag it on the page.")}</p>
       </div>
-      <FormField label={`Size: ${logo.width}% of the page width`}>
+      <FormField label={trFormat("Size: {value}% of the page width", { value: logo.width })}>
         <Slider label={tr("Logo size")} value={logo.width} min={5} max={60} onChange={(width) => !disabled && set({ width })} />
       </FormField>
       <Select label={tr("Pages")} value={logo.pages} options={pageOptions} enableSearch={false} disabled={disabled} onChange={(pages) => set({ pages: pages as "ALL" | "FIRST" })} />
@@ -320,7 +318,7 @@ function NotesZone({ value, onChange, disabled }: PanelProps) {
   return (
     <Panel title={tr(ZONE_TITLES.notes)} icon={<IconNote className="h-4 w-4" />} toggle={<Toggle label={tr("Show notes box")} checked={frame.notes} disabled={disabled} onChange={(notes) => set({ notes })} />}>
       <p className="text-xs text-slate-500">{tr("An empty box for handwritten notes, on the last page.")}</p>
-      <FormField label={`Height: ${frame.notesHeight} points`}>
+      <FormField label={trFormat("Height: {value} points", { value: frame.notesHeight })}>
         <Slider label={tr("Notes box height")} value={frame.notesHeight} min={40} max={400} onChange={(notesHeight) => !disabled && frame.notes && set({ notesHeight })} />
       </FormField>
       <ReportTextStyleFields label={tr("Notes")} value={frame.notesStyle} onChange={(notesStyle) => set({ notesStyle })} disabled={disabled || !frame.notes} reportFont={value.fontFamily ?? "NOTO_SANS"} defaultSize={9} />

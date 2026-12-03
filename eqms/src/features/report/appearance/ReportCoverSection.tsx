@@ -18,7 +18,7 @@ export function ReportCoverSection({ value, onChange, disabled }: { value: Repor
       </FormField>
       <ReportTextStyleFields
         label={label}
-        title={`${label} font`}
+        title={tr(`${label} font`)}
         value={value[styleKey]}
         onChange={(style: ReportTextStyle | null) => patch({ [styleKey]: style })}
         disabled={off}

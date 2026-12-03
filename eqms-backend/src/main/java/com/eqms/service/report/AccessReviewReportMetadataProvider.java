@@ -43,7 +43,7 @@ public class AccessReviewReportMetadataProvider implements ReportMetadataProvide
 
     public String code() { return "ACCESS_REVIEW_ITEMS"; }
     public String name() { return "Access Review Items"; }
-    public String category() { return "Security"; }
+    public String category() { return SECURITY_AND_AUTHORIZATION; }
     public String description() { return "What each access review campaign recorded for each user: access profiles, permissions and the decision."; }
     public List<String> usePermissions() { return List.of("security.access_review.view"); }
     public List<String> allowedScopes() { return List.of("SYSTEM"); }
