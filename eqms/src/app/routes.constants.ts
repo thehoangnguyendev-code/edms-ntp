@@ -189,7 +189,6 @@ export const ROUTES = {
     /** Configuration is a group: each of its pages is its own menu entry. The bare address leads to the first page (and carries an old ?tab= link to the page it names). */
     CONFIGURATION: '/settings/configuration',
     CONFIGURATION_GENERAL: '/settings/configuration/general',
-    CONFIGURATION_NAVIGATION_LABELS: '/settings/configuration/navigation-labels',
     CONFIGURATION_SECURITY: '/settings/configuration/security',
     CONFIGURATION_NOTIFICATIONS: '/settings/configuration/notifications',
     CONFIGURATION_INTEGRATIONS: '/settings/configuration/integrations',

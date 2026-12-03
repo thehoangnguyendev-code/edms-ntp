@@ -757,7 +757,6 @@ const SYSTEM_MODULES: NavItem[] = [
     icon: IconDeviceDesktopCog,
     allowedPermissions: [
       "settings.config_general.view",
-      "settings.config_navigation_labels.view",
       "settings.config_security.view",
       "settings.config_notifications.view",
       "settings.config_integrations.view",
@@ -793,19 +792,13 @@ const SYSTEM_MODULES: NavItem[] = [
         // NavigationService.java is the authority; configurationPages.ts lists the same pages (a test keeps them equal).
         id: "config",
         label: "Configuration",
-        allowedPermissions: ["settings.config_general.view", "settings.config_navigation_labels.view", "settings.config_security.view", "settings.config_notifications.view", "settings.config_integrations.view", "settings.config_preview_file.view", "settings.config_image_watermark.view", "settings.config_features.view"],
+        allowedPermissions: ["settings.config_general.view", "settings.config_security.view", "settings.config_notifications.view", "settings.config_integrations.view", "settings.config_preview_file.view", "settings.config_image_watermark.view", "settings.config_features.view"],
         children: [
           {
             id: "config-general",
             label: "General",
             path: ROUTES.SETTINGS.CONFIGURATION_GENERAL,
             allowedPermissions: ["settings.config_general.view"],
-          },
-          {
-            id: "config-navigation-labels",
-            label: "Navigation Labels",
-            path: ROUTES.SETTINGS.CONFIGURATION_NAVIGATION_LABELS,
-            allowedPermissions: ["settings.config_navigation_labels.view"],
           },
           {
             id: "config-security",
@@ -1154,40 +1147,6 @@ export const QUALITY_NAV_CONFIG: NavItem[] = [
 
 // The aggregate config is retained for shared route lookup and navigation.
 export const NAV_CONFIG: NavItem[] = [...QUALITY_NAV_CONFIG];
-
-export interface NavigationLabelOption {
-  id: string;
-  defaultLabel: string;
-  hierarchy: string;
-}
-
-/** Stable menu identifiers available for presentation-only label overrides. */
-export const NAVIGATION_LABEL_OPTIONS: NavigationLabelOption[] = (() => {
-  const options: NavigationLabelOption[] = [];
-  const visit = (items: NavItem[], ancestors: string[] = []) =>
-    items.forEach((item) => {
-      const hierarchy = [...ancestors, item.label].join(" › ");
-      options.push({ id: item.id, defaultLabel: item.label, hierarchy });
-      if (item.children) visit(item.children, [...ancestors, item.label]);
-    });
-  visit(NAV_CONFIG);
-  return options;
-})();
-
-/** Resolve a server-configured label for navigation, breadcrumbs, or page titles. */
-export const resolveConfiguredNavigationLabel = (
-  label: string,
-  overrides?: Record<string, string>,
-): string => {
-  if (!label?.trim() || !overrides) return label;
-  const direct = overrides[label];
-  if (direct?.trim()) return direct.trim();
-  const option = NAVIGATION_LABEL_OPTIONS.find(
-    (item) => item.defaultLabel === label,
-  );
-  const configured = option ? overrides[option.id] : undefined;
-  return configured?.trim() || label;
-};
 
 // Helper to find a node and build breadcrumbs
 export const findNodeAndBreadcrumbs = (

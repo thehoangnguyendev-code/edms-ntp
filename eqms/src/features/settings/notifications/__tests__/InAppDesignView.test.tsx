@@ -7,7 +7,7 @@ import { InAppDesignView } from "../InAppDesignView";
 const api = vi.hoisted(() => ({ get: vi.fn(), update: vi.fn() }));
 const toast = vi.hoisted(() => ({ showToast: vi.fn() }));
 const perms = vi.hoisted(() => ({ manage: true }));
-const branding = vi.hoisted(() => ({ navigationLabelOverrides: {} }));
+const branding = vi.hoisted(() => ({}));
 
 vi.mock("@/services/api/inAppDesign", () => ({ inAppDesignApi: api }));
 vi.mock("@/components/ui/toast/Toast", async () => {

@@ -23,12 +23,14 @@ afterEach(() => cleanup());
 
 const open = () => render(<MemoryRouter><ForgotPasswordView onBackToLogin={vi.fn()} onRequestSubmit={vi.fn()} /></MemoryRouter>);
 
-it("draws every authentication screen in the split design when the administrator chose SPLIT: the card with the blue panel, the logo lifted to the corner, the split input and button", () => {
+it("draws every authentication screen in the split design when the administrator chose SPLIT: the picture panel, one logo in the row of the layout (the screen's own is hidden), the split input and button", () => {
   branding.value = { loginLayout: "SPLIT", systemFooterLeft: "© {year} Example." };
   open();
 
   expect(document.querySelector('[data-login-layout="SPLIT"]')).toBeTruthy();
   expect(document.querySelector(".auth-brand")).toBeTruthy();
+  expect(document.querySelector("[data-auth-form]")?.parentElement?.className).toContain("[&_.auth-brand]:hidden");
+  expect(screen.getAllByAltText("logo")).toHaveLength(2);
   expect(screen.getByRole("heading", { name: "Forgot Password" })).toBeTruthy();
   expect(screen.getByPlaceholderText("Enter your email or username").className).toContain("rounded-[10px]");
   expect(screen.getByRole("button", { name: "Send Request" }).className).toContain("bg-emerald-900");

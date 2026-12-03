@@ -99,12 +99,13 @@ describe("sidebar inline search", () => {
     expect(state.searchNavigation).not.toHaveBeenCalled();
   });
 
-  it("uses current server labels and keeps favourite branch behavior while searching", async () => {
+  it("keeps the menu's own names whatever label the server sends (Navigation Labels removed) and keeps favourite branch behavior while searching", async () => {
     state.navigation.mockResolvedValue([authorized[0], { ...authorized[1], label: "Document Library" }]);
     mount();
-    await screen.findByRole("button", { name: /^Document Library/ });
+    await screen.findByRole("button", { name: /^Document Control/ });
+    expect(screen.queryByRole("button", { name: /^Document Library/ })).toBeNull();
     fireEvent.change(input(), { target: { value: "all doc" } });
-    fireEvent.click(screen.getByRole("button", { name: "Add Document Library to favourites" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add Document Control to favourites" }));
     expect(state.save).toHaveBeenCalledWith("sidebar-favorites", { ids: expect.arrayContaining(["doc-control", "doc-all", "doc-owned-me"]) });
     fireEvent.click(screen.getByRole("tab", { name: /Favourite/ }));
     expect(within(panel()).getByRole("button", { name: /^All Documents/ })).toBeInTheDocument();

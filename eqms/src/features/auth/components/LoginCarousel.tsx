@@ -101,7 +101,10 @@ const glassButton =
  * title and subtitle rise in after them, and a bar under the slide fills for as long as the slide stays. It rests while the pointer or the keyboard is
  * on it and while the tab is hidden, it can be paused, swiped, or driven with the arrow keys, and with "reduce motion" it only cross-fades.
  */
-export const LoginCarousel: React.FC<{ carousel: LoginCarouselConfig; videoSource?: SlideVideoSource }> = ({ carousel, videoSource = publicSlideVideo }) => {
+/** The slide on screen when a sign-in screen closes, so the next one (forgot password, verification code ...) goes on from it instead of starting again. */
+let rememberedIndex = 0;
+
+export const LoginCarousel: React.FC<{ carousel: LoginCarouselConfig; videoSource?: SlideVideoSource; rememberSlide?: boolean }> = ({ carousel, videoSource = publicSlideVideo, rememberSlide = false }) => {
   const reduced = useReducedMotion();
   const slides = carousel.slides;
   const count = slides.length;
@@ -109,7 +112,7 @@ export const LoginCarousel: React.FC<{ carousel: LoginCarouselConfig; videoSourc
   const transition: LoginCarouselTransition = carousel.transition ?? "KEN_BURNS";
   const { language } = useLanguage();
 
-  const [index, setIndex] = React.useState(0);
+  const [index, setIndex] = React.useState(() => (rememberSlide && rememberedIndex < count ? rememberedIndex : 0));
   const [direction, setDirection] = React.useState<1 | -1>(1);
   const [hovered, setHovered] = React.useState(false);
   const [focused, setFocused] = React.useState(false);
@@ -118,6 +121,7 @@ export const LoginCarousel: React.FC<{ carousel: LoginCarouselConfig; videoSourc
 
   // the list can get shorter while the screen is open (the branding is refreshed), so the position never points past the end
   const current = Math.min(index, count - 1);
+  React.useEffect(() => { if (rememberSlide) rememberedIndex = current; }, [rememberSlide, current]);
 
   React.useEffect(() => {
     const onVisibility = () => setHidden(document.hidden);

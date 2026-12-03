@@ -18,7 +18,6 @@ import org.junit.jupiter.api.Test;
 class ConfigurationAuditPageTest {
     private static final Map<ConfigurationAuditPage, String> MENU = Map.of(
             ConfigurationAuditPage.GENERAL, "General",
-            ConfigurationAuditPage.NAVIGATION_LABELS, "Navigation Labels",
             ConfigurationAuditPage.SECURITY, "Security",
             ConfigurationAuditPage.NOTIFICATIONS, "Notifications",
             ConfigurationAuditPage.INTEGRATIONS, "Integrations",
@@ -39,10 +38,9 @@ class ConfigurationAuditPageTest {
     }
 
     @Test
-    void theGeneralSectionIsSharedByFourPagesAndTellsThemApartByThePathOfTheSetting() {
-        assertEquals(ConfigurationAuditPage.NAVIGATION_LABELS, ConfigurationAuditPage.of("General", "navigationLabelOverrides"));
-        assertEquals(ConfigurationAuditPage.NAVIGATION_LABELS, ConfigurationAuditPage.of("General", "navigationLabelOverrides.doc-all"));
-        assertEquals(ConfigurationAuditPage.NAVIGATION_LABELS, ConfigurationAuditPage.of("General", "navigationLabelOverrides[doc-all]"));
+    void theGeneralSectionIsSharedByThreePagesAndTellsThemApartByThePathOfTheSetting() {
+        // Navigation Labels was removed (DEC-UI-2026-12-03-10): its old path is General now
+        assertEquals(ConfigurationAuditPage.GENERAL, ConfigurationAuditPage.of("General", "navigationLabelOverrides.doc-all"));
         assertEquals(ConfigurationAuditPage.IMAGE_WATERMARK, ConfigurationAuditPage.of("General", "imageWatermark.evidence.text"));
         assertEquals(ConfigurationAuditPage.INTEGRATIONS, ConfigurationAuditPage.of("General", "backupSettings.onlyOffice.documentServerUrl"));
         assertEquals(ConfigurationAuditPage.PREVIEW_FILE, ConfigurationAuditPage.of("General", "backupSettings.onlyOffice.viewer.showPluginsTab"));
@@ -99,7 +97,7 @@ class ConfigurationAuditPageTest {
     @Test
     void eachPageHasItsOwnViewAndManagePermissionAndTheMigrationCreatesThem() throws Exception {
         assertEquals("settings.config_security.view", ConfigurationAuditPage.SECURITY.viewPermission());
-        assertEquals("settings.config_navigation_labels.manage", ConfigurationAuditPage.NAVIGATION_LABELS.managePermission());
+        assertEquals("settings.config_features.manage", ConfigurationAuditPage.FEATURES.managePermission());
         assertEquals(ConfigurationAuditPage.values().length, ConfigurationAuditPage.allViewPermissions().length);
         assertEquals(ConfigurationAuditPage.values().length, new HashSet<>(List.of(ConfigurationAuditPage.allManagePermissions())).size());
         String migration = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/db/migration/V806__split_configuration_permission_per_page.sql"));

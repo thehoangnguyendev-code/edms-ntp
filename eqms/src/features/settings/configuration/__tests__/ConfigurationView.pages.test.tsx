@@ -25,7 +25,6 @@ vi.mock('@/components/ui/modal/NavigationGuardModal', () => ({ NavigationGuardMo
 const stub = (name: string) => () => <p>{name} content</p>;
 vi.mock('../tabs/GeneralTab', () => ({ GeneralTab: ({ config, onChange, activeTab, extra }: any) => activeTab === 'module-display' ? <>{extra}</> : <input aria-label="System name" value={config.systemDisplayName} onChange={e => onChange({ ...config, systemDisplayName: e.target.value })} /> }));
 vi.mock('../tabs/DashboardRoleDefaults', () => ({ DashboardRoleDefaults: stub('Dashboard role defaults') }));
-vi.mock('../tabs/NavigationLabelsTab', () => ({ NavigationLabelsTab: stub('Navigation labels') }));
 vi.mock('../tabs/SecurityTab', () => ({ SecurityTab: ({ networkPanel }: any) => <><p>Security content</p>{networkPanel}</> }));
 vi.mock('../tabs/NetworkAccessPanel', () => ({ NetworkAccessPanel: stub('Network access') }));
 vi.mock('../tabs/NotificationTab', () => ({ NotificationTab: ({ config, onChange }: any) => <input aria-label="Retention days" value={config.retentionDays} onChange={e => onChange({ ...config, retentionDays: Number(e.target.value) })} /> }));
@@ -87,7 +86,6 @@ describe('each page shows only its own settings', () => {
     ['/settings/configuration/general', ['System name'], ['Security content', 'Features content', 'Dashboard role defaults content']],
     ['/settings/configuration/general?tab=module-display', ['Dashboard role defaults content'], ['System name', 'Security content']],
     ['/settings/configuration/general?tab=unknown', ['System name'], ['Dashboard role defaults content']],
-    ['/settings/configuration/navigation-labels', ['Navigation labels content'], ['System name', 'Security content']],
     ['/settings/configuration/security', ['Security content', 'Network access content'], ['System name', 'Integrations content']],
     ['/settings/configuration/notifications', ['Retention days'], ['Security content', 'Features content']],
     ['/settings/configuration/integrations', ['Integrations content', 'OnlyOffice content'], ['Storage usage content', 'Preview file content', 'Security content']],

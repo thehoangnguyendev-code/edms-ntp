@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
-import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
+import { AnimatePresence } from 'framer-motion';
 
 // Layout
 import { MainLayout } from '@/components/layout/main-layout';
@@ -248,8 +249,14 @@ export const AppRoutes: React.FC = () => {
     await authApi.forgotPassword({ identifier, reason });
   };
 
+  // The sign-in screens animate out before the next one comes in (LoginSplitLayout): each auth address is its own key, every other page shares one,
+  // so pages inside the app never remount. `custom` tells the leaving screen where it goes (back or forward, another sign-in screen or the app).
+  const location = useLocation();
+  const navigationType = useNavigationType();
+  const isAuthPath = AUTH_PATHS.has(location.pathname);
   return (
-    <Routes>
+    <AnimatePresence mode="wait" initial={false} custom={{ type: navigationType, toAuth: isAuthPath }}>
+    <Routes location={location} key={isAuthPath ? location.pathname : 'app'}>
       {/* ==================== PUBLIC ROUTES ==================== */}
       <Route path="/" element={<Navigate to={ROUTES.LOGIN} replace />} />
       <Route
@@ -439,6 +446,9 @@ export const AppRoutes: React.FC = () => {
         <Route path="*" element={<UnderConstruction />} />
       </Route>
     </Routes>
+    </AnimatePresence>
   );
 };
+
+const AUTH_PATHS = new Set<string>([ROUTES.LOGIN, ROUTES.TWO_FACTOR, ROUTES.FORGOT_PASSWORD, ROUTES.FORCE_PASSWORD_CHANGE, ROUTES.MFA_SETUP]);
 

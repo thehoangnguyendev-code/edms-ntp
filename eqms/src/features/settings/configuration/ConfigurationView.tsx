@@ -27,7 +27,6 @@ import { tr, trFormat } from "@/i18n";
 const IntegrationsTabs = lazy(() => import('./tabs/IntegrationsTabs').then(m => ({ default: m.IntegrationsTabs })));
 const GeneralTab = lazy(() => import('./tabs/GeneralTab').then(m => ({ default: m.GeneralTab })));
 const DashboardRoleDefaults = lazy(() => import('./tabs/DashboardRoleDefaults').then(m => ({ default: m.DashboardRoleDefaults })));
-const NavigationLabelsTab = lazy(() => import('./tabs/NavigationLabelsTab').then(m => ({ default: m.NavigationLabelsTab })));
 const SecurityTab = lazy(() => import('./tabs/SecurityTab').then(m => ({ default: m.SecurityTab })));
 const NotificationTab = lazy(() => import('./tabs/NotificationTab').then(m => ({ default: m.NotificationTab })));
 const NetworkAccessPanel = lazy(() => import('./tabs/NetworkAccessPanel').then(m => ({ default: m.NetworkAccessPanel })));
@@ -258,8 +257,6 @@ const ConfigurationPageBody: React.FC<{ page: ConfigurationPage }> = ({ page }) 
             extra={canManageConfiguration ? <DashboardRoleDefaults /> : null}
           />
         );
-      case 'navigation-labels':
-        return <NavigationLabelsTab config={config.general} onChange={(val) => handleConfigChange('general', val)} />;
       case 'security':
         return (
           <SecurityTab

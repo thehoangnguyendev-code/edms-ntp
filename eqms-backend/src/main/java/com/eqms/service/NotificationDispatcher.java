@@ -328,7 +328,7 @@ public class NotificationDispatcher {
         html = com.eqms.util.EmailFrameRenderer.withGreeting(html, variables.get("recipientName"), vietnamese);
         if (StringUtils.hasText(url) && emailNotificationService != null) {
             String absolute = url.startsWith("http://") || url.startsWith("https://") ? url
-                    : emailNotificationService.resolvePublicAppBaseUrl() + (url.startsWith("/") ? url : "/" + url);
+                    : emailNotificationService.resolvePublicAppBaseUrl() + com.eqms.util.PublicPaths.toPublic(url.startsWith("/") ? url : "/" + url);
             String brand = emailDesignService == null ? null : emailDesignService.current().getButtonColor();
             html += com.eqms.util.EmailFrameRenderer.button(emailVersion.getActionLabel(), absolute, brand, vietnamese,
                     emailDesignService == null ? null : emailDesignService.current().getButtonSize(),

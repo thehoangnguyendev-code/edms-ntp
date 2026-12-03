@@ -6,7 +6,6 @@ import { ROUTES } from '@/app/routes.constants';
  */
 export type ConfigurationPageId =
   | 'general'
-  | 'navigation-labels'
   | 'security'
   | 'notifications'
   | 'integrations'
@@ -34,7 +33,6 @@ const perms = (key: string) => ({ viewPermission: `settings.config_${key}.view`,
 
 export const CONFIGURATION_PAGES: readonly ConfigurationPage[] = [
   { id: 'general', label: 'General', path: ROUTES.SETTINGS.CONFIGURATION_GENERAL, navId: 'config-general', legacyTab: 'general', ...perms('general') },
-  { id: 'navigation-labels', label: 'Navigation Labels', path: ROUTES.SETTINGS.CONFIGURATION_NAVIGATION_LABELS, navId: 'config-navigation-labels', legacyTab: 'navigation', ...perms('navigation_labels') },
   { id: 'security', label: 'Security', path: ROUTES.SETTINGS.CONFIGURATION_SECURITY, navId: 'config-security', legacyTab: 'security', ...perms('security') },
   { id: 'notifications', label: 'Notifications', path: ROUTES.SETTINGS.CONFIGURATION_NOTIFICATIONS, navId: 'config-notifications', legacyTab: 'notification', ...perms('notifications') },
   { id: 'integrations', label: 'Integrations', path: ROUTES.SETTINGS.CONFIGURATION_INTEGRATIONS, navId: 'config-integrations', legacyTab: 'integration', ...perms('integrations') },

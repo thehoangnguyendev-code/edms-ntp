@@ -20,14 +20,14 @@ class EmailLinksTest {
     @Test
     void aPathBecomesACompleteAddressThatCanBePressedAndIsNotShown() {
         String out = mail("<p>Detail: <a href=\"{{controlledCopyUrl}}\">{{controlledCopyUrl}}</a></p>", Map.of("controlledCopyUrl", "/documents/controlled-copies/" + ID));
-        assertThat(out).contains("href=\"https://eqms.example.com/documents/controlled-copies/" + ID + "\"").contains(">Open in EQMS</a>");
+        assertThat(out).contains("href=\"https://eqms.example.com/document-control/controlled-copies/" + ID + "\"").contains(">Open in EQMS</a>");
         assertThat(out.replaceAll("<[^>]*>", "")).doesNotContain(ID);
     }
 
     @Test
     void anAddressWrittenAsPlainTextBecomesALink() {
         String out = mail("<p>Link: {{actionUrl}}</p>", Map.of("actionUrl", "/documents/" + ID));
-        assertThat(out).contains("Link: <a href=\"https://eqms.example.com/documents/" + ID + "\">Open in EQMS</a>");
+        assertThat(out).contains("Link: <a href=\"https://eqms.example.com/document-control/documents/" + ID + "\">Open in EQMS</a>");
     }
 
     @Test

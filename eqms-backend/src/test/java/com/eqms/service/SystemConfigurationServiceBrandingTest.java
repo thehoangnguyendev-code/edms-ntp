@@ -173,6 +173,21 @@ class SystemConfigurationServiceBrandingTest {
     }
 
     @Test
+    void theSplitScreenFillsTheWindowUnlessTheAdministratorChoosesTheCard() throws Exception {
+        assertEquals("FULL", serviceWithGeneral("{}").getPublicBranding().loginSplitFrame());
+        assertEquals("CARD", serviceWithGeneral("{\"appearance\":{\"loginSplitFrame\":\"CARD\"}}").getPublicBranding().loginSplitFrame());
+        assertEquals("FULL", serviceWithGeneral("{\"appearance\":{\"loginSplitFrame\":\"box\"}}").getPublicBranding().loginSplitFrame());
+        for (String ok : new String[] {"\"FULL\"", "\"CARD\"", "null"}) {
+            var general = mapper.readTree("{\"appearance\":{\"loginSplitFrame\":" + ok + "}}");
+            assertDoesNotThrow(() -> SystemConfigurationService.validateLoginLayout(general), ok);
+        }
+        for (String bad : new String[] {"\"card\"", "\"BOX\"", "1"}) {
+            var general = mapper.readTree("{\"appearance\":{\"loginSplitFrame\":" + bad + "}}");
+            assertThrows(IllegalArgumentException.class, () -> SystemConfigurationService.validateLoginLayout(general), bad);
+        }
+    }
+
+    @Test
     void theSignInCarouselTransitionIsOneOfTheKnownStylesAndDefaultsToTheSlowZoom() throws Exception {
         String slide = "{\"title\":\"A\",\"image\":\"" + PNG_PIXEL + "\"}";
         assertEquals("KEN_BURNS", serviceWithGeneral("{\"appearance\":{\"loginCarousel\":{\"slides\":[" + slide + "]}}}").getPublicBranding().loginCarousel().get("transition").asText());

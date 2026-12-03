@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NAV_CONFIG, NAVIGATION_LABEL_OPTIONS } from '@/app/navigation';
+import { NAV_CONFIG } from '@/app/navigation';
 import type { NavItem } from '@/types/app';
 import { ROUTES } from '@/app/routes.constants';
 import {
@@ -19,9 +19,9 @@ const find = (items: NavItem[], id: string): NavItem | undefined => {
 };
 
 describe('the pages of Configuration', () => {
-  it('are the eight tabs of the old screen, in the order the tabs had', () => {
+  it('are the tabs of the old screen, in the order the tabs had, without the removed Navigation Labels', () => {
     expect(CONFIGURATION_PAGES.map((page) => page.label)).toEqual([
-      'General', 'Navigation Labels', 'Security', 'Notifications', 'Integrations', 'Preview File', 'Image Watermark', 'Features',
+      'General', 'Security', 'Notifications', 'Integrations', 'Preview File', 'Image Watermark', 'Features',
     ]);
     expect(DEFAULT_CONFIGURATION_PAGE.label).toBe('General');
   });
@@ -49,7 +49,7 @@ describe('the pages of Configuration', () => {
 
   it('are reached from every old ?tab= link, and the first page takes a missing or unknown tab', () => {
     const expected: Record<string, string> = {
-      general: 'general', navigation: 'navigation-labels', security: 'security', notification: 'notifications',
+      general: 'general', navigation: 'general', security: 'security', notification: 'notifications',
       integration: 'integrations', preview: 'preview-file', watermark: 'image-watermark', features: 'features',
     };
     Object.entries(expected).forEach(([tab, id]) => {
@@ -70,11 +70,5 @@ describe('the pages of Configuration', () => {
     // each page is shown by the View permission of that page (V806), the same code as the page's own route guard
     CONFIGURATION_PAGES.forEach((page) => expect(group?.children?.find((child) => child.id === page.navId)?.allowedPermissions).toEqual([page.viewPermission]));
     expect(group?.allowedPermissions).toEqual(CONFIGURATION_PAGES.map((page) => page.viewPermission));
-  });
-
-  it('can have their menu text changed under Navigation Labels, as every menu entry can', () => {
-    const options = NAVIGATION_LABEL_OPTIONS.filter((option) => option.hierarchy.includes('Configuration ›'));
-    expect(options.map((option) => option.id)).toEqual(CONFIGURATION_PAGES.map((page) => page.navId));
-    expect(options.every((option) => option.hierarchy.startsWith('System Administration › Configuration › '))).toBe(true);
   });
 });

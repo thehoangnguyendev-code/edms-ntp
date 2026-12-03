@@ -100,7 +100,6 @@ export function settingsRoutes(navigate: NavigateFunction) {
             requiredPermissions={[
               "settings.user.view",
               "settings.config_general.view",
-              "settings.config_navigation_labels.view",
               "settings.config_security.view",
               "settings.config_notifications.view",
               "settings.config_integrations.view",
@@ -160,7 +159,8 @@ export function settingsRoutes(navigate: NavigateFunction) {
         <Route path="configuration">
           <Route index element={<ConfigurationIndexRedirect />} />
           <Route path="general" element={<ProtectedRoute requiredPermissions={["settings.config_general.view"]}><Suspense fallback={<LoadingFallback />}><ConfigurationView /></Suspense></ProtectedRoute>} />
-          <Route path="navigation-labels" element={<ProtectedRoute requiredPermissions={["settings.config_navigation_labels.view"]}><Suspense fallback={<LoadingFallback />}><ConfigurationView /></Suspense></ProtectedRoute>} />
+          {/* Navigation Labels was removed (DEC-UI-2026-12-03-10): an old bookmark of it opens General. */}
+          <Route path="navigation-labels" element={<Navigate to={ROUTES.SETTINGS.CONFIGURATION_GENERAL} replace />} />
           <Route path="security" element={<ProtectedRoute requiredPermissions={["settings.config_security.view"]}><Suspense fallback={<LoadingFallback />}><ConfigurationView /></Suspense></ProtectedRoute>} />
           <Route path="notifications" element={<ProtectedRoute requiredPermissions={["settings.config_notifications.view"]}><Suspense fallback={<LoadingFallback />}><ConfigurationView /></Suspense></ProtectedRoute>} />
           <Route path="integrations" element={<ProtectedRoute requiredPermissions={["settings.config_integrations.view"]}><Suspense fallback={<LoadingFallback />}><ConfigurationView /></Suspense></ProtectedRoute>} />

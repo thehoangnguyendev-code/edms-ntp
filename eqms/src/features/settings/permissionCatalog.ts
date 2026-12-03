@@ -857,20 +857,6 @@ const LEGACY_PERMISSION_CATALOG: PermissionDescriptor[] = [
     group: "system_configuration",
   },
   {
-    code: "settings.config_navigation_labels.view",
-    label: "View Configuration: Navigation Labels",
-    description: "Open the Navigation Labels page of Configuration and read its history.",
-    module: "settings",
-    group: "system_configuration",
-  },
-  {
-    code: "settings.config_navigation_labels.manage",
-    label: "Manage Configuration: Navigation Labels",
-    description: "Change the Navigation Labels page of Configuration.",
-    module: "settings",
-    group: "system_configuration",
-  },
-  {
     code: "settings.config_security.view",
     label: "View Configuration: Security",
     description: "Open the Security page of Configuration and read its history.",

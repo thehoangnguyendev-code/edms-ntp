@@ -10,7 +10,6 @@ import java.util.Locale;
  */
 public enum ConfigurationAuditPage {
     GENERAL(Types.GENERAL),
-    NAVIGATION_LABELS(Types.NAVIGATION_LABELS),
     SECURITY(Types.SECURITY),
     NOTIFICATIONS(Types.NOTIFICATIONS),
     INTEGRATIONS(Types.INTEGRATIONS),
@@ -21,6 +20,7 @@ public enum ConfigurationAuditPage {
     /** The entity types, as constants so the audit tests read them from the sources like any other kind of object. */
     public static final class Types {
         public static final String AUDIT_ENTITY_CONFIGURATION_GENERAL = "SYSTEM_CONFIGURATION_GENERAL";
+        /** The page Navigation Labels was removed (DEC-UI-2026-12-03-10); its records keep this entity type and are read with the View permission of General. */
         public static final String AUDIT_ENTITY_CONFIGURATION_NAVIGATION_LABELS = "SYSTEM_CONFIGURATION_NAVIGATION_LABELS";
         public static final String AUDIT_ENTITY_CONFIGURATION_SECURITY = "SYSTEM_CONFIGURATION_SECURITY";
         public static final String AUDIT_ENTITY_CONFIGURATION_NOTIFICATIONS = "SYSTEM_CONFIGURATION_NOTIFICATIONS";
@@ -30,7 +30,6 @@ public enum ConfigurationAuditPage {
         public static final String AUDIT_ENTITY_CONFIGURATION_FEATURES = "SYSTEM_CONFIGURATION_FEATURES";
 
         private static final String GENERAL = AUDIT_ENTITY_CONFIGURATION_GENERAL;
-        private static final String NAVIGATION_LABELS = AUDIT_ENTITY_CONFIGURATION_NAVIGATION_LABELS;
         private static final String SECURITY = AUDIT_ENTITY_CONFIGURATION_SECURITY;
         private static final String NOTIFICATIONS = AUDIT_ENTITY_CONFIGURATION_NOTIFICATIONS;
         private static final String INTEGRATIONS = AUDIT_ENTITY_CONFIGURATION_INTEGRATIONS;
@@ -75,8 +74,8 @@ public enum ConfigurationAuditPage {
 
     /**
      * The page of a setting, from its section of the saved configuration and its path inside it (the camel-case path of the stored JSON, e.g. "navigationLabelOverrides.doc-all").
-     * Security, Notifications, Integrations and Features are sections of their own; Documents is the section of Preview File; and the General section is shared by four pages:
-     * the menu labels, the image watermark, the OnlyOffice connection (Integrations) with its viewer (Preview File), and everything else (General).
+     * Security, Notifications, Integrations and Features are sections of their own; Documents is the section of Preview File; and the General section is shared by three pages:
+     * the image watermark, the OnlyOffice connection (Integrations) with its viewer (Preview File), and everything else (General).
      */
     public static ConfigurationAuditPage of(String section, String path) {
         String s = section == null ? "" : section.toLowerCase(Locale.ROOT);
@@ -89,7 +88,6 @@ public enum ConfigurationAuditPage {
             case "features": return FEATURES;
             default: break;
         }
-        if (p.equals("navigationLabelOverrides") || p.startsWith("navigationLabelOverrides.") || p.startsWith("navigationLabelOverrides[")) return NAVIGATION_LABELS;
         if (p.equals("imageWatermark") || p.startsWith("imageWatermark.")) return IMAGE_WATERMARK;
         if (p.startsWith("backupSettings.onlyOffice")) {
             return p.startsWith("backupSettings.onlyOffice.viewer") ? PREVIEW_FILE : INTEGRATIONS;

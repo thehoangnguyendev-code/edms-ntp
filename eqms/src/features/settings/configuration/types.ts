@@ -74,6 +74,7 @@ export interface AppearanceSettings {
   /** Pictures, titles, subtitles and the speed of the right-hand panel of the Split sign-in screen. */
   loginCarousel?: import('@/services/api/branding').LoginCarouselConfig | null;
   loginPanelSide?: import('@/services/api/branding').LoginPanelSide;
+  loginSplitFrame?: import('@/services/api/branding').LoginSplitFrame;
   /** How the materials of a training are drawn on every Training screen: a table (default) or tiles. */
   trainingMaterialsLayout?: 'TABLE' | 'TILES';
   /** The Audit Trail tab of a record (document, revision, copy, training ...): a table (default) or a vertical timeline. Not the Audit Trail module. */
@@ -153,7 +154,6 @@ export interface GeneralConfig {
   footerShowOnMobile?: boolean;
   /** Text of the Dashboard top bar; empty means the built-in default. */
   systemHeaderTitle?: string;
-  navigationLabelOverrides?: Record<string, string>;
   adminEmail: string;
   maintenanceMode: boolean;
   dateTimeFormat: string;

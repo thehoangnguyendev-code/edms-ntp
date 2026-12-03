@@ -1,4 +1,5 @@
 import { config } from "@/config";
+import { toInternalPath, toPublicPath } from "./publicPaths";
 
 export interface PublicIdentifier { uuid: string; publicId: string }
 export type IdentifierLookup = (identifiers: string[]) => Promise<PublicIdentifier[]>;
@@ -21,23 +22,26 @@ export class PublicIdentifiers {
 
   constructor(private readonly lookup: IdentifierLookup, private readonly origin: string) {}
 
-  private visit(href: string, convert: (identifier: string) => string, depth = 0): string {
+  /** mapPath turns the path between its internal and its public form (publicPaths.ts); identifiers are matched on the internal form. */
+  private visit(href: string, convert: (identifier: string) => string, depth = 0, mapPath?: (path: string) => string): string {
     if (depth > 3) return href;
     if (/^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith("//")) {
       const url = new URL(href, this.origin);
       if (url.origin !== this.origin || !/^https?:$/.test(url.protocol)) return href;
-      return url.origin + this.visit(url.pathname + url.search + url.hash, convert, depth + 1);
+      return url.origin + this.visit(url.pathname + url.search + url.hash, convert, depth + 1, mapPath);
     }
     const hashAt = href.indexOf("#");
     const hash = hashAt < 0 ? "" : href.slice(hashAt);
     const beforeHash = hashAt < 0 ? href : href.slice(0, hashAt);
     const queryAt = beforeHash.indexOf("?");
-    const pathname = queryAt < 0 ? beforeHash : beforeHash.slice(0, queryAt);
+    const shownPath = queryAt < 0 ? beforeHash : beforeHash.slice(0, queryAt);
     const query = queryAt < 0 ? "" : beforeHash.slice(queryAt + 1);
-    const nextPath = isOpaquePublicPath(pathname) ? pathname : pathname.split("/").map(segment => {
+    const pathname = toInternalPath(shownPath);
+    const nextInternal = isOpaquePublicPath(pathname) ? pathname : pathname.split("/").map(segment => {
       try { const decoded = decodeURIComponent(segment); return UUID.test(decoded) || CODE.test(decoded) ? convert(decoded) : segment; }
       catch { return segment; }
     }).join("/");
+    const nextPath = mapPath ? mapPath(nextInternal) : nextInternal === pathname ? shownPath : nextInternal;
     if (!query) return nextPath + (queryAt < 0 ? "" : "?") + hash;
     // Keep untouched query bytes exactly (signed values, +, order, duplicates).
     const nextQuery = query.split("&").map(part => {
@@ -48,7 +52,7 @@ export class PublicIdentifiers {
         const value = decodeURIComponent(part.slice(at + 1).replace(/\+/g, " "));
         let next = value;
         if (!TOKEN_QUERY.test(key) && ID_QUERY.test(key) && (UUID.test(value) || CODE.test(value))) next = convert(value);
-        else if (NESTED_QUERY.test(key) && value.startsWith("/") && !value.startsWith("//")) next = this.visit(value, convert, depth + 1);
+        else if (NESTED_QUERY.test(key) && value.startsWith("/") && !value.startsWith("//")) next = this.visit(value, convert, depth + 1, mapPath);
         return next === value ? part : part.slice(0, at + 1) + encodeURIComponent(next);
       } catch { return part; }
     }).join("&");
@@ -56,11 +60,11 @@ export class PublicIdentifiers {
   }
 
   publicHref(href: string): string {
-    return this.visit(href, id => UUID.test(id) ? this.byUuid.get(id.toLowerCase()) ?? id : id);
+    return this.visit(href, id => UUID.test(id) ? this.byUuid.get(id.toLowerCase()) ?? id : id, 0, toPublicPath);
   }
 
   internalHref(href: string): string {
-    return this.visit(href, id => this.byPublic.get(id) ?? id);
+    return this.visit(href, id => this.byPublic.get(id) ?? id, 0, path => path);
   }
 
   isPrepared(href: string): boolean {

@@ -129,14 +129,13 @@ public class SystemConfigurationService {
     /**
      * The configuration as one person may read it (V806): the sections that belong to a page the person may not open are left out (an empty object, or an empty list for Features),
      * so the Security thresholds, the Integrations and the Notifications settings are not read by someone who holds only the View permission of another page. The General section is
-     * shared by four pages: it is returned whole to the pages that own it, without the OnlyOffice connection unless Integrations or Preview File may be opened, and as the OnlyOffice connection alone to those two pages. Documents is operational policy that every document user reads
+     * shared by three pages: it is returned whole to the pages that own it, without the OnlyOffice connection unless Integrations or Preview File may be opened, and as the OnlyOffice connection alone to those two pages. Documents is operational policy that every document user reads
      * from /settings/system/documents, so it is returned as it is. A save sends only the sections that changed, so a section that was left out is never written back.
      */
     @Transactional
     public SystemConfigurationResponse getConfiguration(java.util.function.Predicate<ConfigurationAuditPage> mayViewPage) {
         SystemConfigurationResponse full = toResponse(requireConfiguration());
-        boolean wholeGeneral = mayViewPage.test(ConfigurationAuditPage.GENERAL) || mayViewPage.test(ConfigurationAuditPage.NAVIGATION_LABELS)
-                || mayViewPage.test(ConfigurationAuditPage.IMAGE_WATERMARK);
+        boolean wholeGeneral = mayViewPage.test(ConfigurationAuditPage.GENERAL) || mayViewPage.test(ConfigurationAuditPage.IMAGE_WATERMARK);
         boolean connection = mayViewPage.test(ConfigurationAuditPage.INTEGRATIONS) || mayViewPage.test(ConfigurationAuditPage.PREVIEW_FILE);
         JsonNode generalConfig = objectMapper.createObjectNode();
         if (full.general() instanceof ObjectNode generalObject) {
@@ -217,7 +216,7 @@ public class SystemConfigurationService {
     }
 
     @Transactional
-    @CacheEvict(cacheNames = {"public-branding", "public-localization", "public-navigation-labels"}, allEntries = true)
+    @CacheEvict(cacheNames = {"public-branding", "public-localization"}, allEntries = true)
     public SystemConfigurationResponse updateConfiguration(SystemConfigurationRequest request) {
         return updateConfiguration(request, null);
     }
@@ -228,7 +227,7 @@ public class SystemConfigurationService {
      * that is gated by a permission of its own (Document Properties) passes null.
      */
     @Transactional
-    @CacheEvict(cacheNames = {"public-branding", "public-localization", "public-navigation-labels"}, allEntries = true)
+    @CacheEvict(cacheNames = {"public-branding", "public-localization"}, allEntries = true)
     public SystemConfigurationResponse updateConfiguration(SystemConfigurationRequest request, java.util.function.Predicate<ConfigurationAuditPage> mayManagePage) {
         UserAccount currentUser = currentUserService.requireCurrentUser();
         SystemConfiguration config = requireConfiguration();
@@ -242,6 +241,8 @@ public class SystemConfigurationService {
         JsonNode nextGeneral = request.general() == null
                 ? config.getGeneralConfig()
                 : onlyOfficeConfigurationService.mergeGeneralConfigForStorage(request.general(), config.getGeneralConfig());
+        // the menu labels are no longer a setting (DEC-UI-2026-12-03-10): a value sent by an old screen is not stored
+        if (nextGeneral instanceof ObjectNode generalObject) generalObject.remove("navigationLabelOverrides");
         validateDesktopFilterConfig(nextGeneral);
         validateAlternatingRecordColors(nextGeneral);
         validateMenuColors(nextGeneral);
@@ -474,7 +475,6 @@ public class SystemConfigurationService {
                 footerSwitch(general, "footerShowOnDesktop", true),
                 footerSwitch(general, "footerShowOnMobile", false),
                 systemHeaderTitle(general),
-                readStringMap(general == null ? null : general.get("navigationLabelOverrides")),
                 pwaBranding.hasCustomIcon(pwaSource(general)) ? pwaBranding.version(pwaSource(general)) : "",
                 blankToNull(textValue(general, PwaBrandingService.SHORT_NAME_FIELD)),
                 optionalHexColor(appearance, "menuTextColor"),
@@ -486,7 +486,8 @@ public class SystemConfigurationService {
                 loginCarousel(appearance),
                 LoadingAppearancePolicy.publicStyle(appearance),
                 LoadingAppearancePolicy.publicColor(appearance),
-                loginPanelSide(appearance)
+                loginPanelSide(appearance),
+                loginSplitFrame(appearance)
         );
     }
 
@@ -660,6 +661,18 @@ public class SystemConfigurationService {
         if (side != null && !side.isNull() && (!side.isTextual() || !LOGIN_PANEL_SIDES.contains(side.asText()))) {
             throw new IllegalArgumentException("loginPanelSide must be one of " + LOGIN_PANEL_SIDES);
         }
+        JsonNode frame = appearance == null ? null : appearance.get("loginSplitFrame");
+        if (frame != null && !frame.isNull() && (!frame.isTextual() || !LOGIN_SPLIT_FRAMES.contains(frame.asText()))) {
+            throw new IllegalArgumentException("loginSplitFrame must be one of " + LOGIN_SPLIT_FRAMES);
+        }
+    }
+
+    /** How the Split sign-in screen fills the window: FULL (form and picture panel fill the whole window) or CARD (a rounded card on the page). Unknown values fall back to FULL. */
+    static final java.util.Set<String> LOGIN_SPLIT_FRAMES = java.util.Set.of("FULL", "CARD");
+
+    String loginSplitFrame(JsonNode appearance) {
+        String value = appearance == null ? null : textValue(appearance, "loginSplitFrame");
+        return value != null && LOGIN_SPLIT_FRAMES.contains(value) ? value : "FULL";
     }
 
     /** Where the picture panel of the Split screen stands; RIGHT is the screen as it was first made. Unknown values fall back to RIGHT. */
@@ -876,26 +889,6 @@ public class SystemConfigurationService {
         if (videoId != null && (!"authBackground".equals(field) || !videoId.isTextual() || !videoId.asText().matches("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"))) throw new IllegalArgumentException(field + " has invalid video ID");
         if (videoLoop != null && !videoLoop.isBoolean()) throw new IllegalArgumentException(field + " has invalid repeat setting");
         if ("video".equals(mode.asText()) && videoId == null) throw new IllegalArgumentException(field + " requires a video");
-    }
-
-    @Transactional(readOnly = true)
-    @Cacheable(cacheNames = "public-navigation-labels", key = "'current'")
-    public Map<String, String> getNavigationLabelOverrides() {
-        JsonNode general = requireConfiguration().getGeneralConfig();
-        return readStringMap(general == null ? null : general.get("navigationLabelOverrides"));
-    }
-
-    private Map<String, String> readStringMap(JsonNode node) {
-        if (node == null || !node.isObject()) {
-            return Map.of();
-        }
-        Map<String, String> values = new java.util.LinkedHashMap<>();
-        node.fields().forEachRemaining(entry -> {
-            if (entry.getValue().isTextual() && !entry.getValue().asText().isBlank()) {
-                values.put(entry.getKey(), entry.getValue().asText());
-            }
-        });
-        return Map.copyOf(values);
     }
 
     @Transactional(readOnly = true)

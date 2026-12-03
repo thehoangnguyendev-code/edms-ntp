@@ -1,6 +1,7 @@
 import React from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { useBranding } from "@/components/branding/BrandLogo";
+import { useNavigationType } from "react-router-dom";
+import { BrandLogo, useBranding } from "@/components/branding/BrandLogo";
 import { LoginCarousel } from "./LoginCarousel";
 import { AuthLanguageSwitch } from "./AuthLanguageSwitch";
 import type { LoginCarouselConfig, SlideVideoSource } from "@/services/api/branding";
@@ -9,21 +10,14 @@ import { ROUTES } from "@/app/routes.constants";
 import { localizeAuthMessage } from "../authErrors";
 
 /**
- * The "Split" sign-in screen: a rounded card on a light page, the form on the left and a blue product
- * panel with a dashboard preview on the right (hidden below lg). The Classic screen is AuthLayout.
+ * The "Split" sign-in screen fills the whole window: the form on one half and a product panel on the other
+ * (hidden below lg), the panel inset 16px from the window edge. The Classic screen is AuthLayout.
  * The blue is the colour of this design, not the green of the app, so it is kept here as literals.
- */
-/**
- * The corners of the card and of the picture panel inside it are concentric: the panel stands PANEL_GAP from the edge of the card, so the card is rounded by
- * the radius of the panel plus that gap (18 + 22 = 40). Equal radii would make the outer curve look flatter than the inner one.
  */
 const PANEL_RADIUS = "rounded-[18px]";
 
 export const SPLIT_UI = {
-  page: "relative isolate flex min-h-dvh w-full items-center justify-center bg-[#eceef2] p-0 sm:p-6 lg:p-[60px]",
-  card: "relative w-full max-w-[1354px] overflow-hidden bg-white sm:rounded-[40px] sm:shadow-[0_0_0_1px_rgba(15,23,42,0.04),0_18px_50px_rgba(15,23,42,0.08)]",
-  grid: "grid min-h-dvh w-full grid-cols-1 sm:min-h-[640px] lg:min-h-[max(800px,calc(100dvh-120px))] lg:grid-cols-2",
-  left: "flex min-w-0 flex-col px-6 py-8 sm:px-10 sm:py-10 lg:px-[45px] lg:py-[45px]",
+  left: "flex min-w-0 flex-col px-6 py-8 sm:px-10 lg:px-[45px]",
   title: "text-center text-2xl font-semibold leading-tight tracking-tight text-[#111111] sm:text-3xl sm:font-bold lg:text-4xl",
   subtitle: "mt-3 text-center text-sm leading-6 sm:leading-7 text-[#6b7280]",
   label: "mb-2 block text-sm font-medium capitalize text-[#111111]",
@@ -36,6 +30,35 @@ export const SPLIT_UI = {
     "mt-7 h-[46px] w-full rounded-[10px] bg-emerald-900 text-sm font-medium text-white sm:text-base transition-colors hover:bg-emerald-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700/40 focus-visible:ring-offset-2 disabled:opacity-60",
   footer: "mt-8 flex items-center justify-between gap-4 text-xs text-[#8a8f98] sm:text-sm",
   eye: "absolute inset-y-0 right-1.5 my-auto flex size-10 items-center justify-center rounded-lg text-[#9ca3af] transition-colors hover:text-[#6b7280] focus:outline-none focus:text-[#374151]",
+} as const;
+
+/**
+ * The two frames the administrator can choose for the Split screen (Configuration, Sign-in): FULL fills the whole window, the picture panel inset 16px;
+ * CARD is the first design, a rounded card on a grey page whose corners are concentric with the panel (18 + 22 = 40).
+ */
+export const SPLIT_FRAME = {
+  FULL: {
+    page: "relative isolate min-h-dvh w-full bg-white",
+    card: "relative w-full",
+    grid: "grid min-h-dvh w-full grid-cols-1 lg:grid-cols-2",
+    left: "",
+    corner: "",
+    form: "py-8",
+    panel: "lg:sticky lg:top-0 lg:h-dvh lg:py-4",
+    panelLeft: "lg:pl-4",
+    panelRight: "lg:pr-4",
+  },
+  CARD: {
+    page: "relative isolate flex min-h-dvh w-full items-center justify-center bg-[#eceef2] p-0 sm:p-6 lg:p-[60px]",
+    card: "relative w-full max-w-[1354px] overflow-hidden bg-white sm:rounded-[40px] sm:shadow-[0_0_0_1px_rgba(15,23,42,0.04),0_18px_50px_rgba(15,23,42,0.08)]",
+    grid: "grid min-h-dvh w-full grid-cols-1 sm:min-h-[640px] lg:min-h-[max(800px,calc(100dvh-120px))] lg:grid-cols-2",
+    left: "sm:py-10 lg:py-[45px]",
+    corner: "sm:top-10 lg:top-[45px]",
+    form: "py-16",
+    panel: "lg:py-[22px]",
+    panelLeft: "lg:pl-[22px]",
+    panelRight: "lg:pr-[22px]",
+  },
 } as const;
 
 export const SplitField: React.FC<{ htmlFor: string; label: string; error?: string; children: React.ReactNode }> = ({ htmlFor, label, error, children }) => (
@@ -133,12 +156,12 @@ export const SPLIT_TAGLINE = "Sign in to access your eQMS and manage your qualit
  * The blue panel at the right of the Split screen: the slides the administrator configured, or, when there are none, the headline and a picture of the product.
  * The screen and the preview in Configuration draw the same panel, so what the administrator sees there is what the sign-in screen shows.
  */
-export const SplitPanel: React.FC<{ carousel?: LoginCarouselConfig | null; headline?: string; tagline?: string; videoSource?: SlideVideoSource }> = ({ carousel, headline = SPLIT_HEADLINE, tagline = SPLIT_TAGLINE, videoSource }) => {
+export const SplitPanel: React.FC<{ carousel?: LoginCarouselConfig | null; headline?: string; tagline?: string; videoSource?: SlideVideoSource; rememberSlide?: boolean }> = ({ carousel, headline = SPLIT_HEADLINE, tagline = SPLIT_TAGLINE, videoSource, rememberSlide }) => {
   const slides = carousel?.slides?.filter((slide) => slide.image) ?? [];
   return (
         <div className={`relative h-full overflow-hidden ${PANEL_RADIUS} bg-[#4340f5]`}>
           {slides.length > 0 && carousel ? (
-            <LoginCarousel carousel={{ ...carousel, slides }} videoSource={videoSource} />
+            <LoginCarousel carousel={{ ...carousel, slides }} videoSource={videoSource} rememberSlide={rememberSlide} />
           ) : (
           <>
             <div aria-hidden="true" className="pointer-events-none absolute inset-0">
@@ -159,8 +182,19 @@ export const SplitPanel: React.FC<{ carousel?: LoginCarouselConfig | null; headl
   );
 };
 
+/** Whether a Split screen was already shown in this tab: the first one plays the full entrance, the next ones (forgot password, code ...) only move the form. */
+let splitEntered = false;
+const EASE = [0.22, 1, 0.36, 1] as const;
+const EXIT_EASE = [0.4, 0, 1, 1] as const;
+/** Where a leaving sign-in screen goes (AnimatePresence custom, AppRoutes): back or forward, to another sign-in screen or into the app. */
+type Leaving = { type?: string; toAuth?: boolean } | undefined;
+/** The form leaves the way the next one comes from: forward it goes out to the left, back to the right. */
+const FORM_VARIANTS = {
+  leave: (to: Leaving) => ({ opacity: 0, x: to?.type === "POP" ? 28 : -28, transition: { duration: 0.22, ease: EXIT_EASE } }),
+};
+
 interface LoginSplitLayoutProps {
-  /** The logo at the top-left. Screens built on AuthLayout draw their own logo block (class auth-brand), which is lifted to the same corner. */
+  /** The logo at the top-left; the brand logo when not given. The logo block of the screens on AuthLayout (class auth-brand) is hidden here. */
   logo?: React.ReactNode;
   children: React.ReactNode;
   footerLeft: string;
@@ -175,31 +209,59 @@ export const LoginSplitLayout: React.FC<LoginSplitLayoutProps> = ({ logo, childr
   const carousel = branding.loginCarousel;
   // the administrator may put the picture panel on the left; the form then takes the right
   const panelLeft = branding.loginPanelSide === 'LEFT';
+  const frameName = branding.loginSplitFrame === 'CARD' ? 'CARD' : 'FULL';
+  const frame = SPLIT_FRAME[frameName];
+  // Entrance: the first time, the picture panel comes in from its own edge and the form from the other side, a moment later. Moving between the
+  // sign-in screens keeps the panel still (and on the same slide) and slides only the form: forward from the right, back (browser Back) from the left.
+  const navigationType = useNavigationType();
+  const [firstEntrance] = React.useState(() => !splitEntered);
+  React.useEffect(() => { splitEntered = true; }, []);
+  const formFrom = (firstEntrance ? (panelLeft ? 1 : -1) * 40 : (navigationType === "POP" ? -1 : 1) * 28);
+  const panelFrom = (panelLeft ? -1 : 1) * 56;
   return (
-    <div className={SPLIT_UI.page} role="main" data-auth-layout data-login-layout="SPLIT">
+    <div className={frame.page} role="main" data-auth-layout data-login-layout="SPLIT" data-login-split-frame={frameName}>
       <motion.div
         data-auth-card
-        initial={reduced ? false : { opacity: 0, y: 16 }}
+        initial={reduced || !firstEntrance ? false : { opacity: 0, y: frameName === "CARD" ? 16 : 0 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: reduced ? 0 : 0.38, ease: [0.22, 1, 0.36, 1] }}
-        className={SPLIT_UI.card}
+        transition={{ duration: reduced ? 0 : 0.38, ease: EASE }}
+        className={frame.card}
       >
-        <div className={SPLIT_UI.grid}>
-          <div className={`${SPLIT_UI.left} relative [&_.auth-brand]:absolute [&_.auth-brand]:left-6 [&_.auth-brand]:top-8 [&_.auth-brand]:!m-0 sm:[&_.auth-brand]:left-10 sm:[&_.auth-brand]:top-10 lg:[&_.auth-brand]:left-[45px] lg:[&_.auth-brand]:top-[45px]`}>
-            <AuthLanguageSwitch className="absolute right-6 top-8 z-20 sm:right-10 sm:top-10 lg:right-[45px] lg:top-[45px]" />
-            {/* The screens on AuthLayout lift their own logo to this corner (absolute), so they keep a row of the same height here: the form is then
-                centred between the logo and the footer exactly as on the sign-in screen, not pushed up by half a logo. */}
-            {/* mb-8 mirrors the mt-8 of the footer, so the form sits exactly in the middle */}
-            {logo ? <div className="mb-8 flex items-center gap-3 text-slate-900">{logo}</div> : <div aria-hidden="true" data-logo-row className="mb-8 h-8 sm:h-9" />}
-            <div className="mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-center py-16">{children}</div>
+        <div className={frame.grid}>
+          <div className={`${SPLIT_UI.left} ${frame.left} relative [&_.auth-brand]:hidden`}>
+            <AuthLanguageSwitch className={`absolute right-6 top-8 z-20 sm:right-10 lg:right-[45px] ${frame.corner}`} />
+            {/* The logo row is the layout's own on every screen (the screens on AuthLayout hide theirs, class auth-brand), so it stays still while the form moves.
+                mb-8 mirrors the mt-8 of the footer, so the form sits exactly in the middle. */}
+            <div className="mb-8 flex items-center gap-3 text-slate-900">{logo ?? <BrandLogo className="h-8 w-auto object-contain sm:h-9" />}</div>
+            <motion.div
+              data-auth-form
+              variants={FORM_VARIANTS}
+              exit={reduced ? undefined : "leave"}
+              initial={reduced ? false : { opacity: 0, x: formFrom }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: reduced ? 0 : firstEntrance ? 0.6 : 0.42, delay: reduced || !firstEntrance ? 0 : 0.12, ease: EASE }}
+              className={`mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-center ${frame.form}`}
+            >
+              {children}
+            </motion.div>
             <div className={SPLIT_UI.footer}>
               <span className="flex flex-wrap items-center gap-x-3 gap-y-1"><span>{footerLeft}</span><a href={ROUTES.PRIVACY_NOTICE} target="_blank" rel="noopener noreferrer" className="font-medium text-emerald-800 underline-offset-2 hover:text-emerald-950 hover:underline focus:outline-none focus-visible:underline">{tr("Data Privacy Notice")}</a></span>
               {footerRight ? <span className="text-right">{footerRight}</span> : null}
             </div>
           </div>
 
-          <div className={`relative hidden overflow-hidden lg:block lg:py-[22px] ${panelLeft ? "lg:order-first lg:pl-[22px]" : "lg:pr-[22px]"}`} data-login-panel-side={panelLeft ? "LEFT" : "RIGHT"}>
-            <SplitPanel carousel={carousel} headline={headline} tagline={tagline} />
+          <div className={`relative hidden overflow-hidden lg:block ${frame.panel} ${panelLeft ? `lg:order-first ${frame.panelLeft}` : frame.panelRight}`} data-login-panel-side={panelLeft ? "LEFT" : "RIGHT"}>
+            <motion.div
+              className="h-full"
+              // the panel stays for the next sign-in screen; into the app it leaves to its own edge with the form
+              variants={{ leave: (to: Leaving) => (to?.toAuth === false ? { opacity: 0, x: panelFrom, transition: { duration: 0.3, ease: EXIT_EASE } } : { opacity: 1 }) }}
+              exit={reduced ? undefined : "leave"}
+              initial={reduced || !firstEntrance ? false : { opacity: 0, x: panelFrom, scale: 0.985 }}
+              animate={{ opacity: 1, x: 0, scale: 1 }}
+              transition={{ duration: reduced ? 0 : 0.75, ease: EASE }}
+            >
+              <SplitPanel carousel={carousel} headline={headline} tagline={tagline} rememberSlide />
+            </motion.div>
           </div>
         </div>
       </motion.div>

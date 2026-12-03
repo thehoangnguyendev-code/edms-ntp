@@ -40,8 +40,13 @@ describe('the addresses of Configuration', () => {
     expect((await screen.findByTestId('configuration-view')).textContent).toBe('/settings/configuration/general');
   });
 
+  it('an old address of the removed Navigation Labels page opens General', async () => {
+    await at('/settings/configuration/navigation-labels');
+    expect((await screen.findByTestId('configuration-view')).textContent).toBe('/settings/configuration/general');
+  });
+
   it.each([
-    ['general', 'general'], ['navigation', 'navigation-labels'], ['security', 'security'], ['notification', 'notifications'],
+    ['general', 'general'], ['navigation', 'general'], ['security', 'security'], ['notification', 'notifications'],
     ['integration', 'integrations'], ['preview', 'preview-file'], ['watermark', 'image-watermark'], ['features', 'features'],
   ])('an old ?tab=%s link leads to the page %s', async (tab, id) => {
     await at(`/settings/configuration?tab=${tab}`);

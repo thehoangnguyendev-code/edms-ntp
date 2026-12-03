@@ -51,10 +51,10 @@ class SystemConfigurationAuditChangesTest {
         SystemConfigurationService.addConfigurationChanges(byPage, "Features", JSON.readTree("[]"), JSON.readTree("[]"));
 
         assertThat(byPage.keySet()).containsExactly(
-                com.eqms.util.ConfigurationAuditPage.GENERAL, com.eqms.util.ConfigurationAuditPage.NAVIGATION_LABELS, com.eqms.util.ConfigurationAuditPage.SECURITY,
+                com.eqms.util.ConfigurationAuditPage.GENERAL, com.eqms.util.ConfigurationAuditPage.SECURITY,
                 com.eqms.util.ConfigurationAuditPage.INTEGRATIONS, com.eqms.util.ConfigurationAuditPage.PREVIEW_FILE);
-        assertThat(byPage.get(com.eqms.util.ConfigurationAuditPage.GENERAL)).extracting("field").containsExactly("General > System Display Name");
-        assertThat(byPage.get(com.eqms.util.ConfigurationAuditPage.NAVIGATION_LABELS)).extracting("field").containsExactly("General > Navigation Label Overrides > Doc-all");
+        // the menu labels are no longer a page of their own (DEC-UI-2026-12-03-10): a change of an old stored value is written under General
+        assertThat(byPage.get(com.eqms.util.ConfigurationAuditPage.GENERAL)).extracting("field").containsExactly("General > System Display Name", "General > Navigation Label Overrides > Doc-all");
         assertThat(byPage.get(com.eqms.util.ConfigurationAuditPage.SECURITY)).extracting("field").containsExactly("Security > Password Min Length");
         assertThat(byPage.get(com.eqms.util.ConfigurationAuditPage.INTEGRATIONS)).extracting("field").containsExactly("General > Backup Settings > Only Office > Document Server Url");
         assertThat(byPage.get(com.eqms.util.ConfigurationAuditPage.PREVIEW_FILE)).extracting("field").containsExactly("General > Backup Settings > Only Office > Viewer > Show Plugins Tab");

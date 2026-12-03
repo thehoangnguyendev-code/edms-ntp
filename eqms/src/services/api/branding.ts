@@ -48,6 +48,9 @@ export const uploadSlideVideo = async (file: File): Promise<string> => {
 /** Where the picture panel of the Split sign-in screen stands; the form takes the other side. */
 export type LoginPanelSide = 'RIGHT' | 'LEFT';
 
+/** How the Split sign-in screen fills the window: FULL (the whole window) or CARD (a rounded card on the page, the first design). */
+export type LoginSplitFrame = 'FULL' | 'CARD';
+
 /** How one slide gives way to the next. Machine values, stored and checked by the server. */
 export type LoginCarouselTransition = 'KEN_BURNS' | 'FADE' | 'SLIDE' | 'ZOOM';
 export const LOGIN_CAROUSEL_TRANSITIONS: readonly LoginCarouselTransition[] = ['KEN_BURNS', 'FADE', 'SLIDE', 'ZOOM'];
@@ -96,6 +99,8 @@ export interface PublicBranding {
   loginCarousel?: LoginCarouselConfig | null;
   /** Where the picture panel of the Split screen stands: RIGHT (default) or LEFT. */
   loginPanelSide?: LoginPanelSide;
+  /** How the Split screen fills the window: FULL (default) or CARD. */
+  loginSplitFrame?: LoginSplitFrame;
   /** How the materials of a training are drawn: TABLE (default) or TILES. Chosen by the administrator. */
   trainingMaterialsLayout?: 'TABLE' | 'TILES';
   /** How the Audit Trail tab of a record is drawn (the Audit Trail module itself is always a table), and the look of the timeline. */
@@ -121,7 +126,6 @@ export interface PublicBranding {
   footerShowOnMobile?: boolean;
   /** Text of the Dashboard top bar; empty or missing means DEFAULT_SYSTEM_HEADER_TITLE. */
   systemHeaderTitle?: string;
-  navigationLabelOverrides?: Record<string, string>;
   /** Changes whenever the home-screen shortcut icon, colour or name changes; empty when the built-in icon is used. */
   appIconVersion?: string;
   appShortName?: string;

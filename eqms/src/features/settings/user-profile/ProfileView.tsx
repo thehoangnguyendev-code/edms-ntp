@@ -11,8 +11,6 @@ import { useToast } from '@/components/ui/toast';
 import { FullPageLoading } from "@/components/ui/loading/Loading";
 import { PageHeader } from '@/components/ui/page/PageHeader';
 import { personalInformation } from '@/components/ui/breadcrumb/breadcrumbs/settings';
-import { resolveConfiguredNavigationLabel } from '@/app/navigation';
-import { useBranding } from '@/components/branding/BrandLogo';
 import { navigateBack } from '@/app/navigation/backNavigation';
 import { AccountInfoTab } from "./AccountInfoTab";
 import { PasswordTab } from "./PasswordTab";
@@ -38,7 +36,6 @@ interface ProfileViewProps {
 export const ProfileView: React.FC<ProfileViewProps> = ({ onBack }) => {
     const navigate = useNavigate();
     const { user: authUser, updateUser: updateAuthUser } = useAuth();
-    const { navigationLabelOverrides } = useBranding();
     const [activeTab, setActiveTab] = useViewState("ProfileView.activeTab", 'account');
     const { showToast } = useToast();
     const [avatarPreview, setAvatarPreview] = useState<string>('');
@@ -222,10 +219,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ onBack }) => {
     // Built once per change of what they are made from, not on every keystroke: the header re-publishes its breadcrumbs whenever it is handed a new list.
     const breadcrumbItems = useMemo(() => personalInformation(go), [go]);
     const pageTitle = useMemo(() => {
-        const base = tr(resolveConfiguredNavigationLabel('Personal Information', navigationLabelOverrides));
+        const base = tr('Personal Information');
         const displayName = authUser?.fullName || authUser?.username;
         return displayName ? `${base} - ${displayName}` : base;
-    }, [navigationLabelOverrides, authUser?.fullName, authUser?.username, getCatalogLanguage()]);
+    }, [authUser?.fullName, authUser?.username, getCatalogLanguage()]);
 
     const handleSubmit = async (credentials?: { username: string; password: string }) => {
         let hasError = false;

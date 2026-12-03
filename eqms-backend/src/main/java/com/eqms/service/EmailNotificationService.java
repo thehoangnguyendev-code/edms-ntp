@@ -434,7 +434,7 @@ public class EmailNotificationService {
         String baseUrl = resolvePublicAppBaseUrl();
         String token = copy.getAccessToken();
         if (!StringUtils.hasText(token)) {
-            return baseUrl + "/documents/controlled-copies/" + copy.getId();
+            return baseUrl + com.eqms.util.PublicPaths.toPublic("/documents/controlled-copies/" + copy.getId());
         }
         // Must be the standalone, no-login public route (outside ProtectedRoute/MainLayout) --
         // "/documents/controlled-copies/preview/..." (the old value here) requires an internal
@@ -460,7 +460,7 @@ public class EmailNotificationService {
         if (batchId == null) {
             return "";
         }
-        return resolvePublicAppBaseUrl() + "/documents/controlled-copies/batches/" + batchId + "/dco-zip";
+        return resolvePublicAppBaseUrl() + com.eqms.util.PublicPaths.toPublic("/documents/controlled-copies/batches/" + batchId + "/dco-zip");
     }
 
     /** The "download" link inside an Uncontrolled Copy distribution email: an ordinary, login-required
@@ -469,7 +469,7 @@ public class EmailNotificationService {
         if (uncontrolledCopyId == null) {
             return "";
         }
-        return resolvePublicAppBaseUrl() + "/documents/uncontrolled-copies/" + uncontrolledCopyId + "/download";
+        return resolvePublicAppBaseUrl() + com.eqms.util.PublicPaths.toPublic("/documents/uncontrolled-copies/" + uncontrolledCopyId + "/download");
     }
 
     /**

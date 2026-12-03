@@ -252,6 +252,14 @@ class AuditTrailServiceTest {
         verify(permissionEvaluationService, never()).hasAnyPermission(eq(user), eq("audit.view"), any(String.class), any(String.class));
     }
 
+    /** DEC-UI-2026-12-03-10: the page Navigation Labels was removed with its permissions; the records written under it stay readable with the View permission of General. */
+    @Test
+    void removedNavigationLabelsPage_itsHistoryIsReadWithTheGeneralViewPermission() {
+        assertThatThrownBy(() -> service.getByEntity("SYSTEM_CONFIGURATION_NAVIGATION_LABELS", entityId)).isInstanceOf(AccessDeniedException.class);
+        when(permissionEvaluationService.hasAnyPermission(user, "settings.config_general.view")).thenReturn(true);
+        service.getByEntity("SYSTEM_CONFIGURATION_NAVIGATION_LABELS", entityId);
+    }
+
     @Test
     void permissionSet_auditTabFollowsThePermissionSetScreen() {
         assertThatThrownBy(() -> service.getByEntity("PERMISSION_SET", entityId)).isInstanceOf(AccessDeniedException.class);

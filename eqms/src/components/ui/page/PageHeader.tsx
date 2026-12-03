@@ -3,8 +3,6 @@ import type { BreadcrumbItem } from "@/components/ui/breadcrumb/Breadcrumb";
 import { cn } from "@/components/ui/utils";
 import { ArrowLeft } from "lucide-react";
 import { useBreadcrumb } from "@/contexts/BreadcrumbContext";
-import { useBranding } from "@/components/branding/BrandLogo";
-import { resolveConfiguredNavigationLabel } from "@/app/navigation";
 import { useLanguage, getCatalogLanguage } from "@/i18n";
 
 interface PageHeaderProps {
@@ -29,15 +27,12 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
 }) => {
   const { setBreadcrumbs, clearBreadcrumbs } = useBreadcrumb();
   const { tLabel } = useLanguage();
-  const { navigationLabelOverrides } = useBranding();
+  // A new list on a language change makes the header publish the breadcrumbs again in the new language.
   const resolvedBreadcrumbItems = useMemo(
-    () => breadcrumbItems.map((item) => ({
-      ...item,
-      label: resolveConfiguredNavigationLabel(item.label, navigationLabelOverrides),
-    })),
-    [breadcrumbItems, navigationLabelOverrides, getCatalogLanguage()],
+    () => breadcrumbItems.map((item) => ({ ...item })),
+    [breadcrumbItems, getCatalogLanguage()],
   );
-  const resolvedTitle = tLabel(resolveConfiguredNavigationLabel(title, navigationLabelOverrides));
+  const resolvedTitle = tLabel(title);
 
   // Push breadcrumbs to header context; clear on unmount
   useEffect(() => {

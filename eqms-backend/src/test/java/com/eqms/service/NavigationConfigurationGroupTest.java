@@ -19,7 +19,6 @@ import static org.mockito.Mockito.when;
 class NavigationConfigurationGroupTest {
     private static final List<String[]> PAGES = List.of(
             new String[]{"config-general", "General", "/settings/configuration/general"},
-            new String[]{"config-navigation-labels", "Navigation Labels", "/settings/configuration/navigation-labels"},
             new String[]{"config-security", "Security", "/settings/configuration/security"},
             new String[]{"config-notifications", "Notifications", "/settings/configuration/notifications"},
             new String[]{"config-integrations", "Integrations", "/settings/configuration/integrations"},
@@ -27,7 +26,7 @@ class NavigationConfigurationGroupTest {
             new String[]{"config-image-watermark", "Image Watermark", "/settings/configuration/image-watermark"},
             new String[]{"config-features", "Features", "/settings/configuration/features"});
 
-    private static final String[] ALL_VIEWS = {"settings.config_general.view", "settings.config_navigation_labels.view", "settings.config_security.view", "settings.config_notifications.view",
+    private static final String[] ALL_VIEWS = {"settings.config_general.view", "settings.config_security.view", "settings.config_notifications.view",
             "settings.config_integrations.view", "settings.config_preview_file.view", "settings.config_image_watermark.view", "settings.config_features.view"};
 
     private static String[] with(String[] base, String... more) {

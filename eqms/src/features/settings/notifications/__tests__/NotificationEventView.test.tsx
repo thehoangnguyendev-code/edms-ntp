@@ -24,7 +24,7 @@ vi.mock("@/components/ui/color-picker/ColorPickerInput", () => ({
 vi.mock("@/services/api/notificationAdministration", () => ({ notificationAdministrationApi: everything }));
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => toast }));
 vi.mock("@/hooks/usePermissions", () => ({ usePermissions: () => ({ hasPermissionAlias: () => perms.manage }) }));
-const branding = vi.hoisted(() => ({ navigationLabelOverrides: {} }));
+const branding = vi.hoisted(() => ({}));
 vi.mock("@/components/branding/BrandLogo", () => ({ useBranding: () => branding }));
 
 const version = (channel: string, over: Record<string, unknown> = {}) => ({

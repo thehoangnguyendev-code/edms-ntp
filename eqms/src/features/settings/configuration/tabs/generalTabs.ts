@@ -33,7 +33,7 @@ const FIELDS: Record<GeneralTabId, TabFields> = {
     top: ['systemName', 'systemDisplayName', 'systemHeaderTitle', 'systemFooterLeft', 'systemFooterRight', 'footerShowOnDesktop', 'footerShowOnMobile', 'systemLogo', 'systemFavicon', 'systemSidebarCollapsedLogo', 'appIcon', 'appIconBackground', 'appShortName'],
     appearance: ['systemSidebarCollapsedLogo', 'loadingStyle', 'loadingColor'],
   },
-  'sign-in': { top: [], appearance: ['loginLayout', 'loginCarousel', 'authBackground'] },
+  'sign-in': { top: [], appearance: ['loginLayout', 'loginPanelSide', 'loginSplitFrame', 'loginCarousel', 'authBackground'] },
   appearance: {
     top: [],
     appearance: ['showSidebarUserProfile', 'compactDesktopFilters', 'alternatingRecordColors', 'alternatingRecordColor', 'tableColumnDividers', 'menuTextColor', 'menuIconColor', 'mainBackground', 'knowledgeBackground'],

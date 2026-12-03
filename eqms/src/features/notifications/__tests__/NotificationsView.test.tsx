@@ -11,7 +11,7 @@ vi.mock("@/services/api/notifications", () => ({ notificationApi: api }));
 vi.mock("@/services/api/tableExport", () => ({ downloadTableExport: vi.fn() }));
 const stable = vi.hoisted(() => ({
   toast: { showToast: vi.fn() },
-  branding: { navigationLabelOverrides: {}, compactDesktopFilters: false, notificationInboxLayout: undefined as string | undefined },
+  branding: { compactDesktopFilters: false, notificationInboxLayout: undefined as string | undefined },
 }));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => stable.toast }));
 vi.mock("@/components/branding/BrandLogo", () => ({ useBranding: () => stable.branding }));

@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, screen, fireEvent, waitFor, cleanup, act } from "@testing-library/react";
 import { RouterProvider, useParams, useLocation, useNavigate, useBlocker, Link, type RouteObject } from "react-router-dom";
 import { browserQuery, createPublicBrowserRouter } from "../publicBrowserRouter";
+// These tests are about identifiers; the menu-based public paths have their own test (publicPaths.test.ts).
+vi.mock("../publicPaths", () => ({ toPublicPath: (path: string) => path, toInternalPath: (path: string) => path }));
 import { PublicIdentifiers } from "../publicIdentifiers";
 const uuid = "9cf5e728-3d7d-4532-ae0a-234e422668fa";
 const uuid2 = "117be1da-2308-4bba-9e2a-715c731344ba";

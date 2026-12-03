@@ -6,7 +6,7 @@ import { IconAlertTriangle, IconChevronDown, IconTrash } from '@tabler/icons-rea
 import { EXPAND_CONTENT_MOTION, useExpandTransition } from '@/components/ui/table/expandMotion';
 import { Button } from '@/components/ui/button/Button';
 import { useToast } from '@/components/ui/toast/Toast';
-import { adminSlideVideo, LOGIN_CAROUSEL_LIMITS, LOGIN_CAROUSEL_TRANSITIONS, slideTexts, uploadSlideVideo, type LoginCarouselConfig, type LoginCarouselSlide, type LoginCarouselTransition, type LoginPanelSide } from '@/services/api/branding';
+import { adminSlideVideo, LOGIN_CAROUSEL_LIMITS, LOGIN_CAROUSEL_TRANSITIONS, slideTexts, uploadSlideVideo, type LoginCarouselConfig, type LoginCarouselSlide, type LoginCarouselTransition, type LoginPanelSide, type LoginSplitFrame } from '@/services/api/branding';
 import { Select } from '@/components/ui/select/Select';
 import { Slider } from '@/components/ui/slider/Slider';
 import { TabNav } from '@/components/ui/tabs/TabNav';
@@ -25,6 +25,8 @@ interface LoginCarouselEditorProps {
   logo?: string;
   /** Where the picture panel stands, so the preview shows it there. */
   panelSide?: LoginPanelSide;
+  /** Full window or card, so the preview shows the frame chosen. */
+  splitFrame?: LoginSplitFrame;
 }
 
 const fieldClass = 'w-full px-3 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500';
@@ -211,7 +213,7 @@ const SlideRow: React.FC<SlideRowProps> = ({ id, index, count, slide, busy, coll
  * (the picture is what the slide is made of), so the list can always be saved. With no slides the sign-in screen draws its product preview. Beside the list
  * the sign-in screen is drawn as it would be with the slides as they are now, saved or not. The slides are put in order by dragging a handle, or with the arrows.
  */
-export const LoginCarouselEditor: React.FC<LoginCarouselEditorProps> = ({ value, onChange, logo, panelSide }) => {
+export const LoginCarouselEditor: React.FC<LoginCarouselEditorProps> = ({ value, onChange, logo, panelSide, splitFrame }) => {
   const { showToast } = useToast();
   const slides = value?.slides ?? [];
   const seconds = value?.intervalSeconds ?? defaultSeconds;
@@ -446,7 +448,7 @@ export const LoginCarouselEditor: React.FC<LoginCarouselEditorProps> = ({ value,
       <div className="min-w-0">
         <div className="xl:sticky xl:top-4">
           <p className="mb-2 text-sm font-semibold text-slate-800">{tr("Preview")}</p>
-          <LoginScreenPreview carousel={value} logo={logo} panelSide={panelSide} />
+          <LoginScreenPreview carousel={value} logo={logo} panelSide={panelSide} splitFrame={splitFrame} />
           <p className="mt-2 text-xs text-slate-500">{tr("The sign-in screen as it is with the slides above, before you save. The slides move at the speed you set.")}</p>
         </div>
       </div>

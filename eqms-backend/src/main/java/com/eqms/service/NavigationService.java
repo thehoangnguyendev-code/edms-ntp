@@ -349,9 +349,6 @@ public class NavigationService {
             if (hasPermission(normalizedPermissions, ConfigurationAuditPage.GENERAL.viewPermission())) {
                 configurationChildren.add(new NavigationItemResponse("config-general", "General", null, "/settings/configuration/general", false, null));
             }
-            if (hasPermission(normalizedPermissions, ConfigurationAuditPage.NAVIGATION_LABELS.viewPermission())) {
-                configurationChildren.add(new NavigationItemResponse("config-navigation-labels", "Navigation Labels", null, "/settings/configuration/navigation-labels", false, null));
-            }
             if (hasPermission(normalizedPermissions, ConfigurationAuditPage.SECURITY.viewPermission())) {
                 configurationChildren.add(new NavigationItemResponse("config-security", "Security", null, "/settings/configuration/security", false, null));
             }
@@ -496,26 +493,7 @@ public class NavigationService {
             menu.add(new NavigationItemResponse("system-information", "System Information", "IconAlertSquareRounded", "/settings/system-info", false, null));
         }
 
-        return applyConfiguredLabels(menu, systemConfigurationService.getNavigationLabelOverrides());
-    }
-
-    private List<NavigationItemResponse> applyConfiguredLabels(
-            List<NavigationItemResponse> items,
-            Map<String, String> overrides
-    ) {
-        if (items == null || items.isEmpty() || overrides == null || overrides.isEmpty()) {
-            return items;
-        }
-        return items.stream()
-                .map(item -> new NavigationItemResponse(
-                        item.id(),
-                        overrides.getOrDefault(item.id(), item.label()),
-                        item.icon(),
-                        item.path(),
-                        item.showDividerAfter(),
-                        applyConfiguredLabels(item.children(), overrides)
-                ))
-                .toList();
+        return menu;
     }
 
     public List<FlatMenuItem> searchNavigation(String query, Set<String> permissions) {

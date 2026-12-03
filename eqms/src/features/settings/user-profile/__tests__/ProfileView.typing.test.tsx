@@ -13,7 +13,7 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock("@/services/api/auth", () => ({ authApi: api }));
 // Stable values, as the real providers give: a new object on every call would make the header loop for a reason that is not the screen's.
-const stable = vi.hoisted(() => ({ auth: { user: { id: "1", fullName: "Test User", username: "test" }, updateUser: () => undefined }, toast: { showToast: vi.fn() }, branding: { navigationLabelOverrides: {} } }));
+const stable = vi.hoisted(() => ({ auth: { user: { id: "1", fullName: "Test User", username: "test" }, updateUser: () => undefined }, toast: { showToast: vi.fn() }, branding: {} }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => stable.auth }));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => stable.toast }));
 vi.mock("@/components/branding/BrandLogo", () => ({ useBranding: () => stable.branding }));

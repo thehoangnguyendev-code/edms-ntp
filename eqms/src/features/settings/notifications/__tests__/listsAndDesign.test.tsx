@@ -12,7 +12,7 @@ vi.mock("@/components/ui/color-picker/ColorPickerInput", () => ({ ColorPickerInp
 const design = vi.hoisted(() => ({ get: vi.fn(), update: vi.fn(), preview: vi.fn() }));
 const toast = vi.hoisted(() => ({ showToast: vi.fn() }));
 const perms = vi.hoisted(() => ({ manage: true }));
-const branding = vi.hoisted(() => ({ navigationLabelOverrides: {}, compactDesktopFilters: false }));
+const branding = vi.hoisted(() => ({ compactDesktopFilters: false }));
 
 vi.mock("@/services/api/notificationAdministration", () => ({ notificationAdministrationApi: administration }));
 vi.mock("@/services/api/emailTemplates", () => ({ emailTemplateApi: emails }));

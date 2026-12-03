@@ -166,22 +166,6 @@ const favoriteTree = (items: NavItem[], starred: ReadonlySet<string>): NavItem[]
     return [{ ...item, ...(children ? { children } : {}) }];
   });
 
-const flattenNavigationLabels = (items: NavItem[], labels = new Map<string, string>()): Map<string, string> => {
-  items.forEach((item) => {
-    labels.set(item.id, item.label);
-    if (item.children) flattenNavigationLabels(item.children, labels);
-  });
-  return labels;
-};
-
-const applyNavigationLabels = (items: NavItem[], labels: Map<string, string>): NavItem[] =>
-  items.map((item) => ({
-    ...item,
-    label: labels.get(item.id) || item.label,
-    ...(item.children ? { children: applyNavigationLabels(item.children, labels) } : {}),
-  }));
-
-
 /**
  * The ids of every entry above the active one, from the top of the menu down to its direct parent: all of them are opened, so a screen three levels deep shows where it is after a reload.
  * (An earlier version returned only the top-level parent, so a group inside a module stayed folded.)
@@ -282,7 +266,6 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
       [knowledgeInNewTab, onNavigateToItem],
     );
     const [authorizedNavigationIds, setAuthorizedNavigationIds] = useState<Set<string> | null>(null);
-    const [navigationLabels, setNavigationLabels] = useState<Map<string, string>>(new Map());
     const location = useLocation();
     const navigate = useNavigate();
 
@@ -292,7 +275,6 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
         .then((items) => {
           if (!cancelled) {
             setAuthorizedNavigationIds(flattenNavigationIds(items));
-            setNavigationLabels(flattenNavigationLabels(items));
           }
         })
         .catch(() => {
@@ -384,9 +366,9 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
         const shown = authorizedNavigationIds
           ? filterNavByServerDecision(QUALITY_NAV_CONFIG, authorizedNavigationIds)
           : filterNavByPermissions(QUALITY_NAV_CONFIG, user?.permissions ?? []);
-        return applyNavigationLabels(keepSectionDividers(QUALITY_NAV_CONFIG, shown), navigationLabels);
+        return keepSectionDividers(QUALITY_NAV_CONFIG, shown);
       },
-      [user?.permissions, authorizedNavigationIds, navigationLabels, getCatalogLanguage()],
+      [user?.permissions, authorizedNavigationIds, getCatalogLanguage()],
     );
 
     // Only the labels change with the language: ids, paths and permissions stay exactly as the server decided.

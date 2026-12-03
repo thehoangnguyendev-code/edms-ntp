@@ -26,12 +26,12 @@ public final class EmailLinks {
         return name != null && !PUBLIC_ADDRESS.equals(name) && (name.endsWith("Url") || name.endsWith("URL"));
     }
 
-    /** A copy of the variables where every address that starts with "/" is made complete with the public address of the application. */
+    /** A copy of the variables where every address that starts with "/" is made complete with the public address of the application, its path in the form the browser shows (PublicPaths). */
     public static Map<String, String> absolute(Map<String, String> variables, String publicAddress) {
         Map<String, String> out = new LinkedHashMap<>(variables == null ? Map.of() : variables);
         if (publicAddress == null || publicAddress.isBlank()) return out;
         String base = publicAddress.trim().replaceAll("/+$", "");
-        out.replaceAll((name, value) -> isAddressName(name) && value != null && value.startsWith("/") && !value.startsWith("//") ? base + value : value);
+        out.replaceAll((name, value) -> isAddressName(name) && value != null && value.startsWith("/") && !value.startsWith("//") ? base + PublicPaths.toPublic(value) : value);
         return out;
     }
 

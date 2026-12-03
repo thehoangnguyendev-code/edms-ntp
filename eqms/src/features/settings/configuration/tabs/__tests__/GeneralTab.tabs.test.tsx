@@ -91,6 +91,13 @@ describe("changedGeneralTabs", () => {
     const draft = { ...config, maintenanceMode: true, appearance: { ...config.appearance, knowledgeOpenInNewTab: false, tableColumnDividers: true } } as unknown as GeneralConfig;
     expect([...changedGeneralTabs(draft, config)].sort()).toEqual(["appearance", "module-display", "system"]);
   });
+
+  it("marks Sign-in Screen when the picture panel side or the Split frame changes", () => {
+    const side = { ...config, appearance: { ...config.appearance, loginPanelSide: "LEFT" } } as unknown as GeneralConfig;
+    const frame = { ...config, appearance: { ...config.appearance, loginSplitFrame: "CARD" } } as unknown as GeneralConfig;
+    expect([...changedGeneralTabs(side, config)]).toEqual(["sign-in"]);
+    expect([...changedGeneralTabs(frame, config)]).toEqual(["sign-in"]);
+  });
 });
 
 describe("generalTabFromParam", () => {

@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { ROUTES } from "@/app/routes.constants";
 import { PublicIdentifiers, isOpaquePublicPath } from "../publicIdentifiers";
+// These tests are about identifiers; the menu-based public paths have their own test (publicPaths.test.ts).
+vi.mock("../publicPaths", () => ({ toPublicPath: (path: string) => path, toInternalPath: (path: string) => path }));
 const uuid = "9cf5e728-3d7d-4532-ae0a-234e422668fa";
 const second = "117be1da-2308-4bba-9e2a-715c731344ba";
 const code = "k7P2mQ9xR4vN";

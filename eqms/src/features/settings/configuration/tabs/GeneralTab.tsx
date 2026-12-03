@@ -347,9 +347,21 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({ config, onChange, onVali
                     ]}
                   />
                 )}
+                {(config.appearance?.loginLayout ?? 'CLASSIC') === 'SPLIT' && (
+                  <Select
+                    label={tr("Split screen frame")}
+                    value={config.appearance?.loginSplitFrame ?? 'FULL'}
+                    enableSearch={false}
+                    onChange={(val) => handleAppearanceChange('loginSplitFrame', val)}
+                    options={[
+                      { label: tr('Full window'), value: 'FULL' },
+                      { label: tr('Card in the middle'), value: 'CARD' },
+                    ]}
+                  />
+                )}
               </div>
               {(config.appearance?.loginLayout ?? 'CLASSIC') === 'SPLIT' && (
-                <LoginCarouselEditor value={config.appearance?.loginCarousel} logo={config.systemLogo} panelSide={config.appearance?.loginPanelSide} onChange={(value) => handleAppearanceChange('loginCarousel', value)} />
+                <LoginCarouselEditor value={config.appearance?.loginCarousel} logo={config.systemLogo} panelSide={config.appearance?.loginPanelSide} splitFrame={config.appearance?.loginSplitFrame} onChange={(value) => handleAppearanceChange('loginCarousel', value)} />
               )}
             </div>
             <div className="border-t border-slate-200 pt-6">

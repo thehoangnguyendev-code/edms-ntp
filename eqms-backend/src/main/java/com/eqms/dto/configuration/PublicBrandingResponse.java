@@ -1,7 +1,6 @@
 package com.eqms.dto.configuration;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import java.util.Map;
 
 /** Branding that is safe to expose before authentication. */
 public record PublicBrandingResponse(
@@ -44,7 +43,6 @@ public record PublicBrandingResponse(
         boolean footerShowOnMobile,
         /** Text of the top bar on the Dashboard; null when the administrator left it empty (the screen then uses its default). */
         String systemHeaderTitle,
-        Map<String, String> navigationLabelOverrides,
         /** Changes whenever the home-screen shortcut icon, its colour or its name change; empty when no custom icon is set. */
         String appIconVersion,
         /** The label of the home-screen shortcut; null when the administrator left it empty (the display name is used). */
@@ -68,6 +66,8 @@ public record PublicBrandingResponse(
         /** Shared six-digit hex colour for loading indicators. */
         String loadingColor,
         /** Where the picture panel of the Split sign-in screen stands: RIGHT (the form on the left, as before) or LEFT (the two swapped). RIGHT when the administrator set nothing. */
-        String loginPanelSide
+        String loginPanelSide,
+        /** How the Split sign-in screen fills the window: FULL (the whole window) or CARD (a rounded card on the page). FULL when the administrator set nothing. */
+        String loginSplitFrame
 ) {
 }
