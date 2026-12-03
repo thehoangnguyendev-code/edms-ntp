@@ -213,7 +213,7 @@ const legacyGroups: Record<string, readonly string[]> = {
 };
 
 /** Expand legacy groups without overwriting a user's explicit child settings. No DB data is discarded. */
-export function expandDashboardWidgets<T extends { id: string; width: unknown }>(items: T[]): T[] {
+export function expandDashboardWidgets<T extends { id: string }>(items: T[]): T[] {
   const explicit = new Set(items.map(item => item.id));
   return items.flatMap(item => legacyGroups[item.id]
     ? legacyGroups[item.id].filter(id => !explicit.has(id)).map(id => ({ ...item, id, width: 'half' }))

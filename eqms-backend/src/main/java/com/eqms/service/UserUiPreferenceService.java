@@ -129,6 +129,16 @@ public class UserUiPreferenceService {
     static final java.util.Set<String> DASHBOARD_WIDTHS = java.util.Set.of("quarter", "third", "half", "two-thirds", "three-quarters", "full");
     private static final int MIN_DASHBOARD_ROWS = 2;
     private static final int MAX_DASHBOARD_ROWS = 16;
+    /** The dashboard grid (react-grid-layout): 12 columns; rows of 8 px, 16 px apart. */
+    private static final int GRID_COLUMNS = 12;
+    private static final int MAX_GRID_ROW = 100000;
+    private static final int MIN_GRID_HEIGHT = 4;
+    private static final int MAX_GRID_HEIGHT = 200;
+
+    private static int wholeNumber(JsonNode value, int min, int max, String message) {
+        if (value == null || !value.isInt() || value.asInt() < min || value.asInt() > max) throw new IllegalArgumentException(message);
+        return value.asInt();
+    }
 
     /** Layout preferences never grant access to a widget or its data. */
     static void validateDashboardLayout(JsonNode value) {
@@ -141,12 +151,25 @@ public class UserUiPreferenceService {
         var seen = new java.util.HashSet<String>();
         for (JsonNode widget : widgets) {
             if (!widget.isObject()) throw new IllegalArgumentException("Invalid dashboard widget");
+            boolean placed = widget.has("w");
+            // a card has a place and size on the 12-column grid (x, y, w, h), or, in a layout saved before 2026-12-04, a width and an optional height
+            java.util.Set<String> fields = placed ? java.util.Set.of("id", "visible", "x", "y", "w", "h") : java.util.Set.of("id", "visible", "width", "height");
             widget.fieldNames().forEachRemaining(field -> {
-                if (!java.util.Set.of("id", "visible", "width", "height").contains(field)) throw new IllegalArgumentException("Unknown widget setting: " + field);
+                if (!fields.contains(field)) throw new IllegalArgumentException("Unknown widget setting: " + field);
             });
-            JsonNode id = widget.get("id"), visible = widget.get("visible"), width = widget.get("width");
+            JsonNode id = widget.get("id"), visible = widget.get("visible");
             if (id == null || !id.isTextual() || !DASHBOARD_WIDGET_IDS.contains(id.asText()) || !seen.add(id.asText())) throw new IllegalArgumentException("Invalid or duplicate widget ID");
             if (visible == null || !visible.isBoolean()) throw new IllegalArgumentException("Widget visibility must be true or false");
+            if (placed) {
+                int w = wholeNumber(widget.get("w"), 1, GRID_COLUMNS, "Widget width must be 1 to " + GRID_COLUMNS + " columns");
+                int x = wholeNumber(widget.get("x"), 0, GRID_COLUMNS - 1, "Widget column must be 0 to " + (GRID_COLUMNS - 1));
+                wholeNumber(widget.get("y"), 0, MAX_GRID_ROW, "Widget row must be 0 to " + MAX_GRID_ROW);
+                if (x + w > GRID_COLUMNS) throw new IllegalArgumentException("Widget does not fit in " + GRID_COLUMNS + " columns");
+                JsonNode h = widget.get("h");
+                if (h != null && !h.isNull()) wholeNumber(h, MIN_GRID_HEIGHT, MAX_GRID_HEIGHT, "Widget height must be " + MIN_GRID_HEIGHT + " to " + MAX_GRID_HEIGHT + " rows");
+                continue;
+            }
+            JsonNode width = widget.get("width");
             if (width == null || !width.isTextual() || !DASHBOARD_WIDTHS.contains(width.asText())) throw new IllegalArgumentException("Invalid widget width");
             // height: rows of 80 px the card's content is tall; absent means as tall as its content
             JsonNode height = widget.get("height");

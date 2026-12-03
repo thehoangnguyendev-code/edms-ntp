@@ -1,48 +1,46 @@
-.grid { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: stretch; }
-.tile { position: relative; display: flex; min-width: 0; }
-.surface, .body, .content { display: flex; flex-direction: column; min-width: 0; width: 100%; flex: 1; }
-.content > :first-child { flex: 1; min-width: 0; }
-.editing { border-radius: .875rem; }
-.editing .content { pointer-events: none; user-select: none; }
-.surface.editing { touch-action: pan-y; }
-.tile[data-widget-resizing] .surface { overflow: hidden; border-radius: .875rem; }
-.controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem; padding: .375rem; margin-bottom: .375rem; border: 1px solid #d1fae5; border-radius: .75rem; background: #ecfdf5; }
-.grip { gap: .375rem; min-width: 0; max-width: 100%; cursor: grab; touch-action: none; }
-.sizes { display: flex; align-items: center; gap: .125rem; }
-.sizes button { gap: .25rem; min-height: 2.25rem; }
-.tile[data-dnd-dragging] { border-radius: .875rem; background: white; outline: 1px solid #34d399; box-shadow: 0 20px 40px rgb(15 23 42 / 18%); }
-.tile[data-dnd-placeholder] { visibility: visible !important; background: #ecfdf5; outline: 2px dashed #34d399; border-radius: .875rem; }
-.tile[data-dnd-placeholder] > * { visibility: hidden; }
-/* The grid follows its own width, not the window: one column when narrow, two when mid-size (a card wider than half takes both),
-   twelve twelfths when wide (a card takes 3, 4, 6, 8, 9 or 12 of them, so 3 or 4 cards fit in a row). */
-.frame { container: dashboard / inline-size; }
-.resize { position: absolute; right: .25rem; bottom: .25rem; z-index: 4; display: none; place-items: center; width: 1.75rem; height: 1.75rem;
-  border: 1px solid #a7f3d0; border-radius: .5rem; background: white; color: #047857; cursor: nwse-resize; touch-action: none;
-  -webkit-tap-highlight-color: transparent; box-shadow: 0 1px 2px rgb(15 23 42 / 8%);
-  transition: background-color .15s, border-color .15s, color .15s, box-shadow .2s, scale .2s cubic-bezier(.22,1,.36,1); }
-/* a 44 px touch target around the small corner */
-.resize::before { content: ""; position: absolute; inset: -.5rem; border-radius: .75rem; }
-.resize:hover { background: #ecfdf5; border-color: #34d399; scale: 1.08; }
-.resizeActive, .resizeActive:hover { background: #047857; border-color: #047857; color: white; scale: 1.12; box-shadow: 0 0 0 6px rgb(16 185 129 / 18%); }
-/* the outline that follows the finger; the card glides to the nearest grid size underneath it */
-.ghost { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; border: 2px dashed #34d399; border-radius: .875rem;
-  background: rgb(16 185 129 / 6%); box-shadow: 0 12px 32px -18px rgb(4 120 87 / 45%); will-change: width, height; }
-.readoutAnchor { position: absolute; left: 0; top: 0; will-change: transform; }
-.resize:focus-visible { outline: 2px solid #10b981; outline-offset: 2px; }
-.resize:disabled { cursor: default; opacity: .5; }
-.readout { position: absolute; right: 0; bottom: 2.75rem; display: inline-block; white-space: nowrap; padding: .125rem .5rem; border-radius: 9999px; background: #064e3b;
-  color: white; font-size: .75rem; line-height: 1.25rem; font-variant-numeric: tabular-nums; pointer-events: none; }
-@container dashboard (min-width: 48rem) {
-  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .wide { grid-column: span 2; }
-  .resize { display: grid; }
-  /* a card with a set height: its content is that tall and scrolls inside, so it no longer stretches with its neighbour */
-  .fixed { align-self: start; }
-  .fixed .content { height: calc(var(--rows) * 80px); flex: none; overflow-y: auto; }
-  .fixed .content > :first-child { flex: 1 0 auto; }
-}
-@container dashboard (min-width: 64rem) {
-  .grid { grid-template-columns: repeat(12, minmax(0, 1fr)); }
-  .tile { grid-column: span var(--span, 6); }
+/* react-grid-layout: the cards glide to their new places while another card is dragged or resized (transform, so it stays smooth); the card being dragged
+   or resized follows the pointer or finger with no delay (the library turns its transition off). */
+.grid :global(.react-grid-item) { transition: transform 280ms cubic-bezier(.22, 1, .36, 1), width 280ms cubic-bezier(.22, 1, .36, 1), height 280ms cubic-bezier(.22, 1, .36, 1); }
+.grid:global(.react-grid-layout) { transition: height 280ms cubic-bezier(.22, 1, .36, 1); }
+.grid :global(.react-grid-item.resizing), .grid :global(.react-grid-item.react-draggable-dragging) { transition: none; }
+.grid :global(.react-grid-item.react-draggable-dragging) { z-index: 3; border-radius: .875rem; box-shadow: 0 24px 48px -20px rgb(15 23 42 / 35%); }
+.grid :global(.react-grid-item.resizing) { z-index: 3; }
+/* where the card will land: a soft emerald outline that also glides */
+.grid :global(.react-grid-item.react-grid-placeholder) { z-index: 1; border: 2px dashed #34d399; border-radius: .875rem; background: rgb(16 185 129 / 8%); opacity: 1;
+  transition: transform 160ms cubic-bezier(.22, 1, .36, 1), width 160ms cubic-bezier(.22, 1, .36, 1), height 160ms cubic-bezier(.22, 1, .36, 1); }
+.grid.arranging { user-select: none; }
+@media (prefers-reduced-motion: reduce) {
+  .grid :global(.react-grid-item), .grid:global(.react-grid-layout), .grid :global(.react-grid-item.react-grid-placeholder) { transition: none; }
 }
 
+/* the corner that resizes a card: a 44 px touch area around a small visible mark */
+.grid :global(.react-grid-item) > .resize { position: absolute; right: .25rem; bottom: .25rem; z-index: 4; opacity: 1; transform: none; background-image: none; padding: 0; display: grid; place-items: center; width: 1.75rem; height: 1.75rem;
+  border: 1px solid #a7f3d0; border-radius: .5rem; background: white; color: #047857; cursor: nwse-resize; touch-action: none;
+  -webkit-tap-highlight-color: transparent; box-shadow: 0 1px 2px rgb(15 23 42 / 8%);
+  transition: background-color .15s, border-color .15s, color .15s, scale .2s cubic-bezier(.22, 1, .36, 1), box-shadow .2s; }
+.grid :global(.react-grid-item) > .resize::before { content: ""; position: absolute; inset: -.5rem; border-radius: .75rem; }
+.grid :global(.react-grid-item) > .resize::after { display: none; }
+.grid :global(.react-grid-item) > .resize:hover { background: #ecfdf5; border-color: #34d399; scale: 1.08; }
+/* outside customising the library marks the card react-resizable-hide: no corner then */
+.grid :global(.react-grid-item.react-resizable-hide) > .resize { display: none; }
+.grid :global(.react-grid-item.resizing) > .resize { background: #047857; border-color: #047857; color: white; scale: 1.12; box-shadow: 0 0 0 6px rgb(16 185 129 / 18%); }
+
+/* a card: its own height (content scrolls inside) or as tall as its content (measured) */
+.tile { display: flex; flex-direction: column; min-width: 0; }
+.fixedTile { height: 100%; }
+.content { display: flex; flex-direction: column; min-width: 0; }
+.content > :first-child { flex: 1 0 auto; min-width: 0; }
+.fixedTile .content { flex: 1; min-height: 0; overflow-y: auto; }
+.controls { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: .25rem; padding: .375rem; margin-bottom: .375rem;
+  border: 1px solid #d1fae5; border-radius: .75rem; background: #ecfdf5; }
+.grip { flex: 1 1 auto; justify-content: flex-start; gap: .375rem; min-width: 0; max-width: 100%; cursor: grab; touch-action: none; }
+.grip:active { cursor: grabbing; }
+.actions { display: flex; flex: none; align-items: center; gap: .125rem; }
+/* keyboard resizing: shown only to a keyboard user who reaches it (the corner does it for a pointer or finger) */
+.keyResize:not(:focus-visible) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.editing .content { pointer-events: none; user-select: none; }
+
+/* a narrow dashboard lists the cards in reading order: two columns, then one */
+.list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.list > * { min-width: 0; }
+@media (min-width: 640px) { .list { grid-template-columns: repeat(2, minmax(0, 1fr)); } .list > .wide { grid-column: span 2; } }

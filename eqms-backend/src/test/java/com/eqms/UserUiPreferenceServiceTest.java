@@ -165,6 +165,27 @@ class UserUiPreferenceServiceTest {
     }
 
     @Test
+    void dashboardLayoutAcceptsGridPlacesAndRefusesPlacesOutsideTheGrid() throws Exception {
+        String key = UserUiPreferenceService.DASHBOARD_LAYOUT;
+        when(repository.findByUserIdAndPrefKey(ADA, key)).thenReturn(Optional.empty());
+        // grid places (x, y, w, optional h), mixed with a card saved in the older shape (kept as it was)
+        var result = service().save(ADA, key, mapper.readTree("{\"widgets\":[{\"id\":\"my-documents\",\"visible\":true,\"x\":0,\"y\":0,\"w\":3,\"h\":12},"
+                + "{\"id\":\"pending-work\",\"visible\":true,\"x\":3,\"y\":0,\"w\":9},{\"id\":\"audit-activity\",\"visible\":false,\"width\":\"half\"}]}"));
+        assertThat(result.path("widgets").size()).isEqualTo(3);
+        for (String invalid : new String[]{
+                "{\"widgets\":[{\"id\":\"my-documents\",\"visible\":true,\"x\":6,\"y\":0,\"w\":7}]}",          // wider than the grid
+                "{\"widgets\":[{\"id\":\"my-documents\",\"visible\":true,\"x\":0,\"y\":0,\"w\":0}]}",          // no width
+                "{\"widgets\":[{\"id\":\"my-documents\",\"visible\":true,\"x\":-1,\"y\":0,\"w\":3}]}",         // before the first column
+                "{\"widgets\":[{\"id\":\"my-documents\",\"visible\":true,\"x\":0,\"y\":0,\"w\":3,\"h\":3}]}",   // lower than 4 rows
+                "{\"widgets\":[{\"id\":\"my-documents\",\"visible\":true,\"x\":0,\"y\":0,\"w\":3,\"h\":201}]}", // taller than 200 rows
+                "{\"widgets\":[{\"id\":\"my-documents\",\"visible\":true,\"x\":0,\"w\":3}]}",                 // no row
+                "{\"widgets\":[{\"id\":\"my-documents\",\"visible\":true,\"x\":0,\"y\":0,\"w\":3,\"width\":\"half\"}]}", // two shapes at once
+                "{\"widgets\":[{\"id\":\"my-documents\",\"visible\":true,\"x\":0,\"y\":0,\"w\":\"3\"}]}"}) {     // width as text
+            assertThatThrownBy(() -> service().save(ADA, key, mapper.readTree(invalid))).isInstanceOf(IllegalArgumentException.class);
+        }
+    }
+
+    @Test
     void independentDashboardWidgetsCanBeSavedAlongsideLegacyPreferences() throws Exception {
         String key = UserUiPreferenceService.DASHBOARD_LAYOUT;
         when(repository.findByUserIdAndPrefKey(ADA, key)).thenReturn(Optional.empty());

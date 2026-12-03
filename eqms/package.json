@@ -13,9 +13,6 @@
   },
   "dependencies": {
     "@animate-ui/react": "^2.3.0",
-    "@dnd-kit/dom": "^0.5.3",
-    "@dnd-kit/helpers": "^0.5.3",
-    "@dnd-kit/react": "^0.5.3",
     "@embedpdf/react-pdf-viewer": "^2.15.1",
     "@gsap/react": "^2.1.2",
     "@hugeicons/core-free-icons": "^4.4.0",
@@ -46,6 +43,7 @@
     "react": "^19.2.3",
     "react-aria-components": "^1.22.1",
     "react-dom": "^19.2.3",
+    "react-grid-layout": "^2.4.0",
     "react-konva": "^19.2.0",
     "react-router": "^7.11.0",
     "react-router-dom": "^7.11.0",

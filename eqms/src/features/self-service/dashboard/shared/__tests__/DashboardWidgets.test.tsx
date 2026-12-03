@@ -1,8 +1,7 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { DashboardWidgets } from '../DashboardWidgets';
-import { applyDashboardDrop, moveDashboardWidget } from '../dashboardLayout';
-import type { DragEndEvent } from '@dnd-kit/react';
+import { flowLayout, readSaved } from '../dashboardLayout';
 
 const preferences = vi.hoisted(() => ({ get: vi.fn(), save: vi.fn() }));
 const toast = vi.hoisted(() => ({ showToast: vi.fn() }));
@@ -12,6 +11,12 @@ vi.mock('@/components/ui/toast/Toast', () => ({ useToast: () => toast }));
 // the library brings each card in when it scrolls into view; jsdom has no IntersectionObserver, every browser does
 class NoIntersectionObserver { observe() {} unobserve() {} disconnect() {} takeRecords() { return []; } }
 vi.stubGlobal('IntersectionObserver', NoIntersectionObserver);
+// the grid's width: wide (12 columns) unless a test makes it narrow; jsdom lays nothing out
+const grid = vi.hoisted(() => ({ width: 1280 }));
+vi.mock('react-grid-layout', async (original) => ({
+  ...(await original<typeof import('react-grid-layout')>()),
+  useContainerWidth: () => ({ width: grid.width, mounted: true, containerRef: { current: null }, measureWidth: () => {} }),
+}));
 const widgets = [
   { id: 'my-documents', label: 'My documents', width: 'half' as const, content: <p>Allowed content</p> },
   { id: 'pending-work', label: 'Pending work', width: 'half' as const, content: <p>Pending content</p> },
@@ -22,38 +27,48 @@ const edit = async () => {
 };
 const handle = () => screen.getByRole('button', { name: /^Resize My documents/ });
 const widen = () => fireEvent.keyDown(handle(), { key: 'ArrowRight' });
-const order = () => Array.from(document.querySelectorAll<HTMLElement>('[data-dashboard-widget]')).map(item => item.dataset.dashboardWidget);
-beforeEach(() => { Object.defineProperty(document, 'getAnimations', { configurable: true, value: () => [] }); Object.defineProperty(Element.prototype, 'getAnimations', { configurable: true, value: () => [] }); vi.clearAllMocks(); preferences.get.mockResolvedValue({ widgets: [] }); preferences.save.mockResolvedValue(undefined); });
+const tile = (id: string) => document.querySelector<HTMLElement>(`[data-dashboard-widget="${id}"]`);
+/** Where the grid put a card: react-grid-layout places it with a transform. */
+const at = (id: string) => {
+  const [x, y] = (tile(id)!.parentElement!.style.transform.match(/-?[\d.]+/g) ?? ['0', '0']).map(Number);
+  return { x, y };
+};
+/** The cards in reading order, as a person sees them (top to bottom, left to right), not as they are in the DOM. */
+const order = () => Array.from(document.querySelectorAll<HTMLElement>('[data-dashboard-widget]'))
+  .map((item) => ({ id: item.dataset.dashboardWidget!, ...at(item.dataset.dashboardWidget!) }))
+  .sort((a, b) => a.y - b.y || a.x - b.x).map((item) => item.id);
+beforeEach(() => { grid.width = 1280; Object.defineProperty(document, 'getAnimations', { configurable: true, value: () => [] }); Object.defineProperty(Element.prototype, 'getAnimations', { configurable: true, value: () => [] }); vi.clearAllMocks(); preferences.get.mockResolvedValue({ widgets: [] }); preferences.save.mockResolvedValue(undefined); });
 
-it('previews width on the card, keeps the library about presence only and saves only authorized preferences', async () => {
+it('keeps the library about presence only, takes a card off from the library and saves only authorized preferences, with places', async () => {
   preferences.get.mockResolvedValue({ widgets: [{ id: 'admin-kpis', visible: true, width: 'full' }] });
   render(<DashboardWidgets widgets={widgets} />);
   await edit();
   expect(screen.queryByRole('dialog')).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Widget Library' }));
   expect(within(screen.getByRole('dialog')).queryByRole('button', { name: /^Resize/ })).toBeNull(); // a card's size is chosen on the card
-  fireEvent.click(screen.getByRole('button', { name: 'Done' }));
-  widen();
-  expect(document.querySelector('[data-dashboard-widget="my-documents"]')).toHaveAttribute('data-widget-width', 'two-thirds');
-  fireEvent.click(screen.getByRole('button', { name: 'Widget Library' }));
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Document Control/ }));
   fireEvent.click(await screen.findByRole('button', { name: 'Remove My documents' }));
-  expect(document.querySelector('[data-dashboard-widget="my-documents"]')).toBeNull();
+  expect(tile('my-documents')).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Done' }));
   fireEvent.click(screen.getByRole('button', { name: 'Save Layout' }));
-  await waitFor(() => expect(preferences.save).toHaveBeenCalledWith('dashboard-layout', expect.objectContaining({ widgets: expect.arrayContaining([{ id: 'my-documents', visible: false, width: 'two-thirds' }]) })));
+  await waitFor(() => expect(preferences.save).toHaveBeenCalledWith('dashboard-layout', expect.objectContaining({ widgets: expect.arrayContaining([
+    expect.objectContaining({ id: 'my-documents', visible: false }),
+    expect.objectContaining({ id: 'pending-work', visible: true, y: 0, w: 6 }),
+    { id: 'admin-kpis', visible: true, width: 'full' }, // a card this page does not offer is kept as it was saved
+  ]) })));
   await waitFor(() => expect(screen.getByRole('button', { name: 'Customize Dashboard' })).toBeInTheDocument());
   expect(screen.queryByText('Administrative content')).toBeNull();
 });
 
-it('cancels live visibility, width and keyboard reorder changes without writing to the server', async () => {
+it('moves a card with the keyboard and cancels every change without writing to the server', async () => {
   render(<DashboardWidgets widgets={widgets} />); await edit();
+  expect(order()).toEqual(['my-documents', 'pending-work']);
   fireEvent.keyDown(screen.getByRole('button', { name: 'Move Pending work' }), { key: 'ArrowUp' });
-  expect(order()).toEqual(['pending-work', 'my-documents']);
+  await waitFor(() => expect(order()).toEqual(['pending-work', 'my-documents']));
   widen();
   fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-  expect(order()).toEqual(['my-documents', 'pending-work']);
-  expect(document.querySelector('[data-dashboard-widget="my-documents"]')).toHaveAttribute('data-widget-width', 'half');
+  await waitFor(() => expect(order()).toEqual(['my-documents', 'pending-work']));
+  expect(tile('my-documents')).toHaveAttribute('data-widget-w', '6');
   expect(preferences.save).not.toHaveBeenCalled();
 });
 
@@ -64,61 +79,67 @@ it('retains edit mode and the draft when a save fails', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Save Layout' }));
   await waitFor(() => expect(toast.showToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Unable to save dashboard' })));
   expect(screen.getByRole('button', { name: 'Save Layout' })).toBeEnabled();
-  expect(document.querySelector('[data-dashboard-widget="my-documents"]')).toHaveAttribute('data-widget-width', 'two-thirds');
+  expect(tile('my-documents')).toHaveAttribute('data-widget-w', '7');
 });
 
-it('resizes from the corner with the keyboard: width through the twelfths, height in rows, back to auto height, and saves both', async () => {
+it('resizes with the keyboard: width by columns (not below 3), height by rows, back to auto height, and saves both', async () => {
   render(<DashboardWidgets widgets={widgets} />); await edit();
-  const tile = () => document.querySelector('[data-dashboard-widget="my-documents"]');
-  fireEvent.keyDown(handle(), { key: 'ArrowLeft' });
-  fireEvent.keyDown(handle(), { key: 'ArrowLeft' });
-  expect(tile()).toHaveAttribute('data-widget-width', 'quarter');
-  fireEvent.keyDown(handle(), { key: 'ArrowLeft' }); // already the narrowest
-  expect(tile()).toHaveAttribute('data-widget-width', 'quarter');
+  for (let step = 0; step < 4; step += 1) fireEvent.keyDown(handle(), { key: 'ArrowLeft' });
+  expect(tile('my-documents')).toHaveAttribute('data-widget-w', '3');
   fireEvent.keyDown(handle(), { key: 'ArrowDown' });
-  expect(tile()).toHaveAttribute('data-widget-height', '3');
+  expect(tile('my-documents')).toHaveAttribute('data-widget-h', '11'); // 10 rows before its content is measured, then one more
   fireEvent.click(screen.getByRole('button', { name: 'Auto height for My documents' }));
-  expect(tile()).not.toHaveAttribute('data-widget-height');
+  expect(tile('my-documents')).not.toHaveAttribute('data-widget-h');
   fireEvent.keyDown(handle(), { key: 'ArrowDown' });
   fireEvent.click(screen.getByRole('button', { name: 'Save Layout' }));
-  await waitFor(() => expect(preferences.save).toHaveBeenCalledWith('dashboard-layout', expect.objectContaining({ widgets: expect.arrayContaining([{ id: 'my-documents', visible: true, width: 'quarter', height: 3 }]) })));
+  await waitFor(() => expect(preferences.save).toHaveBeenCalledWith('dashboard-layout', expect.objectContaining({ widgets: expect.arrayContaining([
+    { id: 'my-documents', visible: true, x: 0, y: 0, w: 3, h: 11 },
+  ]) })));
 });
 
-it('reads a saved width and height, and ignores a height out of range', async () => {
+it('shows the corner that resizes a card only while customising', async () => {
+  render(<DashboardWidgets widgets={widgets} />);
+  await waitFor(() => expect(tile('my-documents')).not.toBeNull());
+  expect(tile('my-documents')!.parentElement).toHaveClass('react-resizable-hide'); // the library hides the corner
+  await edit();
+  expect(tile('my-documents')!.parentElement).not.toHaveClass('react-resizable-hide');
+  expect(document.querySelectorAll('.react-resizable-handle-se')).toHaveLength(2);
+});
+
+it('reads an older saved layout (width and height in rows of 80 px) into places, and ignores a height out of range', async () => {
   preferences.get.mockResolvedValue({ widgets: [{ id: 'my-documents', visible: true, width: 'third', height: 5 }, { id: 'pending-work', visible: true, width: 'half', height: 99 }] });
   render(<DashboardWidgets widgets={widgets} />);
-  await waitFor(() => expect(document.querySelector('[data-dashboard-widget="my-documents"]')).toHaveAttribute('data-widget-width', 'third'));
-  expect(document.querySelector('[data-dashboard-widget="my-documents"]')).toHaveAttribute('data-widget-height', '5');
-  expect(document.querySelector('[data-dashboard-widget="pending-work"]')).not.toHaveAttribute('data-widget-height');
+  await waitFor(() => expect(tile('my-documents')).toHaveAttribute('data-widget-w', '4'));
+  expect(tile('my-documents')).toHaveAttribute('data-widget-h', '18'); // 400 px
+  expect(tile('pending-work')).not.toHaveAttribute('data-widget-h');
+  expect(order()).toEqual(['my-documents', 'pending-work']);
+  expect(at('pending-work').y).toBe(at('my-documents').y); // 1/3 and 1/2 share a row
 });
 
-it('commits the dnd-kit optimistic order, retains hidden settings and ignores cancellation', () => {
-  const a = { id: 'my-documents', visible: true, width: 'full' as const };
-  const hidden = { id: 'audit-activity', visible: false, width: 'half' as const };
-  const b = { id: 'pending-work', visible: true, width: 'half' as const };
-  const items = [a, hidden, b];
-  // With optimistic sorting source and target are the same; source.index holds its final slot.
-  const event = { canceled: false, operation: { source: { id: a.id, initialIndex: 0, index: 1 }, target: { id: a.id } } } as unknown as DragEndEvent;
-  expect(applyDashboardDrop(items, event)).toEqual([b, hidden, a]);
-  expect(applyDashboardDrop(items, { ...event, canceled: true })).toBe(items);
-  expect(applyDashboardDrop(items, { ...event, operation: { ...event.operation, target: null } } as DragEndEvent)).toBe(items);
-  expect(applyDashboardDrop(items, { ...event, operation: { ...event.operation, source: { id: 'unavailable', initialIndex: 0, index: 1 } } } as unknown as DragEndEvent)).toBe(items);
+it('reads saved places: the second card first when it is placed above', async () => {
+  preferences.get.mockResolvedValue({ widgets: [{ id: 'my-documents', visible: true, x: 0, y: 20, w: 12 }, { id: 'pending-work', visible: true, x: 3, y: 0, w: 9, h: 8 }] });
+  render(<DashboardWidgets widgets={widgets} />);
+  await waitFor(() => expect(order()).toEqual(['pending-work', 'my-documents']));
+  expect(tile('pending-work')).toHaveAttribute('data-widget-h', '8');
+  expect(at('pending-work').x).toBeGreaterThan(0);
 });
 
-it('ignores unknown drag targets and keeps hidden settings when moving cards', () => {
-  const items = [{ id: 'a', visible: true }, { id: 'hidden', visible: false }, { id: 'b', visible: true }];
-  expect(moveDashboardWidget(items, 'unknown', 'b')).toBe(items);
-  expect(moveDashboardWidget(items, 'a', 'a')).toBe(items);
-  expect(moveDashboardWidget(items, 'b', 'a')).toEqual([items[2], items[0], items[1]]);
-});
-
-it('keeps touch scrolling available on card content while the grip owns dragging', async () => {
+it('lists the cards on a narrow dashboard, where they cannot be moved or resized but can be removed', async () => {
+  grid.width = 800;
   render(<DashboardWidgets widgets={widgets} />); await edit();
-  const event = new MouseEvent('pointerdown', { bubbles: true, cancelable: true, button: 0, clientX: 40, clientY: 40 });
-  Object.defineProperties(event, { pointerId: { value: 1 }, pointerType: { value: 'touch' } });
-  act(() => screen.getByText('Allowed content').dispatchEvent(event));
-  expect(event.defaultPrevented).toBe(false);
-  expect(screen.getByRole('button', { name: 'Save Layout' })).toBeEnabled();
+  expect(screen.getByText('Widen the window to move or resize cards. You can still add and remove cards.')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Move My documents' })).toBeDisabled();
+  expect(screen.queryByRole('button', { name: /^Resize/ })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Remove Pending work from the dashboard' }));
+  expect(tile('pending-work')).toBeNull();
+});
+
+it('lays cards out row after row and reads only well-formed saved cards', () => {
+  expect(flowLayout([{ w: 6 }, { w: 6 }, { w: 4 }, { w: 9 }])).toEqual([{ w: 6, x: 0, y: 0 }, { w: 6, x: 6, y: 0 }, { w: 4, x: 0, y: 1 }, { w: 9, x: 0, y: 2 }]);
+  expect(readSaved({ id: 'a', visible: true, x: 6, y: 0, w: 7 })).toBeNull(); // does not fit in 12 columns
+  expect(readSaved({ id: 'a', visible: true, width: 'huge' })).toBeNull();
+  expect(readSaved({ id: 'a', visible: 'yes', w: 3, x: 0, y: 0 })).toBeNull();
+  expect(readSaved({ id: 'a', visible: true, x: 0, y: 4, w: 3, h: 2 })).toEqual({ id: 'a', visible: true, x: 0, y: 4, w: 3, h: undefined }); // below the lowest height
 });
 
 const withLibrary = [
@@ -133,9 +154,9 @@ it('keeps a library card off the dashboard until it is added, then puts it last 
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Backup & Restore/ }));
   fireEvent.click(await screen.findByRole('button', { name: 'Add Backup ledger' }));
   fireEvent.click(screen.getByRole('button', { name: 'Done' }));
-  expect(order()).toEqual(['my-documents', 'pending-work', 'backup-ledger']);
+  await waitFor(() => expect(order()).toEqual(['my-documents', 'pending-work', 'backup-ledger']));
   fireEvent.click(screen.getByRole('button', { name: 'Save Layout' }));
-  await waitFor(() => expect(preferences.save).toHaveBeenCalledWith('dashboard-layout', { widgets: expect.arrayContaining([{ id: 'backup-ledger', visible: true, width: 'half' }]) }));
+  await waitFor(() => expect(preferences.save).toHaveBeenCalledWith('dashboard-layout', { widgets: expect.arrayContaining([expect.objectContaining({ id: 'backup-ledger', visible: true, x: 0, w: 6 })]) }));
 });
 
 it('does not bring a library card back for a person whose saved layout predates it', async () => {
@@ -177,7 +198,7 @@ it('takes a card off the dashboard from its own remove button, and it can be add
   fireEvent.click(screen.getByRole('button', { name: 'Widget Library' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Add Pending work' }));
   fireEvent.click(screen.getByRole('button', { name: 'Done' }));
-  expect(order()).toEqual(['my-documents', 'pending-work']);
+  await waitFor(() => expect(order()).toEqual(['my-documents', 'pending-work']));
 });
 
 it('opens the library straight from the page, in edit mode', async () => {
@@ -192,7 +213,9 @@ it('shows a leading card first, and keeps the page title, even when the saved la
   preferences.get.mockResolvedValue({ widgets: [{ id: 'my-documents', visible: true, width: 'half' }, { id: 'pending-work', visible: true, width: 'half' }] });
   const leading = { id: 'overview-attention', label: 'Needs attention', width: 'half' as const, leading: true, content: <p>Attention content</p> };
   render(<DashboardWidgets title="Dashboard" widgets={[...widgets, leading]} />);
-  await waitFor(() => expect(order()).toEqual(['overview-attention', 'my-documents', 'pending-work']));
+  // first in reading order, at the top left (a half card leaves room beside it, which the grid fills)
+  await waitFor(() => expect(order()[0]).toBe('overview-attention'));
+  expect(at('overview-attention')).toEqual({ x: 0, y: 0 });
   await edit();
   expect(screen.getByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Move Needs attention' })).toBeInTheDocument();

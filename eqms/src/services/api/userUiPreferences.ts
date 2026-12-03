@@ -8,8 +8,11 @@ export const SIDEBAR_FAVORITES_PREFERENCE = 'sidebar-favorites';
 /** Ordered widget visibility and width, scoped to the signed-in user. */
 export const DASHBOARD_LAYOUT_PREFERENCE = 'dashboard-layout';
 export interface DashboardLayoutPreference {
-  /** width: quarter | third | half | two-thirds | three-quarters | full; height: rows of 80 px, absent = as tall as the content. */
-  widgets: Array<{ id: string; visible: boolean; width: string; height?: number }>;
+  /**
+   * x, y, w (of 12 columns), h (rows of 8 px, 16 px apart; absent = as tall as the content). Layouts saved before 2026-12-04 hold `width`
+   * (quarter … full) and `height` (rows of 80 px) instead; they are read and saved again in the new shape.
+   */
+  widgets: Array<{ id: string; visible: boolean; x?: number; y?: number; w?: number; h?: number; width?: string; height?: number }>;
 }
 
 /** The menu entries the user starred, in the order they were starred. Absent until the user has starred or unstarred one. */

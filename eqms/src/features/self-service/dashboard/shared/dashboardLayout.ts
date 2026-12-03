@@ -1,45 +1,67 @@
-import { move } from '@dnd-kit/helpers';
-import type { DragEndEvent } from '@dnd-kit/react';
+/**
+ * The dashboard is a grid of 12 columns (react-grid-layout). A card has a place (x, y) and a size (w columns, h rows); a card without a height is as tall as
+ * its content (measured). Older saved layouts kept only an order, a width (half, full, …) and an optional height in rows of 80 px: they are read by laying the
+ * cards out in that order, row after row.
+ */
+export const GRID_COLS = 12;
+/** One grid row is 8 px and rows are 16 px apart, so a height step is 24 px. */
+export const ROW_PX = 8;
+export const GAP_PX = 16;
+export const MIN_W = 3;
+export const MIN_H = 4;
+export const MAX_H = 200;
+/** The narrowest dashboard on which cards are arranged freely; narrower, they are listed in two columns or one. */
+export const FREE_GRID_MIN_PX = 1024;
+
+export type DashboardWidgetSetting = { id: string; label: string; visible: boolean; x: number; y: number; w: number; h?: number };
+/** What is saved per card. */
+export type SavedDashboardWidget = { id: string; visible: boolean; x: number; y: number; w: number; h?: number };
+
+/** Rows needed for a height in pixels. */
+export const rowsFor = (px: number) => Math.max(MIN_H, Math.min(MAX_H, Math.ceil((px + GAP_PX) / (ROW_PX + GAP_PX))));
+
+/** Width in columns of the sizes older layouts saved. */
+const LEGACY_SPAN: Record<string, number> = { quarter: 3, third: 4, half: 6, 'two-thirds': 8, 'three-quarters': 9, full: 12 };
+export const spanOf = (width: unknown) => (typeof width === 'string' ? LEGACY_SPAN[width] : undefined);
+/** How a width reads to a person: 1/4 … 1/1, else n/12. */
+export const widthFraction = (w: number) => ({ 3: '1/4', 4: '1/3', 6: '1/2', 8: '2/3', 9: '3/4', 12: '1/1' } as Record<number, string>)[w] ?? `${w}/12`;
+
+const int = (value: unknown, min: number, max: number) => (Number.isInteger(value) && (value as number) >= min && (value as number) <= max ? (value as number) : undefined);
 
 /**
- * Width of a card in twelfths of a wide dashboard (1/4 = 3 … full = 12). On a mid-size screen the grid has two columns, so a card of
- * half or less takes one and a wider card takes both; on a narrow screen every card is full width.
+ * Places cards given in order and with a width, row after row (a card that does not fit goes to the next row). y is only an order here: the grid moves every
+ * card up as far as it can, so real heights are not needed.
  */
-export const DASHBOARD_WIDTHS = ['quarter', 'third', 'half', 'two-thirds', 'three-quarters', 'full'] as const;
-export type DashboardWidgetWidth = (typeof DASHBOARD_WIDTHS)[number];
-export const WIDTH_SPAN: Record<DashboardWidgetWidth, number> = { quarter: 3, third: 4, half: 6, 'two-thirds': 8, 'three-quarters': 9, full: 12 };
-export const WIDTH_FRACTION: Record<DashboardWidgetWidth, string> = { quarter: '1/4', third: '1/3', half: '1/2', 'two-thirds': '2/3', 'three-quarters': '3/4', full: '1/1' };
-export const isDashboardWidth = (value: unknown): value is DashboardWidgetWidth => (DASHBOARD_WIDTHS as readonly unknown[]).includes(value);
-
-/** Height of a card's content in rows of 80 px; no height means as tall as its content. */
-export const DASHBOARD_ROW_PX = 80;
-export const DASHBOARD_MIN_ROWS = 2;
-export const DASHBOARD_MAX_ROWS = 16;
-export const dashboardHeight = (value: unknown): number | undefined =>
-  Number.isInteger(value) && (value as number) >= DASHBOARD_MIN_ROWS && (value as number) <= DASHBOARD_MAX_ROWS ? (value as number) : undefined;
-
-export type DashboardWidgetSetting = { id: string; label: string; visible: boolean; width: DashboardWidgetWidth; height?: number };
-/** What is saved per card: order is the list order. */
-export type SavedDashboardWidget = { id: string; visible: boolean; width: DashboardWidgetWidth; height?: number };
-export const toSavedWidget = ({ id, visible, width, height }: SavedDashboardWidget): SavedDashboardWidget =>
-  height === undefined ? { id, visible, width } : { id, visible, width, height };
-
-/** Reorders only known widgets. Hidden items retain their preferences. */
-export function moveDashboardWidget<T extends { id: string }>(items: T[], id: string, targetId: string): T[] {
-  const from = items.findIndex(item => item.id === id), to = items.findIndex(item => item.id === targetId);
-  if (from < 0 || to < 0 || from === to) return items;
-  const next = [...items];
-  next.splice(to, 0, next.splice(from, 1)[0]);
-  return next;
+export function flowLayout<T extends { w: number }>(items: T[]): Array<T & { x: number; y: number }> {
+  let x = 0, y = 0;
+  return items.map((item) => {
+    const w = Math.max(1, Math.min(GRID_COLS, item.w));
+    if (x + w > GRID_COLS) { x = 0; y += 1; }
+    const placed = { ...item, w, x, y };
+    x += w;
+    return placed;
+  });
 }
 
-/** Commit the library's optimistic order once on drop; never render hidden/unavailable IDs. */
-export function applyDashboardDrop<T extends { id: string; visible: boolean }>(items: T[], event: DragEndEvent): T[] {
-  if (event.canceled || !event.operation.source || !event.operation.target) return items;
-  const visible = items.filter(item => item.visible);
-  if (!visible.some(item => item.id === event.operation.source!.id)) return items;
-  const reordered = move(visible, event);
-  if (reordered.every((item, index) => item === visible[index])) return items;
-  let index = 0;
-  return items.map(item => item.visible ? reordered[index++] : item);
+/** A saved card read safely: the new shape (x, y, w, h) or the older one (width, height in rows of 80 px); anything else is ignored. */
+export function readSaved(value: unknown): { id: string; visible: boolean; w: number; h?: number; x?: number; y?: number } | null {
+  if (!value || typeof value !== 'object') return null;
+  const item = value as Record<string, unknown>;
+  if (typeof item.id !== 'string' || typeof item.visible !== 'boolean') return null;
+  const w = int(item.w, 1, GRID_COLS);
+  if (w !== undefined) {
+    const x = int(item.x, 0, GRID_COLS - 1), y = int(item.y, 0, 100000);
+    if (x === undefined || y === undefined || x + w > GRID_COLS) return null;
+    return { id: item.id, visible: item.visible, x, y, w, h: int(item.h, MIN_H, MAX_H) };
+  }
+  const span = spanOf(item.width);
+  if (span === undefined) return null;
+  const rows80 = int(item.height, 2, 16);
+  return { id: item.id, visible: item.visible, w: span, h: rows80 === undefined ? undefined : rowsFor(rows80 * 80) };
 }
+
+export const toSavedWidget = ({ id, visible, x, y, w, h }: SavedDashboardWidget): SavedDashboardWidget =>
+  h === undefined ? { id, visible, x, y, w } : { id, visible, x, y, w, h };
+
+/** Cards in reading order: top to bottom, then left to right. */
+export const readingOrder = <T extends { x: number; y: number }>(items: T[]) => [...items].sort((a, b) => a.y - b.y || a.x - b.x);
