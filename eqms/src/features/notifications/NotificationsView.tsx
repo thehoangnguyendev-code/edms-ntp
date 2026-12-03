@@ -197,10 +197,10 @@ const InboxRow: React.FC<ItemProps> = ({ notification, isSelected, showCheckbox,
       <button type="button" onClick={() => onOpen(notification)} className={cn("min-w-0 flex-1 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none", FOCUS_RING)}>
         <span className={cn("break-words pr-8 text-pretty text-xs line-clamp-2 transition-colors group-hover:text-emerald-700 md:pr-0 md:text-sm", unread ? "font-bold text-slate-900" : "font-medium text-slate-500")}>{notification.title}</span>
         <span className={cn("mt-0.5 max-w-2xl break-words text-pretty text-xs line-clamp-1 md:text-sm", unread ? "text-slate-600" : "text-slate-500")}>{notification.description}</span>
-        <span className="mt-1 block text-xs tabular-nums text-slate-500 md:hidden">{formatNotificationDateTime(notification.createdAt)}</span>
+        <span className="mt-1 block text-xs text-slate-500 md:hidden">{formatNotificationDateTime(notification.createdAt)}</span>
       </button>
       <div className="relative hidden h-9 w-40 shrink-0 items-center justify-end md:flex">
-        <span className="text-xs tabular-nums text-slate-500 transition-opacity group-focus-within:opacity-0 group-hover:opacity-0">{formatNotificationDateTime(notification.createdAt)}</span>
+        <span className="text-xs text-slate-500 transition-opacity group-focus-within:opacity-0 group-hover:opacity-0">{formatNotificationDateTime(notification.createdAt)}</span>
         <span className="absolute inset-0 flex items-center justify-end gap-1 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
           {unread && (
             <button type="button" aria-label={tr("Mark as read")} title={tr("Mark as read")} onClick={() => onMarkAsRead(notification.id)} className="grid h-8 w-8 place-items-center rounded-lg text-slate-600 hover:bg-slate-200">
@@ -254,10 +254,10 @@ const TimelineCard: React.FC<ItemProps> = ({ notification, isSelected, showCheck
           <span className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
               <StatusBadge status="draft" label={moduleDisplayName(notification.module)} className="text-slate-700 bg-slate-50 border-slate-200" size="sm" />
-              {related && <span className="font-mono text-xs font-medium text-emerald-700">{related}</span>}
+              {related && <span className="text-xs font-medium text-emerald-700">{related}</span>}
               {reviewer && <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-2xs font-medium text-emerald-700">{reviewer}</span>}
             </span>
-            <span className="text-xs tabular-nums text-slate-500">{formatNotificationDateTime(notification.createdAt)}</span>
+            <span className="text-xs text-slate-500">{formatNotificationDateTime(notification.createdAt)}</span>
           </span>
         </button>
         <button
@@ -280,7 +280,7 @@ const DayHeading: React.FC<{ id: NotificationDayGroup; items: Notification[] }> 
       {GROUP_LABEL[id]}
       <span className="ml-2 font-medium normal-case tracking-normal text-slate-600">{items.length}</span>
     </span>
-    <span className="font-medium normal-case tracking-normal tabular-nums text-slate-600">{daysCovered(items)}</span>
+    <span className="font-medium normal-case tracking-normal text-slate-600">{daysCovered(items)}</span>
   </div>
 );
 
@@ -452,13 +452,12 @@ export const NotificationsView: React.FC = () => {
       setNotifications([]);
       showToast({ type: "error", title: tr("Failed to load notifications"), message: tr("Please try again.") });
     } finally {
+      // Only the newest request ends the waiting, and it ends every kind of it: a request overtaken by a newer one (marking as read starts a silent reload
+      // and a reload with the spinner at once) returns early, so the flag it set must not stay on and leave the list spinning.
       if (requestId === requestSeqRef.current) {
-        if (!silentRefresh) {
-          setIsLoading(false);
-          setIsTableLoading(false);
-        } else {
-          setIsRefreshing(false);
-        }
+        setIsLoading(false);
+        setIsTableLoading(false);
+        setIsRefreshing(false);
       }
     }
   }, [activeScope, dateFrom, dateTo, module, priority, search, showToast, statusFilter]);

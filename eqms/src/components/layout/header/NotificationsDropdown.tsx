@@ -127,7 +127,7 @@ const NotificationItem: React.FC<{
             {notification.priority === 'critical' ? tr('Critical') : tr('High priority')}
           </span>
         )}
-        <span className="mt-2 flex items-center gap-1 text-2xs font-medium tabular-nums text-slate-500">
+        <span className="mt-2 flex items-center gap-1 text-2xs font-medium text-slate-500">
           <Clock className="h-3 w-3" />
           {formatNotificationDateTime(notification.createdAt)}
         </span>

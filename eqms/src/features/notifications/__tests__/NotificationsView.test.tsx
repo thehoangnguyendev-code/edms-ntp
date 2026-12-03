@@ -99,6 +99,18 @@ describe("Notifications inbox, priority tabs (the layout when nothing was chosen
     expect(api.markAsRead).toHaveBeenCalledWith("1");
   });
 
+  it("stops waiting after the eye marks a line read, also when two reloads run at once (it used to spin for ever)", async () => {
+    const { container } = renderView();
+    await screen.findByText("Review requested");
+    const calls = api.getNotifications.mock.calls.length;
+    fireEvent.click(screen.getAllByRole("button", { name: "Mark as read" })[0]);
+    await waitFor(() => expect(api.markAsRead).toHaveBeenCalled());
+    // the silent reload of the change and the reload with the spinner
+    await waitFor(() => expect(api.getNotifications.mock.calls.length).toBeGreaterThanOrEqual(calls + 2));
+    await waitFor(() => expect(container.querySelector('[aria-busy="true"], [role="status"]')).toBeNull());
+    expect(screen.getByText("Review requested")).toBeTruthy();
+  });
+
   it("only marks a notification read when it has no record to open", async () => {
     renderView();
     fireEvent.click((await screen.findByText("Review requested")).closest("button")!);

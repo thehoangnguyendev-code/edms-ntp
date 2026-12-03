@@ -172,7 +172,7 @@ export const TrainingNotificationsView: React.FC = () => {
         statusFilter === status ? "border-emerald-300 bg-emerald-50 text-emerald-800" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50"
       )}
     >
-      <span className="font-semibold tabular-nums text-slate-900">{summary[status].toLocaleString()}</span>
+      <span className="font-semibold text-slate-900">{summary[status].toLocaleString()}</span>
       {tr(STATUS_LABEL[status])}
     </button>
   );
