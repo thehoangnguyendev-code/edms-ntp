@@ -1,0 +1,52 @@
+"""DEV only (2026-12-05, DEC-TRAINING-2026-12-05-01 2A): the field "Đào tạo GMP" on a training activity; QA (admin) gets the button and the reason dialog, a head of
+department only sees the value. Nothing is saved: the dialog is closed with Escape. One login per account. DEVPW from the environment, never written."""
+import os, re, sys
+from playwright.sync_api import sync_playwright
+sys.stdout.reconfigure(encoding='utf-8')
+HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, 'screens'); os.makedirs(OUT, exist_ok=True)
+PW = os.environ['DEVPW']; B = 'http://localhost:3000'
+ACT = '89f44027-508f-444c-85c6-7836825f14b2'   # TRN/QA/26-948 (completed)
+results = []
+def check(n, ok, d=''): results.append(bool(ok)); print(('PASS ' if ok else 'FAIL ') + n + ('' if ok else f'  [{d}]'), flush=True)
+def shot(p, n): p.screenshot(path=os.path.join(OUT, n + '.png')); print('shot', n, flush=True)
+def login(br, user):
+    ctx = br.new_context(viewport={'width': 1600, 'height': 1000}); p = ctx.new_page(); p.set_default_timeout(25000)
+    p.goto(B + '/login', wait_until='domcontentloaded'); p.wait_for_timeout(2500)
+    p.locator('input[name=username]').fill(user); p.locator('input[name=password]').fill(PW); p.keyboard.press('Enter'); p.wait_for_timeout(8000)
+    btn = p.get_by_role('button', name=re.compile(r'Continue Working|Tiếp tục làm việc', re.I))
+    if btn.count(): btn.first.click(); p.wait_for_timeout(1500)
+    vi = p.get_by_text('Tiếng Việt')
+    if vi.count(): vi.first.click(); p.wait_for_timeout(1500)
+    return p
+with sync_playwright() as pw:
+    br = pw.chromium.launch(channel='msedge', headless=True)
+    p = login(br, 'admin')
+    p.goto(B + f'/training-management/activities/{ACT}', wait_until='domcontentloaded'); p.wait_for_timeout(7000)
+    vi = p.get_by_text('Tiếng Việt').locator('visible=true')
+    print('language switch found:', vi.count())
+    if vi.count(): vi.last.click(); p.wait_for_timeout(4000)
+    field = p.get_by_text('Đào tạo GMP', exact=True)
+    check('A1 the activity shows the field "Đào tạo GMP"', field.count() > 0)
+    if field.count(): field.first.scroll_into_view_if_needed(); p.wait_for_timeout(500)
+    radios = p.locator('input[name=activity-gmp]')
+    check('A2 two radios Có / Không, "Không" chosen', radios.count() == 2 and radios.nth(1).is_checked() and not radios.nth(0).is_checked(), radios.count())
+    check('A2b QA (admin) can choose', radios.nth(0).get_attribute('aria-disabled') is None)
+    shot(p, '780-vi-activity-gmp-radio-qa')
+    radios.nth(0).click(); p.wait_for_timeout(1200)
+    check('A3 choosing "Có" asks for a reason and explains the rule (SOP.0003 5.1)', p.get_by_text(re.compile(r'QA quyết định hoạt động nào là đào tạo GMP')).count() > 0)
+    shot(p, '781-vi-activity-gmp-reason-dialog')
+    p.keyboard.press('Escape'); p.wait_for_timeout(800)
+    check('A3b closing the dialog keeps "Không" (nothing saved)', radios.nth(1).is_checked() and not radios.nth(0).is_checked())
+    p.context.close()
+    p = login(br, 'uat31.head.qa')
+    p.goto(B + f'/training-management/activities/{ACT}', wait_until='domcontentloaded'); p.wait_for_timeout(7000)
+    field = p.get_by_text('Đào tạo GMP', exact=True)
+    check('A4 a head of department sees the field', field.count() > 0)
+    radios = p.locator('input[name=activity-gmp]')
+    check('A5 but cannot choose (radios disabled)', radios.count() == 2 and radios.nth(0).get_attribute('aria-disabled') == 'true', radios.count())
+    radios.nth(0).click(force=True); p.wait_for_timeout(800)
+    check('A6 pressing a radio does nothing for the head', radios.nth(1).is_checked() and p.get_by_text(re.compile(r'QA quyết định hoạt động')).count() == 0)
+    if field.count(): field.first.scroll_into_view_if_needed(); p.wait_for_timeout(500)
+    shot(p, '782-vi-activity-gmp-radio-head-readonly')
+    p.context.close(); br.close()
+print(f'\n{sum(results)} of {len(results)} checks passed')

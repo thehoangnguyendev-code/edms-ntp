@@ -1,0 +1,3 @@
+A2: truoc T2|17:09:37.446
+damaged documents|0
+document names md5|4b952c0bacebc3a0879aab4a74267183

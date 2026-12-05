@@ -1,0 +1,10 @@
+{
+  "mode": "production",
+  "database": "db/2026-12-05_004657",
+  "targetTime": "end",
+  "files": "keep",
+  "result": "FAILED",
+  "startedAt": "2026-12-05T00:56:35+07:00",
+  "finishedAt": "2026-12-05T00:57:48+07:00",
+  "note": "verification failed; application left stopped; previous database in eqms_prodtest_pg_before_restore_20261205-005635"
+}

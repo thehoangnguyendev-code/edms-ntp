@@ -1,6 +1,6 @@
 # Slide màn hình đăng nhập
 
-Ảnh 1200 x 1600 JPEG (không in nhãn vào ảnh). Chữ nhập ở Cài đặt > General > Sign-In Screen, mỗi slide hai ngôn ngữ.
+Ảnh 1360 x 1600 JPEG (thiết bị nằm giữa vùng y 175-505 của khung 680 x 800) (không in nhãn vào ảnh). Chữ nhập ở Cài đặt > General > Sign-In Screen, mỗi slide hai ngôn ngữ.
 
 ## 1. slide-1-kiem-soat-tai-lieu.jpg
 | | English | Tiếng Việt |

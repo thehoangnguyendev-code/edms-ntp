@@ -1,14 +1,19 @@
 """Sign-in slides with the device frames of devices.css v0.2.0 (MIT, github.com/picturepan2/devices.css): MacBook Pro (M1), iPad Pro, iPhone 14 Pro.
-Real DEV screens go in the screens. 1200 x 1600 JPEG (the size the sign-in screen keeps). out2/slide-N-*.jpg to upload, out2/preview-N.jpg to review."""
-import io, json, pathlib, sys
+Real DEV screens go in the screens. 1360 x 1600 JPEG (0.85): the picture panel is between 0.70 (Card frame, wide window) and 1.06 (Full frame) wide for
+its height, so the picture is cut by less than 10% on any side; the devices stay inside x 80-600, y 175-505 of the 680 x 800 stage, clear of the label above
+and of the text below in every frame. The slides go to docs/branding/login-slides (to upload), the reviews to preview/preview-N.jpg and tat-ca-slide.jpg.
+Shots, screens and pages are in the work folder (SLIDES_WORK, as capture2.py); devices.css from DEVICES_CSS or <work>/devcss/package/dist/devices.min.css."""
+import io, json, os, pathlib, shutil, sys, tempfile
 from PIL import Image
 from playwright.sync_api import sync_playwright
 sys.stdout.reconfigure(encoding='utf-8')
 HERE = pathlib.Path(__file__).parent
-SH = HERE / 'shots2'
-TMP = HERE / 'screens'; TMP.mkdir(exist_ok=True)
-OUT = HERE / 'out2'; OUT.mkdir(exist_ok=True)
-DEVCSS = (HERE.parent / 'devcss' / 'package' / 'dist' / 'devices.min.css').read_text(encoding='utf-8')
+WORK = pathlib.Path(os.environ.get('SLIDES_WORK') or pathlib.Path(tempfile.gettempdir()) / 'eqms-login-slides')
+SH = WORK / 'shots2'
+TMP = WORK / 'screens'; TMP.mkdir(parents=True, exist_ok=True)
+OUT = WORK / 'out2'; OUT.mkdir(exist_ok=True)
+DEVCSS = pathlib.Path(os.environ.get('DEVICES_CSS') or WORK / 'devcss' / 'package' / 'dist' / 'devices.min.css').read_text(encoding='utf-8')
+W, H = 680, 800
 SLIDES = json.load(open(HERE / 'slides2.json', encoding='utf-8'))
 
 # native sizes of devices.css (px) and their screens
@@ -38,11 +43,11 @@ def phone_screen(name):
 CSS = """
 *{margin:0;padding:0}
 body{background:#000;font-family:Inter,'Segoe UI',system-ui,sans-serif}
-#stage{position:relative;width:600px;height:800px;overflow:hidden;background:var(--bg)}
+#stage{position:relative;width:680px;height:800px;overflow:hidden;background:var(--bg)}
 .glow{position:absolute;border-radius:50%;filter:blur(70px);opacity:.55}
 .grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:40px 40px;
   -webkit-mask-image:radial-gradient(ellipse 80% 60% at 50% 35%,#000 30%,transparent 75%)}
-.fade{position:absolute;inset:auto 0 0 0;height:320px;background:linear-gradient(to bottom,transparent,rgba(2,12,10,.72) 55%,rgba(2,10,8,.92))}
+.fade{position:absolute;inset:auto 0 0 0;height:300px;background:linear-gradient(to bottom,transparent,rgba(2,12,10,.72) 55%,rgba(2,10,8,.92))}
 .chip{position:absolute;left:56px;top:86px;display:flex;align-items:center;gap:8px;padding:6px 12px 6px 9px;border-radius:999px;
   background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.18);color:#fff;font-size:11.5px;font-weight:600;letter-spacing:.02em}
 .chip i{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px rgba(255,255,255,.12)}
@@ -51,8 +56,8 @@ body{background:#000;font-family:Inter,'Segoe UI',system-ui,sans-serif}
 .place img.device-screen{object-fit:cover;object-position:top left}
 .veil{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.8),rgba(0,0,0,.25) 50%,rgba(0,0,0,.1))}
 .txt{position:absolute;left:30px;right:30px;bottom:74px;color:#fff}
-.txt h2{font-size:25px;line-height:1.2;font-weight:600;letter-spacing:-.01em;max-width:470px}
-.txt p{margin-top:10px;font-size:13px;line-height:1.55;color:rgba(255,255,255,.8);max-width:450px}
+.txt h2{font-size:25px;line-height:1.2;font-weight:600;letter-spacing:-.01em;max-width:500px}
+.txt p{margin-top:10px;font-size:13px;line-height:1.55;color:rgba(255,255,255,.8);max-width:480px}
 .bars{position:absolute;left:30px;bottom:40px;display:flex;gap:7px}.bars span{width:44px;height:3px;border-radius:3px;background:rgba(255,255,255,.3)}.bars span.on{background:#fff}
 """
 
@@ -81,17 +86,23 @@ def page(s, idx, total, review):
 
 with sync_playwright() as pw:
     br = pw.chromium.launch(channel='msedge', headless=True)
-    pg = br.new_page(viewport={'width': 600, 'height': 800}, device_scale_factor=2)
+    pg = br.new_page(viewport={'width': W, 'height': H}, device_scale_factor=2)
     for i, s in enumerate(SLIDES):
         for review in (False, True):
-            f = HERE / f"_t{i}.html"; f.write_text(page(s, i, len(SLIDES), review), encoding='utf-8')
+            f = WORK / f"_t{i}.html"; f.write_text(page(s, i, len(SLIDES), review), encoding='utf-8')
             pg.goto(f.as_uri()); pg.wait_for_load_state('networkidle'); pg.wait_for_timeout(300)
             im = Image.open(io.BytesIO(pg.locator('#stage').screenshot())).convert('RGB')
             name = OUT / (f"preview-{i + 1}.jpg" if review else f"slide-{i + 1}-{s['file']}.jpg")
             im.save(name, 'JPEG', quality=90, optimize=True, progressive=True, subsampling=0)
             print(name.name, im.size, round(name.stat().st_size / 1024), 'KB')
     br.close()
-    sheet = Image.new('RGB', (1800, 1600))
+    sheet = Image.new('RGB', (3 * W, 2 * H))
     for k in range(len(SLIDES)):
-        sheet.paste(Image.open(OUT / f'preview-{k + 1}.jpg').resize((600, 800)), ((k % 3) * 600, (k // 3) * 800))
-    sheet.save(HERE / 'sheet2.jpg', quality=88)
+        sheet.paste(Image.open(OUT / f'preview-{k + 1}.jpg').resize((W, H)), ((k % 3) * W, (k // 3) * H))
+    sheet.save(OUT / 'tat-ca-slide.jpg', quality=88)
+    if '--publish' in sys.argv:   # after review: the slides and their previews into the repository
+        for i, s in enumerate(SLIDES):
+            shutil.copyfile(OUT / f"slide-{i + 1}-{s['file']}.jpg", HERE.parent / f"slide-{i + 1}-{s['file']}.jpg")
+            shutil.copyfile(OUT / f"preview-{i + 1}.jpg", HERE / f"preview-{i + 1}.jpg")
+        shutil.copyfile(OUT / 'tat-ca-slide.jpg', HERE / 'tat-ca-slide.jpg')
+        print('published to', HERE.parent)

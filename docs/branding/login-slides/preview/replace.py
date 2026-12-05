@@ -1,12 +1,16 @@
-"""DEV only: replaces the pictures of the 6 sign-in slides (Change picture on each row), keeps titles and subtitles, saves. One login (admin).
-DEVPW from the environment, never written."""
+"""DEV only: replaces the pictures of the 6 sign-in slides (Change picture on each slide card), keeps their texts, saves. One login (admin).
+DEVPW from the environment, never written. The pictures are the published slides in docs/branding/login-slides (build2.py --publish)."""
 import json, os, re, sys
 from playwright.sync_api import sync_playwright
 sys.stdout.reconfigure(encoding='utf-8')
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUTD = os.path.join(HERE, 'out2')
+SLIDES_DIR = os.path.dirname(HERE)
 SL = json.load(open(os.path.join(HERE, 'slides2.json'), encoding='utf-8'))
 PW = os.environ['DEVPW']; B = 'http://localhost:3000'
+FILES = [os.path.join(SLIDES_DIR, f"slide-{i + 1}-{s['file']}.jpg") for i, s in enumerate(SL)]
+missing = [f for f in FILES if not os.path.exists(f)]
+if missing:
+    print('pictures missing, nothing changed:', missing); sys.exit(1)
 
 with sync_playwright() as pw:
     br = pw.chromium.launch(channel='msedge', headless=True)
@@ -17,19 +21,29 @@ with sync_playwright() as pw:
     btn = p.get_by_role('button', name=re.compile(r'Continue Working|Tiếp tục làm việc', re.I))
     if btn.count(): btn.first.click(); p.wait_for_timeout(1500)
     p.goto(B + '/settings/configuration/general', wait_until='domcontentloaded'); p.wait_for_timeout(6000)
-    p.get_by_text(re.compile(r'^\s*(Sign-In Screen|Màn hình đăng nhập)\s*$', re.I)).first.click(); p.wait_for_timeout(2000)
-    titles = [t.input_value() for t in p.locator('input[id^=login-slide-title-]').all()]
-    if titles != [s['title'] for s in SL]:
-        print('the slides on DEV are not the six expected: stop, nothing changed', titles); br.close(); sys.exit(1)
-    before = [i.get_attribute('src')[:80] for i in p.locator('img[alt^="Slide "]').all()]
+    p.get_by_role('tab', name=re.compile(r'Sign-in Screen|Màn hình đăng nhập', re.I)).first.click(); p.wait_for_timeout(2000)
+
+    # one card per slide: the card is the list item that holds the expand button of the slide
+    cards = p.locator('li').filter(has=p.locator('button[aria-controls][aria-expanded]'))
+    if cards.count() != len(SL):
+        print(f'{cards.count()} slides on DEV, {len(SL)} expected: stop, nothing changed'); br.close(); sys.exit(1)
     for i, s in enumerate(SL):
+        card = cards.nth(i)
+        toggle = card.locator('button[aria-controls][aria-expanded]').first
+        if toggle.get_attribute('aria-expanded') != 'true':
+            toggle.click(); p.wait_for_timeout(700)
+        # the card shows the texts of one language: the English or the Vietnamese title of this slide must be there
+        shown = card.locator('input[id^="login-slide-title-"]').first.input_value()
+        if shown not in (s.get('titleEn') or s['title'], s.get('titleVi') or s['title'], s['title']):
+            print(f'slide {i + 1} is not the expected one ({shown!r}): stop, nothing changed'); br.close(); sys.exit(1)
+        before = card.locator('img[alt^="Slide "]').first.get_attribute('src')
         with p.expect_file_chooser() as fc:
-            p.get_by_role('button', name=re.compile(r'Change picture|Đổi ảnh', re.I)).nth(i).click()
-        fc.value.set_files(os.path.join(OUTD, f"slide-{i + 1}-{s['file']}.jpg")); p.wait_for_timeout(1200)
-        print('replaced', i + 1, flush=True)
-    after = [i.get_attribute('src')[:80] for i in p.locator('img[alt^="Slide "]').all()]
-    print('pictures changed:', sum(a != b for a, b in zip(before, after)), 'of', len(after))
+            card.get_by_role('button', name=re.compile(r'Change picture|Đổi ảnh', re.I)).first.click()
+        fc.value.set_files(FILES[i]); p.wait_for_timeout(2500)
+        after = card.locator('img[alt^="Slide "]').first.get_attribute('src')
+        print('replaced', i + 1, 'changed' if after != before else 'NOT CHANGED', flush=True)
     p.get_by_role('button', name=re.compile(r'^\s*(Save|Lưu)\s*$', re.I)).first.click(); p.wait_for_timeout(1500)
     p.get_by_role('dialog').get_by_role('button', name=re.compile(r'^\s*(Save|Lưu)\s*$', re.I)).last.click(); p.wait_for_timeout(5000)
-    print('toast:', p.get_by_text(re.compile('Changes saved', re.I)).count())
+    p.screenshot(path=os.path.join(os.environ.get('TEMP', HERE), 'eqms-login-slides-after-save.png'))
+    print('saved; screenshot of the page after saving in the temporary folder')
     br.close()

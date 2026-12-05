@@ -1,0 +1,157 @@
+[
+ {
+  "check": "1A.0 uat31.s1.pass1 does not hold training.activity.view",
+  "ok": true,
+  "detail": "0"
+ },
+ {
+  "check": "1A.1 the trainer opens the activity they teach (200)",
+  "ok": true,
+  "detail": "{\"id\":\"f3044d1b-f184-4155-ad42-e2bf0e0c1240\",\"trainingNumber\":\"TRN/QA/26-2021\",\"baseNumber\":\"TRN/QA/26-2021\",\"suffix\":null,\"parentActivityId\":null,\"organizerDepartmentId\":\"23111111-1111-1111-1111-111111111111\",\"year\":2026,\"serial\":2021,\"kind\":\"UNPLANNED\",\"kindReason\":\"OTHER\",\"externalType\":null,\"status\":\"PLANNED\",\"documentId\":null,\"revisionId\":null,\"revisionNumber\":null,\"documentNumber\":null,\"documentName\":null,\"requirementLineId\":null,\"matrixRowId\":null,\"trainingPeriodDays\":null,\"approvedOn\":nu"
+ },
+ {
+  "check": "1A.2 the trainer reads its participants (200)",
+  "ok": true,
+  "detail": "{\"data\":[{\"id\":\"669ca82c-8b02-40aa-b439-07bbd6a498ae\",\"sessionId\":\"b6419577-3875-42a7-9570-4b05915d62b5\",\"personUserId\":\"bd7a0bf4-f675-4a51-a0d8-3d0c90336331\",\"fullName\":\"Bùi Thị Hoa (UAT)\",\"employeeCode\":\"UAT31-011\",\"department\":\"Quality Assurance\",\"position\":\"QA Specialist\",\"externalName\":null,\"externalOrg\":null,\"state\":\"INVITED\",\"result\":\"PENDING\",\"absenceReason\":null,\"plannedAbsence\":null,\"addedReason\":\"RUN24 invited\",\"signMode\":\"NONE\",\"readConfirmedAt\":null,\"lastReadReminderAt\":null,\"lis"
+ },
+ {
+  "check": "1A.3 the same person is refused an activity they have no part in (403)",
+  "ok": true,
+  "detail": "{\"error\":{\"code\":\"TRAINING_SCOPE_DENIED\",\"message\":\"Current permissions or scope do not permit this action.\"}}"
+ },
+ {
+  "check": "1A.4 choosing approvers is not opened to the trainer (403)",
+  "ok": true,
+  "detail": "{\"error\":{\"code\":\"TRAINING_SCOPE_DENIED\",\"message\":\"Current permissions or scope do not permit this action.\"}}"
+ },
+ {
+  "check": "1A.5 admin with the level All departments reads an activity of another department (200)",
+  "ok": true,
+  "detail": "{\"id\":\"52037b57-179f-49eb-aa2a-acfb65da407e\",\"trainingNumber\":\"TRN/QC/26-172\",\"baseNumber\":\"TRN/QC/26-172\",\"suffix\":null,\"parentActivityId\":null,\"organizerDepartmentId\":\"23111111-1111-1111-1111-111111111112\",\"year\":2026,\"serial\":172,\"kind\":\"UNPLANNED\",\"kindReason\":\"NEW_SOP\",\"externalType\":null,\"status\":\"PLANNED\",\"documentId\":\"0e289ab5-d0a5-473a-b375-b5d2068520f6\",\"revisionId\":\"de6473c6-8e0e-41b3-aa59-d0bb5d7cbdbc\",\"revisionNumber\":\"0.0.1\",\"documentNumber\":\"SOP.10612\",\"documentName\":\"RUN1202 gap "
+ },
+ {
+  "check": "2A.1 adding a session to a Notified activity: 409 with TRAINING_ACTIVITY_INVALID_STATE (was 403)",
+  "ok": true,
+  "detail": "409 {\"error\":{\"code\":\"RESOURCE_NOT_FOUND\",\"message\":\"409 CONFLICT \\\"TRAINING_ACTIVITY_INVALID_STATE\\\"\",\"details\":[]}}"
+ },
+ {
+  "check": "2A.1b nothing was added",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "2A.2 a person without the permission to organize is still 403",
+  "ok": true,
+  "detail": "403 {\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"MISSING_PERMISSION\",\"details\":[]}}"
+ },
+ {
+  "check": "3.1 no day is refused (TRAINING_REPEAT_DATES_INVALID)",
+  "ok": true,
+  "detail": "400 {\"error\":{\"code\":\"BAD_REQUEST\",\"message\":\"TRAINING_REPEAT_DATES_INVALID\",\"details\":[]}}"
+ },
+ {
+  "check": "3.2 the same day twice is refused",
+  "ok": true,
+  "detail": "400 {\"error\":{\"code\":\"BAD_REQUEST\",\"message\":\"TRAINING_REPEAT_DATES_INVALID\",\"details\":[]}}"
+ },
+ {
+  "check": "3.3 nothing was added by the refused calls",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "3.3b a session saved without a place: TRAINING_REPEAT_SOURCE_INCOMPLETE, nothing made",
+  "ok": true,
+  "detail": "400 {\"error\":{\"code\":\"BAD_REQUEST\",\"message\":\"TRAINING_REPEAT_SOURCE_INCOMPLETE\",\"details\":[]}}"
+ },
+ {
+  "check": "3.3c the organizer adds the place to the session",
+  "ok": true,
+  "detail": "200 {\"id\":\"52037b57-179f-49eb-aa2a-acfb65da407e\",\"trainingNumber\":\"TRN/QC/26-172\",\"baseNumber\":\"TRN/QC/26-172\",\"suffix\":null,\"parentActivityId\":null,\"organizerDepartmentId\":\"23111111-1111-1111-1111-111111111112\",\"year\":2026,\"serial\":172,\"kind\":\"UNPLANNED\",\"kindReason\":\"NEW_SOP\",\"externalType\":null,\"status\":\"PLANNED\",\"documentId\":\"0e289ab5-d0a5-473a-b375-b5d2068520f6\",\"revisionId\":\"de6473c6-8e0e-41b3-aa59-d0bb5d7cbdbc\",\"revisionNumber\":\"0.0.1\",\"documentNumber\":\"SOP.10612\",\"documentName\":\"RUN1202 gap "
+ },
+ {
+  "check": "3.4 two days: 200",
+  "ok": true,
+  "detail": "200 {\"id\":\"52037b57-179f-49eb-aa2a-acfb65da407e\",\"trainingNumber\":\"TRN/QC/26-172\",\"baseNumber\":\"TRN/QC/26-172\",\"suffix\":null,\"parentActivityId\":null,\"organizerDepartmentId\":\"23111111-1111-1111-1111-111111111112\",\"year\":2026,\"serial\":172,\"kind\":\"UNPLANNED\",\"kindReason\":\"NEW_SOP\",\"externalType\":null,\"status\":\"PLANNED\",\"documentId\":\"0e289ab5-d0a5-473a-b375-b5d2068520f6\",\"revisionId\":\"de6473c6-8e0e-41b3-aa59-d0bb5d7cbdbc\",\"revisionNumber\":\"0.0.1\",\"documentNumber\":\"SOP.10612\",\"documentName\":\"RUN1202 gap "
+ },
+ {
+  "check": "3.5 two sessions were added",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "3.6 on the two days asked",
+  "ok": true,
+  "detail": "[['a58945fd-fe95-448e-9dfd-e6578642fa00', '2027-01-12', 'b45a36f8-8e61-4261-abf5-8728e591f3c2', '0', '1'], ['f7526d3c-c7c4-4342-a64a-b88a75991f19', '2027-01-11', 'b45a36f8-8e61-4261-abf5-8728e591f3c2', '0', '1']]"
+ },
+ {
+  "check": "3.7 with the trainer and the topics of the session repeated",
+  "ok": true,
+  "detail": "[['a58945fd-fe95-448e-9dfd-e6578642fa00', '2027-01-12', 'b45a36f8-8e61-4261-abf5-8728e591f3c2', '0', '1'], ['f7526d3c-c7c4-4342-a64a-b88a75991f19', '2027-01-11', 'b45a36f8-8e61-4261-abf5-8728e591f3c2', '0', '1']]"
+ },
+ {
+  "check": "3.8 without people (the people are not copied)",
+  "ok": true,
+  "detail": "[['a58945fd-fe95-448e-9dfd-e6578642fa00', '2027-01-12', 'b45a36f8-8e61-4261-abf5-8728e591f3c2', '0', '1'], ['f7526d3c-c7c4-4342-a64a-b88a75991f19', '2027-01-11', 'b45a36f8-8e61-4261-abf5-8728e591f3c2', '0', '1']]"
+ },
+ {
+  "check": "3.9 the audit has TRAINING_SESSION_REPEATED",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "2.1 the confirmed list is open again (list_prepared_by cleared)",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "2.2 the audit has TRAINING_LIST_REOPENED",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "2.3 the confirmation was superseded, not deleted",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "5A.1 an Effective version filtered by NONE has only the rows without a unit",
+  "ok": true,
+  "detail": "(43, 43)"
+ },
+ {
+  "check": "5A.2 filtered by HR has only the HR rows",
+  "ok": true,
+  "detail": "(0, 0)"
+ },
+ {
+  "check": "5A.3 without a filter every row comes",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "check": "5A.4 a DRAFT is never filtered (a save cannot lose rows)",
+  "ok": true,
+  "detail": "None"
+ },
+ {
+  "check": "5A.5 an unknown unit is ignored (every row, no error)",
+  "ok": true,
+  "detail": "200 {\"id\":\"d2a6ada8-f6c7-449c-92e9-ace6cfcafd67\",\"matrixId\":\"b3bf2f44-555b-4ae7-b211-0fad3a152534\",\"versionNo\":35,\"status\":\"EFFECTIVE\",\"changeReason\":\"RUN28D new document\",\"rejectReason\":null,\"preparedBy\":\"b45a36f8-8e61-4261-abf5-8728e591f3c2\",\"submittedAt\":\"2026-12-04T07:23:46.738905Z\",\"approvedBy\":\"101d6401-84e4-4bea-90fa-b18a5fdceb8f\",\"approvedAt\":\"2026-12-04T07:23:55.512104Z\",\"effectiveAt\":\"2026-12-04T07:23:55.512104Z\",\"prepareSignatureId\":\"ee66ec80-b558-412a-a329-13d815d638a5\",\"approveSignature"
+ },
+ {
+  "check": "4.4.1 admin reads the list with pagination",
+  "ok": true,
+  "detail": "200 {\"data\":[{\"id\":\"53298169-83e7-4ae8-8ecd-092a19ecadcf\",\"personUserId\":\"7b4074dc-f3d3-4adf-8b1b-c105b3bb4317\",\"personName\":\"DCO Test 1\",\"employeeCode\":\"TEST-DCO-01\",\"department\":\"Quality\",\"kind\":\"EMAILED\",\"recordYear\":null,\"recordsThrough\":\"02/12/2026 11:56:55\",\"doneAt\":\"03/12/2026 07:14:59\",\"note\":\"Not sent: the unit has no head with an e-mail address\",\"sentToName\":null,\"doneByName\":null,\"kindLabel\":\"Emailed\"},{\"id\":\"a3fddcdf-9877-42f0-8741-42d3fcff366c\",\"personUserId\":\"394b7735-baa9-49b5-820b-68"
+ },
+ {
+  "check": "4.4.2 a bad sort and a kind filter answer 200",
+  "ok": true,
+  "detail": "200 {\"data\":[{\"id\":\"53298169-83e7-4ae8-8ecd-092a19ecadcf\",\"personUserId\":\"7b4074dc-f3d3-4adf-8b1b-c105b3bb4317\",\"personName\":\"DCO Test 1\",\"employeeCode\":\"TEST-DCO-01\",\"department\":\"Quality\",\"kind\":\"EMAILED\",\"recordYear\":null,\"recordsThrough\":\"02/12/2026 11:56:55\",\"doneAt\":\"03/12/2026 07:14:59\",\"note\":\"Not sent: the unit has no head with an e-mail address\",\"sentToName\":null,\"doneByName\":null,\"kindLabel\":\"Emailed\"},{\"id\":\"a3fddcdf-9877-42f0-8741-42d3fcff366c\",\"personUserId\":\"394b7735-baa9-49b5-820b-68"
+ },
+ {
+  "check": "4.4.3 a person without training.record.export is refused",
+  "ok": true,
+  "detail": "403 {\"error\":{\"code\":\"TRAINING_SCOPE_DENIED\",\"message\":\"Current permissions or scope do not permit this action.\"}}"
+ }
+]

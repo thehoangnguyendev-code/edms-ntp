@@ -1,0 +1,6 @@
+== restored database (rehearsal, target 2026-12-05 00:21:00 UTC+7):
+before-T|2026-12-05 00:20:57.211
+timeline|2
+== running database:
+before-T|2026-12-05 00:20:57.211
+after-T|2026-12-05 00:21:03.602

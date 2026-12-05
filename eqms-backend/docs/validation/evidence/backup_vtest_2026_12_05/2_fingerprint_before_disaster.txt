@@ -1,0 +1,7 @@
+vt_probe rows|A: ghi sau ban sao luu, truoc T
+app_users|6174
+document_revisions|8446
+documents|10761
+electronic_signatures|11313
+document names md5|4b952c0bacebc3a0879aab4a74267183
+audit_logs up to T|105639

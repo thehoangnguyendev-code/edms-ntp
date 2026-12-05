@@ -1,0 +1,18 @@
+{
+  "result": "PASSED_WITH_EXCEPTIONS",
+  "serverVersion": "17.10",
+  "lastAuditEntry": "2026-12-05 17:00:44",
+  "referenced": 1474,
+  "missing": 0,
+  "acceptedMissing": 641,
+  "contentChecked": 833,
+  "differs": 0,
+  "rowCounts": {
+    "documents": 10761,
+    "document_revisions": 8446,
+    "controlled_copies": 3195,
+    "audit_logs": 105639,
+    "electronic_signatures": 11313,
+    "app_users": 6174
+  }
+}

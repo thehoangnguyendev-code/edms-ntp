@@ -1,0 +1,10 @@
+{
+  "mode": "rehearsal",
+  "database": "db/2026-12-04_235732",
+  "targetTime": "",
+  "files": "2026-12-05_000724",
+  "result": "PASSED_WITH_EXCEPTIONS",
+  "startedAt": "2026-12-05T08:28:33+07:00",
+  "finishedAt": "2026-12-05T08:33:05+07:00",
+  "note": "rehearsal restore verified"
+}

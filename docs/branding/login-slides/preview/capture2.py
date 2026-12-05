@@ -1,15 +1,17 @@
 """DEV only: real screens for the sign-in slides. One login (admin). Vietnamese by rewriting the localization answer in this browser only.
 Before each shot the test texts of DEV are replaced on the page (not on the server) with sample names, the DEV badge is hidden.
-DEVPW from the environment, never written."""
-import json, os, re, sys
+DEVPW from the environment, never written. The shots go to the work folder (SLIDES_WORK, by default the folder eqms-login-slides in the temporary folder), not into the repository.
+With no argument only the screens the slides use (slides2.json) are taken."""
+import json, os, re, sys, tempfile
 from playwright.sync_api import sync_playwright
 sys.stdout.reconfigure(encoding='utf-8')
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, 'shots2'); os.makedirs(OUT, exist_ok=True)
+WORK = os.environ.get('SLIDES_WORK') or os.path.join(tempfile.gettempdir(), 'eqms-login-slides')
+OUT = os.path.join(WORK, 'shots2'); os.makedirs(OUT, exist_ok=True)
 EV = r'd:\edms-project\eqms-backend\docs\validation\evidence\training_2026_12_02\state.json'
 S = json.load(open(EV))
 PW = os.environ['DEVPW']; B = 'http://localhost:3000'
-ONLY = set(sys.argv[1:])
+ONLY = set(sys.argv[1:]) or {d['shot'] for s in json.load(open(os.path.join(HERE, 'slides2.json'), encoding='utf-8')) for d in s['devices']}
 
 CLEAN = r"""
 (() => {
@@ -17,12 +19,14 @@ CLEAN = r"""
     'Lấy mẫu nguyên liệu ban đầu','Hiệu chuẩn thiết bị','Xử lý kết quả ngoài tiêu chuẩn','Thanh quang dây chuyền','Xử lý khiếu nại','Đánh giá nhà cung cấp','Bảo trì phòng sạch'];
   let t = 0;
   const pairs = [
+    [/UAT31-005/g, 'NTP.0231'],
     [/RUN\d+[A-Z]?\s+[\w ]*?\d{4,}(_[\d.]+)?/g, () => titles[(t++) % titles.length]],
     [/^\s*(RUN|UAT)\d+[A-Z]?\b.*$/g, () => titles[(t++) % titles.length]],
     [/\s*\(test\)/gi, ''], [/Tạm UI QC/g, 'Nguyễn Thị Lan'],
     [/Nguyen The Hoang/g, 'Trần Minh Anh'], [/DCO Test 1/g, 'Lê Thu Hà'], [/Approver Test 1/g, 'Phạm Quốc Bảo'],
     [/TEST-DCO-01/g, 'NTP.0214'], [/\s*\(UAT\)/g, ''], [/TM-MOCK-QC/g, 'TM-QC'], [/Phiên bản 34/g, 'Phiên bản 4'],
     [/Injection WS/g, 'Phân xưởng Tiêm'], [/EQMS - Audit e2e/g, 'EQMS - Audit Trail Review'], [/uat31\.[\w.]+/g, 'nhanvien.qc'],
+    [/Ph[aạ][nm] Ng[oọ]c Huy[eề]n/g, 'Phạm Ngọc Linh'], [/Trần Thị Bình/g, 'Trần Thị Mai'], [/Tạ Văn Hùng/g, 'Trần Minh Anh'],
   ];
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   const nodes = []; while (walk.nextNode()) nodes.push(walk.currentNode);
@@ -108,3 +112,4 @@ with sync_playwright() as pw:
         p.evaluate(CLEAN); p.wait_for_timeout(300)
         p.screenshot(path=os.path.join(OUT, name + '.png')); print('shot', name, flush=True)
     br.close()
+print('shots in', OUT)

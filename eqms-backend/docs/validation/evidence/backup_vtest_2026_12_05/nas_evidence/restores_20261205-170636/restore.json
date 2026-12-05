@@ -1,0 +1,10 @@
+{
+  "mode": "production",
+  "database": "db/2026-12-05_165534",
+  "targetTime": "2026-12-05 17:01:26",
+  "files": "2026-12-05_165701",
+  "result": "PASSED_WITH_EXCEPTIONS",
+  "startedAt": "2026-12-05T17:06:36+07:00",
+  "finishedAt": "2026-12-05T17:08:22+07:00",
+  "note": "previous database in eqmsvt_eqms_postgres_data_before_restore_20261205-170636"
+}

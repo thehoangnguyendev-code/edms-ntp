@@ -2678,3 +2678,227 @@ DEC-UI-2026-12-03-09 (owner, 2026-12-03; the motion is my proposal within the ow
 DEC-UI-2026-12-03-10 (owner, 2026-12-03, approved the plan after the CRITICAL/HIGH warnings). **Navigation Labels is removed: page, route, menu entry, API field, permissions and stored setting.** Menu names are those of the application (shown in the reader's language); the administrator can no longer rename them. Removed: the Configuration page and its route and menu entry; `navigationLabelOverrides` from the branding API and the General configuration (dropped on the next save as well); the server-side relabelling of the navigation and the Sidebar/page-header/profile use of it; the permissions `settings.config_navigation_labels.view` / `.manage` with their permission-set items; the code in the recipient rules of `system.configuration_changed`. Migration `V919__remove_navigation_labels.sql`. An old `?tab=navigation` link and an old address `/settings/configuration/navigation-labels` (or its menu address) open General (owner, 2026-12-03). Kept for history: the 4 Audit Trail records of the page stay readable under the Object Type "Navigation Labels" with `settings.config_general.view`. **Impact:** `getPublicBranding` CRITICAL, `NavigationService.getNavigation` and `resolveConfiguredNavigationLabel` HIGH (every screen reads branding/menu); only the removed field and the relabelling changed. **Evidence.** backend tests of navigation, configuration audit, Audit Trail (new test: the old records read with the General view permission), branding, PublicPaths and EmailLinks: 109 of 110 pass, the one failing (`AuditObjectRegistryTest`, kind `TRAINING_RECORD`) is unrelated and was there before; frontend `tsc` clean, vitest 723 pass after updating the tests that expected the page; DEV: V919 applied, no permission/permission-set row/stored key/recipient rule left, the 4 audit records kept, the menu has no Navigation Labels, both old addresses open General (one admin sign-in).
 
 DEC-UI-2026-12-03-11 (owner, 2026-12-03; approved HIGH on `EmailLinks.absolute` and CRITICAL on `NotificationDispatcher.composeEmailBody`). **Links in e-mails use the address of the menu.** `com.eqms.util.PublicPaths` holds the same pairs as `publicPaths.ts` (a test compares the two files) and is applied in `EmailLinks.absolute`, the button link of `composeEmailBody` and the three link builders of `EmailNotificationService`. Mails sent before keep their old links, which still open. **Evidence.** `PublicPathsTest`, `EmailLinksTest` pass; DEV (Mailhog): a request mail links to `/security-authorization/user-administration/users/profile/…`. This closes the "Not done" of DEC-UI-2026-12-03-07.
+
+DEC-DOC-2026-12-04-01 (owner, 2026-12-04: "Co-Author được thêm sau chưa nhận thông báo => làm đi", "Yêu cầu rà soát và phê duyệt vẫn gửi kèm e-mail kiểu cũ => sửa", "Lời văn tiếng Việt của các thông báo mới => kiểm tra và bổ sung"). **(1) Co-Author added later.** When the Co-Authors of a Draft revision are changed (`RevisionService.updateRevision`) and the revision already has its file, each Co-Author who was not on the list before, is Active and is not the person saving receives `document.coauthor_edit_ready` (same event, wording and channels as at the first upload; `notifyCoAuthorsReady`). A Co-Author added before the file exists is told at the first upload, as before. A failed notice never undoes the save. The document-level next-revision configuration (`DocumentService.updateActiveWorkflowConfiguration`) is unchanged: no file exists for the next revision there. **(2) Review/approval requests.** Already one notice per person since `d452e70b` (`sendRevisionNotification` raises only the registry event; the other workflow types go through `LegacyMessageEvents` to their registry event, the old e-mail template is used only when the event is missing from the registry). DEV evidence: in 30 days no Document Control e-mail without an event code in `notification_email_outbox`; the 9 events concerned are active with published e-mail and in-app wording. No code change. **(3) Vietnamese wording.** Supplied (`notification-translations-vi.json`, seeded at start-up only where a channel has no Vietnamese): new `document.my_action_done` e-mail, `training.matrix_review_due` and `training.personnel_event` (e-mail and in-app); these two now send the sentence in Vietnamese too (`titleVi`/`messageVi`, `BILINGUAL_EVENTS`, as `training.periodic_requirement_due`) with the day as dd/MM/yyyy (was yyyy-MM-dd). Reworded to the terms of the application (no English left, "Tải lên bản sửa đổi", "Đồng tác giả", "nâng cấp"): `document.author_assigned`, `document.coauthor_edit_ready`, `document.upgrade_ready`, and "Tệp" in `training.record_updated`. The supplied wording still needs QA review (N3). **Evidence.** `RevisionBusinessRulesTest` 35/35 (2 new: only new active Co-Authors, never the actor; nothing outside Draft or when nobody is new), `TrainingPersonnelEventServiceTest` 5/5 (1 new: Vietnamese sentence and dd/MM/yyyy), `NotificationSuppliedTranslationsTest`, `NotificationTranslationTest`, the notification catalog tests pass; backend compiled from clean classes. **Not done.** Backend not rebuilt on DEV; the Vietnamese rows already on DEV for the reworded events are not overwritten by the seeder and must be republished (Notification Administration or API, audited); no end-to-end run on DEV.
+
+## DEC-TRAINING-2026-12-04-01: remaining Training Management points of 2026-12-04 (owner agreed to the proposals; built on DEV, not deployed, uncommitted)
+
+- **Plan with options:** `docs/plans/KE_HOACH_TRAINING_CON_LAI_2026_12_04.md`. The owner agreed to the recommended option of points 2, 3 and 4 and decided point 5. This is an owner decision, not a GMP approval.
+- **2. A session added after the attendee list was confirmed:** adding a session reopens the list (`TrainingActivityService.reopenList`). The active `ATTENDEE_LIST_PREPARED` confirmations are withdrawn by inserting rows into `training_confirmation_supersessions`, so nothing is deleted. `list_prepared_by` is cleared. Event `LIST_REOPENED`; audit `TRAINING_LIST_REOPENED` ("Attendee List": Confirmed → To be confirmed again). The list must be confirmed again. The add-session dialog shows this before saving. People can now be copied from another session in this case too.
+- **3. Repeat one session on several days:** `POST /training/sessions/{id}/repeat` (engine action ADD_SESSION, Planned only, not a cancelled session). Each day must be different; from 1 to 20 days (`TRAINING_REPEAT_DATES_INVALID`). Each day gets a new session with the same topics, method, assessment, trainer, place, training unit, materials and test. People are not copied. Either all the sessions are made or none (one transaction). Audit `TRAINING_SESSION_REPEATED` lists the days as dd/MM/yyyy. On screen: a "Repeat on other days" button on the session card, and `RepeatSessionDialog`.
+- **4.1 Trainer suggestion by training unit:** `/training/people?unit=HR|QA` also offers the people of the department set for that unit in Training Properties, lists them first and marks them "In the training unit". This is a suggestion, not a block; the trainer conditions are checked as before.
+- **4.2 Training Unit filter** on the Training Activities list. It is a server-side parameter (`unit` = HR/QA/RELATED/NONE); any other value is ignored. Not done: the matrix grid, which is an editable view of a whole document, not a server list.
+- **4.3 Training Properties, "Personal Training Records" section:** the month QA is reminded to print the records (1–12; otherwise `TRAINING_SETTINGS_INVALID`) and whether a changed record is e-mailed to the head of the unit. Both changes are recorded in `TRAINING_SETTINGS_UPDATED` with old → new.
+- **4.4 List of prints and e-mails** (Record Exports, new tab "Prints and e-mails"): `GET /training/record-deliveries`.
+  - Needs `training.record.export`; shows only the own department unless the person has the all-departments scope.
+  - Search, filter (kind, year), sort (fixed column expressions) and paging are done on the server; at most 100 rows per page.
+  - Read only. The button "Send Changed Records Now" calls the existing `send-now`.
+- **5. Audit Trail of a Document Impact Assessment line (owner: "whoever may view it may see its audit trail"):** in `AuditTrailService.requireEntityAuditView`, the DOCUMENT audit is now also allowed when Document Control refuses it but the person may open an impact line of that document (`TrainingImpactService.canOpenALineOf`: `training.matrix.view|manage` plus the scope of an assessing department). If the training service is not available, the original refusal stands.
+- **6 and 7:** answered from the code, nothing changed. Point 6 is whether people of the flow get access automatically; that would reverse the decision of 2026-11-25 and waits for the owner. Point 7 is the order of the two approvers and the SOP.0003 5.3.5 notice; it also waits for the owner.
+- **Verified:**
+  - Backend unit tests pass:
+    - `TrainingRecordDeliveryPageTest` 4/4 (new);
+    - `TrainingSettingsServiceTest` 13/13 (2 new);
+    - `TrainingActivityListFiltersTest` 4/4 (1 new);
+    - `AuditTrailServiceTest` 18/18 (1 new: refused unless the line can be opened);
+    - `TrainingActivityLockRulesTest`, `TrainingParticipantQueryTest`, `TrainingImpactServiceTest`, `TrainingAuditAccessTest`, `TrainingPeopleChoiceServiceTest` still pass.
+  - Frontend: `tsc` clean, eslint clean on the touched folders; vitest for training-activities, settings, i18n and badge 865/865 after one fix in `SimulatorTab` (language in the `useMemo` deps).
+- **Not done:**
+  - No unit test for `reopenList`, `repeatSession` or `people(unit)`.
+  - Backend and frontend not rebuilt on DEV.
+  - Not checked in the browser or end to end on DEV.
+  - Not committed; `detect_changes` is to be run before the commit.
+
+## DEC-TRAINING-2026-12-04-02: who approves the training content when one person holds two roles (owner chose option A; built on DEV source, not deployed)
+
+- **Basis:** SOP.0003.02 5.3.5 says "Trưởng đơn vị liên quan và Trưởng phòng QA xem xét và phê duyệt". The flow chart of 5.2 says QM. The owner asked: if the head of QA and the QM are one person, must two people still be chosen?
+- **Decided by the owner (2026-12-04; not a GMP approval): option A.** Two different people always approve. Server rule `TRAINING_APPROVERS_MUST_DIFFER` and the V844 CHECK are unchanged.
+  - When another unit organizes the training, the head of that unit and the head of QA/QM are two people anyway.
+  - When the head of the unit concerned is also the head of QA or the Quality Manager (QA organizes), that person holds both roles. Any other eligible person completes the pair.
+  - Option B (one person approves when holding both roles) was declined.
+- **Built:** `TrainingActivityService.approversAsSopExpects` now treats the pair as "as SOP.0003 5.3.5 expects" in two cases:
+  - the head of the organizing unit, plus the head of the department chosen for QA in Training Properties or a holder of `training.quality_manager`;
+  - the head of QA/QM holding both roles, plus any other eligible person.
+  It still only decides the notice and the audit wording; nothing is blocked.
+  - The notice, the modal text and the audit text now name "the head of QA or the Quality Manager".
+  - GitNexus impact on `approversAsSopExpects`: HIGH. It is called when an activity is read, when approvers are saved and when an activity is submitted. The change only widens when the notice is not shown, and nothing depends on it to allow or refuse.
+- **Verified:**
+  - `TrainingApproversAsSopTest` 3/3 (new: either order, missing head or QA, QA organizes);
+  - `TrainingApprovalEligibleUsersTest` and `TrainingActivityLockRulesTest` still pass;
+  - frontend `tsc` clean; i18n and activities vitest 166/166.
+- **Open:**
+  - On DEV nobody holds `training.quality_manager`.
+  - The head of QA (`uat31.head.qa`) is not offered as an approver for Quality Control activities, so the notice still shows there. Granting permission or scope needs the owner (an Access Profile change with e-signature).
+  - Not deployed after this change; not committed.
+
+## DEC-TRAINING-2026-12-04-03: owner choices on the remaining Training points (1A, 2A, 3B, 4A, 5A, 6A, 7B, 8A)
+
+**What the owner chose and what was built (not a GMP approval):**
+- **1A. Who reads an activity.**
+  - Owner: whoever holds the view permission reads activities at the level chosen in the Access Profile (own department, or all departments for admin, DCO, management), as Document Control does.
+  - In addition, a person named in the flow reads that activity without the permission: a trainer, one of the two approvers, a person given an approval step, or the list preparer. Basis: SOP.0003 5.3.4 and 5.3.5.
+  - Built:
+    - `TrainingAccess.namedInActivityFlow` (new method). GitNexus rates the class CRITICAL because it is used everywhere; no existing method changed.
+    - `TrainingActivityService.visible` (HIGH: it gates detail, participants, impact lines, audit tab).
+    - `TrainingFileService.readable` (materials).
+    - Choosing approvers stays with the permission (`visibleByPermission`).
+    - The detail route now needs only `training.module.view`; the server decides.
+  - This reverses DEC 2026-11-25 (a trainer had to be given `training.activity.view`).
+- **2A. Refusals because of the state.** A refusal of the engine whose reason ends with `_INVALID_STATE` now answers 409 instead of 403.
+  - It is done in `TrainingShadow` only (MEDIUM), not in the shared `ShadowGuard` (HIGH, Document Control too).
+  - The message points to Edit Content (EN/VI).
+- **3B. Configuration.** The owner grants `training.quality_manager` to the person who is QM in the Access Profile (e-signed); the head of QA is unchanged. Not done by me.
+- **4A. Absent people without a make-up.** The weekly reminder also goes to the head of the department of those people, with their names. Basis: SOP.0003 5.1, "Trưởng đơn vị đảm bảo…".
+  - New event `TRAINING_MAKEUP_PENDING_HEAD` (registered, Vietnamese name added).
+  - Never to a head who organized the training.
+  - Nothing is blocked.
+- **5A. Training Unit filter on the Training Matrix screen.**
+  - The server filters `GET /training/matrix-versions/{id}?unit=` (HR, QA, RELATED, NONE).
+  - It is never applied to a DRAFT, which is edited and saved as a whole, so a save cannot lose rows. The filter is hidden for a DRAFT. Basis: SOP.0003 5.1.1 table.
+- **6A.** I run the end-to-end flow on DEV (revision approval, training, completion) and screenshot today's work.
+- **7B.** The DEV residue stays as DEV test data (9 Effective revisions without completed training, 124 activities without sessions); PROD has its own import.
+- **8A.** Note for QA, written at `docs/to-be-sds/training/SOP0003_v3_DE_NGHI_SUA_CHO_QA_2026_12_04.md`:
+  - the draft v3.0.0 settles S1–S4, with one wording suggestion left on S1;
+  - it does not settle S5 (who approves content) and is out of date on four points (review step, adding a session after the list is confirmed, repeat on several days, absent people / reading rights).
+
+**Verified:**
+- Backend tests pass:
+  - new: `TrainingActivityFlowViewTest` 4/4, `TrainingShadowStateRefusalTest` 2/2, `TrainingMakeupHeadReminderTest` 2/2, `TrainingMatrixUnitFilterTest` 2/2, `TrainingSessionRepeatAndReopenTest` 4/4 (closes the missing tests of DEC-TRAINING-2026-12-04-01);
+  - still passing: notification registry tests, matrix tests, adapter/policy tests.
+- Frontend: `tsc` and eslint clean; vitest for training-activities, i18n and app 521/522. The one failure, `SearchDropdown.enter`, is a timing test that passes alone (34/34).
+
+## DEC-TRAINING-2026-12-04-04: the "Lock for QA" row lock of the Training Matrix is removed (owner chose option A after re-reading SOP.0003; built and deployed on DEV, uncommitted)
+
+- **Decision (owner, 2026-12-04):** a row of a department's Training Matrix can no longer be locked by Quality Assurance, and Quality Assurance can no longer push its locked rows into the matrices of all the other departments.
+- **SOP basis (SOP.0003.02):** section 3 gives each head of department the building of the department's matrix and the QA Manager the approval of the matrix of the plant; 5.3.1 builds the matrix per position, gives Quality Assurance the matrix of senior management, and lists "Tất cả nhân viên" topics as content of every matrix. No clause lets Quality Assurance lock a row inside another department's matrix. The training plan of 2026-11-30 (D3) already proposed the removal.
+- **Kept:** the GMP-topic mark (5.1 and A2-a), the Training Unit (5.1.1, DEC-TRAINING-2026-11-30-02), Remove row (5.3.1), the senior-management columns built by Quality Assurance (5.3.1), and the factory list of plant-wide topics given to a new matrix.
+- **Removed:** the `locked` field of the save request (an old value sent by a client is ignored), the refusal `TRAINING_MATRIX_LOCKED_ROW`, `POST /training/matrix-versions/{id}/apply-locked-rows` and `TRAINING_MATRIX_NO_LOCKED_ROWS`, the copy of locked rows into new matrices, the menu item, the "Required by QA" chip, the "Apply Locked Rows to All Departments" button and dialog, and their catalog strings.
+- **Kept for history, not used any more:** the DB column `locked` (new and copied rows write `false`; DEV had 0 locked rows on 2026-12-04), the report field `locked` of RPT.0034 (approved template revisions name it), the content fingerprint of a version (still reads the column, so the hashes of existing versions do not change), and the audit codes already written.
+- **Evidence (DEV, 2026-12-04):** backend `TrainingMatrix*Test`, `TrainingAuditAccessTest`, `TrainingPersonPositionDetailsTest`, `GlobalSearchServiceTest`, `TrainingImpactServiceTest` 63/63; frontend tsc and eslint clean, vitest training-activities + i18n 359/359; `evidence/training_2026_12_04/ui_1204c.py` 27/27 (M5b, M5c, M7 are the new checks), screens 760–768. Then `api_1204d_lock_removed.py` 12/12: the head of Quality Assurance (`uat31.head.qa`, own department only) saved a row as "all employees" with an old `locked: true` in the request (accepted and ignored, no `locked` comes back), took it off again, and the draft was put back exactly as it was (rows, cells and change reason compared; only its optimistic-lock counter moved); `POST .../apply-locked-rows` answers 404 for admin and for the head. `ui_1204d_head.py` 8/8, screens 770–771: the head's row menu has no lock item, and the "all employees" cell can be pressed. The GMP mark and Training Unit stay with `training.admin.manage`, so the head's menu shows only Remove row. DB: 0 of 922 matrix rows locked.
+- **Not done:** no SOP change proposal written for the GMP-topic mark and the Training Unit column on APD.0011; the GitNexus `detect_changes` is still to run before any commit.
+
+## DEC-TRAINING-2026-12-04-05: the head of department sets the Training Unit of a matrix row; the GMP-topic mark stays with Training administration (owner asked to check against SOP.0003 and then act; built and deployed on DEV, uncommitted)
+
+- **SOP check (SOP.0003.02).** Section 3: the head of the related department builds the training matrix of the department and gives its initial and job-specific training; HR trains rules and safety; the QA Manager approves the matrix. 5.1.1: the training unit follows the content (rules and safety: HR; general principles of GMP: QA; job-specific: related department). 5.3.1: the head builds the matrix for each position on APD.0011 and submits it for approval. APD.0011 itself has no Training Unit and no GMP column (both are additions of the software, DEC-TRAINING-2026-11-30-02 and the plan of 2026-11 "GMP topics are marked by QA, not guessed from the name").
+- **Result.** The Training Unit is part of building the matrix, so it belongs to whoever edits the draft (the head, in scope of the own department); the reviewer and the QA Manager still check it through the signed review and approval. The GMP-topic mark decides who may be a trainer (5.1 "trained in GMP") and the GMP content is trained by QA (5.1.1), so it stays with `training.admin.manage`; the server already ignored a GMP mark sent by anyone else.
+- **Change.** Frontend only: the row menu of `TrainingMatrixGrid` offers the three units whenever the draft is edited (it needed `training.admin.manage` before); the GMP items still need it. The server already stored the unit sent by a matrix editor, so no backend change. Stale comments about the removed row lock were corrected.
+- **Evidence (DEV).** Vitest matrices 41/41 (new test: units without `canMark`, GMP only with it, no lock item); tsc and eslint clean. `api_1204d_lock_removed.py` 15/15 (H10 the head saves a unit and it is kept, H11 a GMP mark sent by the head is not taken, H12 the draft put back as it was). `ui_1204d_head.py` 10/10, screens 772–773 (the head's menu: 3 units and Remove row, no GMP; a chosen unit shows its chip; nothing saved).
+- **Not done:** the long unit chip wraps to two lines in the title cell (as for admin, unchanged); no SOP proposal for adding the two columns to APD.0011.
+
+## DEC-TRAINING-2026-12-04-06: a plant-wide general topic of the Training Matrix takes HR or QA as Training Unit, never the related department; food hygiene and safety counts as HR (owner 2026-12-04; built and deployed on DEV, uncommitted)
+
+- **Question.** The owner saw a "Related department" chip on a row of "Plant-wide general training" (it was chosen on screen by a test, not saved) and asked why it was allowed.
+- **SOP basis.** SOP.0003.02 5.3.1 sorts the matrix into plant-wide general training, department general training and the SOPs of each position, and its examples of plant-wide topics (occupational safety, fire safety, food hygiene and safety, company policies, general GMP, data integrity) are all rules, safety, policy or GMP content. 5.1.1 gives that content to HR (rules, safety, policies) or QA (general principles of GMP); the related department trains job-specific content only. SOP.0003 does not name the unit of "food hygiene and safety": **the owner decided it counts as HR**.
+- **Rule.** `TrainingMatrixService.unitFitsGroup`: on a row of group `FACTORY_GENERAL` the unit `RELATED` is refused with `TRAINING_MATRIX_UNIT_NOT_FOR_FACTORY_TOPIC` (400, nothing saved); the department general and SOP groups take the three units. The row menu offers only HR and QA on a plant-wide row (`unitsForGroup`). The unit is still not guessed from the topic name (food hygiene is set to HR by the person who builds the matrix). DEV had no row with a unit, so no data was affected.
+- **Evidence (DEV, 2026-12-04).** Backend 65/65 (new `TrainingMatrixUnitGroupTest` 2/2); frontend tsc/eslint clean, vitest 360/360. `api_1204d_lock_removed.py` 19/19 (H13 refused with the code, H14 nothing changed, H15 QA on the general row and RELATED on the SOP row kept, H16 draft back as it was); `ui_1204c.py` 28/28 (M6d), `ui_1204d_head.py` 12/12 (U4b, U4e, U4f), `ui_1204e_chip_wrap.py` pass; `ui_1204.py` and `ui_1204b.py` rerun, screens 720–742 and 750–751 retaken (743 not taken: the script looks for the label in lower case, the filter is on screen 742). Screens 772–775.
+
+## DEC-BACKUP-2026-12-04-01: backup is done by the server, EQMS only monitors; the backup agent is removed (owner 2026-12-04; plan written, no code changed)
+
+- **Context.** On-premise target: SAN storage, high-availability servers, two NAS. The owner asked for a simpler Backup & Restore: a nightly backup by the server itself, and a restore that reloads the database and MinIO.
+- **BR-21.** Nightly backup **and** continuous WAL archiving, so a restore can reach any minute, not only 00:00.
+- **BR-22.** Backups are kept for ever; no script deletes one. Only the owner deletes by hand. EQMS warns at 80% / 90% NAS use.
+- **BR-23.** The backup agent, its control database, its network and secrets, the old screens, the 9 backup controllers and the 17 `backup.*` permissions are removed. Before removal the control database and the 3 backup tables of the main database are archived (dump + CSV + SHA256SUMS).
+- **BR-24.** The restore-rehearsal interval is set by the Administrator in EQMS; an overdue rehearsal raises an alert.
+- **Kept from the 2026-12-02 analysis.** SAN + HA guard only against hardware failure (a wrong delete, ransomware or a bad migration reaches both nodes at once), so the copies live off the SAN on NAS1/NAS2. The restore is run by IT with a script, never from the EQMS screens. The database is backed up before MinIO: the GMP buckets are versioned with Object Lock, so a later MinIO copy holds every file the database names.
+- **Plan.** `docs/plans/THIET_KE_BACKUP_RESTORE_DON_GIAN_V2_2026_12_04.md`, sections 3 (scripts), 4 (what stays in EQMS), 6 (removal list), 8 (order A–E).
+- **Not done:** nothing built; point-in-time restore through `pg_basebackup` + WAL not yet tried; the real NAS path and the app's file-before-database write order not checked.
+
+## DEC-TRAINING-2026-12-05-01: GMP training marked on the activity; training unit free on every group; factory-wide list becomes a copied template (owner agreed to the proposals after re-reading SOP.0003; built and deployed on DEV, uncommitted)
+
+- **Context.** The owner reviewed the points without a direct basis in SOP.0003.02 / APD.0011.
+- **1 (owner chose B): Training Unit** stays a column of the screen only; APD.0011 is printed as the current form. No code change.
+- **2A: GMP training** (5.1 "trained in GMP"; the SOP does not list the topics). QA (`training.admin.manage`) marks a training activity (`training_activities.is_gmp`, V921; `PUT /training/activities/{id}/gmp` with a reason, any status, Audit Trail `TRAINING_ACTIVITY_GMP_MARKED`). A trainer is trained in GMP with a not-voided record (not the trainer record) of a marked activity; while no activity is marked, a topic naming GMP still counts. The GMP mark of matrix rows is gone from the screen and a sent value is ignored; the column stays (history, content hash). DEV had 0 marked rows, so nothing was migrated.
+- **3, 4, 5 (3A): replaces DEC-TRAINING-2026-12-04-06.** The table of 5.3.1 is an illustration. The unit follows the content (5.1.1), so every row takes HR, QA or the related department; the rule `TRAINING_MATRIX_UNIT_NOT_FOR_FACTORY_TOPIC` is removed. Food hygiene and safety needs no rule of its own.
+- **6A: factory-wide list** (5.3.1: the head builds the matrix; section 3: the QA Manager approves; the SOP has no list pushed by QA). Its topics are copied **once** as ordinary rows into a new department matrix, or at the first upgrade of one that did not carry them (`training_matrix_versions.carries_factory_rows`); the head may change or remove them. Only the reviewer or approver is shown the topics of the list missing from the version; no notice is sent. Versions that do not carry the list still get it on top (view `training_effective_requirements`), so nobody loses a requirement. Without an effective list nothing is marked.
+- **Consequence to know.** A topic QA adds to the list after a department carries it does not apply to that department by itself; it appears as missing at the next review or approval of that department's matrix.
+- **Defects found while testing and fixed:** the list was copied again at every upgrade (a removed topic came back); a version was marked as carrying the list when no effective list existed.
+- **Evidence.** Backend `Training*Test` + `GlobalSearchServiceTest` 480/480 (new `TrainingMatrixFactoryCopyTest`; `TrainingTrainerServiceTest` updated; `TrainingAbsenceReturnNoticeTest`, stale since the Vietnamese notices, now expects `sendKeyed`). `TrainingAdministrationPermissionTest` not run (needs the notification encryption key). Frontend tsc/eslint clean, vitest 360/360. DEV: `api_1204d` 19/19, `api_1205a` 13/13, `ui_1204c` 28/28, `ui_1204d_head` 12/12, `ui_1205a` 5/5 (screens 780–782). Clone of DEV (dropped afterwards): `api_1205b` 11/12 with F9 failing only on the script's text encoding and re-run of that check not completed; `api_ui_1205c` 5/5 (screens 790–791), run before the empty-list fix.
+- **Not done:** no SOP change needed was identified for 2A, 3A, 6A; `detect_changes` still to run before any commit.
+
+## DEC-BACKUP-2026-12-05-01: removal of the former backup module carried out (owner 2026-12-05; DEV, uncommitted)
+
+- **Owner decided.** The agent's maintenance window (countdown, lock file, Super Administrator) is removed with the agent; the Maintenance Mode switch in Configuration stays. The old DEV backup data (`C:\eqms-dev-backups`) and the volume `eqms_eqms_pg_basebackup` are to be deleted.
+- **Archive.** `backups/archive/backup-module-20261205/` (git-ignored), made and checked before anything was removed.
+- **Builder choices for QA to confirm.** "Backup and Restore Activity" report kept (Audit Trail based); "Backup and Restore Runs" removed, its past runs kept.
+- **Done.** V922; volume `eqms_eqms_pg_basebackup`, control volume, containers, image, network and 4 Postgres roles removed; database ownership back to `eqms`.
+- **Not done.** `C:\eqms-dev-backups` is still on disk (deletion refused by the tool's safety check; owner to delete). Other items: change record `BACKUP_SIMPLIFY_V2_2026_12_05_CHANGE_RECORD.md`.
+
+## DEC-UI-2026-12-05-01: closing animation for every overlay and leaving animation for a deleted table row (owner asked; built and deployed on DEV, uncommitted; no data or permission change)
+
+- Session dialog: labels "Training Mode", "Training Assessment" (Vietnamese "Hình thức đào tạo", "Đánh giá đào tạo"), "Địa điểm đào tạo"; wider dialog; further topics slide in and part away when removed.
+- Overlays removed by their screen without playing their exit now fade out (`ModalExitMarker`, a still inert copy; nothing is added around the overlay, so stacking order is unchanged): FormModal, AlertModal, NavigationGuardModal, ESignatureModal, Drawer, AvatarCropModal, AnnouncementModal, explorer sheets, publishing style dialog, two image viewers.
+- A row whose DELETE (or POST `/remove`, `/delete`) the server accepted is seen leaving when the screen takes it out (`lib/rowRemoval`, response interceptor): a still copy of the row plays where the row was, after the confirmation dialog has closed; nothing waits for it and a refused request shows nothing. (A first version that delayed the response was replaced: the row moved behind the open dialog.) Lines removed on screen only (reviewers, approvers, participants, assigned users/permission sets, recipients, rules, reminders, qualifications, requirement and matrix lines) call `removeRow`. Not covered: cards and lists that are not table rows, bulk deletes, rows whose key is not the id in the request, a delete that also leaves the page.
+- Evidence (DEV): frontend 2521/2521, tsc and eslint clean; `ui_1205e` 3/3, `ui_1205f` 7/7, `ui_1205g` 7/7 (the DELETE answered by the test browser, no record deleted), screens 795–801.
+
+## DEC-UI-2026-12-05-02: Training Matrix Details tidied after an unslop review (owner chose points 1–4 and 6–9; point 5 left as is; built and deployed on DEV, uncommitted)
+
+- Title "Matrix" above the grid and the status sentence removed; the legend moved under the table; the comparison with the previous version is a grey line, amber is kept for what needs action.
+- Headers, group rows, totals and the "All employees" column are neutral; green is on the ticks only. "No" for annual training and an empty code show as a grey dash.
+- "Only Work Positions with a requirement": on while reading, off while editing; a position whose requirement changed since the previous version stays in view.
+- Rows are numbered in the order shown. **Known difference:** the APD.0011 export still numbers in stored row order, so the two numbers can differ for the same row until the owner decides.
+
+## DEF-UI-2026-12-05-03: opening and closing a group of the Training Matrix was slow (reported by the owner; fixed and deployed on DEV, uncommitted)
+
+- Cause: every cell of a group ran its own height animation (about 400 at once for 34 rows). Those animations were removed; the rows appear and disappear at once, only the arrow turns.
+- Measured on the QC effective matrix (`perf_1205h_group_toggle.py`): before, with the CPU slowed 4x, close about 1.0 s and open about 1.6 s; after, close 0.12–0.27 s and open 0.54–0.58 s (normal CPU: close under 35 ms, open 73–88 ms). Keeping closed rows mounted but hidden was tried and discarded (closing became slower).
+- Not changed: pointing at a column redraws the whole table (column highlight).
+
+## DEF-UI-2026-12-05-04: smooth opening and closing of a Training Matrix group (owner: the instant version was too abrupt; deployed on DEV, uncommitted)
+
+- Same timing as the other expandable rows (0.4 s, ease-in-out). Cell heights are not animated (that caused DEF-UI-2026-12-05-03): the rows below slide as a whole while the group fades (`useGroupMotion`); reduced motion switches instantly.
+- Evidence: `ui_1205i_group_motion.py` 7/7 (motion 333–360 ms, 23–24 positions seen in the frame, longest frame 27 ms on normal CPU; it starts 113–175 ms after the press); `ui_1204c` 28/28, `ui_1204d_head` 12/12.
+
+## DEC-UI-2026-12-05-05: the heading of a Training Matrix group stays under the head of the table while scrolling (owner asked; deployed on DEV, uncommitted)
+
+- The next heading takes its place; closing a stuck group brings the person to its heading. `ui_1205j_sticky_groups.py` 5/5, `ui_1205i` 7/7, vitest training 354/354. Where the rows after a group are shorter than the frame, the later heading cannot reach the top (nothing left to scroll).
+
+## DEC-UI-2026-12-05-06: one system font everywhere; slit above the stuck group heading (owner reported; deployed on DEV, uncommitted)
+
+- Font: tabular figures are switched off system-wide and `font-mono`, `code`, `kbd`, `samp` use the configured font; only `<pre>` stays monospaced. **Trade-off:** digits in numeric columns are no longer of equal width.
+- Slit: could not be reproduced (widths 1150–2300, scale 1, 1.25, 1.5, head height changes). The head height is now measured after every drawing, on resize, when fonts arrive and while scrolling, and the heading overlaps by 1 px. Waiting for the owner to confirm on their machine.
+- `ui_1205k_gap_and_font.py` 11/11 at scale 1 and 1.25, `ui_1205j` 5/5, frontend 2524/2524.
+
+## DEC-UI-2026-12-05-07: colours of the Training Matrix (owner chose proposals A and B together; deployed on DEV, uncommitted)
+
+- Replaces point 3 of DEC-UI-2026-12-05-02 for the head: "All employees" pale blue, Work Positions pale green, annual training pale amber; the body stays white; ticks keep the strong green.
+- Each group heading has its own colour and a short bar: whole factory green, department blue, SOP violet.
+
+## DEF-UI-2026-12-05-08: the totals row of the Training Matrix jumped while a group was opened or closed (reported by the owner; fixed and deployed on DEV, uncommitted)
+
+- Cause: while the table fitted its frame, the totals row (stuck to the bottom) was also slid with the rows, so it moved twice and snapped back. It now only follows the frame; the target height includes the frame's border and scroll bar.
+- `ui_1205l_footer_steady.py` 10/10 (failed 4 of 10 before), position sampled every frame.
+
+## DEC-UI-2026-12-05-09: edge of the pinned columns of the Training Matrix (owner chose proposal B; deployed on DEV, uncommitted)
+
+- The per-cell shadow is removed. Hairline only while nothing is underneath; an unbroken soft shade after the title column once scrolled right, and before the annual column while cells remain under it (`data-under-left` / `data-under-right`, `utilities.css`). The group heading carries the left shade, not the right one.
+- `ui_1205m_pinned_edge.py` 5/5, `ui_1205i` 7/7, `ui_1205l` 10/10, `ui_1205j` 5/5 (its closing check now allows the 1 px overlap of DEC-UI-2026-12-05-06).
+
+## DEC-BACKUP-2026-12-05-02: report kept; backup alert recipients by permission; failed rehearsal may be approved (owner decision)
+
+- The "Backup and Restore Activity" report is kept.
+- Who is told and who may act is given by permission in Security & Authorization. New `backup.alert.receive` (V924) receives the backup alerts, apart from `backup.admin.manage`; the sets that held manage get it. An overdue rehearsal goes to `backup.rehearsal.record`, a record waiting to `backup.rehearsal.approve`. The five backup permissions form one group.
+- QA may approve a failed rehearsal record; it is never counted as a good rehearsal (already so).
+
+## DEC-UI-2026-12-05-10: the frame of the Training Matrix keeps its height while groups are closed (owner chose option A for smoothness; deployed on DEV, uncommitted)
+
+- The frame is no longer resized: a filler row takes the room of the closed rows, the totals stay at the bottom; with every group open again nothing is left set. Replaces the height animation of DEF-UI-2026-12-05-04.
+- The rows of each group are built once and reused; groups longer than 12 rows are no longer faded, only covered and uncovered by the rows below.
+- Measured (`perf_1205n_frame_height.py`): normal CPU 76–83 frames per 1.1 s, at most 1 slow frame; with the CPU slowed 4x the 34-row group still starts 0.3–0.7 s after the press.
+- `ui_1205o` 6/6, `ui_1205i` 7/7, `ui_1205j` 5/5, `ui_1205l` 10/10, `ui_1205m` 5/5, `ui_1204c` 28/28, `ui_1204d_head` 12/12, vitest training 354/354 (one exam-block test failed once and passed on rerun).
+
+## DEF-UI-2026-12-05-11: the last group of the Training Matrix vanished instead of closing (reported by the owner; fixed and deployed on DEV, uncommitted)
+
+- Cause: the closing motion is the rows below sliding over the group; the last group has none. The empty filler row now takes part and is stretched for the motion (the frame held at its height), so every group closes and opens the same way.
+- `ui_1205p_last_group.py` 7/7, `ui_1205i/j/l/m/o` and `ui_1204c/d` all pass, vitest training 354/354.
+
+## DEF-UI-2026-12-05-12: the right pinned column shook with every group closed (reported by the owner; fixed and deployed on DEV, uncommitted)
+
+- Cause: at some window sizes and zoom levels the vertical scroll bar of the matrix frame came and went in a loop with the filler row. While what is left fits the frame there is now no vertical scroll bar, the filler stays 1 px short, and the table itself is no longer watched.
+- `ui_1205q_no_shake.py`: shaking reproduced before the fix; 300/300 after (60 window sizes at 5 scale factors).
+
+## DEC-TRAINING-2026-12-05-12: New and Edit of a Work Position are pages of their own (owner asked; built and deployed on DEV, uncommitted)
+
+- `/settings/administration/training/job-roles/new` and `/{id}/edit` (shown as menu-based addresses), title and breadcrumb, Save only when something changed, question before leaving with unsaved input, Back, an Audit Trail tab on edit. The form dialog is gone; View Details and activate/deactivate stay on the list. Menu place and permission (`training.admin.manage`) unchanged. SOP.0003 uses Work Positions but does not say who keeps the list.
+- Audit Trail: the entry now records every field that changed (code, name, department, job title by name, description, jurisdiction, senior management, status; before: only name, status, senior). `TrainingAuditAccess` lets whoever may open the screen read the trail of a Work Position.
+- Evidence: backend 480/480, frontend 2524/2524, `ui_1205r` P1–P9, P11, P14 pass and `ui_1205s` P12–P13 pass (screens 830–832); audit field changes checked in the database. One DEV test record `UAT-1205-163002` remains, inactive.
+- Layout changed the same day at the owner's request: one card like the document detail (tabs, content, no inner frame), description and jurisdiction on a row each, a dot on General Information while a change is not saved. `ui_1205t_work_position_layout.py` 8/8 (screens 833–834), vitest settings + i18n 467/467.

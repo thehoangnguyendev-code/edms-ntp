@@ -1,0 +1,18 @@
+{
+  "result": "FAILED",
+  "serverVersion": "17.10",
+  "lastAuditEntry": "2026-12-04 21:13:43",
+  "referenced": 1474,
+  "missing": 244,
+  "acceptedMissing": 641,
+  "contentChecked": 589,
+  "differs": 0,
+  "rowCounts": {
+    "controlled_copies": 3195,
+    "app_users": 6174,
+    "documents": 10761,
+    "document_revisions": 8446,
+    "electronic_signatures": 11313,
+    "audit_logs": 105429
+  }
+}
