@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { expandChange, isTechnicalField } from "../changeRows";
+import { expandChange, isTechnicalField } from "@/features/audit-trail/utils/changeRows";
 
 describe("changeRows", () => {
   it("tells what happened to a value: set, changed or cleared", () => {

@@ -1,6 +1,6 @@
 import React from 'react';
 import { useLanguage } from "@/i18n";
-import { cn } from '../utils';
+import { cn } from '@/components/ui/utils';
 import { displayNode } from '@/utils/machineText';
 import { statusColor } from './statusColors';
 

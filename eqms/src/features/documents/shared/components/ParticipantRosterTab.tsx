@@ -5,12 +5,13 @@ import { Button } from "@/components/ui/button/Button";
 import { cn } from "@/components/ui/utils";
 import { trFormat, tr } from "@/i18n";
 import { FormModal } from "@/components/ui/modal/FormModal";
-import { securityApi } from "@/services/api/security";
-import { settingsApi } from "@/services/api/settings";
+import { securityApi } from "@/api/security";
+import { settingsApi } from "@/api/settings";
 import { filterOutExcludedWorkflowParticipants } from "@/features/documents/shared/workflowParticipantFilters";
-import type { User as AppUser } from "@/types";
-import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import type { User as AppUser } from "@/types/user";
+import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
+import { removeRow } from "@/lib/rowRemoval";
 
 export interface Participant extends Pick<AppUser, "id" | "fullName" | "username" | "position" | "email" | "department"> {
     order?: number;
@@ -453,7 +454,7 @@ export const ParticipantRosterTab: React.FC<ParticipantRosterTabProps> = ({
                                         {allowRemove && (
                                             <TableMarkup.Cell className="py-2 px-2 sm:py-3.5 sm:px-4 text-center whitespace-nowrap">
                                                 <Button
-                                                    onClick={() => removeParticipant(participant.id)}
+                                                    onClick={(event) => removeRow(event.currentTarget, () => removeParticipant(participant.id))}
                                                     variant="ghost"
                                                     size="icon-sm"
                                                     className="text-slate-400 hover:text-red-500 hover:bg-red-50"

@@ -5,10 +5,10 @@ import { Eye } from "lucide-react";
 import { DataTable, type DataTableColumn } from "@/components/ui/table";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { TablePagination } from "@/components/ui/table/TablePagination";
-import { extractApiMessage } from "@/features/settings/dictionaries/utils";
+import { extractApiMessage } from "@/utils/dictionaries";
 import { formatDateTime } from "@/utils/format";
-import { executedRecordApi, type ExecutedRecord } from "@/services/api/executedRecords";
-import { useEntityChanged } from "@/features/realtime/useEntityChanged";
+import { executedRecordApi, type ExecutedRecord } from "@/features/documents/api/executedRecords";
+import { useEntityChanged } from "@/hooks/useEntityChanged";
 import { RecordScanPreview } from "@/features/documents/executed-records/RecordScanPreview";
 import { tr } from "@/i18n";
 

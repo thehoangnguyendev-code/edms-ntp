@@ -10,21 +10,21 @@ const rows = [
 ];
 const api = vi.hoisted(() => ({ queue: vi.fn(), submit: vi.fn(), download: vi.fn(), view: vi.fn() }));
 const toast = vi.hoisted(() => ({ showToast: vi.fn() }));
-vi.mock("@/services/api/trainingActivities", () => ({ trainingLegacyApi: api, trainingError: () => "error" }));
+vi.mock("@/api/trainingActivities", () => ({ trainingLegacyApi: api, trainingError: () => "error" }));
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => toast }));
 vi.mock("@/hooks/usePersistedState", () => ({ usePersistedState: (_k: string, v: unknown) => React.useState(v) }));
 vi.mock("@/components/ui/page/PageHeader", () => ({ PageHeader: ({ title }: any) => <h1>{title}</h1> }));
 vi.mock("@/components/ui/esign-modal/ESignatureModal", () => ({ ESignatureModal: () => null }));
 vi.mock("@/components/ui/modal/FormModal", () => ({ FormModal: ({ isOpen, title, children, footerExtra, showCancel }: any) => (isOpen ? <div role="dialog" aria-label={title} data-cancel={String(showCancel)}>{children}{footerExtra}</div> : null) }));
-vi.mock("@/features/documents/shared/components/PdfPreviewModal", () => ({
+vi.mock("@/components/document-viewer/PdfPreviewModal", () => ({
   PdfPreviewModal: ({ title, fileUrl, showCancel }: any) => <div role="dialog" aria-label={title} data-url={fileUrl} data-cancel={String(showCancel)} />,
 }));
-vi.mock("../../shared/useListFilters", () => ({
+vi.mock("@/hooks/listFilters", () => ({
   resettingDates: () => [],
   useDateRange: () => ({ filter: {}, params: () => ({}), clear: vi.fn(), isSet: false, from: "", to: "" }),
   useDepartmentOptions: () => [],
 }));
-vi.mock("@/features/settings/shared/hooks/useServerTable", () => ({
+vi.mock("@/hooks/useServerTable", () => ({
   useServerTable: () => ({
     items: rows, isLoading: false, sortConfig: {}, handleSort: vi.fn(), currentPage: 1, itemsPerPage: 10, totalItems: 3, totalPages: 1,
     setCurrentPage: vi.fn(), setItemsPerPage: vi.fn(), searchQuery: "", setSearchQuery: vi.fn(), reload: vi.fn(),
@@ -39,11 +39,11 @@ vi.mock("@/components/ui/table/DataTable", () => ({
     </table>
   ),
 }));
-vi.mock("@/features/report/shared/ReportListToolbar", () => ({
+vi.mock("@/components/table/ReportListToolbar", () => ({
   ReportListToolbar: ({ searchPlaceholder, children }: any) => <div><input aria-label="Search" placeholder={searchPlaceholder} />{children}</div>,
 }));
 
-import { TrainingLegacyEvidenceView } from "../TrainingLegacyEvidenceView";
+import { TrainingLegacyEvidenceView } from "@/features/training-activities/records/TrainingLegacyEvidenceView";
 
 const downloads: string[] = [];
 

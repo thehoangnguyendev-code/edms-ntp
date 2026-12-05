@@ -3,12 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({ assessment: vi.fn() }));
 const files = vi.hoisted(() => ({ list: vi.fn(), uploadEvidence: vi.fn() }));
-vi.mock("@/services/api/trainingActivities", async (importOriginal) => ({ ...(await importOriginal<object>()), trainingActivitiesApi: api, trainingFilesApi: files }));
+vi.mock("@/api/trainingActivities", async (importOriginal) => ({ ...(await importOriginal<object>()), trainingActivitiesApi: api, trainingFilesApi: files }));
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
-vi.mock("../../../../shared/TrainingScannedTestsModal", () => ({ TrainingScannedTestsModal: () => <div>SCANNED TESTS</div> }));
+vi.mock("@/features/training-activities/shared/TrainingScannedTestsModal", () => ({ TrainingScannedTestsModal: () => <div>SCANNED TESTS</div> }));
 
-import { WorkspaceResultsTable } from "../WorkspaceResultsTable";
-import type { TrainingParticipant } from "@/services/api/trainingActivities";
+import { WorkspaceResultsTable } from "@/features/training-activities/activities/components/workspace/WorkspaceResultsTable";
+import type { TrainingParticipant } from "@/api/trainingActivities";
 
 const person = (n: number, over: Partial<TrainingParticipant> = {}): TrainingParticipant => ({
   id: `p${n}`, sessionId: "s1", personUserId: `u${n}`, fullName: `Trainee ${n}`, employeeCode: `E-${n}`, department: "QA", state: "ATTENDED", result: "PENDING", ...over,

@@ -5,19 +5,19 @@ import { PageHeader } from "@/components/ui/page/PageHeader";
 import { trainingAdministrationBase } from "@/components/ui/breadcrumb/breadcrumbs/settings";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import { FormModal } from "@/components/ui/modal/FormModal";
-import { FormField } from "@/components/ui/form/ResponsiveForm";
+import { FormField } from "@/components/ui/form/responsiveForm";
 import { DataTable, useCustomColumnLayout, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { useToast } from "@/components/ui/toast/Toast";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useTableDragScroll } from "@/hooks/useTableDragScroll";
-import { useServerTable } from "@/features/settings/shared/hooks/useServerTable";
-import { ReportListToolbar, type ReportSelectFilter } from "@/features/report/shared/ReportListToolbar";
-import { Input, Textarea } from "@/features/training-activities/shared/TrainingFields";
-import { useTrainingRowMenu } from "@/features/training-activities/shared/useTrainingRowMenu";
-import { when } from "@/features/training-activities/shared/trainingLabels";
-import { trainingCodeRulesApi, trainingError, type TrainingCodeRule } from "@/services/api/trainingActivities";
+import { useServerTable } from "@/hooks/useServerTable";
+import { ReportListToolbar, type ReportSelectFilter } from "@/components/table/ReportListToolbar";
+import { Input, Textarea } from "@/components/training/trainingFields";
+import { useTrainingRowMenu } from "@/components/training/useTrainingRowMenu";
+import { when } from "@/utils/labels/trainingLabels";
+import { trainingCodeRulesApi, trainingError, type TrainingCodeRule } from "@/api/trainingActivities";
 import { tr, trFormat } from "@/i18n";
 
 /** The parts a pattern can use, with what each one gives. The server checks the pattern; this list only helps to write it. */

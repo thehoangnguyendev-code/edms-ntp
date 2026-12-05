@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
-import { reportTemplatesApi } from "@/services/api/reportTemplates";
-import { ReportChartPreview } from "../templates/ReportChartPreview";
+import { reportTemplatesApi } from "@/api/reportTemplates";
+import { ReportChartPreview } from "@/features/report/templates/ReportChartPreview";
 
-vi.mock("@/services/api/reportTemplates", async (importOriginal) => ({
+vi.mock("@/api/reportTemplates", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   reportTemplatesApi: { chartPreview: vi.fn() },
 }));

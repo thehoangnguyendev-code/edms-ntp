@@ -1,4 +1,4 @@
-import { ROUTES } from '@/app/routes.constants';
+import { ROUTES } from '@/config/routes';
 
 /**
  * The pages of Configuration. Each used to be a tab of one screen (?tab=...); now each is its own menu entry, address, title and breadcrumb, in the same order the tabs had.

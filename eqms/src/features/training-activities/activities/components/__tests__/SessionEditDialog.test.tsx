@@ -1,11 +1,11 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { TrainingSession } from "@/services/api/trainingActivities";
+import type { TrainingSession } from "@/api/trainingActivities";
 
-vi.mock("../TrainingActivityPlanning", () => ({ PersonPicker: () => <div>person picker</div> }));
-vi.mock("../../../shared/TrainingDateField", () => ({ TrainingDateField: () => <div>date field</div> }));
+vi.mock("@/features/training-activities/activities/components/trainingActivityPlanning", () => ({ PersonPicker: () => <div>person picker</div> }));
+vi.mock("@/components/training/TrainingDateField", () => ({ TrainingDateField: () => <div>date field</div> }));
 
-import { SessionEditDialog } from "../SessionEditDialog";
+import { SessionEditDialog } from "@/features/training-activities/activities/components/SessionEditDialog";
 
 afterEach(cleanup);
 

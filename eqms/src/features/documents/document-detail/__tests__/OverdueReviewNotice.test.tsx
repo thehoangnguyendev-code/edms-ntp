@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { isReviewOverdue, OverdueReviewNotice } from "../OverdueReviewNotice";
+import { isReviewOverdue, OverdueReviewNotice } from "@/features/documents/document-detail/OverdueReviewNotice";
 
 afterEach(cleanup);
 

@@ -3,12 +3,12 @@ import { useCallback, useState } from "react";
 import { ChevronsUpDown } from "lucide-react";
 import { Drawer } from "@/components/ui/drawer/Drawer";
 import { TabNav } from "@/components/ui/tabs/TabNav";
-import type { TrainingActivityDetail, TrainingCapabilities, TrainingParticipant } from "@/services/api/trainingActivities";
-import type { ActivityMode } from "../../TrainingActivityDetailPage";
-import { TrainingActivityFilesTab } from "../TrainingActivityFilesTab";
-import { TrainingExamBlock } from "../TrainingExamBlock";
-import { TrainingPrintedPacks } from "../TrainingPaperBlock";
-import { TrainingTranscriptionBlock } from "../TrainingTranscriptionBlock";
+import type { TrainingActivityDetail, TrainingCapabilities, TrainingParticipant } from "@/api/trainingActivities";
+import type { ActivityMode } from "@/features/training-activities/activities/TrainingActivityDetailView";
+import { TrainingActivityFilesTab } from "@/features/training-activities/activities/components/TrainingActivityFilesTab";
+import { TrainingExamBlock } from "@/features/training-activities/activities/components/TrainingExamBlock";
+import { TrainingPrintedPacks } from "@/features/training-activities/activities/components/trainingPaperBlock";
+import { TrainingTranscriptionBlock } from "@/features/training-activities/activities/components/TrainingTranscriptionBlock";
 import { tr, trFormat, trPlural } from "@/i18n";
 
 type Key = "test" | "materials" | "packs" | "typed" | "scans";

@@ -1,6 +1,12 @@
 import '@testing-library/jest-dom/vitest';
 import { beforeEach } from 'vitest';
+// from the dom package, not the react one: loading React here would come before the AnimationEvent shim some tests declare with vi.hoisted
+import { configure } from '@testing-library/dom';
 import { setCatalogLanguage } from './src/i18n/catalog';
+
+// waitFor/findBy give up after 1 second by default. When the whole suite runs at once a screen can take longer than that to
+// settle, and the test failed for time, not for what it checks (the same reason testTimeout is 30 seconds in vitest.config.ts).
+configure({ asyncUtilTimeout: 5000 });
 
 // `tr` reads the last language painted by the provider; a test that switches language must not leak that state into
 // the next test, which expects the English fallback.

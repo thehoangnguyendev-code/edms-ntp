@@ -1,7 +1,7 @@
 import { cleanup, render, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { gsap } from '@/lib/gsap';
-import { WorkflowStepper } from '../WorkflowStepper';
+import { WorkflowStepper } from '@/components/ui/workflow-stepper/WorkflowStepper';
 
 const STEPS = ['Draft', 'Review', 'Approval', 'Effective'];
 const motion = (reduce: boolean) => vi.stubGlobal('matchMedia', (query: string) => ({ matches: reduce && query.includes('reduce'), media: query }));

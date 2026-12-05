@@ -13,7 +13,7 @@ import {
   type VisualChip,
   type VisualColors,
   type VisualInfo,
-} from "./VisualParts";
+} from "@/components/ui/animated-card/visualParts";
 
 export interface BarDatum {
   label: string;

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createScrollSync } from "../scrollSync";
+import { createScrollSync } from "@/features/documents/shared/components/scrollSync";
 
 const started = () => {
   const move = vi.fn();

@@ -7,10 +7,11 @@ import { FormModal } from "@/components/ui/modal/FormModal";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { cn } from "@/components/ui/utils";
-import { useDebounce, useTableDragScroll } from "@/hooks";
-import { metadataApi } from "@/services/api/metadata";
-import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { useDebounce } from "@/hooks/useDebounce";
+import { useTableDragScroll } from "@/hooks/useTableDragScroll";
+import { metadataApi } from "@/api/metadata";
+import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr, trFormat } from "@/i18n";
 
 export interface SimulatorActor {

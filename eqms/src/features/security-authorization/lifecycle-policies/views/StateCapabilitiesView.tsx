@@ -1,3 +1,4 @@
+import { optionText } from "@/components/ui/select/Select";
 import { useViewState } from "@/hooks/useViewState";
 import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
 import { ConfiguredDesktopFilters } from '@/components/ui/filter/ConfiguredDesktopFilters';
@@ -18,16 +19,18 @@ import { TablePagination } from "@/components/ui/table/TablePagination";
 import { DataTable, useCustomColumnLayout, type DataTableAction, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { DateRangePicker } from "@/components/ui/datetime-picker/DateRangePicker";
 import { PortalDropdownMenu, DropdownMenuItem } from "@/components/ui/dropdown";
-import { usePortalDropdown, useTableDragScroll, useDebounce } from "@/hooks";
+import { usePortalDropdown } from "@/hooks/usePortalDropdown";
+import { useTableDragScroll } from "@/hooks/useTableDragScroll";
+import { useDebounce } from "@/hooks/useDebounce";
 import { cn } from "@/components/ui/utils";
 import { formatDateTime } from "@/utils/format";
-import { lifecycleStatePolicyApi, type LifecycleStatePolicy, type LifecycleStatePolicyOptions } from "@/services/api/lifecycleStatePolicy";
+import { lifecycleStatePolicyApi, type LifecycleStatePolicy, type LifecycleStatePolicyOptions } from "@/features/security-authorization/api/lifecycleStatePolicy";
 import { workflowAuthorization as workflowAuthorizationBreadcrumb } from "@/components/ui/breadcrumb/breadcrumbs/settings";
 import { usePermissions } from "@/hooks/usePermissions";
-import { useSecurityESign } from "@/features/security-authorization/shared/useSecurityESign";
-import { ROUTES } from "@/app/routes.constants";
-import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { useSecurityESign } from "@/hooks/useSecurityESign";
+import { ROUTES } from "@/config/routes";
+import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { statusText } from "@/features/security-authorization/shared/humanizeCode";
 import { tr } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
@@ -507,7 +510,7 @@ export const StateCapabilitiesView: React.FC<{ embedded?: boolean }> = ({ embedd
           <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
             {capabilityOptions.map((opt) => (
               <button key={String(opt.value)} onClick={() => { setCapabilityFilter(String(opt.value)); setCurrentPage(1); }} className={filterOptionClass(capabilityFilter === opt.value)}>
-                <span className="text-xs">{tr(opt.label)}</span>
+                <span className="text-xs">{optionText(opt)}</span>
                 {capabilityFilter === opt.value && <Check className="h-4 w-4 text-emerald-500" />}
               </button>
             ))}
@@ -517,7 +520,7 @@ export const StateCapabilitiesView: React.FC<{ embedded?: boolean }> = ({ embedd
           <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
             {scopeOptions.map((opt) => (
               <button key={String(opt.value)} onClick={() => { setScopeFilter(String(opt.value)); setCurrentPage(1); }} className={filterOptionClass(scopeFilter === opt.value)}>
-                <span className="text-xs">{tr(opt.label)}</span>
+                <span className="text-xs">{optionText(opt)}</span>
                 {scopeFilter === opt.value && <Check className="h-4 w-4 text-emerald-500" />}
               </button>
             ))}
@@ -527,7 +530,7 @@ export const StateCapabilitiesView: React.FC<{ embedded?: boolean }> = ({ embedd
           <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
             {TYPE_OPTIONS.map((opt) => (
               <button key={String(opt.value)} onClick={() => { setTypeFilter(String(opt.value)); setCurrentPage(1); }} className={filterOptionClass(typeFilter === opt.value)}>
-                <span className="text-xs">{tr(opt.label)}</span>
+                <span className="text-xs">{optionText(opt)}</span>
                 {typeFilter === opt.value && <Check className="h-4 w-4 text-emerald-500" />}
               </button>
             ))}
@@ -537,7 +540,7 @@ export const StateCapabilitiesView: React.FC<{ embedded?: boolean }> = ({ embedd
           <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
             {ACTIVE_OPTIONS.map((opt) => (
               <button key={String(opt.value)} onClick={() => { setActiveFilter(String(opt.value)); setCurrentPage(1); }} className={filterOptionClass(activeFilter === opt.value)}>
-                <span className="text-xs">{tr(opt.label)}</span>
+                <span className="text-xs">{optionText(opt)}</span>
                 {activeFilter === opt.value && <Check className="h-4 w-4 text-emerald-500" />}
               </button>
             ))}

@@ -1,7 +1,7 @@
 import React from 'react';
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { hasUnsavedScreen, useReportUnsavedChanges } from '../useReportUnsavedChanges';
+import { hasUnsavedScreen, useReportUnsavedChanges } from '@/hooks/useReportUnsavedChanges';
 
 const Screen: React.FC<{ id: string; dirty: boolean }> = ({ id, dirty }) => {
   useReportUnsavedChanges(id, dirty);

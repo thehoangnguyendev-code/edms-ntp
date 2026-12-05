@@ -4,10 +4,10 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const auth = vi.hoisted(() => ({ user: { mfaEnabled: false, mfaSetupRequired: true } as Record<string, unknown>, updateUser: vi.fn() }));
 const api = vi.hoisted(() => ({ setupMFA: vi.fn(), enableMFA: vi.fn(), disableMFA: vi.fn(), updateMfaSettings: vi.fn(), getCurrentUser: vi.fn() }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => auth }));
-vi.mock("@/services/api/auth", () => ({ authApi: api }));
+vi.mock("@/api/auth", () => ({ authApi: api }));
 vi.mock("qrcode.react", () => ({ QRCodeSVG: ({ value }: { value: string }) => <svg data-testid="qr" data-value={value} /> }));
 
-import { SecuritySettingsTab } from "../SecuritySettingsTab";
+import { SecuritySettingsTab } from "@/features/preferences/components/SecuritySettingsTab";
 
 beforeEach(() => {
   auth.user = { mfaEnabled: false, mfaSetupRequired: true };

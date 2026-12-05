@@ -1,3 +1,4 @@
+import { optionText } from "@/components/ui/select/Select";
 import { useViewState } from "@/hooks/useViewState";
 import { ClearFiltersButton, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
 import { ConfiguredDesktopFilters } from '@/components/ui/filter/ConfiguredDesktopFilters';
@@ -13,19 +14,19 @@ import { Checkbox } from "@/components/ui/checkbox/Checkbox";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { DataTable, useCustomColumnLayout, type DataTableAction, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
-import type { PositionItem, BusinessUnit, DepartmentItem } from "../types";
-import { usePortalDropdown } from "@/hooks";
+import type { PositionItem, BusinessUnit, DepartmentItem } from "@/types/dictionaries.types";
+import { usePortalDropdown } from "@/hooks/usePortalDropdown";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { useOpenedFormDirty } from "@/hooks/useFormDirty";
 import { Button } from "@/components/ui/button/Button";
 import { FilterDrawer, FilterAccordionItem } from "@/components/ui/filter/FilterDrawer";
 import {IconFilter2, IconPencilMinus, IconToggleLeft, IconToggleRight} from "@tabler/icons-react";
-import { dictionaryApi } from "@/services/api";
+import { dictionaryApi } from "@/api/dictionary";
 import { useToast } from "@/components/ui/toast";
-import { extractApiMessage } from "../utils";
-import { useDictionaryServerTable } from "../hooks/useDictionaryServerTable";
+import { extractApiMessage } from "@/utils/dictionaries";
+import { useDictionaryServerTable } from "@/hooks/useDictionaryServerTable";
 import { usePermissions } from "@/hooks/usePermissions";
-import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
+import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { useResetPageOnChange } from "@/hooks/useResetPageOnChange";
 import { tr } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
@@ -121,7 +122,7 @@ export const PositionsTab = React.forwardRef<
           dictionaryApi.getBusinessUnits(),
           dictionaryApi.getDepartments(),
         ]);
-        setBusinessUnits(businessUnitRows.map((unit) => ({ label: unit.name, value: unit.name })));
+        setBusinessUnits(businessUnitRows.map((unit) => ({ raw: true, label: unit.name, value: unit.name })));
         setDepartments(departmentRows);
       } catch (error) {
       }
@@ -326,7 +327,7 @@ export const PositionsTab = React.forwardRef<
         { label: "All", value: "All" },
         ...departments
           .filter((dept) => dept.businessUnit === draft.businessUnitFilter)
-          .map((dept) => ({ label: dept.name, value: dept.name })),
+          .map((dept) => ({ raw: true, label: dept.name, value: dept.name })),
       ],
       onChange: (value) => {
         setDepartmentFilter(value);
@@ -610,7 +611,7 @@ export const PositionsTab = React.forwardRef<
                 onClick={() => { setBusinessUnitFilter(opt.value as "All" | BusinessUnit); setDepartmentFilter("All"); setCurrentPage(1); }}
                 className={getOptionClassName(businessUnitFilter === opt.value)}
               >
-                <span className="text-xs">{tr(opt.label)}</span>
+                <span className="text-xs">{optionText(opt)}</span>
                 {businessUnitFilter === opt.value && <Check size={16} className="text-emerald-500" />}
               </button>
             ))}
@@ -644,7 +645,7 @@ export const PositionsTab = React.forwardRef<
                 onClick={() => { setStatusFilter(opt.value as "All" | "Active" | "Inactive"); setCurrentPage(1); }}
                 className={getOptionClassName(statusFilter === opt.value)}
               >
-                <span className="text-xs">{tr(opt.label)}</span>
+                <span className="text-xs">{optionText(opt)}</span>
                 {statusFilter === opt.value && <Check size={16} className="text-emerald-500" />}
               </button>
             ))}
@@ -774,7 +775,7 @@ const PositionModal: React.FC<PositionModalProps> = ({ isOpen, onClose, item, is
               { label: tr("Select Department"), value: "" },
               ...allDepartments
                 .filter((d) => d.businessUnit === formData.businessUnit)
-                .map((d) => ({ label: d.name, value: d.name })),
+                .map((d) => ({ raw: true, label: d.name, value: d.name })),
             ]}
             placeholder={tr("Select Department")}
             disabled={isSaving}

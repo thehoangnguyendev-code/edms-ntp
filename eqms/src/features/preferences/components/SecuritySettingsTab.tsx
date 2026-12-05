@@ -1,12 +1,12 @@
-﻿import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ShieldCheck, Mail, Clock3, RefreshCw } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { Button } from '@/components/ui/button/Button';
 import { cn } from '@/components/ui/utils';
 import { AlertModal } from '@/components/ui/modal/AlertModal';
-import { Switch } from '@/components/ui';
+import { Switch } from "@/components/ui/switch/Switch";
 import { FormSection } from '@/components/ui/form/FormSection';
-import { authApi } from '@/services/api/auth';
+import { authApi } from '@/api/auth';
 import { useAuth } from '@/contexts/AuthContext';
 import { OtpInput } from '@/components/ui/otp-input';
 import { CopyButton } from '@/components/ui/button/CopyButton';

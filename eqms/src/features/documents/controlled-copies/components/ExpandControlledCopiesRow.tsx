@@ -1,29 +1,30 @@
 import React, { useEffect, useState } from "react";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
-import { authTokenStore } from "@/services/authTokenStore";
+import { authTokenStore } from "@/lib/authTokenStore";
 import { motion } from "framer-motion";
 import { EXPAND_CONTENT_MOTION, useExpandTransition } from "@/components/ui/table/expandMotion";
 import { PortalDropdownMenu } from "@/components/ui/dropdown";
 import { Badge, type BadgeColor } from "@/components/ui/badge/Badge";
-import { useNavigateWithLoading, usePortalDropdown, type PortalDropdownPosition } from "@/hooks";
-import { ROUTES } from "@/app/routes.constants";
-import { CONTROLLED_COPY_MUTATED_EVENT, documentApi } from "@/services/api/documents";
+import { useNavigateWithLoading } from "@/hooks/useNavigateWithLoading";
+import { usePortalDropdown, type PortalDropdownPosition } from "@/hooks/usePortalDropdown";
+import { ROUTES } from "@/config/routes";
+import { CONTROLLED_COPY_MUTATED_EVENT, documentApi } from "@/api/documents";
 import { buildControlledCopySnapshotState } from "@/features/documents/shared/detailSnapshotHelpers";
 import { formatDateTime, formatDateTimeParts, formatDateUS } from "@/utils/format";
 import { getStatusBadgeColor } from "@/utils/status";
 import { hasControlledCopyExpansion } from "@/features/documents/shared/rowExpansion";
 import { cn } from "@/components/ui/utils";
-import { formatControlledCopyNumber, formatDocumentLabel, formatDocumentRevisionLabel } from "../display";
-import { getControlledCopyMemberRecipientText } from "../distributionDisplay";
-import { normalizeControlledCopyRecord } from "../controlledCopyMapping";
-import { normalizeControlledCopyStatusLabel } from "../status";
-import type { ControlledCopy } from "../types";
+import { formatControlledCopyNumber, formatDocumentLabel, formatDocumentRevisionLabel } from "@/features/documents/controlled-copies/display";
+import { getControlledCopyMemberRecipientText } from "@/features/documents/controlled-copies/distributionDisplay";
+import { normalizeControlledCopyRecord } from "@/features/documents/controlled-copies/controlledCopyMapping";
+import { normalizeControlledCopyStatusLabel } from "@/features/documents/controlled-copies/status";
+import type { ControlledCopy } from "@/features/documents/controlled-copies/controlledCopies.types";
 import { FileX, MoreVertical, RefreshCw, Send, Shredder } from "lucide-react";
 import { IconArrowBackUp, IconInfoCircle, IconShape3, IconX } from "@tabler/icons-react";
 import {
   getControlledCopyActionDecision,
-} from "../controlledCopyCapabilities";
-import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
+} from "@/utils/documents/controlledCopyCapabilities";
+import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { tr, trFormat } from "@/i18n";
 
 const CONTROLLED_COPY_CHILDREN_CACHE = new Map<string, { copies: ControlledCopy[]; expiresAt: number }>();

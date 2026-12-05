@@ -1,4 +1,4 @@
-import { navigateBack } from "@/app/navigation/backNavigation";
+import { navigateBack } from "@/lib/navigation/backNavigation";
 import { useViewState } from "@/hooks/useViewState";
 import { tr as __ariaTr } from "@/i18n";
 import React, { useCallback, useEffect, useState } from "react";
@@ -32,15 +32,15 @@ import {
   SectionLoading,
 } from "@/components/ui/loading/Loading";
 import { accessExplorerDetail } from "@/components/ui/breadcrumb/breadcrumbs.config";
-import { useDebounce } from "@/hooks";
-import { settingsApi } from "@/services/api";
+import { useDebounce } from "@/hooks/useDebounce";
+import { settingsApi } from "@/api/settings";
 import type {
   AccessExplorerHolder,
   AccessExplorerHolders,
-} from "@/services/api/settings";
-import { ROUTES } from "@/app/routes.constants";
+} from "@/api/settings";
+import { ROUTES } from "@/config/routes";
 import { formatDateTime } from "@/utils/format";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { moduleLabel } from "./accessExplorerLabels";
 import { IconReportSearch } from "@tabler/icons-react";
 import { tr } from "@/i18n";

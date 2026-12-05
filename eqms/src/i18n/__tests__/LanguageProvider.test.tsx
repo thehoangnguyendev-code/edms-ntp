@@ -1,14 +1,14 @@
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { LanguageProvider, RedrawOnLanguage, useLanguage } from '../LanguageProvider';
-import { getCatalogLanguage, setCatalogLanguage, tr } from '../catalog';
+import { LanguageProvider, RedrawOnLanguage, useLanguage } from '@/i18n/LanguageProvider';
+import { getCatalogLanguage, setCatalogLanguage, tr } from '@/i18n/catalog';
 
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ isAuthenticated: true, user: { id: 'language-test-user' } }),
 }));
 
-vi.mock('@/services/api/localization', () => ({
+vi.mock('@/api/localization', () => ({
   localizationApi: {
     getMine: vi.fn().mockResolvedValue({ language: 'en' }),
     updateMine: vi.fn(async (value: unknown) => value),

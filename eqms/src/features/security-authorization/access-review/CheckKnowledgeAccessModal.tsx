@@ -4,7 +4,7 @@ import { flagColor } from "@/utils/status";
 import { Select, type SelectOption } from "@/components/ui/select/Select";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { useToast } from "@/components/ui/toast/Toast";
-import { knowledgeSharesApi, type KnowledgeAccessExplanation } from "@/services/api/knowledgeShares";
+import { knowledgeSharesApi, type KnowledgeAccessExplanation } from "@/features/security-authorization/api/knowledgeShares";
 import { tr, trFormat } from "@/i18n";
 
 const errorMessage = (error: unknown, fallback: string) =>

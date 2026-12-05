@@ -1,5 +1,5 @@
-import type { PasswordPolicy } from "@/services/api/auth";
-import { evaluatePasswordPolicy } from "@/features/auth/passwordPolicyRules";
+import type { PasswordPolicy } from "@/api/auth";
+import { evaluatePasswordPolicy } from "@/utils/passwordPolicyRules";
 
 // Letters and digits that are easy to tell apart when read out or typed (no I, O, l, 0, 1).
 const UPPER = "ABCDEFGHJKLMNPQRSTUVWXYZ";

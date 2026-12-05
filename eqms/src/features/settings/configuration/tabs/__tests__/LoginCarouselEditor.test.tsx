@@ -3,10 +3,10 @@ import { afterEach, beforeAll, expect, it, vi } from "vitest";
 
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 const video = vi.hoisted(() => ({ upload: vi.fn(), read: vi.fn(), frame: vi.fn() }));
-vi.mock("@/services/api/branding", async (importOriginal) => ({ ...(await importOriginal<object>()), uploadSlideVideo: video.upload, adminSlideVideo: video.read }));
-vi.mock("../readSlideImage", async (importOriginal) => ({ ...(await importOriginal<object>()), readVideoFirstFrame: video.frame }));
+vi.mock("@/api/branding", async (importOriginal) => ({ ...(await importOriginal<object>()), uploadSlideVideo: video.upload, adminSlideVideo: video.read }));
+vi.mock("@/features/settings/configuration/tabs/readSlideImage", async (importOriginal) => ({ ...(await importOriginal<object>()), readVideoFirstFrame: video.frame }));
 
-import { LoginCarouselEditor } from "../LoginCarouselEditor";
+import { LoginCarouselEditor } from "@/features/settings/configuration/tabs/LoginCarouselEditor";
 
 afterEach(() => cleanup());
 // the animated slider (Animate UI) asks the browser whether motion should be reduced

@@ -1,4 +1,4 @@
-import { navigateBack } from "@/app/navigation/backNavigation";
+import { navigateBack } from "@/lib/navigation/backNavigation";
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button/Button';
@@ -8,7 +8,7 @@ import { PageHeader } from '@/components/ui/page/PageHeader';
 import { useToast } from '@/components/ui/toast/Toast';
 import { useLeaveGuard } from '@/hooks/useLeaveGuard';
 import { tr, trFormat } from '@/i18n';
-import { workflowDiagramApi, type WorkflowDiagram, type WorkflowModule } from '@/services/api/workflowDiagrams';
+import { workflowDiagramApi, type WorkflowDiagram, type WorkflowModule } from '@/features/workflow-diagrams/api/workflowDiagrams';
 import { DrawioFrame, type DrawioFrameHandle } from './DrawioFrame';
 import { useFillHeight } from './useFillHeight';
 import { workflowBreadcrumbs, workflowError, workflowPath } from './workflowDiagramModel';

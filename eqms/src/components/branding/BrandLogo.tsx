@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import fallbackLogo from '@/assets/images/logo_nobg.png';
-import { brandingApi, DEFAULT_FOOTER_LEFT, type PublicBranding } from '@/services/api/branding';
-import { createSharedPollingResource } from '@/services/sharedPollingResource';
-import { subscribeNotificationRealtime } from '@/features/notifications/notificationRealtime';
+import { brandingApi, DEFAULT_FOOTER_LEFT, type PublicBranding } from '@/api/branding';
+import { createSharedPollingResource } from '@/lib/sharedPollingResource';
+import { subscribeNotificationRealtime } from '@/lib/realtime/notificationRealtime';
 
 const BRANDING_UPDATED_EVENT = 'eqms:branding-updated';
 const BRANDING_REFRESH_INTERVAL_MS = 30_000;

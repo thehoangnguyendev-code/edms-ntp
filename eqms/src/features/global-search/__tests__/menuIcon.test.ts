@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { NAV_CONFIG } from '@/app/navigation';
-import type { NavItem } from '@/types';
-import { menuIconById } from '../menuIcon';
+import { NAV_CONFIG } from '@/config/menu';
+import type { NavItem } from "@/types/app";
+import { menuIconById } from '@/features/global-search/menuIcon';
 
 describe('The icon of a page in the search box', () => {
   it('is its own, or that of the nearest entry above it, for every entry of the menu', () => {

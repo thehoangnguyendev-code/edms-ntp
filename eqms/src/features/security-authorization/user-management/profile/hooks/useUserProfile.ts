@@ -1,17 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
 import { useToast } from "@/components/ui/toast";
 import { trPlural } from "@/i18n";
-import { settingsApi } from "@/services/api/settings";
-import { dictionaryApi } from "@/services/api";
-import type { User, Certification, EducationItem } from "../../types";
-import type { SectionKey } from "../components/ProfileSectionCard";
+import { settingsApi } from "@/api/settings";
+import { dictionaryApi } from "@/api/dictionary";
+import type { User, Certification, EducationItem } from "@/types/userManagement.types";
+import type { SectionKey } from "@/features/security-authorization/user-management/profile/components/profileSectionCard";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   isAvatarFileWithinLimit,
   isSupportedAvatarFile,
   readFileAsDataUrl,
 } from "@/utils/avatar";
-import { isValidEmail, isValidPhone, normalizeDigitsOnly } from "../validation";
+import { isValidEmail, isValidPhone, normalizeDigitsOnly } from "@/features/security-authorization/user-management/profile/validation";
 
 const createEmptyUser = (): User => ({
   id: "",
@@ -219,7 +219,7 @@ export function useUserProfile(userId: string | undefined) {
   );
 
   const businessUnitOptions = useMemo(
-    () => businessUnits.map((item) => ({ label: item.name, value: item.name })),
+    () => businessUnits.map((item) => ({ raw: true, label: item.name, value: item.name })),
     [businessUnits],
   );
 
@@ -233,7 +233,7 @@ export function useUserProfile(userId: string | undefined) {
                 position.department === draft.department &&
                 position.isActive !== false,
             )
-            .map((position) => ({ label: position.name, value: position.name }))
+            .map((position) => ({ raw: true, label: position.name, value: position.name }))
         : [],
     [draft.businessUnit, draft.department, positions],
   );
@@ -243,7 +243,7 @@ export function useUserProfile(userId: string | undefined) {
       managerCandidates
         .filter((candidate) => candidate.id !== userData.id)
         .map((candidate) => ({
-          label: candidate.label,
+          raw: true, label: candidate.label,
           value: candidate.value,
         })),
     [managerCandidates, userData.id],

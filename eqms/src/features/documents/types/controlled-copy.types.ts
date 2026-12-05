@@ -12,7 +12,7 @@ export type {
   ControlledCopyStatus,
   CurrentStage,
   ControlledCopy,
-} from '../controlled-copies/types';
+} from '@/features/documents/controlled-copies/controlledCopies.types';
 
 // Additional types for RequestControlledCopyView
 export interface DistributionLocation {
@@ -22,7 +22,7 @@ export interface DistributionLocation {
   department: string;
 }
 
-import { DocumentSummary } from '@/types';
+import { DocumentSummary } from "@/types/document";
 
 export interface DocumentToPrint extends DocumentSummary {
   isParent: boolean;

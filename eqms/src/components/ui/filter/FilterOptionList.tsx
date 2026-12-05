@@ -3,7 +3,7 @@ import React from 'react';
 import { Check } from 'lucide-react';
 import type { SelectOption } from '@/components/ui/select/Select';
 import { FilterSearchInput } from './FilterSearchInput';
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr, useLanguage } from "@/i18n";
 
 /** Single-value filter list. Values and server search remain identical to the existing Select contract. */
@@ -69,7 +69,7 @@ export function FilterOptionList({ label, value, options, onChange, onSearch, di
         <span aria-hidden="true" className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${String(option.value) === value ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-slate-300'}`}>
           {String(option.value) === value && <Check className="h-3 w-3" />}
         </span>
-        {option.icon}<span className="min-w-0 break-words">{tLabel(option.label)}</span>
+        {option.icon}<span className="min-w-0 break-words">{option.raw ? option.label : tLabel(option.label)}</span>
       </button>)}
     </div>
     {!loading && !failed && visible.length === 0 && <p className="text-sm text-slate-500">{tr("No matching options.")}</p>}

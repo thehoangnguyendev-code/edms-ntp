@@ -3,11 +3,30 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
-vi.mock("@/hooks", () => ({
+vi.mock("@/hooks/useDebounce", async (importOriginal) => {
+  const all: any = await ((() => ({
   useDebounce: (value: unknown) => value,
   usePortalDropdown: () => ({ openId: null, position: {}, getRef: () => () => undefined, toggle: vi.fn(), close: vi.fn() }),
   useTableDragScroll: () => ({ scrollerRef: { current: null }, isDragging: false, dragEvents: {} }),
-}));
+})) as (...args: any[]) => any)(importOriginal);
+  return { useDebounce: all.useDebounce };
+});
+vi.mock("@/hooks/usePortalDropdown", async (importOriginal) => {
+  const all: any = await ((() => ({
+  useDebounce: (value: unknown) => value,
+  usePortalDropdown: () => ({ openId: null, position: {}, getRef: () => () => undefined, toggle: vi.fn(), close: vi.fn() }),
+  useTableDragScroll: () => ({ scrollerRef: { current: null }, isDragging: false, dragEvents: {} }),
+})) as (...args: any[]) => any)(importOriginal);
+  return { usePortalDropdown: all.usePortalDropdown };
+});
+vi.mock("@/hooks/useTableDragScroll", async (importOriginal) => {
+  const all: any = await ((() => ({
+  useDebounce: (value: unknown) => value,
+  usePortalDropdown: () => ({ openId: null, position: {}, getRef: () => () => undefined, toggle: vi.fn(), close: vi.fn() }),
+  useTableDragScroll: () => ({ scrollerRef: { current: null }, isDragging: false, dragEvents: {} }),
+})) as (...args: any[]) => any)(importOriginal);
+  return { useTableDragScroll: all.useTableDragScroll };
+});
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 vi.mock("@/hooks/usePermissions", () => ({ usePermissions: () => ({ hasPermissionAlias: () => true }) }));
 vi.mock("@/components/ui/page/PageHeader", () => ({ PageHeader: ({ title }: { title: string }) => <h1>{title}</h1> }));
@@ -15,9 +34,9 @@ vi.mock("@/components/ui/page/PageHeader", () => ({ PageHeader: ({ title }: { ti
 const { knowledgeApiMock } = vi.hoisted(() => ({
   knowledgeApiMock: { listHierarchies: vi.fn(), setDefault: vi.fn(), deleteHierarchy: vi.fn() },
 }));
-vi.mock("@/services/api/knowledge", () => ({ knowledgeApi: knowledgeApiMock }));
+vi.mock("@/api/knowledge", () => ({ knowledgeApi: knowledgeApiMock }));
 
-import { KnowledgeCategoriesView } from "../KnowledgeCategoriesView";
+import { KnowledgeCategoriesView } from "@/features/settings/document-administration/knowledge/KnowledgeCategoriesView";
 
 const row = {
   id: "h1",

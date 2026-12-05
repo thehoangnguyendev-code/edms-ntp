@@ -2,11 +2,11 @@ import React from "react";
 import { act, renderHook } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useDocumentServerTable } from "../useDocumentServerTable";
+import { useDocumentServerTable } from "@/features/documents/hooks/useDocumentServerTable";
 
 const mocks = vi.hoisted(() => ({ getDocumentsPage: vi.fn(), getDocumentFilters: vi.fn(), showToast: vi.fn() }));
-vi.mock("@/services/api/documents", () => ({ documentApi: mocks }));
-vi.mock("@/features/realtime/useEntityChanged", () => ({ useEntityChanged: vi.fn() }));
+vi.mock("@/api/documents", () => ({ documentApi: mocks }));
+vi.mock("@/hooks/useEntityChanged", () => ({ useEntityChanged: vi.fn() }));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ showToast: mocks.showToast }) }));
 const wrapper = ({ children }: { children: React.ReactNode }) => <MemoryRouter>{children}</MemoryRouter>;
 

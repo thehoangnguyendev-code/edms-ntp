@@ -1,8 +1,8 @@
 import { tr as __ariaTr, trFormat as __ariaTrFormat } from "@/i18n";
 import { useState } from "react";
-import { FormField, Input, Textarea } from "@/components/ui/form/ResponsiveForm";
+import { FormField, Input, Textarea } from "@/components/ui/form/responsiveForm";
 import { IconAlignCenter, IconAlignLeft, IconAlignRight, IconDroplet, IconLayoutBottombar, IconLayoutNavbar, IconListDetails, IconNote, IconPhoto, IconRubberStamp, IconUserCheck } from "@tabler/icons-react";
-import { ReportCoverSection } from "./ReportCoverSection";
+import { ReportCoverSection } from "@/features/report/appearance/ReportCoverSection";
 import { FormSection } from "@/components/ui/form/FormSection";
 import { TabNav } from "@/components/ui/tabs/TabNav";
 import { Slider } from "@/components/ui/slider";
@@ -10,10 +10,10 @@ import { Button } from "@/components/ui/button/Button";
 import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch/Switch";
 import { Checkbox } from "@/components/ui/checkbox/Checkbox";
-import { WatermarkFields } from "@/features/settings/document-administration/controlled-copies-policy/MarkingEditors";
-import { ReportStampFields } from "../templates/ReportStampEditor";
-import { AlignGroup, ReportTextStyleFields, SectionLabel } from "./ReportTextStyleFields";
-import { LOGO_MAX_UPLOAD, readLogo } from "../templates/reportLogoImage";
+import { WatermarkFields } from "@/components/marking/markingEditors";
+import { ReportStampFields } from "@/features/report/templates/reportStampEditor";
+import { AlignGroup, ReportTextStyleFields, SectionLabel } from "@/features/report/appearance/ReportTextStyleFields";
+import { LOGO_MAX_UPLOAD, readLogo } from "@/features/report/templates/reportLogoImage";
 import {
   defaultReportMark,
   defaultReportStamp,
@@ -26,7 +26,7 @@ import {
   type ReportMark,
   type ReportPlace,
   type ReportSlot,
-} from "@/services/api/reportTemplates";
+} from "@/api/reportTemplates";
 import { tr, trFormat } from "@/i18n";
 
 /** The parts of a page a person can point at (REPORT-APPEARANCE-2026-11-14). Each has one panel of fields. */

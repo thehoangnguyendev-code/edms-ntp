@@ -1,6 +1,6 @@
-import type { BreadcrumbItem } from "../Breadcrumb";
+import type { BreadcrumbItem } from "@/components/ui/breadcrumb/Breadcrumb";
 import { dashboard } from "./shared";
-import { ROUTES } from "@/app/routes.constants";
+import { ROUTES } from "@/config/routes";
 
 type NavigateFn = (path: string) => void;
 

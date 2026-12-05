@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge/Badge";
 import { DataTable, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { TablePagination } from "@/components/ui/table/TablePagination";
-import { trainingError, trainingLegacyApi, type TrainingLegacyPerson } from "@/services/api/trainingActivities";
+import { trainingError, trainingLegacyApi, type TrainingLegacyPerson } from "@/api/trainingActivities";
 import { tr } from "@/i18n";
 
 /**

@@ -1,8 +1,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ProfileTabLayout, profileTabItems } from "../ProfileTabLayout";
-import { UserProfileSummary } from "../UserProfileSummary";
-import type { User } from "../../../types";
+import { ProfileTabLayout, profileTabItems } from "@/features/security-authorization/user-management/profile/components/ProfileTabLayout";
+import { UserProfileSummary } from "@/features/security-authorization/user-management/profile/components/UserProfileSummary";
+import type { User } from "@/types/userManagement.types";
 
 const setWide = (wide: boolean) => {
   window.matchMedia = ((query: string) => ({

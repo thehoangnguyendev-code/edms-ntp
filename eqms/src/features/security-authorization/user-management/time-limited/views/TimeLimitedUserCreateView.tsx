@@ -1,4 +1,4 @@
-import { navigateBack } from "@/app/navigation/backNavigation";
+import { navigateBack } from "@/lib/navigation/backNavigation";
 import { useLeaveGuard } from "@/hooks/useLeaveGuard";
 import { useFormDirty } from "@/hooks/useFormDirty";
 import React, { useCallback, useMemo, useState } from "react";
@@ -13,14 +13,14 @@ import { MultiSelect, type MultiSelectOption } from "@/components/ui/select/Mult
 import { ESignatureModal } from "@/components/ui/esign-modal/ESignatureModal";
 import { useToast } from "@/components/ui/toast";
 import { usePermissions } from "@/hooks/usePermissions";
-import { authApi } from "@/services/api/auth";
-import { settingsApi } from "@/services/api/settings";
-import { metadataApi } from "@/services/api/metadata";
-import { ROUTES } from "@/app/routes.constants";
-import { extractApiMessage } from "@/features/settings/dictionaries/utils";
+import { authApi } from "@/api/auth";
+import { settingsApi } from "@/api/settings";
+import { metadataApi } from "@/api/metadata";
+import { ROUTES } from "@/config/routes";
+import { extractApiMessage } from "@/utils/dictionaries";
 import { createTimeLimitedUser } from "@/components/ui/breadcrumb/breadcrumbs.config";
-import { TimeLimitedUserGrantFields } from "../components/TimeLimitedUserGrantFields";
-import { toTimeLimitedUserIsoInstant } from "../utils/timeLimitedUserDate";
+import { TimeLimitedUserGrantFields } from "@/features/security-authorization/user-management/time-limited/components/TimeLimitedUserGrantFields";
+import { toTimeLimitedUserIsoInstant } from "@/features/security-authorization/user-management/time-limited/utils/timeLimitedUserDate";
 import { tr, trFormat } from "@/i18n";
 
 const labelClass = "text-xs sm:text-sm font-medium text-slate-700 mb-1.5 block";

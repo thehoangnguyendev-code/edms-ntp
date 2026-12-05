@@ -9,9 +9,9 @@ const permissions = vi.hoisted(() => ({ canRevoke: true }));
 vi.mock("@/hooks/usePermissions", () => ({ usePermissions: () => ({ hasPermissionAlias: () => permissions.canRevoke }) }));
 
 const { sharesApi } = vi.hoisted(() => ({ sharesApi: { listLinks: vi.fn(), revokeLink: vi.fn(async () => undefined) } }));
-vi.mock("@/services/api/knowledgeShares", () => ({ knowledgeSharesApi: sharesApi }));
+vi.mock("@/features/security-authorization/api/knowledgeShares", () => ({ knowledgeSharesApi: sharesApi }));
 
-import { KnowledgeLinksPanel } from "../KnowledgeLinksPanel";
+import { KnowledgeLinksPanel } from "@/features/security-authorization/access-review/KnowledgeLinksPanel";
 
 const link = (id: string, extra: Record<string, unknown> = {}) => ({
   id, ownerName: "Quality Control", scopeKind: "DOCUMENT", scopeLabel: "Document", label: "SOP.0001 - Balance calibration", status: "ACTIVE",

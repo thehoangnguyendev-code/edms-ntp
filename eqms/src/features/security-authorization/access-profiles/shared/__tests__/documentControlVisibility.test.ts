@@ -10,7 +10,7 @@ import {
   classifyVisibility,
   missingViewAllCodes,
   withKnowledgePermission,
-} from "../documentControlVisibility";
+} from "@/features/security-authorization/access-profiles/shared/documentControlVisibility";
 
 describe("missingViewAllCodes", () => {
   it("is empty when the profile holds none of the three, so a plain profile gets no warning", () => {

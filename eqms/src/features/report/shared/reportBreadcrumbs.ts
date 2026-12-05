@@ -1,7 +1,7 @@
 import type { BreadcrumbItem } from "@/components/ui/breadcrumb/Breadcrumb";
 import { dashboard } from "@/components/ui/breadcrumb/breadcrumbs/shared";
 import { reportAdministration } from "@/components/ui/breadcrumb/breadcrumbs/settings";
-import { ROUTES } from "@/app/routes.constants";
+import { ROUTES } from "@/config/routes";
 
 /**
  * The group of the menu that holds a page of Reports (REPORT-MENU-2026-11-15, REPORT-MODULE-FLAT-2026-11-16). Keyed by the name of the menu entry; a page that opens one record

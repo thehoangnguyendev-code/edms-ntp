@@ -1,4 +1,4 @@
-import type { StatusType } from "@/components/ui";
+import type { StatusType } from "@/components/ui/badge/Badge";
 
 export interface StatusInfoLike {
   id?: string | null;

@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button/Button";
 import { ESignatureModal } from "@/components/ui/esign-modal/ESignatureModal";
-import { FormField } from "@/components/ui/form/ResponsiveForm";
+import { FormField } from "@/components/ui/form/responsiveForm";
 import { DateTimePicker } from "@/components/ui/datetime-picker";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { Select } from "@/components/ui/select/Select";
 import { useToast } from "@/components/ui/toast/Toast";
-import { documentApi } from "@/services/api/documents";
+import { documentApi } from "@/api/documents";
 import { getApiErrorMessage } from "@/utils/apiError";
 import { tr, trFormat } from "@/i18n";
 

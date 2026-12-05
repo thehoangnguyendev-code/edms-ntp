@@ -20,9 +20,11 @@ public class TrainingAuditAccess {
     private final TrainingPersonnelReviewService reviews;
     private final TrainingRequirementService requirements;
     private final TrainingSpecimenService specimens;
+    private final TrainingJobRoleService jobRoles;
 
     public TrainingAuditAccess(TrainingActivityService activities, TrainingMatrixService matrices, TrainingAssessmentLibraryService assessments, TrainingJobAssignmentService jobs,
-                               TrainingPersonnelReviewService reviews, TrainingRequirementService requirements, TrainingSpecimenService specimens) {
+                               TrainingPersonnelReviewService reviews, TrainingRequirementService requirements, TrainingSpecimenService specimens,
+                               TrainingJobRoleService jobRoles) {
         this.activities = activities;
         this.matrices = matrices;
         this.assessments = assessments;
@@ -30,6 +32,7 @@ public class TrainingAuditAccess {
         this.reviews = reviews;
         this.requirements = requirements;
         this.specimens = specimens;
+        this.jobRoles = jobRoles;
     }
 
     /** True when the module is one of the Training records that have a detail screen; the read of the record throws when the person may not open it. */
@@ -44,6 +47,7 @@ public class TrainingAuditAccess {
             case "TRAINING_PERSONNEL_REVIEW" -> reviews.get(actor, id);
             case "TRAINING_REQUIREMENT" -> requirements.get(actor, id);
             case "TRAINING_SPECIMEN_SIGNATURE" -> specimens.get(actor, id);
+            case "TRAINING_JOB_ROLE" -> jobRoles.requireAdministration(actor, id);
             default -> { return false; }
         }
         return true;

@@ -1,6 +1,6 @@
 import React from "react";
 import { ReviewersTab } from "./subtabs/ReviewersTab";
-import type { Reviewer } from "@/features/documents/types";
+import type { Reviewer } from "@/features/documents/types/document.types";
 
 interface UpgradeReviewersTabProps {
   reviewers: Reviewer[];

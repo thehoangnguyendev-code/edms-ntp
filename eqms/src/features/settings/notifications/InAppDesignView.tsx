@@ -1,4 +1,4 @@
-import { navigateBack } from "@/app/navigation/backNavigation";
+import { navigateBack } from "@/lib/navigation/backNavigation";
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Bell, Eye } from "lucide-react";
@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/ui/page/PageHeader";
 import { Button } from "@/components/ui/button/Button";
 import { Select } from "@/components/ui/select/Select";
 import { FormSection } from "@/components/ui/form/FormSection";
-import { FormField, Input } from "@/components/ui/form/ResponsiveForm";
+import { FormField, Input } from "@/components/ui/form/responsiveForm";
 import { ColorPickerInput } from "@/components/ui/color-picker/ColorPickerInput";
 import { Slider } from "@/components/ui/slider";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
@@ -20,7 +20,7 @@ import {
   CHANGED_BY_OTHERS_TITLE,
   isChangedByOthers,
 } from "./changedByOthers";
-import { ROUTES } from "@/app/routes.constants";
+import { ROUTES } from "@/config/routes";
 import { getApiErrorMessage } from "@/utils/apiError";
 import { contrastRatio, withContrast } from "@/utils/contrast";
 import {
@@ -28,7 +28,7 @@ import {
   type InAppDesign,
   type InAppDesignInput,
   type ToastPlace,
-} from "@/services/api/inAppDesign";
+} from "@/features/settings/api/inAppDesign";
 import { IconBrush } from "@tabler/icons-react";
 import { tr, trFormat } from "@/i18n";
 

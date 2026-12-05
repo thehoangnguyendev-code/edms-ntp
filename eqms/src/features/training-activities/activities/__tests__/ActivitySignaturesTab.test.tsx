@@ -4,13 +4,13 @@ import { BreadcrumbProvider } from "@/contexts/BreadcrumbContext";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({ get: vi.fn(), overview: vi.fn(), participantPage: vi.fn() }));
-vi.mock("@/services/api/trainingActivities", async (importOriginal) => ({ ...(await importOriginal<object>()), trainingActivitiesApi: api, trainingDocumentSourcesApi: { get: async () => ({ documents: [], sessionDefaults: null }) } }));
+vi.mock("@/api/trainingActivities", async (importOriginal) => ({ ...(await importOriginal<object>()), trainingActivitiesApi: api, trainingDocumentSourcesApi: { get: async () => ({ documents: [], sessionDefaults: null }) } }));
 vi.mock("@/hooks/usePermissions", () => ({ usePermissions: () => ({ hasPermission: () => true, hasPermissionAlias: () => true }) }));
-vi.mock("@/features/realtime/useEntityChanged", () => ({ useEntityChanged: () => undefined }));
+vi.mock("@/hooks/useEntityChanged", () => ({ useEntityChanged: () => undefined }));
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
-vi.mock("@/features/documents/shared/components/AuditTrailTab", () => ({ AuditTrailTab: () => <div>audit</div> }));
+vi.mock("@/components/audit-trail/AuditTrailTab", () => ({ AuditTrailTab: () => <div>audit</div> }));
 import { withParticipantSummary } from "./trainingQueryFixture";
-import { TrainingActivityDetailPage } from "../TrainingActivityDetailPage";
+import { TrainingActivityDetailView } from "@/features/training-activities/activities/TrainingActivityDetailView";
 
 beforeEach(() => {
   window.matchMedia = window.matchMedia ?? ((query: string) => ({ matches: false, media: query, onchange: null, addEventListener: () => undefined, removeEventListener: () => undefined, addListener: () => undefined, removeListener: () => undefined, dispatchEvent: () => false }) as MediaQueryList);
@@ -28,7 +28,7 @@ it("the tab Signatures lists only the steps that matter, in the order of the flo
   };
   api.get.mockResolvedValue(a);
   api.overview.mockImplementation(async () => withParticipantSummary(await api.get()));
-  render(<BreadcrumbProvider><MemoryRouter initialEntries={["/training-management/activities/a1"]}><Routes><Route path="/training-management/activities/:activityId" element={<TrainingActivityDetailPage mode="view" />} /></Routes></MemoryRouter></BreadcrumbProvider>);
+  render(<BreadcrumbProvider><MemoryRouter initialEntries={["/training-management/activities/a1"]}><Routes><Route path="/training-management/activities/:activityId" element={<TrainingActivityDetailView mode="view" />} /></Routes></MemoryRouter></BreadcrumbProvider>);
   fireEvent.click((await screen.findAllByText(/^Signatures$/))[0]);
   const labels = await waitFor(() => {
     const found = screen.getAllByText(/ By$/).map((e) => e.textContent);

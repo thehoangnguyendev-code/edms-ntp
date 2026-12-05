@@ -1,8 +1,8 @@
 import React, { useCallback, useId, useState } from 'react';
 import { useNavigate, type NavigateOptions } from 'react-router-dom';
 import { NavigationGuardModal } from '@/components/ui/modal/NavigationGuardModal';
-import { NAV_CONFIG, findNodeByPath } from '@/app/navigation';
-import { previousRoute } from '@/app/navigation/routeTrail';
+import { NAV_CONFIG, findNodeByPath } from '@/config/menu';
+import { previousRoute } from '@/lib/navigation/routeTrail';
 import { tr } from '@/i18n';
 import { allowNextLeave, useReportUnsavedChanges } from './useReportUnsavedChanges';
 

@@ -3,13 +3,13 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({ impactLines: vi.fn() }));
-vi.mock("@/services/api/trainingActivities", async (importOriginal) => ({ ...(await importOriginal<object>()), trainingActivitiesApi: api }));
-vi.mock("../../../matrices/DocumentImpactAssessmentView", () => ({
+vi.mock("@/api/trainingActivities", async (importOriginal) => ({ ...(await importOriginal<object>()), trainingActivitiesApi: api }));
+vi.mock("@/features/training-activities/matrices/DocumentImpactAssessmentView", () => ({
   IMPACT_COLOR: { PENDING: "red", MATRIX_UPDATE_PENDING: "amber", DONE: "emerald" },
   IMPACT_LABEL: { PENDING: "Pending Impact Assessment", MATRIX_UPDATE_PENDING: "Pending Matrix Update", DONE: "Done" },
 }));
 
-import { TrainingDepartmentsPanel } from "../TrainingDepartmentsPanel";
+import { TrainingDepartmentsPanel } from "@/features/training-activities/activities/components/TrainingDepartmentsPanel";
 
 const Where = () => <div>at {useLocation().pathname}</div>;
 const line = (over: Record<string, unknown>) => ({ id: "l1", departmentName: "Quality Assurance", ownerDepartment: true, impactStatus: "DONE", outcome: "MATRIX_UPDATE_NEEDED", needsTraining: true, requiredCount: 4, listSubmittedAt: "2026-11-22T03:00:00Z", listPending: false, stage: "DONE", canOpen: true, ...over });

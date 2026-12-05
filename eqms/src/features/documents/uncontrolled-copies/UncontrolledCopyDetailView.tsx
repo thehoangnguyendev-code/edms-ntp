@@ -9,7 +9,7 @@ import {
   IconThumbUp,
   IconX,
 } from "@tabler/icons-react";
-import { ROUTES } from "@/app/routes.constants";
+import { ROUTES } from "@/config/routes";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { Button } from "@/components/ui/button";
 import { FullPageLoading } from "@/components/ui/loading/Loading";
@@ -19,19 +19,19 @@ import { WorkflowProgressStepper } from "@/components/ui/workflow-stepper/Workfl
 import type { WorkflowProgress } from "@/types/document";
 import { uncontrolledCopyDetail as uncontrolledCopyDetailBreadcrumbs } from "@/components/ui/breadcrumb/breadcrumbs.config";
 import { useNavigateWithLoading } from "@/hooks/useNavigateWithLoading";
-import { navigateBack } from "@/app/navigation/backNavigation";
-import { useEntityChanged } from "@/features/realtime/useEntityChanged";
-import { extractApiMessage } from "@/features/settings/dictionaries/utils";
+import { navigateBack } from "@/lib/navigation/backNavigation";
+import { useEntityChanged } from "@/hooks/useEntityChanged";
+import { extractApiMessage } from "@/utils/dictionaries";
 import {
   uncontrolledCopyApi,
   type UncontrolledCopy,
-} from "@/services/api/uncontrolledCopy";
+} from "@/features/documents/api/uncontrolledCopy";
 import { useUncontrolledCopyActions } from "./useUncontrolledCopyActions";
 import { UncontrolledCopyInformationTab } from "./tabs/UncontrolledCopyInformationTab";
 import { UncontrolledCopyRecipientTab } from "./tabs/UncontrolledCopyRecipientTab";
 import { UncontrolledCopyDocumentTab } from "./tabs/UncontrolledCopyDocumentTab";
 import { UncontrolledCopyTimelineTab } from "./tabs/UncontrolledCopyTimelineTab";
-import { AuditTrailTab } from "@/features/documents/shared/components/AuditTrailTab";
+import { AuditTrailTab } from "@/components/audit-trail/AuditTrailTab";
 import { tr } from "@/i18n";
 
 type DetailTab =

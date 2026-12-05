@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { StorageProviderCards } from '../StorageProviderCards';
+import { StorageProviderCards } from '@/features/settings/configuration/tabs/StorageProviderCards';
 afterEach(cleanup);
 it('preserves all storage provider values, labels and warning badges with one moving frame', () => {
   const change = vi.fn();

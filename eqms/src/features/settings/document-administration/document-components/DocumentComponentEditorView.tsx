@@ -1,4 +1,4 @@
-import { navigateBack } from "@/app/navigation/backNavigation";
+import { navigateBack } from "@/lib/navigation/backNavigation";
 import { useLeaveGuard } from "@/hooks/useLeaveGuard";
 import { useFormDirty } from "@/hooks/useFormDirty";
 import React, { useEffect, useState } from "react";
@@ -12,12 +12,12 @@ import { Button } from "@/components/ui/button/Button";
 import { Checkbox } from "@/components/ui/checkbox/Checkbox";
 import { SectionLoading } from "@/components/ui/loading/Loading";
 import { useToast } from "@/components/ui/toast";
-import { documentNameFormatApi } from "@/services/api";
+import { documentNameFormatApi } from "@/features/settings/api/documentNameFormats";
 import { usePermissions } from "@/hooks/usePermissions";
-import { ROUTES } from "@/app/routes.constants";
-import { extractApiMessage } from "@/features/settings/dictionaries/utils";
+import { ROUTES } from "@/config/routes";
+import { extractApiMessage } from "@/utils/dictionaries";
 import { documentComponentCreate, documentComponentEdit } from "@/components/ui/breadcrumb/breadcrumbs.config";
-import type { DocumentComponentFormData, DocumentComponentItem } from "../document-name-formats/documentNameFormatTypes";
+import type { DocumentComponentFormData, DocumentComponentItem } from "@/features/settings/document-administration/document-name-formats/documentNameFormat.types";
 import { tr } from "@/i18n";
 
 const labelClass = "text-xs sm:text-sm font-medium text-slate-700 mb-1.5 block";

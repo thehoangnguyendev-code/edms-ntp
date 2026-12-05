@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Breadcrumb } from "../breadcrumb/Breadcrumb";
-import { TablePagination } from "../table/TablePagination";
+import { Breadcrumb } from "@/components/ui/breadcrumb/Breadcrumb";
+import { TablePagination } from "@/components/ui/table/TablePagination";
 
 /**
  * jsdom has no layout. The room is a number set here, and what the element needs is 10 pixels for each character it shows, so the

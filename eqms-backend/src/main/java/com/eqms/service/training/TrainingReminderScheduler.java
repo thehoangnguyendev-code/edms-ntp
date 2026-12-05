@@ -262,6 +262,36 @@ public class TrainingReminderScheduler {
                     "TRAINING_ACTIVITY", (UUID) row.get("id"), "makeup-pending:" + week);
             count++;
         }
+        return count + makeupRemindersToHeads(days, today, week);
+    }
+
+    /**
+     * SOP.0003 5.1: "Trưởng đơn vị đảm bảo rằng nhân viên được đào tạo phù hợp với công việc của họ trước khi giao cho họ các hoạt động độc lập." The same weekly reminder goes to the head of the
+     * department of each absent person, with the names of that department's people, so the head decides what the person may do until the make-up. Nothing is blocked (owner 2026-12-04, option 4A).
+     * A head who is the organizer was already told above.
+     */
+    private int makeupRemindersToHeads(int days, LocalDate today, String week) {
+        int count = 0;
+        for (Map<String, Object> row : jdbc.queryForList("""
+            select a.id, a.training_number, a.due_date, d.department_head_id as head_id, d.name as department,
+                   string_agg(u.full_name, ', ' order by u.full_name) as names, count(*) as people
+              from training_activities a join training_participants p on p.activity_id = a.id join app_users u on u.id = p.person_user_id and u.status = 'Active'
+              join departments d on lower(btrim(d.name)) = lower(btrim(u.department)) and d.department_head_id is not null
+             where a.parent_activity_id is null and a.status = 'COMPLETED' and a.due_date is not null and a.due_date + (?::int) <= ?
+               and p.state = 'ABSENT' and d.department_head_id is distinct from a.created_by and d.department_head_id <> u.id
+               and not exists (select 1 from training_activities c where c.parent_activity_id = a.id and c.status <> 'CANCELLED'
+                                and exists (select 1 from training_participants x where x.activity_id = c.id and x.person_user_id = p.person_user_id))
+             group by a.id, a.training_number, a.due_date, d.department_head_id, d.name
+            """, days, java.sql.Date.valueOf(today))) {
+            UserAccount head = users.findById((UUID) row.get("head_id")).orElse(null);
+            if (head == null) continue;
+            long people = ((Number) row.get("people")).longValue();
+            notifier.send("TRAINING_MAKEUP_PENDING_HEAD", head, null, "Training: " + people + " person(s) of " + row.get("department") + " not yet trained after an absence",
+                    "Absent in the training " + row.get("training_number") + " (due " + com.eqms.util.DateTimeFormatUtils.display(row.get("due_date")) + ") and not yet in a make-up training: "
+                            + row.get("names") + ". As head of the department, make sure they are trained before they work alone on it (SOP.0003 5.1).",
+                    "TRAINING_ACTIVITY", (UUID) row.get("id"), "makeup-pending-head:" + week + ":" + row.get("head_id"));
+            count++;
+        }
         return count;
     }
 
@@ -383,9 +413,12 @@ public class TrainingReminderScheduler {
                and not exists (select 1 from training_matrix_versions o where o.matrix_id = m.id and o.status in ('DRAFT','PENDING_REVIEW','PENDING_APPROVAL'))
             """)) {
             for (UserAccount person : recipients.holders("training.matrix.manage", (UUID) row.get("department_id"))) {
-                notifier.send("TRAINING_MATRIX_REVIEW_DUE", person, null, "Training: the matrix of " + row.get("name") + " is due for its yearly review",
-                        "The effective matrix (version " + row.get("version_no") + ") has not changed since " + row.get("since") + ". Review it against the job descriptions and the new documents before the annual training requirement is prepared (SOP.0003 5.3.1).",
-                        "TRAINING_MATRIX_LIST", (UUID) row.get("department_id"), "matrix-review:" + row.get("department_id") + ":" + today.getYear() + "-" + today.get(java.time.temporal.IsoFields.WEEK_OF_WEEK_BASED_YEAR));
+                String since = com.eqms.util.DateTimeFormatUtils.formatDate(((java.sql.Date) row.get("since")).toLocalDate());
+                notifier.sendKeyed("TRAINING_MATRIX_REVIEW_DUE", person, null, "Training: the matrix of " + row.get("name") + " is due for its yearly review",
+                        "The effective matrix (version " + row.get("version_no") + ") has not changed since " + since + ". Review it against the job descriptions and the new documents before the annual training requirement is prepared (SOP.0003 5.3.1).",
+                        "TRAINING_MATRIX_LIST", (UUID) row.get("department_id"), "matrix-review:" + row.get("department_id") + ":" + today.getYear() + "-" + today.get(java.time.temporal.IsoFields.WEEK_OF_WEEK_BASED_YEAR), null, null,
+                        Map.of("titleVi", "Đào tạo: ma trận đào tạo của " + row.get("name") + " đến hạn rà soát hằng năm",
+                                "messageVi", "Ma trận đào tạo hiệu lực (phiên bản " + row.get("version_no") + ") không thay đổi từ ngày " + since + ". Hãy rà soát ma trận theo bản mô tả công việc và các tài liệu mới trước khi lập yêu cầu đào tạo hằng năm (SOP.0003 5.3.1)."));
                 count++;
             }
         }

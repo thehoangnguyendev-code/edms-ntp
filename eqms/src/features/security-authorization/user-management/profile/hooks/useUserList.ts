@@ -1,13 +1,13 @@
-import { downloadTableExport, type TableExportOptions } from '@/services/api/tableExport';
+import { downloadTableExport, type TableExportOptions } from '@/api/tableExport';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useToast } from "@/components/ui/toast";
-import { settingsApi } from "@/services/api/settings";
-import { dictionaryApi } from "@/services/api";
-import { subscribeNotificationRealtime } from "@/features/notifications/notificationRealtime";
-import type { User, UserRoleLabel, UserStatus, TableColumn } from "../../types";
-import { useDebounce } from "@/hooks";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { settingsApi } from "@/api/settings";
+import { dictionaryApi } from "@/api/dictionary";
+import { subscribeNotificationRealtime } from "@/lib/realtime/notificationRealtime";
+import type { User, UserRoleLabel, UserStatus, TableColumn } from "@/types/userManagement.types";
+import { useDebounce } from "@/hooks/useDebounce";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 
 type LookupOption = { label: string; value: string };
 
@@ -216,11 +216,11 @@ export function useUserList() {
         dictionaryApi.getDepartments(),
       ]);
 
-      setLookupAccessProfiles(filters.roles.map((item) => ({ label: item.label, value: item.value })));
+      setLookupAccessProfiles(filters.roles.map((item) => ({ raw: true, label: item.label, value: item.value })));
       setLookupStatuses(filters.statuses.map((item) => ({ label: item.label, value: item.value })));
-      setLookupBusinessUnits(filters.businessUnits.map((item) => ({ label: item.label, value: item.value })));
-      setLookupDepartments(filters.departments.map((item) => ({ label: item.label, value: item.value })));
-      setLookupPositions(filters.positions.map((item) => ({ label: item.label, value: item.value })));
+      setLookupBusinessUnits(filters.businessUnits.map((item) => ({ raw: true, label: item.label, value: item.value })));
+      setLookupDepartments(filters.departments.map((item) => ({ raw: true, label: item.label, value: item.value })));
+      setLookupPositions(filters.positions.map((item) => ({ raw: true, label: item.label, value: item.value })));
       setAllDepartments(departments.map((item) => ({ name: item.name, businessUnit: item.businessUnit })));
     } catch (error) {
       if (import.meta.env.DEV) console.error("Failed to load user lookups", error);

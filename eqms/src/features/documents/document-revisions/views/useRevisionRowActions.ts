@@ -1,9 +1,9 @@
 import { useLocation } from "react-router-dom";
-import { ROUTES } from "@/app/routes.constants";
-import type { useNavigateWithLoading } from "@/hooks";
-import { documentApi } from "@/services/api/documents";
+import { ROUTES } from "@/config/routes";
+import type { useNavigateWithLoading } from "@/hooks/useNavigateWithLoading";
+import { documentApi } from "@/api/documents";
 import { buildRevisionDetailSnapshotState } from "@/features/documents/shared/detailSnapshotHelpers";
-import type { Revision } from "./types";
+import type { Revision } from "@/features/documents/document-revisions/views/revisionViews.types";
 import type { RevisionRowAction } from "./revisionRowActions";
 
 type Navigation = ReturnType<typeof useNavigateWithLoading>;

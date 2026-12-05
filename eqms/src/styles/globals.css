@@ -634,6 +634,23 @@ html {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* One font everywhere, as chosen in the system (owner 2026-12-05). The "tabular figures" of a font draw some digits differently (the 1 of Inter gets a foot), which read as
+   another font in the numbering columns; code and keyboard elements took the browser's monospace font. Only blocks of raw text keep a monospace font, to stay aligned. */
+.tabular-nums {
+  font-variant-numeric: normal !important;
+}
+
+code,
+kbd,
+samp {
+  font-family: var(--font-sans);
+}
+
+pre,
+pre code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
 body {
   font-family: var(--font-sans);
   color: var(--color-slate-900);

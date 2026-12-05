@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { SectionLoading } from "@/components/ui/loading/Loading";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
-import { PdfPreviewModal } from "@/features/documents/shared/components/PdfPreviewModal";
-import { reportAppearanceApi } from "@/services/api/reportAppearance";
-import { reportError } from "@/services/api/reportTemplates";
+import { PdfPreviewModal } from "@/components/document-viewer/PdfPreviewModal";
+import { reportAppearanceApi } from "@/features/report/api/reportAppearance";
+import { reportError } from "@/api/reportTemplates";
 import { tr, trFormat } from "@/i18n";
 
 /**

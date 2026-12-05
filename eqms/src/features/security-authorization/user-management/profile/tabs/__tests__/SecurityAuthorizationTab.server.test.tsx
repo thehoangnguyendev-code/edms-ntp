@@ -2,13 +2,13 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ query: vi.fn(), toast: vi.fn() }));
-vi.mock("@/services/api/settings", () => ({ settingsApi: { queryUserAuthorizationSummary: mocks.query } }));
+vi.mock("@/api/settings", () => ({ settingsApi: { queryUserAuthorizationSummary: mocks.query } }));
 vi.mock("@/hooks/usePermissions", () => ({ usePermissions: () => ({ hasPermission: () => true }) }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "actor" } }) }));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ showToast: mocks.toast }) }));
-vi.mock("../../components/EditAccessProfilesModal", () => ({ EditAccessProfilesModal: ({ isOpen, currentProfileIds }: { isOpen: boolean; currentProfileIds: string[] }) => isOpen ? <div>Assigned: {currentProfileIds.join(",")}</div> : null }));
-import { SecurityAuthorizationTab } from "../SecurityAuthorizationTab";
-import type { User } from "../../../types";
+vi.mock("@/features/security-authorization/user-management/profile/components/EditAccessProfilesModal", () => ({ EditAccessProfilesModal: ({ isOpen, currentProfileIds }: { isOpen: boolean; currentProfileIds: string[] }) => isOpen ? <div>Assigned: {currentProfileIds.join(",")}</div> : null }));
+import { SecurityAuthorizationTab } from "@/features/security-authorization/user-management/profile/tabs/SecurityAuthorizationTab";
+import type { User } from "@/types/userManagement.types";
 beforeEach(() => {
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   window.matchMedia = ((query: string) => ({

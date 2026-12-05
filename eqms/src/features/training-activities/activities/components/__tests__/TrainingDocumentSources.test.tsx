@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
-import { TrainingDocumentSources } from "../TrainingDocumentSources";
+import { TrainingDocumentSources } from "@/features/training-activities/activities/components/TrainingDocumentSources";
 
 describe("Documents from Document Control", () => {
   it("lists the document and every related document, and opens a document that has a revision", () => {

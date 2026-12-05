@@ -5,7 +5,7 @@ import { createRef } from 'react';
 import { SmartDropdown, DropdownItem } from './SmartDropdown';
 
 const position = { left: 950, top: 100, maxHeight: 300, openUpward: false };
-vi.mock('@/hooks', () => ({ useDropdownPosition: () => ({ position }) }));
+vi.mock("@/hooks/useDropdownPosition", () => ({ useDropdownPosition: () => ({ position }) }));
 
 beforeEach(() => {
   position.left = 950;

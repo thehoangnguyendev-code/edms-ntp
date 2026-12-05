@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { knownStatusColor, statusColor } from '@/components/ui/badge/statusColors';
-import { statusLabel as backupStatusLabel } from '@/features/backup-restore/types';
-import { runStatusLabel } from '@/features/report/shared/reportLabels';
+import { statusText as backupStatusText } from '@/features/backup-monitoring/labels';
+import { runStatusLabel } from '@/utils/labels/reportLabels';
 import { ASSESSMENT_STATUS_LABEL } from '@/features/training-activities/assessments/TrainingAssessmentListView';
 import { JOB_STATUS_LABEL } from '@/features/training-activities/jobs/TrainingJobListView';
 import { REQUIREMENT_STATUS_LABEL } from '@/features/training-activities/requirements/TrainingRequirementListView';
-import { STATUS_LABEL } from '@/features/training-activities/shared/trainingLabels';
+import { STATUS_LABEL } from '@/utils/labels/trainingLabels';
 import { translateLabel } from '@/i18n';
-import { badgeLabel } from '../badgeLabel';
+import { badgeLabel } from '@/features/global-search/badgeLabel';
 
 /** Every value a result of the search box can carry as its badge, as the server sends it (the database status tables and check constraints). */
 const BADGES: Record<string, string[]> = {
@@ -22,7 +22,8 @@ const BADGES: Record<string, string[]> = {
   users: ['Active', 'Inactive', 'Pending', 'Suspended', 'Terminated'],
   'access-profiles': ['Active', 'Inactive'],
   'report-runs': ['QUEUED', 'PROCESSING', 'COMPLETED', 'RETRY_SCHEDULED', 'FAILED', 'DEAD_LETTERED'],
-  backups: ['RUNNING', 'COMPLETED', 'FAILED', 'EXPIRED'],
+  'backup-reports': ['SUCCESS', 'WARNING', 'FAILED', 'PASSED', 'PASSED_WITH_EXCEPTIONS'],
+  'restore-records': ['PENDING_APPROVAL', 'APPROVED', 'REJECTED'],
 };
 
 describe('The status badge of a search result', () => {
@@ -40,7 +41,8 @@ describe('The status badge of a search result', () => {
       'training-assessments': (c) => ASSESSMENT_STATUS_LABEL[c],
       'training-job-assignments': (c) => JOB_STATUS_LABEL[c],
       'report-runs': runStatusLabel,
-      backups: backupStatusLabel,
+      'backup-reports': backupStatusText,
+      'restore-records': backupStatusText,
     };
     for (const [kind, words] of Object.entries(screens)) {
       for (const code of BADGES[kind]) expect(badgeLabel(kind, code), `${kind}:${code}`).toBe(words(code));

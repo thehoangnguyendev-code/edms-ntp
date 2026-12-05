@@ -3,11 +3,11 @@ import { Button } from "@/components/ui/button/Button";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { SectionLoading } from "@/components/ui/loading/Loading";
 import { useToast } from "@/components/ui/toast/Toast";
-import { DocumentPdfViewer } from "@/features/documents/shared/components/DocumentPdfViewer";
-import { OnlyOfficeDocumentViewer } from "@/features/documents/shared/components/OnlyOfficeDocumentViewer";
-import { trainingError, trainingFilesApi, type TrainingPaperEvidence } from "@/services/api/trainingActivities";
-import { SpecimenSignaturePanel } from "../../shared/SpecimenSignaturePanel";
-import { saveBlob } from "../../shared/trainingLabels";
+import { DocumentPdfViewer } from "@/components/document-viewer/DocumentPdfViewer";
+import { OnlyOfficeDocumentViewer } from "@/components/document-viewer/OnlyOfficeDocumentViewer";
+import { trainingError, trainingFilesApi, type TrainingPaperEvidence } from "@/api/trainingActivities";
+import { SpecimenSignaturePanel } from "@/features/training-activities/shared/SpecimenSignaturePanel";
+import { saveBlob } from "@/utils/labels/trainingLabels";
 import { tr } from "@/i18n";
 
 const WORD = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";

@@ -2,10 +2,10 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // the filtered catalog comes from the server; here it is unreachable, so the explorer keeps the groups it was given
-vi.mock("@/services/api/settings", () => ({ settingsApi: { getPermissionCatalog: vi.fn().mockRejectedValue(new Error("offline")) } }));
+vi.mock("@/api/settings", () => ({ settingsApi: { getPermissionCatalog: vi.fn().mockRejectedValue(new Error("offline")) } }));
 
-import { PermissionSplitExplorer } from "../PermissionSplitExplorer";
-import type { Permission, PermissionGroup } from "../../permission-types";
+import { PermissionSplitExplorer } from "@/features/security-authorization/shared/explorer/PermissionSplitExplorer";
+import type { Permission, PermissionGroup } from "@/features/security-authorization/shared/permission-types";
 
 const permission = (id: string, module: string, label: string, description = ""): Permission =>
   ({ id, module, resource: id.split(".")[1], action: "view", label, description, riskLevel: "low", requiresAudit: false, requiresESign: false, systemDefined: true, active: true }) as unknown as Permission;

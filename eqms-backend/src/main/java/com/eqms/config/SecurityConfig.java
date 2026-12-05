@@ -87,9 +87,8 @@ public class SecurityConfig {
                                 // Home-screen shortcut: a phone reads the manifest and the icon before anyone signs in
                                 "/branding/pwa/**",
                                 "/system/environment",
-                                // Maintenance window (SDS 11.5): the state is public; the actions need a Maintenance Pass checked in the controller
+                                // the Maintenance Mode switch only (read by the maintenance page before anyone signs in)
                                 "/system/maintenance-status",
-                                "/system/maintenance/**",
                                 "/localization",
                                 "/health",
                                 // Controlled-copy portal links authenticate with
@@ -104,6 +103,9 @@ public class SecurityConfig {
                                 // token query param instead (see OnlyOfficeController).
                                 "/onlyoffice/**"
                         ).permitAll()
+                        // Reports of the server's backup jobs (DEC-BACKUP-2026-12-04-01): no session; the controller accepts a report only
+                        // from an allowed address and with the report key.
+                        .requestMatchers(HttpMethod.POST, "/integrations/backup-reports").permitAll()
                         .anyRequest().authenticated())
                 .build();
     }

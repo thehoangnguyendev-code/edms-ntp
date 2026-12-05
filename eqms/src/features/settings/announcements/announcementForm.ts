@@ -1,5 +1,5 @@
 import type { AnnouncementSeverity } from "@/components/ui/announcement-modal";
-import { MESSAGE_MAX, TITLE_MAX } from "./types";
+import { MESSAGE_MAX, TITLE_MAX } from "@/types/announcements.types";
 
 /** The form's own shape. Times are the date picker's local "dd/MM/yyyy HH:mm" text. */
 export interface AnnouncementFormValues {

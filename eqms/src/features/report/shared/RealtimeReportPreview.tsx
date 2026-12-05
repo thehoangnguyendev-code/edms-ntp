@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button/Button";
-import { DocumentPdfViewer } from "@/features/documents/shared/components/DocumentPdfViewer";
-import { reportError } from "@/services/api/reportTemplates";
+import { DocumentPdfViewer } from "@/components/document-viewer/DocumentPdfViewer";
+import { reportError } from "@/api/reportTemplates";
 import { tr } from "@/i18n";
 
 /** Debounced server PDF; stale responses cannot replace the current draft. */

@@ -5,7 +5,7 @@ import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch/Switch";
 import { ColorPickerInput } from "@/components/ui/color-picker/ColorPickerInput";
 import { Button } from "@/components/ui/button/Button";
-import type { ReportFontFamily, ReportStamp } from "@/services/api/reportTemplates";
+import type { ReportFontFamily, ReportStamp } from "@/api/reportTemplates";
 
 const FONT_OPTIONS = [
   { label: "Noto Sans (default)", value: "NOTO_SANS" },

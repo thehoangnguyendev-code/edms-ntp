@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { config } from '@/config';
+import { config } from "@/config";
 import { getCatalogLanguage } from '@/i18n';
 
 /**

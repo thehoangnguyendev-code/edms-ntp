@@ -1,3 +1,4 @@
+import { optionText } from "@/components/ui/select/Select";
 import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
 import { ConfiguredDesktopFilters } from "@/components/ui/filter/ConfiguredDesktopFilters";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -15,14 +16,14 @@ import { DataTable, useCustomColumnLayout, type DataTableAction, type DataTableC
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { cn } from "@/components/ui/utils";
 import { IconFilter2, IconInfoCircle, IconPencilMinus, IconToggleLeft, IconToggleRight } from "@tabler/icons-react";
-import { usePortalDropdown } from "@/hooks";
+import { usePortalDropdown } from "@/hooks/usePortalDropdown";
 import { useToast } from "@/components/ui/toast";
-import { useDictionaryServerTable, type DictionaryServerQuery } from "@/features/settings/dictionaries/hooks/useDictionaryServerTable";
+import { useDictionaryServerTable, type DictionaryServerQuery } from "@/hooks/useDictionaryServerTable";
 import { usePermissions } from "@/hooks/usePermissions";
-import { TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
-import { reportError } from "@/services/api/reportTemplates";
-import { reportNameFormatsApi, type ReportNameFormatListItem } from "@/services/api/reportNameFormats";
-import { pickerDateToIso } from "../shared/ReportListToolbar";
+import { TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
+import { reportError } from "@/api/reportTemplates";
+import { reportNameFormatsApi, type ReportNameFormatListItem } from "@/features/report/api/reportNameFormats";
+import { pickerDateToIso } from "@/components/table/ReportListToolbar";
 import { ExpandedReportNameFormatRow } from "./ExpandedReportNameFormatRow";
 import { displayDateTime } from "@/utils/format";
 import { useResetPageOnChange } from "@/hooks/useResetPageOnChange";
@@ -436,7 +437,7 @@ export const ReportNameFormatsTab: React.FC = () => {
                 onClick={() => { setStatusFilter(opt.value as StatusFilter); setCurrentPage(1); }}
                 className={getOptionClassName(statusFilter === opt.value)}
               >
-                <span className="text-xs">{tr(opt.label)}</span>
+                <span className="text-xs">{optionText(opt)}</span>
                 {statusFilter === opt.value && <Check size={16} className="text-emerald-500" />}
               </button>
             ))}

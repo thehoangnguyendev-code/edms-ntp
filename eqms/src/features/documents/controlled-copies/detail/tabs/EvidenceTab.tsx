@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft, ImageOff, X } from "lucide-react";
-import { documentApi } from "@/services/api/documents";
+import { documentApi } from "@/api/documents";
 import { formatDateTime } from "@/utils/format";
-import type { ControlledCopyEvidenceFile } from "../../types";
+import type { ControlledCopyEvidenceFile } from "@/features/documents/controlled-copies/controlledCopies.types";
 import { tr } from "@/i18n";
+import { ModalExitMarker } from "@/components/ui/modal/ModalExit";
 
 interface EvidenceTabProps {
   controlledCopyId: string;
@@ -110,7 +111,7 @@ export const EvidenceTab: React.FC<EvidenceTabProps> = ({ controlledCopyId, evid
       </div>
 
       {lightboxItem && objectUrls[lightboxItem.id] && createPortal(
-        <>
+        <div><ModalExitMarker />
           <div className="fixed inset-0 z-[9998] bg-black/90" onClick={() => setLightboxId(null)} aria-hidden="true" />
           <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 md:p-5">
             <button type="button" onClick={() => setLightboxId(null)} className="absolute right-3 top-3 z-10 rounded-full bg-white/10 p-2 text-white hover:bg-white/20" aria-label={tr("Close image viewer")}>
@@ -125,7 +126,7 @@ export const EvidenceTab: React.FC<EvidenceTabProps> = ({ controlledCopyId, evid
               <div className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-black/70 px-3 py-1.5 text-xs font-medium text-white md:bottom-4 md:px-4 md:py-2">{lightboxIndex + 1} / {evidence.length}</div>
             </div>
           </div>
-        </>,
+        </div>,
         window.document.body,
       )}
     </div>

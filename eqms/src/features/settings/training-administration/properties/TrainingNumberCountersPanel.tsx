@@ -1,14 +1,14 @@
 import { useViewState } from "@/hooks/useViewState";
 import { useCallback, useEffect, useState } from "react";
 import { FormModal } from "@/components/ui/modal/FormModal";
-import { FormField } from "@/components/ui/form/ResponsiveForm";
+import { FormField } from "@/components/ui/form/responsiveForm";
 import { Select } from "@/components/ui/select/Select";
 import { DataTable, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { useToast } from "@/components/ui/toast/Toast";
-import { dictionaryApi } from "@/services/api/dictionary";
-import { trainingError, trainingSettingsApi, type TrainingNumberCounter } from "@/services/api/trainingActivities";
+import { dictionaryApi } from "@/api/dictionary";
+import { trainingError, trainingSettingsApi, type TrainingNumberCounter } from "@/api/trainingActivities";
 import { tr } from "@/i18n";
 
 const INPUT = "w-full h-9 px-3 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500";
@@ -46,7 +46,7 @@ export function TrainingNumberCountersPanel({ canManage, raiseRequest = 0 }: { c
   }, [page, limit]);
   useEffect(load, [load]);
   useEffect(() => {
-    dictionaryApi.getDepartments().then((list) => setDepartments(list.filter((d) => d.isActive).map((d) => ({ label: d.name, value: d.id })))).catch(() => setDepartments([]));
+    dictionaryApi.getDepartments().then((list) => setDepartments(list.filter((d) => d.isActive).map((d) => ({ raw: true, label: d.name, value: d.id })))).catch(() => setDepartments([]));
   }, []);
 
   useEffect(() => {

@@ -1,12 +1,12 @@
 import React, { useRef, useState, ChangeEvent, useCallback } from 'react';
-import { ROUTES } from "@/app/routes.constants";
+import { ROUTES } from "@/config/routes";
 import { Camera, User as UserIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button/Button';
 import { Checkbox } from '@/components/ui/checkbox/Checkbox';
 import { useToast } from '@/components/ui/toast';
 import { FormSection } from '@/components/ui/form/FormSection';
 import { IconAddressBook, IconPencilMinus } from '@tabler/icons-react';
-import { AvatarCropModal } from './AvatarCropModal';
+import { AvatarCropModal } from '@/components/ui/avatar/AvatarCropModal';
 import { Avatar } from '@/components/ui/avatar';
 import { CONTROL_STATE_CLASSES } from "@/components/ui/controlState";
 import { tr } from "@/i18n";

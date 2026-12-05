@@ -2,7 +2,7 @@ import React, { useMemo } from "react";
 import { Check, Lock } from "lucide-react";
 import { cn } from "@/components/ui/utils";
 import { DataTable, type DataTableColumn } from "@/components/ui/table/DataTable";
-import type { Permission } from "../permission-types";
+import type { Permission } from "@/features/security-authorization/shared/permission-types";
 import { tr, getCatalogLanguage } from "@/i18n";
 
 interface PermissionTableViewProps {

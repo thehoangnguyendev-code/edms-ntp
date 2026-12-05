@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { Collapsible } from "../Collapsible";
+import { Collapsible } from "@/components/ui/collapsible/Collapsible";
 
 const Harness: React.FC<{ start?: boolean }> = ({ start = false }) => {
   const [open, setOpen] = useState(start);

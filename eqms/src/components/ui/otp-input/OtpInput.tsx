@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { cn } from "../utils";
+import { cn } from "@/components/ui/utils";
 
 export interface OtpInputProps {
   value: string;

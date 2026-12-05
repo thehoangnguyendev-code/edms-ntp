@@ -6,9 +6,9 @@ import { ESignatureModal } from "@/components/ui/esign-modal/ESignatureModal";
 import { Select, type SelectOption } from "@/components/ui/select/Select";
 import { useToast } from "@/components/ui/toast";
 import { usePermissions } from "@/hooks/usePermissions";
-import { documentApi } from "@/services/api/documents";
-import { securityApi } from "@/services/api/security";
-import type { RevisionPerson } from "../types";
+import { documentApi } from "@/api/documents";
+import { securityApi } from "@/api/security";
+import type { RevisionPerson } from "@/features/documents/document-revisions/detail-revision/detailRevision.types";
 import { tr, trFormat } from "@/i18n";
 
 type ParticipantType = "REVIEWER" | "APPROVER";

@@ -1,8 +1,8 @@
-import { ROUTES } from '@/app/routes.constants';
+import { ROUTES } from '@/config/routes';
 import type { BreadcrumbItem } from '@/components/ui/breadcrumb/Breadcrumb';
 import { dashboard } from '@/components/ui/breadcrumb/breadcrumbs/shared';
 import { tr } from '@/i18n';
-import type { WorkflowModule } from '@/services/api/workflowDiagrams';
+import type { WorkflowModule } from '@/features/workflow-diagrams/api/workflowDiagrams';
 
 const MODULES: Record<WorkflowModule, { label: string; path: string; permission: string }> = {
   DOCUMENT_CONTROL: { label: 'Document Control', path: ROUTES.DOCUMENTS.WORKFLOW, permission: 'documents.workflow_diagram' },

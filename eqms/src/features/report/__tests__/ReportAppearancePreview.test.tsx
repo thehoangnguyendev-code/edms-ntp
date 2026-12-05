@@ -1,17 +1,17 @@
-import "../testing/browserStubs";
+import "@/features/report/testing/browserStubs";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { ReportAppearancePreview } from "../appearance/ReportAppearancePreview";
-import { reportAppearanceApi } from "@/services/api/reportAppearance";
+import { ReportAppearancePreview } from "@/features/report/appearance/ReportAppearancePreview";
+import { reportAppearanceApi } from "@/features/report/api/reportAppearance";
 
-vi.mock("@/features/documents/shared/components/PdfPreviewModal", () => ({
+vi.mock("@/components/document-viewer/PdfPreviewModal", () => ({
   PdfPreviewModal: ({ fileUrl, title, wide }: any) => (
     <div data-testid="pdf-viewer" data-url={fileUrl} data-wide={String(wide)}>
       {title}
     </div>
   ),
 }));
-vi.mock("@/services/api/reportAppearance", () => ({ reportAppearanceApi: { preview: vi.fn() } }));
+vi.mock("@/features/report/api/reportAppearance", () => ({ reportAppearanceApi: { preview: vi.fn() } }));
 
 beforeEach(() => {
   vi.clearAllMocks();

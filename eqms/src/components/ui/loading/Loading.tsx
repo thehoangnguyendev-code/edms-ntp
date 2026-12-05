@@ -1,7 +1,7 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { LoadingIndicator } from './LoadingIndicator';
-import { cn } from '../utils';
+import { cn } from '@/components/ui/utils';
 import { tr } from '@/i18n';
 
 interface LoadingProps {

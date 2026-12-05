@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { api } from "@/services/api/client";
+import { api } from "@/lib/api-client";
 import { Checkbox } from "@/components/ui/checkbox/Checkbox";
 import { Select, type SelectOption } from "@/components/ui/select/Select";
 import { Button } from "@/components/ui/button/Button";
 import { useToast } from "@/components/ui/toast/Toast";
-import { networkAccessPayload, type NetworkAccessDraft } from "../useNetworkAccessDraft";
+import { networkAccessPayload, type NetworkAccessDraft } from "@/features/settings/configuration/useNetworkAccessDraft";
 import { tr } from "@/i18n";
 
 type User = { id: string; fullName: string };
@@ -31,7 +31,7 @@ export function NetworkAccessPanel({ value, onChange, failed }: NetworkAccessPan
     );
     return response.data.map((user) => ({
       value: user.id,
-      label: user.fullName,
+      raw: true, label: user.fullName,
     }));
   };
   useEffect(() => {

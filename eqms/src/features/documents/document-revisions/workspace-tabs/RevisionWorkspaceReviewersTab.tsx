@@ -1,6 +1,6 @@
 import React from "react";
 import { ParticipantSignatureFields, type ParticipantSignatureRecord } from "@/features/documents/document-revisions/shared/components/ParticipantSignatureFields";
-import type { Reviewer } from "@/features/documents/types";
+import type { Reviewer } from "@/features/documents/types/document.types";
 import { tr } from "@/i18n";
 
 interface RevisionWorkspaceReviewersTabProps {

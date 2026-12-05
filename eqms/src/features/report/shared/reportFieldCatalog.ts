@@ -1,4 +1,4 @@
-import type { ReportSource, TemplateWrite } from "@/services/api/reportTemplates";
+import type { ReportSource, TemplateWrite } from "@/api/reportTemplates";
 
 /** The most columns one report may carry when the server does not say (REPORT-FIELD-CATALOG-2026-11-15). */
 export const DEFAULT_MAX_COLUMNS = 30;

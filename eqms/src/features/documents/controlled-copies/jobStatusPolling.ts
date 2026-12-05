@@ -1,4 +1,4 @@
-import type { ControlledCopyDistributionJobStatus } from "@/services/api/documents";
+import type { ControlledCopyDistributionJobStatus } from "@/api/documents";
 
 type JobAction = "DISTRIBUTE" | "RECALL" | "CANCEL";
 

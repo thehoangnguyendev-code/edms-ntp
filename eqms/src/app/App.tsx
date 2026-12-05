@@ -3,7 +3,7 @@ import { AppRoutes } from './AppRoutes';
 import { ToastProvider } from '@/components/ui/toast';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { SystemLocalizationLoader } from '@/components/localization/SystemLocalizationLoader';
-import { BrowserNotificationBridge } from '@/components/notifications/BrowserNotificationBridge';
+import { BrowserNotificationBridge } from '@/app/layout/BrowserNotificationBridge';
 import { RateLimitNoticeListener } from '@/components/system/RateLimitNoticeListener';
 import { RecordStripeStyles } from '@/components/branding/RecordStripeStyles';
 import { PageBackgroundStyles } from '@/components/branding/PageBackgroundStyles';

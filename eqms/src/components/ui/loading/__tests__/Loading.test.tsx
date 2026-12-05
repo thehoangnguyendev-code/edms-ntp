@@ -3,8 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const shared = vi.hoisted(() => ({ branding: {} as Record<string, unknown> }));
 vi.mock('@/components/branding/BrandLogo', () => ({ useBranding: () => shared.branding }));
-import { Loading, InlineLoading, FullPageLoading, ButtonLoading, SectionLoading } from '../Loading';
-import { LoadingVisual } from '../LoadingIndicator';
+import { Loading, InlineLoading, FullPageLoading, ButtonLoading, SectionLoading } from '@/components/ui/loading/Loading';
+import { LoadingVisual } from '@/components/ui/loading/LoadingIndicator';
 import { LOADING_STYLES } from '@/config/loading';
 import { Button } from '@/components/ui/button/Button';
 

@@ -2,7 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Badge } from '@/components/ui/badge/Badge';
 import { Select } from '@/components/ui/select/Select';
-import { displayNode, displayText, isMachineCode, readableCode } from '../machineText';
+import { displayNode, displayText, isMachineCode, readableCode } from '@/utils/machineText';
 
 afterEach(cleanup);
 

@@ -6,7 +6,7 @@ import { DateTimePicker } from "@/components/ui/datetime-picker/DateTimePicker";
 import { Button } from "@/components/ui/button/Button";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { cn } from "@/components/ui/utils";
-import type { Certification } from "../../types";
+import type { Certification } from "@/types/userManagement.types";
 import { tr } from "@/i18n";
 
 interface CertAddModalProps {

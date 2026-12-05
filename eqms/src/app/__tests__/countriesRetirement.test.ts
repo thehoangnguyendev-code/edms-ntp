@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { getAllPaths, NAV_CONFIG } from '../navigation';
-import { ROUTES } from '../routes.constants';
+import { getAllPaths, NAV_CONFIG } from '@/config/menu';
+import { ROUTES } from '@/config/routes';
 import * as settingsBreadcrumbs from '@/components/ui/breadcrumb/breadcrumbs/settings';
 
 describe('Countries retirement', () => {

@@ -2,7 +2,7 @@ import React from "react";
 import { motion } from "framer-motion";
 import { EXPAND_CONTENT_MOTION, useExpandTransition } from "@/components/ui/table/expandMotion";
 import { Badge } from "@/components/ui/badge/Badge";
-import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
+import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { tr, trFormat } from "@/i18n";
 
 interface ExpandUserAccessProfilesRowProps {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { mergeSavedColumns, toSavedColumns, type CustomizableColumn } from "../useTableColumnPreferences";
-import { normalizeColumnOrder } from "../useTableColumnPreferences";
+import { mergeSavedColumns, toSavedColumns, type CustomizableColumn } from "@/components/ui/table/useTableColumnPreferences";
+import { normalizeColumnOrder } from "@/components/ui/table/useTableColumnPreferences";
 
 const defaults: CustomizableColumn[] = [
   { id: "no", label: "No.", visible: true, order: 0, locked: true },

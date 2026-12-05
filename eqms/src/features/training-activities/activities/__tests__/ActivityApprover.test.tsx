@@ -4,13 +4,13 @@ import { BreadcrumbProvider } from "@/contexts/BreadcrumbContext";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({ get: vi.fn(), overview: vi.fn(), participantPage: vi.fn(), eligibleApprovers: vi.fn(), saveApprovers: vi.fn(), people: vi.fn() }));
-vi.mock("@/services/api/trainingActivities", async (importOriginal) => ({ ...(await importOriginal<object>()), trainingActivitiesApi: api, trainingDocumentSourcesApi: { get: async () => ({ documents: [], sessionDefaults: null }) } }));
+vi.mock("@/api/trainingActivities", async (importOriginal) => ({ ...(await importOriginal<object>()), trainingActivitiesApi: api, trainingDocumentSourcesApi: { get: async () => ({ documents: [], sessionDefaults: null }) } }));
 vi.mock("@/hooks/usePermissions", () => ({ usePermissions: () => ({ hasPermission: () => true, hasPermissionAlias: () => true }) }));
-vi.mock("@/features/realtime/useEntityChanged", () => ({ useEntityChanged: () => undefined }));
+vi.mock("@/hooks/useEntityChanged", () => ({ useEntityChanged: () => undefined }));
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
-vi.mock("@/features/documents/shared/components/AuditTrailTab", () => ({ AuditTrailTab: () => <div>audit</div> }));
+vi.mock("@/components/audit-trail/AuditTrailTab", () => ({ AuditTrailTab: () => <div>audit</div> }));
 import { withParticipantSummary } from "./trainingQueryFixture";
-import { TrainingActivityDetailPage } from "../TrainingActivityDetailPage";
+import { TrainingActivityDetailView } from "@/features/training-activities/activities/TrainingActivityDetailView";
 
 const base = {
   id: "a1", trainingNumber: "TRN/QA/26-099", trainingTopics: "Flow", status: "PLANNED", kind: "UNPLANNED", kindReason: "OTHER", version: 1, departmentName: "QA", createdAt: "2026-10-20T07:00:00Z", createdByName: "Admin",
@@ -24,7 +24,7 @@ const open = async (a: Record<string, unknown>, mode: "edit" | "approve" = "edit
   render(
     <BreadcrumbProvider>
       <MemoryRouter initialEntries={[`/training-management/activities/a1/${mode}`]}>
-        <Routes><Route path={`/training-management/activities/:activityId/${mode}`} element={<TrainingActivityDetailPage mode={mode} />} /></Routes>
+        <Routes><Route path={`/training-management/activities/:activityId/${mode}`} element={<TrainingActivityDetailView mode={mode} />} /></Routes>
       </MemoryRouter>
     </BreadcrumbProvider>,
   );

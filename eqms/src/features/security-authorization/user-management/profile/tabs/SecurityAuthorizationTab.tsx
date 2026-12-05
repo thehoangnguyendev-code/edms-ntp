@@ -6,7 +6,7 @@ import {
   Plus,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { useDebounce } from "@/hooks";
+import { useDebounce } from "@/hooks/useDebounce";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { Badge } from "@/components/ui/badge/Badge";
 import { flagColor } from "@/utils/status";
@@ -15,23 +15,23 @@ import { Checkbox } from "@/components/ui/checkbox/Checkbox";
 import { SectionLoading } from "@/components/ui/loading/Loading";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { useToast } from "@/components/ui/toast";
-import { ROUTES } from "@/app/routes.constants";
+import { ROUTES } from "@/config/routes";
 import {
   settingsApi,
   type AccessProfileResponse,
   type UserAuthorizationSummary,
   type WorkflowRoleCatalogSummary,
-} from "@/services/api/settings";
-import type { User } from "../../types";
+} from "@/api/settings";
+import type { User } from "@/types/userManagement.types";
 import { IconPencilMinus, IconUserKey } from "@tabler/icons-react";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useAuth } from "@/contexts/AuthContext";
-import { EditAccessProfilesModal } from "../components/EditAccessProfilesModal";
+import { EditAccessProfilesModal } from "@/features/security-authorization/user-management/profile/components/EditAccessProfilesModal";
 import { DataTable, useCustomColumnLayout } from "@/components/ui/table";
 import type { DataTableColumn } from "@/components/ui/table";
 import { FilterSearchInput } from "@/components/ui/filter/FilterSearchInput";
 import { IconTile } from "@/components/ui/icon-tile";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr, trPlural } from "@/i18n";
 
 /** One normalized table row, shared by both modes so the Access Profiles table renders

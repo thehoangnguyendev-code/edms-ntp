@@ -3,13 +3,13 @@ import { render, screen } from "@testing-library/react";
 
 const get = vi.fn();
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
-vi.mock("@/features/realtime/useEntityChanged", () => ({ useEntityChanged: () => undefined }));
-vi.mock("@/services/api/trainingActivities", async () => {
-  const actual = await vi.importActual<typeof import("@/services/api/trainingActivities")>("@/services/api/trainingActivities");
+vi.mock("@/hooks/useEntityChanged", () => ({ useEntityChanged: () => undefined }));
+vi.mock("@/api/trainingActivities", async () => {
+  const actual = await vi.importActual<typeof import("@/api/trainingActivities")>("@/api/trainingActivities");
   return { ...actual, trainingExamApi: { ...actual.trainingExamApi, get: (...a: unknown[]) => get(...a) } };
 });
 
-import { TrainingExamBlock } from "../components/TrainingExamBlock";
+import { TrainingExamBlock } from "@/features/training-activities/activities/components/TrainingExamBlock";
 
 const exam = {
   canSeeKey: true, minutes: 20,

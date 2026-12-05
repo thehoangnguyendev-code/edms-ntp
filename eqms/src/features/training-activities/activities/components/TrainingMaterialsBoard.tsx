@@ -4,7 +4,7 @@ import { CloudUpload, Download, ExternalLink, Eye, Link2, Lock, MoreVertical, Pl
 import { Badge } from "@/components/ui/badge/Badge";
 import { Button } from "@/components/ui/button/Button";
 import { FormSection } from "@/components/ui/form/FormSection";
-import { FormField } from "@/components/ui/form/ResponsiveForm";
+import { FormField } from "@/components/ui/form/responsiveForm";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { Select } from "@/components/ui/select/Select";
 import { TabNav } from "@/components/ui/tabs/TabNav";
@@ -12,8 +12,8 @@ import { DataTable, type DataTableAction, type DataTableColumn, type DataTableCo
 import { DropdownMenuItem, PortalDropdownMenu } from "@/components/ui/dropdown";
 import { usePortalDropdown } from "@/hooks/usePortalDropdown";
 import { getFileIconSrc } from "@/utils/fileIcons";
-import { Input } from "../../shared/TrainingFields";
-import { TrainingFileDropzone } from "../../shared/TrainingFileDropzone";
+import { Input } from "@/components/training/trainingFields";
+import { TrainingFileDropzone } from "@/components/files/TrainingFileDropzone";
 import { tr, trFormat } from "@/i18n";
 
 export type TrainingMaterialsLayout = "TABLE" | "TILES";

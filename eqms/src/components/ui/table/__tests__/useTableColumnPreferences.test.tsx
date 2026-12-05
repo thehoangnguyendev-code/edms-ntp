@@ -3,10 +3,10 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 
 const api = vi.hoisted(() => ({ get: vi.fn(), save: vi.fn(), reset: vi.fn() }));
 const auth = vi.hoisted(() => ({ userId: "u1" }));
-vi.mock("@/services/api/tablePreferences", () => ({ tablePreferencesApi: api }));
+vi.mock("@/api/tablePreferences", () => ({ tablePreferencesApi: api }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: auth.userId } }) }));
 
-import { useTableColumnPreferences, type CustomizableColumn } from "../useTableColumnPreferences";
+import { useTableColumnPreferences, type CustomizableColumn } from "@/components/ui/table/useTableColumnPreferences";
 
 const defaults: CustomizableColumn[] = [
   { id: "no", label: "No.", visible: true, order: 0, pinned: true, locked: true },

@@ -1,13 +1,13 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ComplianceCompletionTab } from "../ComplianceCompletionTab";
-import { ComplianceGapsTab } from "../ComplianceGapsTab";
+import { ComplianceCompletionTab } from "@/features/training-activities/compliance/tabs/ComplianceCompletionTab";
+import { ComplianceGapsTab } from "@/features/training-activities/compliance/tabs/ComplianceGapsTab";
 
 const api = vi.hoisted(() => ({ positions: vi.fn(), matrixCompletion: vi.fn(), coverage: vi.fn(), gapTrainings: vi.fn() }));
 const access = vi.hoisted(() => ({ organize: false }));
-vi.mock("@/services/api/trainingActivities", async (original) => ({ ...(await original<object>()), trainingComplianceApi: api }));
-vi.mock("@/features/realtime/useEntityChanged", () => ({ useEntityChanged: () => undefined }));
+vi.mock("@/api/trainingActivities", async (original) => ({ ...(await original<object>()), trainingComplianceApi: api }));
+vi.mock("@/hooks/useEntityChanged", () => ({ useEntityChanged: () => undefined }));
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 vi.mock("@/hooks/usePermissions", () => ({ usePermissions: () => ({ hasPermission: () => access.organize }) }));
 

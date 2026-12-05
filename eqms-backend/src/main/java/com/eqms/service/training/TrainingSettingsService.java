@@ -40,7 +40,17 @@ public class TrainingSettingsService {
                                 Integer retentionYearsAfterLeaving, Integer reviewReadyReminderDays, Integer reviewOpenReminderDays,
                                 Integer resultsDueDays, String reason, String resultsDueDayType, Integer initialTrainingDays,
                                 Boolean warnScheduledAfterDue, Integer selfReadingReminderFirstDays, Integer selfReadingReminderSecondDays, Integer makeupReminderDays,
-                                Map<String, String> downloadFileNames, String trainingNumberEntryMode, UUID hrDepartmentId, UUID qaDepartmentId, Boolean unitDepartmentsSent) {
+                                Map<String, String> downloadFileNames, String trainingNumberEntryMode, UUID hrDepartmentId, UUID qaDepartmentId, Boolean unitDepartmentsSent,
+                                Integer recordPrintReminderMonth, Boolean recordEmailToHead) {
+        /** Without the two settings of the personal training record (SOP.0003 5.3.10): they stay as they are. */
+        public SettingsWrite(Integer version, Integer passPercent, Integer documentTrainingDaysDefault, Integer annualRequirementDueMonth, Integer annualRequirementDueDay, Integer absenceRetrainMonths,
+                             Integer retentionYearsAfterLeaving, Integer reviewReadyReminderDays, Integer reviewOpenReminderDays, Integer resultsDueDays, String reason, String resultsDueDayType, Integer initialTrainingDays,
+                             Boolean warnScheduledAfterDue, Integer selfReadingReminderFirstDays, Integer selfReadingReminderSecondDays, Integer makeupReminderDays, Map<String, String> downloadFileNames,
+                             String trainingNumberEntryMode, UUID hrDepartmentId, UUID qaDepartmentId, Boolean unitDepartmentsSent) {
+            this(version, passPercent, documentTrainingDaysDefault, annualRequirementDueMonth, annualRequirementDueDay, absenceRetrainMonths, retentionYearsAfterLeaving, reviewReadyReminderDays,
+                    reviewOpenReminderDays, resultsDueDays, reason, resultsDueDayType, initialTrainingDays, warnScheduledAfterDue, selfReadingReminderFirstDays, selfReadingReminderSecondDays, makeupReminderDays,
+                    downloadFileNames, trainingNumberEntryMode, hrDepartmentId, qaDepartmentId, unitDepartmentsSent, null, null);
+        }
         /** Without the departments of the training units: they stay as they are. */
         public SettingsWrite(Integer version, Integer passPercent, Integer documentTrainingDaysDefault, Integer annualRequirementDueMonth, Integer annualRequirementDueDay, Integer absenceRetrainMonths,
                              Integer retentionYearsAfterLeaving, Integer reviewReadyReminderDays, Integer reviewOpenReminderDays, Integer resultsDueDays, String reason, String resultsDueDayType, Integer initialTrainingDays,
@@ -130,6 +140,13 @@ public class TrainingSettingsService {
     // ---- values used by other services (no permission: they run for the person who triggered the work) ----
 
     public boolean warnScheduledAfterDue() { return bool("warn_scheduled_after_due", true); }
+    /** The departments that stand for the HR and QA training units (SOP.0003 5.1.1); null when not chosen. */
+    public UUID hrDepartmentId() { return departmentSetting("hr_department_id"); }
+    public UUID qaDepartmentId() { return departmentSetting("qa_department_id"); }
+
+    private UUID departmentSetting(String column) {
+        return jdbc.queryForList("select " + column + " from training_settings where id = 1", UUID.class).stream().filter(java.util.Objects::nonNull).findFirst().orElse(null);
+    }
     public int passPercent() { return intValue("pass_percent", 70); }
     public int documentTrainingDaysDefault() { return intValue("document_training_days_default", 10); }
 
@@ -153,7 +170,7 @@ public class TrainingSettingsService {
     private Map<String, Object> read() {
         var row = jdbc.queryForMap("""
             select pass_percent, document_training_days_default, annual_requirement_due_month, annual_requirement_due_day,
-                   absence_retrain_months, retention_years_after_leaving, review_ready_reminder_days, review_open_reminder_days, results_due_days, results_due_day_type, initial_training_days, warn_scheduled_after_due, self_reading_reminder_first_days, self_reading_reminder_second_days, makeup_reminder_days, training_number_entry_mode, hr_department_id, qa_department_id, version, updated_at
+                   absence_retrain_months, retention_years_after_leaving, review_ready_reminder_days, review_open_reminder_days, results_due_days, results_due_day_type, initial_training_days, warn_scheduled_after_due, self_reading_reminder_first_days, self_reading_reminder_second_days, makeup_reminder_days, training_number_entry_mode, hr_department_id, qa_department_id, record_print_reminder_month, record_email_to_head, version, updated_at
               from training_settings where id=1
             """);
         Map<String, Object> result = new LinkedHashMap<>();
@@ -175,6 +192,8 @@ public class TrainingSettingsService {
         result.put("trainingNumberEntryMode", row.get("training_number_entry_mode"));
         result.put("hrDepartmentId", row.get("hr_department_id"));
         result.put("qaDepartmentId", row.get("qa_department_id"));
+        result.put("recordPrintReminderMonth", row.get("record_print_reminder_month"));
+        result.put("recordEmailToHead", row.get("record_email_to_head"));
         result.put("downloadFileNames", new TrainingFileNames(jdbc).describe());
         result.put("version", row.get("version"));
         result.put("updatedAt", row.get("updated_at"));
@@ -248,6 +267,13 @@ public class TrainingSettingsService {
             hrDepartment = request.hrDepartmentId();
             qaDepartment = request.qaDepartmentId();
         }
+        // the personal training record (SOP.0003 5.3.10): the month QA is reminded to print it, and whether a changed record is e-mailed to the head of the unit
+        Integer currentPrintMonth = current.get("record_print_reminder_month") == null ? 1 : ((Number) current.get("record_print_reminder_month")).intValue(); // the column defaults to January
+        Integer printMonth = request.recordPrintReminderMonth() == null ? currentPrintMonth : request.recordPrintReminderMonth();
+        boolean emailToHead = request.recordEmailToHead() == null ? !Boolean.FALSE.equals(current.get("record_email_to_head")) : request.recordEmailToHead();
+        if (printMonth == null || printMonth < 1 || printMonth > 12) throw new IllegalArgumentException("TRAINING_SETTINGS_INVALID");
+        change(changes, "Month QA is reminded to print the personal training records", currentPrintMonth, printMonth);
+        change(changes, "Send a changed personal training record to the head of the unit", !Boolean.FALSE.equals(current.get("record_email_to_head")) ? "on" : "off", emailToHead ? "on" : "off");
         // the patterns of the names of the downloaded files: only the forms that were sent change; an empty pattern brings back the default
         TrainingFileNames names = new TrainingFileNames(jdbc);
         Map<String, String> patterns = new LinkedHashMap<>(names.saved());
@@ -268,8 +294,8 @@ public class TrainingSettingsService {
         jdbc.update("""
             update training_settings set pass_percent=?, document_training_days_default=?, annual_requirement_due_month=?,
               annual_requirement_due_day=?, absence_retrain_months=?, retention_years_after_leaving=?, review_ready_reminder_days=?, review_open_reminder_days=?, results_due_days=?,
-              results_due_day_type=?, initial_training_days=?, warn_scheduled_after_due=?, self_reading_reminder_first_days=?, self_reading_reminder_second_days=?, makeup_reminder_days=?, training_number_entry_mode=?, hr_department_id=?, qa_department_id=?, download_file_names=cast(? as jsonb), version=version+1, updated_by=?, updated_at=now() where id=1
-            """, pass, days, month, day, absence, retention, readyDays, openDays, resultsDays, dayType, initialDays, warnAfterDue, readFirst, readSecond, makeupDays, entryMode, hrDepartment, qaDepartment, TrainingFileNames.toJson(patterns), actor.getId());
+              results_due_day_type=?, initial_training_days=?, warn_scheduled_after_due=?, self_reading_reminder_first_days=?, self_reading_reminder_second_days=?, makeup_reminder_days=?, training_number_entry_mode=?, hr_department_id=?, qa_department_id=?, record_print_reminder_month=?, record_email_to_head=?, download_file_names=cast(? as jsonb), version=version+1, updated_by=?, updated_at=now() where id=1
+            """, pass, days, month, day, absence, retention, readyDays, openDays, resultsDays, dayType, initialDays, warnAfterDue, readFirst, readSecond, makeupDays, entryMode, hrDepartment, qaDepartment, printMonth, emailToHead, TrainingFileNames.toJson(patterns), actor.getId());
         String reason = request.reason() == null ? "" : request.reason().trim();
         audit.logAs(actor, "TRAINING_SETTINGS", "TRAINING_SETTINGS", AUDIT_ID, "TRAINING_SETTINGS_UPDATED", null, null,
                 (reason.isEmpty() ? "" : reason + " | ") + String.join("; ", changes));

@@ -4,12 +4,13 @@ import { Badge } from "@/components/ui/badge/Badge";
 import { Button } from "@/components/ui/button/Button";
 import { cn } from "@/components/ui/utils";
 import { FormModal } from "@/components/ui/modal/FormModal";
-import { metadataApi } from "@/services/api/metadata";
+import { metadataApi } from "@/api/metadata";
 
-import { Approver } from "./types";
-import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { Approver } from "@/features/documents/document-detail/tabs/subtabs/subtabs.types";
+import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr, useLanguage } from "@/i18n";
+import { removeRow } from "@/lib/rowRemoval";
 
 interface AppUser {
     id: string;
@@ -300,7 +301,7 @@ export const ApproversTab: React.FC<ApproversTabProps> = ({
                                         </TableMarkup.Cell>
                                         <TableMarkup.Cell className="py-2 px-2 sm:py-3.5 sm:px-4 text-center whitespace-nowrap">
                                             <Button
-                                                onClick={removeApprover}
+                                                onClick={(event) => removeRow(event.currentTarget, removeApprover)}
                                                 variant="ghost"
                                                 size="icon-sm"
                                                 className="text-slate-400 hover:text-red-500 hover:bg-red-50"

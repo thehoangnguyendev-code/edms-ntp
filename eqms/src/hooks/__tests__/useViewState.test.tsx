@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const auth = vi.hoisted(() => ({ user: { id: "user-a" } }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => auth }));
-import { useViewState, useViewFilterChange } from "../useViewState";
+import { useViewState, useViewFilterChange } from "@/hooks/useViewState";
 
 function List() {
   const [page, setPage] = useViewState("test.page", 1);

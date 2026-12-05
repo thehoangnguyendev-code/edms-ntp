@@ -10,26 +10,25 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/hooks/usePermissions", () => ({ usePermissions: () => ({ hasPermissionAlias: () => mocks.canAudit, hasPermission: () => mocks.canAudit }) }));
-vi.mock("@/features/audit-trail/AuditTrailView", () => ({ AuditTrailView: ({ userId }: { userId?: string }) => <div>audit records of {userId}</div> }));
-vi.mock("../../hooks/useUserProfile", () => ({ useUserProfile: () => mocks.profile }));
-vi.mock("@/services/api/settings", () => ({ settingsApi: { getUserCapabilities: mocks.getUserCapabilities } }));
-vi.mock("@/features/notifications/notificationRealtime", () => ({ subscribeNotificationRealtime: () => () => undefined }));
+vi.mock("@/features/security-authorization/user-management/profile/hooks/useUserProfile", () => ({ useUserProfile: () => mocks.profile }));
+vi.mock("@/api/settings", () => ({ settingsApi: { getUserCapabilities: mocks.getUserCapabilities } }));
+vi.mock("@/lib/realtime/notificationRealtime", () => ({ subscribeNotificationRealtime: () => () => undefined }));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 vi.mock("@/components/ui/page/PageHeader", () => ({
   PageHeader: ({ title, actions }: { title: string; actions?: React.ReactNode }) => <div><h1>{title}</h1>{actions}</div>,
 }));
-vi.mock("@/features/settings/user-profile/AvatarCropModal", () => ({ AvatarCropModal: () => null }));
-vi.mock("../../components/ResetPasswordModal", () => ({ ResetPasswordModal: ({ isOpen }: { isOpen: boolean }) => (isOpen ? <div>reset password modal</div> : null) }));
-vi.mock("../../components/UnlockAccountModal", () => ({ UnlockAccountModal: () => null }));
-vi.mock("../../components/SuspendModal", () => ({ SuspendModal: ({ isOpen }: { isOpen: boolean }) => (isOpen ? <div>suspend modal</div> : null) }));
-vi.mock("../../components/TerminateModal", () => ({ TerminateModal: () => null }));
-vi.mock("../../tabs/PersonalTab", () => ({ PersonalTab: () => <div>personal fields</div> }));
-vi.mock("../../tabs/EmploymentTab", () => ({ EmploymentTab: () => <div>employment fields</div> }));
-vi.mock("../../tabs/QualificationsTab", () => ({ QualificationsTab: () => <div>qualification lists</div> }));
-vi.mock("../../tabs/AccountStatusTab", () => ({ AccountStatusTab: () => <div>account fields</div> }));
-vi.mock("../../tabs/SecurityAuthorizationTab", () => ({ SecurityAuthorizationTab: () => <div>security fields</div> }));
+vi.mock("@/components/ui/avatar/AvatarCropModal", () => ({ AvatarCropModal: () => null }));
+vi.mock("@/features/security-authorization/user-management/profile/components/ResetPasswordModal", () => ({ ResetPasswordModal: ({ isOpen }: { isOpen: boolean }) => (isOpen ? <div>reset password modal</div> : null) }));
+vi.mock("@/features/security-authorization/user-management/profile/components/UnlockAccountModal", () => ({ UnlockAccountModal: () => null }));
+vi.mock("@/features/security-authorization/user-management/profile/components/SuspendModal", () => ({ SuspendModal: ({ isOpen }: { isOpen: boolean }) => (isOpen ? <div>suspend modal</div> : null) }));
+vi.mock("@/features/security-authorization/user-management/profile/components/TerminateModal", () => ({ TerminateModal: () => null }));
+vi.mock("@/features/security-authorization/user-management/profile/tabs/PersonalTab", () => ({ PersonalTab: () => <div>personal fields</div> }));
+vi.mock("@/features/security-authorization/user-management/profile/tabs/EmploymentTab", () => ({ EmploymentTab: () => <div>employment fields</div> }));
+vi.mock("@/features/security-authorization/user-management/profile/tabs/QualificationsTab", () => ({ QualificationsTab: () => <div>qualification lists</div> }));
+vi.mock("@/features/security-authorization/user-management/profile/tabs/AccountStatusTab", () => ({ AccountStatusTab: () => <div>account fields</div> }));
+vi.mock("@/features/security-authorization/user-management/profile/tabs/SecurityAuthorizationTab", () => ({ SecurityAuthorizationTab: () => <div>security fields</div> }));
 
-import { UserProfileView } from "../UserProfileView";
+import { UserProfileView } from "@/features/security-authorization/user-management/profile/views/UserProfileView";
 
 const baseUser = {
   id: "u1", fullName: "Nguyễn Thị Phương Thảo", employeeCode: "NTP.0042", email: "thao@example.com", position: "QA Specialist",
@@ -49,7 +48,7 @@ const setProfile = (over: Record<string, unknown> = {}) => {
 
 const renderView = () => render(
   <MemoryRouter initialEntries={["/users/u1"]}>
-    <Routes><Route path="/users/:userId" element={<UserProfileView />} /></Routes>
+    <Routes><Route path="/users/:userId" element={<UserProfileView renderAuditTrail={(userId) => <div>audit records of {userId}</div>} />} /></Routes>
   </MemoryRouter>,
 );
 

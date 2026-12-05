@@ -1,15 +1,15 @@
-﻿import React, { useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Search } from "lucide-react";
-import { StatusBadge } from "@/components/ui";
-import type { StatusType } from "@/components/ui";
+import { StatusBadge } from "@/components/ui/badge/Badge";
+import type { StatusType } from "@/components/ui/badge/Badge";
 import { toStatusBadge } from "@/features/documents/shared/statusMapping";
 import { FullPageLoading } from "@/components/ui/loading/Loading";
-import { ROUTES } from "@/app/routes.constants";
-import { useNavigateWithLoading } from "@/hooks";
-import { documentApi } from "@/services/api/documents";
+import { ROUTES } from "@/config/routes";
+import { useNavigateWithLoading } from "@/hooks/useNavigateWithLoading";
+import { documentApi } from "@/api/documents";
 import { buildDocumentDetailSnapshotState } from "@/features/documents/shared/detailSnapshotHelpers";
 import { buildRevisionWorkspaceNavigationState, type RevisionWorkspaceState } from "@/features/documents/shared/navigationContext";
-import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
+import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { tr } from "@/i18n";
 
 type DocumentState = "Draft" | "Active" | "Obsoleted" | "Closed - Cancelled" | string;

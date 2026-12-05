@@ -116,6 +116,19 @@ public class TrainingImpactService {
     // ------------------------------------------------------------------------------------------------------------------------------------ what the other parts ask
 
     /**
+     * True when the person may open at least one Document Impact Assessment line of this document (the read of {@link #detail}: permission to see the matrix and the scope of the assessing
+     * department). The Audit Trail tab of a line shows the entries of its document, so whoever may open the line reads them (owner 2026-12-04: "whoever can open it sees its audit trail").
+     */
+    @Transactional(readOnly = true)
+    public boolean canOpenALineOf(UserAccount actor, UUID documentId) {
+        if (actor == null || documentId == null || !access.has(actor, "training.matrix.view", "training.matrix.manage")) return false;
+        for (UUID department : jdbc.queryForList("select distinct l.assessing_department_id from (" + BASE + ") l where l.document_id = ? and l.assessing_department_id is not null", UUID.class, documentId)) {
+            if (access.inScope(actor, department)) return true;
+        }
+        return false;
+    }
+
+    /**
      * What stops the participants of a training from being notified: a department of the document has not assessed its impact on the matrix (TRAINING_IMPACT_NOT_ASSESSED), or the assessment says the
      * matrix must be updated and no effective matrix of the department has the document yet (TRAINING_MATRIX_NOT_UPDATED). SOP.0003 5.3.1: the department assesses the impact, names the positions and
      * updates the matrix before the training is developed and implemented; and a department that needs training has not sent its list of people (TRAINING_DEPARTMENT_LIST_NOT_SENT, SOP.0003 5.3.4).
@@ -435,7 +448,10 @@ public class TrainingImpactService {
             line.put("listSubmittedAt", row.get("list_submitted_at") == null ? null : String.valueOf(row.get("list_submitted_at")));
             line.put("listPending", listPending);
             line.put("stage", "PENDING".equals(impact) ? "ASSESSMENT_PENDING" : listPending ? "LIST_PENDING" : "MATRIX_UPDATE_PENDING".equals(impact) ? "MATRIX_PENDING" : "DONE");
-            line.put("canOpen", department != null && access.inScope(actor, department));
+            boolean canOpen = department != null && access.inScope(actor, department);
+            line.put("canOpen", canOpen);
+            // the matrix the department must update, opened from its card while the line waits for it
+            line.put("matrixVersionId", canOpen && "MATRIX_UPDATE_PENDING".equals(impact) ? matrixVersionToOpen(department) : null);
             out.add(line);
         }
         return out;
@@ -455,7 +471,18 @@ public class TrainingImpactService {
             """, String.class, distributionId));
         List<Map<String, Object>> matrix = jdbc.queryForList("select v.version_no from training_matrix_versions v join training_matrices m on m.id = v.matrix_id where m.department_id = ? and m.scope = 'DEPARTMENT' and v.status = 'EFFECTIVE'", department);
         out.put("effectiveMatrixVersion", matrix.isEmpty() ? null : matrix.getFirst().get("version_no"));
+        out.put("matrixVersionId", matrixVersionToOpen(department));
         return out;
+    }
+
+    /** The version of the department's matrix to open to update it: the one being prepared or approved if there is one, otherwise the one in use; null when the department has no matrix. */
+    private UUID matrixVersionToOpen(UUID department) {
+        List<UUID> ids = jdbc.queryForList("""
+            select v.id from training_matrix_versions v join training_matrices m on m.id = v.matrix_id
+             where m.department_id = ? and m.scope = 'DEPARTMENT' and v.status in ('DRAFT', 'PENDING_REVIEW', 'PENDING_APPROVAL', 'EFFECTIVE')
+             order by case when v.status = 'EFFECTIVE' then 1 else 0 end, v.created_at desc limit 1
+            """, UUID.class, department);
+        return ids.isEmpty() ? null : ids.getFirst();
     }
 
     private static final String OF_THE_LINE = " (i.distribution_id = ? or (i.distribution_id is null and i.activity_id = ? and coalesce(i.department_id, (select organizer_department_id from training_activities where id = i.activity_id)) = ?)) ";

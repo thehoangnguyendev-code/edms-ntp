@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ToastProvider } from "@/components/ui/toast/Toast";
-import { TrainingScanBatchUpload } from "../components/TrainingScanBatchUpload";
+import { TrainingScanBatchUpload } from "@/features/training-activities/activities/components/TrainingScanBatchUpload";
 
 const api = vi.hoisted(() => ({ uploadScanBatch: vi.fn() }));
-vi.mock("@/services/api/trainingActivities", async (importOriginal) => ({ ...(await importOriginal<object>()), trainingFilesApi: api }));
+vi.mock("@/api/trainingActivities", async (importOriginal) => ({ ...(await importOriginal<object>()), trainingFilesApi: api }));
 
 afterEach(cleanup);
 

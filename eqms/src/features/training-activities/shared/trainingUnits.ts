@@ -11,10 +11,3 @@ export const TRAINING_UNIT_LABEL: Record<TrainingUnit, string> = {
   QA: "QA (general principles of GMP)",
   RELATED: "Related department (the job)",
 };
-
-/** The next unit when the person presses the button of a row: none, HR, QA, related department, and none again. */
-export const nextTrainingUnit = (unit?: TrainingUnit | null): TrainingUnit | null => {
-  if (!unit) return "HR";
-  const index = TRAINING_UNITS.indexOf(unit);
-  return index >= TRAINING_UNITS.length - 1 ? null : TRAINING_UNITS[index + 1];
-};

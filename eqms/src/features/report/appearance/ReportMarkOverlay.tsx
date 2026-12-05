@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import type Konva from "konva";
 import { Group, Layer, Rect, Stage, Text, Transformer } from "react-konva";
-import { defaultReportMark, type ReportLayout } from "@/services/api/reportTemplates";
+import { defaultReportMark, type ReportLayout } from "@/api/reportTemplates";
 
 const round = (value: number) => Math.round(value * 100) / 100;
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));

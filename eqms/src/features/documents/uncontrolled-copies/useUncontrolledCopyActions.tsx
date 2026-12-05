@@ -2,9 +2,9 @@ import { tr } from "@/i18n";
 import React, { useCallback, useState } from "react";
 import { ESignatureModal } from "@/components/ui/esign-modal/ESignatureModal";
 import { useToast } from "@/components/ui/toast/Toast";
-import { PdfPreviewModal } from "@/features/documents/shared/components/PdfPreviewModal";
-import { extractApiMessage } from "@/features/settings/dictionaries/utils";
-import { uncontrolledCopyApi, type UncontrolledCopy } from "@/services/api/uncontrolledCopy";
+import { PdfPreviewModal } from "@/components/document-viewer/PdfPreviewModal";
+import { extractApiMessage } from "@/utils/dictionaries";
+import { uncontrolledCopyApi, type UncontrolledCopy } from "@/features/documents/api/uncontrolledCopy";
 
 /** Two actions only (UCC-SIMPLE-2026-11-14): Distribute makes the file and hands the copy over in one signature; Cancel Request needs a reason. */
 export type UncontrolledCopyAction = "distribute" | "cancel";

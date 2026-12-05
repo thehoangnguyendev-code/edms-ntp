@@ -4,11 +4,11 @@ import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { Search } from "lucide-react";
 import { TabNav } from "@/components/ui/tabs/TabNav";
 import { TablePagination } from "@/components/ui/table/TablePagination";
-import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
+import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { cn } from "@/components/ui/utils";
-import { useServerPagedList, type ServerPage } from "@/features/documents/shared/useServerPagedList";
-import { SortableTh, nextSort, type SortDirection } from "@/features/documents/document-detail/tabs/subtabs/components/SortableTh";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { useServerPagedList, type ServerPage } from "@/hooks/useServerPagedList";
+import { SortableTh, nextSort, type SortDirection } from "@/components/table/SortableTh";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr } from "@/i18n";
 
 /** One column of the revisions table. `sortKey` is the key the server sorts by; `hideOnPhone` hides the column below the md breakpoint. */

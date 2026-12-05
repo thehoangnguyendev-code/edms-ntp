@@ -1,5 +1,5 @@
-import { navigateBack } from "@/app/navigation/backNavigation";
-import { formatAuditActionLabel, formatAuditModuleLabel } from "./utils/actionBadge";
+import { navigateBack } from "@/lib/navigation/backNavigation";
+import { formatAuditActionLabel, formatAuditModuleLabel } from "@/components/audit-trail/utils/actionBadge";
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Activity, AlertTriangle, ChevronDown, Download, PenLine } from "lucide-react";
@@ -11,16 +11,15 @@ import { FormSection } from "@/components/ui/form";
 import { Badge } from "@/components/ui/badge/Badge";
 import { Avatar } from "@/components/ui/avatar";
 import { formatDateTime } from "@/utils/format";
-import { AuditExportModal } from "./components/AuditExportModal";
+import { AuditExportModal } from "@/components/audit-trail/AuditExportModal";
 import { SectionLoading } from "@/components/ui/loading/Loading";
-import { auditTrailApi } from "@/services/api/auditTrail";
-import { USER_MANAGEMENT_ROUTES } from "@/features/security-authorization/user-management/constants";
-import { ROUTES } from "@/app/routes.constants";
-import { formatWorkflowStatusLabel } from "./utils/statusLabel";
-import type { AuditTrailDetailRecord, AuditTrailRecord } from "./types";
+import { auditTrailApi } from "@/api/auditTrail";
+import { ROUTES } from "@/config/routes";
+import { formatWorkflowStatusLabel } from "@/components/audit-trail/utils/statusLabel";
+import type { AuditTrailDetailRecord, AuditTrailRecord } from "@/types/auditTrail.types";
 import { objectHistoryPath } from "./utils/objectHistory";
 import { CHANGE_KIND_LABEL, expandChange, formatAuditField, isBlank, isTechnicalField, type ChangeRow } from "./utils/changeRows";
-import { TableMarkup } from "@/components/ui/table/TablePrimitives";
+import { TableMarkup } from "@/components/ui/table/tablePrimitives";
 import { Collapsible } from "@/components/ui/collapsible";
 import { tr, trFormat } from "@/i18n";
 
@@ -291,7 +290,7 @@ export const AuditTrailDetailView: React.FC<{
   const userCodeNode = userCode
     ? profileId
       ? (
-        <button type="button" onClick={() => navigate(USER_MANAGEMENT_ROUTES.PROFILE(profileId))} className="font-medium text-emerald-600 hover:text-emerald-700 hover:underline">
+        <button type="button" onClick={() => navigate(ROUTES.SETTINGS.USERS_PROFILE(profileId))} className="font-medium text-emerald-600 hover:text-emerald-700 hover:underline">
           {userCode}
         </button>
       )

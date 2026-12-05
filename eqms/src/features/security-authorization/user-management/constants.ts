@@ -1,4 +1,4 @@
-import { TableColumn, UserStatus } from "./types";
+import { TableColumn, UserStatus } from "@/types/userManagement.types";
 
 // What each account status means -- shown as a tooltip on the status badge so an Admin doesn't
 // have to guess (e.g. mistake "Inactive" for "Suspended", or not realize "Terminated" is
@@ -10,14 +10,6 @@ export const USER_STATUS_DESCRIPTIONS: Record<UserStatus, string> = {
   Suspended: "Access temporarily revoked. All sessions are terminated. Reversible -- an admin can reactivate the account.",
   Terminated: "Employment/access permanently ended. Not reversible through the normal reactivation flow.",
 };
-
-// Routes
-export const USER_MANAGEMENT_ROUTES = {
-  LIST: "/settings/users",
-  ADD: "/settings/users/add",
-  EDIT: (userId: string) => `/settings/users/edit/${userId}`,
-  PROFILE: (userId: string) => `/settings/users/profile/${userId}`,
-} as const;
 
 // Default table columns configuration
 export const DEFAULT_COLUMNS: TableColumn[] = [

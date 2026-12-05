@@ -1,8 +1,8 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { TrainingMatrixRow, TrainingPosition } from "@/services/api/trainingActivities";
-import { CompletionHeatmap } from "../../../compliance/components/CompletionHeatmap";
-import { TrainingMatrixGrid } from "../TrainingMatrixGrid";
+import type { TrainingMatrixRow, TrainingPosition } from "@/api/trainingActivities";
+import { CompletionHeatmap } from "@/features/training-activities/compliance/components/CompletionHeatmap";
+import { TrainingMatrixGrid } from "@/features/training-activities/matrices/components/TrainingMatrixGrid";
 
 afterEach(cleanup);
 
@@ -13,6 +13,19 @@ const rows: TrainingMatrixRow[] = [
 ];
 
 describe("TrainingMatrixGrid (APD.0011 layout)", () => {
+  it("offers the three training units on every row, chosen by the content (SOP.0003 5.1.1), and no GMP mark (GMP training is marked on the activity)", () => {
+    const onUnit = vi.fn();
+    render(<TrainingMatrixGrid rows={rows} positions={positions} editing onToggle={vi.fn()} onAnnual={vi.fn()} onRemove={vi.fn()} onUnit={onUnit} />);
+    fireEvent.click(screen.getAllByRole("button", { name: "More actions" })[0]);
+    expect(screen.getAllByText(/Training unit:/)).toHaveLength(3);
+    expect(screen.queryByText(/GMP topic/)).toBeNull();
+    expect(screen.queryByText(/Lock for QA|Unlock/)).toBeNull();
+    fireEvent.click(screen.getByText(/Training unit: Related department/));
+    expect(onUnit).toHaveBeenCalledWith(0, "RELATED");
+    fireEvent.click(screen.getAllByRole("button", { name: "More actions" })[1]);
+    expect(screen.getAllByText(/Training unit:/)).toHaveLength(3);
+  });
+
   it("shows No, SOP No, title, the positions under Work position, and Annual Yes/No, in groups", () => {
     render(<TrainingMatrixGrid rows={rows} positions={positions} editing={false} onToggle={vi.fn()} onAnnual={vi.fn()} onRemove={vi.fn()} />);
 
@@ -36,9 +49,9 @@ describe("TrainingMatrixGrid (APD.0011 layout)", () => {
     expect(screen.queryByRole("columnheader", { name: "Operator" })).toBeNull();
     expect(screen.getByRole("columnheader", { name: "QC Analyst" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Collapse SOP for each Work Position" }));
-    await waitFor(() => expect(screen.queryByText("Training")).toBeNull());
+    expect(screen.queryByText("Training")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Expand SOP for each Work Position" }));
-    expect(await screen.findByText("Training")).toBeTruthy();
+    expect(screen.getByText("Training")).toBeTruthy();
   });
 
   it("marks what was added, removed and changed against the version before", async () => {
@@ -72,7 +85,35 @@ describe("TrainingMatrixGrid (APD.0011 layout)", () => {
 
   it("has no checkboxes when it is only being read", () => {
     render(<TrainingMatrixGrid rows={rows} positions={positions} editing={false} onToggle={vi.fn()} onAnnual={vi.fn()} onRemove={vi.fn()} />);
-    expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
+    // the only checkbox is the choice of what is shown, no cell can be ticked
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(1);
+    expect(within(screen.getByRole("table")).queryAllByRole("checkbox")).toHaveLength(0);
+  });
+
+  it("shows only the Work Positions with a requirement while it is read, every position while it is edited", () => {
+    const three = [...positions, { id: "p3", code: "WH", name: "Warehouse" }];
+    const { unmount } = render(<TrainingMatrixGrid rows={rows} positions={three} editing={false} onToggle={vi.fn()} onAnnual={vi.fn()} onRemove={vi.fn()} />);
+    expect(screen.queryByText("Warehouse")).toBeNull();
+    expect(screen.getByText(/2 of 3 work positions shown/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("checkbox"));
+    expect(screen.getByText("Warehouse")).toBeTruthy();
+    unmount();
+
+    render(<TrainingMatrixGrid rows={rows} positions={three} editing onToggle={vi.fn()} onAnnual={vi.fn()} onRemove={vi.fn()} />);
+    expect(screen.getByText("Warehouse")).toBeTruthy();
+  });
+
+  it("keeps a position in view when its requirement was taken away since the previous version", () => {
+    const before: TrainingMatrixRow[] = [{ ...rows[0], positionIds: ["p1", "p3"] }, rows[1]];
+    render(<TrainingMatrixGrid rows={rows} positions={[...positions, { id: "p3", code: "WH", name: "Warehouse" }]} editing={false} onToggle={vi.fn()} onAnnual={vi.fn()} onRemove={vi.fn()} baseline={before} baselineNo={1} />);
+    expect(screen.getByText("Warehouse")).toBeTruthy();
+  });
+
+  it("numbers the rows in the order they are shown, group by group", () => {
+    const mixed: TrainingMatrixRow[] = [rows[1], rows[0]];
+    render(<TrainingMatrixGrid rows={mixed} positions={positions} editing={false} onToggle={vi.fn()} onAnnual={vi.fn()} onRemove={vi.fn()} />);
+    const numbers = within(screen.getByRole("table")).getAllByRole("row").map((row) => row.firstElementChild?.textContent).filter((text) => /^\d+$/.test(text ?? ""));
+    expect(numbers).toEqual(["1", "2"]);
   });
 
   it("drags the matrix horizontally without taking over checkbox clicks", async () => {

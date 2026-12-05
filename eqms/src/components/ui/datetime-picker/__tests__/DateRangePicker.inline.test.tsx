@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { DateRangePicker } from '../DateRangePicker';
+import { DateRangePicker } from '@/components/ui/datetime-picker/DateRangePicker';
 
 function Harness({ includeTime = false }: { includeTime?: boolean }) {
   const [start, setStart] = useState('01/10/2026' + (includeTime ? ' 00:00:00' : ''));

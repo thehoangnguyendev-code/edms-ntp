@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { GitCompare } from "lucide-react";
 import { Button } from "@/components/ui/button/Button";
 import { FormModal } from "@/components/ui/modal/FormModal";
-import { documentApi } from "@/services/api/documents";
-import { OnlyOfficeDocumentViewer } from "./OnlyOfficeDocumentViewer";
+import { documentApi } from "@/api/documents";
+import { OnlyOfficeDocumentViewer } from "@/components/document-viewer/OnlyOfficeDocumentViewer";
 import { tr, trFormat } from "@/i18n";
 
 /**

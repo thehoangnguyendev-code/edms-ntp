@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, fireEvent } from "@testing-library/react";
-import { ExecutedRecordsView } from "../ExecutedRecordsView";
+import { ExecutedRecordsView } from "@/features/documents/executed-records/ExecutedRecordsView";
 import { ToastProvider } from "@/components/ui/toast/Toast";
 
 const renderView = () => render(<ToastProvider><ExecutedRecordsView /></ToastProvider>);
@@ -8,17 +8,36 @@ const renderView = () => render(<ToastProvider><ExecutedRecordsView /></ToastPro
 const getExecutedRecords = vi.fn();
 const navigateTo = vi.fn();
 
-vi.mock("@/services/api/executedRecords", () => ({
+vi.mock("@/features/documents/api/executedRecords", () => ({
   executedRecordApi: { getExecutedRecords: (...args: unknown[]) => getExecutedRecords(...args) },
 }));
-vi.mock("@/hooks", () => ({
+vi.mock("@/hooks/useDebounce", async (importOriginal) => {
+  const all: any = await ((() => ({
   useDebounce: (v: unknown) => v,
   useNavigateWithLoading: () => ({ navigateTo }),
   usePortalDropdown: () => ({ openId: null, position: { top: 0, left: 0 }, getRef: () => undefined, toggle: vi.fn(), close: vi.fn() }),
-}));
-vi.mock("@/features/realtime/useEntityChanged", () => ({ useEntityChanged: () => undefined }));
+})) as (...args: any[]) => any)(importOriginal);
+  return { useDebounce: all.useDebounce };
+});
+vi.mock("@/hooks/useNavigateWithLoading", async (importOriginal) => {
+  const all: any = await ((() => ({
+  useDebounce: (v: unknown) => v,
+  useNavigateWithLoading: () => ({ navigateTo }),
+  usePortalDropdown: () => ({ openId: null, position: { top: 0, left: 0 }, getRef: () => undefined, toggle: vi.fn(), close: vi.fn() }),
+})) as (...args: any[]) => any)(importOriginal);
+  return { useNavigateWithLoading: all.useNavigateWithLoading };
+});
+vi.mock("@/hooks/usePortalDropdown", async (importOriginal) => {
+  const all: any = await ((() => ({
+  useDebounce: (v: unknown) => v,
+  useNavigateWithLoading: () => ({ navigateTo }),
+  usePortalDropdown: () => ({ openId: null, position: { top: 0, left: 0 }, getRef: () => undefined, toggle: vi.fn(), close: vi.fn() }),
+})) as (...args: any[]) => any)(importOriginal);
+  return { usePortalDropdown: all.usePortalDropdown };
+});
+vi.mock("@/hooks/useEntityChanged", () => ({ useEntityChanged: () => undefined }));
 vi.mock("@/components/ui/page/PageHeader", () => ({ PageHeader: ({ title }: { title: string }) => <h1>{title}</h1> }));
-vi.mock("../RecordScanPreview", () => ({ RecordScanPreview: ({ record }: { record: { recordNumber: string } | null }) => (record ? <div>preview {record.recordNumber}</div> : null) }));
+vi.mock("@/features/documents/executed-records/RecordScanPreview", () => ({ RecordScanPreview: ({ record }: { record: { recordNumber: string } | null }) => (record ? <div>preview {record.recordNumber}</div> : null) }));
 vi.mock("@/components/ui/datetime-picker/DateRangePicker", () => ({
   DateRangePicker: ({ label, startDate, endDate, onStartDateChange, onEndDateChange }: {
     label: string; startDate: string; endDate: string; onStartDateChange: (value: string) => void; onEndDateChange: (value: string) => void;

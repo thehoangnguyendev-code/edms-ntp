@@ -1,6 +1,6 @@
 import React from 'react';
-import { adminSlideVideo, type LoginCarouselConfig, type LoginPanelSide, type LoginSplitFrame } from '@/services/api/branding';
-import { SPLIT_UI, SplitPanel } from '@/features/auth/components/LoginSplitLayout';
+import { adminSlideVideo, type LoginCarouselConfig, type LoginPanelSide, type LoginSplitFrame } from '@/api/branding';
+import { SPLIT_UI, SplitPanel } from '@/components/auth/LoginSplitLayout';
 import { tr, useLanguage } from "@/i18n";
 
 const SCREEN_WIDTH = 1280;

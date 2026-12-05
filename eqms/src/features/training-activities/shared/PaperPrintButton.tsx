@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button/Button";
 import { FormModal } from "@/components/ui/modal/FormModal";
-import { FormField } from "@/components/ui/form/ResponsiveForm";
+import { FormField } from "@/components/ui/form/responsiveForm";
 import { useToast } from "@/components/ui/toast/Toast";
-import { trainingError, type TrainingFormFormat } from "@/services/api/trainingActivities";
-import { Textarea } from "./TrainingFields";
-import { saveBlob } from "./trainingLabels";
+import { trainingError, type TrainingFormFormat } from "@/api/trainingActivities";
+import { Textarea } from "@/components/training/trainingFields";
+import { saveBlob } from "@/utils/labels/trainingLabels";
 import { tr } from "@/i18n";
 
 /** One numbered paper print: what is asked from the server and the name of the file that is saved. */

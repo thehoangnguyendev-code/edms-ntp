@@ -1,0 +1,11 @@
+# NAS1 -> NAS2 copy every hour at :45, so the WAL on NAS2 is never more than an hour behind NAS1.
+[Unit]
+Description=EQMS hourly NAS1 to NAS2 copy
+
+[Timer]
+OnCalendar=*-*-* *:45:00
+Persistent=true
+Unit=eqms-backup@replicate-nas.service
+
+[Install]
+WantedBy=timers.target

@@ -10,31 +10,31 @@
   "eventCode": "document.coauthor_edit_ready",
   "channel": "EMAIL",
   "english": "5ce29b6d8762625e94e99b17f9a7ae6001dac98e3eeb6dd4bbf18234094be9ea",
-  "subject": "[EQMS] {{documentNumber}}: mời bạn vào cùng soạn thảo",
-  "body": "<p>Kính gửi {{recipientName}},</p><p>Bạn là <b>Đồng tác giả</b> tài liệu <b>{{documentNumber}} - {{documentTitle}}</b> (bản sửa đổi {{revisionNumber}}). Tác giả đã upload revision, hãy <b>vào cùng soạn thảo</b>.</p>",
+  "subject": "[EQMS] {{documentNumber}} đã sẵn sàng để cùng soạn thảo",
+  "body": "<p>Kính gửi {{recipientName}},</p><p>Bạn là <b>Đồng tác giả</b> của tài liệu <b>{{documentNumber}} - {{documentTitle}}</b> (bản sửa đổi {{revisionNumber}}). Tệp đã được tải lên, mời bạn <b>vào cùng soạn thảo</b>.</p>",
   "actionLabel": "Mở trong EQMS"
  },
  {
   "eventCode": "document.coauthor_edit_ready",
   "channel": "IN_APP",
   "english": "59d843f535d760dfa8c681147b5032cc42c3c002d3f81e322a323cc5612e4b58",
-  "title": "{{documentNumber}}: mời bạn vào cùng soạn thảo",
-  "summary": "Bạn là Đồng tác giả tài liệu {{documentNumber}} — {{documentTitle}} (bản sửa đổi {{revisionNumber}}). Tác giả đã upload revision, hãy vào cùng soạn thảo."
+  "title": "{{documentNumber}} đã sẵn sàng để cùng soạn thảo",
+  "summary": "Bạn là Đồng tác giả của tài liệu {{documentNumber}} — {{documentTitle}} (bản sửa đổi {{revisionNumber}}). Tệp đã được tải lên, mời bạn vào cùng soạn thảo."
  },
  {
   "eventCode": "document.author_assigned",
   "channel": "EMAIL",
   "english": "4ce97ce2c2ca8e5e5ea7f119711f6efab4d17d46a33e69649ef93e0a3f295c7f",
-  "subject": "[EQMS] Bạn đã được chỉ định làm Tác giả tài liệu {{documentNumber}}",
-  "body": "<p>Kính gửi {{recipientName}},</p><p>Bạn đã được chỉ định làm <b>Tác giả</b> tài liệu <b>{{documentNumber}} - {{documentTitle}}</b>, hãy thực hiện <b>upload revision</b>.</p>",
+  "subject": "[EQMS] Bạn là Tác giả của tài liệu {{documentNumber}}",
+  "body": "<p>Kính gửi {{recipientName}},</p><p>Bạn được chỉ định làm <b>Tác giả</b> của tài liệu <b>{{documentNumber}} - {{documentTitle}}</b>. Hãy <b>tải lên bản sửa đổi</b>.</p>",
   "actionLabel": "Mở trong EQMS"
  },
  {
   "eventCode": "document.author_assigned",
   "channel": "IN_APP",
   "english": "6a088fd2d2495c772c9d0e2e4c8bec6c1fa8dc1f91997c48516020c6c36a9271",
-  "title": "Bạn đã được chỉ định làm Tác giả tài liệu {{documentNumber}}",
-  "summary": "Bạn đã được chỉ định làm Tác giả tài liệu {{documentNumber}} — {{documentTitle}}, hãy thực hiện upload revision."
+  "title": "Bạn là Tác giả của tài liệu {{documentNumber}}",
+  "summary": "Bạn được chỉ định làm Tác giả của tài liệu {{documentNumber}} — {{documentTitle}}. Hãy tải lên bản sửa đổi."
  },
  {
   "eventCode": "access_review.campaign_assigned",
@@ -145,128 +145,16 @@
   "eventCode": "backup.alert",
   "channel": "EMAIL",
   "english": "2b4e99cefaf9f2e383960e8758d3794c3adec7e9b064b109dd8ceec5184772f7",
-  "subject": "[EQMS] {{title}}",
-  "body": "<p>{{message}}</p>",
+  "subject": "[EQMS] {{titleVi}}",
+  "body": "<p>Kính gửi {{recipientName}},</p><p>{{messageVi}}</p>",
   "actionLabel": "Mở trong EQMS"
  },
  {
   "eventCode": "backup.alert",
   "channel": "IN_APP",
   "english": "5da2bee1152623b8fa7bb7cf58ea311bc8ffcf85c21b9ca469732dc82f14a820",
-  "title": "{{title}}",
-  "summary": "{{message}}"
- },
- {
-  "eventCode": "backup.export_decided",
-  "channel": "EMAIL",
-  "english": "5efc72fa9279614d8b69314c7024ba264ca7892f4cb71f76aac9b3b71a4674a3",
-  "subject": "[EQMS] Yêu cầu hoặc quyết định xuất bản sao lưu",
-  "body": "<p>{{actionName}}: {{entityName}}, người thực hiện: {{actorName}}. {{actionComment}}</p>",
-  "actionLabel": "Mở trong EQMS"
- },
- {
-  "eventCode": "backup.export_decided",
-  "channel": "IN_APP",
-  "english": "a2479c5389d769d45f02ac1142e1b66cd82251ec59198a76a318ed14aaa02533",
-  "title": "Yêu cầu hoặc quyết định xuất bản sao lưu",
-  "summary": "{{actionName}}: {{entityName}}, người thực hiện: {{actorName}}. {{actionComment}}"
- },
- {
-  "eventCode": "backup.inspection_decided",
-  "channel": "EMAIL",
-  "english": "a2cb5758866e8232b725a4f318d72f00b0a2800ac88b8fcb8bb6f3c1919a2b7d",
-  "subject": "[EQMS] Kiểm tra bản sao lưu: {{actionName}}",
-  "body": "<p>Kính gửi {{recipientName}},</p><p>Một lượt kiểm tra bản sao lưu đã được <b>yêu cầu hoặc phê duyệt</b> ({{actionName}}). Lượt kiểm tra cho phép xem bộ sao lưu ở chế độ chỉ đọc, có kiểm soát, và cần người thứ hai phê duyệt.</p><p><b>Hồ sơ:</b> {{entityName}}<br/><b>Người thực hiện:</b> {{actorName}}</p><p>{{actionComment}}</p><p>Thông báo này được lưu trong Nhật ký kiểm toán của hồ sơ.</p>",
-  "actionLabel": "Mở trong EQMS"
- },
- {
-  "eventCode": "backup.inspection_decided",
-  "channel": "IN_APP",
-  "english": "1fac60d3ef80edee5ac949f34e045b7f22164747f5ffa29fa7c960a86df1de96",
-  "title": "Yêu cầu hoặc phê duyệt kiểm tra bản sao lưu",
-  "summary": "{{actionName}}: {{entityName}}, người thực hiện: {{actorName}}. {{actionComment}}"
- },
- {
-  "eventCode": "backup.maintenance_drained",
-  "channel": "IN_APP",
-  "english": "5da2bee1152623b8fa7bb7cf58ea311bc8ffcf85c21b9ca469732dc82f14a820",
-  "title": "{{title}}",
-  "summary": "{{message}}"
- },
- {
-  "eventCode": "backup.policy_decided",
-  "channel": "EMAIL",
-  "english": "b4994ca459bdb995d7241fcaee395db2067c844e9bd1ec2820a3c33d6cdf67e0",
-  "subject": "[EQMS] Đề xuất hoặc quyết định chính sách sao lưu",
-  "body": "<p>{{actionName}}: {{entityName}}, người thực hiện: {{actorName}}. {{actionComment}}</p>",
-  "actionLabel": "Mở trong EQMS"
- },
- {
-  "eventCode": "backup.policy_decided",
-  "channel": "IN_APP",
-  "english": "8b3a8496c231cf8f4e1a9d2c1c1aedc5919e4c574ad7207bc0ed25a5c9b30299",
-  "title": "Đề xuất hoặc quyết định chính sách sao lưu",
-  "summary": "{{actionName}}: {{entityName}}, người thực hiện: {{actorName}}. {{actionComment}}"
- },
- {
-  "eventCode": "backup.rehearsal_requested",
-  "channel": "EMAIL",
-  "english": "4d7d36c2a2780885bb7f6c60f08f59134284979aaf0033c4e60fc482a55f2dd8",
-  "subject": "[EQMS] Đã yêu cầu diễn tập phục hồi: {{entityName}}",
-  "body": "<p>Kính gửi {{recipientName}},</p><p>Một lượt <b>diễn tập phục hồi</b> đã được yêu cầu. Diễn tập phục hồi bản sao lưu vào môi trường nháp để chứng minh bản sao lưu phục hồi được; hệ thống đang chạy không bị thay đổi.</p><p><b>Hồ sơ:</b> {{entityName}}<br/><b>Người thực hiện:</b> {{actorName}}</p><p>{{actionComment}}</p><p>Thông báo này được lưu trong Nhật ký kiểm toán của hồ sơ.</p>",
-  "actionLabel": "Mở trong EQMS"
- },
- {
-  "eventCode": "backup.rehearsal_requested",
-  "channel": "IN_APP",
-  "english": "e7b817b439e4ef185f49ba22bb53f30f5a9eeefc04db94dcb1a5418c44109589",
-  "title": "Đã yêu cầu diễn tập phục hồi",
-  "summary": "{{actionName}}: {{entityName}}, người thực hiện: {{actorName}}. {{actionComment}}"
- },
- {
-  "eventCode": "backup.restore_decided",
-  "channel": "EMAIL",
-  "english": "5b36dd76ef981960bfafff4e3bcb1e8c1fc61455c482f746ec27b6b9455cdb85",
-  "subject": "[EQMS] Đã quyết định yêu cầu phục hồi",
-  "body": "<p>{{actionName}}: {{entityName}}, người thực hiện: {{actorName}}. {{actionComment}}</p>",
-  "actionLabel": "Mở trong EQMS"
- },
- {
-  "eventCode": "backup.restore_decided",
-  "channel": "IN_APP",
-  "english": "5d97f2797d0b0e8fe3d3eaa79e9cd1e3ef85fe3a42d69144ced6abe930d17382",
-  "title": "Đã quyết định yêu cầu phục hồi",
-  "summary": "{{actionName}}: {{entityName}}, người thực hiện: {{actorName}}. {{actionComment}}"
- },
- {
-  "eventCode": "backup.restore_requested",
-  "channel": "EMAIL",
-  "english": "617a37513e395e8dded2dbf93cf090410b5dc6e32220c6c683ff0192d34e7f1b",
-  "subject": "[EQMS] Có yêu cầu phục hồi",
-  "body": "<p>{{actionName}}: {{entityName}}, người thực hiện: {{actorName}}. {{actionComment}}</p>",
-  "actionLabel": "Mở trong EQMS"
- },
- {
-  "eventCode": "backup.restore_requested",
-  "channel": "IN_APP",
-  "english": "f6d72a1b5975a737935ec2762f8376545e6ca46d2223bf3fc70472dbf157dd4f",
-  "title": "Có yêu cầu phục hồi",
-  "summary": "{{actionName}}: {{entityName}}, người thực hiện: {{actorName}}. {{actionComment}}"
- },
- {
-  "eventCode": "backup.store_scrub_started",
-  "channel": "EMAIL",
-  "english": "6f2e01d40c4889cf4fe8911d3aa74f3750616338743d6d609cfdc7fe2d45a0c7",
-  "subject": "[EQMS] Đã bắt đầu kiểm tra toàn vẹn kho sao lưu: {{entityName}}",
-  "body": "<p>Kính gửi {{recipientName}},</p><p>Một lượt <b>kiểm tra toàn vẹn kho sao lưu</b> đã bắt đầu. Lượt kiểm tra đối chiếu mọi tệp sao lưu với mã kiểm đã ghi nhận.</p><p><b>Hồ sơ:</b> {{entityName}}<br/><b>Người thực hiện:</b> {{actorName}}</p><p>{{actionComment}}</p><p>Thông báo này được lưu trong Nhật ký kiểm toán của hồ sơ.</p>",
-  "actionLabel": "Mở trong EQMS"
- },
- {
-  "eventCode": "backup.store_scrub_started",
-  "channel": "IN_APP",
-  "english": "bb70f71fb9a6c2fb9ab1b20c142cf9a00d660a04444258c7cf66cfb9795fdffb",
-  "title": "Đã bắt đầu kiểm tra toàn vẹn kho sao lưu",
-  "summary": "{{actionName}}: {{entityName}}, người thực hiện: {{actorName}}. {{actionComment}}"
+  "title": "{{titleVi}}",
+  "summary": "{{messageVi}}"
  },
  {
   "eventCode": "controlled_copy.cancel_notice",
@@ -917,16 +805,16 @@
   "eventCode": "document.upgrade_ready",
   "channel": "EMAIL",
   "english": "5fe16b77a82b956735491f9bdf905f5457ed73262c29992f8651eb2a399e9c1c",
-  "subject": "[EQMS] Tài liệu sẵn sàng nâng phiên bản",
-  "body": "<p>{{documentNumber}} — {{documentTitle}} đã được cấu hình để nâng phiên bản. Bạn có thể tải bản sửa đổi mới lên.</p>",
+  "subject": "[EQMS] Tài liệu đã sẵn sàng để nâng cấp",
+  "body": "<p>{{documentNumber}} — {{documentTitle}} đã được cấu hình để nâng cấp. Bạn có thể tải lên bản sửa đổi mới.</p>",
   "actionLabel": "Mở trong EQMS"
  },
  {
   "eventCode": "document.upgrade_ready",
   "channel": "IN_APP",
   "english": "bea94de6808ad0708d15cb00217fc469523768a8cdbd805b1009bd6fcde926e4",
-  "title": "Tài liệu sẵn sàng nâng phiên bản",
-  "summary": "{{documentNumber}} — {{documentTitle}} đã được cấu hình để nâng phiên bản. Bạn có thể tải bản sửa đổi mới lên."
+  "title": "Tài liệu đã sẵn sàng để nâng cấp",
+  "summary": "{{documentNumber}} — {{documentTitle}} đã được cấu hình để nâng cấp. Bạn có thể tải lên bản sửa đổi mới."
  },
  {
   "eventCode": "knowledge.document_published",
@@ -1282,21 +1170,6 @@
   "english": "6dcb6db92f3f2ae82464e63db2a491ea8afb0146ba64f2ac913aeebfefc2ec35",
   "title": "Thay đổi cấu hình hệ thống",
   "summary": "{{actionName}}: {{entityName}}, người thực hiện: {{actorName}}. {{actionComment}}"
- },
- {
-  "eventCode": "system.maintenance_scheduled",
-  "channel": "EMAIL",
-  "english": "08fd8226dfb0da1f846582ce649842a56c0a7f6e05773878b6f43b0ea48109f8",
-  "subject": "[EQMS] {{title}}",
-  "body": "<p>Kính gửi {{recipientName}},</p><p>{{message}}</p><p>Hãy hoàn tất và lưu công việc trước khi đến giờ bảo trì. Trong thời gian bảo trì, hệ thống không sử dụng được.</p>",
-  "actionLabel": "Mở trong EQMS"
- },
- {
-  "eventCode": "system.maintenance_scheduled",
-  "channel": "IN_APP",
-  "english": "5da2bee1152623b8fa7bb7cf58ea311bc8ffcf85c21b9ca469732dc82f14a820",
-  "title": "{{title}}",
-  "summary": "{{message}}"
  },
  {
   "eventCode": "system.retention_blocked_deletion",
@@ -2218,7 +2091,7 @@
   "channel": "EMAIL",
   "english": "2b4e99cefaf9f2e383960e8758d3794c3adec7e9b064b109dd8ceec5184772f7",
   "subject": "[EQMS] Hồ sơ đào tạo đã cập nhật: {{personName}}",
-  "body": "<p>Kính gửi {{recipientName}},</p><p>Hồ sơ đào tạo cá nhân (APD.0014) của {{personName}} vừa được cập nhật. File được đính kèm (SOP.0003 5.3.10).</p>",
+  "body": "<p>Kính gửi {{recipientName}},</p><p>Hồ sơ đào tạo cá nhân (APD.0014) của {{personName}} vừa được cập nhật. Tệp được đính kèm (SOP.0003 5.3.10).</p>",
   "actionLabel": "Mở trong EQMS"
  },
  {
@@ -2226,7 +2099,7 @@
   "channel": "IN_APP",
   "english": "5da2bee1152623b8fa7bb7cf58ea311bc8ffcf85c21b9ca469732dc82f14a820",
   "title": "Hồ sơ đào tạo đã cập nhật: {{personName}}",
-  "summary": "Hồ sơ đào tạo cá nhân (APD.0014) của {{personName}} vừa được cập nhật. File được đính kèm (SOP.0003 5.3.10)."
+  "summary": "Hồ sơ đào tạo cá nhân (APD.0014) của {{personName}} vừa được cập nhật. Tệp được đính kèm (SOP.0003 5.3.10)."
  },
  {
   "eventCode": "training.requirement_line_moved_auto",
@@ -2326,5 +2199,43 @@
   "english": "3dae9cb1226b6c314c3bb7d2dac86facce05a736cf74a672915436538b895b3e",
   "title": "Yêu cầu đặt lại mật khẩu",
   "summary": "{{requesterName}} ({{username}}) đã yêu cầu mật khẩu mới. Lý do: {{reason}}"
+ },
+ {
+  "eventCode": "document.my_action_done",
+  "channel": "EMAIL",
+  "english": "27b573d1da6e6ea24e4877937e92b5f1d7117c198643c22c60dcfd2cb62efc18",
+  "subject": "[EQMS] Đã ghi nhận",
+  "body": "<p>{{workflowAction}}: {{documentNumber}} — {{documentTitle}} (bản sửa đổi {{revisionNumber}}).</p>",
+  "actionLabel": "Mở trong EQMS"
+ },
+ {
+  "eventCode": "training.matrix_review_due",
+  "channel": "EMAIL",
+  "english": "2b4e99cefaf9f2e383960e8758d3794c3adec7e9b064b109dd8ceec5184772f7",
+  "subject": "[EQMS] {{titleVi}}",
+  "body": "<p>Kính gửi {{recipientName}},</p><p>{{messageVi}}</p>",
+  "actionLabel": "Mở trong EQMS"
+ },
+ {
+  "eventCode": "training.matrix_review_due",
+  "channel": "IN_APP",
+  "english": "5da2bee1152623b8fa7bb7cf58ea311bc8ffcf85c21b9ca469732dc82f14a820",
+  "title": "{{titleVi}}",
+  "summary": "{{messageVi}}"
+ },
+ {
+  "eventCode": "training.personnel_event",
+  "channel": "EMAIL",
+  "english": "2b4e99cefaf9f2e383960e8758d3794c3adec7e9b064b109dd8ceec5184772f7",
+  "subject": "[EQMS] {{titleVi}}",
+  "body": "<p>Kính gửi {{recipientName}},</p><p>{{messageVi}}</p>",
+  "actionLabel": "Mở trong EQMS"
+ },
+ {
+  "eventCode": "training.personnel_event",
+  "channel": "IN_APP",
+  "english": "5da2bee1152623b8fa7bb7cf58ea311bc8ffcf85c21b9ca469732dc82f14a820",
+  "title": "{{titleVi}}",
+  "summary": "{{messageVi}}"
  }
 ]

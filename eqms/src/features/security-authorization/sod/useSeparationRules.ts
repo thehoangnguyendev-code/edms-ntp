@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { separationRulesApi, type SeparationRule } from "@/services/api";
+import { separationRulesApi, type SeparationRule } from "@/features/security-authorization/api/workflowActionPolicy";
 
 /**
  * The Separation Rules of ONE module for the Segregation of Duties page: the rules as saved, the ticks the administrator has changed but not saved yet (`draft`), and the one save of all of them

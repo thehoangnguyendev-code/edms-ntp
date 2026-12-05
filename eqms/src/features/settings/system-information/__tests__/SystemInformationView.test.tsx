@@ -4,9 +4,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BreadcrumbProvider } from "@/contexts/BreadcrumbContext";
 
 const api = vi.hoisted(() => ({ get: vi.fn() }));
-vi.mock("@/services/api/systemInfo", () => ({ systemInfoApi: api }));
+vi.mock("@/features/settings/api/systemInfo", () => ({ systemInfoApi: api }));
 
-import { SystemInformationView } from "../SystemInformationView";
+import { SystemInformationView } from "@/features/settings/system-information/SystemInformationView";
 
 const info = {
   server: {

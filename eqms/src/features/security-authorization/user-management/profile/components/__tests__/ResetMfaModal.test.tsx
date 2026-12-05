@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ reset: vi.fn(), toast: vi.fn() }));
-vi.mock("@/services/api/settings", () => ({ settingsApi: { resetUserMfa: mocks.reset } }));
+vi.mock("@/api/settings", () => ({ settingsApi: { resetUserMfa: mocks.reset } }));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ showToast: mocks.toast }) }));
 vi.mock("@/components/ui/esign-modal/ESignatureModal", () => ({
   ESignatureModal: ({ isOpen, onConfirm, meaningCode, actionTitle }: { isOpen: boolean; onConfirm: (d: { signatureToken: string; reason: string }) => Promise<void>; meaningCode: string; actionTitle: string }) => {
@@ -18,8 +18,8 @@ vi.mock("@/components/ui/esign-modal/ESignatureModal", () => ({
   },
 }));
 
-import { ResetMfaModal } from "../ResetMfaModal";
-import { buildAccountActions } from "../accountActions";
+import { ResetMfaModal } from "@/features/security-authorization/user-management/profile/components/ResetMfaModal";
+import { buildAccountActions } from "@/features/security-authorization/user-management/profile/components/buildAccountActions";
 
 const open = () => {
   const onClose = vi.fn();

@@ -1,4 +1,4 @@
-import { navigateBack } from "@/app/navigation/backNavigation";
+import { navigateBack } from "@/lib/navigation/backNavigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ChevronDown, Layers3, ListChecks, PenLine, SearchCheck } from "lucide-react";
@@ -9,18 +9,18 @@ import { Badge } from "@/components/ui/badge/Badge";
 import { flagColor } from "@/utils/status";
 import { Button } from "@/components/ui/button/Button";
 import { FormSection } from "@/components/ui/form/FormSection";
-import { FormField } from "@/components/ui/form/ResponsiveForm";
+import { FormField } from "@/components/ui/form/responsiveForm";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { Select } from "@/components/ui/select/Select";
 import { SectionLoading } from "@/components/ui/loading/Loading";
 import { useToast } from "@/components/ui/toast/Toast";
 import { usePermissions } from "@/hooks/usePermissions";
-import { ROUTES } from "@/app/routes.constants";
-import { DocumentPdfViewer } from "@/features/documents/shared/components/DocumentPdfViewer";
-import { OnlyOfficeDocumentViewer } from "@/features/documents/shared/components/OnlyOfficeDocumentViewer";
-import { Input, Textarea } from "@/features/training-activities/shared/TrainingFields";
-import { TrainingFileDropzone } from "@/features/training-activities/shared/TrainingFileDropzone";
-import { saveBlob, when } from "@/features/training-activities/shared/trainingLabels";
+import { ROUTES } from "@/config/routes";
+import { DocumentPdfViewer } from "@/components/document-viewer/DocumentPdfViewer";
+import { OnlyOfficeDocumentViewer } from "@/components/document-viewer/OnlyOfficeDocumentViewer";
+import { Input, Textarea } from "@/components/training/trainingFields";
+import { TrainingFileDropzone } from "@/components/files/TrainingFileDropzone";
+import { saveBlob, when } from "@/utils/labels/trainingLabels";
 import {
   trainingAnnexApi,
   trainingError,
@@ -28,7 +28,7 @@ import {
   type TrainingAnnexDetail,
   type TrainingAnnexSlot,
   type TrainingFormTemplate,
-} from "@/services/api/trainingActivities";
+} from "@/api/trainingActivities";
 import { TokenCheckBadge } from "./TokenCheckBadge";
 import { Collapsible } from "@/components/ui/collapsible";
 import { tr, trFormat } from "@/i18n";

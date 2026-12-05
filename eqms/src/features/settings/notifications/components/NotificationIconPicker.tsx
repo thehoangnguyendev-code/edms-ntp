@@ -12,7 +12,7 @@ import {
   useIconSetStatus,
   type IconComponent,
   type IconLibrary,
-} from '@/features/notifications/notificationIcons';
+} from '@/components/notifications/notificationIcons';
 import { TablePagination } from '@/components/ui/table/TablePagination';
 import { tr, trFormat } from "@/i18n";
 

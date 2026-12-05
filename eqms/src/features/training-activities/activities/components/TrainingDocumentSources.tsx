@@ -2,7 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge/Badge";
 import { Button } from "@/components/ui/button/Button";
 import { DataTable, type DataTableColumn } from "@/components/ui/table/DataTable";
-import type { TrainingDocumentSource } from "@/services/api/trainingActivities";
+import type { TrainingDocumentSource } from "@/api/trainingActivities";
 import { tr } from "@/i18n";
 
 const ROLE_LABEL: Record<TrainingDocumentSource["role"], string> = {

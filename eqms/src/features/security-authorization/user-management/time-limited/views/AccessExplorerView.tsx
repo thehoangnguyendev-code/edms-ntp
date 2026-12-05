@@ -1,3 +1,4 @@
+import { optionText } from "@/components/ui/select/Select";
 import { trFormat as __ariaTrFormat } from "@/i18n";
 import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -18,11 +19,13 @@ import { FullPageLoading, SectionLoading } from "@/components/ui/loading/Loading
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/components/ui/utils";
 import { accessExplorer } from "@/components/ui/breadcrumb/breadcrumbs.config";
-import { useDebounce, useNavigateWithLoading, useTableDragScroll } from "@/hooks";
-import { settingsApi } from "@/services/api";
-import type { AccessExplorerPermissionRow } from "@/services/api/settings";
-import { ROUTES } from "@/app/routes.constants";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { useDebounce } from "@/hooks/useDebounce";
+import { useNavigateWithLoading } from "@/hooks/useNavigateWithLoading";
+import { useTableDragScroll } from "@/hooks/useTableDragScroll";
+import { settingsApi } from "@/api/settings";
+import type { AccessExplorerPermissionRow } from "@/api/settings";
+import { ROUTES } from "@/config/routes";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { moduleLabel } from "./accessExplorerLabels";
 import { moduleSelectOptions } from "@/utils/moduleDisplay";
 import { tr } from "@/i18n";
@@ -185,7 +188,7 @@ export const AccessExplorerView: React.FC = () => {
           onClick={() => { onPick(opt.value); setCurrentPage(1); }}
           className={cn("flex items-center justify-between px-4 py-2.5 rounded-lg border transition-all", value === opt.value ? "bg-white border-emerald-500 text-emerald-700 font-semibold shadow-sm shadow-emerald-100/50" : "bg-white border-slate-200 text-slate-500 font-medium hover:border-slate-300")}
         >
-          <span className="text-xs">{tr(opt.label)}</span>
+          <span className="text-xs">{optionText(opt)}</span>
           {value === opt.value && <Check className="h-4 w-4 text-emerald-500" />}
         </button>
       ))}

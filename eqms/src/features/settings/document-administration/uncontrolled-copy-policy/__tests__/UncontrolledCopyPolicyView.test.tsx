@@ -12,13 +12,13 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => mocks.toast }));
 vi.mock("@/hooks/usePermissions", () => ({ usePermissions: () => ({ hasPermissionAlias: mocks.hasPermissionAlias }) }));
 vi.mock("@/hooks/useNavigateWithLoading", () => ({ useNavigateWithLoading: () => ({ navigateTo: vi.fn() }) }));
-vi.mock("@/features/security-authorization/shared/useSecurityESign", () => ({ useSecurityESign: () => ({ requestSignature: mocks.requestSignature, signatureModal: null }) }));
-vi.mock("@/services/api", () => ({ dictionaryApi: { getDocumentTypes: async () => [] } }));
-vi.mock("@/services/api/uncontrolledCopyPolicy", () => ({ uncontrolledCopyPolicyApi: mocks }));
-vi.mock("../../controlled-copies-policy/MarkingPreviewPane", () => ({ MarkingPreviewPane: () => null }));
-vi.mock("@/features/documents/uncontrolled-copies/UncontrolledCopyMarkingPreview", () => ({ UncontrolledCopyMarkingPreview: () => null }));
+vi.mock("@/hooks/useSecurityESign", () => ({ useSecurityESign: () => ({ requestSignature: mocks.requestSignature, signatureModal: null }) }));
+vi.mock("@/api/dictionary", () => ({ dictionaryApi: { getDocumentTypes: async () => [] } }));
+vi.mock("@/api/uncontrolledCopyPolicy", () => ({ uncontrolledCopyPolicyApi: mocks }));
+vi.mock("@/features/settings/document-administration/controlled-copies-policy/MarkingPreviewPane", () => ({ MarkingPreviewPane: () => null }));
+vi.mock("@/components/marking/UncontrolledCopyMarkingPreview", () => ({ UncontrolledCopyMarkingPreview: () => null }));
 
-import { UncontrolledCopyPolicyView } from "../UncontrolledCopyPolicyView";
+import { UncontrolledCopyPolicyView } from "@/features/settings/document-administration/uncontrolled-copy-policy/UncontrolledCopyPolicyView";
 
 const rule = { id: "default", documentTypeId: null, documentTypeName: null, allowed: false, active: true, system: true, updatedAt: "2026-09-30T00:00:00Z" };
 const mount = () => render(<MemoryRouter initialEntries={["/?tab=eligibility-rules"]}><BreadcrumbProvider><UncontrolledCopyPolicyView /></BreadcrumbProvider></MemoryRouter>);

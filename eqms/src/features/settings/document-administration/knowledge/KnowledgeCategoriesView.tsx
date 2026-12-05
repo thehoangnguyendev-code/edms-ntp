@@ -1,3 +1,4 @@
+import { optionText } from "@/components/ui/select/Select";
 import { useViewState } from "@/hooks/useViewState";
 import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
 import { ConfiguredDesktopFilters } from '@/components/ui/filter/ConfiguredDesktopFilters';
@@ -35,16 +36,17 @@ import { PortalDropdownMenu } from "@/components/ui/dropdown";
 import { knowledgeCategories } from "@/components/ui/breadcrumb/breadcrumbs.config";
 import { cn } from "@/components/ui/utils";
 import { useToast } from "@/components/ui/toast";
-import { useDebounce, usePortalDropdown } from "@/hooks";
+import { useDebounce } from "@/hooks/useDebounce";
+import { usePortalDropdown } from "@/hooks/usePortalDropdown";
 import { usePermissions } from "@/hooks/usePermissions";
-import { ROUTES } from "@/app/routes.constants";
+import { ROUTES } from "@/config/routes";
 import {
   knowledgeApi,
   type KnowledgeHierarchy,
-} from "@/services/api/knowledge";
+} from "@/api/knowledge";
 import { formatDateTime } from "@/utils/format";
-import { TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr, trFormat } from "@/i18n";
 
 const COLUMNS = [
@@ -680,7 +682,7 @@ export const KnowledgeCategoriesView: React.FC = () => {
                 }}
                 className={optionClass(status === opt.value)}
               >
-                <span className="text-xs">{tr(opt.label)}</span>
+                <span className="text-xs">{optionText(opt)}</span>
                 {status === opt.value && (
                   <Check size={16} className="text-emerald-500" />
                 )}

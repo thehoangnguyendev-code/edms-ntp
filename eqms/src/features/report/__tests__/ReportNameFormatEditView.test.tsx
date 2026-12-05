@@ -1,10 +1,10 @@
-import "../testing/browserStubs";
+import "@/features/report/testing/browserStubs";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/components/ui/toast/Toast";
-import { ReportNameFormatEditView } from "../name-formats/ReportNameFormatEditView";
-import { reportNameFormatsApi } from "@/services/api/reportNameFormats";
+import { ReportNameFormatEditView } from "@/features/report/name-formats/ReportNameFormatEditView";
+import { reportNameFormatsApi } from "@/features/report/api/reportNameFormats";
 
 vi.mock("@/hooks/usePermissions", () => ({ usePermissions: () => ({ hasAnyPermission: () => true, hasPermission: () => true }) }));
 vi.mock("@/components/ui/page/PageHeader", () => ({
@@ -15,7 +15,7 @@ vi.mock("@/components/ui/page/PageHeader", () => ({
     </header>
   ),
 }));
-vi.mock("@/services/api/reportNameFormats", async (importOriginal) => ({
+vi.mock("@/features/report/api/reportNameFormats", async (importOriginal) => ({
   ...(await importOriginal<any>()),
   reportNameFormatsApi: { detail: vi.fn(), create: vi.fn(), update: vi.fn() },
 }));

@@ -6,16 +6,16 @@ import { Eye, EyeOff } from "lucide-react";
 import { IconArrowBigUpFilled } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button/Button";
 import { ButtonLoading, FullPageLoading } from "@/components/ui/loading/Loading";
-import { authApi, type AuthResponse, type LoginChallengeResponse, type MfaMethod } from "@/services/api/auth";
-import { settingsApi } from "@/services/api/settings";
-import { ROUTES } from "@/app/routes.constants";
+import { authApi, type AuthResponse, type LoginChallengeResponse, type MfaMethod } from "@/api/auth";
+import { settingsApi } from "@/api/settings";
+import { ROUTES } from "@/config/routes";
 import { secureStorage } from "@/utils/security";
-import { authTokenStore } from "@/services/authTokenStore";
+import { authTokenStore } from "@/lib/authTokenStore";
 
 import { useAuth } from "@/contexts/AuthContext";
 import { SECURITY_CONFIG_STORAGE_KEY } from "@/config/security";
 import { tr, trPlural, getCatalogLanguage } from "@/i18n";
-import { authErrorEnglish, localizeAuthMessage } from "../authErrors";
+import { authErrorEnglish, localizeAuthMessage } from "@/lib/auth/authErrors";
 
 const SESSION_LOCKED_EVENT = "eqms:session-locked";
 const SESSION_UNLOCKED_EVENT = "eqms:session-unlocked";

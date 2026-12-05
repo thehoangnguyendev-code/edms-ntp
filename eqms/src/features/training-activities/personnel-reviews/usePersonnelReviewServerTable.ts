@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePersistedState } from "@/hooks/usePersistedState";
-import { useServerTable } from "@/features/settings/shared/hooks/useServerTable";
-import { trainingError, trainingReviewsApi, type TrainingPersonnelReviewSummary } from "@/services/api/trainingActivities";
-import { useDateRange, useDepartmentNameOptions } from "../shared/useListFilters";
+import { useServerTable } from "@/hooks/useServerTable";
+import { trainingError, trainingReviewsApi, type TrainingPersonnelReviewSummary } from "@/api/trainingActivities";
+import { useDateRange, useDepartmentNameOptions } from "@/hooks/listFilters";
 
 /**
  * The list of training reviews: the filters, the dates, the search, the sort and the paging, all done by the server. It is the counterpart of `useDocumentServerTable`
@@ -51,7 +51,7 @@ export function usePersonnelReviewServerTable() {
 
   // Read again with the list: a review that is closed or given to another person changes the choices.
   useEffect(() => {
-    trainingReviewsApi.closers().then((people) => setCloserOptions(people.map((p) => ({ label: p.fullName, value: p.id })))).catch(() => setCloserOptions([]));
+    trainingReviewsApi.closers().then((people) => setCloserOptions(people.map((p) => ({ raw: true, label: p.fullName, value: p.id })))).catch(() => setCloserOptions([]));
   }, [table.items]);
 
   // A change of a filter or of the search sends the list back to its first page.

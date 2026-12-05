@@ -12,8 +12,8 @@ vi.mock("@/components/branding/BrandLogo", () => ({ BrandLogo: () => <img alt="l
 vi.mock("@/components/branding/AuthVideoBackground", () => ({ AuthVideoBackground: () => null }));
 vi.mock("@/utils/viewport", () => ({ resetViewportZoom: () => undefined, blurActiveInput: () => undefined }));
 
-import { AuthLanguageSwitch } from "../components/AuthLanguageSwitch";
-import { ForgotPasswordView } from "../ForgotPasswordView";
+import { AuthLanguageSwitch } from "@/components/auth/AuthLanguageSwitch";
+import { ForgotPasswordView } from "@/features/auth/ForgotPasswordView";
 
 beforeEach(() => {
   window.matchMedia = ((query: string) => ({

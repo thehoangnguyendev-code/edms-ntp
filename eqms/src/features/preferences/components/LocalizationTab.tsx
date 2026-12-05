@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Globe, Type } from 'lucide-react';
 import { Select } from '@/components/ui/select/Select';
-import { Switch } from '@/components/ui';
+import { Switch } from "@/components/ui/switch/Switch";
 import { FormSection } from '@/components/ui/form/FormSection';
-import { localizationApi, type UserLocalizationPreferences } from '@/services/api/localization';
+import { localizationApi, type UserLocalizationPreferences } from '@/api/localization';
 import {
   APPLICATION_FONT_OPTIONS,
   DEFAULT_LOCALIZATION_SETTINGS,

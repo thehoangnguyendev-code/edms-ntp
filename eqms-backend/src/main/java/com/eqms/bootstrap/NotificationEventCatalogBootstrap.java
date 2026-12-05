@@ -159,16 +159,9 @@ public class NotificationEventCatalogBootstrap implements ApplicationRunner {
         seedLegacyMessageEvents();
     }
 
-    /**
-     * Events whose e-mail cannot go through the outbox stay in-app only: the notice of a maintenance window (the outbox does not run during maintenance; the
-     * administrator address is e-mailed directly). Every other event can be sent on both channels: the channels it is sent on by default are
-     * {@code seed.channels()}, and an administrator turns the others on.
-     */
-    private static final java.util.Set<String> IN_APP_ONLY = java.util.Set.of("backup.maintenance_drained");
-
     private static String supportedChannels(EventSeed seed) {
         if (com.eqms.service.NotificationMandatoryEvents.isMandatory(seed.code())) return "EMAIL";
-        return IN_APP_ONLY.contains(seed.code()) ? "IN_APP" : "IN_APP,EMAIL";
+        return "IN_APP,EMAIL";
     }
 
     /** NOTIFICATION-REVIEW-2026-11-25: the e-mail wording of events that were in-app only by default; the administrator edits it in the Notification Administration. */
@@ -179,9 +172,6 @@ public class NotificationEventCatalogBootstrap implements ApplicationRunner {
             java.util.Map.entry("access_review.campaign_completed", new String[]{"[EQMS] Access review completed: {{entityName}}", "<p>Dear {{recipientName}},</p><p>The access review campaign you created was <b>completed and signed</b>. The result is kept as evidence of the periodic review of access.</p><p><b>Record:</b> {{entityName}}<br/><b>Done by:</b> {{actorName}}</p><p>{{actionComment}}</p><p>This notice is kept in the Audit Trail of the record.</p>"}),
             java.util.Map.entry("audit.review_campaign_changed", new String[]{"[EQMS] Audit trail review campaign cancelled: {{entityName}}", "<p>Dear {{recipientName}},</p><p>An audit trail review campaign was <b>cancelled</b>. The records it was to cover are not reviewed by this campaign.</p><p><b>Record:</b> {{entityName}}<br/><b>Done by:</b> {{actorName}}</p><p>{{actionComment}}</p><p>This notice is kept in the Audit Trail of the record.</p>"}),
             java.util.Map.entry("audit_trail.export_completed", new String[]{"[EQMS] Audit trail export ready: {{entityName}}", "<p>Dear {{recipientName}},</p><p>The audit trail export you asked for is <b>ready</b>. Open it from the Audit Trail screen; the file is available only to you.</p><p><b>Record:</b> {{entityName}}<br/><b>Done by:</b> {{actorName}}</p><p>{{actionComment}}</p><p>This notice is kept in the Audit Trail of the record.</p>"}),
-            java.util.Map.entry("backup.inspection_decided", new String[]{"[EQMS] Backup inspection: {{actionName}}", "<p>Dear {{recipientName}},</p><p>A backup inspection was <b>requested or approved</b> ({{actionName}}). An inspection gives a controlled, read-only look at a backup set and needs the approval of a second person.</p><p><b>Record:</b> {{entityName}}<br/><b>Done by:</b> {{actorName}}</p><p>{{actionComment}}</p><p>This notice is kept in the Audit Trail of the record.</p>"}),
-            java.util.Map.entry("backup.rehearsal_requested", new String[]{"[EQMS] Restore rehearsal requested: {{entityName}}", "<p>Dear {{recipientName}},</p><p>A <b>restore rehearsal</b> was requested. A rehearsal restores a backup into a scratch environment to prove that it can be restored; it does not change the live system.</p><p><b>Record:</b> {{entityName}}<br/><b>Done by:</b> {{actorName}}</p><p>{{actionComment}}</p><p>This notice is kept in the Audit Trail of the record.</p>"}),
-            java.util.Map.entry("backup.store_scrub_started", new String[]{"[EQMS] Backup store scrub started: {{entityName}}", "<p>Dear {{recipientName}},</p><p>A <b>scrub of the backup store</b> started. The scrub checks every stored backup file against its recorded checksum.</p><p><b>Record:</b> {{entityName}}<br/><b>Done by:</b> {{actorName}}</p><p>{{actionComment}}</p><p>This notice is kept in the Audit Trail of the record.</p>"}),
             java.util.Map.entry("controlled_copy.recall_evidence_uploaded", new String[]{"[EQMS] Controlled copy evidence uploaded: {{entityName}}", "<p>Dear {{recipientName}},</p><p>Evidence of the <b>recall or destruction</b> of a controlled copy was uploaded. Document Control can now check it and close the recall.</p><p><b>Record:</b> {{entityName}}<br/><b>Done by:</b> {{actorName}}</p><p>{{actionComment}}</p><p>This notice is kept in the Audit Trail of the record.</p>"}),
             java.util.Map.entry("controlled_copy.request_decided", new String[]{"[EQMS] Controlled copy request approved: {{entityName}}", "<p>Dear {{recipientName}},</p><p>Your request for a controlled copy was <b>approved</b>. The copy will be issued to you by Document Control; you will be told when it is available.</p><p><b>Record:</b> {{entityName}}<br/><b>Done by:</b> {{actorName}}</p><p>{{actionComment}}</p><p>This notice is kept in the Audit Trail of the record.</p>"}),
             java.util.Map.entry("document.editing_lock_changed", new String[]{"[EQMS] Editing lock changed: {{entityName}}", "<p>Dear {{recipientName}},</p><p>The editing of a revision was <b>locked</b>, or its edit-online link was <b>revoked or restored</b> ({{actionName}}).</p><p><b>Record:</b> {{entityName}}<br/><b>Done by:</b> {{actorName}}</p><p>{{actionComment}}</p><p>This notice is kept in the Audit Trail of the record.</p>"}),
@@ -201,7 +191,6 @@ public class NotificationEventCatalogBootstrap implements ApplicationRunner {
             java.util.Map.entry("document.published", new String[]{"[EQMS] Document is now effective: {{documentNumber}}", "<p>Dear {{recipientName}},</p><p>The document <b>{{documentNumber}} - {{documentTitle}}</b>, revision <b>{{revisionNumber}}</b>, has been published and is now <b>Effective</b>.</p><p>From now on this is the version to use. Printed copies of the previous revision must not be used.</p>"}),
             java.util.Map.entry("document.review_completed", new String[]{"[EQMS] Review completed: {{documentNumber}}", "<p>Dear {{recipientName}},</p><p>All reviewers have <b>completed their review</b> of <b>{{documentNumber}} - {{documentTitle}}</b> (revision {{revisionNumber}}).</p><p>The revision is ready for the next step (approval).</p>"}),
             java.util.Map.entry("knowledge.document_published", new String[]{"[EQMS] New in {{knowledgeBase}}: {{documentNumber}}", "<p>Dear {{recipientName}},</p><p>A new document was published in the Knowledge Base <b>{{knowledgeBase}}</b> that you follow: <b>{{documentNumber}} - {{documentTitle}}</b> (revision {{revisionNumber}}), now <b>Effective</b>.</p>"}),
-            java.util.Map.entry("system.maintenance_scheduled", new String[]{"[EQMS] {{title}}", "<p>Dear {{recipientName}},</p><p>{{message}}</p><p>Finish and save your work before the maintenance window starts. During the window the system is not available.</p>"}),
             java.util.Map.entry("training.content_rejected", new String[]{"[EQMS] {{title}}", "<p>Dear {{recipientName}},</p><p>{{message}}</p><p>The training returns to <b>Planned</b>: change the content and send it for approval again.</p>"}),
             java.util.Map.entry("training.session_changed", new String[]{"[EQMS] {{title}}", "<p>Dear {{recipientName}},</p><p>{{message}}</p><p>The people concerned were told by e-mail about the change.</p>"})
     );
@@ -451,7 +440,8 @@ public class NotificationEventCatalogBootstrap implements ApplicationRunner {
     private static final String PASS_THROUGH_VARS = "recipientName,title,message,actionUrl,systemName";
     /** DC-DUTY-REMINDERS-2026-12-02: the notices whose module composes the text in English and in Vietnamese (titleVi, messageVi): the Vietnamese wording of the event shows those. */
     private static final String BILINGUAL_VARS = ",titleVi,messageVi";
-    static final java.util.Set<String> BILINGUAL_EVENTS = java.util.Set.of("document.review_plan_due", "document.effective_list_due", "controlled_copy.list_due", "training.periodic_requirement_due");
+    static final java.util.Set<String> BILINGUAL_EVENTS = java.util.Set.of("document.review_plan_due", "document.effective_list_due", "controlled_copy.list_due", "training.periodic_requirement_due",
+            "training.matrix_review_due", "training.personnel_event", "backup.alert");
     /** What the Audit Trail raises says, in its own words: what was done, to which record, by whom, with which comment (the wording an administrator edits). */
     static final String AUDIT_SUMMARY = "{{actionName}}: {{entityName}} by {{actorName}}. {{actionComment}}";
     /** REPORT-TEMPLATE-REJECT-NOTICE-2026-11-15: the author is told which template was rejected, by whom, and the reason in so many words (migration V790 does the same for a database that has the event). */
@@ -814,16 +804,6 @@ new EventSeed(
                         "CREATE_USER", "USER_ACCOUNT", "EMAIL", "recipientName,systemName,username,email,tempPassword,actionUrl",
                         new String[]{"AFFECTED_USERS"},
                         "Account created", "Your account was created."
-                ),
-
-                // ── System ───────────────────────────────────────────────────────
-new EventSeed(
-                        "system.maintenance_scheduled", "System Maintenance Scheduled",
-                        "A system maintenance window has been scheduled.",
-                        "SYSTEM", NotificationEventDefinition.PRIORITY_MEDIUM,
-                        "SCHEDULE_MAINTENANCE", "SYSTEM", "IN_APP", PASS_THROUGH_VARS,
-                        new String[]{"ALL_USERS"},
-                        "{{title}}", "{{message}}"
                 )
         );
     }

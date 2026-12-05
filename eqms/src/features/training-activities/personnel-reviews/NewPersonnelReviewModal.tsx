@@ -1,16 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FormModal } from "@/components/ui/modal/FormModal";
-import { FormField } from "@/components/ui/form/ResponsiveForm";
+import { FormField } from "@/components/ui/form/responsiveForm";
 import { Select } from "@/components/ui/select/Select";
 import { useToast } from "@/components/ui/toast/Toast";
-import { trainingActivitiesApi, trainingCodeText, trainingError, trainingReviewsApi, type TrainingReviewPlan } from "@/services/api/trainingActivities";
-import { Input, Textarea } from "../shared/TrainingFields";
-import { TrainingDateField } from "../shared/TrainingDateField";
-import { useDepartmentNameOptions } from "../shared/useListFilters";
-import { REVIEW_KIND_LABEL } from "./personnelReviewLabels";
+import { trainingActivitiesApi, trainingCodeText, trainingError, trainingReviewsApi, type TrainingReviewPlan } from "@/api/trainingActivities";
+import { Input, Textarea } from "@/components/training/trainingFields";
+import { TrainingDateField } from "@/components/training/TrainingDateField";
+import { useDepartmentNameOptions } from "@/hooks/listFilters";
+import { REVIEW_KIND_LABEL } from "@/utils/labels/personnelReviewLabels";
 import { tr } from "@/i18n";
-import { WorkPositionChecklist } from "../jobs/WorkPositionChecklist";
+import { WorkPositionChecklist } from "@/features/training-activities/jobs/WorkPositionChecklist";
 
 export interface NewReviewForm {
   personId: string;

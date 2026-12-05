@@ -1,7 +1,7 @@
 ﻿import { useState } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DateTimePicker } from "../DateTimePicker";
+import { DateTimePicker } from "@/components/ui/datetime-picker/DateTimePicker";
 
 function Harness({ initial = "", onValue }: { initial?: string; onValue?: (v: string) => void }) {
   const [value, setValue] = useState(initial);

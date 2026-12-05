@@ -1,6 +1,6 @@
-import type { ControlledCopy, ControlledCopyDistributionBatch } from "./types";
+import type { ControlledCopy, ControlledCopyDistributionBatch } from "@/features/documents/controlled-copies/controlledCopies.types";
 import { formatControlledCopyNumber } from "./display";
-import { formatDocumentDisplayLabel } from "../shared/documentDisplay";
+import { formatDocumentDisplayLabel } from "@/features/documents/shared/documentDisplay";
 import { normalizeControlledCopyStatusLabel } from "./status";
 import { normalizeUsagePurpose } from "./usagePurpose";
 

@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { Radio, RadioGroup } from '../Radio';
-import { RadioCardGroup } from '../RadioCardGroup';
+import { Radio, RadioGroup } from '@/components/ui/radio/Radio';
+import { RadioCardGroup } from '@/components/ui/radio/RadioCardGroup';
 
 afterEach(cleanup);
 it('automatically gives card RadioGroups one moving frame and preserves numeric values', () => {

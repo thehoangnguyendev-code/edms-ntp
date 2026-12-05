@@ -8,18 +8,18 @@ vi.mock("@/utils/security", () => ({
   clientDiagnostics: { log: vi.fn() },
   csrfToken: { generate: () => "csrf", store: vi.fn() },
 }));
-vi.mock("@/services/authTokenStore", () => ({ authTokenStore: { get: () => "token", set: vi.fn(), clear: vi.fn() } }));
-vi.mock("@/services/activeUser", () => ({ setActiveUserId: vi.fn(), clearActiveUserId: vi.fn() }));
-vi.mock("@/components/layout/announcementDismissal", () => ({ clearDismissedAnnouncements: vi.fn() }));
-vi.mock("@/services/api", () => ({
+vi.mock("@/lib/authTokenStore", () => ({ authTokenStore: { get: () => "token", set: vi.fn(), clear: vi.fn() } }));
+vi.mock("@/lib/activeUser", () => ({ setActiveUserId: vi.fn(), clearActiveUserId: vi.fn() }));
+vi.mock("@/lib/announcementDismissal", () => ({ clearDismissedAnnouncements: vi.fn() }));
+vi.mock("@/api/auth", () => ({
   authApi: {
     getCurrentUser: vi.fn(async () => ({ ...storedUser, email: "a@b.c" })),
     refreshToken: vi.fn(),
   },
 }));
 
-import { AuthProvider, useAuth } from "../AuthContext";
-import { dispatchSessionEnded } from "@/app/navigation/routeRedirect";
+import { AuthProvider, useAuth } from "@/contexts/AuthContext";
+import { dispatchSessionEnded } from "@/lib/navigation/routeRedirect";
 
 const Probe = () => {
   const { isAuthenticated, loading } = useAuth();

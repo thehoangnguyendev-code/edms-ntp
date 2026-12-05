@@ -2,10 +2,10 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { Copy } from "lucide-react";
 import { Button } from "@/components/ui/button/Button";
 import { AlertModal } from "@/components/ui/modal/AlertModal";
-import { FormField } from "@/components/ui/form/ResponsiveForm";
+import { FormField } from "@/components/ui/form/responsiveForm";
 import { SectionLoading } from "@/components/ui/loading/Loading";
 import { useDebounce } from "@/hooks/useDebounce";
-import { notificationPolicyApi, type NotificationTranslation } from "@/services/api/notificationPolicy";
+import { notificationPolicyApi, type NotificationTranslation } from "@/api/notificationPolicy";
 import { tr, trFormat } from "@/i18n";
 import { TokenTextField } from "./TokenTextField";
 import { RichTextEditor } from "./RichTextEditor";

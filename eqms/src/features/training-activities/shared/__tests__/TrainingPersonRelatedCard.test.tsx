@@ -6,14 +6,14 @@ const state = vi.hoisted(() => ({ permissions: new Set<string>() }));
 const page = (data: unknown[]) => ({ data, pagination: { page: 1, limit: 10, total: data.length, totalPages: 1 } });
 const api = vi.hoisted(() => ({ records: vi.fn(), jobs: vi.fn(), reviews: vi.fn(), specimens: vi.fn() }));
 vi.mock("@/hooks/usePermissions", () => ({ usePermissions: () => ({ hasPermission: (c: string) => state.permissions.has(c) }) }));
-vi.mock("@/services/api/trainingActivities", () => ({
+vi.mock("@/api/trainingActivities", () => ({
   trainingRecordsApi: { list: api.records }, trainingJobsApi: { list: api.jobs }, trainingReviewsApi: { list: api.reviews }, trainingSpecimenApi: { list: api.specimens },
 }));
 const toast = vi.hoisted(() => ({ showToast: () => undefined }));
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => toast }));
-vi.mock("@/features/realtime/useEntityChanged", () => ({ useEntityChanged: () => undefined }));
+vi.mock("@/hooks/useEntityChanged", () => ({ useEntityChanged: () => undefined }));
 
-import { TrainingPersonRelatedCard } from "../TrainingPersonRelatedCard";
+import { TrainingPersonRelatedCard } from "@/features/training-activities/shared/TrainingPersonRelatedCard";
 
 const renderCard = () => render(<MemoryRouter><TrainingPersonRelatedCard personId="person-1" /></MemoryRouter>);
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { DeliverySettings, EMPTY_DELIVERY, deliveryChanges } from "../components/DeliverySettings";
+import { DeliverySettings, EMPTY_DELIVERY, deliveryChanges } from "@/features/settings/notifications/components/DeliverySettings";
 
 const base = { ...EMPTY_DELIVERY, enabled: true, channels: ["IN_APP", "EMAIL"], rules: [{ type: "AUTHOR" }] };
 

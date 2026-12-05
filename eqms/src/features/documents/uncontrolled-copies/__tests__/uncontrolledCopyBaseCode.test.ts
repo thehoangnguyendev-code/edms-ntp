@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { uncontrolledCopyBaseCode } from "../RequestUncontrolledCopyModal";
+import { uncontrolledCopyBaseCode } from "@/features/documents/uncontrolled-copies/RequestUncontrolledCopyModal";
 
 describe("the document part of an Uncontrolled Copy number", () => {
   it("is cut at every separator and joined with dots, as the server writes it (UCC.SOP.0007.001)", () => {

@@ -1,6 +1,5 @@
-import { statusLabel as backupStatusLabel } from '@/features/backup-restore/types';
-import { runStatusLabel } from '@/features/report/shared/reportLabels';
-import { STATUS_LABEL as TRAINING_STATUS_LABEL } from '@/features/training-activities/shared/trainingLabels';
+import { runStatusLabel } from '@/utils/labels/reportLabels';
+import { STATUS_LABEL as TRAINING_STATUS_LABEL } from '@/utils/labels/trainingLabels';
 import { tr } from '@/i18n';
 import { readableCode } from '@/utils/machineText';
 
@@ -14,7 +13,8 @@ const SCREEN_WORDS: Record<string, (code: string) => string | undefined> = {
   'training-assessments': (code) => ({ DRAFT: 'Draft', PENDING_APPROVAL: 'Pending Approval', EFFECTIVE: 'Effective', OBSOLETED: 'Obsoleted' } as Record<string, string>)[code],
   'training-job-assignments': (code) => ({ DRAFT: 'Draft', PENDING_RECEIVER: 'Pending Employee Acceptance', EFFECTIVE: 'Effective', OBSOLETED: 'Obsoleted', CANCELLED: 'Cancelled' } as Record<string, string>)[code],
   'report-runs': (code) => runStatusLabel(code),
-  backups: (code) => backupStatusLabel(code),
+  'backup-reports': (code) => ({ SUCCESS: 'Succeeded', WARNING: 'Warning', FAILED: 'Failed', PASSED: 'Passed', PASSED_WITH_EXCEPTIONS: 'Passed with Exceptions' } as Record<string, string>)[code],
+  'restore-records': (code) => ({ PENDING_APPROVAL: 'Pending Approval', APPROVED: 'Approved', REJECTED: 'Rejected' } as Record<string, string>)[code],
 };
 
 const isCode = (value: string) => /^[A-Z][A-Z0-9_]*$/.test(value);

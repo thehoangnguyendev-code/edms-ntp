@@ -1,18 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { useEditorComparison } from "../useEditorComparison";
+import { useEditorComparison } from "@/features/documents/shared/components/useEditorComparison";
 
 const api = vi.hoisted(() => ({
   getRevisionById: vi.fn(),
   getRevisionComparisonBaselines: vi.fn(),
   getRevisionComparisonConfig: vi.fn(),
 }));
-vi.mock("@/services/api/documents", () => ({ documentApi: api }));
-vi.mock("../OnlyOfficeDocumentViewer", () => ({
+vi.mock("@/api/documents", () => ({ documentApi: api }));
+vi.mock("@/components/document-viewer/OnlyOfficeDocumentViewer", () => ({
   OnlyOfficeDocumentViewer: ({ revisionId }: { revisionId: string }) => <div data-testid="comparison">{revisionId}</div>,
 }));
 
-vi.mock("../OnlyOfficeSideBySide", () => ({
+vi.mock("@/features/documents/shared/components/OnlyOfficeSideBySide", () => ({
   OnlyOfficeSideBySide: ({ baselineId }: { baselineId: string }) => <div data-testid="side-by-side">{baselineId}</div>,
 }));
 

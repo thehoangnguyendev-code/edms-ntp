@@ -1,9 +1,9 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { TableExportModal, estimateExportBytes, formatBytes } from "../TableExportModal";
-import { fetchTableExportColumns } from "@/services/api/tableExport";
+import { TableExportModal, estimateExportBytes, formatBytes } from "@/components/ui/modal/TableExportModal";
+import { fetchTableExportColumns } from "@/api/tableExport";
 
-vi.mock("@/services/api/tableExport", () => ({ fetchTableExportColumns: vi.fn() }));
+vi.mock("@/api/tableExport", () => ({ fetchTableExportColumns: vi.fn() }));
 
 const COLUMNS = ["Code", "Name", "Created At"];
 

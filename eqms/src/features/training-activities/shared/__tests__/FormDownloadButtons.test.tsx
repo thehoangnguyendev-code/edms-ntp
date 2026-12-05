@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ToastProvider } from "@/components/ui/toast/Toast";
-import { FormDownloadButtons } from "../FormDownloadButtons";
+import { FormDownloadButtons } from "@/features/training-activities/shared/FormDownloadButtons";
 
 const saved = vi.hoisted(() => ({ saveBlob: vi.fn() }));
-vi.mock("../trainingLabels", async (importOriginal) => ({ ...(await importOriginal<object>()), saveBlob: saved.saveBlob }));
+vi.mock("@/utils/labels/trainingLabels", async (importOriginal) => ({ ...(await importOriginal<object>()), saveBlob: saved.saveBlob }));
 
 afterEach(() => { cleanup(); saved.saveBlob.mockReset(); });
 

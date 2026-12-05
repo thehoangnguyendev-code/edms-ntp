@@ -2,15 +2,14 @@ import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { BrandLogo } from '@/components/branding/BrandLogo';
-import { ROUTES } from '@/app/routes.constants';
-import { fetchMaintenanceStatus } from '@/features/maintenance/maintenanceStatus';
+import { ROUTES } from '@/config/routes';
+import { fetchMaintenanceStatus } from '@/components/maintenance/maintenanceStatus';
 import { AuthVideoBackground } from '@/components/branding/AuthVideoBackground';
 import { tr } from "@/i18n";
 
 /**
- * Shown only when the administrator switches maintenance mode on (System Administration > Configuration > General), or when a
- * restore window has run out and the system is drained or locked. It leaves by itself once the window is closed and the switch is
- * off, so nobody has to reload it to get back in.
+ * Shown when the administrator switches maintenance mode on (System Administration > Configuration > General). It leaves by
+ * itself once the switch is off, so nobody has to reload it to get back in.
  */
 export const MaintenanceModeView: React.FC = () => {
   const navigate = useNavigate();
@@ -21,7 +20,7 @@ export const MaintenanceModeView: React.FC = () => {
       try {
         const status = await fetchMaintenanceStatus();
         if (!alive) return;
-        if (status.state === 'NORMAL' && !status.manual) {
+        if (status.maintenanceMode === false) {
           navigate(ROUTES.LOGIN, { replace: true });
           return;
         }

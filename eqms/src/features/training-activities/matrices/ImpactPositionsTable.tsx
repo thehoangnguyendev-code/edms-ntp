@@ -8,8 +8,8 @@ import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { FilterSearchInput } from "@/components/ui/filter/FilterSearchInput";
 import { useTableDragScroll } from "@/hooks/useTableDragScroll";
-import { useServerTable } from "@/features/settings/shared/hooks/useServerTable";
-import { trainingFollowUpApi, type TrainingImpactPosition } from "@/services/api/trainingActivities";
+import { useServerTable } from "@/hooks/useServerTable";
+import { trainingFollowUpApi, type TrainingImpactPosition } from "@/api/trainingActivities";
 import { tr } from "@/i18n";
 import { gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
 

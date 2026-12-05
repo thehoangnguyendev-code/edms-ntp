@@ -1,8 +1,8 @@
 import { useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge/Badge";
-import { trainingSpecimenApi, type TrainingSpecimenRevision } from "@/services/api/trainingActivities";
-import { RevisionLink, RevisionsCard } from "../shared/RevisionsCard";
-import { day, when } from "../shared/trainingLabels";
+import { trainingSpecimenApi, type TrainingSpecimenRevision } from "@/api/trainingActivities";
+import { RevisionLink, RevisionsCard } from "@/features/training-activities/shared/RevisionsCard";
+import { day, when } from "@/utils/labels/trainingLabels";
 import { SPECIMEN_STATUS_COLOR, SPECIMEN_STATUS_LABEL } from "./specimenLabels";
 import { tr } from "@/i18n";
 

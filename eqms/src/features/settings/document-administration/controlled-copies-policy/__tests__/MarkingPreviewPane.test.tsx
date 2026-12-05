@@ -7,15 +7,15 @@ const mocks = vi.hoisted(() => ({
   uncontrolled: { previewMarking: vi.fn() },
 }));
 
-vi.mock("@/services/api", () => ({ controlledCopyPolicyApi: mocks.controlled }));
-vi.mock("@/services/api/uncontrolledCopyPolicy", () => ({ uncontrolledCopyPolicyApi: mocks.uncontrolled }));
+vi.mock("@/api/controlledCopyPolicy", () => ({ controlledCopyPolicyApi: mocks.controlled }));
+vi.mock("@/api/uncontrolledCopyPolicy", () => ({ uncontrolledCopyPolicyApi: mocks.uncontrolled }));
 vi.mock("konva", () => ({ default: {} }));
 vi.mock("react-konva", () => {
   const Box = ({ children }: { children?: React.ReactNode }) => <div>{children}</div>;
   return { Group: Box, Image: Box, Layer: Box, Rect: Box, Stage: Box, Text: Box, Transformer: Box };
 });
 
-import { MarkingPreviewPane } from "../MarkingPreviewPane";
+import { MarkingPreviewPane } from "@/features/settings/document-administration/controlled-copies-policy/MarkingPreviewPane";
 
 const preview = { imageBase64: "", pageWidthPt: 595, pageHeightPt: 842, marks: [], warnings: [], note: null };
 

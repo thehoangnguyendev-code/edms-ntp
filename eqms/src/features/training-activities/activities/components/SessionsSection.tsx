@@ -5,7 +5,8 @@ import { FormModal } from "@/components/ui/modal/FormModal";
 import { RadioGroup } from "@/components/ui/radio";
 import { SessionCards, SessionCardTools, type SessionCardData } from "./SessionCards";
 import { SessionFormModal, type CopySource } from "./SessionFormModal";
-import type { SessionDraft, SessionFormValues } from "./TrainingActivityPlanning";
+import { RepeatSessionDialog } from "./RepeatSessionDialog";
+import type { SessionDraft, SessionFormValues } from "@/features/training-activities/activities/components/trainingActivityPlanning";
 import { tr, trFormat } from "@/i18n";
 
 /** A kind of training the SOP describes, as the topics of its sessions (SOP.0003 5.1.1 and 5.3.2). The form of each session opens in turn, with its topic filled in. */
@@ -36,7 +37,11 @@ export interface SessionSaveOptions {
  * The sessions of an activity, the same on the New screen and on the screen that edits it: a title with the count and the buttons Add session and Create from a SOP pattern, the session cards, and
  * the one dialog that adds, copies or changes a session. A pattern opens the dialog once for each of its topics, one after the other.
  */
-export function SessionsSection({ cards, sources, canAdd, external, busy, canCopyPeople, initialTopic, documentRevisionId, defaultForm, defaultTrainerName, emptyNote, autoOpenTopic, onSave, onRemove, canEdit = false, children }: {
+export function SessionsSection({ cards, sources, canAdd, external, busy, canCopyPeople, initialTopic, documentRevisionId, defaultForm, defaultTrainerName, emptyNote, autoOpenTopic, onSave, onRemove, canEdit = false, addNote, onRepeat, children }: {
+  /** Shown in the dialog that adds a session: what adding it also does (the confirmed list opens again). */
+  addNote?: string;
+  /** Only for saved sessions (the screen of an activity): repeat a session on other days. */
+  onRepeat?: (key: string, dates: string[]) => Promise<boolean> | boolean;
   cards: SessionCardData[];
   /** The sessions a new one can be copied from. `editForm` is the form with the day, for a session that is changed. */
   sources: (CopySource & { editForm?: CopySource["form"] })[];
@@ -60,6 +65,7 @@ export function SessionsSection({ cards, sources, canAdd, external, busy, canCop
   children?: ReactNode;
 }) {
   const [dialog, setDialog] = useState<{ copyOf: string; editKey?: string; topic?: string } | null>(null);
+  const [repeating, setRepeating] = useState<string | null>(null);
   const [queue, setQueue] = useState<string[]>([]);
   const [pattern, setPattern] = useState<{ open: boolean; id: string }>({ open: false, id: "INITIAL" });
   const opened = useRef(false);
@@ -114,6 +120,7 @@ export function SessionsSection({ cards, sources, canAdd, external, busy, canCop
             <SessionCardTools
               onEdit={canEdit ? () => setDialog({ copyOf: card.key, editKey: card.key }) : undefined}
               onCopy={() => setDialog({ copyOf: card.key })}
+              onRepeat={onRepeat && card.status?.color !== "red" ? () => setRepeating(card.key) : undefined}
               onRemove={onRemove ? () => onRemove(card.key) : undefined}
             />
           ) : null}
@@ -132,9 +139,19 @@ export function SessionsSection({ cards, sources, canAdd, external, busy, canCop
           defaultForm={count === 0 && !dialog.topic ? defaultForm : undefined}
           defaultTrainerName={count === 0 && !dialog.topic ? defaultTrainerName : undefined}
           canCopyPeople={canCopyPeople && !editing}
+          note={editing ? undefined : addNote}
           sources={editing ? modalSources.filter((s) => s.key === editing) : modalSources}
           onClose={() => { setDialog(null); setQueue([]); }}
           onSave={(draft, options) => void save(draft, options)}
+        />
+      )}
+      {repeating && onRepeat && (
+        <RepeatSessionDialog
+          sessionNo={cards.find((c) => c.key === repeating)?.no ?? 0}
+          nextNo={Math.max(0, ...cards.map((c) => c.no)) + 1}
+          busy={busy}
+          onClose={() => setRepeating(null)}
+          onSave={async (dates) => { if (await onRepeat(repeating, dates)) setRepeating(null); }}
         />
       )}
       <FormModal

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { observeOverlayPosition, preferredScrollBehavior } from '../scroll';
+import { observeOverlayPosition, preferredScrollBehavior } from '@/utils/scroll';
 
 let frames: Map<number, FrameRequestCallback>;
 let id = 0;

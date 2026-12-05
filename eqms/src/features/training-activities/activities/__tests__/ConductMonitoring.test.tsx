@@ -5,19 +5,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({ get: vi.fn(), overview: vi.fn(), participantPage: vi.fn(), people: vi.fn() }));
 const files = vi.hoisted(() => ({ list: vi.fn(), personEvidenceFile: vi.fn() }));
-vi.mock("@/services/api/trainingActivities", async (importOriginal) => {
+vi.mock("@/api/trainingActivities", async (importOriginal) => {
   const original = await importOriginal<{ trainingFilesApi: object }>();
   return { ...original, trainingActivitiesApi: api, trainingDocumentSourcesApi: { get: async () => ({ documents: [], sessionDefaults: null }) }, trainingFilesApi: { ...original.trainingFilesApi, ...files } };
 });
 vi.mock("@/hooks/usePermissions", () => ({ usePermissions: () => ({ hasPermission: () => true, hasPermissionAlias: () => true }) }));
-vi.mock("@/features/realtime/useEntityChanged", () => ({ useEntityChanged: () => undefined }));
+vi.mock("@/hooks/useEntityChanged", () => ({ useEntityChanged: () => undefined }));
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
-vi.mock("@/features/documents/shared/components/AuditTrailTab", () => ({ AuditTrailTab: () => <div>audit</div> }));
-vi.mock("../components/TrainingPaperBlock", async (importOriginal) => ({ ...(await importOriginal<object>()), TrainingPrintedPacks: () => <div>PAPER BLOCK</div> }));
-vi.mock("../components/TrainingPreparationBlock", () => ({ TrainingPreparationBlock: () => <div>PREPARATION BLOCK</div> }));
-vi.mock("../components/TrainingTranscriptionBlock", () => ({ TrainingTranscriptionBlock: () => <div>TRANSCRIPTION BLOCK</div> }));
-vi.mock("../components/TrainingExamBlock", () => ({ TrainingExamBlock: () => <div>EXAM BLOCK</div> }));
-vi.mock("../components/TrainingActivityFilesTab", () => ({ TrainingActivityFilesTab: ({ mode }: { mode: string }) => <div>FILES TAB mode={mode}</div> }));
+vi.mock("@/components/audit-trail/AuditTrailTab", () => ({ AuditTrailTab: () => <div>audit</div> }));
+vi.mock("@/features/training-activities/activities/components/trainingPaperBlock", async (importOriginal) => ({ ...(await importOriginal<object>()), TrainingPrintedPacks: () => <div>PAPER BLOCK</div> }));
+vi.mock("@/features/training-activities/activities/components/TrainingPreparationBlock", () => ({ TrainingPreparationBlock: () => <div>PREPARATION BLOCK</div> }));
+vi.mock("@/features/training-activities/activities/components/TrainingTranscriptionBlock", () => ({ TrainingTranscriptionBlock: () => <div>TRANSCRIPTION BLOCK</div> }));
+vi.mock("@/features/training-activities/activities/components/TrainingExamBlock", () => ({ TrainingExamBlock: () => <div>EXAM BLOCK</div> }));
+vi.mock("@/features/training-activities/activities/components/TrainingActivityFilesTab", () => ({ TrainingActivityFilesTab: ({ mode }: { mode: string }) => <div>FILES TAB mode={mode}</div> }));
 
 import { withParticipantSummary } from "./trainingQueryFixture";
 
@@ -30,7 +30,7 @@ const installQueryMocks = () => {
   });
 };
 
-import { TrainingActivityDetailPage } from "../TrainingActivityDetailPage";
+import { TrainingActivityDetailView } from "@/features/training-activities/activities/TrainingActivityDetailView";
 
 const session = (n: number, status = "HELD") => ({
   id: `s${n}`, sessionNo: n, status, scheduledOn: "2026-10-20", heldOn: status === "HELD" ? "2026-10-20" : null, method: "CLASSROOM", deliveryMode: "PAPER",
@@ -56,7 +56,7 @@ const renderPage = (status: string) => {
     <BreadcrumbProvider>
       <MemoryRouter initialEntries={["/training-management/activities/a1/conduct"]}>
         <Routes>
-          <Route path="/training-management/activities/:activityId/conduct" element={<TrainingActivityDetailPage mode="conduct" />} />
+          <Route path="/training-management/activities/:activityId/conduct" element={<TrainingActivityDetailView mode="conduct" />} />
         </Routes>
       </MemoryRouter>
     </BreadcrumbProvider>,
@@ -138,7 +138,7 @@ describe("Training Activity Details (view)", () => {
       <BreadcrumbProvider>
         <MemoryRouter initialEntries={["/training-management/activities/a1"]}>
           <Routes>
-            <Route path="/training-management/activities/:activityId" element={<TrainingActivityDetailPage mode="view" />} />
+            <Route path="/training-management/activities/:activityId" element={<TrainingActivityDetailView mode="view" />} />
           </Routes>
         </MemoryRouter>
       </BreadcrumbProvider>,
@@ -158,7 +158,7 @@ describe("Training Activity Details of an activity with one session", () => {
       <BreadcrumbProvider>
         <MemoryRouter initialEntries={["/training-management/activities/a1"]}>
           <Routes>
-            <Route path="/training-management/activities/:activityId" element={<TrainingActivityDetailPage mode="view" />} />
+            <Route path="/training-management/activities/:activityId" element={<TrainingActivityDetailView mode="view" />} />
           </Routes>
         </MemoryRouter>
       </BreadcrumbProvider>,
@@ -186,7 +186,7 @@ describe("Training Activity in Planned (edit)", () => {
       <BreadcrumbProvider>
         <MemoryRouter initialEntries={["/training-management/activities/a1/edit"]}>
           <Routes>
-            <Route path="/training-management/activities/:activityId/edit" element={<TrainingActivityDetailPage mode="edit" />} />
+            <Route path="/training-management/activities/:activityId/edit" element={<TrainingActivityDetailView mode="edit" />} />
           </Routes>
         </MemoryRouter>
       </BreadcrumbProvider>,
@@ -204,7 +204,7 @@ describe("Training Activity in Planned (edit)", () => {
       <BreadcrumbProvider>
         <MemoryRouter initialEntries={["/training-management/activities/a1/edit"]}>
           <Routes>
-            <Route path="/training-management/activities/:activityId/edit" element={<TrainingActivityDetailPage mode="edit" />} />
+            <Route path="/training-management/activities/:activityId/edit" element={<TrainingActivityDetailView mode="edit" />} />
           </Routes>
         </MemoryRouter>
       </BreadcrumbProvider>,
@@ -225,7 +225,7 @@ describe("Retraining of a person who failed, from a finished activity", () => {
       <BreadcrumbProvider>
         <MemoryRouter initialEntries={["/training-management/activities/a1"]}>
           <Routes>
-            <Route path="/training-management/activities/:activityId" element={<TrainingActivityDetailPage mode={mode} />} />
+            <Route path="/training-management/activities/:activityId" element={<TrainingActivityDetailView mode={mode} />} />
           </Routes>
         </MemoryRouter>
       </BreadcrumbProvider>,
@@ -255,7 +255,7 @@ describe("Retraining of a person who failed, from a finished activity", () => {
       <BreadcrumbProvider>
         <MemoryRouter initialEntries={[{ pathname: "/training-management/activities/a1", state: { openSupplementary: true } }]}>
           <Routes>
-            <Route path="/training-management/activities/:activityId" element={<TrainingActivityDetailPage mode="view" />} />
+            <Route path="/training-management/activities/:activityId" element={<TrainingActivityDetailView mode="view" />} />
           </Routes>
         </MemoryRouter>
       </BreadcrumbProvider>,
@@ -284,7 +284,7 @@ describe("Results in Training Activity Details", () => {
       <BreadcrumbProvider>
         <MemoryRouter initialEntries={["/training-management/activities/a1"]}>
           <Routes>
-            <Route path="/training-management/activities/:activityId" element={<TrainingActivityDetailPage mode={mode} />} />
+            <Route path="/training-management/activities/:activityId" element={<TrainingActivityDetailView mode={mode} />} />
           </Routes>
         </MemoryRouter>
       </BreadcrumbProvider>,

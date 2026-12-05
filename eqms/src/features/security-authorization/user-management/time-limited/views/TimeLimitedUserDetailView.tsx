@@ -1,4 +1,4 @@
-import { navigateBack } from "@/app/navigation/backNavigation";
+import { navigateBack } from "@/lib/navigation/backNavigation";
 import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { CalendarClock, ShieldCheck, UserRound } from "lucide-react";
@@ -9,13 +9,12 @@ import { Badge } from "@/components/ui/badge/Badge";
 import { flagColor } from "@/utils/status";
 import { FullPageLoading } from "@/components/ui/loading/Loading";
 import { usePermissions } from "@/hooks/usePermissions";
-import { settingsApi } from "@/services/api/settings";
-import { ROUTES } from "@/app/routes.constants";
+import { settingsApi } from "@/api/settings";
+import { ROUTES } from "@/config/routes";
 import { timeLimitedUserDetail } from "@/components/ui/breadcrumb/breadcrumbs.config";
 import { formatDateTime } from "@/utils/format";
-import { extractApiMessage } from "@/features/settings/dictionaries/utils";
-import { USER_MANAGEMENT_ROUTES } from "../../constants";
-import type { TimeLimitedUserGrant } from "../../types";
+import { extractApiMessage } from "@/utils/dictionaries";
+import type { TimeLimitedUserGrant } from "@/types/userManagement.types";
 import { tr } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
 
@@ -156,7 +155,7 @@ export const TimeLimitedUserDetailView: React.FC = () => {
             className="mt-5 whitespace-nowrap"
             size="sm"
             variant="outline-emerald"
-            onClick={() => navigate(USER_MANAGEMENT_ROUTES.PROFILE(grant.userId))}
+            onClick={() => navigate(ROUTES.SETTINGS.USERS_PROFILE(grant.userId))}
           >
             {tr("View User Profile")}
           </Button>

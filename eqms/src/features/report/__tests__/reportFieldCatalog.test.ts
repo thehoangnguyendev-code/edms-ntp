@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { CORE_GROUP, fieldMatches, groupNames, initialFields, maxColumnsOf } from "../shared/reportFieldCatalog";
-import type { ReportSource } from "@/services/api/reportTemplates";
+import { CORE_GROUP, fieldMatches, groupNames, initialFields, maxColumnsOf } from "@/features/report/shared/reportFieldCatalog";
+import type { ReportSource } from "@/api/reportTemplates";
 
 const source = (extra: Partial<ReportSource> = {}): ReportSource => ({
   code: "USER_ACCESS",

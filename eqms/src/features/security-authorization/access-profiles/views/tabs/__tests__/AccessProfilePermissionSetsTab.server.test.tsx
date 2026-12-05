@@ -4,9 +4,9 @@ import { afterEach, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({ getPermissionCatalog: vi.fn(), getAccessProfileEditorSummary: vi.fn(), listPermissionSetsPaged: vi.fn() }));
 const toast = vi.hoisted(() => vi.fn());
-vi.mock("@/services/api/settings", () => ({ settingsApi: api }));
+vi.mock("@/api/settings", () => ({ settingsApi: api }));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ showToast: toast }) }));
-import { PermissionSetsTab } from "../AccessProfilePermissionSetsTab";
+import { AccessProfilePermissionSetsTab } from "@/features/security-authorization/access-profiles/views/tabs/AccessProfilePermissionSetsTab";
 
 afterEach(() => { cleanup(); Object.values(api).forEach(f => f.mockReset()); });
 it("queries each server page and retains the complete pending assignment diff across pages", async () => {
@@ -17,7 +17,7 @@ it("queries each server page and retains the complete pending assignment diff ac
     pagination: { total: 11, totalPages: 2 },
   }));
   const changed = vi.fn();
-  const { container } = render(<MemoryRouter><PermissionSetsTab profileId="p1" onOpenDrawer={vi.fn()} onChangesChange={changed} /></MemoryRouter>);
+  const { container } = render(<MemoryRouter><AccessProfilePermissionSetsTab profileId="p1" onOpenDrawer={vi.fn()} onChangesChange={changed} /></MemoryRouter>);
   await screen.findByText("First Set");
   expect((container.querySelector("#profile-ps-one") as HTMLInputElement).checked).toBe(true);
   fireEvent.click(screen.getByRole("button", { name: "Next" }));
@@ -36,7 +36,7 @@ it("read-only details list only this profile's sets from the server, with no tic
     pagination: { total: 1, totalPages: 1 },
   });
   const onOpenDrawer = vi.fn();
-  const { container } = render(<MemoryRouter><PermissionSetsTab profileId="p1" canAssign={false} onOpenDrawer={onOpenDrawer} /></MemoryRouter>);
+  const { container } = render(<MemoryRouter><AccessProfilePermissionSetsTab profileId="p1" canAssign={false} onOpenDrawer={onOpenDrawer} /></MemoryRouter>);
   await screen.findByText("First Set");
   expect(api.listPermissionSetsPaged).toHaveBeenLastCalledWith(expect.objectContaining({ accessProfileId: "p1" }));
   expect(container.querySelector("#profile-ps-one")).toBeNull();

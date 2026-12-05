@@ -1,6 +1,6 @@
 import { LayoutGrid, LogIn, Palette, PanelLeft, SlidersHorizontal } from 'lucide-react';
 import type { TabItem } from '@/components/ui/tabs';
-import type { GeneralConfig } from '../types';
+import type { GeneralConfig } from '@/features/settings/configuration/configuration.types';
 import { HISTORY_TAB } from './ConfigTabs';
 import { IconBlocks, IconLogin2 } from '@tabler/icons-react';
 

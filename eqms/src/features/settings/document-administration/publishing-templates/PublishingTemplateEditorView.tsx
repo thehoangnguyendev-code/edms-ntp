@@ -33,33 +33,33 @@ import { Badge } from "@/components/ui/badge/Badge";
 import { flagColor } from "@/utils/status";
 import { FullPageLoading } from "@/components/ui/loading";
 import { AlertModal } from "@/components/ui/modal/AlertModal";
-import { DocumentPdfViewer } from "@/features/documents/shared/components/DocumentPdfViewer";
+import { DocumentPdfViewer } from "@/components/document-viewer/DocumentPdfViewer";
 import { FormSection } from "@/components/ui/form/FormSection";
-import { Input } from "@/components/ui/form/ResponsiveForm";
+import { Input } from "@/components/ui/form/responsiveForm";
 import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox/Checkbox";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/components/ui/utils";
-import { ROUTES } from "@/app/routes.constants";
+import { ROUTES } from "@/config/routes";
 import { useNavigateWithLoading } from "@/hooks/useNavigateWithLoading";
 import { useLeaveGuard } from "@/hooks/useLeaveGuard";
 import { useFormDirty } from "@/hooks/useFormDirty";
 import { useDebounce } from "@/hooks/useDebounce";
 import { usePortalDropdown } from "@/hooks/usePortalDropdown";
 import { PortalDropdownMenu } from "@/components/ui/dropdown";
-import { navigateBack } from "@/app/navigation/backNavigation";
+import { navigateBack } from "@/lib/navigation/backNavigation";
 import { publishingTemplateCreate, publishingTemplateEdit } from "@/components/ui/breadcrumb/breadcrumbs/settings";
-import { publishingTemplatesApi } from "@/services/api/publishingTemplates";
-import { controlledCopyPolicyApi } from "@/services/api";
-import type { ControlledCopyPlaceholderField } from "@/services/api/controlledCopyPolicy";
+import { publishingTemplatesApi } from "@/api/publishingTemplates";
+import { controlledCopyPolicyApi } from "@/api/controlledCopyPolicy";
+import type { ControlledCopyPlaceholderField } from "@/api/controlledCopyPolicy";
 import type {
   PublishingPlaceholderGroupResponse,
   PublishingPlaceholderStyleConfig,
   PublishingPlaceholderStyleResponse,
   PublishingTemplateComponentResponse,
   PublishingTemplateResponse,
-} from "@/features/documents/publishing/types";
+} from "@/api/publishingTemplates";
 import {
   BORDER_RADIUS,
   COLORS,
@@ -73,8 +73,9 @@ import { IconInfoCircle } from "@tabler/icons-react";
 import { ColorPickerInput } from "@/components/ui/color-picker/ColorPickerInput";
 import { DEFAULT_BLACK_HEX } from "@/styles/tokens";
 import { displayDateTime } from "@/utils/format";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr, trFormat, getCatalogLanguage } from "@/i18n";
+import { ModalExitMarker } from "@/components/ui/modal/ModalExit";
 
 type LayoutType = "PORTRAIT" | "LANDSCAPE";
 type ComponentType = "cover" | "header" | "footer";
@@ -1507,7 +1508,7 @@ const selectedPlaceholderType = inferPlaceholderType(selectedStylePlaceholder);
             paddingTop: 'max(1rem, env(safe-area-inset-top, 1rem))',
             paddingBottom: 'max(1rem, env(safe-area-inset-bottom, 1rem))',
           }}
-        >
+        ><ModalExitMarker />
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}

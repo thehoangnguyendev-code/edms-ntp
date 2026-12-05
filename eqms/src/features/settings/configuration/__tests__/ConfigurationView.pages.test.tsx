@@ -4,8 +4,8 @@ import { MemoryRouter, useNavigate } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), update: vi.fn(), toast: vi.fn(), manage: { value: true } }));
-vi.mock('@/services/api/settings', () => ({ settingsApi: { getSystemConfiguration: mocks.get, updateSystemConfiguration: mocks.update } }));
-vi.mock('@/services/api/client', () => ({ api: { get: vi.fn().mockResolvedValue({ data: { enabled: false, allowedNetworks: [], trustedProxies: [], emergencyUserId: null } }), put: vi.fn() } }));
+vi.mock('@/api/settings', () => ({ settingsApi: { getSystemConfiguration: mocks.get, updateSystemConfiguration: mocks.update } }));
+vi.mock('@/lib/api-client', () => ({ api: { get: vi.fn().mockResolvedValue({ data: { enabled: false, allowedNetworks: [], trustedProxies: [], emergencyUserId: null } }), put: vi.fn() } }));
 vi.mock('@/hooks/usePermissions', () => ({ usePermissions: () => ({ hasPermissionAlias: () => mocks.manage.value }) }));
 vi.mock('@/components/ui/toast/Toast', () => ({ useToast: () => ({ showToast: mocks.toast }) }));
 vi.mock('@/components/ui/page/PageHeader', () => ({
@@ -23,20 +23,20 @@ vi.mock('@/components/ui/modal/AlertModal', () => ({ AlertModal: ({ isOpen, onCo
 vi.mock('@/components/ui/modal/NavigationGuardModal', () => ({ NavigationGuardModal: ({ isOpen, onConfirm }: any) => isOpen ? <button onClick={onConfirm}>Confirm Reset</button> : null }));
 
 const stub = (name: string) => () => <p>{name} content</p>;
-vi.mock('../tabs/GeneralTab', () => ({ GeneralTab: ({ config, onChange, activeTab, extra }: any) => activeTab === 'module-display' ? <>{extra}</> : <input aria-label="System name" value={config.systemDisplayName} onChange={e => onChange({ ...config, systemDisplayName: e.target.value })} /> }));
-vi.mock('../tabs/DashboardRoleDefaults', () => ({ DashboardRoleDefaults: stub('Dashboard role defaults') }));
-vi.mock('../tabs/SecurityTab', () => ({ SecurityTab: ({ networkPanel }: any) => <><p>Security content</p>{networkPanel}</> }));
-vi.mock('../tabs/NetworkAccessPanel', () => ({ NetworkAccessPanel: stub('Network access') }));
-vi.mock('../tabs/NotificationTab', () => ({ NotificationTab: ({ config, onChange }: any) => <input aria-label="Retention days" value={config.retentionDays} onChange={e => onChange({ ...config, retentionDays: Number(e.target.value) })} /> }));
-vi.mock('../tabs/IntegrationTab', () => ({ IntegrationTab: stub('Integrations') }));
-vi.mock('../tabs/StorageUsagePanel', () => ({ StorageUsagePanel: stub('Storage usage') }));
-vi.mock('../tabs/OnlyOfficeTab', () => ({ OnlyOfficeTab: stub('OnlyOffice') }));
-vi.mock('../tabs/PreviewFileTab', () => ({ PreviewFileTab: stub('Preview file') }));
-vi.mock('../tabs/ImageWatermarkTab', () => ({ ImageWatermarkTab: stub('Image watermark') }));
-vi.mock('../tabs/FeaturesTab', () => ({ FeaturesTab: stub('Features') }));
+vi.mock('@/features/settings/configuration/tabs/GeneralTab', () => ({ GeneralTab: ({ config, onChange, activeTab, extra }: any) => activeTab === 'module-display' ? <>{extra}</> : <input aria-label="System name" value={config.systemDisplayName} onChange={e => onChange({ ...config, systemDisplayName: e.target.value })} /> }));
+vi.mock('@/features/settings/configuration/tabs/DashboardRoleDefaults', () => ({ DashboardRoleDefaults: stub('Dashboard role defaults') }));
+vi.mock('@/features/settings/configuration/tabs/SecurityTab', () => ({ SecurityTab: ({ networkPanel }: any) => <><p>Security content</p>{networkPanel}</> }));
+vi.mock('@/features/settings/configuration/tabs/NetworkAccessPanel', () => ({ NetworkAccessPanel: stub('Network access') }));
+vi.mock('@/features/settings/configuration/tabs/NotificationTab', () => ({ NotificationTab: ({ config, onChange }: any) => <input aria-label="Retention days" value={config.retentionDays} onChange={e => onChange({ ...config, retentionDays: Number(e.target.value) })} /> }));
+vi.mock('@/features/settings/configuration/tabs/IntegrationTab', () => ({ IntegrationTab: stub('Integrations') }));
+vi.mock('@/features/settings/configuration/tabs/StorageUsagePanel', () => ({ StorageUsagePanel: stub('Storage usage') }));
+vi.mock('@/features/settings/configuration/tabs/OnlyOfficeTab', () => ({ OnlyOfficeTab: stub('OnlyOffice') }));
+vi.mock('@/features/settings/configuration/tabs/PreviewFileTab', () => ({ PreviewFileTab: stub('Preview file') }));
+vi.mock('@/features/settings/configuration/tabs/ImageWatermarkTab', () => ({ ImageWatermarkTab: stub('Image watermark') }));
+vi.mock('@/features/settings/configuration/tabs/FeaturesTab', () => ({ FeaturesTab: stub('Features') }));
 
-import { ConfigurationView } from '../ConfigurationView';
-import { CONFIGURATION_PAGES } from '../configurationPages';
+import { ConfigurationView } from '@/features/settings/configuration/ConfigurationView';
+import { CONFIGURATION_PAGES } from '@/features/settings/configuration/configurationPages';
 import { hasUnsavedScreen } from '@/hooks/useReportUnsavedChanges';
 
 const config = {

@@ -4,9 +4,9 @@ import { Checkbox } from "@/components/ui/checkbox/Checkbox";
 import { SearchInput } from "@/components/ui/form/SearchInput";
 import { Select } from "@/components/ui/select/Select";
 import { TablePagination } from "@/components/ui/table/TablePagination";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { useDebounce } from "@/hooks/useDebounce";
-import { trainingMatrixApi, type TrainingPosition } from "@/services/api/trainingActivities";
+import { trainingMatrixApi, type TrainingPosition } from "@/api/trainingActivities";
 import { tr } from "@/i18n";
 
 const ALL = "ALL";
@@ -80,7 +80,7 @@ export function WorkPositionChecklist({ selectedIds, excludedIds, onToggle, depa
               label={tr("Department")}
               value={department}
               onChange={setDepartment}
-              options={[{ label: tr("All departments"), value: ALL }, ...departments.map((d) => ({ label: d.name, value: d.id }))]}
+              options={[{ label: tr("All departments"), value: ALL }, ...departments.map((d) => ({ raw: true, label: d.name, value: d.id }))]}
             />
           </div>
         )}

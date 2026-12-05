@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { SectionLoading } from "@/components/ui/loading/Loading";
 import { getApiErrorMessage } from "@/utils/apiError";
-import { DocumentPdfViewer } from "./DocumentPdfViewer";
+import { DocumentPdfViewer } from "@/components/document-viewer/DocumentPdfViewer";
 import { tr } from "@/i18n";
 
 interface ScanPreviewModalProps {

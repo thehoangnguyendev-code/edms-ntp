@@ -4,15 +4,15 @@ import { statusColor } from "@/components/ui/badge/statusColors";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import { Button } from "@/components/ui/button/Button";
 import { Checkbox } from "@/components/ui/checkbox/Checkbox";
-import { FormField, Input, Textarea } from "@/components/ui/form/ResponsiveForm";
+import { FormField, Input, Textarea } from "@/components/ui/form/responsiveForm";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { DataTable, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { useToast } from "@/components/ui/toast/Toast";
-import { RequiredPeopleDialog } from "@/features/training-activities/matrices/RequiredPeopleDialog";
-import { when } from "@/features/training-activities/shared/trainingLabels";
-import { dictionaryApi } from "@/services/api/dictionary";
-import { distributionApi, type DistributionLine, type DistributionList } from "@/services/api/distribution";
+import { RequiredPeopleDialog } from "@/components/training/RequiredPeopleDialog";
+import { when } from "@/utils/labels/trainingLabels";
+import { dictionaryApi } from "@/api/dictionary";
+import { distributionApi, type DistributionLine, type DistributionList } from "@/features/documents/api/distribution";
 import { tr } from "@/i18n";
 
 const STAGE_LABEL: Record<string, string> = {

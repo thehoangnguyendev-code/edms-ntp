@@ -1,12 +1,10 @@
 import React from "react";
 import { AlertModal } from "@/components/ui/modal/AlertModal";
-import { displayDate } from "@/utils/format";
+import { displayDate, todayInSiteZone } from "@/utils/format";
 import { tr } from "@/i18n";
 
-/** The day today in the time zone of the site (UTC+7), as yyyy-MM-dd, so that the screen and the server agree on what "overdue" means. */
-export const todayInSiteZone = (): string => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(new Date());
-
-/** An Effective document whose periodic review date is before today (SOP.0001 5.3.6). The server holds the same rule in its overdue reminder. */
+/** Today is read in the time zone of the site (UTC+7), so that the screen and the server agree on what "overdue" means.
+ * An Effective document whose periodic review date is before today (SOP.0001 5.3.6). The server holds the same rule in its overdue reminder. */
 export const isReviewOverdue = (statusCode: string | undefined | null, reviewDate: string | undefined | null, today: string = todayInSiteZone()): boolean =>
   statusCode === "ACTIVE" && !!reviewDate && reviewDate.slice(0, 10) < today;
 

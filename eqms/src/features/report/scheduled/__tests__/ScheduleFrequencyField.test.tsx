@@ -1,8 +1,8 @@
-import "../../testing/browserStubs";
+import "@/features/report/testing/browserStubs";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ScheduleFrequencyField } from "../ScheduleFrequencyField";
+import { ScheduleFrequencyField } from "@/features/report/scheduled/ScheduleFrequencyField";
 
 afterEach(cleanup);
 

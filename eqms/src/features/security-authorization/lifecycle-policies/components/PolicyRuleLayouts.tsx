@@ -6,7 +6,7 @@ import { Select, type SelectOption } from "@/components/ui/select/Select";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import { FormSection } from "@/components/ui/form/FormSection";
 import { WorkflowStepper } from "@/components/ui/workflow-stepper/WorkflowStepper";
-import { TableMarkup } from "@/components/ui/table/TablePrimitives";
+import { TableMarkup } from "@/components/ui/table/tablePrimitives";
 import { TABLE_STYLES } from "@/components/ui/table/tableStyles";
 import { cn } from "@/components/ui/utils";
 import type {
@@ -15,7 +15,7 @@ import type {
   WorkflowActionPolicyActorRequest,
   WorkflowActionPolicyOptions,
   WorkflowActorTypeOption,
-} from "../types";
+} from "@/features/security-authorization/lifecycle-policies/lifecyclePolicies.types";
 import { IconUserQuestion } from "@tabler/icons-react";
 import { tr, trFormat } from "@/i18n";
 

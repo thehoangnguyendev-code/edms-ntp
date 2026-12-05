@@ -2,7 +2,7 @@ import React from "react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { motion } from "framer-motion";
-import { DataTable, type DataTableColumn } from "../DataTable";
+import { DataTable, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { ToastProvider } from "@/components/ui/toast/Toast";
 
 type Row = { id: string; name: string };

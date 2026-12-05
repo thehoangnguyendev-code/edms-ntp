@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mapSignatureRecords } from '../components/SignatureFields';
+import { mapSignatureRecords } from '@/components/signatures/SignatureFields';
 
 describe('optional review presentation', () => {
   it('shows a dash for absent reviewer name and date', () => {

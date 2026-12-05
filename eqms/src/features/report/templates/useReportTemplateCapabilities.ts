@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { reportTemplatesApi, type ReportTemplateCapabilities } from "@/services/api/reportTemplates";
+import { reportTemplatesApi, type ReportTemplateCapabilities } from "@/api/reportTemplates";
 
 /**
  * What the current user may do to one report template, as the server decides it from the user's permissions (ticked in a Permission Set), the state of

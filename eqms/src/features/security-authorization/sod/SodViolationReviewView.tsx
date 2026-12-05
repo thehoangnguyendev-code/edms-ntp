@@ -1,3 +1,4 @@
+import { dataText } from "@/components/ui/dataText";
 import { useViewState } from "@/hooks/useViewState";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -12,8 +13,8 @@ import { TablePagination } from "@/components/ui/table/TablePagination";
 import { SectionLoading } from "@/components/ui/loading/Loading";
 import { useToast } from "@/components/ui/toast/Toast";
 import { cn } from "@/components/ui/utils";
-import { settingsApi } from "@/services/api";
-import type { SodViolationResponse, SodViolationScanSummary } from "@/services/api/settings";
+import { settingsApi } from "@/api/settings";
+import type { SodViolationResponse, SodViolationScanSummary } from "@/api/settings";
 import { sodViolationReview as sodViolationReviewBreadcrumb } from "@/components/ui/breadcrumb/breadcrumbs/settings";
 import { usePermissions } from "@/hooks/usePermissions";
 import { formatDateTime } from "@/utils/format";
@@ -149,7 +150,7 @@ export const SodViolationReviewView: React.FC = () => {
           </p>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {v.violatingAccessProfiles.map((profile) => (
-              <Badge key={profile.accessProfileId} color="slate" variant="outline" size="sm">{profile.accessProfileName}</Badge>
+              <Badge key={profile.accessProfileId} color="slate" variant="outline" size="sm">{dataText(profile.accessProfileName)}</Badge>
             ))}
           </div>
         </div>
@@ -173,12 +174,12 @@ export const SodViolationReviewView: React.FC = () => {
                 <div className="flex w-full flex-col gap-1 text-xs text-slate-500 sm:w-auto sm:items-end">
                   <span className="flex flex-wrap items-center gap-1.5">
                     {tr("A via")} {combo.profilesGrantingA.map((p) => (
-                      <Badge key={p.accessProfileId} color="slate" variant="outline" size="xs">{p.accessProfileName}</Badge>
+                      <Badge key={p.accessProfileId} color="slate" variant="outline" size="xs">{dataText(p.accessProfileName)}</Badge>
                     ))}
                   </span>
                   <span className="flex flex-wrap items-center gap-1.5">
                     {tr("B via")} {combo.profilesGrantingB.map((p) => (
-                      <Badge key={p.accessProfileId} color="slate" variant="outline" size="xs">{p.accessProfileName}</Badge>
+                      <Badge key={p.accessProfileId} color="slate" variant="outline" size="xs">{dataText(p.accessProfileName)}</Badge>
                     ))}
                   </span>
                 </div>

@@ -7,10 +7,11 @@ import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { PortalDropdownMenu, DropdownMenuItem } from "@/components/ui/dropdown";
 import { usePortalDropdown } from "@/hooks/usePortalDropdown";
-import { TrainingPersonName } from "@/features/training-activities/shared/TrainingPersonName";
-import { ProposedParticipantsPicker, type PeopleSource } from "@/features/training-activities/shared/ProposedParticipantsPicker";
-import { reportsApi, type ReportRecipientPerson } from "@/services/api/reports";
+import { TrainingPersonName } from "@/components/training/TrainingPersonName";
+import { ProposedParticipantsPicker, type PeopleSource } from "@/components/training/ProposedParticipantsPicker";
+import { reportsApi, type ReportRecipientPerson } from "@/api/reports";
 import { tr } from "@/i18n";
+import { removeRow } from "@/lib/rowRemoval";
 
 /** The people of the picker of a Training are looked for in the people who may receive a report. */
 const recipientSource: PeopleSource = {
@@ -125,7 +126,7 @@ export function ScheduleRecipientsField({
               icon={<IconTrash className="h-4 w-4" />}
               onClick={() => {
                 menu.close();
-                onChange(people.filter((p) => p.id !== actionRow.id));
+                removeRow(actionRow.id, () => onChange(people.filter((p) => p.id !== actionRow.id)));
               }}
             >
               {tr("Remove")}

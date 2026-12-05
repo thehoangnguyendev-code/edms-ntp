@@ -3,7 +3,7 @@ import {
   parseDateTimePickerValue,
   getSectionDateErrors,
   emptySection,
-} from "../LegacyImportView";
+} from "@/features/documents/document-list/document-creation/LegacyImportView";
 
 // Regression coverage for two real bugs found and fixed in this codebase:
 // 1) DateTimePicker emits "DD/MM/YYYY", which `new Date(string)` silently mis-parses (or returns

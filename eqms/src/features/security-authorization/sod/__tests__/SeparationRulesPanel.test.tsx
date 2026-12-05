@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import type { SeparationRule } from "@/services/api";
-import { SeparationRulesPanel, separationRuleSentence } from "../SeparationRulesPanel";
+import type { SeparationRule } from "@/features/security-authorization/api/workflowActionPolicy";
+import { SeparationRulesPanel, separationRuleSentence } from "@/features/security-authorization/sod/SeparationRulesPanel";
 
 const rule = (over: Partial<SeparationRule>): SeparationRule => ({
   id: "r1", moduleKey: "SECURITY", moduleLabel: "Security & Authorization", workflowKey: "ACCESS_REVIEW_CAMPAIGN", workflowLabel: "Access Review Campaign",

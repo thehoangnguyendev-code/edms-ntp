@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { revisionRowActions } from "../revisionRowActions";
+import { revisionRowActions } from "@/features/documents/document-revisions/views/revisionRowActions";
 
 describe("revisionRowActions", () => {
   it("gives every revision a View entry, so the row menu is never empty", () => {

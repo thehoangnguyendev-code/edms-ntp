@@ -4,13 +4,13 @@ import { PageHeader } from "@/components/ui/page/PageHeader";
 import { TabNav, type TabItem } from "@/components/ui/tabs/TabNav";
 import { Button } from "@/components/ui/button/Button";
 import { workflowAuthorization as workflowAuthorizationBreadcrumb } from "@/components/ui/breadcrumb/breadcrumbs/settings";
-import { ROUTES } from "@/app/routes.constants";
+import { ROUTES } from "@/config/routes";
 import { Plus, RefreshCw, Shield } from "lucide-react";
 import { usePermissions } from "@/hooks/usePermissions";
 import { WorkflowTransitionsView, type WorkflowTransitionsViewHandle } from "./WorkflowTransitionsView";
 import { StateCapabilitiesView } from "./StateCapabilitiesView";
 import { WorkflowRolesView, type WorkflowRolesViewHandle } from "./WorkflowRolesView";
-import { ActionStatusMatrix } from "../components/ActionStatusMatrix";
+import { ActionStatusMatrix } from "@/features/security-authorization/lifecycle-policies/components/ActionStatusMatrix";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import { tr, getCatalogLanguage } from "@/i18n";
 

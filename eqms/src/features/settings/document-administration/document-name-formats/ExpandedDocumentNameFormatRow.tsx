@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { EXPAND_CONTENT_MOTION, useExpandTransition } from "@/components/ui/table/expandMotion";
-import { documentNameFormatApi } from "@/services/api";
-import type { DocumentComponentItem, DocumentNameFormatItem } from "./documentNameFormatTypes";
-import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
+import { documentNameFormatApi } from "@/features/settings/api/documentNameFormats";
+import type { DocumentComponentItem, DocumentNameFormatItem } from "@/features/settings/document-administration/document-name-formats/documentNameFormat.types";
+import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { tr, trFormat } from "@/i18n";
 
 interface ExpandedDocumentNameFormatRowProps {

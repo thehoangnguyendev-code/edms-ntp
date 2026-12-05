@@ -2,20 +2,34 @@ import React from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 const api=vi.hoisted(()=>({list:vi.fn(),copy:vi.fn(),batch:vi.fn()}));
-vi.mock("@/services/api/documents",()=>({
+vi.mock("@/api/documents",()=>({
   CONTROLLED_COPY_MUTATED_EVENT:"copy-mutated",
   documentApi:{getControlledCopyDistributionBatchCopies:api.list,getControlledCopyActionCapabilities:api.copy,getControlledCopyBatchActionCapabilities:api.batch},
 }));
-vi.mock("@/hooks",()=>({
+vi.mock("@/hooks/useNavigateWithLoading", async (importOriginal) => {
+  const all: any = await ((()=>({
   useNavigateWithLoading:()=>({navigateTo:vi.fn(),navigateToPrepared:vi.fn()}),
   usePortalDropdown:()=>{
     const [openId,setOpenId]=React.useState<string|null>(null);
     return {openId,position:{top:0,left:0},getRef:()=>React.createRef<HTMLButtonElement>(),
       toggle:(id:string)=>setOpenId(old=>old===id?null:id),close:()=>setOpenId(null)};
   },
-}));
-import { ExpandControlledCopiesRow, getCachedControlledCopyChildren, preloadControlledCopyChildren, invalidateControlledCopyChildren } from "../components/ExpandControlledCopiesRow";
-import { authTokenStore } from "@/services/authTokenStore";
+})) as (...args: any[]) => any)(importOriginal);
+  return { useNavigateWithLoading: all.useNavigateWithLoading };
+});
+vi.mock("@/hooks/usePortalDropdown", async (importOriginal) => {
+  const all: any = await ((()=>({
+  useNavigateWithLoading:()=>({navigateTo:vi.fn(),navigateToPrepared:vi.fn()}),
+  usePortalDropdown:()=>{
+    const [openId,setOpenId]=React.useState<string|null>(null);
+    return {openId,position:{top:0,left:0},getRef:()=>React.createRef<HTMLButtonElement>(),
+      toggle:(id:string)=>setOpenId(old=>old===id?null:id),close:()=>setOpenId(null)};
+  },
+})) as (...args: any[]) => any)(importOriginal);
+  return { usePortalDropdown: all.usePortalDropdown };
+});
+import { ExpandControlledCopiesRow, getCachedControlledCopyChildren, preloadControlledCopyChildren, invalidateControlledCopyChildren } from "@/features/documents/controlled-copies/components/ExpandControlledCopiesRow";
+import { authTokenStore } from "@/lib/authTokenStore";
 afterEach(()=>{cleanup();vi.clearAllMocks();vi.restoreAllMocks();authTokenStore.clear();});
 
 it.each([true,false,null])("opens the complete member menu from server data (allowed=%s) without a capability request",async allowed=>{

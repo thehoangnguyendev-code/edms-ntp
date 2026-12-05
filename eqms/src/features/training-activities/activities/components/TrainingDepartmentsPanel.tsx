@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge/Badge";
 import { Button } from "@/components/ui/button/Button";
-import { ROUTES } from "@/app/routes.constants";
-import { trainingActivitiesApi, type TrainingActivityDepartmentLine } from "@/services/api/trainingActivities";
-import { IMPACT_COLOR, IMPACT_LABEL } from "../../matrices/DocumentImpactAssessmentView";
+import { ROUTES } from "@/config/routes";
+import { trainingActivitiesApi, type TrainingActivityDepartmentLine } from "@/api/trainingActivities";
+import { IMPACT_COLOR, IMPACT_LABEL } from "@/features/training-activities/matrices/DocumentImpactAssessmentView";
 import { displayDate } from "@/utils/format";
 import { tr, trFormat } from "@/i18n";
 
@@ -54,6 +54,9 @@ export function TrainingDepartmentsPanel({ activityId, refreshKey }: { activityI
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600">
                 <Badge color={IMPACT_COLOR[r.impactStatus]} size="sm">{tr(IMPACT_LABEL[r.impactStatus])}</Badge>
                 {listText(r)}
+                {r.matrixVersionId ? (
+                  <button type="button" className="font-medium text-emerald-700 hover:underline" onClick={() => navigate(`${ROUTES.TRAINING.MATRIX}/${r.matrixVersionId}`)}>{tr("Open Training Matrix")}</button>
+                ) : null}
               </div>
             </div>
             {r.canOpen ? (

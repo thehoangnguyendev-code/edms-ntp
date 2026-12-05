@@ -219,25 +219,17 @@
     "Backup & Restore",
     "Sao lưu & Phục hồi"
   ],
-  "backup-group": [
-    "Backup",
-    "Sao lưu"
+  "backup-overview": [
+    "Backup Overview",
+    "Tổng quan sao lưu"
   ],
-  "backup-backups": [
+  "backup-history": [
     "Backup History",
     "Lịch sử Sao lưu"
   ],
-  "backup-schedules": [
-    "Backup Schedules",
-    "Lịch Sao lưu"
-  ],
-  "restore-group": [
-    "Restore",
-    "Phục hồi"
-  ],
-  "production-restores": [
-    "Restore Backup",
-    "Khôi phục Bản sao lưu"
+  "restore-records": [
+    "Restore Records",
+    "Hồ sơ khôi phục"
   ],
   "security-authorization": [
     "Security & Authorization",
@@ -487,21 +479,9 @@
     "Backup & Restore Administration",
     "Quản trị Sao lưu và Phục hồi"
   ],
-  "backup-admin-policy": [
-    "Backup Policy",
-    "Chính sách Sao lưu"
-  ],
-  "backup-admin-storage": [
-    "Backup Storage & Encryption",
-    "Lưu trữ và Mã hoá Sao lưu"
-  ],
-  "backup-admin-alerts": [
-    "Backup Alerts & Recipients",
-    "Cảnh báo và Người nhận Sao lưu"
-  ],
-  "backup-admin-disaster-recovery": [
-    "Disaster Recovery Plan",
-    "Kế hoạch Phục hồi Thảm hoạ"
+  "backup-admin-monitoring": [
+    "Backup Monitoring Settings",
+    "Cài đặt giám sát sao lưu"
   ],
   "preferences": [
     "Preferences",

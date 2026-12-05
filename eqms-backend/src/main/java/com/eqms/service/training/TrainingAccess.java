@@ -40,6 +40,22 @@ public class TrainingAccess {
         return Arrays.stream(anyOf).anyMatch(actual::contains);
     }
 
+    /**
+     * The person is named in the flow of this activity, so SOP.0003 gives them work on it: the trainer of a session (5.3.5 "Giảng viên chuẩn bị Tài liệu và nội dung"), one of the two chosen
+     * approvers or a person given an approval step (5.3.5 "Trưởng đơn vị liên quan và Trưởng phòng QA xem xét và phê duyệt"), or the person who confirmed the attendee list (5.3.4). Such a person
+     * reads that activity without the permission to view activities (owner 2026-12-04, option 1A); what they may change is still decided by the Hybrid engine.
+     */
+    public boolean namedInActivityFlow(UserAccount user, UUID activityId) {
+        if (user == null || user.getId() == null || activityId == null || user.getStatus() != UserStatus.Active) return false;
+        Integer n = jdbc.queryForObject("""
+            select (select count(*) from training_sessions s where s.activity_id = ? and s.trainer_user_id = ?)
+                 + (select count(*) from training_activity_approvers a where a.activity_id = ? and ? in (a.first_user_id, a.second_user_id))
+                 + (select count(*) from training_approval_assignments g where g.object_type = 'TRAINING_ACTIVITY' and g.object_id = ? and g.assignee_user_id = ?)
+                 + (select count(*) from training_activities t where t.id = ? and t.list_prepared_by = ?)
+            """, Integer.class, activityId, user.getId(), activityId, user.getId(), activityId, user.getId(), activityId, user.getId());
+        return n != null && n > 0;
+    }
+
     /** Refuses unless the person holds at least one of the permissions. The refusal says nothing about the object. */
     public void require(UserAccount user, String... anyOf) {
         if (!has(user, anyOf)) throw new SecurityException(DENIED);

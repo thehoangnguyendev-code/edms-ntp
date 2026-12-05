@@ -3,12 +3,12 @@ import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({ getAccountStatus: vi.fn() }));
-vi.mock("@/services/api/auth", () => ({ authApi: api }));
-vi.mock("../usePasswordPolicy", () => ({
+vi.mock("@/api/auth", () => ({ authApi: api }));
+vi.mock("@/hooks/usePasswordPolicy", () => ({
   usePasswordPolicy: () => ({ passwordMinLength: 8, requireUppercase: false, requireLowercase: false, requireNumbers: false, requireSpecialChars: false }),
 }));
 
-import { ForcePasswordChangeView } from "../ForcePasswordChangeView";
+import { ForcePasswordChangeView } from "@/features/auth/ForcePasswordChangeView";
 
 const status = (reason: string, first: boolean) => ({ passwordChangeReason: reason, currentPasswordRequired: first, emailVerified: false, emailVerifiedAt: null, emailVerificationSentAt: null });
 

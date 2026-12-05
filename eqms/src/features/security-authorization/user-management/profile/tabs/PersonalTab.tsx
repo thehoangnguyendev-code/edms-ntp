@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { AlertTriangle } from "lucide-react";
-import { InfoField, EditableField, FieldGroup } from "../components/ProfileSectionCard";
+import { InfoField, EditableField, FieldGroup } from "@/features/security-authorization/user-management/profile/components/profileSectionCard";
 import { formatDate } from "@/utils/format";
 import { cn } from "@/components/ui/utils";
-import { useDebounce } from "@/hooks";
-import { settingsApi } from "@/services/api/settings";
-import type { User } from "../../types";
+import { useDebounce } from "@/hooks/useDebounce";
+import { settingsApi } from "@/api/settings";
+import type { User } from "@/types/userManagement.types";
 import { tr, trFormat, getCatalogLanguage } from "@/i18n";
 
 const EMPLOYEE_CODE_PREFIX = "NTP.";

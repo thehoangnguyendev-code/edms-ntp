@@ -3,18 +3,18 @@ import { AlertTriangle, Info, Search } from "lucide-react";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { Button } from "@/components/ui/button";
 import { Select, type SelectOption } from "@/components/ui/select";
-import { metadataApi } from "@/services/api/metadata";
+import { metadataApi } from "@/api/metadata";
 import { SectionLoading } from "@/components/ui/loading/Loading";
 import { ESignatureModal } from "@/components/ui/esign-modal/ESignatureModal";
 import { useToast } from "@/components/ui/toast/Toast";
-import { extractApiMessage } from "@/features/settings/dictionaries/utils";
+import { extractApiMessage } from "@/utils/dictionaries";
 import {
   uncontrolledCopyApi,
   type UncontrolledCopy,
   type UncontrolledCopyRequestContext,
-} from "@/services/api/uncontrolledCopy";
-import { UncontrolledCopyMarkingPreview } from "./UncontrolledCopyMarkingPreview";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+} from "@/features/documents/api/uncontrolledCopy";
+import { UncontrolledCopyMarkingPreview } from "@/components/marking/UncontrolledCopyMarkingPreview";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr } from "@/i18n";
 
 /** The document part of the number of an Uncontrolled Copy, as the server writes it: cut at every dot, dash, underscore or space, an EXT part left out, joined with dots (SOP-0007 gives SOP.0007). */

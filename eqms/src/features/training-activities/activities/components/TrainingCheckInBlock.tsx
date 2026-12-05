@@ -1,5 +1,5 @@
 import { statusColor } from "@/components/ui/badge/statusColors";
-import { sessionStarted } from "@/services/api/trainingActivities";
+import { sessionStarted } from "@/api/trainingActivities";
 import { CheckInReveal } from "./CheckInReveal";
 import { useCountdown } from "./useCountdown";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
@@ -16,7 +16,7 @@ import {
   trainingError,
   type TrainingActivityDetail,
   type TrainingCheckInStatus,
-} from "@/services/api/trainingActivities";
+} from "@/api/trainingActivities";
 import { tr } from "@/i18n";
 
 /**

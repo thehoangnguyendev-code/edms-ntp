@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { reportRevisionParent } from "../reportRevisionParent";
-import { reportBreadcrumbs } from "../reportBreadcrumbs";
+import { reportRevisionParent } from "@/features/report/shared/reportRevisionParent";
+import { reportBreadcrumbs } from "@/features/report/shared/reportBreadcrumbs";
 
 /** REPORT-REVISION-TITLES-2026-11-15: where a page of a revision was opened from names its parent in the breadcrumb, and Back leads there. */
 describe("reportRevisionParent", () => {

@@ -2,10 +2,10 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { MoreVertical } from "lucide-react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { DataTable, type DataTableColumn } from "../DataTable";
+import { DataTable, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { PortalDropdownMenu, DropdownMenuItem } from "@/components/ui/dropdown";
 import { usePortalDropdown } from "@/hooks/usePortalDropdown";
-import { closeMenuRenderGate, menuRenderGateOpen, menuTouchesRow, openMenuRenderGate } from "../rowRenderGate";
+import { closeMenuRenderGate, menuRenderGateOpen, menuTouchesRow, openMenuRenderGate } from "@/components/ui/table/rowRenderGate";
 
 type Row = { id: string; name: string };
 const ROWS: Row[] = Array.from({ length: 40 }, (_, i) => ({ id: `r${i}`, name: `Name ${i}` }));

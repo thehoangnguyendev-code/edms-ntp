@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { settingsApi } from '@/services/api/settings';
+import { settingsApi } from '@/api/settings';
 
 export interface Capabilities {
   canViewDocuments: boolean;

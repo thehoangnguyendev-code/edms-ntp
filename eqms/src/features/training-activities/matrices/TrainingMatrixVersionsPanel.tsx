@@ -11,10 +11,10 @@ import { TablePagination } from "@/components/ui/table/TablePagination";
 import { PortalDropdownMenu, DropdownMenuItem } from "@/components/ui/dropdown";
 import { usePortalDropdown } from "@/hooks/usePortalDropdown";
 import { useTableDragScroll } from "@/hooks/useTableDragScroll";
-import { useServerTable } from "@/features/settings/shared/hooks/useServerTable";
-import { ReportListToolbar, type ReportSelectFilter } from "@/features/report/shared/ReportListToolbar";
-import { trainingError, trainingMatrixApi, type TrainingMatrixRow, type TrainingMatrixVersionRef } from "@/services/api/trainingActivities";
-import { day, localized } from "../shared/trainingLabels";
+import { useServerTable } from "@/hooks/useServerTable";
+import { ReportListToolbar, type ReportSelectFilter } from "@/components/table/ReportListToolbar";
+import { trainingError, trainingMatrixApi, type TrainingMatrixRow, type TrainingMatrixVersionRef } from "@/api/trainingActivities";
+import { day, localized } from "@/utils/labels/trainingLabels";
 import { tr, trFormat } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
 
@@ -55,7 +55,7 @@ export function TrainingMatrixVersionsPanel({ matrixId, currentVersionId }: { ma
       id: "version", header: "Version", sort: sorted("versionNo"),
       cell: (v) => (
         <button type="button" className="font-medium text-emerald-600 hover:underline" onClick={() => open(v)}>
-          {tr("Version")} {v.versionNo}{v.id === currentVersionId ? " (shown)" : ""}
+          {tr("Version")} {v.versionNo}{v.id === currentVersionId ? ` ${tr("(shown)")}` : ""}
         </button>
       ),
     },
@@ -114,7 +114,7 @@ function CompareModal({ diff, onClose }: { diff: Diff; onClose: () => void }) {
   const list = (ids: string[]) => (ids.length ? ids.map((id) => names.get(id) ?? "?").join(", ") : "nobody");
   const none = <p className="text-slate-500">{tr("None.")}</p>;
   return (
-    <FormModal isOpen onClose={onClose} title={`What Changed from Version ${diff.from} to Version ${diff.to}`} showCancel={false} confirmText="Close" onConfirm={onClose} size="xl">
+    <FormModal isOpen onClose={onClose} title={trFormat("What Changed from Version {from} to Version {to}", { from: diff.from, to: diff.to })} showCancel={false} confirmText="Close" onConfirm={onClose} size="xl">
       <div className="space-y-5 text-sm">
         <p className="flex flex-wrap gap-2">
           <Badge color="emerald">{diff.added.length} {tr("added")}</Badge><Badge color="red">{diff.removed.length} {tr("removed")}</Badge><Badge color="amber">{diff.changed.length} {tr("changed")}</Badge>

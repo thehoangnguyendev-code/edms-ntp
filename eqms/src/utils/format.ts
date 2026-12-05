@@ -30,6 +30,12 @@ function getSystemDateParts(date: Date) {
   return { day: value('day'), month: value('month'), year: value('year'), hour: value('hour'), minute: value('minute'), second: value('second') };
 }
 
+/** Today's date in the time zone of the site, as yyyy-MM-dd (a machine value for comparing with API dates, not for display). */
+export function todayInSiteZone(now: Date = new Date()): string {
+  const { day, month, year } = getSystemDateParts(now);
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
 /**
  * Universal date parser - handles ISO (YYYY-MM-DD, YYYY-MM-DDTHH:mm:ss) and
  * localized formats (dd/MM/yyyy, dd/MM/yyyy, HH:mm:ss)

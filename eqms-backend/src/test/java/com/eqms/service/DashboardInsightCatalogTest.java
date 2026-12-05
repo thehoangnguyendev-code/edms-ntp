@@ -34,10 +34,10 @@ class DashboardInsightCatalogTest {
             assertThat(card.anyOf()).as(card.key()).isNotEmpty();
             assertThat(MENU_MODULES).as(card.key()).contains(card.module());
         }
-        assertThat(cards).hasSize(34);
+        assertThat(cards).hasSize(32);
         // cards taken off the library (DEC-DASH-2026-12-03-02 amendment 10) stay allowed, so a layout saved with them can still be saved
         assertThat(UserUiPreferenceService.DASHBOARD_WIDGET_IDS).contains("report-top-types", "system-announcements-active", "system-maintenance-state",
-                "user-pending-review", "pending-work", "document-activity", "backup-failed", "notifications-unread");
+                "user-pending-review", "pending-work", "document-activity", "backup-failed", "backup-restore-rehearsal", "backup-size-trend", "notifications-unread");
         assertThat(keys).doesNotContain("report-top-types", "system-announcements-active", "system-maintenance-state");
     }
 

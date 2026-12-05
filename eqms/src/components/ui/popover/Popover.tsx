@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { Info } from 'lucide-react';
-import { cn } from '../utils';
+import { cn } from '@/components/ui/utils';
 import { tr } from '@/i18n';
 import {
   Popover as GooeyPopover,
   PopoverTrigger,
   PopoverContent,
-} from '../beui/components/motion/popover';
+} from '@/components/ui/beui/components/motion/popover';
 
 export interface PopoverProps {
   title?: string;

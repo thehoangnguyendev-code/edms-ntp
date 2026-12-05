@@ -8,16 +8,16 @@ import { TablePagination } from "@/components/ui/table/TablePagination";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { ESignatureModal } from "@/components/ui/esign-modal/ESignatureModal";
 import { useToast } from "@/components/ui/toast/Toast";
-import { ReportListToolbar, type ReportSelectFilter } from "@/features/report/shared/ReportListToolbar";
-import { trainingError, trainingPersonnelEventsApi, type TrainingPersonnelEvent } from "@/services/api/trainingActivities";
-import { TrainingPersonName } from "../shared/TrainingPersonName";
-import { useTrainingRowMenu } from "../shared/useTrainingRowMenu";
-import { resettingDates } from "../shared/useListFilters";
-import { day, statusChange } from "../shared/trainingLabels";
+import { ReportListToolbar, type ReportSelectFilter } from "@/components/table/ReportListToolbar";
+import { trainingError, trainingPersonnelEventsApi, type TrainingPersonnelEvent } from "@/api/trainingActivities";
+import { TrainingPersonName } from "@/components/training/TrainingPersonName";
+import { useTrainingRowMenu } from "@/components/training/useTrainingRowMenu";
+import { resettingDates } from "@/hooks/listFilters";
+import { day, statusChange } from "@/utils/labels/trainingLabels";
 import type { NewReviewForm } from "./NewPersonnelReviewModal";
 import { emptyReviewForm } from "./NewPersonnelReviewModal";
 import { usePersonnelAlertsServerTable } from "./usePersonnelAlertsServerTable";
-import { ROUTES } from "@/app/routes.constants";
+import { ROUTES } from "@/config/routes";
 import { tr, trFormat } from "@/i18n";
 
 /** What each alert is and what the SOP asks for (SOP.0003 5.1, 5.3.8, 5.3.11). The colour of each kind is in the one table of statusColors. */

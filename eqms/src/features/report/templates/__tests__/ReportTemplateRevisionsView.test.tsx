@@ -1,16 +1,16 @@
-import "../../testing/browserStubs";
+import "@/features/report/testing/browserStubs";
 import { ToastProvider } from "@/components/ui/toast/Toast";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ReportTemplateRevisionsView } from "../ReportTemplateRevisionsView";
-import { reportTemplatesApi } from "@/services/api/reportTemplates";
+import { ReportTemplateRevisionsView } from "@/features/report/templates/ReportTemplateRevisionsView";
+import { reportTemplatesApi } from "@/api/reportTemplates";
 
 vi.mock("@/components/ui/page/PageHeader", () => ({ PageHeader: ({ title, breadcrumbItems }: any) => (
   <header><h1>{title}</h1><nav aria-label="Breadcrumb">{(breadcrumbItems ?? []).map((item: any) => item.label).join(" > ")}</nav></header>
 ) }));
 vi.mock("@/components/branding/BrandLogo", () => ({ useBranding: () => ({ compactDesktopFilters: false }) }));
-vi.mock("@/services/api/reportTemplates", async (importOriginal) => ({
+vi.mock("@/api/reportTemplates", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   reportTemplatesApi: { allRevisions: vi.fn(), sources: vi.fn() },
 }));

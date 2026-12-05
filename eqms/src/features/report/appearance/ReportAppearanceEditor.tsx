@@ -1,14 +1,14 @@
 import { useState } from "react";
-import { FormField, Input } from "@/components/ui/form/ResponsiveForm";
+import { FormField, Input } from "@/components/ui/form/responsiveForm";
 import { FormSection } from "@/components/ui/form/FormSection";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import { Button } from "@/components/ui/button/Button";
 import { Select } from "@/components/ui/select";
-import { effectiveReportFrame, type ReportLayout } from "@/services/api/reportTemplates";
+import { effectiveReportFrame, type ReportLayout } from "@/api/reportTemplates";
 import { IconEye, IconSettings } from "@tabler/icons-react";
 import { ReportLiveSheet } from "./ReportLiveSheet";
 import { ReportPlaceholdersSection } from "./ReportPlaceholdersSection";
-import { ZonePanel, type ZoneKey } from "./ReportZonePanels";
+import { ZonePanel, type ZoneKey } from "@/features/report/appearance/reportZonePanels";
 import { tr } from "@/i18n";
 
 const fonts = [

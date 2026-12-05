@@ -1,12 +1,12 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { useEntityChanged } from "@/features/realtime/useEntityChanged";
+import { useEntityChanged } from "@/hooks/useEntityChanged";
 import { Select } from "@/components/ui/select/Select";
 import { SectionLoading } from "@/components/ui/loading/Loading";
 import { DataTable, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
-import { trainingComplianceApi, trainingError, type TrainingComplianceSummary, type TrainingComplianceSummaryPosition } from "@/services/api/trainingActivities";
-import { saveBlob } from "../../shared/trainingLabels";
-import { usePrintAction, type RegisterPrint } from "../usePrintAction";
+import { trainingComplianceApi, trainingError, type TrainingComplianceSummary, type TrainingComplianceSummaryPosition } from "@/api/trainingActivities";
+import { saveBlob } from "@/utils/labels/trainingLabels";
+import { usePrintAction, type RegisterPrint } from "@/features/training-activities/compliance/usePrintAction";
 import { tr, trFormat } from "@/i18n";
 
 const percent = (value: number | null | undefined) => (value == null ? "—" : `${Math.round(value)}%`);

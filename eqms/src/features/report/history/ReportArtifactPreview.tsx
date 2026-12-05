@@ -2,10 +2,10 @@ import { useEffect, useState } from "react";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { SectionLoading } from "@/components/ui/loading/Loading";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
-import { PdfPreviewModal } from "@/features/documents/shared/components/PdfPreviewModal";
-import { OnlyOfficeDocumentViewer } from "@/features/documents/shared/components/OnlyOfficeDocumentViewer";
-import { reportsApi } from "@/services/api/reports";
-import { reportError } from "@/services/api/reportTemplates";
+import { PdfPreviewModal } from "@/components/document-viewer/PdfPreviewModal";
+import { OnlyOfficeDocumentViewer } from "@/components/document-viewer/OnlyOfficeDocumentViewer";
+import { reportsApi } from "@/api/reports";
+import { reportError } from "@/api/reportTemplates";
 import { tr } from "@/i18n";
 
 /**

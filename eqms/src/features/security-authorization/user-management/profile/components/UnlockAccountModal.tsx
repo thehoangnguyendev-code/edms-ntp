@@ -5,11 +5,11 @@ import { FormModal } from "@/components/ui/modal/FormModal";
 import { AlertModal } from "@/components/ui/modal/AlertModal";
 import { useToast } from "@/components/ui/toast";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
-import { settingsApi } from "@/services/api/settings";
+import { settingsApi } from "@/api/settings";
 import { useEffect, useState } from "react";
 import { CONTROL_STATE_CLASSES } from "@/components/ui/controlState";
-import { useSecurityESign } from "@/features/security-authorization/shared/useSecurityESign";
-import type { User } from "../../types";
+import { useSecurityESign } from "@/hooks/useSecurityESign";
+import type { User } from "@/types/userManagement.types";
 import { tr, trFormat } from "@/i18n";
 
 interface UnlockAccountModalProps {

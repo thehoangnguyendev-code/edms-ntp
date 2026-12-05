@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/ui/page/PageHeader";
 import { Button } from "@/components/ui/button/Button";
 import { documentNameFormats } from "@/components/ui/breadcrumb/breadcrumbs.config";
 import { usePermissions } from "@/hooks/usePermissions";
-import { ROUTES } from "@/app/routes.constants";
+import { ROUTES } from "@/config/routes";
 import { DocumentNameFormatsTab } from "./DocumentNameFormatsTab";
 import { tr } from "@/i18n";
 

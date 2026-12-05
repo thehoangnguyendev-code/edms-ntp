@@ -4,20 +4,63 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const access = vi.hoisted(() => ({ allowed: true }));
-vi.mock('@/middleware/ProtectedRoute', () => ({
+vi.mock('@/app/routes/ProtectedRoute', () => ({
   ProtectedRoute: ({ requiredPermissions, children }: { requiredPermissions: string[]; children: React.ReactNode }) =>
     access.allowed ? <div data-testid="guard" data-permissions={requiredPermissions.join('|')}>{children}</div> : <p>Access denied</p>,
 }));
-vi.mock('@/features/settings', () => ({
+vi.mock("@/features/settings/notifications/NotificationsView", async (importOriginal) => {
+  const all: any = await ((() => ({
   NotificationsView: () => <p>Notifications list</p>,
   EmailMessageEditView: () => <p>Email editor</p>,
   NotificationEventView: ({ channel }: { channel: string }) => <p>Event {channel}</p>,
   EmailDesignView: () => <p>Email design</p>,
   InAppDesignView: () => <p>In-app design</p>,
-}));
+})) as (...args: any[]) => any)(importOriginal);
+  return { NotificationsView: all.NotificationsView };
+});
+vi.mock("@/features/settings/notifications/EmailMessageEditView", async (importOriginal) => {
+  const all: any = await ((() => ({
+  NotificationsView: () => <p>Notifications list</p>,
+  EmailMessageEditView: () => <p>Email editor</p>,
+  NotificationEventView: ({ channel }: { channel: string }) => <p>Event {channel}</p>,
+  EmailDesignView: () => <p>Email design</p>,
+  InAppDesignView: () => <p>In-app design</p>,
+})) as (...args: any[]) => any)(importOriginal);
+  return { EmailMessageEditView: all.EmailMessageEditView };
+});
+vi.mock("@/features/settings/notifications/NotificationEventView", async (importOriginal) => {
+  const all: any = await ((() => ({
+  NotificationsView: () => <p>Notifications list</p>,
+  EmailMessageEditView: () => <p>Email editor</p>,
+  NotificationEventView: ({ channel }: { channel: string }) => <p>Event {channel}</p>,
+  EmailDesignView: () => <p>Email design</p>,
+  InAppDesignView: () => <p>In-app design</p>,
+})) as (...args: any[]) => any)(importOriginal);
+  return { NotificationEventView: all.NotificationEventView };
+});
+vi.mock("@/features/settings/notifications/EmailDesignView", async (importOriginal) => {
+  const all: any = await ((() => ({
+  NotificationsView: () => <p>Notifications list</p>,
+  EmailMessageEditView: () => <p>Email editor</p>,
+  NotificationEventView: ({ channel }: { channel: string }) => <p>Event {channel}</p>,
+  EmailDesignView: () => <p>Email design</p>,
+  InAppDesignView: () => <p>In-app design</p>,
+})) as (...args: any[]) => any)(importOriginal);
+  return { EmailDesignView: all.EmailDesignView };
+});
+vi.mock("@/features/settings/notifications/InAppDesignView", async (importOriginal) => {
+  const all: any = await ((() => ({
+  NotificationsView: () => <p>Notifications list</p>,
+  EmailMessageEditView: () => <p>Email editor</p>,
+  NotificationEventView: ({ channel }: { channel: string }) => <p>Event {channel}</p>,
+  EmailDesignView: () => <p>Email design</p>,
+  InAppDesignView: () => <p>In-app design</p>,
+})) as (...args: any[]) => any)(importOriginal);
+  return { InAppDesignView: all.InAppDesignView };
+});
 
-import { settingsRoutes } from '../SettingsRoutes';
-import { TRANSACTIONAL_PREFIXES } from '@/app/routes.constants';
+import { settingsRoutes } from '@/app/routes/SettingsRoutes';
+import { TRANSACTIONAL_PREFIXES } from '@/config/routes';
 
 function Location() {
   return <output data-testid="location">{useLocation().pathname}</output>;

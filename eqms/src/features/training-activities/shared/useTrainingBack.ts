@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from "react-router-dom";
-import { useBackNavigation, type BackNavigationLocationState } from "@/app/navigation/backNavigation";
+import { useBackNavigation, type BackNavigationLocationState } from "@/lib/navigation/backNavigation";
 
 /**
  * The Back button of a Training page: it returns to the screen the person came from (a review, a record, the dashboard),

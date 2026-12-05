@@ -1,3 +1,4 @@
+import { dataText } from "@/components/ui/dataText";
 import { useLeaveGuard } from "@/hooks/useLeaveGuard";
 import { useFormDirty } from "@/hooks/useFormDirty";
 import React, { useEffect, useState } from "react";
@@ -13,15 +14,15 @@ import { Select, type SelectOptionGroup } from "@/components/ui/select/Select";
 import { Badge } from "@/components/ui/badge/Badge";
 import { useToast } from "@/components/ui/toast/Toast";
 import { cn } from "@/components/ui/utils";
-import { settingsApi } from "@/services/api";
-import type { SodConstraintResponse, SodConstraintPayload, SodViolationResponse } from "@/services/api/settings";
+import { settingsApi } from "@/api/settings";
+import type { SodConstraintResponse, SodConstraintPayload, SodViolationResponse } from "@/api/settings";
 import { segregationOfDuties as segregationOfDutiesBreadcrumb } from "@/components/ui/breadcrumb/breadcrumbs/settings";
 import { usePermissions } from "@/hooks/usePermissions";
-import { useSecurityESign } from "@/features/security-authorization/shared/useSecurityESign";
+import { useSecurityESign } from "@/hooks/useSecurityESign";
 import { usePermissionCatalog } from "@/features/security-authorization/shared/usePermissionCatalog";
-import { useDebounce } from "@/hooks";
-import { ROUTES } from "@/app/routes.constants";
-import { navigateBack } from "@/app/navigation/backNavigation";
+import { useDebounce } from "@/hooks/useDebounce";
+import { ROUTES } from "@/config/routes";
+import { navigateBack } from "@/lib/navigation/backNavigation";
 import { IconInfoCircle, IconSettingsAutomation } from "@tabler/icons-react";
 import { tr, trFormat, trPlural } from "@/i18n";
 
@@ -258,7 +259,7 @@ export const SodConstraintFormView: React.FC = () => {
               </p>
               <div className="mt-1.5 flex flex-wrap gap-1">
                 {impact.violatingAccessProfiles.map((p) => (
-                  <Badge key={p.accessProfileId} color="blue" size="xs">{p.accessProfileName}</Badge>
+                  <Badge key={p.accessProfileId} color="blue" size="xs">{dataText(p.accessProfileName)}</Badge>
                 ))}
               </div>
             </div>

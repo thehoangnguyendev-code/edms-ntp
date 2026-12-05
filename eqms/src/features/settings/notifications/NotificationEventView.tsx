@@ -1,4 +1,4 @@
-import { navigateBack } from "@/app/navigation/backNavigation";
+import { navigateBack } from "@/lib/navigation/backNavigation";
 import { useViewState } from "@/hooks/useViewState";
 import { tr as __ariaTr } from "@/i18n";
 import React, {
@@ -23,16 +23,16 @@ import { TabNav, type TabItem } from "@/components/ui/tabs/TabNav";
 import { Button } from "@/components/ui/button/Button";
 import { Badge } from "@/components/ui/badge/Badge";
 import { FormSection } from "@/components/ui/form/FormSection";
-import { FormField, Input } from "@/components/ui/form/ResponsiveForm";
+import { FormField, Input } from "@/components/ui/form/responsiveForm";
 import { ReadOnlyField } from "@/components/ui/form/ReadOnlyField";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import { FullPageLoading } from "@/components/ui/loading/Loading";
 import { useToast } from "@/components/ui/toast/Toast";
 import { usePermissions } from "@/hooks/usePermissions";
-import { useDebounce } from "@/hooks";
+import { useDebounce } from "@/hooks/useDebounce";
 import { notificationEvent as breadcrumb } from "@/components/ui/breadcrumb/breadcrumbs/settings";
-import { ROUTES } from "@/app/routes.constants";
+import { ROUTES } from "@/config/routes";
 import { formatDateTime } from "@/utils/format";
 import { getApiErrorMessage } from "@/utils/apiError";
 import {
@@ -40,7 +40,7 @@ import {
   type NotificationPolicyDetail,
   type NotificationTemplateVersion,
   type NotificationVariable,
-} from "@/services/api/notificationPolicy";
+} from "@/api/notificationPolicy";
 import { Select } from "@/components/ui/select";
 import {
   PRIORITY_CHOICES,
@@ -63,16 +63,16 @@ import {
   getNotificationTypeIcon,
   getNotificationIconStyles,
   getNotificationPriorityHex,
-} from "@/features/notifications/notificationMeta";
+} from "@/components/notifications/notificationMeta";
 import {
   ChosenIcon,
   resolveIcon,
   useIconLibraries,
-} from "@/features/notifications/notificationIcons";
+} from "@/components/notifications/notificationIcons";
 import {
   notificationAdministrationApi,
   type RecipientRuleKind,
-} from "@/services/api/notificationAdministration";
+} from "@/features/settings/api/notificationAdministration";
 import {
   DeliverySettings,
   EMPTY_DELIVERY,

@@ -2,9 +2,9 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const http = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn() }));
-vi.mock('@/services/api/client', () => ({ api: http }));
+vi.mock('@/lib/api-client', () => ({ api: http }));
 
-import { GIB, parseStoragePolicy, useStoragePolicyDraft } from '../useStoragePolicyDraft';
+import { GIB, parseStoragePolicy, useStoragePolicyDraft } from '@/features/settings/configuration/useStoragePolicyDraft';
 
 const status = (budgetBytes: number | null, warningPercent = 80) => ({ data: { policy: { budgetBytes, warningPercent }, warning: false, scanState: null } });
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { reportRevisionRowActions } from "../reportRevisionRowActions";
+import { reportRevisionRowActions } from "@/features/report/templates/reportRevisionRowActions";
 
 const caps = (allowed: string[]) => ({
   resourceType: "REPORT_TEMPLATE",

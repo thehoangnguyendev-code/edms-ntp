@@ -2,12 +2,12 @@ import React from "react";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
-import { useResetPageOnChange } from "../useResetPageOnChange";
+import { useResetPageOnChange } from "@/hooks/useResetPageOnChange";
 
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "u1" } }) }));
-vi.mock("@/features/realtime/useEntityChanged", () => ({ useEntityChanged: () => undefined }));
-import { useDictionaryServerTable } from "@/features/settings/dictionaries/hooks/useDictionaryServerTable";
+vi.mock("@/hooks/useEntityChanged", () => ({ useEntityChanged: () => undefined }));
+import { useDictionaryServerTable } from "@/hooks/useDictionaryServerTable";
 
 describe("useResetPageOnChange", () => {
   it("does nothing when first shown and goes back to page 1 only when a filter changes", () => {

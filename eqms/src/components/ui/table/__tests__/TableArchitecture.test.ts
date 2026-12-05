@@ -15,7 +15,7 @@ describe("table component boundary", () => {
           if (entry.name !== "__tests__") check(file);
           continue;
         }
-        if (!file.endsWith(".tsx") || entry.name === "TablePrimitives.tsx") continue;
+        if (!file.endsWith(".tsx") || entry.name === "tablePrimitives.tsx") continue;
         const source = ts.createSourceFile(file, fs.readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
         function visit(node: ts.Node) {
           if ((ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) && nativeTags.has(node.tagName.getText(source))) {

@@ -11,10 +11,20 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "u-admin", fullName: "Admin" } }) }));
-vi.mock("@/hooks", () => ({
+vi.mock("@/hooks/useNavigateWithLoading", async (importOriginal) => {
+  const all: any = await ((() => ({
   useNavigateWithLoading: () => ({ navigateTo: vi.fn(), navigateToPrepared: vi.fn(), isNavigating: false }),
   usePortalDropdown: () => ({ openId: null, position: { top: 0, left: 0 }, getRef: () => vi.fn(), toggle: vi.fn(), close: vi.fn() }),
-}));
+})) as (...args: any[]) => any)(importOriginal);
+  return { useNavigateWithLoading: all.useNavigateWithLoading };
+});
+vi.mock("@/hooks/usePortalDropdown", async (importOriginal) => {
+  const all: any = await ((() => ({
+  useNavigateWithLoading: () => ({ navigateTo: vi.fn(), navigateToPrepared: vi.fn(), isNavigating: false }),
+  usePortalDropdown: () => ({ openId: null, position: { top: 0, left: 0 }, getRef: () => vi.fn(), toggle: vi.fn(), close: vi.fn() }),
+})) as (...args: any[]) => any)(importOriginal);
+  return { usePortalDropdown: all.usePortalDropdown };
+});
 vi.mock("@/hooks/usePermissions", () => ({ usePermissions: () => ({ hasPermissionAlias: () => true }) }));
 vi.mock("@/features/documents/shared/useDocumentPermissions", () => ({ useDocumentPermissions: () => ({ canCreateDocumentShell: false }) }));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
@@ -25,7 +35,7 @@ vi.mock("@/components/ui/table/useTableColumnPreferences", async () => {
     useTableColumnPreferences: (_key: string, defaults: unknown[]) => ({ columns: defaults, saveColumns: vi.fn(), resetColumns: vi.fn() }),
   };
 });
-vi.mock("@/features/documents/hooks", () => ({ useDocumentServerTable: () => mocks.table }));
+vi.mock("@/features/documents/hooks/useDocumentServerTable", () => ({ useDocumentServerTable: () => mocks.table }));
 vi.mock("@/features/documents/shared/components/ExpandedDocumentRow", () => ({
   ExpandedDocumentRow: () => null,
   preloadExpandedDocumentDetails: vi.fn(),
@@ -37,9 +47,9 @@ vi.mock("@/features/documents/shared/components/DocumentFilters", () => ({
   },
 }));
 vi.mock("@/components/ui/page/PageHeader", () => ({ PageHeader: ({ title, actions }: any) => <div><h1>{title}</h1>{actions}</div> }));
-vi.mock("@/services/api/documents", () => ({ documentApi: {} }));
+vi.mock("@/api/documents", () => ({ documentApi: {} }));
 
-import { DocumentsView } from "../DocumentsView";
+import { DocumentsView } from "@/features/documents/document-list/DocumentsView";
 
 const documentItem = (overrides: Record<string, unknown> = {}) => ({
   id: "d1", documentNumber: "SOP.0007", documentName: "Computerized system validation", revisionNumber: "1.0",

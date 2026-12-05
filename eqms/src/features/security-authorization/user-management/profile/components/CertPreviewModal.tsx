@@ -2,11 +2,11 @@ import React, { useEffect, useState } from "react";
 import { Award } from "lucide-react";
 import { Badge } from "@/components/ui/badge/Badge";
 import { FormModal } from "@/components/ui/modal/FormModal";
-import { DocumentPdfViewer } from "@/features/documents/shared/components/DocumentPdfViewer";
+import { DocumentPdfViewer } from "@/components/document-viewer/DocumentPdfViewer";
 import { cn } from "@/components/ui/utils";
 import { formatDate } from "@/utils/format";
-import { settingsApi } from "@/services/api/settings";
-import type { Certification } from "../../types";
+import { settingsApi } from "@/api/settings";
+import type { Certification } from "@/types/userManagement.types";
 import { tr } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
 

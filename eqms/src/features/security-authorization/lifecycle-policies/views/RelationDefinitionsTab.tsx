@@ -1,3 +1,4 @@
+import { optionText } from "@/components/ui/select/Select";
 import { useViewState, useViewFilterChange } from "@/hooks/useViewState";
 import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
 import { ConfiguredDesktopFilters } from '@/components/ui/filter/ConfiguredDesktopFilters';
@@ -14,11 +15,12 @@ import { SectionLoading } from "@/components/ui/loading/Loading";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { DataTable, useCustomColumnLayout, type DataTableColumn } from "@/components/ui/table/DataTable";
-import { useTableDragScroll, useDebounce } from "@/hooks";
+import { useTableDragScroll } from "@/hooks/useTableDragScroll";
+import { useDebounce } from "@/hooks/useDebounce";
 import { cn } from "@/components/ui/utils";
-import { securityApi, type AuthorizationRelationDefinition } from "@/services/api/security";
+import { securityApi, type AuthorizationRelationDefinition } from "@/api/security";
 import { formatDateTime } from "@/utils/format";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr } from "@/i18n";
 
 // Display only: the codes stay what the server sends.
@@ -472,7 +474,7 @@ export const RelationDefinitionsTab: React.FC = () => {
                 }}
                 className={getOptionClassName(resourceTypeFilter === String(option.value))}
               >
-                <span className="text-xs">{tr(option.label)}</span>
+                <span className="text-xs">{optionText(option)}</span>
                 {resourceTypeFilter === String(option.value) && <Check className="h-4 w-4 text-emerald-500" />}
               </button>
             ))}
@@ -494,7 +496,7 @@ export const RelationDefinitionsTab: React.FC = () => {
                 }}
                 className={getOptionClassName(statusFilter === String(option.value))}
               >
-                <span className="text-xs">{tr(option.label)}</span>
+                <span className="text-xs">{optionText(option)}</span>
                 {statusFilter === String(option.value) && <Check className="h-4 w-4 text-emerald-500" />}
               </button>
             ))}

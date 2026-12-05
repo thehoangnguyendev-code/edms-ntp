@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { CheckCircle2, Download, FileWarning, Loader2 } from "lucide-react";
-import { documentApi } from "@/services/api/documents";
-import { extractApiMessage } from "@/features/settings/dictionaries/utils";
+import { documentApi } from "@/api/documents";
+import { extractApiMessage } from "@/utils/dictionaries";
 import { tr } from "@/i18n";
 
 /**

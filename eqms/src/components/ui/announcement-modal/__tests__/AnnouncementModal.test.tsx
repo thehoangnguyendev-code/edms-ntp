@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { AnnouncementDialogContent } from "../AnnouncementDialogContent";
-import { AnnouncementModal } from "../AnnouncementModal";
+import { AnnouncementDialogContent } from "@/components/ui/announcement-modal/AnnouncementDialogContent";
+import { AnnouncementModal } from "@/components/ui/announcement-modal/AnnouncementModal";
 
 beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }));
 afterEach(() => {

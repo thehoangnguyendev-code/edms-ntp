@@ -1,9 +1,9 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { DesktopFilterPanel, type DesktopFilterField } from '../DesktopFilterPanel';
+import { DesktopFilterPanel, type DesktopFilterField } from '@/components/ui/filter/DesktopFilterPanel';
 import { createPortal } from 'react-dom';
-import { FilterOptionList } from '../FilterOptionList';
+import { FilterOptionList } from '@/components/ui/filter/FilterOptionList';
 
 const fields: DesktopFilterField[] = ['status', 'type'].map(id => ({ id, label: id,
   render: (draft, change) => <input aria-label={`value-${id}`} value={draft[id]} onChange={e => change(id, e.target.value)} /> }));

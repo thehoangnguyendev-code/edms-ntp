@@ -1,3 +1,4 @@
+import { optionText } from "@/components/ui/select/Select";
 import { useViewState } from "@/hooks/useViewState";
 import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
 import React, { useEffect, useState } from "react";
@@ -24,15 +25,15 @@ import { DataTable, useCustomColumnLayout, type DataTableAction, type DataTableC
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { cn } from "@/components/ui/utils";
 import { IconFilter2, IconPencilMinus, IconToggleLeft, IconToggleRight } from "@tabler/icons-react";
-import { documentNameFormatApi } from "@/services/api";
-import { usePortalDropdown } from "@/hooks";
+import { documentNameFormatApi } from "@/features/settings/api/documentNameFormats";
+import { usePortalDropdown } from "@/hooks/usePortalDropdown";
 import { useToast } from "@/components/ui/toast";
-import { extractApiMessage } from "@/features/settings/dictionaries/utils";
-import { useDictionaryServerTable } from "@/features/settings/dictionaries/hooks/useDictionaryServerTable";
+import { extractApiMessage } from "@/utils/dictionaries";
+import { useDictionaryServerTable } from "@/hooks/useDictionaryServerTable";
 import { usePermissions } from "@/hooks/usePermissions";
-import { ROUTES } from "@/app/routes.constants";
-import type { DocumentComponentItem } from "../document-name-formats/documentNameFormatTypes";
-import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
+import { ROUTES } from "@/config/routes";
+import type { DocumentComponentItem } from "@/features/settings/document-administration/document-name-formats/documentNameFormat.types";
+import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { useResetPageOnChange } from "@/hooks/useResetPageOnChange";
 import { readableCode } from "@/utils/machineText";
 import { tr } from "@/i18n";
@@ -268,7 +269,7 @@ export const DocumentComponentsTab: React.FC = () => {
                 onClick={() => { setStatusFilter(opt.value as "All" | "Active" | "Inactive"); setCurrentPage(1); }}
                 className={getOptionClassName(statusFilter === opt.value)}
               >
-                <span className="text-xs">{tr(opt.label)}</span>
+                <span className="text-xs">{optionText(opt)}</span>
                 {statusFilter === opt.value && <Check size={16} className="text-emerald-500" />}
               </button>
             ))}

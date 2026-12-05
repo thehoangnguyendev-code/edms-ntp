@@ -1,4 +1,4 @@
-import type { ControlledCopy, ControlledCopyDistributionBatch } from "./types";
+import type { ControlledCopy, ControlledCopyDistributionBatch } from "@/features/documents/controlled-copies/controlledCopies.types";
 
 // A list row can contain either child-copy fields, batch fields, or the merged
 // singleton-batch representation returned by the server. Keep both optional

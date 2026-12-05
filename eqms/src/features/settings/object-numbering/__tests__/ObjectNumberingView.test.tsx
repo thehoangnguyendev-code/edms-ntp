@@ -2,8 +2,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/components/ui/toast/Toast";
-import { objectNumberingApi } from "@/services/api/objectNumbering";
-import { ObjectNumberingView } from "../ObjectNumberingView";
+import { objectNumberingApi } from "@/features/settings/api/objectNumbering";
+import { ObjectNumberingView } from "@/features/settings/object-numbering/ObjectNumberingView";
 
 let canManage = true;
 let granted: string[] = [];
@@ -20,7 +20,7 @@ vi.mock("@/components/ui/page/PageHeader", () => ({
     </header>
   ),
 }));
-vi.mock("@/services/api/objectNumbering", async (importOriginal) => ({
+vi.mock("@/features/settings/api/objectNumbering", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   objectNumberingApi: { list: vi.fn(), preview: vi.fn(), update: vi.fn() },
 }));

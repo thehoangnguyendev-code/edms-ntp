@@ -1,6 +1,6 @@
 // Email Templates Constants
 
-import type { TableColumn, EmailVariable, EmailTemplateType } from "./emailTemplateTypes";
+import type { TableColumn, EmailVariable, EmailTemplateType } from "@/features/settings/notifications/emailTemplate.types";
 
 // Email Template Types Configuration
 export const EMAIL_TEMPLATE_TYPES: Record<EmailTemplateType, { label: string; description: string }> = {

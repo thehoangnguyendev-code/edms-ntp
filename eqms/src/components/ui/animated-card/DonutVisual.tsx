@@ -12,7 +12,7 @@ import {
   VisualWash,
   type VisualColors,
   type VisualInfo,
-} from "./VisualParts";
+} from "@/components/ui/animated-card/visualParts";
 
 /** Orbit slots alternate left/right so a short list stays balanced. */
 const ORBIT_SLOTS: ReadonlyArray<readonly [number, number]> = [

@@ -1,6 +1,6 @@
 import React from "react";
 import { ParticipantRosterTab } from "@/features/documents/shared/components/ParticipantRosterTab";
-import { Approver } from "./types";
+import { Approver } from "@/features/documents/document-list/document-creation/new-tabs/subtabs/subtabs.types";
 
 const APPROVER_PERMISSION_CODE = "documents.revision.approve";
 

@@ -2,9 +2,9 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({ branding: { systemDisplayName: "Quality Management System", appIconVersion: "", appShortName: "" } as Record<string, string> }));
-vi.mock("../BrandLogo", () => ({ useBranding: () => state.branding }));
+vi.mock("@/components/branding/BrandLogo", () => ({ useBranding: () => state.branding }));
 
-import { PwaBranding } from "../PwaBranding";
+import { PwaBranding } from "@/components/branding/PwaBranding";
 
 beforeEach(() => {
   document.head.innerHTML = '<link rel="manifest" href="/pwa/manifest.webmanifest" /><link rel="apple-touch-icon" href="/pwa/icon/apple-touch-icon.png" />';

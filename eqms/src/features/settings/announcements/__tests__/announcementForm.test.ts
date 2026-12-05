@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
-import { defaultFormValues, fromPickerValue, toPickerValue, validateAnnouncementForm, type AnnouncementFormValues } from "../announcementForm";
-import { MESSAGE_MAX, TITLE_MAX } from "../types";
+import { defaultFormValues, fromPickerValue, toPickerValue, validateAnnouncementForm, type AnnouncementFormValues } from "@/features/settings/announcements/announcementForm";
+import { MESSAGE_MAX, TITLE_MAX } from "@/types/announcements.types";
 
 const now = new Date(2026, 9, 8, 12, 0, 0); // 08/10/2026 12:00 local
 const valid = (): AnnouncementFormValues => ({

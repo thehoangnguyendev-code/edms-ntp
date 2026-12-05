@@ -1,5 +1,5 @@
 import React, { useId as useReactId, useEffect, useRef } from 'react';
-import { cn } from '../utils';
+import { cn } from '@/components/ui/utils';
 import { useLanguage } from '@/i18n';
 
 /**

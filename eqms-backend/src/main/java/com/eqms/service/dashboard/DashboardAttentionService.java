@@ -37,7 +37,6 @@ public class DashboardAttentionService {
             new Rule("training-certificates-expiring", CRITICAL, d -> bucket(d, "EXPIRED")),
             new Rule("security-sod-violations", WARNING, DashboardAttentionService::value),
             new Rule("doc-stuck-revisions", WARNING, DashboardAttentionService::value),
-            new Rule("backup-restore-rehearsal", WARNING, d -> bucket(d, "FAILED")),
             new Rule("training-absent-makeup", WARNING, DashboardAttentionService::value),
             new Rule("training-failed-retraining", WARNING, DashboardAttentionService::value),
             new Rule("security-temporary-access-expiring", WARNING, DashboardAttentionService::value)

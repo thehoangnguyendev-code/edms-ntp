@@ -1,3 +1,4 @@
+import { optionText } from "@/components/ui/select/Select";
 import { useViewState } from "@/hooks/useViewState";
 import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
 import { ConfiguredDesktopFilters } from '@/components/ui/filter/ConfiguredDesktopFilters';
@@ -7,7 +8,7 @@ import { Plus, Search, AlertTriangle, Ban, MoreVertical, X, Check, ChevronUp, Ch
 import { IconFilter2, IconPencilMinus, IconTrash } from "@tabler/icons-react";
 import { NavigationGuardModal } from "@/components/ui/modal/NavigationGuardModal";
 import { ESignatureModal } from "@/components/ui/esign-modal/ESignatureModal";
-import { useDocumentAdministration } from "@/features/settings/document-administration/hooks/useDocumentAdministration";
+import { useDocumentAdministration } from "@/hooks/useDocumentAdministration";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { Button } from "@/components/ui/button/Button";
 import { FormSection } from "@/components/ui/form/FormSection";
@@ -24,20 +25,23 @@ import { DataTable, useCustomColumnLayout, type DataTableAction, type DataTableC
 import { PortalDropdownMenu, DropdownMenuItem } from "@/components/ui/dropdown";
 import { TabNav } from "@/components/ui/tabs/TabNav";
 import type { TabItem } from "@/components/ui/tabs/TabNav";
-import { usePortalDropdown, useTableDragScroll, useDebounce } from "@/hooks";
+import { usePortalDropdown } from "@/hooks/usePortalDropdown";
+import { useTableDragScroll } from "@/hooks/useTableDragScroll";
+import { useDebounce } from "@/hooks/useDebounce";
 import { cn } from "@/components/ui/utils";
-import { settingsApi, separationRulesApi } from "@/services/api";
-import type { SodConstraintResponse } from "@/services/api/settings";
+import { settingsApi } from "@/api/settings";
+import { separationRulesApi } from "@/features/security-authorization/api/workflowActionPolicy";
+import type { SodConstraintResponse } from "@/api/settings";
 import { segregationOfDuties as segregationOfDutiesBreadcrumb } from "@/components/ui/breadcrumb/breadcrumbs/settings";
 import { usePermissions } from "@/hooks/usePermissions";
-import { useSecurityESign } from "@/features/security-authorization/shared/useSecurityESign";
+import { useSecurityESign } from "@/hooks/useSecurityESign";
 import { DocumentWorkflowRulesPanel } from "./DocumentWorkflowRulesPanel";
 import { SeparationRulesPanel, separationRuleSentence } from "./SeparationRulesPanel";
 import { useSeparationRules } from "./useSeparationRules";
-import { ROUTES } from "@/app/routes.constants";
+import { ROUTES } from "@/config/routes";
 import { formatDateTime } from "@/utils/format";
-import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr, trFormat } from "@/i18n";
 
 // ─── Main View ────────────────────────────────────────────────────────────────
@@ -711,7 +715,7 @@ export const SegregationOfDutiesView: React.FC = () => {
           <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
             {severityOptions.map((opt) => (
               <button key={String(opt.value)} onClick={() => { setSeverityFilter(String(opt.value)); setCurrentPage(1); }} className={filterOptionClass(severityFilter === opt.value)}>
-                <span className="text-xs">{tr(opt.label)}</span>
+                <span className="text-xs">{optionText(opt)}</span>
                 {severityFilter === opt.value && <Check className="h-4 w-4 text-emerald-500" />}
               </button>
             ))}
@@ -721,7 +725,7 @@ export const SegregationOfDutiesView: React.FC = () => {
           <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
             {TYPE_OPTIONS.map((opt) => (
               <button key={String(opt.value)} onClick={() => { setTypeFilter(String(opt.value)); setCurrentPage(1); }} className={filterOptionClass(typeFilter === opt.value)}>
-                <span className="text-xs">{tr(opt.label)}</span>
+                <span className="text-xs">{optionText(opt)}</span>
                 {typeFilter === opt.value && <Check className="h-4 w-4 text-emerald-500" />}
               </button>
             ))}
@@ -731,7 +735,7 @@ export const SegregationOfDutiesView: React.FC = () => {
           <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
             {STATUS_OPTIONS.map((opt) => (
               <button key={String(opt.value)} onClick={() => { setStatusFilter(String(opt.value)); setCurrentPage(1); }} className={filterOptionClass(statusFilter === opt.value)}>
-                <span className="text-xs">{tr(opt.label)}</span>
+                <span className="text-xs">{optionText(opt)}</span>
                 {statusFilter === opt.value && <Check className="h-4 w-4 text-emerald-500" />}
               </button>
             ))}

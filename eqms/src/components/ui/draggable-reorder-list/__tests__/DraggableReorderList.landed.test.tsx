@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render } from "@testing-library/react";
-import { DraggableReorderList } from "../DraggableReorderList";
+import { DraggableReorderList } from "@/components/ui/draggable-reorder-list/DraggableReorderList";
 
 const items = [{ id: "a", label: "Alpha" }, { id: "b", label: "Beta" }];
 

@@ -10,13 +10,13 @@ import { DataTable, type DataTableColumn, type DataTableSelection } from "@/comp
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { useToast } from "@/components/ui/toast";
-import { useDebounce } from "@/hooks";
+import { useDebounce } from "@/hooks/useDebounce";
 import { fetchAllPages, useAllMatching } from "@/hooks/useAllMatching";
-import { settingsApi } from "@/services/api/settings";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
-import { USER_MANAGEMENT_ROUTES } from "../../user-management/constants";
-import type { User } from "@/types";
+import { settingsApi } from "@/api/settings";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
+import type { User } from "@/types/user";
 import { tr, getCatalogLanguage } from "@/i18n";
+import { ROUTES } from "@/config/routes";
 
 type SortKey = "employeeCode" | "fullName" | "businessUnit" | "department" | "email";
 type SortDirection = "asc" | "desc";
@@ -61,8 +61,8 @@ export const WizardUsersStep: React.FC<{
     settingsApi.getUserFilters()
       .then((filters) => {
         if (!active) return;
-        setBusinessUnitOptions(filters.businessUnits.map((item) => ({ label: item.label, value: item.value })));
-        setDepartmentOptions(filters.departments.map((item) => ({ label: item.label, value: item.value })));
+        setBusinessUnitOptions(filters.businessUnits.map((item) => ({ raw: true, label: item.label, value: item.value })));
+        setDepartmentOptions(filters.departments.map((item) => ({ raw: true, label: item.label, value: item.value })));
       })
       .catch(() => { if (active) showToast({ type: "error", title: tr("Load Failed"), message: "Failed to load user filter options." }); });
     return () => { active = false; };
@@ -147,7 +147,7 @@ export const WizardUsersStep: React.FC<{
         // the same look as the Employee ID of User Management (a green link to the person's profile); here it opens in a new tab so that the wizard keeps what was entered
         cell: (user) => (
           <a
-            href={USER_MANAGEMENT_ROUTES.PROFILE(user.id)}
+            href={ROUTES.SETTINGS.USERS_PROFILE(user.id)}
             target="_blank"
             rel="noopener noreferrer"
             onClick={(event) => event.stopPropagation()}

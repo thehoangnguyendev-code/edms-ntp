@@ -4,8 +4,8 @@ import { useReducedMotion } from "framer-motion";
 import { Button } from "@/components/ui/button/Button";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { cn } from "@/components/ui/utils";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
-import { trainingActivitiesApi, trainingError, type TrainingPerson } from "@/services/api/trainingActivities";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
+import { trainingActivitiesApi, trainingError, type TrainingPerson } from "@/api/trainingActivities";
 import { tr } from "@/i18n";
 
 const ROLE_TEXT: Record<string, string> = {
@@ -137,7 +137,7 @@ export function TrainingApproverSelectModal({ activityId, initialFirstId, initia
       onClose={onClose}
       onConfirm={() => complete && onSave(chosen[0].id, chosen[1].id)}
       title={tr("Select Approver")}
-      description={tr("Select two people who hold the permission to approve training content. They approve the content and the test of this training one after the other. Usually the head of the unit concerned and the Quality Manager.")}
+      description={tr("Select two people who hold the permission to approve training content. They approve the content and the test of this training one after the other. Usually the head of the unit concerned and the head of QA or the Quality Manager.")}
       confirmText={tr("Save")}
       confirmDisabled={!complete}
       isLoading={busy}

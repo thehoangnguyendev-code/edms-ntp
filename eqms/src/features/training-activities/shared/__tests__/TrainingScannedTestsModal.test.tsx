@@ -1,12 +1,12 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { TrainingScannedTestsModal } from "../TrainingScannedTestsModal";
+import { TrainingScannedTestsModal } from "@/features/training-activities/shared/TrainingScannedTestsModal";
 
 const personEvidence = vi.fn();
 const personEvidenceFile = vi.fn();
 
-vi.mock("@/services/api/trainingActivities", () => ({
+vi.mock("@/api/trainingActivities", () => ({
   trainingError: (e: unknown) => String(e),
   trainingFilesApi: {
     personEvidence: (...args: unknown[]) => personEvidence(...args),
@@ -14,8 +14,8 @@ vi.mock("@/services/api/trainingActivities", () => ({
     personEvidenceViewConfig: vi.fn(),
   },
 }));
-vi.mock("@/features/documents/shared/components/OnlyOfficeDocumentViewer", () => ({ OnlyOfficeDocumentViewer: () => <div data-testid="office-viewer" /> }));
-vi.mock("@/features/documents/shared/components/DocumentPdfViewer", () => ({ DocumentPdfViewer: ({ fileUrl }: { fileUrl: string }) => <div data-testid="pdf-viewer" data-url={fileUrl} /> }));
+vi.mock("@/components/document-viewer/OnlyOfficeDocumentViewer", () => ({ OnlyOfficeDocumentViewer: () => <div data-testid="office-viewer" /> }));
+vi.mock("@/components/document-viewer/DocumentPdfViewer", () => ({ DocumentPdfViewer: ({ fileUrl }: { fileUrl: string }) => <div data-testid="pdf-viewer" data-url={fileUrl} /> }));
 // One stable function, as the real toast hook gives: a new one on every render would make the table load again and again.
 const toast = { showToast: vi.fn() };
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => toast }));

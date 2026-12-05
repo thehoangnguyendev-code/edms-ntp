@@ -1,3 +1,4 @@
+import { optionText } from "@/components/ui/select/Select";
 import { useViewState } from "@/hooks/useViewState";
 import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
 import { ConfiguredDesktopFilters } from '@/components/ui/filter/ConfiguredDesktopFilters';
@@ -22,17 +23,18 @@ import { IconFilter2, IconPencilMinus, IconToggleLeft, IconToggleRight } from "@
 import { useNavigate } from "react-router-dom";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { documentTypesAdmin } from "@/components/ui/breadcrumb/breadcrumbs.config";
-import { dictionaryApi, documentNameFormatApi } from "@/services/api";
-import { usePortalDropdown } from "@/hooks";
+import { dictionaryApi } from "@/api/dictionary";
+import { documentNameFormatApi } from "@/features/settings/api/documentNameFormats";
+import { usePortalDropdown } from "@/hooks/usePortalDropdown";
 import { useToast } from "@/components/ui/toast";
-import { extractApiMessage } from "@/features/settings/dictionaries/utils";
-import type { DocumentTypeItem } from "@/features/settings/dictionaries/types";
-import type { DocumentNameFormatItem } from "@/features/settings/document-administration/document-name-formats/documentNameFormatTypes";
-import { useDictionaryServerTable } from "@/features/settings/dictionaries/hooks/useDictionaryServerTable";
+import { extractApiMessage } from "@/utils/dictionaries";
+import type { DocumentTypeItem } from "@/types/dictionaries.types";
+import type { DocumentNameFormatItem } from "@/features/settings/document-administration/document-name-formats/documentNameFormat.types";
+import { useDictionaryServerTable } from "@/hooks/useDictionaryServerTable";
 import { usePermissions } from "@/hooks/usePermissions";
-import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
-import { FileIcon } from "@/features/self-service/knowledge/explorer/ExplorerIcons";
-import { typeColor } from "@/features/self-service/knowledge/explorer/explorerModel";
+import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
+import { FileIcon } from "@/components/explorer/explorerIcons";
+import { typeColor } from "@/components/explorer/explorerModel";
 import { ColorPickerInput } from "@/components/ui/color-picker/ColorPickerInput";
 import { useResetPageOnChange } from "@/hooks/useResetPageOnChange";
 import { tr, trFormat } from "@/i18n";
@@ -540,7 +542,7 @@ export const DocumentTypesView: React.FC = () => {
                 }}
                 className={getOptionClassName(statusFilter === opt.value)}
               >
-                <span className="text-xs">{tr(opt.label)}</span>
+                <span className="text-xs">{optionText(opt)}</span>
                 {statusFilter === opt.value && <Check size={16} className="text-emerald-500" />}
               </button>
             ))}

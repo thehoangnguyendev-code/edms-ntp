@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge/Badge";
 import { Popover } from "@/components/ui/popover";
 import { Select } from "@/components/ui/select";
 import { SearchInput } from "@/components/ui/form/SearchInput";
-import { FormField, Input, Textarea } from "@/components/ui/form/ResponsiveForm";
+import { FormField, Input, Textarea } from "@/components/ui/form/responsiveForm";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { FormSection } from "@/components/ui/form/FormSection";
 import { Checkbox } from "@/components/ui/checkbox/Checkbox";
@@ -17,10 +17,10 @@ import { useNavigate } from "react-router-dom";
 import { MoreVertical, Pencil, Pause, Play, UserCog, Plus } from "lucide-react";
 import { PortalDropdownMenu, DropdownMenuItem } from "@/components/ui/dropdown";
 import { usePortalDropdown } from "@/hooks/usePortalDropdown";
-import { ReportListToolbar } from "../shared/ReportListToolbar";
-import { scheduleReasonLabel, scheduleStatusColor, scheduleStatusLabel } from "../shared/reportLabels";
+import { ReportListToolbar } from "@/components/table/ReportListToolbar";
+import { scheduleReasonLabel, scheduleStatusColor, scheduleStatusLabel } from "@/utils/labels/reportLabels";
 import { type DataTableAction, type DataTableColumn, useCustomColumnLayout } from "@/components/ui/table/DataTable";
-import { ReportTabsFrame } from "../shared/ReportTabsFrame";
+import { ReportTabsFrame } from "@/features/report/shared/ReportTabsFrame";
 import { describeFrequency, fromCron } from "./scheduleFrequency";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { useTableDragScroll } from "@/hooks/useTableDragScroll";
@@ -32,16 +32,16 @@ import {
   type ReportScheduleDetail,
   type ReportRecipientCandidate,
   type ReportFormat,
-} from "@/services/api/reports";
+} from "@/api/reports";
 import {
   reportError,
   type ReportTemplate,
-} from "@/services/api/reportTemplates";
-import { ReportLookup } from "../templates/ReportLookup";
+} from "@/api/reportTemplates";
+import { ReportLookup } from "@/features/report/templates/ReportLookup";
 import { DateTimePicker } from "@/components/ui/datetime-picker/DateTimePicker";
 import { IconPencilMinus, IconReplaceUser } from "@tabler/icons-react";
 import { displayDateTime } from "@/utils/format";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr, trFormat } from "@/i18n";
 
 /** A few recipients are named in the cell; when there are more, the count opens a popover with all the names. */
@@ -426,7 +426,7 @@ export function ScheduledReportsView() {
             placeholder={tr("Select a person")}
             options={(ownerChange?.options ?? []).map((c) => ({
               value: c.id,
-              label: c.fullName,
+              raw: true, label: c.fullName,
             }))}
             onChange={(value) => patchOwner({ ownerUserId: String(value) })}
           />

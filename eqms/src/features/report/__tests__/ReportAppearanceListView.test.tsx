@@ -1,10 +1,10 @@
-import "../testing/browserStubs";
+import "@/features/report/testing/browserStubs";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/components/ui/toast/Toast";
-import { ReportAppearanceListView } from "../appearance/ReportAppearanceListView";
-import { reportAppearanceApi } from "@/services/api/reportAppearance";
+import { ReportAppearanceListView } from "@/features/report/appearance/ReportAppearanceListView";
+import { reportAppearanceApi } from "@/features/report/api/reportAppearance";
 
 let canManage = true;
 vi.mock("@/hooks/usePermissions", () => ({ usePermissions: () => ({ hasAnyPermission: (codes: string[]) => canManage && codes.includes("reports.appearance.manage"), hasPermission: () => canManage }) }));
@@ -16,10 +16,10 @@ vi.mock("@/components/ui/page/PageHeader", () => ({
     </header>
   ),
 }));
-vi.mock("../appearance/ReportAppearancePreview", () => ({ ReportAppearancePreview: ({ id, name }: any) => <div data-testid="preview">{`${id}:${name}`}</div> }));
+vi.mock("@/features/report/appearance/ReportAppearancePreview", () => ({ ReportAppearancePreview: ({ id, name }: any) => <div data-testid="preview">{`${id}:${name}`}</div> }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "u1" } }) }));
-vi.mock("@/features/realtime/useEntityChanged", () => ({ useEntityChanged: () => undefined }));
-vi.mock("@/services/api/reportAppearance", () => ({ reportAppearanceApi: { list: vi.fn(), activate: vi.fn(), remove: vi.fn(), create: vi.fn() } }));
+vi.mock("@/hooks/useEntityChanged", () => ({ useEntityChanged: () => undefined }));
+vi.mock("@/features/report/api/reportAppearance", () => ({ reportAppearanceApi: { list: vi.fn(), activate: vi.fn(), remove: vi.fn(), create: vi.fn() } }));
 
 const rows = [
   { id: "a1", name: "Standard", status: "ACTIVE", version: 2, createdAt: "2026-11-01T00:00:00Z", updatedAt: "2026-11-10T00:00:00Z", updatedByName: "Admin", activatedAt: "2026-11-10T00:00:00Z" },

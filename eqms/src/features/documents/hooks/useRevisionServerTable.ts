@@ -1,16 +1,16 @@
-import { downloadTableExport, type TableExportOptions } from '@/services/api/tableExport';
+import { downloadTableExport, type TableExportOptions } from '@/api/tableExport';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useEntityChanged } from "@/features/realtime/useEntityChanged";
+import { useEntityChanged } from "@/hooks/useEntityChanged";
 import { useSearchParams } from "react-router-dom";
-import { useDebounce } from "@/hooks";
+import { useDebounce } from "@/hooks/useDebounce";
 import { useToast } from "@/components/ui/toast";
-import { documentApi } from "@/services/api/documents";
+import { documentApi } from "@/api/documents";
 import type { SelectOption } from "@/components/ui/select/Select";
-import type { User } from "@/types";
+import type { User } from "@/types/user";
 import type { DocumentStatus } from "@/types/document";
-import type { DocumentFiltersLookup } from "@/features/documents/document-list/types";
-import type { Revision } from "@/features/documents/document-revisions/views/types";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import type { DocumentFiltersLookup } from "@/features/documents/document-list/documentList.types";
+import type { Revision } from "@/features/documents/document-revisions/views/revisionViews.types";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 
 type SortDirection = "asc" | "desc";
 
@@ -23,7 +23,7 @@ const ALL_OPTION: SelectOption = { label: "All", value: "All" };
 const REVISION_LIST_REFRESH_KEY = "eqms.documents.revisions.refresh";
 
 const toSelectOptions = (items: { label: string; value: string }[]) =>
-  items.map((item) => ({ label: item.label, value: item.value }));
+  items.map((item) => ({ raw: true, label: item.label, value: item.value }));
 
 const readString = (params: URLSearchParams, key: string, fallback = "") => {
   const value = params.get(key);
@@ -523,7 +523,7 @@ export function useRevisionServerTable({ viewType, currentUser, waitingForMe }: 
 
     const options = [
       ALL_OPTION,
-      ...filtersLookup.authors.map((item) => ({ label: item.label, value: item.value })),
+      ...filtersLookup.authors.map((item) => ({ raw: true, label: item.label, value: item.value })),
     ];
 
     if (currentUser?.id && !options.some((option) => option.value === currentUser.id)) {
@@ -539,7 +539,7 @@ export function useRevisionServerTable({ viewType, currentUser, waitingForMe }: 
 
   const searchAuthors = useCallback(async (query: string): Promise<SelectOption[]> => {
     const response = await documentApi.getRevisionFilters(query);
-    return response.authors.map((item) => ({ label: item.label, value: item.value }));
+    return response.authors.map((item) => ({ raw: true, label: item.label, value: item.value }));
   }, []);
 
   return {

@@ -1409,8 +1409,13 @@ public class RevisionService implements DocumentTrainingCompletion {
         );
         applyTrainingSchedule(revision, request);
         revisionRepository.save(revision);
+        java.util.Set<String> coAuthorsBefore = new java.util.HashSet<>(existingParticipantUserIds(revision.getId(), "CO_AUTHOR"));
         saveRevisionParticipantsFromRequest(revision, request);
         recordRevisionHistory(revision, "UPDATE", revision.getStatus() == null ? null : revision.getStatus().getCode(), revision.getStatus() == null ? null : revision.getStatus().getCode(), "Revision draft updated", currentUser);
+        // A Co-Author added after the file is there is told now; one added before the file is told when the first file is uploaded.
+        if (StringUtils.hasText(revision.getFilePath())) {
+            notifyCoAuthorsReady(revision, currentUser, user -> !coAuthorsBefore.contains(user.getId().toString()));
+        }
         return toDetailResponse(revision);
     }
 
@@ -4945,6 +4950,14 @@ public class RevisionService implements DocumentTrainingCompletion {
      */
     private void notifyCoAuthorsFileReady(DocumentRevisionRecord revision, UserAccount uploadedBy) {
         notifyActorDone(revision, uploadedBy, "Revision File Uploaded");
+        notifyCoAuthorsReady(revision, uploadedBy, user -> true);
+    }
+
+    /**
+     * Sends document.coauthor_edit_ready to the active Co-Authors of a Draft that the filter keeps (all of them for the first file, only the newly added ones when
+     * the list changes after the file is there). The person who acted is never told.
+     */
+    private void notifyCoAuthorsReady(DocumentRevisionRecord revision, UserAccount actor, java.util.function.Predicate<UserAccount> keep) {
         if (notificationDispatcher == null || revision.getStatus() == null || !"DRAFT".equals(revision.getStatus().getCode())) {
             return;
         }
@@ -4953,8 +4966,8 @@ public class RevisionService implements DocumentTrainingCompletion {
                     .findAllByRevision_IdAndParticipantTypeOrderBySequenceOrderAsc(revision.getId(), "CO_AUTHOR")
                     .stream()
                     .map(RevisionWorkflowParticipant::getUser)
-                    .filter(user -> user != null && user.getStatus() == com.eqms.entity.UserStatus.Active
-                            && (uploadedBy == null || !Objects.equals(user.getId(), uploadedBy.getId())))
+                    .filter(user -> user != null && user.getId() != null && user.getStatus() == com.eqms.entity.UserStatus.Active
+                            && (actor == null || !Objects.equals(user.getId(), actor.getId())) && keep.test(user))
                     .toList();
             if (coAuthors.isEmpty()) {
                 return;

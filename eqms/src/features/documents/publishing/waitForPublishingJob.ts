@@ -1,4 +1,4 @@
-import type { PublishingWorkspaceResponse } from "./types";
+import type { PublishingWorkspaceResponse } from "@/features/documents/publishing/publishing.types";
 
 export type PublishingJobStatus = Pick<PublishingWorkspaceResponse,
   "publishingJobId" | "publishingJobStatus" | "publishingJobMessage" | "publishingJobError">;

@@ -1,4 +1,4 @@
-import { ROUTES } from "@/app/routes.constants";
+import { ROUTES } from "@/config/routes";
 
 export interface ReportParent {
   label: string;

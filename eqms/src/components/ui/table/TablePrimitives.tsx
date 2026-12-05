@@ -1,7 +1,7 @@
 import React from "react";
 import { useLanguage } from "@/i18n";
 
-export { TABLE_STYLES } from "./tableStyles";
+export { TABLE_STYLES } from "@/components/ui/table/tableStyles";
 
 /**
  * Shared DOM table primitives for data lists, editable grids, matrices and expanded rows.

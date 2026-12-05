@@ -1,10 +1,10 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { GeneralConfig } from "../../types";
-import { ImageWatermarkTab } from "../ImageWatermarkTab";
+import type { GeneralConfig } from "@/features/settings/configuration/configuration.types";
+import { ImageWatermarkTab } from "@/features/settings/configuration/tabs/ImageWatermarkTab";
 
 const api = vi.hoisted(() => ({ configPreview: vi.fn() }));
-vi.mock("@/services/api/imageWatermark", () => ({ imageWatermarkApi: { configPreview: api.configPreview } }));
+vi.mock("@/api/imageWatermark", () => ({ imageWatermarkApi: { configPreview: api.configPreview } }));
 
 const general = (imageWatermark?: GeneralConfig["imageWatermark"]) => ({ systemName: "EQMS", imageWatermark } as unknown as GeneralConfig);
 

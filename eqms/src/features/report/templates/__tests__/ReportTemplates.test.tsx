@@ -1,20 +1,20 @@
-import "../../testing/browserStubs";
+import "@/features/report/testing/browserStubs";
 import { ToastProvider } from "@/components/ui/toast/Toast";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ReportTemplateCatalog } from "../ReportTemplateCatalog";
-import { ReportTemplateRun } from "../ReportTemplateRun";
-import { ReportTemplateEditor } from "../ReportTemplateEditor";
-import { reportTemplatesApi, type ReportTemplate } from "@/services/api/reportTemplates";
-import { reportsApi } from "@/services/api/reports";
+import { ReportTemplateCatalog } from "@/features/report/templates/ReportTemplateCatalog";
+import { ReportTemplateRun } from "@/features/report/templates/ReportTemplateRun";
+import { ReportTemplateEditor } from "@/features/report/templates/ReportTemplateEditor";
+import { reportTemplatesApi, type ReportTemplate } from "@/api/reportTemplates";
+import { reportsApi } from "@/api/reports";
 
 vi.mock("@/components/ui/page/PageHeader",()=>({PageHeader:({title,actions}:any)=><header><h1>{title}</h1>{actions}</header>}));
 vi.mock("@/hooks/usePermissions",()=>({usePermissions:()=>({hasAnyPermission:()=>true})}));
 vi.mock("@/components/branding/BrandLogo",()=>({useBranding:()=>({compactDesktopFilters:false})}));
-vi.mock("@/services/api/reportTemplates",async importOriginal=>({...await importOriginal<any>(),reportTemplatesApi:{list:vi.fn(),preview:vi.fn(),options:vi.fn(),detail:vi.fn(),sources:vi.fn(),roles:vi.fn(),save:vi.fn(),delete:vi.fn(),capabilities:vi.fn(),newWorkflow:vi.fn().mockResolvedValue({steps:[{code:"DRAFT",label:"Draft",terminal:false}],currentStepIndex:0,skippedSteps:[],terminalProgressStep:""})}}));
-vi.mock("@/services/api/reports",()=>({reportsApi:{createRun:vi.fn(),definitionHistory:vi.fn(),listPins:vi.fn().mockResolvedValue([]),pinReport:vi.fn().mockResolvedValue({}),unpinReport:vi.fn().mockResolvedValue({})}}));
-vi.mock("../../shared/RealtimeReportPreview",()=>({RealtimeReportPreview:()=> <div>Server PDF preview</div>}));
+vi.mock("@/api/reportTemplates",async importOriginal=>({...await importOriginal<any>(),reportTemplatesApi:{list:vi.fn(),preview:vi.fn(),options:vi.fn(),detail:vi.fn(),sources:vi.fn(),roles:vi.fn(),save:vi.fn(),delete:vi.fn(),capabilities:vi.fn(),newWorkflow:vi.fn().mockResolvedValue({steps:[{code:"DRAFT",label:"Draft",terminal:false}],currentStepIndex:0,skippedSteps:[],terminalProgressStep:""})}}));
+vi.mock("@/api/reports",()=>({reportsApi:{createRun:vi.fn(),definitionHistory:vi.fn(),listPins:vi.fn().mockResolvedValue([]),pinReport:vi.fn().mockResolvedValue({}),unpinReport:vi.fn().mockResolvedValue({})}}));
+vi.mock("@/features/report/shared/RealtimeReportPreview",()=>({RealtimeReportPreview:()=> <div>Server PDF preview</div>}));
 const template:ReportTemplate={code:"DOCUMENT_STATUS",sourceCode:"DOCUMENT_STATUS",displayName:"Document Register",description:"Actual metadata",category:"DOCUMENT",classification:"REGULATED",active:true,definitionVersion:1,allowedFormats:["CSV"],limits:{},filterFields:[{code:"search",name:"Search documents",type:"TEXT"}],
   fields:[{code:"documentNumber",name:"Document Number",type:"TEXT",allowed:true,defaultSelected:true,required:true,order:0},{code:"documentName",name:"Document Name",type:"TEXT",allowed:true,defaultSelected:true,required:true,order:1}]};
 const pagination={page:1,limit:10,total:1,totalPages:1};

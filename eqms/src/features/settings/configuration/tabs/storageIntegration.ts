@@ -1,5 +1,5 @@
-import type { IntegrationConfig } from '../types';
-import type { StorageTestPayload } from '@/services/api/settings';
+import type { IntegrationConfig } from '@/features/settings/configuration/configuration.types';
+import type { StorageTestPayload } from '@/api/settings';
 
 /** The longest retention the object storage accepts; the settings call it Permanent. */
 export const MAX_RETENTION_YEARS = 100;

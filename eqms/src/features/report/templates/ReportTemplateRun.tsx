@@ -8,13 +8,12 @@ import { Checkbox } from "@/components/ui/checkbox/Checkbox";
 import { Select } from "@/components/ui/select/Select";
 import { Badge } from "@/components/ui/badge/Badge";
 import { cn } from "@/components/ui/utils";
-import { BackupCopyNotice } from "../shared/BackupCopyNotice";
-import { ReportFieldFilters } from "../shared/ReportFieldFilters";
-import { CORE_GROUP, DEFAULT_MAX_COLUMNS, fieldMatches, groupNames } from "../shared/reportFieldCatalog";
+import { ReportFieldFilters } from "@/features/report/shared/ReportFieldFilters";
+import { CORE_GROUP, DEFAULT_MAX_COLUMNS, fieldMatches, groupNames } from "@/features/report/shared/reportFieldCatalog";
 import { SearchInput } from "@/components/ui/form/SearchInput";
 import { DateTimePicker } from "@/components/ui/datetime-picker/DateTimePicker";
 import { WorkflowStepper } from "@/components/ui/workflow-stepper/WorkflowStepper";
-import { Input } from "@/components/ui/form/ResponsiveForm";
+import { Input } from "@/components/ui/form/responsiveForm";
 import { AlertModal } from "@/components/ui/modal/AlertModal";
 import { ESignatureModal } from "@/components/ui/esign-modal/ESignatureModal";
 import { DataTable, type DataTableColumn } from "@/components/ui/table/DataTable";
@@ -22,7 +21,7 @@ import { TablePagination } from "@/components/ui/table/TablePagination";
 import { SectionLoading } from "@/components/ui/loading/Loading";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { useTableDragScroll } from "@/hooks/useTableDragScroll";
-import { reportsApi, type ReportFormat } from "@/services/api/reports";
+import { reportsApi, type ReportFormat } from "@/api/reports";
 import {
   reportTemplatesApi,
   reportError,
@@ -30,13 +29,13 @@ import {
   type TemplateCriteria,
   type TemplateFilter,
   type TemplatePreview,
-} from "@/services/api/reportTemplates";
-import { ROUTES } from "@/app/routes.constants";
+} from "@/api/reportTemplates";
+import { ROUTES } from "@/config/routes";
 import { ReportLookup } from "./ReportLookup";
 import { DateRangePicker } from "@/components/ui/datetime-picker/DateRangePicker";
-import { RealtimeReportPreview } from "../shared/RealtimeReportPreview";
-import { ReportFilePreview } from "../shared/ReportFilePreview";
-import { reportBreadcrumbs } from "../shared/reportBreadcrumbs";
+import { RealtimeReportPreview } from "@/features/report/shared/RealtimeReportPreview";
+import { ReportFilePreview } from "@/features/report/shared/ReportFilePreview";
+import { reportBreadcrumbs } from "@/features/report/shared/reportBreadcrumbs";
 import { tr, trFormat } from "@/i18n";
 
 const stages = ["Criteria", "Preview", "Output"];
@@ -302,7 +301,6 @@ export function ReportTemplateRun({
         })}
         actions={actionButtons}
       />
-      {template.sourceCode === "BACKUP_RUNS" && <BackupCopyNotice />}
       {/* The steps stand on their own above the form. */}
       <WorkflowStepper steps={stages.map((step) => tr(step))} currentStepIndex={stage} numbered />
       <div className="rounded-xl border border-slate-200 bg-white shadow-sm">

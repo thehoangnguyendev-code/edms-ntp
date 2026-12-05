@@ -1,13 +1,13 @@
 import { trFormat as __ariaTrFormat } from "@/i18n";
 import { useMemo, useState } from "react";
 import { IconBraces, IconCopy } from "@tabler/icons-react";
-import { Input } from "@/components/ui/form/ResponsiveForm";
+import { Input } from "@/components/ui/form/responsiveForm";
 import { FormSection } from "@/components/ui/form/FormSection";
 import { Button } from "@/components/ui/button/Button";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import { DataTable, TABLE_STYLES, type DataTableColumn } from "@/components/ui/table";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
-import { reportTokens } from "../templates/reportTokens";
+import { reportTokens } from "@/features/report/templates/reportTokens";
 import { tr } from "@/i18n";
 
 type Token = (typeof reportTokens)[number];

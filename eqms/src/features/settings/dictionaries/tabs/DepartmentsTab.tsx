@@ -1,3 +1,4 @@
+import { optionText } from "@/components/ui/select/Select";
 import { useViewState } from "@/hooks/useViewState";
 import { ClearFiltersButton, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
 import { ConfiguredDesktopFilters } from '@/components/ui/filter/ConfiguredDesktopFilters';
@@ -13,8 +14,8 @@ import { Checkbox } from "@/components/ui/checkbox/Checkbox";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { DataTable, useCustomColumnLayout, type DataTableAction, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
-import type { DepartmentItem, BusinessUnit } from "../types";
-import { usePortalDropdown } from "@/hooks";
+import type { DepartmentItem, BusinessUnit } from "@/types/dictionaries.types";
+import { usePortalDropdown } from "@/hooks/usePortalDropdown";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { useOpenedFormDirty } from "@/hooks/useFormDirty";
 import { Button } from "@/components/ui/button/Button";
@@ -23,18 +24,18 @@ import {
   FilterAccordionItem,
 } from "@/components/ui/filter/FilterDrawer";
 import { IconFilter2, IconPencilMinus, IconToggleLeft, IconToggleRight } from "@tabler/icons-react";
-import { dictionaryApi } from "@/services/api";
-import { settingsApi } from "@/services/api/settings";
+import { dictionaryApi } from "@/api/dictionary";
+import { settingsApi } from "@/api/settings";
 import type { SelectOption } from "@/components/ui/select/Select";
 import { useToast } from "@/components/ui/toast";
-import { extractApiMessage } from "../utils";
-import { useDictionaryServerTable } from "../hooks/useDictionaryServerTable";
+import { extractApiMessage } from "@/utils/dictionaries";
+import { useDictionaryServerTable } from "@/hooks/useDictionaryServerTable";
 import { usePermissions } from "@/hooks/usePermissions";
-import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
-import { FolderIcon } from "@/features/self-service/knowledge/explorer/ExplorerIcons";
-import { folderColor } from "@/features/self-service/knowledge/explorer/explorerModel";
-import { FolderColorField } from "../FolderColorField";
-import { userOptionLabel } from "../userOptionLabel";
+import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
+import { FolderIcon } from "@/components/explorer/explorerIcons";
+import { folderColor } from "@/components/explorer/explorerModel";
+import { FolderColorField } from "@/features/settings/dictionaries/FolderColorField";
+import { userOptionLabel } from "@/features/settings/dictionaries/userOptionLabel";
 import { useResetPageOnChange } from "@/hooks/useResetPageOnChange";
 import { tr } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
@@ -137,7 +138,7 @@ export const DepartmentsTab = React.forwardRef<
         const businessUnitRows = await dictionaryApi.getBusinessUnits();
         setBusinessUnits(
           businessUnitRows.map((unit) => ({
-            label: unit.name,
+            raw: true, label: unit.name,
             value: unit.name,
           })),
         );
@@ -698,7 +699,7 @@ export const DepartmentsTab = React.forwardRef<
                     businessUnitFilter === opt.value,
                   )}
                 >
-                  <span className="text-xs">{tr(opt.label)}</span>
+                  <span className="text-xs">{optionText(opt)}</span>
                   {businessUnitFilter === opt.value && (
                     <Check size={16} className="text-emerald-500" />
                   )}
@@ -727,7 +728,7 @@ export const DepartmentsTab = React.forwardRef<
                 }}
                 className={getOptionClassName(statusFilter === opt.value)}
               >
-                <span className="text-xs">{tr(opt.label)}</span>
+                <span className="text-xs">{optionText(opt)}</span>
                 {statusFilter === opt.value && (
                   <Check size={16} className="text-emerald-500" />
                 )}

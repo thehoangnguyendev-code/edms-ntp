@@ -2,15 +2,15 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BreadcrumbProvider } from "@/contexts/BreadcrumbContext";
-import { NotificationEventView } from "../NotificationEventView";
+import { NotificationEventView } from "@/features/settings/notifications/NotificationEventView";
 
 const api = vi.hoisted(() => ({ getDetail: vi.fn(), variables: vi.fn(), updateTemplate: vi.fn(), updateAppearance: vi.fn(), updatePolicy: vi.fn(), testSend: vi.fn(), preview: vi.fn() }));
 const everything = vi.hoisted(() => ({ placeholders: vi.fn(), recipientRules: vi.fn(), recipientPreview: vi.fn(), recipientValues: vi.fn() }));
 const toast = vi.hoisted(() => ({ showToast: vi.fn() }));
 const perms = vi.hoisted(() => ({ manage: true }));
 
-vi.mock("@/services/api/notificationPolicy", async () => {
-  const actual = await vi.importActual<typeof import("@/services/api/notificationPolicy")>("@/services/api/notificationPolicy");
+vi.mock("@/api/notificationPolicy", async () => {
+  const actual = await vi.importActual<typeof import("@/api/notificationPolicy")>("@/api/notificationPolicy");
   return { ...actual, notificationPolicyApi: api };
 });
 vi.mock("@/components/ui/color-picker/ColorPickerInput", () => ({
@@ -21,7 +21,7 @@ vi.mock("@/components/ui/color-picker/ColorPickerInput", () => ({
     </label>
   ),
 }));
-vi.mock("@/services/api/notificationAdministration", () => ({ notificationAdministrationApi: everything }));
+vi.mock("@/features/settings/api/notificationAdministration", () => ({ notificationAdministrationApi: everything }));
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => toast }));
 vi.mock("@/hooks/usePermissions", () => ({ usePermissions: () => ({ hasPermissionAlias: () => perms.manage }) }));
 const branding = vi.hoisted(() => ({}));

@@ -1,4 +1,4 @@
-import type { RevisionDetailResponse } from "@/features/documents/document-revisions/detail-revision/types";
+import type { RevisionDetailResponse } from "@/features/documents/document-revisions/detail-revision/detailRevision.types";
 
 export interface SignatureTabRecord {
   actionBy: string;

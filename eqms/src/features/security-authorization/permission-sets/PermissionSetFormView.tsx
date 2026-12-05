@@ -14,12 +14,12 @@ import { FullPageLoading } from "@/components/ui/loading/Loading";
 import { useToast } from "@/components/ui/toast";
 import { PermissionSplitExplorer } from "@/features/security-authorization/shared/explorer/PermissionSplitExplorer";
 import { usePermissionCatalog } from "@/features/security-authorization/shared/usePermissionCatalog";
-import { useSecurityESign } from "@/features/security-authorization/shared/useSecurityESign";
-import { ROUTES } from "@/app/routes.constants";
-import { navigateBack } from "@/app/navigation/backNavigation";
+import { useSecurityESign } from "@/hooks/useSecurityESign";
+import { ROUTES } from "@/config/routes";
+import { navigateBack } from "@/lib/navigation/backNavigation";
 import { permissionSets as permissionSetsBreadcrumb } from "@/components/ui/breadcrumb/breadcrumbs/settings";
-import { settingsApi } from "@/services/api";
-import type { PermissionSetResponse } from "@/services/api/settings";
+import { settingsApi } from "@/api/settings";
+import type { PermissionSetResponse } from "@/api/settings";
 import { tr, getCatalogLanguage } from "@/i18n";
 
 const labelClass = "text-xs sm:text-sm font-medium text-slate-700 mb-1.5 block";

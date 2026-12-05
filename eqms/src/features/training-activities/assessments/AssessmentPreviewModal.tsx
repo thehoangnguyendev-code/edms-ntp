@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { TabNav, type TabItem } from "@/components/ui/tabs/TabNav";
 import { SectionLoading } from "@/components/ui/loading/Loading";
-import { DocumentPdfViewer } from "@/features/documents/shared/components/DocumentPdfViewer";
+import { DocumentPdfViewer } from "@/components/document-viewer/DocumentPdfViewer";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 
 type View = "test" | "key" | "both";

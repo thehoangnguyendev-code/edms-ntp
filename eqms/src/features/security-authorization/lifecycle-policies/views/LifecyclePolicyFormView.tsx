@@ -30,34 +30,34 @@ import { TabNav, type TabItem } from "@/components/ui/tabs/TabNav";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { FullPageLoading } from "@/components/ui/loading/Loading";
 import { cn } from "@/components/ui/utils";
-import { useSecurityESign } from "@/features/security-authorization/shared/useSecurityESign";
+import { useSecurityESign } from "@/hooks/useSecurityESign";
 import { useToast } from "@/components/ui/toast/Toast";
 import { usePermissions } from "@/hooks/usePermissions";
-import { navigateBack } from "@/app/navigation/backNavigation";
-import { workflowActionPolicyApi } from "@/services/api/workflowActionPolicy";
+import { navigateBack } from "@/lib/navigation/backNavigation";
+import { workflowActionPolicyApi } from "@/features/security-authorization/api/workflowActionPolicy";
 import {
   lifecycleStatePolicyApi,
   type LifecycleStatePolicy,
   type LifecycleStatePolicyOptions,
-} from "@/services/api/lifecycleStatePolicy";
+} from "@/features/security-authorization/api/lifecycleStatePolicy";
 import { lifecyclePoliciesSubPage } from "@/components/ui/breadcrumb/breadcrumbs/settings";
-import { WorkflowPolicyActorSelector } from "../components/WorkflowPolicyActorSelector";
-import { WorkflowPolicyDiffModal } from "../components/WorkflowPolicyDiffModal";
-import { PolicyRuleLayout, type PolicyLayoutMode } from "../components/PolicyRuleLayouts";
-import { extractApiError } from "../workflowPolicyUtils";
+import { WorkflowPolicyActorSelector } from "@/features/security-authorization/lifecycle-policies/components/WorkflowPolicyActorSelector";
+import { WorkflowPolicyDiffModal } from "@/features/security-authorization/lifecycle-policies/components/WorkflowPolicyDiffModal";
+import { PolicyRuleLayout, type PolicyLayoutMode } from "@/features/security-authorization/lifecycle-policies/components/policyRuleLayouts";
+import { extractApiError } from "@/features/security-authorization/lifecycle-policies/workflowPolicyUtils";
 import { PermissionSplitExplorer } from "@/features/security-authorization/shared/explorer/PermissionSplitExplorer";
 import { usePermissionCatalog } from "@/features/security-authorization/shared/usePermissionCatalog";
 import { MultiSelect } from "@/components/ui/select/MultiSelect";
 import {
   securityApi,
   type AuthorizationRelationDefinition,
-} from "@/services/api/security";
+} from "@/api/security";
 import type {
   WorkflowActionPolicy,
   WorkflowActionPolicyActorRequest,
   WorkflowActionPolicyOptions,
   WorkflowActionPolicyPreviewResponse,
-} from "../types";
+} from "@/features/security-authorization/lifecycle-policies/lifecyclePolicies.types";
 import { IconHierarchy, IconSection } from "@tabler/icons-react";
 import { moduleDisplayName } from "@/utils/moduleDisplay";
 import { tr, trFormat, getCatalogLanguage } from "@/i18n";
@@ -402,7 +402,7 @@ const TransitionPolicyForm: React.FC = () => {
   const docTypeOptions: SelectOption[] = [
     { label: tr("None (global)"), value: "" },
     ...(options?.documentTypes ?? []).map((d) => ({
-      label: d.name,
+      raw: true, label: d.name,
       value: d.id,
     })),
   ];

@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { PolicyRuleLayout, describePolicy, type PolicyLayoutMode, type PolicyRuleFormValues, type PolicyRuleLayoutProps } from "../PolicyRuleLayouts";
-import type { WorkflowActionPolicy } from "../../types";
+import { PolicyRuleLayout, describePolicy, type PolicyLayoutMode, type PolicyRuleFormValues, type PolicyRuleLayoutProps } from "@/features/security-authorization/lifecycle-policies/components/policyRuleLayouts";
+import type { WorkflowActionPolicy } from "@/features/security-authorization/lifecycle-policies/lifecyclePolicies.types";
 
 afterEach(cleanup);
 

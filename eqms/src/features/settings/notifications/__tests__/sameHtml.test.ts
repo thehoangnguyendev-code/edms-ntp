@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sameHtml } from "../sameHtml";
+import { sameHtml } from "@/features/settings/notifications/sameHtml";
 
 describe("the wording an editor gives back is the wording that was saved", () => {
   it("ignores the white space between tags and runs of white space", () => {

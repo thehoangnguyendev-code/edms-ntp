@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { QrCodeFields } from "../MarkingEditors";
+import { QrCodeFields } from "@/components/marking/markingEditors";
 
 const value = { qrCodePosition: "BOTTOM_RIGHT", qrCodeSizeMm: 20, qrCodePages: "ALL" };
 

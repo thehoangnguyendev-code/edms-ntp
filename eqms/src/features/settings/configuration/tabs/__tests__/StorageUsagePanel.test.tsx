@@ -2,12 +2,12 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const http = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn() }));
-vi.mock("@/services/api/client", () => ({ api: http }));
+vi.mock("@/lib/api-client", () => ({ api: http }));
 // the chart itself is Chart.js on a canvas: what it is given is what matters here
 vi.mock("@/components/ui/chart", () => ({ ChartCanvas: ({ config }: { config: unknown }) => <div data-testid="chart" data-config={JSON.stringify(config)} /> }));
 
-import { StorageUsagePanel, growthOf } from "../StorageUsagePanel";
-import { useStoragePolicyDraft } from "../../useStoragePolicyDraft";
+import { StorageUsagePanel, growthOf } from "@/features/settings/configuration/tabs/StorageUsagePanel";
+import { useStoragePolicyDraft } from "@/features/settings/configuration/useStoragePolicyDraft";
 
 const GIB = 1024 ** 3;
 const snap = (daysAgo: number, totalBytes: number) => ({ measuredAt: new Date(Date.UTC(2026, 9, 28) - daysAgo * 86400000).toISOString(), totalBytes, objectVersions: 10, byDomain: { documents: totalBytes * 0.75, training: totalBytes * 0.25 }, byFileType: { ".pdf": totalBytes } });

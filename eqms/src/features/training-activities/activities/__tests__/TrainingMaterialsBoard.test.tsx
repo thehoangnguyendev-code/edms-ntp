@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { TrainingMaterialsBoard, type MaterialItem, type TrainingMaterialsLayout } from "../components/TrainingMaterialsBoard";
+import { TrainingMaterialsBoard, type MaterialItem, type TrainingMaterialsLayout } from "@/features/training-activities/activities/components/TrainingMaterialsBoard";
 
 beforeAll(() => {
   (globalThis as { ResizeObserver?: unknown }).ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };

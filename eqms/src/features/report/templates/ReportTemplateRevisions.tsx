@@ -6,7 +6,7 @@ import { IconInfoCircle } from "@tabler/icons-react";
 import { PortalDropdownMenu, DropdownMenuItem } from "@/components/ui/dropdown";
 import { usePortalDropdown } from "@/hooks/usePortalDropdown";
 import { useLocation, useNavigate } from "react-router-dom";
-import { ROUTES } from "@/app/routes.constants";
+import { ROUTES } from "@/config/routes";
 import { Badge } from "@/components/ui/badge/Badge";
 import { FilterSearchInput } from "@/components/ui/filter/FilterSearchInput";
 import {
@@ -22,10 +22,10 @@ import {
   type ReportRevisionPage,
   type ReportRevisionRow,
   type ReportRevisionStatus,
-} from "@/services/api/reportTemplates";
+} from "@/api/reportTemplates";
 import { displayDateTime } from "@/utils/format";
-import { reportRevisionLabel } from "../shared/reportLabels";
-import { comingFrom } from "../shared/reportRevisionParent";
+import { reportRevisionLabel } from "@/utils/labels/reportLabels";
+import { comingFrom } from "@/features/report/shared/reportRevisionParent";
 
 export const REVISION_STATUS: Record<
   ReportRevisionStatus,

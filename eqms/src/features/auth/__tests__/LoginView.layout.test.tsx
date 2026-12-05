@@ -7,12 +7,11 @@ vi.mock("@/components/branding/BrandLogo", () => ({
   BrandLogo: () => <img alt="logo" />,
   useBranding: () => branding.value,
 }));
-vi.mock("@/features/maintenance/LoginMaintenanceNotice", () => ({ LoginMaintenanceNotice: () => null }));
 vi.mock("@/components/branding/AuthVideoBackground", () => ({ AuthVideoBackground: () => null }));
 vi.mock("@/components/branding/loginLogoTransition", () => ({ captureLoginLogo: () => null, startLoginLogoTransition: vi.fn() }));
 vi.mock("@/components/ui/loading/Loading", () => ({ FullPageLoading: () => null }));
 
-import { LoginView } from "../LoginView";
+import { LoginView } from "@/features/auth/LoginView";
 
 beforeEach(() => {
   window.matchMedia = ((query: string) => ({

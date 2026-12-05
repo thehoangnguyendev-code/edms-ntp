@@ -21,7 +21,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 /**
  * The numbers of the records that had only a name (AUDIT-OBJECT-REGISTRY-2026-11-17): Scheduled Report Number, Audit Trail Campaign Number, Access Review
- * Campaign Number, Object Access Rule Number, Backup Alert Number, Announcement Number, Recall Batch Number. The format of each kind is set in System Administration > Object Numbering:
+ * Campaign Number, Object Access Rule Number, Announcement Number, Recall Batch Number. The format of each kind is set in System Administration > Object Numbering:
  * a prefix, a separator, the year or not, and the number of digits. A number is given once, from a counter that only goes up (kept per kind and per year, in the
  * same transaction as the record, so two people creating at once never get the same number), and it never changes: a change of format applies to the records
  * made after it. A number that was given and whose record was not saved is not given again; the gap is the price of never repeating a number.
@@ -32,9 +32,11 @@ public class ObjectNumberService {
     public static final String AUDIT_TRAIL_CAMPAIGN = "AUDIT_TRAIL_CAMPAIGN";
     public static final String ACCESS_REVIEW_CAMPAIGN = "ACCESS_REVIEW_CAMPAIGN";
     public static final String OBJECT_ACCESS_RULE = "OBJECT_ACCESS_RULE";
-    public static final String BACKUP_ALERT = "BACKUP_ALERT";
     public static final String ANNOUNCEMENT = "ANNOUNCEMENT";
     public static final String RECALL_BATCH = "RECALL_BATCH";
+    /** DEC-BACKUP-2026-12-04-01: a report a backup job sent, and a restore record built from a restore report. */
+    public static final String BACKUP_REPORT_KIND = "BACKUP_REPORT";
+    public static final String RESTORE_RECORD_KIND = "RESTORE_RECORD";
 
     /** The separator is typed by the administrator: up to 3 characters, none of them a space, a control character or one that could break a code (< > " ' \ %). Empty is allowed (ANN20260015). */
     private static final Pattern SEPARATOR = Pattern.compile("[^\\s\\p{Cntrl}<>\"'\\\\%]{0,3}");
@@ -182,25 +184,6 @@ public class ObjectNumberService {
             jdbc.update("update " + table + " set " + numberColumn + " = ? where id = ?", number, row.get("id"));
         }
         return rows.size();
-    }
-
-    /** The number of a backup alert, given the first time this system sees the alert; the same alert always has the same number. */
-    @Transactional
-    public String backupAlertNumber(String alertId, int year) {
-        List<String> existing = jdbc.queryForList("select alert_number from backup_alert_numbers where alert_id = ?", String.class, alertId);
-        if (!existing.isEmpty()) return existing.getFirst();
-        // two requests may see the same new alert at once: the first insert wins and the other reads it
-        String number = allocate(BACKUP_ALERT, year);
-        int inserted = jdbc.update("insert into backup_alert_numbers(alert_id, alert_number) values (?, ?) on conflict (alert_id) do nothing", alertId, number);
-        if (inserted == 1) return number;
-        return jdbc.queryForObject("select alert_number from backup_alert_numbers where alert_id = ?", String.class, alertId);
-    }
-
-    /** The identifiers of the backup alerts whose number contains the text (a person searching the list by number). */
-    public List<String> backupAlertIdsByNumber(String term) {
-        if (term == null || term.isBlank()) return List.of();
-        String like = "%" + term.trim().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
-        return jdbc.queryForList("select alert_id from backup_alert_numbers where eqms_fold(alert_number) like eqms_fold(?) order by alert_number limit 100", String.class, like);
     }
 
     private void require(UserAccount actor, String... codes) {

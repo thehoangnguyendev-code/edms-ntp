@@ -1,3 +1,4 @@
+import { optionText } from "@/components/ui/select/Select";
 import { trFormat as __ariaTrFormat } from "@/i18n";
 import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
 import { ConfiguredDesktopFilters } from '@/components/ui/filter/ConfiguredDesktopFilters';
@@ -25,18 +26,20 @@ import { AlertModal } from "@/components/ui/modal/AlertModal";
 import { DateTimePicker } from "@/components/ui/datetime-picker/DateTimePicker";
 import { DateRangePicker } from "@/components/ui/datetime-picker/DateRangePicker";
 import { cn } from "@/components/ui/utils";
-import { useDebounce, useLocalizationPreferences, usePortalDropdown } from "@/hooks";
+import { useDebounce } from "@/hooks/useDebounce";
+import { useLocalizationPreferences } from "@/hooks/useLocalizationPreferences";
+import { usePortalDropdown } from "@/hooks/usePortalDropdown";
 import { PortalDropdownMenu, DropdownMenuItem } from "@/components/ui/dropdown";
-import { settingsApi } from "@/services/api";
-import type { AccessReviewCampaignSummary, AccessReviewListOption } from "@/services/api/settings";
+import { settingsApi } from "@/api/settings";
+import type { AccessReviewCampaignSummary, AccessReviewListOption } from "@/api/settings";
 import { accessReview as accessReviewBreadcrumb } from "@/components/ui/breadcrumb/breadcrumbs/settings";
 import { usePermissions } from "@/hooks/usePermissions";
-import { ROUTES } from "@/app/routes.constants";
+import { ROUTES } from "@/config/routes";
 import { formatDateTime, formatDateUS } from "@/utils/format";
-import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr } from "@/i18n";
-import { useWaitingForMe } from "@/features/navigation/useWaitingForMe";
+import { useWaitingForMe } from "@/hooks/useWaitingForMe";
 import { statusColor } from "@/components/ui/badge/statusColors";
 
 const statusBadge = (status: AccessReviewCampaignSummary["status"]) =>
@@ -587,7 +590,7 @@ export const AccessReviewView: React.FC = () => {
                     : "bg-white border-slate-200 text-slate-500 font-medium hover:border-slate-300",
                 )}
               >
-                <span className="text-xs">{tr(opt.label)}</span>
+                <span className="text-xs">{optionText(opt)}</span>
                 {statusFilter === opt.value && <Check className="h-4 w-4 text-emerald-500" />}
               </button>
             ))}

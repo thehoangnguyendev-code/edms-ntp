@@ -1,8 +1,8 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { EXPAND_CONTENT_MOTION, useExpandTransition } from "@/components/ui/table/expandMotion";
-import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
-import type { ReportNameFormatListItem } from "@/services/api/reportNameFormats";
+import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
+import type { ReportNameFormatListItem } from "@/features/report/api/reportNameFormats";
 import { tr, trFormat } from "@/i18n";
 
 interface ExpandedReportNameFormatRowProps {

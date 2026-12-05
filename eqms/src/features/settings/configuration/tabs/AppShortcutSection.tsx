@@ -3,7 +3,7 @@ import { Info } from "lucide-react";
 import { Button } from "@/components/ui/button/Button";
 import { ColorPickerInput } from "@/components/ui/color-picker/ColorPickerInput";
 import { useToast } from "@/components/ui/toast/Toast";
-import type { GeneralConfig } from "../types";
+import type { GeneralConfig } from "@/features/settings/configuration/configuration.types";
 import { tr, trFormat } from "@/i18n";
 
 export const APP_ICON_MIN_SIDE = 512;

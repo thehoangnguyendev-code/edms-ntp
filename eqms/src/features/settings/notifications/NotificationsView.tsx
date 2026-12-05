@@ -7,8 +7,8 @@ import { Button } from "@/components/ui/button/Button";
 import { Badge } from "@/components/ui/badge/Badge";
 import { TabNav, type TabItem } from "@/components/ui/tabs/TabNav";
 import { TABLE_STYLES, type DataTableColumn } from "@/components/ui/table";
-import { ServerListPanel, type ListFilter } from "@/features/backup-restore/components/ServerListPanel";
-import { ROUTES } from "@/app/routes.constants";
+import { ServerListPanel, type ListFilter } from "@/components/backup-restore/ServerListPanel";
+import { ROUTES } from "@/config/routes";
 import { notificationsAdmin as notificationsBreadcrumb } from "@/components/ui/breadcrumb/breadcrumbs/settings";
 import { formatDateTime } from "@/utils/format";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -16,8 +16,8 @@ import {
   notificationAdministrationApi,
   type AdministrationChannel,
   type NotificationAdministrationRow,
-} from "@/services/api/notificationAdministration";
-import { emailTemplateApi } from "@/services/api/emailTemplates";
+} from "@/features/settings/api/notificationAdministration";
+import { emailTemplateApi } from "@/features/settings/api/emailTemplates";
 import { MODULE_OPTIONS, PRIORITY_COLOR, moduleLabel, priorityLabel } from "./labels";
 import { useServerList } from "./useServerList";
 import { useRowMenu } from "./components/useRowMenu";

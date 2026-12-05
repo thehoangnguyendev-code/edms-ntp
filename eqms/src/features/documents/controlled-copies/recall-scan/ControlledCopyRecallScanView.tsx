@@ -1,9 +1,9 @@
-import { navigateBack } from "@/app/navigation/backNavigation";
+import { navigateBack } from "@/lib/navigation/backNavigation";
 import { useViewState } from "@/hooks/useViewState";
 import { trFormat as __ariaTrFormat } from "@/i18n";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, ArrowRight, CheckCircle2, Eye, Loader2, Trash2, Undo2 } from "lucide-react";
-import { ROUTES } from "@/app/routes.constants";
+import { ROUTES } from "@/config/routes";
 import { Badge } from "@/components/ui/badge/Badge";
 import { flagColor } from "@/utils/status";
 import { Button } from "@/components/ui/button";
@@ -13,7 +13,7 @@ import { ESignatureModal } from "@/components/ui/esign-modal/ESignatureModal";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { DataTable, useCustomColumnLayout, type DataTableAction, type DataTableColumn } from "@/components/ui/table";
-import { TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
+import { TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { useToast } from "@/components/ui/toast/Toast";
 import { cn } from "@/components/ui/utils";
@@ -23,7 +23,9 @@ import { RecallUploadArea } from "./RecallUploadArea";
 import { formatBytes } from "./recallFormat";
 import { ScanPreviewModal } from "@/features/documents/shared/components/ScanPreviewModal";
 import { useRetainedValue } from "@/features/documents/shared/useRetainedValue";
-import { useDebounce, useNavigateWithLoading, useTableDragScroll } from "@/hooks";
+import { useDebounce } from "@/hooks/useDebounce";
+import { useNavigateWithLoading } from "@/hooks/useNavigateWithLoading";
+import { useTableDragScroll } from "@/hooks/useTableDragScroll";
 import { FilterSearchInput } from "@/components/ui/filter/FilterSearchInput";
 import { usePermissions } from "@/hooks/usePermissions";
 import {
@@ -39,11 +41,11 @@ import {
   type RecallItemQuery,
   type RecallQrStatus,
   type RecallUploadStep,
-} from "@/services/api/controlledCopyRecallBatches";
+} from "@/features/documents/api/controlledCopyRecallBatches";
 import { formatDateTime } from "@/utils/format";
 import { getApiErrorMessage } from "@/utils/apiError";
 import { IconForms, IconTrash, IconX } from "@tabler/icons-react";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr, trFormat, trPlural, getCatalogLanguage } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
 

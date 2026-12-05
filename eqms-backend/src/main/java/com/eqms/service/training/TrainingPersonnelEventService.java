@@ -183,6 +183,9 @@ public class TrainingPersonnelEventService implements com.eqms.service.UserLifec
 
     private static final Map<String, String> TITLE = Map.of("NEW_HIRE", "a new employee", "ABSENCE_RETURN", "a return after a long absence", "DEPT_TRANSFER", "a move to another department",
             "POSITION_CHANGE", "a change of position", "START_DATE_MISSING", "a start date that is missing");
+    /** The same events in the words of SOP.0003, for the Vietnamese wording of the notice (titleVi, messageVi). */
+    private static final Map<String, String> TITLE_VI = Map.of("NEW_HIRE", "nhân viên mới", "ABSENCE_RETURN", "trở lại làm việc sau thời gian vắng mặt dài", "DEPT_TRANSFER", "chuyển sang bộ phận khác",
+            "POSITION_CHANGE", "thay đổi vị trí công việc", "START_DATE_MISSING", "chưa có ngày bắt đầu làm việc");
 
     private void tellAbout(UUID eventId, boolean reminder) {
         Map<String, Object> e = jdbc.queryForList("""
@@ -198,14 +201,21 @@ public class TrainingPersonnelEventService implements com.eqms.service.UserLifec
             for (UUID qa : jdbc.queryForList("select id from departments where code = 'QA'", UUID.class)) for (UserAccount p : recipients.holders("training.code.allocate", qa)) who.put(p.getId(), p);
         }
         String what = TITLE.getOrDefault(String.valueOf(e.get("kind")), "an event");
+        String whatVi = TITLE_VI.getOrDefault(String.valueOf(e.get("kind")), "một sự kiện");
         String name = e.get("full_name") + (e.get("employee_code") == null ? "" : " (" + e.get("employee_code") + ")");
-        String message = (reminder ? "Still waiting: " : "") + name + " — " + what + " (" + e.get("event_date") + "). "
-                + ("START_DATE_MISSING".equals(e.get("kind")) ? "Enter the start date in the user profile so that the training of a new employee can start (SOP.0003 5.1)."
+        String day = com.eqms.util.DateTimeFormatUtils.formatDate(e.get("event_date"));
+        boolean startDateMissing = "START_DATE_MISSING".equals(e.get("kind"));
+        String message = (reminder ? "Still waiting: " : "") + name + " — " + what + " (" + day + "). "
+                + (startDateMissing ? "Enter the start date in the user profile so that the training of a new employee can start (SOP.0003 5.1)."
                 : "Open the training review and start the work the SOP asks for (SOP.0003 5.1, 5.3.11).");
+        String messageVi = (reminder ? "Vẫn đang chờ xử lý: " : "") + name + " — " + whatVi + " (" + day + "). "
+                + (startDateMissing ? "Hãy nhập ngày bắt đầu làm việc trong hồ sơ người dùng để có thể bắt đầu đào tạo nhân viên mới (SOP.0003 5.1)."
+                : "Hãy mở Rà soát Đào tạo và thực hiện các công việc theo SOP (SOP.0003 5.1, 5.3.11).");
+        Map<String, String> vietnamese = Map.of("titleVi", "Đào tạo: " + whatVi + " — " + e.get("full_name"), "messageVi", messageVi);
         for (UserAccount person : who.values()) {
             if (person.getId().equals(e.get("person_user_id"))) continue;
-            notifier.send("TRAINING_PERSONNEL_EVENT", person, null, "Training: " + what + " — " + e.get("full_name"), message, "TRAINING_PERSONNEL_EVENTS", eventId,
-                    "personnel-event:" + eventId + (reminder ? ":" + LocalDate.now(TrainingNumberService.ZONE) : ""));
+            notifier.sendKeyed("TRAINING_PERSONNEL_EVENT", person, null, "Training: " + what + " — " + e.get("full_name"), message, "TRAINING_PERSONNEL_EVENTS", eventId,
+                    "personnel-event:" + eventId + (reminder ? ":" + LocalDate.now(TrainingNumberService.ZONE) : ""), null, null, vietnamese);
         }
         jdbc.update("update training_personnel_events set last_reminded_at = now() where id = ?", eventId);
     }

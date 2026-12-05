@@ -1,4 +1,4 @@
-import type { DocumentSummary } from "@/types";
+import type { DocumentSummary } from "@/types/document";
 
 export interface DocumentRelationBase extends Omit<DocumentSummary, "documentName" | "type" | "status"> {
   created?: string;

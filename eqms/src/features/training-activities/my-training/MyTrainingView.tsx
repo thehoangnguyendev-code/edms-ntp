@@ -1,12 +1,12 @@
-import { browserQuery } from "@/app/navigation/publicBrowserRouter";
+import { browserQuery } from "@/lib/navigation/publicBrowserRouter";
 import { useCallback, useState } from "react";
 import { tr } from "@/i18n";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { Button } from "@/components/ui/button/Button";
 import { TabNav, type TabItem } from "@/components/ui/tabs/TabNav";
-import { trainingBreadcrumbs, TRAINING_PAGES } from "../shared/trainingLabels";
-import { ROUTES } from "@/app/routes.constants";
+import { trainingBreadcrumbs, TRAINING_PAGES } from "@/utils/labels/trainingLabels";
+import { ROUTES } from "@/config/routes";
 import { MyTrainingTodoTab } from "./tabs/MyTrainingTodoTab";
 import { MyTrainingSignaturesTab } from "./tabs/MyTrainingSignaturesTab";
 import { MyTrainingCopiesTab } from "./tabs/MyTrainingCopiesTab";

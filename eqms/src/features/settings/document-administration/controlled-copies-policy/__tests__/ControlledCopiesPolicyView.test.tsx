@@ -15,12 +15,12 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => mocks.toast }));
 vi.mock("@/hooks/usePermissions", () => ({ usePermissions: () => ({ hasPermissionAlias: mocks.hasPermissionAlias }) }));
 vi.mock("@/hooks/useNavigateWithLoading", () => ({ useNavigateWithLoading: () => ({ navigateTo: vi.fn() }) }));
-vi.mock("@/features/security-authorization/shared/useSecurityESign", () => ({ useSecurityESign: () => ({ requestSignature: mocks.requestSignature, signatureModal: null }) }));
-vi.mock("@/services/api", () => ({ controlledCopyPolicyApi: mocks }));
-vi.mock("@/services/api/dictionary", () => ({ dictionaryApi: { getDocumentTypes: async () => [], getDepartments: async () => [] } }));
-vi.mock("../MarkingPreviewPane", () => ({ MarkingPreviewPane: () => null }));
+vi.mock("@/hooks/useSecurityESign", () => ({ useSecurityESign: () => ({ requestSignature: mocks.requestSignature, signatureModal: null }) }));
+vi.mock("@/api/controlledCopyPolicy", () => ({ controlledCopyPolicyApi: mocks }));
+vi.mock("@/api/dictionary", () => ({ dictionaryApi: { getDocumentTypes: async () => [], getDepartments: async () => [] } }));
+vi.mock("@/features/settings/document-administration/controlled-copies-policy/MarkingPreviewPane", () => ({ MarkingPreviewPane: () => null }));
 
-import { ControlledCopiesPolicyView } from "../ControlledCopiesPolicyView";
+import { ControlledCopiesPolicyView } from "@/features/settings/document-administration/controlled-copies-policy/ControlledCopiesPolicyView";
 
 const placements = [
   { pages: "FIRST", stampX: 0.1, stampY: 0.2, stampWidthPercent: 30, watermarkX: 0.4, watermarkY: 0.5, watermarkScalePercent: 90, watermarkAngleDegrees: 35 },

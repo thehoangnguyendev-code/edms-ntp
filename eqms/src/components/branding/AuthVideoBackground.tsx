@@ -1,6 +1,6 @@
 import { useReducedMotion } from 'motion/react';
 import { useBranding } from './BrandLogo';
-import { config } from '@/config';
+import { config } from "@/config";
 
 export function AuthVideoBackground() {
   const { authBackground } = useBranding();

@@ -3,9 +3,9 @@ import { Badge } from "@/components/ui/badge/Badge";
 import { Checkbox } from "@/components/ui/checkbox/Checkbox";
 import { SearchInput } from "@/components/ui/form/SearchInput";
 import { TablePagination } from "@/components/ui/table/TablePagination";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { useDebounce } from "@/hooks/useDebounce";
-import { documentApi } from "@/services/api/documents";
+import { documentApi } from "@/api/documents";
 import { Chips } from "./JobAssignmentSummary";
 import { tr } from "@/i18n";
 

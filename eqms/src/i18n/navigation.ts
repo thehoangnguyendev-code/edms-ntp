@@ -1,4 +1,4 @@
-import type { NavItem } from '@/types';
+import type { NavItem } from "@/types/app";
 
 /**
  * Replaces the presentation label of every navigation node, keeping its id, path, permissions and children untouched.

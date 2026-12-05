@@ -1,6 +1,6 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { Reveal } from "../Reveal";
+import { Reveal } from "@/features/security-authorization/shared/explorer/Reveal";
 
 afterEach(cleanup);
 

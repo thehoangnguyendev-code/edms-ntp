@@ -8,7 +8,7 @@ import java.util.Map;
 /**
  * Every placeholder the senders of the system fill in, by module: the mail and notification builders (EmailNotificationService, AuthService),
  * the document, revision and workflow notifiers, the controlled and uncontrolled copy services, Training Management, the Knowledge Base, access
- * review, user management and Backup & Restore. A placeholder is listed here when some sender of that module supplies a value for it; the events
+ * review and user management. A placeholder is listed here when some sender of that module supplies a value for it; the events
  * and the email messages add their own on top of these. Kept in code, beside the senders, so a new placeholder is added where it is first sent.
  */
 public final class NotificationPlaceholderCatalog {
@@ -23,7 +23,6 @@ public final class NotificationPlaceholderCatalog {
     public static final String KNOWLEDGE = "Knowledge Base";
     public static final String SECURITY = "Security and Access";
     public static final String ACCESS_REVIEW = "Access Review";
-    public static final String BACKUP = "Backup & Restore";
     public static final String PREFERENCES = "Preferences";
     /** What a placeholder that only an event or an email message uses is filed under. */
     public static final String OTHER = "Other";
@@ -200,9 +199,6 @@ public final class NotificationPlaceholderCatalog {
         // Access Review
         one(ACCESS_REVIEW, "campaignName", "Campaign name", "Q3 Audit Trail Review");
         one(ACCESS_REVIEW, "dueDate", "Due date", "31/12/2026");
-
-        // Backup & Restore
-        one(BACKUP, "backupNumber", "Backup number", "BK-2026-0042");
 
         // Preferences
         one(PREFERENCES, "preferenceName", "Preference", "Email notifications");

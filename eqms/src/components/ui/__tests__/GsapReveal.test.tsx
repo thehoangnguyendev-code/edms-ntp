@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { GsapReveal } from "../GsapReveal";
+import { GsapReveal } from "@/components/ui/GsapReveal";
 
 beforeEach(() => {
   // reduce motion: the block appears and leaves at once

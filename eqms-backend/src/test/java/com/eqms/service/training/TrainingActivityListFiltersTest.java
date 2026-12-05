@@ -58,6 +58,17 @@ class TrainingActivityListFiltersTest {
                 .isInstanceOf(IllegalArgumentException.class).hasMessage("TRAINING_SORT_NOT_ALLOWED");
     }
 
+    /** Training Unit filter (owner 2026-12-04): a unit travels as a parameter, NONE means no session has a unit, anything else is ignored. */
+    @Test
+    void theTrainingUnitFilterIsAParameterAndOnlyKnownUnitsCount() {
+        String withUnit = pageSql("createdAt", new ListFilters(null, null, null, null, null, null, null, null, null, false, "QA"));
+        assertThat(withUnit).contains("s.training_unit = ?").doesNotContain("'QA'");
+        org.mockito.Mockito.clearInvocations(jdbc);
+        assertThat(pageSql("createdAt", new ListFilters(null, null, null, null, null, null, null, null, null, false, "NONE"))).contains("not exists (select 1 from training_sessions s where s.activity_id = t.id and s.training_unit is not null)");
+        org.mockito.Mockito.clearInvocations(jdbc);
+        assertThat(pageSql("createdAt", new ListFilters(null, null, null, null, null, null, null, null, null, false, "x' or 1=1"))).doesNotContain("s.training_unit = ?").doesNotContain("s.training_unit is not null");
+    }
+
     @Test
     void theNewFiltersAreParametersOfTheQuery() {
         String sql = pageSql("createdAt", new ListFilters("CLASSROOM", "NEW_SOP", true, "2026-10-01", "2026-10-31", "2026-11-01", "2026-11-30", "2026-09-01", "2026-09-30"));

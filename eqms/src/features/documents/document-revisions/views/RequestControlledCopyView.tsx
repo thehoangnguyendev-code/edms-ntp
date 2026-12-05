@@ -2,7 +2,7 @@ import { tr as __ariaTr, trFormat as __ariaTrFormat } from "@/i18n";
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { cn } from "@/components/ui/utils";
 import { useLocation } from "react-router-dom";
-import { ROUTES } from "@/app/routes.constants";
+import { ROUTES } from "@/config/routes";
 import { AlertCircle, X, FileText, MapPin, Info } from "lucide-react";
 import { Button } from "@/components/ui/button/Button";
 import { Select } from "@/components/ui/select/Select";
@@ -25,16 +25,16 @@ import {
 import { displayDate, toTitleCase } from "@/utils/format";
 import { FullPageLoading } from "@/components/ui/loading/Loading";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
-import { useNavigateWithLoading } from "@/hooks";
+import { useNavigateWithLoading } from "@/hooks/useNavigateWithLoading";
 import { TabNav, type TabItem } from "@/components/ui/tabs/TabNav";
-import { documentApi } from "@/services/api/documents";
-import { settingsApi } from "@/services/api/settings";
-import { metadataApi } from "@/services/api/metadata";
-import { dictionaryApi } from "@/services/api/dictionary";
+import { documentApi } from "@/api/documents";
+import { settingsApi } from "@/api/settings";
+import { metadataApi } from "@/api/metadata";
+import { dictionaryApi } from "@/api/dictionary";
 import { usePermissions } from "@/hooks/usePermissions";
 import { IconUsersGroup } from "@tabler/icons-react";
 import type { ControlledCopyRequestRouteState } from "@/features/documents/shared/controlledCopyRequest";
-import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
+import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { tr } from "@/i18n";
 
 // --- Types ---

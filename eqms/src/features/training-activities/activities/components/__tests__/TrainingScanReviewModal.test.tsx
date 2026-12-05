@@ -3,17 +3,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const files = vi.hoisted(() => ({ personEvidenceFile: vi.fn(), personEvidenceViewConfig: vi.fn() }));
 const saveBlob = vi.hoisted(() => vi.fn());
-vi.mock("@/services/api/trainingActivities", async (importOriginal) => {
+vi.mock("@/api/trainingActivities", async (importOriginal) => {
   const original = await importOriginal<{ trainingFilesApi: object }>();
   return { ...original, trainingFilesApi: { ...original.trainingFilesApi, ...files } };
 });
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
-vi.mock("@/features/documents/shared/components/DocumentPdfViewer", () => ({ DocumentPdfViewer: ({ fileUrl }: { fileUrl: string }) => <div>PDF OF {fileUrl}</div> }));
-vi.mock("@/features/documents/shared/components/OnlyOfficeDocumentViewer", () => ({ OnlyOfficeDocumentViewer: () => <div>WORD VIEWER</div> }));
-vi.mock("../../../shared/SpecimenSignaturePanel", () => ({ SpecimenSignaturePanel: ({ personName }: { personName: string }) => <div>SPECIMEN OF {personName}</div> }));
-vi.mock("../../../shared/trainingLabels", async (importOriginal) => ({ ...(await importOriginal<object>()), saveBlob }));
+vi.mock("@/components/document-viewer/DocumentPdfViewer", () => ({ DocumentPdfViewer: ({ fileUrl }: { fileUrl: string }) => <div>PDF OF {fileUrl}</div> }));
+vi.mock("@/components/document-viewer/OnlyOfficeDocumentViewer", () => ({ OnlyOfficeDocumentViewer: () => <div>WORD VIEWER</div> }));
+vi.mock("@/features/training-activities/shared/SpecimenSignaturePanel", () => ({ SpecimenSignaturePanel: ({ personName }: { personName: string }) => <div>SPECIMEN OF {personName}</div> }));
+vi.mock("@/utils/labels/trainingLabels", async (importOriginal) => ({ ...(await importOriginal<object>()), saveBlob }));
 
-import { TrainingScanReviewModal } from "../TrainingScanReviewModal";
+import { TrainingScanReviewModal } from "@/features/training-activities/activities/components/TrainingScanReviewModal";
 
 const evidence = { id: "e1", kind: "ASSESSMENT" as const, originalName: "paper.pdf", sizeBytes: 1000, sha256: "x", uploadedAt: "2026-10-20T08:00:00Z", uploadedByName: "Admin", contentType: "application/pdf" };
 const renderModal = () => render(<TrainingScanReviewModal activityId="a1" personId="u1" personName="A B" evidence={evidence} fileName="TRN-QA-26-1_E1_A B.pdf" onClose={() => undefined} />);

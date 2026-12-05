@@ -1,7 +1,7 @@
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, cleanup } from '@testing-library/react';
-import { FilterOptionList } from '../FilterOptionList';
+import { FilterOptionList } from '@/components/ui/filter/FilterOptionList';
 
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 const options = [{ label: 'All', value: 'All' }, { label: 'Active', value: 'ACTIVE' }, { label: 'Draft', value: 'DRAFT' }];

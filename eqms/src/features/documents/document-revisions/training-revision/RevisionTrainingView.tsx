@@ -7,27 +7,22 @@ import { ESignatureModal } from "@/components/ui/esign-modal/ESignatureModal";
 import { FullPageLoading } from "@/components/ui/loading/Loading";
 import { useToast } from "@/components/ui/toast";
 import { revisionTraining } from "@/components/ui/breadcrumb/breadcrumbs.config";
-import { OriginalDocumentTab } from "@/features/documents/document-revisions/workspace-tabs";
-import { ROUTES } from "@/app/routes.constants";
-import {
-  DocumentWorkflowLayout,
-  DEFAULT_WORKFLOW_TABS,
-} from "@/features/documents/shared/layouts";
-import {
-  GeneralInformationTab,
-  DocumentTab,
-  SignaturesTab,
-  AuditTrailTab,
-  WorkingNotesTab,
-  InfoFromDocumentTab,
-  RevisionWorkspaceReviewersTab,
-  RevisionWorkspaceApproversTab,
-  TrainingInformationTab,
-} from "@/features/documents/document-revisions/workspace-tabs";
+import { OriginalDocumentTab } from "@/features/documents/document-revisions/workspace-tabs/OriginalDocumentTab";
+import { ROUTES } from "@/config/routes";
+import { DocumentWorkflowLayout, DEFAULT_WORKFLOW_TABS } from "@/features/documents/shared/layouts/DocumentWorkflowLayout";
+import { GeneralInformationTab } from "@/features/documents/document-revisions/workspace-tabs/GeneralInformationTab";
+import { DocumentTab } from "@/features/documents/document-revisions/detail-revision/tabs/DocumentTab";
+import { SignatureFields as SignaturesTab } from "@/components/signatures/SignatureFields";
+import { AuditTrailTab } from "@/components/audit-trail/AuditTrailTab";
+import { WorkingNotesTab } from "@/features/documents/document-revisions/shared/components/WorkingNotesTab";
+import { InfoFromDocumentTab } from "@/features/documents/document-revisions/shared/components/InfoFromDocumentTab";
+import { RevisionWorkspaceReviewersTab } from "@/features/documents/document-revisions/workspace-tabs/RevisionWorkspaceReviewersTab";
+import { RevisionWorkspaceApproversTab } from "@/features/documents/document-revisions/workspace-tabs/RevisionWorkspaceApproversTab";
+import { TrainingInformationTab } from "@/features/documents/document-revisions/shared/components/TrainingInformationTab";
 
-import { documentApi } from "@/services/api/documents";
-import { trainingLinksApi, type TrainingLink } from "@/services/api/trainingLinks";
-import type { RevisionDetailResponse } from "@/features/documents/document-revisions/detail-revision/types";
+import { documentApi } from "@/api/documents";
+import { trainingLinksApi, type TrainingLink } from "@/api/trainingLinks";
+import type { RevisionDetailResponse } from "@/features/documents/document-revisions/detail-revision/detailRevision.types";
 import { buildRevisionSignatureRecords, type SignatureTabRecord } from "@/features/documents/document-revisions/shared/signatureRecords";
 import { hasWorkingNotesEditAccess } from "@/features/documents/document-revisions/shared/workingNotesPermissions";
 import { resolveStatusCode } from "@/features/documents/shared/statusMapping";
@@ -35,8 +30,8 @@ import { isRevisionDetailSnapshotPreload, refreshDetailAfterSnapshot, isSnapshot
 import type { TrainingInformationValue } from "@/features/documents/document-revisions/shared/components/TrainingInformationTab";
 import type { RevisionWorkspaceState } from "@/features/documents/shared/navigationContext";
 import { buildRevisionDetailNavigationState } from "@/features/documents/shared/navigationContext";
-import { useRevisionActionCapabilities } from "@/hooks/useRevisionActionCapabilities";
-import { useEntityChanged } from "@/features/realtime/useEntityChanged";
+import { useRevisionActionCapabilities } from "@/features/documents/hooks/useRevisionActionCapabilities";
+import { useEntityChanged } from "@/hooks/useEntityChanged";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   buildRevisionPreviewFileName,

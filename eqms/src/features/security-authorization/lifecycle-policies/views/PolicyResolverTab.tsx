@@ -8,14 +8,14 @@ import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import { SectionLoading } from "@/components/ui/loading/Loading";
 import { FormSection } from "@/components/ui/form/FormSection";
 import { useToast } from "@/components/ui/toast/Toast";
-import { workflowActionPolicyApi } from "@/services/api/workflowActionPolicy";
-import { extractApiError } from "../workflowPolicyUtils";
+import { workflowActionPolicyApi } from "@/features/security-authorization/api/workflowActionPolicy";
+import { extractApiError } from "@/features/security-authorization/lifecycle-policies/workflowPolicyUtils";
 import { moduleDisplayName } from "@/utils/moduleDisplay";
 import { statusText } from "@/features/security-authorization/shared/humanizeCode";
 import type {
   WorkflowActionPolicyEffectiveResponse,
   WorkflowActionPolicyOptions,
-} from "../types";
+} from "@/features/security-authorization/lifecycle-policies/lifecyclePolicies.types";
 import { tr, getCatalogLanguage } from "@/i18n";
 
 type ResolverFields = {
@@ -35,6 +35,70 @@ const QUERY_FIELDS: Array<keyof ResolverFields> = [
   "fromStatus",
   "documentTypeId",
 ];
+const STATUS_LABELS_VI: Record<string, string> = {
+  DRAFT: "Bản nháp",
+  PENDING_REVIEW: "Chờ rà soát",
+  PENDING_APPROVAL: "Chờ phê duyệt",
+  APPROVED: "Đã phê duyệt",
+  REJECTED: "Đã từ chối",
+  CURRENT: "Hiện hành",
+  BLOCKED: "Bị chặn",
+  IN_PROGRESS: "Đang thực hiện",
+  PENDING_TRAINING: "Chờ đào tạo",
+  READY_FOR_PUBLISHING: "Sẵn sàng xuất bản",
+  READY_FOR_DISTRIBUTION: "Sẵn sàng phân phối",
+  PUBLISHED: "Đã xuất bản",
+  EFFECTIVE: "Hiệu lực",
+  ACTIVE: "Hoạt động",
+  ARCHIVED: "Đã lưu trữ",
+  OBSOLETED: "Đã lỗi thời",
+  COMPLETED: "Hoàn thành",
+  CANCELLED: "Đã huỷ",
+  CLOSED_CANCELLED: "Đã đóng - Đã huỷ",
+  DISTRIBUTED: "Đã phân phối",
+  IN_REVIEW: "Đang rà soát",
+  INACTIVE: "Không hoạt động",
+  SUSPENDED: "Đã đình chỉ",
+  TERMINATED: "Đã chấm dứt",
+  PENDING: "Chờ xử lý",
+  OVERDUE: "Quá hạn",
+  REVIEWING: "Đang rà soát",
+  PLANNED: "Đã lên kế hoạch",
+  NOTIFIED: "Đã thông báo",
+  PENDING_QA_CONFIRMATION: "Chờ QA xác nhận",
+  RESERVED: "Dự phòng",
+  Draft: "Bản nháp",
+  "Pending Review": "Chờ rà soát",
+  "Pending Approval": "Chờ phê duyệt",
+  Approved: "Đã phê duyệt",
+  Rejected: "Đã từ chối",
+  Current: "Hiện hành",
+  Blocked: "Bị chặn",
+  "In Progress": "Đang thực hiện",
+  "Pending Training": "Chờ đào tạo",
+  "Ready for Publishing": "Sẵn sàng xuất bản",
+  "Ready for Distribution": "Sẵn sàng phân phối",
+  Published: "Đã xuất bản",
+  Effective: "Hiệu lực",
+  Active: "Hoạt động",
+  Archived: "Đã lưu trữ",
+  Obsoleted: "Đã lỗi thời",
+  Completed: "Hoàn thành",
+  Cancelled: "Đã huỷ",
+  "Closed - Cancelled": "Đã đóng - Đã huỷ",
+  Distributed: "Đã phân phối",
+  "In Review": "Đang rà soát",
+  Inactive: "Không hoạt động",
+  Suspended: "Đã đình chỉ",
+  Terminated: "Đã chấm dứt",
+  Pending: "Chờ xử lý",
+  Overdue: "Quá hạn",
+  Reviewing: "Đang rà soát",
+};
+
+const statusLabel = (status: string): string =>
+  getCatalogLanguage() === "vi" ? STATUS_LABELS_VI[status] ?? status : status;
+
 const emptyFields: ResolverFields = {
   moduleKey: "",
   workflowKey: "",
@@ -122,7 +186,7 @@ export const PolicyResolverTab: React.FC = () => {
           .sort()
       : [];
     return [
-      { label: fields.workflowKey ? "Select resource type" : tr("Select a workflow first"), value: "" },
+      { label: fields.workflowKey ? tr("Select resource type") : tr("Select a workflow first"), value: "" },
       ...types.map((objectType) => ({ label: objectType, value: objectType })),
     ];
   }, [fields.workflowKey, options, getCatalogLanguage()]);
@@ -158,7 +222,7 @@ export const PolicyResolverTab: React.FC = () => {
     return statuses.length
       ? [
           { label: tr("Select status"), value: "" },
-          ...statuses.map((status) => ({ label: status, value: status })),
+          ...statuses.map((status) => ({ label: statusLabel(status), value: status })),
         ]
       : [];
   }, [selectedAction, getCatalogLanguage()]);
@@ -166,7 +230,7 @@ export const PolicyResolverTab: React.FC = () => {
     () => [
       { label: tr("Any (Global policy)"), value: "" },
       ...(options?.documentTypes ?? []).map((documentType) => ({
-        label: documentType.name,
+        raw: true, label: documentType.name,
         value: documentType.id,
       })),
     ],
@@ -295,7 +359,7 @@ export const PolicyResolverTab: React.FC = () => {
                 />
                 {fromStatusOptions.length ? (
                   <Select
-                    label={`From status${fromStatusOptions.filter((option) => option.value).length === 1 ? " (auto-selected)" : ""} *`}
+                    label={`${tr("From status")}${fromStatusOptions.filter((option) => option.value).length === 1 ? ` (${tr("auto-selected")})` : ""} *`}
                     value={fields.fromStatus}
                     onChange={(fromStatus) => updateFields({ fromStatus })}
                     options={fromStatusOptions}
@@ -307,7 +371,7 @@ export const PolicyResolverTab: React.FC = () => {
                       type="text"
                       value={fields.fromStatus}
                       onChange={(event) => updateFields({ fromStatus: event.target.value })}
-                      placeholder={fields.actionCode ? "Enter status" : tr("Select an action first")}
+                      placeholder={fields.actionCode ? tr("Enter status") : tr("Select an action first")}
                       disabled={!fields.actionCode}
                       className="mt-1.5 h-9 w-full rounded-lg border border-slate-200 px-3 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 disabled:bg-slate-50 disabled:text-slate-400"
                     />
@@ -355,14 +419,14 @@ export const PolicyResolverTab: React.FC = () => {
                       >
                         <span className="min-w-0">
                           <span className="block truncate text-sm font-medium text-slate-900">
-                            {item.fields.actionCode} · {item.fields.fromStatus}
+                            {tr(item.fields.actionCode)} · {tr(item.fields.fromStatus)}
                           </span>
                           <span className="block truncate text-xs text-slate-500">
-                            {moduleDisplayName(item.fields.moduleKey)} › {item.fields.workflowKey} › {item.fields.objectType}
+                            {moduleDisplayName(item.fields.moduleKey)} › {tr(item.fields.workflowKey)} › {tr(item.fields.objectType)}
                           </span>
                         </span>
                         <Badge color={sourceColor(item.source)} size="sm">
-                          {item.source.replaceAll("_", " ")}
+                          {tr(item.source)}
                         </Badge>
                       </button>
                     </li>
@@ -391,7 +455,7 @@ const PolicyResolutionResult: React.FC<{
     headerRight={
       result ? (
         <Badge color={sourceColor(result.source)} size="sm">
-          {result.source.replaceAll("_", " ")}
+          {tr(result.source)}
         </Badge>
       ) : undefined
     }
@@ -421,11 +485,11 @@ const PolicyResolutionResult: React.FC<{
           <WarningBanner
             variant="success"
             title={tr("Policy resolved")}
-            description={result.decisionMessage || "An active policy applies to this transition."}
+            description={tr(result.decisionMessage || "An active policy applies to this transition.")}
           />
         )}
         {result.source === "NOT_CONFIGURED" && result.decisionMessage && (
-          <p className="text-sm text-slate-600">{result.decisionMessage}</p>
+          <p className="text-sm text-slate-600">{tr(result.decisionMessage)}</p>
         )}
         {result.trace.length > 0 && (
           <div>
@@ -440,8 +504,8 @@ const PolicyResolutionResult: React.FC<{
                     {index < result.trace.length - 1 && <span className="mt-1 w-px flex-1 bg-slate-200" />}
                   </span>
                   <div className="min-w-0 pb-4">
-                    <p className="text-sm font-medium text-slate-900">{step.scope.replaceAll("_", " ")}</p>
-                    <p className="break-words text-xs text-slate-500">{step.message}</p>
+                    <p className="text-sm font-medium text-slate-900">{tr(step.scope)}</p>
+                    <p className="break-words text-xs text-slate-500">{tr(step.message)}</p>
                   </div>
                 </li>
               ))}
@@ -450,11 +514,11 @@ const PolicyResolutionResult: React.FC<{
         )}
         {result.policy && (
           <dl className="grid grid-cols-1 gap-x-6 gap-y-3 border-t border-slate-200 pt-4 text-sm sm:grid-cols-2">
-            <ResolutionField label={tr("Action")} value={statusText(result.policy.actionLabel, result.policy.actionCode)} />
-            <ResolutionField label={tr("From status")} value={statusText(result.policy.fromStatusLabel, result.policy.fromStatus)} />
+            <ResolutionField label={tr("Action")} value={tr(statusText(result.policy.actionLabel, result.policy.actionCode))} />
+            <ResolutionField label={tr("From status")} value={tr(statusText(result.policy.fromStatusLabel, result.policy.fromStatus))} />
             <ResolutionField label={tr("Permission")} value={result.policy.requiredPermissionCode} />
             <ResolutionField label={tr("Priority")} value={String(result.policy.priority)} />
-            <ResolutionField label={tr("Document type")} value={result.policy.documentTypeName ?? "Global"} />
+            <ResolutionField label={tr("Document type")} value={tr(result.policy.documentTypeName ?? "Global")} />
             <ResolutionField
               label={tr("Actors")}
               value={
@@ -462,10 +526,10 @@ const PolicyResolutionResult: React.FC<{
                   ? result.policy.actors
                       .map(
                         (actor) =>
-                          `${actor.actorTypeLabel ?? actor.actorType}${actor.actorCode ? ` (${actor.actorCode})` : ""}`,
+                          `${tr(actor.actorTypeLabel ?? actor.actorType)}${actor.actorCode ? ` (${actor.actorCode})` : ""}`,
                       )
                       .join(", ")
-                  : "None"
+                  : tr("None")
               }
             />
           </dl>

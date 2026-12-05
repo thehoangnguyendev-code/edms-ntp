@@ -1,24 +1,24 @@
 import React, { Suspense, lazy } from 'react';
 import { Navigate, Outlet, Route, useLocation } from 'react-router-dom';
 import { LoadingFallback } from './LoadingFallback';
-import { ProtectedRoute } from '@/middleware/ProtectedRoute';
+import { ProtectedRoute } from '@/app/routes/ProtectedRoute';
 
-const PermissionSetsView = lazy(() => import('@/features/security-authorization').then(m => ({ default: m.PermissionSetsView })));
-const PermissionSetDetailView = lazy(() => import('@/features/security-authorization').then(m => ({ default: m.PermissionSetDetailView })));
-const PermissionSetFormView = lazy(() => import('@/features/security-authorization').then(m => ({ default: m.PermissionSetFormView })));
-const AccessProfileListView = lazy(() => import('@/features/security-authorization').then(m => ({ default: m.AccessProfileListView })));
-const AccessProfileDetailView = lazy(() => import('@/features/security-authorization').then(m => ({ default: m.AccessProfileDetailView })));
-const RoleSetupWizardView = lazy(() => import('@/features/security-authorization').then(m => ({ default: m.RoleSetupWizardView })));
-const LifecyclePoliciesView = lazy(() => import('@/features/security-authorization').then(m => ({ default: m.LifecyclePoliciesView })));
-const AuthorizationDiagnosticsView = lazy(() => import('@/features/security-authorization').then(m => ({ default: m.AuthorizationDiagnosticsView })));
-const LifecyclePolicyFormView = lazy(() => import('@/features/security-authorization').then(m => ({ default: m.LifecyclePolicyFormView })));
-const TransitionPolicyDetailView = lazy(() => import('@/features/security-authorization').then(m => ({ default: m.TransitionPolicyDetailView })));
-const WorkflowPolicyDuplicateView = lazy(() => import('@/features/security-authorization').then(m => ({ default: m.WorkflowPolicyDuplicateView })));
-const SegregationOfDutiesView = lazy(() => import('@/features/security-authorization').then(m => ({ default: m.SegregationOfDutiesView })));
-const SodViolationReviewView = lazy(() => import('@/features/security-authorization').then(m => ({ default: m.SodViolationReviewView })));
-const SodConstraintFormView = lazy(() => import('@/features/security-authorization').then(m => ({ default: m.SodConstraintFormView })));
-const AccessReviewView = lazy(() => import('@/features/security-authorization').then(m => ({ default: m.AccessReviewView })));
-const AccessReviewCampaignDetailView = lazy(() => import('@/features/security-authorization').then(m => ({ default: m.AccessReviewCampaignDetailView })));
+const PermissionSetsView = lazy(() => import('@/features/security-authorization/permission-sets/PermissionSetsView').then(m => ({ default: m.PermissionSetsView })));
+const PermissionSetDetailView = lazy(() => import('@/features/security-authorization/permission-sets/PermissionSetDetailView').then(m => ({ default: m.PermissionSetDetailView })));
+const PermissionSetFormView = lazy(() => import('@/features/security-authorization/permission-sets/PermissionSetFormView').then(m => ({ default: m.PermissionSetFormView })));
+const AccessProfileListView = lazy(() => import('@/features/security-authorization/access-profiles/views/AccessProfileListView').then(m => ({ default: m.AccessProfileListView })));
+const AccessProfileDetailView = lazy(() => import('@/features/security-authorization/access-profiles/views/AccessProfileDetailView').then(m => ({ default: m.AccessProfileDetailView })));
+const RoleSetupWizardView = lazy(() => import('@/features/security-authorization/access-profiles/views/RoleSetupWizardView').then(m => ({ default: m.RoleSetupWizardView })));
+const LifecyclePoliciesView = lazy(() => import('@/features/security-authorization/lifecycle-policies/views/LifecyclePoliciesView').then(m => ({ default: m.LifecyclePoliciesView })));
+const AuthorizationDiagnosticsView = lazy(() => import('@/features/security-authorization/lifecycle-policies/views/AuthorizationDiagnosticsView').then(m => ({ default: m.AuthorizationDiagnosticsView })));
+const LifecyclePolicyFormView = lazy(() => import('@/features/security-authorization/lifecycle-policies/views/LifecyclePolicyFormView').then(m => ({ default: m.LifecyclePolicyFormView })));
+const TransitionPolicyDetailView = lazy(() => import('@/features/security-authorization/lifecycle-policies/views/TransitionPolicyDetailView').then(m => ({ default: m.TransitionPolicyDetailView })));
+const WorkflowPolicyDuplicateView = lazy(() => import('@/features/security-authorization/lifecycle-policies/views/WorkflowPolicyDuplicateView').then(m => ({ default: m.WorkflowPolicyDuplicateView })));
+const SegregationOfDutiesView = lazy(() => import('@/features/security-authorization/sod/SegregationOfDutiesView').then(m => ({ default: m.SegregationOfDutiesView })));
+const SodViolationReviewView = lazy(() => import('@/features/security-authorization/sod/SodViolationReviewView').then(m => ({ default: m.SodViolationReviewView })));
+const SodConstraintFormView = lazy(() => import('@/features/security-authorization/sod/SodConstraintFormView').then(m => ({ default: m.SodConstraintFormView })));
+const AccessReviewView = lazy(() => import('@/features/security-authorization/access-review/AccessReviewView').then(m => ({ default: m.AccessReviewView })));
+const AccessReviewCampaignDetailView = lazy(() => import('@/features/security-authorization/access-review/AccessReviewCampaignDetailView').then(m => ({ default: m.AccessReviewCampaignDetailView })));
 
 /** Old Policy Resolver address -> its tab in Engine Diagnostics, keeping any resolver query parameters. */
 const PolicyResolverRedirect: React.FC = () => {

@@ -1,38 +1,38 @@
 import React, { Suspense, lazy } from 'react';
 import { Route, Outlet, useLocation, Navigate } from 'react-router-dom';
 import { NavigateFunction } from 'react-router-dom';
-import { ROUTES } from '../routes.constants';
+import { ROUTES } from '@/config/routes';
 import { LoadingFallback } from './LoadingFallback';
-import { navigateBack } from '../navigation/backNavigation';
-import { ProtectedRoute } from '@/middleware/ProtectedRoute';
+import { navigateBack } from '@/lib/navigation/backNavigation';
+import { ProtectedRoute } from '@/app/routes/ProtectedRoute';
 import { LegacyReportTemplateRedirect } from './ReportTemplateRedirects';
 import { ConfigurationIndexRedirect } from '@/features/settings/configuration/ConfigurationIndexRedirect';
 
 // ==================== LAZY LOADED ====================
-const ProfileView = lazy(() => import('@/features/settings').then(m => ({ default: m.ProfileView })));
-const UserManagementView = lazy(() => import('@/features/settings').then(m => ({ default: m.UserManagementView })));
-const AddUserView = lazy(() => import('@/features/settings').then(m => ({ default: m.AddUserView })));
-const UserProfileView = lazy(() => import('@/features/settings').then(m => ({ default: m.UserProfileView })));
-const LoggedInUsersView = lazy(() => import('@/features/settings').then(m => ({ default: m.LoggedInUsersView })));
-const AccessExplorerView = lazy(() => import('@/features/settings').then(m => ({ default: m.AccessExplorerView })));
-const AccessExplorerDetailView = lazy(() => import('@/features/settings').then(m => ({ default: m.AccessExplorerDetailView })));
-const TimeLimitedUserListView = lazy(() => import('@/features/settings').then(m => ({ default: m.TimeLimitedUserListView })));
-const TimeLimitedUserCreateView = lazy(() => import('@/features/settings').then(m => ({ default: m.TimeLimitedUserCreateView })));
-const TimeLimitedUserDetailView = lazy(() => import('@/features/settings').then(m => ({ default: m.TimeLimitedUserDetailView })));
-const TimeLimitedUserEditView = lazy(() => import('@/features/settings').then(m => ({ default: m.TimeLimitedUserEditView })));
-const DictionariesView = lazy(() => import('@/features/settings').then(m => ({ default: m.DictionariesView })));
-const EducationDegreeLevelsView = lazy(() => import('@/features/settings').then(m => ({ default: m.EducationDegreeLevelsView })));
-const EducationSchoolsView = lazy(() => import('@/features/settings').then(m => ({ default: m.EducationSchoolsView })));
-const EducationSchoolEditorView = lazy(() => import('@/features/settings').then(m => ({ default: m.EducationSchoolEditorView })));
-const NotificationsView = lazy(() => import('@/features/settings').then(m => ({ default: m.NotificationsView })));
-const NotificationEventView = lazy(() => import('@/features/settings').then(m => ({ default: m.NotificationEventView })));
-const EmailMessageEditView = lazy(() => import('@/features/settings').then(m => ({ default: m.EmailMessageEditView })));
-const EmailDesignView = lazy(() => import('@/features/settings').then(m => ({ default: m.EmailDesignView })));
-const InAppDesignView = lazy(() => import('@/features/settings').then(m => ({ default: m.InAppDesignView })));
+const ProfileView = lazy(() => import('@/features/settings/user-profile/ProfileView').then(m => ({ default: m.ProfileView })));
+const UserManagementView = lazy(() => import('@/features/security-authorization/user-management/profile/views/UserManagementView').then(m => ({ default: m.UserManagementView })));
+const AddUserView = lazy(() => import('@/features/security-authorization/user-management/profile/views/AddUserView').then(m => ({ default: m.AddUserView })));
+const UserProfileView = lazy(() => import('@/app/composed/UserProfilePage').then(m => ({ default: m.UserProfilePage })));
+const LoggedInUsersView = lazy(() => import('@/features/security-authorization/user-management/time-limited/views/LoggedInUsersView').then(m => ({ default: m.LoggedInUsersView })));
+const AccessExplorerView = lazy(() => import('@/features/security-authorization/user-management/time-limited/views/AccessExplorerView').then(m => ({ default: m.AccessExplorerView })));
+const AccessExplorerDetailView = lazy(() => import('@/features/security-authorization/user-management/time-limited/views/AccessExplorerDetailView').then(m => ({ default: m.AccessExplorerDetailView })));
+const TimeLimitedUserListView = lazy(() => import('@/features/security-authorization/user-management/time-limited/views/TimeLimitedUserListView').then(m => ({ default: m.TimeLimitedUserListView })));
+const TimeLimitedUserCreateView = lazy(() => import('@/features/security-authorization/user-management/time-limited/views/TimeLimitedUserCreateView').then(m => ({ default: m.TimeLimitedUserCreateView })));
+const TimeLimitedUserDetailView = lazy(() => import('@/features/security-authorization/user-management/time-limited/views/TimeLimitedUserDetailView').then(m => ({ default: m.TimeLimitedUserDetailView })));
+const TimeLimitedUserEditView = lazy(() => import('@/features/security-authorization/user-management/time-limited/views/TimeLimitedUserEditView').then(m => ({ default: m.TimeLimitedUserEditView })));
+const DictionariesView = lazy(() => import('@/features/settings/dictionaries/DictionariesView').then(m => ({ default: m.DictionariesView })));
+const EducationDegreeLevelsView = lazy(() => import('@/features/settings/education/EducationDegreeLevelsView').then(m => ({ default: m.EducationDegreeLevelsView })));
+const EducationSchoolsView = lazy(() => import('@/features/settings/education/EducationSchoolsView').then(m => ({ default: m.EducationSchoolsView })));
+const EducationSchoolEditorView = lazy(() => import('@/features/settings/education/EducationSchoolEditorView').then(m => ({ default: m.EducationSchoolEditorView })));
+const NotificationsView = lazy(() => import('@/features/settings/notifications/NotificationsView').then(m => ({ default: m.NotificationsView })));
+const NotificationEventView = lazy(() => import('@/features/settings/notifications/NotificationEventView').then(m => ({ default: m.NotificationEventView })));
+const EmailMessageEditView = lazy(() => import('@/features/settings/notifications/EmailMessageEditView').then(m => ({ default: m.EmailMessageEditView })));
+const EmailDesignView = lazy(() => import('@/features/settings/notifications/EmailDesignView').then(m => ({ default: m.EmailDesignView })));
+const InAppDesignView = lazy(() => import('@/features/settings/notifications/InAppDesignView').then(m => ({ default: m.InAppDesignView })));
 const ConfigurationView = lazy(() => import('@/features/settings/configuration/ConfigurationView').then(m => ({ default: m.ConfigurationView })));
 const ObjectNumberingView = lazy(() => import('@/features/settings/object-numbering/ObjectNumberingView'));
-const ElectronicSignatureSettingsView = lazy(() => import('@/features/settings').then(m => ({ default: m.ElectronicSignatureSettingsView })));
-const SystemInformationView = lazy(() => import('@/features/settings').then(m => ({ default: m.SystemInformationView })));
+const ElectronicSignatureSettingsView = lazy(() => import('@/features/settings/electronic-signature/ElectronicSignatureSettingsView').then(m => ({ default: m.ElectronicSignatureSettingsView })));
+const SystemInformationView = lazy(() => import('@/features/settings/system-information/SystemInformationView').then(m => ({ default: m.SystemInformationView })));
 const ReportTypesView = lazy(() => import('@/features/report/types/ReportTypesView').then(m => ({ default: m.ReportTypesView })));
 const ReportTypeDetailView = lazy(() => import('@/features/report/types/ReportTypeDetailView').then(m => ({ default: m.ReportTypeDetailView })));
 const ReportNameFormatsView = lazy(() => import('@/features/report/name-formats/ReportNameFormatsView').then(m => ({ default: m.ReportNameFormatsView })));
@@ -40,44 +40,39 @@ const ReportAppearanceListView = lazy(() => import('@/features/report/appearance
 const ReportAppearanceView = lazy(() => import('@/features/report/appearance/ReportAppearanceView').then(m => ({ default: m.ReportAppearanceView })));
 const ReportPropertiesView = lazy(() => import('@/features/report/properties/ReportPropertiesView').then(m => ({ default: m.ReportPropertiesView })));
 const ReportNameFormatEditView = lazy(() => import('@/features/report/name-formats/ReportNameFormatEditView').then(m => ({ default: m.ReportNameFormatEditView })));
-const PreferencesView = lazy(() => import('@/features/preferences').then(m => ({ default: m.PreferencesView })));
+const PreferencesView = lazy(() => import('@/features/preferences/PreferencesView').then(m => ({ default: m.PreferencesView })));
 
 // Document Administration (moved here from Document Control -- now under System Administration;
 // screens live in the settings feature folder, URLs are unchanged)
-const DocumentPropertiesView = lazy(() => import('@/features/settings').then(m => ({ default: m.DocumentPropertiesView })));
-const DocumentNameFormatsView = lazy(() => import('@/features/settings').then(m => ({ default: m.DocumentNameFormatsView })));
-const DocumentNameFormatEditorView = lazy(() => import('@/features/settings').then(m => ({ default: m.DocumentNameFormatEditorView })));
-const DocumentComponentsView = lazy(() => import('@/features/settings').then(m => ({ default: m.DocumentComponentsView })));
-const DocumentComponentEditorView = lazy(() => import('@/features/settings').then(m => ({ default: m.DocumentComponentEditorView })));
-const DocumentTypesAdminView = lazy(() => import('@/features/settings').then(m => ({ default: m.DocumentTypesView })));
-const DocumentSubTypesAdminView = lazy(() => import('@/features/settings').then(m => ({ default: m.DocumentSubTypesView })));
-const KnowledgeCategoriesView = lazy(() => import('@/features/settings').then(m => ({ default: m.KnowledgeCategoriesView })));
-const KnowledgeCategoryEditorView = lazy(() => import('@/features/settings').then(m => ({ default: m.KnowledgeCategoryEditorView })));
-const KnowledgeComponentsView = lazy(() => import('@/features/settings').then(m => ({ default: m.KnowledgeComponentsView })));
-const KnowledgeComponentEditorView = lazy(() => import('@/features/settings').then(m => ({ default: m.KnowledgeComponentEditorView })));
-const PublishingTemplatesView = lazy(() => import('@/features/settings').then(m => ({ default: m.PublishingTemplatesView })));
-const PublishingTemplateEditorView = lazy(() => import('@/features/settings').then(m => ({ default: m.PublishingTemplateEditorView })));
-const ControlledCopiesPolicyView = lazy(() => import('@/features/settings').then(m => ({ default: m.ControlledCopiesPolicyView })));
-const UncontrolledCopyPolicyView = lazy(() => import('@/features/settings').then(m => ({ default: m.UncontrolledCopyPolicyView })));
+const DocumentPropertiesView = lazy(() => import('@/features/settings/document-administration/DocumentPropertiesView').then(m => ({ default: m.DocumentPropertiesView })));
+const DocumentNameFormatsView = lazy(() => import('@/features/settings/document-administration/document-name-formats/DocumentNameFormatsView').then(m => ({ default: m.DocumentNameFormatsView })));
+const DocumentNameFormatEditorView = lazy(() => import('@/features/settings/document-administration/document-name-formats/DocumentNameFormatEditorView').then(m => ({ default: m.DocumentNameFormatEditorView })));
+const DocumentComponentsView = lazy(() => import('@/features/settings/document-administration/document-components/DocumentComponentsView').then(m => ({ default: m.DocumentComponentsView })));
+const DocumentComponentEditorView = lazy(() => import('@/features/settings/document-administration/document-components/DocumentComponentEditorView').then(m => ({ default: m.DocumentComponentEditorView })));
+const DocumentTypesAdminView = lazy(() => import('@/features/settings/document-administration/document-types/DocumentTypesView').then(m => ({ default: m.DocumentTypesView })));
+const DocumentSubTypesAdminView = lazy(() => import('@/features/settings/document-administration/document-types/DocumentSubTypesView').then(m => ({ default: m.DocumentSubTypesView })));
+const KnowledgeCategoriesView = lazy(() => import('@/features/settings/document-administration/knowledge/KnowledgeCategoriesView').then(m => ({ default: m.KnowledgeCategoriesView })));
+const KnowledgeCategoryEditorView = lazy(() => import('@/features/settings/document-administration/knowledge/KnowledgeCategoryEditorView').then(m => ({ default: m.KnowledgeCategoryEditorView })));
+const KnowledgeComponentsView = lazy(() => import('@/features/settings/document-administration/knowledge/KnowledgeComponentsView').then(m => ({ default: m.KnowledgeComponentsView })));
+const KnowledgeComponentEditorView = lazy(() => import('@/features/settings/document-administration/knowledge/KnowledgeComponentEditorView').then(m => ({ default: m.KnowledgeComponentEditorView })));
+const PublishingTemplatesView = lazy(() => import('@/features/settings/document-administration/publishing-templates/PublishingTemplatesView').then(m => ({ default: m.PublishingTemplatesView })));
+const PublishingTemplateEditorView = lazy(() => import('@/features/settings/document-administration/publishing-templates/PublishingTemplateEditorView').then(m => ({ default: m.PublishingTemplateEditorView })));
+const ControlledCopiesPolicyView = lazy(() => import('@/features/settings/document-administration/controlled-copies-policy/ControlledCopiesPolicyView').then(m => ({ default: m.ControlledCopiesPolicyView })));
+const UncontrolledCopyPolicyView = lazy(() => import('@/features/settings/document-administration/uncontrolled-copy-policy/UncontrolledCopyPolicyView').then(m => ({ default: m.UncontrolledCopyPolicyView })));
 
-// Training Administration -- coming soon placeholders, one per sub-screen
-// Backup & Restore Administration -- one screen per sub-menu (UI preview)
-const BackupPolicyView = lazy(() => import('@/features/settings').then(m => ({ default: m.BackupPolicyView })));
-const BackupPolicyDetailView = lazy(() => import('@/features/settings').then(m => ({ default: m.BackupPolicyDetailView })));
-const NewBackupPolicyView = lazy(() => import('@/features/settings').then(m => ({ default: m.NewBackupPolicyView })));
-const BackupStorageView = lazy(() => import('@/features/settings').then(m => ({ default: m.BackupStorageView })));
-const DisasterRecoveryPlanView = lazy(() => import('@/features/settings').then(m => ({ default: m.DisasterRecoveryPlanView })));
-const AnnouncementsView = lazy(() => import('@/features/settings').then(m => ({ default: m.AnnouncementsView })));
-const AnnouncementEditorView = lazy(() => import('@/features/settings').then(m => ({ default: m.AnnouncementEditorView })));
-const BackupAlertsView = lazy(() => import('@/features/settings').then(m => ({ default: m.BackupAlertsView })));
+// Backup & Restore Administration -- one screen per sub-menu
+const BackupMonitoringSettingsView = lazy(() => import('@/features/backup-monitoring/views/BackupMonitoringSettingsView').then(m => ({ default: m.BackupMonitoringSettingsView })));
+const AnnouncementsView = lazy(() => import('@/features/settings/announcements/AnnouncementsView').then(m => ({ default: m.AnnouncementsView })));
+const AnnouncementEditorView = lazy(() => import('@/features/settings/announcements/AnnouncementEditorView').then(m => ({ default: m.AnnouncementEditorView })));
 const TrainingNotificationsView = lazy(() => import('@/features/settings/training-administration/notifications/TrainingNotificationsView').then(m => ({ default: m.TrainingNotificationsView })));
 const TrainingAnnexView = lazy(() => import('@/features/settings/training-administration/annex/TrainingAnnexView').then(m => ({ default: m.TrainingAnnexView })));
 const TrainingAnnexDetailView = lazy(() => import('@/features/settings/training-administration/annex/TrainingAnnexDetailView').then(m => ({ default: m.TrainingAnnexDetailView })));
+const TrainingJobRoleEditorView = lazy(() => import('@/features/settings/training-administration/job-roles/TrainingJobRoleEditorView').then(m => ({ default: m.TrainingJobRoleEditorView })));
 const TrainingVendorsView = lazy(() => import('@/features/settings/training-administration/vendors/TrainingVendorsView').then(m => ({ default: m.TrainingVendorsView })));
 const TrainingCodeRulesView = lazy(() => import('@/features/settings/training-administration/code-rules/TrainingCodeRulesView').then(m => ({ default: m.TrainingCodeRulesView })));
 const ReviewChecklistsView = lazy(() => import('@/features/settings/training-administration/review-checklists/ReviewChecklistsView').then(m => ({ default: m.ReviewChecklistsView })));
 const TrainingJobRolesView = lazy(() => import('@/features/settings/training-administration/job-roles/TrainingJobRolesView').then(m => ({ default: m.TrainingJobRolesView })));
-const TrainingPropertiesView = lazy(() => import('@/features/settings').then(m => ({ default: m.TrainingPropertiesView })));
+const TrainingPropertiesView = lazy(() => import('@/features/settings/training-administration/properties/TrainingPropertiesView').then(m => ({ default: m.TrainingPropertiesView })));
 
 const ProfileViewWrapper = ({ navigate }: { navigate: NavigateFunction }) => {
   const location = useLocation();
@@ -238,25 +233,21 @@ export function settingsRoutes(navigate: NavigateFunction) {
 
       {/* ===== BACKUP & RESTORE ADMINISTRATION (UI preview, one screen per sub-menu) ===== */}
       <Route path="settings/administration/backup">
-        <Route index element={<Navigate to={ROUTES.SETTINGS.BACKUP_ADMINISTRATION.POLICY} replace />} />
-        <Route path="policy" element={<ProtectedRoute requiredPermissions={["backup.admin.policy.view"]}><Suspense fallback={<LoadingFallback />}><BackupPolicyView /></Suspense></ProtectedRoute>} />
-        <Route path="policy/new" element={<ProtectedRoute requiredPermissions={["backup.admin.policy.propose"]}><Suspense fallback={<LoadingFallback />}><NewBackupPolicyView /></Suspense></ProtectedRoute>} />
-        <Route path="policy/:version" element={<ProtectedRoute requiredPermissions={["backup.admin.policy.view"]}><Suspense fallback={<LoadingFallback />}><BackupPolicyDetailView /></Suspense></ProtectedRoute>} />
-        <Route path="controls" element={<Navigate to={ROUTES.SETTINGS.BACKUP_ADMINISTRATION.POLICY} replace />} />
-        <Route path="retention" element={<Navigate to={ROUTES.SETTINGS.BACKUP_ADMINISTRATION.POLICY} replace />} />
-        <Route path="verification" element={<Navigate to={ROUTES.SETTINGS.BACKUP_ADMINISTRATION.POLICY} replace />} />
-        <Route path="storage" element={<ProtectedRoute requiredPermissions={["backup.admin.storage.view"]}><Suspense fallback={<LoadingFallback />}><BackupStorageView /></Suspense></ProtectedRoute>} />
-        <Route path="alerts" element={<ProtectedRoute requiredPermissions={["backup.admin.alerts.view"]}><Suspense fallback={<LoadingFallback />}><BackupAlertsView /></Suspense></ProtectedRoute>} />
-        <Route path="disaster-recovery" element={<ProtectedRoute requiredPermissions={["backup.admin.disaster_recovery.view"]}><Suspense fallback={<LoadingFallback />}><DisasterRecoveryPlanView /></Suspense></ProtectedRoute>} />
+        <Route index element={<Navigate to={ROUTES.SETTINGS.BACKUP_ADMINISTRATION.MONITORING} replace />} />
+        {/* DEC-BACKUP-2026-12-04-01: the settings of the server-side backup monitoring */}
+        <Route path="monitoring" element={<ProtectedRoute requiredPermissions={["backup.admin.manage"]}><Suspense fallback={<LoadingFallback />}><BackupMonitoringSettingsView /></Suspense></ProtectedRoute>} />
+        <Route path="*" element={<Navigate to={ROUTES.SETTINGS.BACKUP_ADMINISTRATION.MONITORING} replace />} />
       </Route>
 
-      {/* ===== TRAINING ADMINISTRATION (coming soon sub-screens) ===== */}
+      {/* ===== TRAINING ADMINISTRATION ===== */}
       <Route path="settings/administration/training">
         <Route index element={<Navigate to={ROUTES.SETTINGS.TRAINING_ADMINISTRATION.PROPERTIES} replace />} />
         <Route path="properties" element={<ProtectedRoute requiredPermissions={["training.admin.properties.view", "training.settings.view"]}><Suspense fallback={<LoadingFallback />}><TrainingPropertiesView /></Suspense></ProtectedRoute>} />
         <Route path="code-rules" element={<ProtectedRoute requiredPermissions={["training.admin.properties.view", "training.settings.view"]}><Suspense fallback={<LoadingFallback />}><TrainingCodeRulesView /></Suspense></ProtectedRoute>} />
         <Route path="vendors" element={<ProtectedRoute requiredPermissions={["training.admin.manage"]}><Suspense fallback={<LoadingFallback />}><TrainingVendorsView /></Suspense></ProtectedRoute>} />
         <Route path="job-roles" element={<ProtectedRoute requiredPermissions={["training.admin.manage"]}><Suspense fallback={<LoadingFallback />}><TrainingJobRolesView /></Suspense></ProtectedRoute>} />
+        <Route path="job-roles/new" element={<ProtectedRoute requiredPermissions={["training.admin.manage"]}><Suspense fallback={<LoadingFallback />}><TrainingJobRoleEditorView /></Suspense></ProtectedRoute>} />
+        <Route path="job-roles/:id/edit" element={<ProtectedRoute requiredPermissions={["training.admin.manage"]}><Suspense fallback={<LoadingFallback />}><TrainingJobRoleEditorView /></Suspense></ProtectedRoute>} />
         <Route path="review-checklists" element={<ProtectedRoute requiredPermissions={["training.admin.manage"]}><Suspense fallback={<LoadingFallback />}><ReviewChecklistsView /></Suspense></ProtectedRoute>} />
         <Route path="notifications" element={<ProtectedRoute requiredPermissions={["training.admin.manage"]}><Suspense fallback={<LoadingFallback />}><TrainingNotificationsView /></Suspense></ProtectedRoute>} />
         <Route path="annex" element={<ProtectedRoute requiredPermissions={["training.annex.view"]}><Suspense fallback={<LoadingFallback />}><TrainingAnnexView /></Suspense></ProtectedRoute>} />

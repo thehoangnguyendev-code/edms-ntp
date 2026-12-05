@@ -5,10 +5,10 @@ import { Button } from "@/components/ui/button/Button";
 import { DataTable, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { TablePagination } from "@/components/ui/table/TablePagination";
-import { useServerTable } from "@/features/settings/shared/hooks/useServerTable";
+import { useServerTable } from "@/hooks/useServerTable";
 import { useToast } from "@/components/ui/toast/Toast";
-import { trainingCopyApi, trainingError, type TrainingMyCopy } from "@/services/api/trainingActivities";
-import { day } from "../../shared/trainingLabels";
+import { trainingCopyApi, trainingError, type TrainingMyCopy } from "@/api/trainingActivities";
+import { day } from "@/utils/labels/trainingLabels";
 import { tr } from "@/i18n";
 
 const TYPE_LABEL = { TRAINING_REQUIREMENT: "Training Requirement", TRAINING_JOB_ASSIGNMENT: "Job Assignment" } as const;

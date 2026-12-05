@@ -4,16 +4,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 type Listener = (event: { type: string; data: string }) => void;
 const realtime = vi.hoisted(() => ({ listener: null as null | ((event: { type: string; data: string }) => void) }));
-vi.mock("@/features/notifications/notificationRealtime", () => ({
+vi.mock("@/lib/realtime/notificationRealtime", () => ({
   subscribeNotificationRealtime: (listener: Listener) => {
     realtime.listener = listener;
     return () => { realtime.listener = null; };
   },
 }));
 
-import { SessionReplacedModal, SESSION_REPLACED_MESSAGE, currentSessionId } from "../SessionReplacedModal";
-import { dispatchSessionReplaced, SESSION_ENDED_EVENT } from "@/app/navigation/routeRedirect";
-import { authTokenStore } from "@/services/authTokenStore";
+import { SessionReplacedModal, SESSION_REPLACED_MESSAGE, currentSessionId } from "@/features/auth/components/SessionReplacedModal";
+import { dispatchSessionReplaced, SESSION_ENDED_EVENT } from "@/lib/navigation/routeRedirect";
+import { authTokenStore } from "@/lib/authTokenStore";
 
 const tokenFor = (sid: string) => {
   const encode = (value: object) => btoa(JSON.stringify(value)).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");

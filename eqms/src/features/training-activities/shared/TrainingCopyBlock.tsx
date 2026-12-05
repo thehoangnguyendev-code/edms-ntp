@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
-import { useEntityChanged } from "@/features/realtime/useEntityChanged";
+import { useEntityChanged } from "@/hooks/useEntityChanged";
 import { Button } from "@/components/ui/button/Button";
 import { Checkbox } from "@/components/ui/checkbox/Checkbox";
-import { FormField } from "@/components/ui/form/ResponsiveForm";
+import { FormField } from "@/components/ui/form/responsiveForm";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { useToast } from "@/components/ui/toast/Toast";
 import { DataTable, type DataTableColumn } from "@/components/ui/table/DataTable";
-import { dictionaryApi } from "@/services/api/dictionary";
-import { trainingCopyApi, trainingError, type TrainingCopyLog, type TrainingCopyRow, type TrainingCopyType } from "@/services/api/trainingActivities";
-import { Input } from "./TrainingFields";
+import { dictionaryApi } from "@/api/dictionary";
+import { trainingCopyApi, trainingError, type TrainingCopyLog, type TrainingCopyRow, type TrainingCopyType } from "@/api/trainingActivities";
+import { Input } from "@/components/training/trainingFields";
 import { TabBlock } from "./TrainingDetailLayout";
-import { day } from "./trainingLabels";
+import { day } from "@/utils/labels/trainingLabels";
 import { tr } from "@/i18n";
 
 /**

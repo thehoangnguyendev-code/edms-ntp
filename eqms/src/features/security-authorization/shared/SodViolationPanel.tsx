@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { Badge } from "@/components/ui/badge/Badge";
-import type { SodCombinationProfileRef, SodProfileCombinationViolationResponse } from "@/services/api/settings";
+import type { SodCombinationProfileRef, SodProfileCombinationViolationResponse } from "@/api/settings";
 import { IconAlertTriangle } from "@tabler/icons-react";
 import { tr, trFormat } from "@/i18n";
 

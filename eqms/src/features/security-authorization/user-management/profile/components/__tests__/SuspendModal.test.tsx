@@ -8,7 +8,7 @@ vi.mock("@/components/ui/esign-modal/ESignatureModal", () => ({
     isOpen ? <div role="dialog" aria-label="signature"><button onClick={() => onConfirm({ signatureToken: "tok" })}>Sign</button></div> : null,
 }));
 
-import { SuspendModal } from "../SuspendModal";
+import { SuspendModal } from "@/features/security-authorization/user-management/profile/components/SuspendModal";
 
 const onConfirm = vi.fn();
 const open = () => render(<SuspendModal isOpen onClose={vi.fn()} onConfirm={onConfirm} userName="Nguyen Van A" />);

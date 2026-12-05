@@ -4,10 +4,10 @@ import { Select } from "@/components/ui/select/Select";
 import { Checkbox } from "@/components/ui/checkbox/Checkbox";
 import { FieldHint } from "@/components/ui/form/FieldHint";
 import { formatDate } from "@/utils/format";
-import { InfoField, FieldGroup } from "../components/ProfileSectionCard";
-import { AccountActionList } from "../components/AccountActionList";
-import { buildAccountActions } from "../components/accountActions";
-import type { User } from "../../types";
+import { InfoField, FieldGroup } from "@/features/security-authorization/user-management/profile/components/profileSectionCard";
+import { AccountActionList } from "@/features/security-authorization/user-management/profile/components/AccountActionList";
+import { buildAccountActions } from "@/features/security-authorization/user-management/profile/components/buildAccountActions";
+import type { User } from "@/types/userManagement.types";
 import { tr } from "@/i18n";
 
 const HOME_PAGE_OPTIONS: { label: string; value: string }[] = [

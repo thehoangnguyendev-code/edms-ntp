@@ -1,4 +1,4 @@
-import { navigateBack } from "@/app/navigation/backNavigation";
+import { navigateBack } from "@/lib/navigation/backNavigation";
 import { useLeaveGuard } from "@/hooks/useLeaveGuard";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
@@ -14,8 +14,8 @@ import { FullPageLoading } from "@/components/ui/loading/Loading";
 import { knowledgeComponentCreate, knowledgeComponentEdit } from "@/components/ui/breadcrumb/breadcrumbs.config";
 import { useToast } from "@/components/ui/toast";
 import { usePermissions } from "@/hooks/usePermissions";
-import { ROUTES } from "@/app/routes.constants";
-import { knowledgeApi, type KnowledgeComponent, type KnowledgeSourceOption } from "@/services/api/knowledge";
+import { ROUTES } from "@/config/routes";
+import { knowledgeApi, type KnowledgeComponent, type KnowledgeSourceOption } from "@/api/knowledge";
 import { tr, trFormat } from "@/i18n";
 
 const inputClass = "w-full h-9 px-3 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500 disabled:bg-slate-50";

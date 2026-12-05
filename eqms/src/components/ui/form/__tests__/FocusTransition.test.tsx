@@ -1,6 +1,6 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { Input, Textarea } from "../ResponsiveForm";
+import { Input, Textarea } from "@/components/ui/form/responsiveForm";
 
 describe("Input and Textarea focus", () => {
   // `transition-all` also animated the browser's dark focus outline while it faded out, so a field showed a black border for a moment

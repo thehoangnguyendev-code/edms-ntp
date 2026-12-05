@@ -1,8 +1,8 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/components/ui/toast/Toast";
-import type { GeneralConfig } from "../../types";
-import { AppShortcutSection, appIconProblem } from "../AppShortcutSection";
+import type { GeneralConfig } from "@/features/settings/configuration/configuration.types";
+import { AppShortcutSection, appIconProblem } from "@/features/settings/configuration/tabs/AppShortcutSection";
 
 const config = { systemDisplayName: "Quality Management System", appIcon: "", appShortName: "", appIconBackground: "" } as unknown as GeneralConfig;
 const size = { width: 1024, height: 1024 };

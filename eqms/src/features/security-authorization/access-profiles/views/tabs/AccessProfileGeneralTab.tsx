@@ -4,9 +4,9 @@ import { flagColor } from "@/utils/status";
 import { Switch } from "@/components/ui/switch/Switch";
 import { cn } from "@/components/ui/utils";
 import { CONTROL_STATE_CLASSES } from "@/components/ui/controlState";
-import type { AccessProfileDetailResponse } from "@/services/api/settings";
+import type { AccessProfileDetailResponse } from "@/api/settings";
 import { formatDateTime } from "@/utils/format";
-import { inputCls, textareaCls } from "./accessProfileDetailShared";
+import { inputCls, textareaCls } from "@/features/security-authorization/access-profiles/views/tabs/accessProfileDetailShared";
 import { tr } from "@/i18n";
 
 const labelCls = "text-xs sm:text-sm font-medium text-slate-700";
@@ -19,7 +19,7 @@ const Field: React.FC<{ label: React.ReactNode; className?: string; children: Re
   </div>
 );
 
-export const GeneralTab: React.FC<{
+export const AccessProfileGeneralTab: React.FC<{
   profile: AccessProfileDetailResponse;
   isEditing: boolean;
   draft: { name: string; description: string; active: boolean };

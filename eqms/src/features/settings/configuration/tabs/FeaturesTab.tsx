@@ -4,7 +4,7 @@ import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { Checkbox } from "@/components/ui/checkbox/Checkbox";
 import { Badge } from "@/components/ui/badge/Badge";
 import { cn } from "@/components/ui/utils";
-import type { FeatureFlag } from "../types";
+import type { FeatureFlag } from "@/features/settings/configuration/configuration.types";
 import { IconCheck, IconX } from "@tabler/icons-react";
 import { tr } from "@/i18n";
 

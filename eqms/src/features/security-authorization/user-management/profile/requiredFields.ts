@@ -1,4 +1,4 @@
-import type { NewUser } from "../types";
+import type { NewUser } from "@/types/userManagement.types";
 import type { ProfileTabId } from "./components/ProfileTabLayout";
 
 /** Which tab each field of the Add User form lives on, for the fields that can carry an error. */

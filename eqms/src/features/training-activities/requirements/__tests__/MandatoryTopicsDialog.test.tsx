@@ -2,12 +2,12 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ list: vi.fn(), save: vi.fn() }));
-vi.mock("@/services/api/trainingActivities", () => ({
+vi.mock("@/api/trainingActivities", () => ({
   trainingMandatoryTopicsApi: { list: mocks.list, save: mocks.save },
   trainingError: (e: unknown) => String((e as Error)?.message ?? e),
 }));
 
-import { MandatoryTopicsDialog } from "../MandatoryTopicsDialog";
+import { MandatoryTopicsDialog } from "@/features/training-activities/requirements/MandatoryTopicsDialog";
 
 const topic = { id: "t1", name: "General GMP", nameVi: "GMP chung", keyword: "GMP", active: true };
 

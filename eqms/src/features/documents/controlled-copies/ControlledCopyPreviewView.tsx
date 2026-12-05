@@ -1,4 +1,4 @@
-import { publicBrowserHref } from "@/app/navigation/publicIdentifiers";
+import { publicBrowserHref } from "@/lib/navigation/publicIdentifiers";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useParams, useSearchParams } from "react-router-dom";
 import {
@@ -16,8 +16,8 @@ import {
   type DocumentStateVariant,
 } from "@/components/ui/document-state/DocumentStateMessage";
 import { FullPageLoading } from "@/components/ui/loading/Loading";
-import { DocumentPdfViewer } from "@/features/documents/shared/components/DocumentPdfViewer";
-import { documentApi } from "@/services/api/documents";
+import { DocumentPdfViewer } from "@/components/document-viewer/DocumentPdfViewer";
+import { documentApi } from "@/api/documents";
 import { useControlledCopyPreviewAvailability } from "./useControlledCopyPreviewAvailability";
 import logo from "@/assets/images/logo_nobg.png";
 import { IconFiles } from "@tabler/icons-react";

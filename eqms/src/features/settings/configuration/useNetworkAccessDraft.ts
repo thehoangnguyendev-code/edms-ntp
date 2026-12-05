@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api } from '@/services/api/client';
+import { api } from '@/lib/api-client';
 
 export type NetworkAccessSettings = {
   enabled: boolean;

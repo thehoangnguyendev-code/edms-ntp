@@ -51,9 +51,6 @@ public final class PublicPaths {
             new Alias("/report", "/reports", false),
             new Alias("/audit-trail", "/audit-trail/all-records", true),
             new Alias("/audit-trail/reviews", "/audit-trail/periodic-review", false),
-            new Alias("/backup-restore/backups/schedules", "/backup-restore/backup/schedules", false),
-            new Alias("/backup-restore/backups", "/backup-restore/backup/history", false),
-            new Alias("/backup-restore/production-restores", "/backup-restore/restore", false),
             new Alias("/settings/users/time-limited", "/security-authorization/user-administration/time-limited-users", false),
             new Alias("/settings/users/logged-in", "/security-authorization/user-administration/logged-in-users", false),
             new Alias("/settings/users/access-explorer", "/security-authorization/user-administration/access-explorer", false),
@@ -75,7 +72,6 @@ public final class PublicPaths {
             new Alias("/settings/report-appearance", "/system-administration/report-administration/appearance", false),
             new Alias("/settings/report-types", "/system-administration/report-administration/types", false),
             new Alias("/settings/report-name-formats", "/system-administration/report-administration/name-formats", false),
-            new Alias("/settings/administration/backup", "/system-administration/backup-administration", false),
             new Alias("/settings/system-info", "/system-information", true)
     );
 

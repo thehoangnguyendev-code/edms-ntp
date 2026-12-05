@@ -6,8 +6,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 let held: string[] = [];
 vi.mock('@/hooks/usePermissions', () => ({ usePermissions: () => ({ hasPermissionAlias: (code: string) => held.includes(code) }) }));
 
-import { ConfigurationIndexRedirect } from '../ConfigurationIndexRedirect';
-import { CONFIGURATION_PAGES } from '../configurationPages';
+import { ConfigurationIndexRedirect } from '@/features/settings/configuration/ConfigurationIndexRedirect';
+import { CONFIGURATION_PAGES } from '@/features/settings/configuration/configurationPages';
 
 const Where = () => <p data-testid="where">{useLocation().pathname}</p>;
 const open = (url: string) =>

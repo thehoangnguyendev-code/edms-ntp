@@ -1,3 +1,4 @@
+import { optionText } from "@/components/ui/select/Select";
 import { useViewState } from "@/hooks/useViewState";
 import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
 import { ConfiguredDesktopFilters } from '@/components/ui/filter/ConfiguredDesktopFilters';
@@ -21,13 +22,15 @@ import { PortalDropdownMenu } from "@/components/ui/dropdown";
 import { knowledgeComponents } from "@/components/ui/breadcrumb/breadcrumbs.config";
 import { cn } from "@/components/ui/utils";
 import { useToast } from "@/components/ui/toast";
-import { useDebounce, usePortalDropdown, useTableDragScroll } from "@/hooks";
+import { useDebounce } from "@/hooks/useDebounce";
+import { usePortalDropdown } from "@/hooks/usePortalDropdown";
+import { useTableDragScroll } from "@/hooks/useTableDragScroll";
 import { usePermissions } from "@/hooks/usePermissions";
-import { ROUTES } from "@/app/routes.constants";
-import { knowledgeApi, type KnowledgeComponent } from "@/services/api/knowledge";
+import { ROUTES } from "@/config/routes";
+import { knowledgeApi, type KnowledgeComponent } from "@/api/knowledge";
 import { formatDateTime } from "@/utils/format";
-import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr } from "@/i18n";
 
 const COLUMNS = [
@@ -327,7 +330,7 @@ export const KnowledgeComponentsView: React.FC = () => {
           <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
             {STATUS_OPTIONS.map((opt) => (
               <button key={opt.value} onClick={() => { setStatus(opt.value); setPage(1); }} className={optionClass(status === opt.value)}>
-                <span className="text-xs">{tr(opt.label)}</span>
+                <span className="text-xs">{optionText(opt)}</span>
                 {status === opt.value && <Check size={16} className="text-emerald-500" />}
               </button>
             ))}

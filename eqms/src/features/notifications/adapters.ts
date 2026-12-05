@@ -2,8 +2,8 @@ import type {
   Notification as NotificationViewModel,
   NotificationPriority,
   NotificationType,
-} from './types';
-import type { Notification as NotificationApiItem } from '@/services/api/notifications';
+} from '@/types/notifications.types';
+import type { Notification as NotificationApiItem } from '@/api/notifications';
 
 const NOTIFICATION_TYPE_MAP: Record<string, NotificationType> = {
   'review-request': 'review-request',

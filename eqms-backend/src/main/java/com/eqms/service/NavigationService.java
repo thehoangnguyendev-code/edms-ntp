@@ -237,17 +237,12 @@ public class NavigationService {
             }
         }
 
-        // Backup & Restore: one screen per sub-menu. Gated by its own view permission.
+        // Backup & Restore (DEC-BACKUP-2026-12-04-01): the server backs up and restores; EQMS shows the reports and keeps the restore records.
         if (hasPermission(normalizedPermissions, "backup.module.view")) {
             List<NavigationItemResponse> backupChildren = new ArrayList<>();
-            List<NavigationItemResponse> backupGroupChildren = new ArrayList<>();
-            backupGroupChildren.add(new NavigationItemResponse("backup-backups", "Backup History", null, "/backup-restore/backups", false, null));
-            backupGroupChildren.add(new NavigationItemResponse("backup-schedules", "Backup Schedules", null, "/backup-restore/backups/schedules", false, null));
-            backupChildren.add(new NavigationItemResponse("backup-group", "Backup", null, null, false, backupGroupChildren));
-            List<NavigationItemResponse> restoreGroupChildren = new ArrayList<>();
-            // One screen: the list of restores, the restore dialog, and finalize / roll back. The approval flow was removed (SDS-BR-003).
-            restoreGroupChildren.add(new NavigationItemResponse("production-restores", "Restore Backup", null, "/backup-restore/production-restores", false, null));
-            backupChildren.add(new NavigationItemResponse("restore-group", "Restore", null, null, false, restoreGroupChildren));
+            backupChildren.add(new NavigationItemResponse("backup-overview", "Backup Overview", null, "/backup-restore/overview", false, null));
+            backupChildren.add(new NavigationItemResponse("backup-history", "Backup History", null, "/backup-restore/history", false, null));
+            backupChildren.add(new NavigationItemResponse("restore-records", "Restore Records", null, "/backup-restore/restore-records", false, null));
             menu.add(new NavigationItemResponse("backup-restore", "Backup & Restore", "DatabaseBackup", null, true, backupChildren));
         }
 
@@ -439,20 +434,10 @@ public class NavigationService {
                 sysAdminChildren.add(new NavigationItemResponse("training-administration", "Training Administration", "GraduationCap", null, false, trainingAdminChildren));
             }
 
-            // "Backup & Restore Administration" -- UI preview, one screen per sub-menu; each keeps its own
-            // backup.admin.<screen>.view permission, mirroring the Training / Document Administration split.
+            // "Backup & Restore Administration" (DEC-BACKUP-2026-12-04-01): the monitoring settings and the report key.
             List<NavigationItemResponse> backupAdminChildren = new ArrayList<>();
-            if (hasPermission(normalizedPermissions, "backup.admin.policy.view")) {
-                backupAdminChildren.add(new NavigationItemResponse("backup-admin-policy", "Backup Policy", null, "/settings/administration/backup/policy", false, null));
-            }
-            if (hasPermission(normalizedPermissions, "backup.admin.storage.view")) {
-                backupAdminChildren.add(new NavigationItemResponse("backup-admin-storage", "Backup Storage & Encryption", null, "/settings/administration/backup/storage", false, null));
-            }
-            if (hasPermission(normalizedPermissions, "backup.admin.alerts.view")) {
-                backupAdminChildren.add(new NavigationItemResponse("backup-admin-alerts", "Backup Alerts & Recipients", null, "/settings/administration/backup/alerts", false, null));
-            }
-            if (hasPermission(normalizedPermissions, "backup.admin.disaster_recovery.view")) {
-                backupAdminChildren.add(new NavigationItemResponse("backup-admin-disaster-recovery", "Disaster Recovery Plan", null, "/settings/administration/backup/disaster-recovery", false, null));
+            if (hasPermission(normalizedPermissions, "backup.admin.manage")) {
+                backupAdminChildren.add(new NavigationItemResponse("backup-admin-monitoring", "Backup Monitoring Settings", null, "/settings/administration/backup/monitoring", false, null));
             }
             if (!backupAdminChildren.isEmpty()) {
                 sysAdminChildren.add(new NavigationItemResponse("backup-restore-administration", "Backup & Restore Administration", "DatabaseBackup", null, false, backupAdminChildren));

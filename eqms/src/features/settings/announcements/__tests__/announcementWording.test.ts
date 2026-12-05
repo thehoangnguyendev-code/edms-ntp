@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { announcementWording } from "../announcementWording";
+import { announcementWording } from "@/features/settings/announcements/announcementWording";
 
 const both = { title: "Maintenance", message: "Down at 22:00.", titleVi: "Bảo trì", messageVi: "Ngừng lúc 22:00." };
 

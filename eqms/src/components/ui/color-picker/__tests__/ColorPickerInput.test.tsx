@@ -1,7 +1,7 @@
 import React from 'react';
 import { fireEvent, render, screen, cleanup } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { ColorPickerInput } from '../ColorPickerInput';
+import { ColorPickerInput } from '@/components/ui/color-picker/ColorPickerInput';
 
 beforeAll(() => {
   window.matchMedia ??= (() => ({ matches: false, addEventListener() {}, removeEventListener() {} })) as any;

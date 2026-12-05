@@ -2,10 +2,11 @@ import React, { useCallback, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { AlertTriangle, X } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Button } from "../button/Button";
-import { ButtonLoading } from "../loading/Loading";
-import { cn } from "../utils";
+import { Button } from "@/components/ui/button/Button";
+import { ButtonLoading } from "@/components/ui/loading/Loading";
+import { cn } from "@/components/ui/utils";
 import { tr } from "@/i18n";
+import { ModalExitMarker } from "@/components/ui/modal/ModalExit";
 
 interface NavigationGuardModalProps {
   isOpen: boolean;
@@ -98,7 +99,7 @@ export const NavigationGuardModal: React.FC<NavigationGuardModalProps> = ({
             paddingLeft: "max(1rem, env(safe-area-inset-left, 1rem))",
             paddingRight: "max(1rem, env(safe-area-inset-right, 1rem))",
           }}
-        >
+        ><ModalExitMarker />
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}

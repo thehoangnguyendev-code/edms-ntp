@@ -9,14 +9,14 @@ import { TablePagination } from "@/components/ui/table/TablePagination";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useTableDragScroll } from "@/hooks/useTableDragScroll";
 import { FilterSearchInput } from "@/components/ui/filter/FilterSearchInput";
-import { useServerTable } from "@/features/settings/shared/hooks/useServerTable";
+import { useServerTable } from "@/hooks/useServerTable";
 import {
   trainingJobsApi, trainingRecordsApi, trainingReviewsApi, trainingSpecimenApi,
   type TrainingJobSummary, type TrainingPage, type TrainingPersonnelReviewSummary, type TrainingRecord, type TrainingSpecimen,
-} from "@/services/api/trainingActivities";
-import { JOB_STATUS_COLOR, JOB_STATUS_LABEL } from "../jobs/TrainingJobListView";
-import { REVIEW_KIND_LABEL, REVIEW_STATUS_COLOR, REVIEW_STATUS_LABEL } from "../personnel-reviews/personnelReviewLabels";
-import { METHOD_LABEL, day, when } from "./trainingLabels";
+} from "@/api/trainingActivities";
+import { JOB_STATUS_COLOR, JOB_STATUS_LABEL } from "@/features/training-activities/jobs/TrainingJobListView";
+import { REVIEW_KIND_LABEL, REVIEW_STATUS_COLOR, REVIEW_STATUS_LABEL } from "@/utils/labels/personnelReviewLabels";
+import { METHOD_LABEL, day, when } from "@/utils/labels/trainingLabels";
 import { tr, trFormat } from "@/i18n";
 
 type Kind = string;

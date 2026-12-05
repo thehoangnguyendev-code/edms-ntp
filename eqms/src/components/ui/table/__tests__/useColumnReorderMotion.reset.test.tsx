@@ -1,11 +1,11 @@
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { DataTable, type DataTableColumn } from "../DataTable";
+import { DataTable, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { ToastProvider } from "@/components/ui/toast/Toast";
 
 const api = vi.hoisted(() => ({ get: vi.fn(), save: vi.fn(), reset: vi.fn() }));
-vi.mock("@/services/api/tablePreferences", () => ({ tablePreferencesApi: api }));
+vi.mock("@/api/tablePreferences", () => ({ tablePreferencesApi: api }));
 
 type Row = { id: string; a: string; b: string; c: string };
 const rows: Row[] = [{ id: "r1", a: "A1", b: "B1", c: "C1" }];

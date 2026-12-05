@@ -1,12 +1,12 @@
-import "../../testing/browserStubs";
+import "@/features/report/testing/browserStubs";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it } from "vitest";
 import { useState } from "react";
 import { vi } from "vitest";
-import { ReportChartsEditor } from "../ReportChartsEditor";
-import type { ReportChart } from "@/services/api/reportTemplates";
+import { ReportChartsEditor } from "@/features/report/templates/ReportChartsEditor";
+import type { ReportChart } from "@/api/reportTemplates";
 
-vi.mock("../ReportChartPreview", () => ({ ReportChartPreview: () => <div>Sample picture</div> }));
+vi.mock("@/features/report/templates/ReportChartPreview", () => ({ ReportChartPreview: () => <div>Sample picture</div> }));
 
 const fields = [
   { code: "status", name: "Status", type: "TEXT" },

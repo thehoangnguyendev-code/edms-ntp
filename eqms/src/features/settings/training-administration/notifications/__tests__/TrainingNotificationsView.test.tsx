@@ -5,13 +5,13 @@ import { ToastProvider } from "@/components/ui/toast/Toast";
 import { BreadcrumbProvider } from "@/contexts/BreadcrumbContext";
 
 const api = vi.hoisted(() => ({ log: vi.fn(), runReminders: vi.fn() }));
-vi.mock("@/services/api/trainingActivities", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/services/api/trainingActivities")>()),
+vi.mock("@/api/trainingActivities", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/api/trainingActivities")>()),
   trainingNotificationsApi: api,
 }));
 vi.mock("@/hooks/usePermissions", () => ({ usePermissions: () => ({ hasPermission: () => true }) }));
 
-import { TrainingNotificationsView } from "../TrainingNotificationsView";
+import { TrainingNotificationsView } from "@/features/settings/training-administration/notifications/TrainingNotificationsView";
 
 const row = (id: string, eventCode: string, status: "SENT" | "SKIPPED" | "FAILED", extra: Record<string, unknown> = {}) => ({
   id, eventCode, channel: "IN_APP", status, reasonCode: null, title: `Notice ${id}`, createdAt: "2026-10-19T02:00:00Z", recipientName: "Nguyen Van An", ...extra,

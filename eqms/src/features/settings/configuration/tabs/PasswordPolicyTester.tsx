@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Check, Eye, EyeOff, X } from 'lucide-react';
-import { evaluatePasswordPolicy } from '@/features/auth/passwordPolicyRules';
-import type { SecurityConfig } from '../types';
+import { evaluatePasswordPolicy } from '@/utils/passwordPolicyRules';
+import type { SecurityConfig } from '@/features/settings/configuration/configuration.types';
 import { tr } from "@/i18n";
 
 const inputClass = 'w-full h-9 px-3 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500';

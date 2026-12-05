@@ -2,11 +2,11 @@ import React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { renderHook } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { ROUTES } from "@/app/routes.constants";
-import { useRevisionRowActions } from "../useRevisionRowActions";
-import type { Revision } from "../types";
+import { ROUTES } from "@/config/routes";
+import { useRevisionRowActions } from "@/features/documents/document-revisions/views/useRevisionRowActions";
+import type { Revision } from "@/features/documents/document-revisions/views/revisionViews.types";
 
-vi.mock("@/services/api/documents", () => ({ documentApi: { getRevisionByIdSnapshot: vi.fn() } }));
+vi.mock("@/api/documents", () => ({ documentApi: { getRevisionByIdSnapshot: vi.fn() } }));
 
 const FROM = ROUTES.DOCUMENTS.REVISIONS.OWNED;
 const revision = { id: "rev-9", documentId: "doc-1", documentNumber: "SOP.1", revisionName: "R", revisionNumber: "1.0.0", status: "Effective", statusCode: "EFFECTIVE" } as Revision;

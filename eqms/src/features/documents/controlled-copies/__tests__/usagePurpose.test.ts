@@ -4,7 +4,7 @@ import {
   normalizeUsagePurpose,
   usagePurposeFilterFromParam,
   usagePurposeLabel,
-} from "../usagePurpose";
+} from "@/features/documents/controlled-copies/usagePurpose";
 
 describe("usagePurpose", () => {
   it("accepts only the two machine values", () => {

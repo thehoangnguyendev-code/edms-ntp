@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { useDebounce } from "@/hooks";
-import { settingsApi, type SodProfileCombinationViolationResponse } from "@/services/api/settings";
+import { useDebounce } from "@/hooks/useDebounce";
+import { settingsApi, type SodProfileCombinationViolationResponse } from "@/api/settings";
 
 /**
  * Live SoD check for a proposed SET of Access Profiles (e.g. while picking profiles for a user).

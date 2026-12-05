@@ -3,12 +3,13 @@ import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, AlertCircle, PenTool } from 'lucide-react';
 import { IconArrowBigUpFilled } from "@tabler/icons-react";
-import { Button } from '../button/Button';
-import { Loading } from '../loading/Loading';
+import { Button } from '@/components/ui/button/Button';
+import { Loading } from '@/components/ui/loading/Loading';
 import { cn } from "@/components/ui/utils";
-import { authApi } from "@/services/api/auth";
-import { electronicSignatureSettingsApi, type ElectronicSignatureMeaning } from "@/services/api/electronicSignatureSettings";
+import { authApi } from "@/api/auth";
+import { electronicSignatureSettingsApi, type ElectronicSignatureMeaning } from "@/api/electronicSignatureSettings";
 import { tr } from "@/i18n";
+import { ModalExitMarker } from "@/components/ui/modal/ModalExit";
 
 export interface ESignatureModalProps {
   isOpen: boolean;
@@ -228,7 +229,7 @@ export const ESignatureModal: React.FC<ESignatureModalProps> = ({
         <motion.div
           key="esign-modal-wrapper"
           className="fixed inset-0 z-50 flex items-end sm:items-center justify-center overflow-hidden p-0 sm:p-4"
-        >
+        ><ModalExitMarker />
           <motion.div
             key="esign-modal-backdrop"
             initial={{ opacity: 0 }}

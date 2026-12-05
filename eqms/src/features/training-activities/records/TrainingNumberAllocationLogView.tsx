@@ -8,13 +8,13 @@ import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { SectionLoading } from "@/components/ui/loading/Loading";
 import { useTableDragScroll } from "@/hooks/useTableDragScroll";
-import { useServerTable } from "@/features/settings/shared/hooks/useServerTable";
-import { ReportListToolbar, type ReportSelectFilter } from "@/features/report/shared/ReportListToolbar";
-import { dictionaryApi } from "@/services/api/dictionary";
-import { trainingError, trainingRecordsApi, type TrainingNumberAllocationLogRow } from "@/services/api/trainingActivities";
-import { KIND_LABEL, KIND_REASON_LABEL, STATUS_COLOR, STATUS_LABEL, day, trainingBreadcrumbs, TRAINING_PAGES } from "../shared/trainingLabels";
-import { resettingDates, useDateRange } from "../shared/useListFilters";
-import { departmentOptions, useOwnDepartment } from "../shared/useOwnDepartment";
+import { useServerTable } from "@/hooks/useServerTable";
+import { ReportListToolbar, type ReportSelectFilter } from "@/components/table/ReportListToolbar";
+import { dictionaryApi } from "@/api/dictionary";
+import { trainingError, trainingRecordsApi, type TrainingNumberAllocationLogRow } from "@/api/trainingActivities";
+import { KIND_LABEL, KIND_REASON_LABEL, STATUS_COLOR, STATUS_LABEL, day, trainingBreadcrumbs, TRAINING_PAGES } from "@/utils/labels/trainingLabels";
+import { resettingDates, useDateRange } from "@/hooks/listFilters";
+import { departmentOptions, useOwnDepartment } from "@/features/training-activities/shared/useOwnDepartment";
 import { tr } from "@/i18n";
 
 const THIS_YEAR = new Date().getFullYear();
@@ -40,7 +40,7 @@ function TrainingNumberAllocationLog({ ownDepartmentId }: { ownDepartmentId: str
   const [error, setError] = useState("");
 
   useEffect(() => {
-    dictionaryApi.getDepartments().then((list) => setDepartments(list.map((d) => ({ label: d.name, value: d.id })))).catch(() => setDepartments([]));
+    dictionaryApi.getDepartments().then((list) => setDepartments(list.map((d) => ({ raw: true, label: d.name, value: d.id })))).catch(() => setDepartments([]));
   }, []);
 
   const fetcher = useCallback(

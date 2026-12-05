@@ -3,9 +3,9 @@ import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({ getDocumentsPage: vi.fn() }));
-vi.mock("@/services/api/documents", () => ({ documentApi: api }));
+vi.mock("@/api/documents", () => ({ documentApi: api }));
 
-import { RequiredTrainingsField, type PickedTraining } from "../RequiredTrainingsField";
+import { RequiredTrainingsField, type PickedTraining } from "@/features/training-activities/jobs/RequiredTrainingsField";
 
 const docs = [
   { id: "d1", documentNumber: "SOP.0003", documentName: "Personnel training" },

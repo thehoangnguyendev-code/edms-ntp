@@ -2,15 +2,15 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import Konva from "konva";
 import { Group, Image as KonvaImage, Layer, Rect, Stage, Text, Transformer } from "react-konva";
 import { ImageOff } from "lucide-react";
-import { controlledCopyPolicyApi } from "@/services/api";
-import { uncontrolledCopyPolicyApi } from "@/services/api/uncontrolledCopyPolicy";
+import { controlledCopyPolicyApi } from "@/api/controlledCopyPolicy";
+import { uncontrolledCopyPolicyApi } from "@/api/uncontrolledCopyPolicy";
 import type {
   ControlledCopyMarkingPreview,
   ControlledCopyMarkingPreviewRequest,
   ControlledCopyStatusMarking,
   MarkingPlacementRule,
-} from "@/services/api/controlledCopyPolicy";
-import { extractApiMessage } from "@/features/settings/dictionaries/utils";
+} from "@/api/controlledCopyPolicy";
+import { extractApiMessage } from "@/utils/dictionaries";
 import { IconImageGeneration } from "@tabler/icons-react";
 
 type Draft = Pick<ControlledCopyMarkingPreviewRequest, "distributionSecurity" | "marking" | "statusMarking">;

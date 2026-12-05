@@ -4,16 +4,16 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), update: vi.fn(), policyGet: vi.fn(), policyPut: vi.fn(), toast: vi.fn() }));
-vi.mock('@/services/api/settings', () => ({ settingsApi: { getSystemConfiguration: mocks.get, updateSystemConfiguration: mocks.update } }));
-vi.mock('@/services/api/client', () => ({ api: { get: mocks.policyGet, put: mocks.policyPut } }));
+vi.mock('@/api/settings', () => ({ settingsApi: { getSystemConfiguration: mocks.get, updateSystemConfiguration: mocks.update } }));
+vi.mock('@/lib/api-client', () => ({ api: { get: mocks.policyGet, put: mocks.policyPut } }));
 vi.mock('@/hooks/usePermissions', () => ({ usePermissions: () => ({ hasPermissionAlias: () => true }) }));
 vi.mock('@/components/ui/toast/Toast', () => ({ useToast: () => ({ showToast: mocks.toast }) }));
 vi.mock('@/components/ui/page/PageHeader', () => ({ PageHeader: ({ actions }: any) => <header>{actions}</header> }));
 vi.mock('@/components/ui/modal/AlertModal', () => ({ AlertModal: ({ isOpen, onConfirm }: any) => isOpen ? <button onClick={onConfirm}>Confirm Save</button> : null }));
 vi.mock('@/components/ui/modal/NavigationGuardModal', () => ({ NavigationGuardModal: ({ isOpen, onConfirm }: any) => isOpen ? <button onClick={onConfirm}>Confirm Reset</button> : null }));
-vi.mock('../tabs/SecurityTab', () => ({ SecurityTab: ({ config, onChange, networkPanel }: any) => <><input aria-label="Minimum Password Length" value={config.passwordMinLength} onChange={event => onChange({ ...config, passwordMinLength: Number(event.target.value) })} />{networkPanel}</> }));
+vi.mock('@/features/settings/configuration/tabs/SecurityTab', () => ({ SecurityTab: ({ config, onChange, networkPanel }: any) => <><input aria-label="Minimum Password Length" value={config.passwordMinLength} onChange={event => onChange({ ...config, passwordMinLength: Number(event.target.value) })} />{networkPanel}</> }));
 
-import { ConfigurationView } from '../ConfigurationView';
+import { ConfigurationView } from '@/features/settings/configuration/ConfigurationView';
 
 const policy = { enabled: false, allowedNetworks: ['10.0.0.0/8'], trustedProxies: [], emergencyUserId: null };
 const config = { general: { systemDisplayName: 'EQMS' }, security: { passwordMinLength: 12 } };

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 const animation = vi.hoisted(() => ({ to: vi.fn(), kill: vi.fn() }));
 vi.mock('@/lib/gsapScrollTo', () => ({ gsap: { to: animation.to } }));
-import { ScrollToTop } from '../ScrollToTop';
+import { ScrollToTop } from '@/components/ui/scroll-to-top/ScrollToTop';
 
 beforeEach(() => {
   animation.to.mockReset().mockReturnValue({ kill: animation.kill });

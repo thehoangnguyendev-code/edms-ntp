@@ -2,8 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button/Button';
 import { Select } from '@/components/ui/select';
-import type { RecipientRule } from '@/services/api/notificationPolicy';
-import { notificationAdministrationApi, type RecipientChoice, type RecipientRuleKind } from '@/services/api/notificationAdministration';
+import type { RecipientRule } from '@/api/notificationPolicy';
+import { notificationAdministrationApi, type RecipientChoice, type RecipientRuleKind } from '@/features/settings/api/notificationAdministration';
 import { tr } from "@/i18n";
 
 export const sameRule = (a: RecipientRule, b: RecipientRule) => a.type === b.type && (a.value ?? '').trim().toLowerCase() === (b.value ?? '').trim().toLowerCase();

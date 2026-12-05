@@ -3,13 +3,13 @@ import { tr } from "@/i18n";
 import React, { lazy, Suspense } from 'react';
 import { IconDatabase, IconChartBar, IconFileText, IconArchive, IconStack2 } from '@tabler/icons-react';
 import { Loading } from '@/components/ui/loading/Loading';
-import type { IntegrationConfig, GeneralConfig } from '../types';
-import type { OnlyOfficeStorageConfig } from '../types';
+import type { IntegrationConfig, GeneralConfig } from '@/features/settings/configuration/configuration.types';
+import type { OnlyOfficeStorageConfig } from '@/features/settings/configuration/configuration.types';
 import { ConfigTabs, HISTORY_TAB } from './ConfigTabs';
 import { ConfigHistory } from './ConfigHistory';
 import type { IntegrationTabId } from './pageTabs';
-import type { StoragePolicyController } from '../useStoragePolicyDraft';
-import type { IntegrationChecksController } from '../useIntegrationChecks';
+import type { StoragePolicyController } from '@/features/settings/configuration/useStoragePolicyDraft';
+import type { IntegrationChecksController } from '@/features/settings/configuration/useIntegrationChecks';
 
 const IntegrationTab = lazy(() => import('./IntegrationTab').then((m) => ({ default: m.IntegrationTab })));
 const StorageUsagePanel = lazy(() => import('./StorageUsagePanel').then((m) => ({ default: m.StorageUsagePanel })));

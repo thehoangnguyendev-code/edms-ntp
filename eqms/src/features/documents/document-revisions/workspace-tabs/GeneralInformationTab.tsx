@@ -3,7 +3,7 @@ import { Popover } from "@/components/ui/popover/Popover";
 import { CONTROL_STATE_CLASSES } from "@/components/ui/controlState";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import { Checkbox } from "@/components/ui/checkbox/Checkbox";
-import { formatDocumentTypeLookupLabel } from "@/features/documents/shared/documentTypeDisplay";
+import { formatDocumentTypeLookupLabel } from "@/utils/documents/documentTypeDisplay";
 import { formatDate } from "@/utils/format";
 import { tr, trFormat } from "@/i18n";
 

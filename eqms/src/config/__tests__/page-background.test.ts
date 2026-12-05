@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pageBackgroundCss } from '../page-background';
+import { pageBackgroundCss } from '@/config/page-background';
 
 describe('page background CSS', () => {
   it('generates each supported background from validated values', () => {

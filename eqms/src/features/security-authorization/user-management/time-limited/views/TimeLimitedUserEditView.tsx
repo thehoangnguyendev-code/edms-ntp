@@ -1,4 +1,4 @@
-import { navigateBack } from "@/app/navigation/backNavigation";
+import { navigateBack } from "@/lib/navigation/backNavigation";
 import { useLeaveGuard } from "@/hooks/useLeaveGuard";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -10,14 +10,14 @@ import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import { ESignatureModal } from "@/components/ui/esign-modal/ESignatureModal";
 import { FullPageLoading } from "@/components/ui/loading/Loading";
 import { useToast } from "@/components/ui/toast";
-import { settingsApi } from "@/services/api/settings";
-import { authApi } from "@/services/api/auth";
-import { ROUTES } from "@/app/routes.constants";
+import { settingsApi } from "@/api/settings";
+import { authApi } from "@/api/auth";
+import { ROUTES } from "@/config/routes";
 import { editTimeLimitedUser } from "@/components/ui/breadcrumb/breadcrumbs.config";
-import { extractApiMessage } from "@/features/settings/dictionaries/utils";
-import type { TimeLimitedUserGrant } from "../../types";
-import { TimeLimitedUserGrantFields } from "../components/TimeLimitedUserGrantFields";
-import { toTimeLimitedUserIsoInstant, toTimeLimitedUserPickerDateTime } from "../utils/timeLimitedUserDate";
+import { extractApiMessage } from "@/utils/dictionaries";
+import type { TimeLimitedUserGrant } from "@/types/userManagement.types";
+import { TimeLimitedUserGrantFields } from "@/features/security-authorization/user-management/time-limited/components/TimeLimitedUserGrantFields";
+import { toTimeLimitedUserIsoInstant, toTimeLimitedUserPickerDateTime } from "@/features/security-authorization/user-management/time-limited/utils/timeLimitedUserDate";
 import { tr } from "@/i18n";
 
 /** Full-page editor. The server re-evaluates the grant status/window after the signed update. */

@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { WorkspaceResultsStep } from "../workspace/WorkspaceResultsStep";
+import { WorkspaceResultsStep } from "@/features/training-activities/activities/components/workspace/WorkspaceResultsStep";
 
 afterEach(cleanup);
 

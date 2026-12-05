@@ -1,5 +1,5 @@
 ﻿import React from "react";
-import { AUTH_PARTNER_BRANDS, AUTH_UI } from "../auth-ui";
+import { AUTH_PARTNER_BRANDS, AUTH_UI } from "@/features/auth/auth-ui";
 import { tr } from "@/i18n";
 
 interface AuthInfoPanelProps {

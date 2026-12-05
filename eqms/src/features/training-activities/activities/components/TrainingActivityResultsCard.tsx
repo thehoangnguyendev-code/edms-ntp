@@ -12,9 +12,9 @@ import {
   type TrainingActivityFiles,
   type TrainingPaperEvidence,
   type TrainingParticipant,
-} from "@/services/api/trainingActivities";
-import { saveBlob } from "../../shared/trainingLabels";
-import { scanFileName } from "../../shared/scanFileName";
+} from "@/api/trainingActivities";
+import { saveBlob } from "@/utils/labels/trainingLabels";
+import { scanFileName } from "@/features/training-activities/shared/scanFileName";
 import { TrainingParticipantTable } from "./TrainingParticipantTable";
 import { TrainingScanReviewModal } from "./TrainingScanReviewModal";
 import { RowActionsMenu, type RowAction } from "./workspace/RowActionsMenu";

@@ -1,5 +1,5 @@
-import type { ControlledCopy } from "./types";
-import { formatDocumentDisplayLabel } from "../shared/documentDisplay";
+import type { ControlledCopy } from "@/features/documents/controlled-copies/controlledCopies.types";
+import { formatDocumentDisplayLabel } from "@/features/documents/shared/documentDisplay";
 
 export const formatControlledCopyNumber = (value?: string | null) =>
   (value || "").trim().replace(/-/g, ".");

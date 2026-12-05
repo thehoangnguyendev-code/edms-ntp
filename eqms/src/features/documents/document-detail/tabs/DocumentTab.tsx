@@ -1,6 +1,6 @@
 import { tr } from "@/i18n";
 import React, { useEffect, useState } from "react";
-import { DocumentPdfViewer } from "@/features/documents/shared/components/DocumentPdfViewer";
+import { DocumentPdfViewer } from "@/components/document-viewer/DocumentPdfViewer";
 import { Loading } from "@/components/ui/loading/Loading";
 
 interface DocumentTabProps {

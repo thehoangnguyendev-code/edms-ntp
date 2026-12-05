@@ -1,8 +1,8 @@
 import { tr } from "@/i18n";
 import { useEffect, useState } from "react";
-import { FormField, Textarea } from "@/components/ui/form/ResponsiveForm";
+import { FormField, Textarea } from "@/components/ui/form/responsiveForm";
 import { FormModal } from "@/components/ui/modal/FormModal";
-import { reportError } from "@/services/api/reportTemplates";
+import { reportError } from "@/api/reportTemplates";
 
 /** A confirmation with a reason for an action on a template (Disable, Enable, Discard Revision). The server decides whether the action is allowed. */
 export function ReportTemplateReasonModal({

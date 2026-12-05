@@ -4,8 +4,8 @@ import { Badge } from "@/components/ui/badge/Badge";
 import { Button } from "@/components/ui/button/Button";
 import { Drawer } from "@/components/ui/drawer/Drawer";
 import { SectionLoading } from "@/components/ui/loading/Loading";
-import { trainingComplianceApi, trainingError, type CompletionCellDetail, type CompletionState } from "@/services/api/trainingActivities";
-import { METHOD_LABEL, STATUS_COLOR, STATUS_LABEL, day } from "../../shared/trainingLabels";
+import { trainingComplianceApi, trainingError, type CompletionCellDetail, type CompletionState } from "@/api/trainingActivities";
+import { METHOD_LABEL, STATUS_COLOR, STATUS_LABEL, day } from "@/utils/labels/trainingLabels";
 import { tr, trFormat } from "@/i18n";
 import { statusColors } from "@/components/ui/badge/statusColors";
 

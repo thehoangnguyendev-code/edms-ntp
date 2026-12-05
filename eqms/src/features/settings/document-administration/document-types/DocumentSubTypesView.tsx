@@ -1,3 +1,4 @@
+import { optionText } from "@/components/ui/select/Select";
 import { useViewState } from "@/hooks/useViewState";
 import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
 import { ConfiguredDesktopFilters } from '@/components/ui/filter/ConfiguredDesktopFilters';
@@ -24,15 +25,15 @@ import { IconFilter2, IconPencilMinus, IconToggleLeft, IconToggleRight } from "@
 import { useNavigate } from "react-router-dom";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { documentSubTypesAdmin } from "@/components/ui/breadcrumb/breadcrumbs.config";
-import { dictionaryApi } from "@/services/api";
-import { usePortalDropdown } from "@/hooks";
+import { dictionaryApi } from "@/api/dictionary";
+import { usePortalDropdown } from "@/hooks/usePortalDropdown";
 import { useToast } from "@/components/ui/toast";
-import { extractApiMessage } from "@/features/settings/dictionaries/utils";
-import type { DocumentSubTypeItem, DocumentTypeItem } from "@/features/settings/dictionaries/types";
-import { useDictionaryServerTable } from "@/features/settings/dictionaries/hooks/useDictionaryServerTable";
+import { extractApiMessage } from "@/utils/dictionaries";
+import type { DocumentSubTypeItem, DocumentTypeItem } from "@/types/dictionaries.types";
+import { useDictionaryServerTable } from "@/hooks/useDictionaryServerTable";
 import { usePermissions } from "@/hooks/usePermissions";
-import { formatDocumentTypeLookupLabel } from "@/features/documents/shared/documentTypeDisplay";
-import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
+import { formatDocumentTypeLookupLabel } from "@/utils/documents/documentTypeDisplay";
+import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { useResetPageOnChange } from "@/hooks/useResetPageOnChange";
 import { tr, trFormat, getCatalogLanguage } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
@@ -658,7 +659,7 @@ export const DocumentSubTypesView: React.FC = () => {
                   }}
                   className={getOptionClassName(statusFilter === opt.value)}
                 >
-                  <span className="text-xs">{tr(opt.label)}</span>
+                  <span className="text-xs">{optionText(opt)}</span>
                   {statusFilter === opt.value && (
                     <Check size={16} className="text-emerald-500" />
                   )}
@@ -684,7 +685,7 @@ export const DocumentSubTypesView: React.FC = () => {
                     (documentTypeFilter || "All") === opt.value,
                   )}
                 >
-                  <span className="text-xs">{tr(opt.label)}</span>
+                  <span className="text-xs">{optionText(opt)}</span>
                   {(documentTypeFilter || "All") === opt.value && (
                     <Check size={16} className="text-emerald-500" />
                   )}

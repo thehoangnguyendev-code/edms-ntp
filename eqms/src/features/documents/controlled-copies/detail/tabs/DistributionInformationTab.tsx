@@ -1,15 +1,15 @@
 import React, { useEffect, useState } from "react";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
-import { ControlledCopy } from "../../types";
+import { ControlledCopy } from "@/features/documents/controlled-copies/controlledCopies.types";
 import { CONTROL_STATE_CLASSES } from "@/components/ui/controlState";
 import { Badge } from "@/components/ui/badge/Badge";
 import { getStatusBadgeColor } from "@/utils/status";
 import { formatDateTime } from "@/utils/format";
-import { formatControlledCopyNumber } from "../../display";
-import { getControlledCopyDistributionListText, getControlledCopyDistributionModeLabel, getControlledCopyMemberRecipientText } from "../../distributionDisplay";
-import { normalizeControlledCopyStatusLabel } from "../../status";
-import { getCachedControlledCopyChildren, preloadControlledCopyChildren } from "../../components/ExpandControlledCopiesRow";
-import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
+import { formatControlledCopyNumber } from "@/features/documents/controlled-copies/display";
+import { getControlledCopyDistributionListText, getControlledCopyDistributionModeLabel, getControlledCopyMemberRecipientText } from "@/features/documents/controlled-copies/distributionDisplay";
+import { normalizeControlledCopyStatusLabel } from "@/features/documents/controlled-copies/status";
+import { getCachedControlledCopyChildren, preloadControlledCopyChildren } from "@/features/documents/controlled-copies/components/ExpandControlledCopiesRow";
+import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { tr } from "@/i18n";
 
 interface DistributionInformationTabProps {

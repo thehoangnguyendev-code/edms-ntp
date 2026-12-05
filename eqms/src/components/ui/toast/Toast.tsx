@@ -5,11 +5,12 @@ import React, {
   useCallback,
   useRef,
   useEffect,
+  useMemo,
 } from "react";
 import { X, Info, XCircle, CheckCircle2, AlertTriangle } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { DEFAULT_TOAST_HEX, DEFAULT_TOAST_SHADOW } from "@/styles/tokens";
-import { cn } from "../utils";
+import { cn } from "@/components/ui/utils";
 import { IconAlertTriangle, IconCheck, IconX } from "@tabler/icons-react";
 import { useBranding } from "@/components/branding/BrandLogo";
 import { tr } from "@/i18n";
@@ -128,8 +129,10 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({
     [defaultDuration],
   );
 
+  const contextValue = useMemo(() => ({ showToast }), [showToast]);
+
   return (
-    <ToastContext.Provider value={{ showToast }}>
+    <ToastContext.Provider value={contextValue}>
       {children}
 
       {/* one stack for each place a toast is shown in: the place of the system, and the one of a preview that has its own */}

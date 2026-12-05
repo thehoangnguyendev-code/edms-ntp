@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button/Button";
 import { Select } from "@/components/ui/select/Select";
 import { DateTimePicker } from "@/components/ui/datetime-picker/DateTimePicker";
 import { cn } from "@/components/ui/utils";
-import type { User } from "../../types";
+import type { User } from "@/types/userManagement.types";
 import { IconPencilMinus } from "@tabler/icons-react";
 import { FormSection } from "@/components/ui/form/FormSection";
 import { Badge } from "@/components/ui/badge/Badge";

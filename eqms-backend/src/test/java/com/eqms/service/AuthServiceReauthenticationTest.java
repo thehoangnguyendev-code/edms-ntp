@@ -77,7 +77,7 @@ class AuthServiceReauthenticationTest {
                 mock(com.eqms.repository.MfaTrustedDeviceRepository.class), mock(com.eqms.repository.RoleDefinitionRepository.class),
                 mock(PermissionEvaluationService.class), tokenService, mock(com.eqms.auth.TotpService.class), passwordEncoder, auditService, trailService, currentUserService,
                 mock(UserManagementService.class), systemConfigurationService, mock(EmailService.class), notificationDispatcher, objectMapper,
-                mock(com.eqms.maintenance.MaintenanceGateFilter.class), 15, 7, 5, 5);
+                15, 7, 5, 5);
         user = new UserAccount();
         user.setId(UUID.randomUUID());
         user.setUsername("an");

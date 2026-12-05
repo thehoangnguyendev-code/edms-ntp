@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { tr } from "@/i18n";
-import { SPRING_SWAP } from "../beui/lib/ease";
+import { SPRING_SWAP } from "@/components/ui/beui/lib/ease";
 import {
   ColorPicker, ColorPickerTrigger, ColorPickerContent, ColorPickerArea,
   ColorPickerHue, ColorPickerEyeDropper, ColorPickerHexInput, ColorPickerChannels,
   ColorPickerSwatch, ColorPickerPresets, ColorPickerPreset, colorPickerMessages,
-} from "../beui/components/motion/color-picker";
+} from "@/components/ui/beui/components/motion/color-picker";
 
 interface ColorPickerInputProps {
   value: string;

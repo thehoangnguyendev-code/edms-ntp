@@ -3,14 +3,14 @@ import React, { useEffect, useState } from "react";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { Search } from "lucide-react";
 import { TablePagination } from "@/components/ui/table/TablePagination";
-import { StatusBadge } from "@/components/ui";
+import { StatusBadge } from "@/components/ui/badge/Badge";
 import { cn } from "@/components/ui/utils";
-import { documentApi } from "@/services/api/documents";
-import { useServerPagedList } from "@/features/documents/shared/useServerPagedList";
+import { documentApi } from "@/api/documents";
+import { useServerPagedList } from "@/hooks/useServerPagedList";
 import type { DocumentRelationBase } from "@/features/documents/shared/documentRelation.types";
-import { SortableTh, nextSort, type SortDirection } from "./SortableTh";
-import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { SortableTh, nextSort, type SortDirection } from "@/components/table/SortableTh";
+import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr } from "@/i18n";
 
 interface RelationDocumentsTableProps {

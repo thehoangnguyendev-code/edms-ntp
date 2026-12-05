@@ -9,10 +9,10 @@ import { Button } from "@/components/ui/button/Button";
 import { AlertModal } from "@/components/ui/modal/AlertModal";
 import { useToast } from "@/components/ui/toast/Toast";
 import { usePermissions } from "@/hooks/usePermissions";
-import { ROUTES } from "@/app/routes.constants";
-import { reportError } from "@/services/api/reportTemplates";
-import { reportPropertiesApi, type ReportProperties } from "@/services/api/reportProperties";
-import { reportBreadcrumbs } from "../shared/reportBreadcrumbs";
+import { ROUTES } from "@/config/routes";
+import { reportError } from "@/api/reportTemplates";
+import { reportPropertiesApi, type ReportProperties } from "@/features/report/api/reportProperties";
+import { reportBreadcrumbs } from "@/features/report/shared/reportBreadcrumbs";
 import { tr } from "@/i18n";
 
 /** Limits as the server applies them (ReportPropertiesService); the server checks them again. */

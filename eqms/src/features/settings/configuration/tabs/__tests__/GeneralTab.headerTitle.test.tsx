@@ -3,10 +3,10 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
-vi.mock("@/services/api/settings", () => ({ settingsApi: {} }));
+vi.mock("@/api/settings", () => ({ settingsApi: {} }));
 
-import { GeneralTab } from "../GeneralTab";
-import type { GeneralConfig } from "../../types";
+import { GeneralTab } from "@/features/settings/configuration/tabs/GeneralTab";
+import type { GeneralConfig } from "@/features/settings/configuration/configuration.types";
 
 const baseConfig = {
   systemName: "EQMS",

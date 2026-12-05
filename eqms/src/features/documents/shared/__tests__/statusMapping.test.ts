@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mapRevisionSummaryFromApi } from "../statusMapping";
+import { mapRevisionSummaryFromApi } from "@/features/documents/shared/statusMapping";
 
 /** STATUS-CONTRACT-2026-11-14: the mapping gives the code, the label and the badge key under three names, and leaves `status` as the server sent it. */
 describe("mapRevisionSummaryFromApi", () => {

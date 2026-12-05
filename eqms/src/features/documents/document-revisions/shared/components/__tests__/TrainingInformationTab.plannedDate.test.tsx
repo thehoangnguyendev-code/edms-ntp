@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { TrainingInformationTab } from "../TrainingInformationTab";
+import { TrainingInformationTab } from "@/features/documents/document-revisions/shared/components/TrainingInformationTab";
 
 describe("TrainingInformationTab planned date", () => {
   it("is chosen with the same date picker as the other two dates, and still works out the period end", () => {

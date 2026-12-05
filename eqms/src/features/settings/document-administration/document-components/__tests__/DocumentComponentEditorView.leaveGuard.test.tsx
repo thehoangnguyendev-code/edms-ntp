@@ -14,7 +14,7 @@ vi.mock('@/components/ui/modal/NavigationGuardModal', () => ({
     isOpen ? <div role="dialog">Leave without saving?<button onClick={onClose}>Stay</button><button onClick={onConfirm}>Leave</button></div> : null,
 }));
 
-import { DocumentComponentEditorView } from '../DocumentComponentEditorView';
+import { DocumentComponentEditorView } from '@/features/settings/document-administration/document-components/DocumentComponentEditorView';
 
 const Where = () => {
   const location = useLocation();

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { X, Loader2, AlertTriangle } from "lucide-react";
 import { config } from "@/config";
-import { documentApi } from "@/services/api/documents";
+import { documentApi } from "@/api/documents";
 import { getApiErrorMessage } from "@/utils/apiError";
-import { OnlyOfficeCapacityNotice } from "./OnlyOfficeCapacityNotice";
+import { OnlyOfficeCapacityNotice } from "@/components/document-viewer/OnlyOfficeCapacityNotice";
 import { useEditorComparison } from "./useEditorComparison";
 import { tr } from "@/i18n";
 

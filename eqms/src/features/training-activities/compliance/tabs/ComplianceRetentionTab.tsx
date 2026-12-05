@@ -4,11 +4,11 @@ import { Badge } from "@/components/ui/badge/Badge";
 import { DataTable, useCustomColumnLayout, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { TablePagination } from "@/components/ui/table/TablePagination";
-import { useServerTable } from "@/features/settings/shared/hooks/useServerTable";
-import { ReportListToolbar, type ReportSelectFilter } from "@/features/report/shared/ReportListToolbar";
-import { trainingError, trainingFollowUpApi, type TrainingRetentionRow } from "@/services/api/trainingActivities";
-import { TrainingPersonName } from "../../shared/TrainingPersonName";
-import { day } from "../../shared/trainingLabels";
+import { useServerTable } from "@/hooks/useServerTable";
+import { ReportListToolbar, type ReportSelectFilter } from "@/components/table/ReportListToolbar";
+import { trainingError, trainingFollowUpApi, type TrainingRetentionRow } from "@/api/trainingActivities";
+import { TrainingPersonName } from "@/components/training/TrainingPersonName";
+import { day } from "@/utils/labels/trainingLabels";
 import { tr, trFormat } from "@/i18n";
 
 const STATE_LABEL: Record<string, string> = { RETAINED: "Kept", ENDED: "Retention ended" };

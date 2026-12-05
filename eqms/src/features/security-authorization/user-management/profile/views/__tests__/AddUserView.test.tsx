@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ showToast: vi.fn(), createUser: vi.fn() }));
 
-vi.mock("@/services/api/settings", () => ({
+vi.mock("@/api/settings", () => ({
   settingsApi: {
     getUserFilters: vi.fn().mockResolvedValue({ roles: [], genders: [], employmentTypes: [], statuses: [], businessUnits: [], departments: [], positions: [] }),
     listAllAccessProfiles: vi.fn().mockResolvedValue([]),
@@ -15,7 +15,7 @@ vi.mock("@/services/api/settings", () => ({
     createUser: mocks.createUser,
   },
 }));
-vi.mock("@/services/api", () => ({
+vi.mock("@/api/dictionary", () => ({
   dictionaryApi: {
     getBusinessUnits: vi.fn().mockResolvedValue([]),
     getDepartments: vi.fn().mockResolvedValue([]),
@@ -29,8 +29,8 @@ vi.mock("@/components/ui/page/PageHeader", () => ({
 }));
 vi.mock("@/features/security-authorization/shared/useSodAccessProfileCheck", () => ({ useSodAccessProfileCheck: () => ({ checking: false, hasBlockingViolation: false }) }));
 vi.mock("@/hooks/usePermissions", () => ({ usePermissions: () => ({ hasPermission: () => true }) }));
-vi.mock("../../components/CredentialsModal", () => ({ CredentialsModal: () => null }));
-vi.mock("../../tabs/PersonalTab", () => ({
+vi.mock("@/features/security-authorization/user-management/profile/components/CredentialsModal", () => ({ CredentialsModal: () => null }));
+vi.mock("@/features/security-authorization/user-management/profile/tabs/PersonalTab", () => ({
   PersonalTab: ({ onDraftChange }: { onDraftChange: (key: string, value: string) => void }) => (
     <div>
       personal fields
@@ -38,12 +38,12 @@ vi.mock("../../tabs/PersonalTab", () => ({
     </div>
   ),
 }));
-vi.mock("../../tabs/EmploymentTab", () => ({ EmploymentTab: () => <div>employment fields</div> }));
-vi.mock("../../tabs/QualificationsTab", () => ({ QualificationsTab: () => <div>qualification lists</div> }));
-vi.mock("../../tabs/AccountStatusTab", () => ({ AccountStatusTab: () => <div>account fields</div> }));
-vi.mock("../../tabs/SecurityAuthorizationTab", () => ({ SecurityAuthorizationTab: () => <div>security fields</div> }));
+vi.mock("@/features/security-authorization/user-management/profile/tabs/EmploymentTab", () => ({ EmploymentTab: () => <div>employment fields</div> }));
+vi.mock("@/features/security-authorization/user-management/profile/tabs/QualificationsTab", () => ({ QualificationsTab: () => <div>qualification lists</div> }));
+vi.mock("@/features/security-authorization/user-management/profile/tabs/AccountStatusTab", () => ({ AccountStatusTab: () => <div>account fields</div> }));
+vi.mock("@/features/security-authorization/user-management/profile/tabs/SecurityAuthorizationTab", () => ({ SecurityAuthorizationTab: () => <div>security fields</div> }));
 
-import { AddUserView } from "../AddUserView";
+import { AddUserView } from "@/features/security-authorization/user-management/profile/views/AddUserView";
 
 beforeEach(() => {
   window.matchMedia = ((query: string) => ({

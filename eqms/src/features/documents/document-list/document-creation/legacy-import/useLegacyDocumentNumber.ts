@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { useDebounce } from "@/hooks";
-import { documentApi } from "@/services/api/documents";
+import { useDebounce } from "@/hooks/useDebounce";
+import { documentApi } from "@/api/documents";
 import type { DocumentFormState, DocumentTypeOption } from "./legacyImportModel";
 
 /** The Document Number typed after the prefix of the Document Type: its format and, as the person types, whether it is free. */

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Badge } from '@/components/ui/badge/Badge';
 import { CopyButton } from '@/components/ui/button/CopyButton';
-import { TableMarkup } from '@/components/ui/table/TablePrimitives';
+import { TableMarkup } from '@/components/ui/table/tablePrimitives';
 import { tr } from "@/i18n";
 
 /** What the server generates for each registered data domain (see the Storage Layout text of the tab). `null` while it is still loading. */

@@ -15,13 +15,13 @@ import {
   AuditTrailTab,
 } from "./tabs";
 import type { AuditEntry } from "./tabs/AuditTab";
-import type { SignatureRecord } from "./tabs/SignaturesTab";
+import type { SignatureRecord } from "@/components/signatures/SignaturesTab";
 import { Button } from "@/components/ui/button/Button";
 import { FullPageLoading } from "@/components/ui/loading/Loading";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { documentDetail } from "@/components/ui/breadcrumb/breadcrumbs.config";
-import { useNavigateWithLoading } from "@/hooks";
-import { ROUTES } from "@/app/routes.constants";
+import { useNavigateWithLoading } from "@/hooks/useNavigateWithLoading";
+import { ROUTES } from "@/config/routes";
 import { ESignatureModal } from "@/components/ui/esign-modal/ESignatureModal";
 import { PeriodicReviewAction } from "./components/PeriodicReviewAction";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
@@ -29,22 +29,20 @@ import { AlertModal } from "@/components/ui/modal/AlertModal";
 import { OverdueReviewNotice } from "./OverdueReviewNotice";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { ArrowRight, RotateCcw } from "lucide-react";
-import { settingsApi } from "@/services/api/settings";
+import { settingsApi } from "@/api/settings";
 import { useToast } from "@/components/ui/toast";
-import {
-  ReviewersTab as EditableReviewersTab,
-  ApproversTab as EditableApproversTab,
-  DocumentRelationships,
-} from "@/features/documents/document-list/document-creation/new-tabs";
+import { ReviewersTab as EditableReviewersTab } from "@/features/documents/document-list/document-creation/new-tabs/subtabs/ReviewersTab";
+import { ApproversTab as EditableApproversTab } from "@/features/documents/document-list/document-creation/new-tabs/subtabs/ApproversTab";
+import { DocumentRelationships } from "@/features/documents/document-list/document-creation/new-tabs/subtabs/components/DocumentRelationships";
 import { UploadRevisionModal } from "@/features/documents/document-list/document-creation/UploadRevisionModal";
-import { documentApi } from "@/services/api/documents";
-import { securityApi, type ResourceCapabilities } from "@/services/api/security";
-import { uncontrolledCopyApi } from "@/services/api/uncontrolledCopy";
+import { documentApi } from "@/api/documents";
+import { securityApi, type ResourceCapabilities } from "@/api/security";
+import { uncontrolledCopyApi } from "@/features/documents/api/uncontrolledCopy";
 import { usePermissions } from "@/hooks/usePermissions";
 import { RequestUncontrolledCopyModal } from "@/features/documents/uncontrolled-copies/RequestUncontrolledCopyModal";
-import { subscribeNotificationRealtime } from "@/features/notifications/notificationRealtime";
-import { useEntityChanged } from "@/features/realtime/useEntityChanged";
-import { OnlyOfficeDocumentViewer } from "@/features/documents/shared/components/OnlyOfficeDocumentViewer";
+import { subscribeNotificationRealtime } from "@/lib/realtime/notificationRealtime";
+import { useEntityChanged } from "@/hooks/useEntityChanged";
+import { OnlyOfficeDocumentViewer } from "@/components/document-viewer/OnlyOfficeDocumentViewer";
 import {
   buildControlledCopySnapshotState,
   buildRevisionDetailSnapshotState,
@@ -68,11 +66,11 @@ import type {
   RelatedDocument,
   ParentDocument,
 } from "./tabs/subtabs";
-import type { DocumentStatus } from "@/features/documents/types";
+import type { DocumentStatus } from "@/types/document";
 import type {
   DocumentDetailResponse,
   DocumentParticipantItem,
-} from "@/features/documents/document-list/types";
+} from "@/features/documents/document-list/documentList.types";
 import {
   mapRevisionSummaryFromApi,
   resolveStatusLabel,
@@ -92,7 +90,7 @@ import type {
   RevisionWorkspaceState,
   WorkspaceNavigationMode,
 } from "@/features/documents/shared/navigationContext";
-import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
+import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { getCatalogLanguage, tr, trFormat } from "@/i18n";
 
 /** Server messages that carry a revision label must keep that label: translate the pattern, not the whole string. */

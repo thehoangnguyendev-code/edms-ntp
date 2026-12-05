@@ -7,7 +7,7 @@ import { IconPlus, IconTrash, IconArrowLeft, IconArrowRight } from "@tabler/icon
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Slider } from '@/components/ui/slider';
-import { api } from '@/services/api/client';
+import { api } from '@/lib/api-client';
 import {
   DEFAULT_PAGE_BACKGROUND,
   pageBackgroundCss,

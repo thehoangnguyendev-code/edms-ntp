@@ -5,15 +5,15 @@ import { MemoryRouter } from "react-router-dom";
 
 const getDiscrepancies = vi.fn();
 
-vi.mock("@/services/api/documents", () => ({
+vi.mock("@/api/documents", () => ({
   documentApi: { getControlledCopyBatchStatusDiscrepancies: (...args: unknown[]) => getDiscrepancies(...args) },
 }));
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 vi.mock("@/hooks/useTableDragScroll", () => ({ useTableDragScroll: () => ({ scrollerRef: { current: null }, isDragging: false, dragEvents: {} }) }));
-vi.mock("@/app/navigation/backNavigation", () => ({ useBackNavigation: () => vi.fn() }));
+vi.mock("@/lib/navigation/backNavigation", () => ({ useBackNavigation: () => vi.fn() }));
 vi.mock("@/components/ui/page/PageHeader", () => ({ PageHeader: ({ title }: { title: string }) => <h1>{title}</h1> }));
 
-import { ControlledCopyBatchStatusDiscrepanciesView } from "../ControlledCopyBatchStatusDiscrepanciesView";
+import { ControlledCopyBatchStatusDiscrepanciesView } from "@/features/documents/controlled-copies/ControlledCopyBatchStatusDiscrepanciesView";
 
 const row = (n: number) => ({
   id: `d${n}`, batchId: `b${n}`, batchNumber: `CCB.${n}`, documentNumber: `SOP.${n}`, documentTitle: `Title ${n}`,

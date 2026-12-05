@@ -3,7 +3,7 @@ import React, { useRef, useState } from "react";
 import { FileUp, ScanLine, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/utils";
-import { MAX_RECALL_FILE_BYTES, MAX_RECALL_SCANS, RECALL_SCAN_ACCEPT } from "@/services/api/controlledCopyRecallBatches";
+import { MAX_RECALL_FILE_BYTES, MAX_RECALL_SCANS, RECALL_SCAN_ACCEPT } from "@/features/documents/api/controlledCopyRecallBatches";
 import { RecallScanPanel, type RecallQueuedFile, type RecallScanProgress } from "./RecallScanPanel";
 import { formatBytes } from "./recallFormat";
 import { tr, trFormat } from "@/i18n";

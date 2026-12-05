@@ -1,7 +1,8 @@
+import { optionText } from "@/components/ui/select/Select";
 import { ClearFiltersButton, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
 import { ConfiguredDesktopFilters } from '@/components/ui/filter/ConfiguredDesktopFilters';
 import { FilterSearchInput } from '@/components/ui/filter/FilterSearchInput';
-import { dictionaryApi } from '@/services/api';
+import { dictionaryApi } from "@/api/dictionary";
 import React, { useMemo, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { PortalDropdownMenu } from "@/components/ui/dropdown";
@@ -21,40 +22,38 @@ import { FormModal } from "@/components/ui/modal/FormModal";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { cn } from "@/components/ui/utils";
-import { ResetPasswordModal } from "../components/ResetPasswordModal";
-import { ResetMfaModal } from "../components/ResetMfaModal";
-import { passwordUserTokens } from "../components/passwordUserTokens";
-import { UnlockAccountModal } from "../components/UnlockAccountModal";
-import { SuspendModal } from "../components/SuspendModal";
-import { TerminateModal } from "../components/TerminateModal";
-import { ExpandUserAccessProfilesRow } from "../components/ExpandUserAccessProfilesRow";
-import { User, UserRoleLabel, UserStatus, TableColumn } from "../../types";
-import { DEFAULT_COLUMNS, USER_MANAGEMENT_ROUTES, USER_STATUS_DESCRIPTIONS } from "../../constants";
+import { ResetPasswordModal } from "@/features/security-authorization/user-management/profile/components/ResetPasswordModal";
+import { ResetMfaModal } from "@/features/security-authorization/user-management/profile/components/ResetMfaModal";
+import { passwordUserTokens } from "@/features/security-authorization/user-management/profile/components/passwordUserTokens";
+import { UnlockAccountModal } from "@/features/security-authorization/user-management/profile/components/UnlockAccountModal";
+import { SuspendModal } from "@/features/security-authorization/user-management/profile/components/SuspendModal";
+import { TerminateModal } from "@/features/security-authorization/user-management/profile/components/TerminateModal";
+import { ExpandUserAccessProfilesRow } from "@/features/security-authorization/user-management/profile/components/ExpandUserAccessProfilesRow";
+import { User, UserRoleLabel, UserStatus, TableColumn } from "@/types/userManagement.types";
+import { DEFAULT_COLUMNS, USER_STATUS_DESCRIPTIONS } from "@/features/security-authorization/user-management/constants";
 import { formatDateNumeric } from "@/utils/format";
 import { Avatar } from "@/components/ui/avatar";
 import {
   FullPageLoading,
   SectionLoading,
 } from "@/components/ui/loading/Loading";
-import { useUserList } from "../hooks/useUserList";
-import {
-  usePortalDropdown,
-  useNavigateWithLoading,
-  PortalDropdownPosition,
-} from "@/hooks";
+import { useUserList } from "@/features/security-authorization/user-management/profile/hooks/useUserList";
+import { usePortalDropdown, PortalDropdownPosition } from "@/hooks/usePortalDropdown";
+import { useNavigateWithLoading } from "@/hooks/useNavigateWithLoading";
 import {
   FilterDrawer,
   FilterAccordionItem,
 } from "@/components/ui/filter/FilterDrawer";
-import { settingsApi } from "@/services/api/settings";
-import type { UserActionCapabilitiesResponse } from "@/services/api/settings";
-import { subscribeNotificationRealtime } from "@/features/notifications/notificationRealtime";
+import { settingsApi } from "@/api/settings";
+import type { UserActionCapabilitiesResponse } from "@/api/settings";
+import { subscribeNotificationRealtime } from "@/lib/realtime/notificationRealtime";
 import { DataTable, type DataTableAction, type DataTableColumn, type DataTableColumnLayout } from "@/components/ui/table/DataTable";
 import { CustomColumnDrawer, useTableColumnPreferences } from "@/components/ui/table";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useBranding } from "@/components/branding/BrandLogo";
 import { useLanguage, tr, getCatalogLanguage } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
+import { ROUTES } from "@/config/routes";
 
 // --- Main Component ---
 
@@ -282,7 +281,7 @@ export const UserManagementView: React.FC = () => {
         return (
           <span
             className="font-medium text-emerald-600 cursor-pointer hover:underline"
-            onClick={() => navigateTo(USER_MANAGEMENT_ROUTES.PROFILE(user.id))}
+            onClick={() => navigateTo(ROUTES.SETTINGS.USERS_PROFILE(user.id))}
           >
             {user.employeeCode}
           </span>
@@ -527,7 +526,7 @@ export const UserManagementView: React.FC = () => {
             <Button
               size="sm"
               className="flex items-center gap-2 whitespace-nowrap"
-              onClick={() => navigateTo(USER_MANAGEMENT_ROUTES.ADD)}
+              onClick={() => navigateTo(ROUTES.SETTINGS.USERS_ADD)}
             >
               <Plus className="h-4 w-4" />
               {tr("Add User")}
@@ -636,7 +635,7 @@ export const UserManagementView: React.FC = () => {
                 dept.businessUnit === draft.businessUnitFilter) &&
               dept.name.toLocaleLowerCase().includes(query.toLocaleLowerCase()),
           )
-          .map((dept) => ({ label: dept.name, value: dept.name }));
+          .map((dept) => ({ raw: true, label: dept.name, value: dept.name }));
       },
       options: [{ label: "All", value: "All" }],
       getOptions: () => [{ label: "All", value: "All" }],
@@ -971,7 +970,7 @@ export const UserManagementView: React.FC = () => {
             ? (users.find((u) => u.id === openDropdownId)?.capabilities ?? capabilityByUserId[openDropdownId])
             : undefined
         }
-        onViewProfile={(id) => navigateTo(USER_MANAGEMENT_ROUTES.PROFILE(id))}
+        onViewProfile={(id) => navigateTo(ROUTES.SETTINGS.USERS_PROFILE(id))}
         onResetPassword={handleResetPassword}
         onResetMfa={handleResetMfa}
         onSuspend={handleSuspend}
@@ -1070,7 +1069,7 @@ export const UserManagementView: React.FC = () => {
                   }}
                   className={getOptionClassName(roleFilter === opt.value)}
                 >
-                  <span className="text-xs">{tr(opt.label)}</span>
+                  <span className="text-xs">{optionText(opt)}</span>
                   {roleFilter === opt.value && (
                     <Check size={16} className="text-emerald-500" />
                   )}
@@ -1096,7 +1095,7 @@ export const UserManagementView: React.FC = () => {
                   }}
                   className={getOptionClassName(positionFilter === opt.value)}
                 >
-                  <span className="text-xs">{tr(opt.label)}</span>
+                  <span className="text-xs">{optionText(opt)}</span>
                   {positionFilter === opt.value && (
                     <Check size={16} className="text-emerald-500" />
                   )}
@@ -1118,7 +1117,7 @@ export const UserManagementView: React.FC = () => {
                 onClick={() => setGenderFilter(opt.value)}
                 className={getOptionClassName(genderFilter === opt.value)}
               >
-                <span className="text-xs">{tr(opt.label)}</span>
+                <span className="text-xs">{optionText(opt)}</span>
                 {genderFilter === opt.value && (
                   <Check size={16} className="text-emerald-500" />
                 )}
@@ -1143,7 +1142,7 @@ export const UserManagementView: React.FC = () => {
                   }}
                   className={getOptionClassName(statusFilter === opt.value)}
                 >
-                  <span className="text-xs">{tr(opt.label)}</span>
+                  <span className="text-xs">{optionText(opt)}</span>
                   {statusFilter === opt.value && (
                     <Check size={16} className="text-emerald-500" />
                   )}

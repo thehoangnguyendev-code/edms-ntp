@@ -1,6 +1,6 @@
 import type { SelectOption } from "@/components/ui/select/Select";
-import type { LegacyImportTabId } from "../legacy-import-tabs/LegacyImportTabNavigation";
-import { emptyLegacyTrainingEvidence, type LegacyTrainingEvidenceValue } from "../legacy-import-tabs/LegacyTrainingEvidence";
+import type { LegacyImportTabId } from "@/features/documents/document-list/document-creation/legacy-import-tabs/LegacyImportTabNavigation";
+import { emptyLegacyTrainingEvidence, type LegacyTrainingEvidenceValue } from "@/features/documents/document-list/document-creation/legacy-import-tabs/LegacyTrainingEvidence";
 
 export const LEGACY_TRAINING_NUMBER = /^[A-Za-z0-9/._-]{1,40}$/;
 export const FIELD_LABEL = "text-xs sm:text-sm font-medium text-slate-700";

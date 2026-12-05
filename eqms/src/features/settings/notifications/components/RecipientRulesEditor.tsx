@@ -1,8 +1,8 @@
 import { trFormat as __ariaTrFormat } from "@/i18n";
 import React from 'react';
 import { X } from 'lucide-react';
-import type { RecipientRule } from '@/services/api/notificationPolicy';
-import type { RecipientRuleKind } from '@/services/api/notificationAdministration';
+import type { RecipientRule } from '@/api/notificationPolicy';
+import type { RecipientRuleKind } from '@/features/settings/api/notificationAdministration';
 import { RecipientPicker } from './RecipientPicker';
 import { tr } from "@/i18n";
 

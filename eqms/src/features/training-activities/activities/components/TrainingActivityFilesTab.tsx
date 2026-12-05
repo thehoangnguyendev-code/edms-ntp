@@ -1,6 +1,6 @@
 import { TrainingMaterialPreviewModal } from "./TrainingMaterialPreviewModal";
 import { useCallback, useEffect, useState } from "react";
-import { useEntityChanged } from "@/features/realtime/useEntityChanged";
+import { useEntityChanged } from "@/hooks/useEntityChanged";
 import { Lock, MoreVertical } from "lucide-react";
 import {
   IconDownload,
@@ -11,8 +11,8 @@ import { PortalDropdownMenu, DropdownMenuItem } from "@/components/ui/dropdown";
 import { usePortalDropdown } from "@/hooks/usePortalDropdown";
 import { Button } from "@/components/ui/button/Button";
 import { Badge } from "@/components/ui/badge/Badge";
-import { FormField } from "@/components/ui/form/ResponsiveForm";
-import { Input, Textarea } from "../../shared/TrainingFields";
+import { FormField } from "@/components/ui/form/responsiveForm";
+import { Input, Textarea } from "@/components/training/trainingFields";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { Select } from "@/components/ui/select/Select";
 import {
@@ -32,22 +32,22 @@ import {
   type TrainingMaterial,
   type TrainingPaperEvidence,
   type TrainingParticipant,
-} from "@/services/api/trainingActivities";
-import { day, when } from "../../shared/trainingLabels";
-import { TrainingFileDropzone } from "../../shared/TrainingFileDropzone";
+} from "@/api/trainingActivities";
+import { day, when } from "@/utils/labels/trainingLabels";
+import { TrainingFileDropzone } from "@/components/files/TrainingFileDropzone";
 import { TrainingScanBatchUpload } from "./TrainingScanBatchUpload";
-import { SpecimenViewModal } from "../../shared/SpecimenViewModal";
-import { TabBlock } from "../../shared/TrainingDetailLayout";
-import type { ActivityMode } from "../TrainingActivityDetailPage";
+import { SpecimenViewModal } from "@/features/training-activities/shared/SpecimenViewModal";
+import { TabBlock } from "@/features/training-activities/shared/TrainingDetailLayout";
+import type { ActivityMode } from "@/features/training-activities/activities/TrainingActivityDetailView";
 import { Popover } from "@/components/ui/popover/Popover";
-import { LedgerEmpty, LedgerList, LedgerNote, LedgerRow } from "./workspace/ledger";
+import { LedgerEmpty, LedgerList, LedgerNote, LedgerRow } from "@/features/training-activities/activities/components/workspace/ledger";
 import { TrainingMaterialsReader } from "./TrainingMaterialsReader";
 import { TrainingMaterialsBoard, type MaterialItem, type TrainingMaterialsLayout } from "./TrainingMaterialsBoard";
 import { MaterialLibraryDialog } from "./MaterialLibraryDialog";
 import { useBranding } from "@/components/branding/BrandLogo";
 import { tr } from "@/i18n";
 import { TrainingDocumentSources } from "./TrainingDocumentSources";
-import { trainingDocumentSourcesApi, type TrainingDocumentSource } from "@/services/api/trainingActivities";
+import { trainingDocumentSourcesApi, type TrainingDocumentSource } from "@/api/trainingActivities";
 
 const KIND_LABEL: Record<string, string> = {
   ATTENDANCE_SHEET: "Attendance sheet",
@@ -457,7 +457,7 @@ export function TrainingActivityFilesTab({
                       options={[
                         { label: tr("The whole session"), value: "" },
                         ...participants.map((p) => ({
-                          label: p.fullName,
+                          raw: true, label: p.fullName,
                           value: p.id,
                         })),
                       ]}

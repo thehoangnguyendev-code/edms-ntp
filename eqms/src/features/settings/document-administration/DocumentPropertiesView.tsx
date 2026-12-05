@@ -13,16 +13,17 @@ import { Select } from "@/components/ui/select/Select";
 import { AlertModal } from "@/components/ui/modal/AlertModal";
 import { useToast } from "@/components/ui/toast/Toast";
 import { usePermissions } from "@/hooks/usePermissions";
-import { settingsApi, type DocumentDutyReminderOverview } from "@/services/api/settings";
+import { settingsApi, type DocumentDutyReminderOverview } from "@/api/settings";
 import { displayDate } from "@/utils/format";
-import { documentNameFormatApi } from "@/services/api";
+import { documentNameFormatApi } from "@/features/settings/api/documentNameFormats";
 import { documentProperties } from "@/components/ui/breadcrumb/breadcrumbs.config";
-import { ROUTES } from "@/app/routes.constants";
-import type { DocumentNameFormatItem } from "./document-name-formats/documentNameFormatTypes";
+import { ROUTES } from "@/config/routes";
+import type { DocumentNameFormatItem } from "@/features/settings/document-administration/document-name-formats/documentNameFormat.types";
 import { IconApiBook, IconTrash } from "@tabler/icons-react";
 import { DataTable, type DataTableAction, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { tr } from "@/i18n";
+import { removeRow } from "@/lib/rowRemoval";
 
 type RevisionSeed = "0.0.1" | "0.1";
 /** Stable machine values stored by the server -- never the translated labels below. */
@@ -342,7 +343,7 @@ export const DocumentPropertiesView: React.FC = () => {
         type="button"
         aria-label={`${tr("Remove")} ${index + 1}`}
         className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-red-600"
-        onClick={() => setReminders(reminders.filter((_x, i) => i !== index))}
+        onClick={(event) => removeRow(event.currentTarget, () => setReminders(reminders.filter((_x, i) => i !== index)))}
       >
         <IconTrash className="h-4 w-4" />
       </button>
@@ -526,7 +527,7 @@ export const DocumentPropertiesView: React.FC = () => {
                     onChange={(value) => patch({ defaultDocumentNameFormatId: value || null })}
                     options={[
                       { value: "", label: "— None (legacy TYPE.NNNN) —" },
-                      ...eligibleFormats.map((f) => ({ value: f.id, label: f.name })),
+                      ...eligibleFormats.map((f) => ({ value: f.id, raw: true, label: f.name })),
                     ]}
                   />
                   <p className="mt-1.5 text-xs text-slate-500">

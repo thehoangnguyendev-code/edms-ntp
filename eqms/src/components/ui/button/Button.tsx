@@ -1,6 +1,6 @@
 import React from 'react';
-import { LoadingIndicator } from '../loading/LoadingIndicator';
-import { cn } from '../utils';
+import { LoadingIndicator } from '@/components/ui/loading/LoadingIndicator';
+import { cn } from '@/components/ui/utils';
 import { useLanguage } from '@/i18n';
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {

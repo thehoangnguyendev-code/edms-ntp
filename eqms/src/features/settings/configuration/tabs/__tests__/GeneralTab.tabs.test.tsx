@@ -2,12 +2,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
-vi.mock("@/services/api/settings", () => ({ settingsApi: {} }));
-vi.mock("../ConfigHistory", () => ({ ConfigHistory: ({ page }: { page: string }) => <p>History of {page}</p> }));
+vi.mock("@/api/settings", () => ({ settingsApi: {} }));
+vi.mock("@/features/settings/configuration/tabs/ConfigHistory", () => ({ ConfigHistory: ({ page }: { page: string }) => <p>History of {page}</p> }));
 
-import { GeneralTab } from "../GeneralTab";
-import { changedGeneralTabs, generalTabFromParam, revertGeneralTab } from "../generalTabs";
-import type { GeneralConfig } from "../../types";
+import { GeneralTab } from "@/features/settings/configuration/tabs/GeneralTab";
+import { changedGeneralTabs, generalTabFromParam, revertGeneralTab } from "@/features/settings/configuration/tabs/generalTabs";
+import type { GeneralConfig } from "@/features/settings/configuration/configuration.types";
 
 const config = {
   systemName: "EQMS", systemDisplayName: "EQMS", systemLogo: "", systemFavicon: "", systemFooterLeft: "", adminEmail: "admin@example.com",

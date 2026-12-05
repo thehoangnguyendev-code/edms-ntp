@@ -2,6 +2,7 @@ import React, { useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { AnnouncementDialogContent, type AnnouncementDialogContentProps } from "./AnnouncementDialogContent";
+import { ModalExitMarker } from "@/components/ui/modal/ModalExit";
 
 export interface AnnouncementModalProps extends Omit<AnnouncementDialogContentProps, "titleId" | "descriptionId" | "closeButtonRef" | "className"> {
   open: boolean;
@@ -79,7 +80,7 @@ export const AnnouncementModal: React.FC<AnnouncementModalProps> = ({ open, onCl
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={fade}
-        >
+        ><ModalExitMarker />
           <div aria-hidden className="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" />
           <motion.div
             data-announcement-dialog

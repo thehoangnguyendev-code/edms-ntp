@@ -1,8 +1,8 @@
-import "../../testing/browserStubs";
+import "@/features/report/testing/browserStubs";
 import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
-import { ReportTemplateCatalog } from "../ReportTemplateCatalog";
+import { ReportTemplateCatalog } from "@/features/report/templates/ReportTemplateCatalog";
 import { ToastProvider } from "@/components/ui/toast/Toast";
 
 const branding = vi.hoisted(() => ({ compactDesktopFilters: false }));
@@ -15,8 +15,8 @@ vi.mock("@/components/ui/page/PageHeader", () => ({
 vi.mock("@/hooks/usePermissions", () => ({
   usePermissions: () => ({ hasAnyPermission: () => true, hasPermission: () => true }),
 }));
-vi.mock("../ReportTemplateRun", () => ({ ReportTemplateRun: () => null }));
-vi.mock("@/services/api/reportTemplates", () => ({
+vi.mock("@/features/report/templates/ReportTemplateRun", () => ({ ReportTemplateRun: () => null }));
+vi.mock("@/api/reportTemplates", () => ({
   reportError: () => "Request failed",
   reportTemplatesApi: {
     list: vi

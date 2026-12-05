@@ -76,23 +76,23 @@ class TrainingAbsenceReturnNoticeTest {
     void aReturnAfterALongAbsenceIsToldToTheHeadAndToQualityAssuranceAtOnce() {
         tell("ABSENCE_RETURN", false);
 
-        verify(notifier).send(eq("TRAINING_PERSONNEL_EVENT"), eq(head), any(), anyString(), anyString(), anyString(), eq(eventId), anyString());
-        verify(notifier).send(eq("TRAINING_PERSONNEL_EVENT"), eq(qa), any(), anyString(), anyString(), anyString(), eq(eventId), anyString());
+        verify(notifier).sendKeyed(eq("TRAINING_PERSONNEL_EVENT"), eq(head), any(), anyString(), anyString(), anyString(), eq(eventId), anyString(), any(), any(), any());
+        verify(notifier).sendKeyed(eq("TRAINING_PERSONNEL_EVENT"), eq(qa), any(), anyString(), anyString(), anyString(), eq(eventId), anyString(), any(), any(), any());
     }
 
     @Test
     void aMoveToAnotherDepartmentIsNotToldToQualityAssuranceUntilItIsAReminder() {
         tell("DEPT_TRANSFER", false);
 
-        verify(notifier).send(eq("TRAINING_PERSONNEL_EVENT"), eq(head), any(), anyString(), anyString(), anyString(), eq(eventId), anyString());
-        verify(notifier, never()).send(eq("TRAINING_PERSONNEL_EVENT"), eq(qa), any(), anyString(), anyString(), anyString(), eq(eventId), anyString());
+        verify(notifier).sendKeyed(eq("TRAINING_PERSONNEL_EVENT"), eq(head), any(), anyString(), anyString(), anyString(), eq(eventId), anyString(), any(), any(), any());
+        verify(notifier, never()).sendKeyed(eq("TRAINING_PERSONNEL_EVENT"), eq(qa), any(), anyString(), anyString(), anyString(), eq(eventId), anyString(), any(), any(), any());
     }
 
     @Test
     void aNewEmployeeStillReachesQualityAssurance() {
         tell("NEW_HIRE", false);
 
-        verify(notifier).send(eq("TRAINING_PERSONNEL_EVENT"), eq(qa), any(), anyString(), anyString(), anyString(), eq(eventId), anyString());
+        verify(notifier).sendKeyed(eq("TRAINING_PERSONNEL_EVENT"), eq(qa), any(), anyString(), anyString(), anyString(), eq(eventId), anyString(), any(), any(), any());
         verify(jdbc, Mockito.atLeastOnce()).update(anyString(), eq(eventId));
     }
 }

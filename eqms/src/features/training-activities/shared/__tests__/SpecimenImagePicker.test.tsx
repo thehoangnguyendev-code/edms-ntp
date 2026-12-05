@@ -2,9 +2,9 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({ uploadPreview: vi.fn() }));
-vi.mock("@/services/api/imageWatermark", () => ({ imageWatermarkApi: { uploadPreview: api.uploadPreview } }));
+vi.mock("@/api/imageWatermark", () => ({ imageWatermarkApi: { uploadPreview: api.uploadPreview } }));
 
-import { SpecimenImagePicker } from "../SpecimenImagePicker";
+import { SpecimenImagePicker } from "@/features/training-activities/shared/SpecimenImagePicker";
 
 const png = () => new File([new Uint8Array(10)], "signature.png", { type: "image/png" });
 

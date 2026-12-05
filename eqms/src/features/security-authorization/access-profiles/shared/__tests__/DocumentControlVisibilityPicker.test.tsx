@@ -1,8 +1,8 @@
 ﻿import React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { DocumentControlVisibilityPicker } from "../DocumentControlVisibilityPicker";
-import { DOCUMENT_CONTROL_VIEW_ALL_CODES, DOCUMENT_CONTROL_VIEW_DEPARTMENT_CODE } from "../documentControlVisibility";
+import { DocumentControlVisibilityPicker } from "@/features/security-authorization/access-profiles/shared/DocumentControlVisibilityPicker";
+import { DOCUMENT_CONTROL_VIEW_ALL_CODES, DOCUMENT_CONTROL_VIEW_DEPARTMENT_CODE } from "@/features/security-authorization/access-profiles/shared/documentControlVisibility";
 
 const none = new Set<string>();
 

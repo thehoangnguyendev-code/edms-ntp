@@ -6,10 +6,11 @@ import { Badge } from "@/components/ui/badge/Badge";
 import { DataTable, useCustomColumnLayout, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
-import { useDebounce } from "@/hooks";
-import { ReportListToolbar } from "../shared/ReportListToolbar";
-import { reportError, reportTemplatesApi, type MetadataScope, type ReportRolePage, type ReportRoleRow, type RoleGrant } from "@/services/api/reportTemplates";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { useDebounce } from "@/hooks/useDebounce";
+import { ReportListToolbar } from "@/components/table/ReportListToolbar";
+import { reportError, reportTemplatesApi, type MetadataScope, type ReportRolePage, type ReportRoleRow, type RoleGrant } from "@/api/reportTemplates";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
+import { removeRow } from "@/lib/rowRemoval";
 
 const SCOPES: { value: MetadataScope; label: string }[] = [
   { value: "PERSONAL", label: "Personal" },
@@ -142,7 +143,7 @@ export function ReportTemplateAccessScope({ assignments, editable, onChange, all
                   {role.name} · {scopeLabel(role.scope)}
                 </span>
                 {editable && (
-                  <button type="button" className="text-xs font-medium text-red-700 underline" onClick={() => onChange(assignments.filter((grant) => grant.roleId !== role.id))}>
+                  <button type="button" className="text-xs font-medium text-red-700 underline" onClick={(event) => removeRow(event.currentTarget, () => onChange(assignments.filter((grant) => grant.roleId !== role.id)))}>
                     {tr("Remove")}</button>
                 )}
               </li>

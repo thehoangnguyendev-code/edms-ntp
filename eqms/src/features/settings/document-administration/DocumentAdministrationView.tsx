@@ -1,6 +1,6 @@
 import React from "react";
 import { Navigate } from "react-router-dom";
-import { ROUTES } from "@/app/routes.constants";
+import { ROUTES } from "@/config/routes";
 
 /** @deprecated Governance rules now live in Security & Authorization. */
 export const DocumentAdministrationView: React.FC = () => (

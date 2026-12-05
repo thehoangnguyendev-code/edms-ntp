@@ -1,5 +1,5 @@
 import React from "react";
-import type { RelatedDocument } from "./types";
+import type { RelatedDocument } from "@/features/documents/document-list/document-creation/new-tabs/subtabs/subtabs.types";
 import { RelationDocumentsTable } from "@/features/documents/document-detail/tabs/subtabs/components/RelationDocumentsTable";
 
 interface RelatedDocumentsTabProps {

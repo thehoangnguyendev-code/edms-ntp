@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button/Button";
 import { SectionLoading } from "@/components/ui/loading/Loading";
-import { OnlyOfficeDocumentViewer } from "@/features/documents/shared/components/OnlyOfficeDocumentViewer";
-import { reportTemplatesApi, reportError, type TemplateCriteria } from "@/services/api/reportTemplates";
+import { OnlyOfficeDocumentViewer } from "@/components/document-viewer/OnlyOfficeDocumentViewer";
+import { reportTemplatesApi, reportError, type TemplateCriteria } from "@/api/reportTemplates";
 import { tr } from "@/i18n";
 
 /**

@@ -14,10 +14,10 @@ import {
   type TrainingActivityDetail,
   type TrainingActivityFiles,
   type TrainingParticipant,
-} from "@/services/api/trainingActivities";
-import { Input } from "../../../shared/TrainingFields";
-import { TrainingScannedTestsModal } from "../../../shared/TrainingScannedTestsModal";
-import { PARTICIPANT_STATE_LABEL } from "../../../shared/trainingLabels";
+} from "@/api/trainingActivities";
+import { Input } from "@/components/training/trainingFields";
+import { TrainingScannedTestsModal } from "@/features/training-activities/shared/TrainingScannedTestsModal";
+import { PARTICIPANT_STATE_LABEL } from "@/utils/labels/trainingLabels";
 import { RowActionsMenu } from "./RowActionsMenu";
 import { tr, trFormat } from "@/i18n";
 

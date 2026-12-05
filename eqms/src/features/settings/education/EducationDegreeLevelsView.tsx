@@ -1,3 +1,4 @@
+import { optionText } from "@/components/ui/select/Select";
 import { ClearFiltersButton, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
 import { ConfiguredDesktopFilters } from '@/components/ui/filter/ConfiguredDesktopFilters';
 import { useUrlParam } from "@/hooks/useUrlParam";
@@ -20,20 +21,20 @@ import { PageHeader } from "@/components/ui/page/PageHeader";
 import { Button } from "@/components/ui/button/Button";
 import { DateRangePicker } from "@/components/ui/datetime-picker/DateRangePicker";
 import { educationDegreeLevels as educationDegreeLevelsBreadcrumb } from "@/components/ui/breadcrumb/breadcrumbs.config";
-import type { EducationDegreeLevelItem } from "./types";
-import { usePortalDropdown } from "@/hooks";
+import type { EducationDegreeLevelItem } from "@/types/education.types";
+import { usePortalDropdown } from "@/hooks/usePortalDropdown";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { useOpenedFormDirty } from "@/hooks/useFormDirty";
 import { FilterDrawer, FilterAccordionItem } from "@/components/ui/filter/FilterDrawer";
 import { IconFilter2, IconPencilMinus, IconToggleLeft, IconToggleRight } from "@tabler/icons-react";
-import { educationApi } from "@/services/api";
+import { educationApi } from "@/api/education";
 import { useToast } from "@/components/ui/toast";
-import { extractApiMessage } from "../shared/utils";
-import { useServerTable } from "../shared/hooks/useServerTable";
+import { extractApiMessage } from "@/features/settings/shared/utils";
+import { useServerTable } from "@/hooks/useServerTable";
 import { usePermissions } from "@/hooks/usePermissions";
 import { SectionLoading } from "@/components/ui/loading/Loading";
 import { useTableDragScroll } from "@/hooks/useTableDragScroll";
-import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
+import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { useResetPageOnChange } from "@/hooks/useResetPageOnChange";
 import { tr } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
@@ -360,7 +361,7 @@ export const EducationDegreeLevelsView: React.FC = () => {
           <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
             {[{ label: "All", value: "All" }, { label: "Active", value: "Active" }, { label: "Inactive", value: "Inactive" }].map((opt) => (
               <button key={opt.value} onClick={() => { setStatusFilter(opt.value as "All" | "Active" | "Inactive"); setCurrentPage(1); }} className={getOptionClassName(statusFilter === opt.value)}>
-                <span className="text-xs">{tr(opt.label)}</span>
+                <span className="text-xs">{optionText(opt)}</span>
                 {statusFilter === opt.value && <Check size={16} className="text-emerald-500" />}
               </button>
             ))}

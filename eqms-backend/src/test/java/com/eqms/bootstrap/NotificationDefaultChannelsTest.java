@@ -24,7 +24,6 @@ class NotificationDefaultChannelsTest {
         assertThat(NotificationDefaultChannels.of("training.step_assigned", "IN_APP,EMAIL")).isEqualTo("IN_APP,EMAIL");
         assertThat(NotificationDefaultChannels.of("training.recorded", "IN_APP,EMAIL")).isEqualTo("IN_APP");              // for information
         assertThat(NotificationDefaultChannels.of("security.refresh_token_reuse", "IN_APP,EMAIL")).isEqualTo("IN_APP,EMAIL");
-        assertThat(NotificationDefaultChannels.of("backup.maintenance_drained", "IN_APP")).isEqualTo("IN_APP");            // no e-mail during maintenance
         assertThat(NotificationDefaultChannels.of("training.step_assigned", "IN_APP")).isEqualTo("IN_APP");               // the event cannot send e-mail
         assertThat(NotificationDefaultChannels.of("some.unknown_event", "IN_APP,EMAIL")).isEqualTo("IN_APP");
         assertThat(NotificationDefaultChannels.of("system.configuration_changed", "IN_APP,EMAIL")).isEqualTo("IN_APP");  // noisy

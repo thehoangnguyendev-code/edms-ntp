@@ -7,21 +7,21 @@ const api = vi.hoisted(() => ({ list: vi.fn(), closers: vi.fn(), create: vi.fn()
 const events = vi.hoisted(() => ({ list: vi.fn(), count: vi.fn(), dismiss: vi.fn() }));
 const page = (data: unknown[]) => ({ data, pagination: { page: 1, limit: 10, total: data.length, totalPages: 1 } });
 vi.mock("@/hooks/usePermissions", () => ({ usePermissions: () => ({ hasPermission: (code: string) => state.permissions.has(code) }) }));
-vi.mock("@/services/api/trainingActivities", async (importOriginal) => ({
+vi.mock("@/api/trainingActivities", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   trainingReviewsApi: api,
   trainingPersonnelEventsApi: events,
   trainingActivitiesApi: { people: () => Promise.resolve([]) },
 }));
-vi.mock("@/services/api/dictionary", () => ({ dictionaryApi: { getDepartments: () => Promise.resolve([{ id: "d1", name: "Quality Assurance" }]) } }));
+vi.mock("@/api/dictionary", () => ({ dictionaryApi: { getDepartments: () => Promise.resolve([{ id: "d1", name: "Quality Assurance" }]) } }));
 const toast = vi.hoisted(() => ({ showToast: () => undefined }));
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => toast }));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => toast }));
-vi.mock("@/features/realtime/useEntityChanged", () => ({ useEntityChanged: () => undefined }));
+vi.mock("@/hooks/useEntityChanged", () => ({ useEntityChanged: () => undefined }));
 vi.mock("@/components/ui/page/PageHeader", () => ({ PageHeader: ({ title, actions }: { title: string; actions?: React.ReactNode }) => <div><h1>{title}</h1>{actions}</div> }));
 
-import { PersonnelReviewListView } from "../PersonnelReviewListView";
-import { useTrainingBack } from "../../shared/useTrainingBack";
+import { PersonnelReviewListView } from "@/features/training-activities/personnel-reviews/PersonnelReviewListView";
+import { useTrainingBack } from "@/features/training-activities/shared/useTrainingBack";
 
 const review = { id: "r1", reviewNo: 7, personUserId: "p1", fullName: "Anne Tran", employeeCode: "E-001", department: "Quality Assurance", kind: "NEW_HIRE", status: "OPEN", eventDate: "2026-10-01", createdAt: "2026-10-02T03:00:00Z", createdByName: "Admin", openItems: 3 };
 

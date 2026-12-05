@@ -2,10 +2,11 @@ import React, { useEffect, useId, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Button } from "../button/Button";
-import { cn } from "../utils";
-import { ButtonLoading } from "../loading/Loading";
+import { Button } from "@/components/ui/button/Button";
+import { cn } from "@/components/ui/utils";
+import { ButtonLoading } from "@/components/ui/loading/Loading";
 import { useLanguage, tr } from "@/i18n";
+import { ModalExitMarker } from "@/components/ui/modal/ModalExit";
 
 export type AlertModalType = "success" | "error" | "warning" | "info" | "confirm";
 
@@ -157,7 +158,7 @@ export const AlertModal: React.FC<AlertModalProps> = ({
             paddingLeft: 'max(1rem, env(safe-area-inset-left, 1rem))',
             paddingRight: 'max(1rem, env(safe-area-inset-right, 1rem))',
           }}
-        >
+        ><ModalExitMarker />
           {/* Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}

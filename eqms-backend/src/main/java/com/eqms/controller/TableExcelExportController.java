@@ -26,21 +26,19 @@ public class TableExcelExportController {
     private final CurrentUserService current;
     private final PermissionEvaluationService permissions;
     private final com.eqms.repository.UserAccountRepository userRepository;
-    private final BackupTableExportSource backupExports;
 
     public TableExcelExportController(TableExcelExportService exports, DocumentService documents,
             RevisionService revisions, ControlledCopyService copies, UserManagementService users,
             NotificationService notifications, AccessProfileService profiles, PermissionSetService sets,
             AuditTrailService audit, CurrentUserService current, PermissionEvaluationService permissions,
-            com.eqms.repository.UserAccountRepository userRepository, BackupTableExportSource backupExports) {
+            com.eqms.repository.UserAccountRepository userRepository) {
         this.exports=exports; this.documents=documents; this.revisions=revisions; this.copies=copies;
         this.users=users; this.notifications=notifications; this.profiles=profiles; this.sets=sets;
         this.audit=audit; this.current=current; this.permissions=permissions;
         this.userRepository=userRepository;
-        this.backupExports=backupExports;
     }
 
-    @GetMapping("/{dataset:documents|revisions|controlled-copies|users|notifications|audit-trail|backups|backup-rehearsals|production-restores}")
+    @GetMapping("/{dataset:documents|revisions|controlled-copies|users|notifications|audit-trail}")
     public ResponseEntity<StreamingResponseBody> export(@PathVariable String dataset,
             @RequestParam Map<String,String> q) throws IOException {
         return generate(dataset, q);
@@ -54,7 +52,7 @@ public class TableExcelExportController {
     }
 
     /** The column names the file of this register can hold, so the person can choose which ones to export. */
-    @GetMapping("/{dataset:documents|revisions|controlled-copies|users|notifications|backups|backup-rehearsals|production-restores}/columns")
+    @GetMapping("/{dataset:documents|revisions|controlled-copies|users|notifications}/columns")
     public Map<String,List<String>> columns(@PathVariable String dataset, @RequestParam Map<String,String> q) throws IOException {
         return Map.of("columns", columnNames(dataset, q));
     }
@@ -87,9 +85,6 @@ public class TableExcelExportController {
             case "access-profiles" -> "Access_Profiles";
             case "permission-sets" -> "Permission_Sets";
             case "audit-trail" -> "Audit_Trail";
-            case "backups" -> "Backups";
-            case "backup-rehearsals" -> "Backup_Rehearsals";
-            case "production-restores" -> "Production_Restores";
             default -> throw new IllegalArgumentException("Unknown table export");
         };
         return exports.generate(name, q, w -> write(dataset, q, w));
@@ -113,9 +108,6 @@ public class TableExcelExportController {
                     q.get("user"), q.get("severity"), q.get("documentNumber"), q.get("entityId"), status, q.get("ipAddress"),
                     q.containsKey("eSignatureOnly") ? Boolean.valueOf(q.get("eSignatureOnly")) : null, q.get("dateFrom"), q.get("dateTo"),
                     q.getOrDefault("sortBy","timestamp"), direction, q.get("reason"), q.get("signatureToken"), w);
-            case "backups" -> backupExports.writeBackups(q, w);
-            case "backup-rehearsals" -> backupExports.writeRehearsals(q, w);
-            case "production-restores" -> backupExports.writeProductionRestores(q, w);
             case "controlled-copies" -> {
                 w.headers("Batch Number","Document Number","Document Title","Revision","Quantity","Status","Distribution List",
                         "Valid Until","Expiry Date","Location","Location Code","Requested By","Requested At","Distributed By","Distributed At",

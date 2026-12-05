@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Upload, X } from "lucide-react";
 import { cn } from "@/components/ui/utils";
-import { imageWatermarkApi } from "@/services/api/imageWatermark";
+import { imageWatermarkApi } from "@/api/imageWatermark";
 import { tr } from "@/i18n";
 
 const MAX_BYTES = 5 * 1024 * 1024;

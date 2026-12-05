@@ -2,7 +2,7 @@ import React from 'react';
 import { RadioCardGroup } from '@/components/ui/radio/RadioCardGroup';
 import { IconDatabase, IconNetwork, IconServer } from '@tabler/icons-react';
 import { Badge } from '@/components/ui/badge/Badge';
-import type { IntegrationConfig } from '../types';
+import type { IntegrationConfig } from '@/features/settings/configuration/configuration.types';
 import { tr } from "@/i18n";
 
 type Provider = IntegrationConfig['storage']['provider'];

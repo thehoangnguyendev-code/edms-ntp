@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isDashboardPath } from '../routes.constants';
+import { isDashboardPath } from '@/config/routes';
 
 describe('isDashboardPath', () => {
   it('is true for the Dashboard, with or without a trailing slash', () => {

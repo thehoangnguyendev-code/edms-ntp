@@ -24,25 +24,27 @@ import { cn } from "@/components/ui/utils";
 import { uncontrolledCopiesPolicy as uncontrolledCopiesPolicyBreadcrumbs } from "@/components/ui/breadcrumb/breadcrumbs/settings";
 import { useLeaveGuard } from "@/hooks/useLeaveGuard";
 import { usePermissions } from "@/hooks/usePermissions";
-import { useDebounce, usePortalDropdown } from "@/hooks";
+import { useDebounce } from "@/hooks/useDebounce";
+import { usePortalDropdown } from "@/hooks/usePortalDropdown";
 import {
   uncontrolledCopyPolicyApi,
   type UncontrolledCopyPolicy,
   type UncontrolledCopyPolicyMarking,
   type UncontrolledCopyEligibilityRule,
   type UncontrolledCopyValidityBasis,
-} from "@/services/api/uncontrolledCopyPolicy";
-import type { MarkingPlacementRule } from "@/services/api/controlledCopyPolicy";
-import { extractApiMessage } from "@/features/settings/dictionaries/utils";
-import { useSecurityESign } from "@/features/security-authorization/shared/useSecurityESign";
-import { dictionaryApi } from "@/services/api";
-import { MarkCard, ShowToggles, StampFields, WatermarkFields } from "../controlled-copies-policy/MarkingEditors";
-import { MarkingPreviewPane } from "../controlled-copies-policy/MarkingPreviewPane";
-import { UncontrolledCopyMarkingPreview } from "@/features/documents/uncontrolled-copies/UncontrolledCopyMarkingPreview";
+} from "@/api/uncontrolledCopyPolicy";
+import type { MarkingPlacementRule } from "@/api/controlledCopyPolicy";
+import { extractApiMessage } from "@/utils/dictionaries";
+import { useSecurityESign } from "@/hooks/useSecurityESign";
+import { dictionaryApi } from "@/api/dictionary";
+import { MarkCard, ShowToggles, StampFields, WatermarkFields } from "@/components/marking/markingEditors";
+import { MarkingPreviewPane } from "@/features/settings/document-administration/controlled-copies-policy/MarkingPreviewPane";
+import { UncontrolledCopyMarkingPreview } from "@/components/marking/UncontrolledCopyMarkingPreview";
 import { formatDateTime } from "@/utils/format";
 import { DataTable, type DataTableColumn } from "@/components/ui/table/DataTable";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr, trFormat } from "@/i18n";
+import { removeRow } from "@/lib/rowRemoval";
 
 type PolicyTabKey = "policy" | "markings";
 
@@ -214,7 +216,7 @@ export const UncontrolledCopyPolicyView: React.FC = () => {
 
   useEffect(() => {
     dictionaryApi.getDocumentTypes()
-      .then((types) => setDocumentTypeOptions(types.filter((t) => t.isActive).map((t) => ({ label: t.name, value: t.id }))))
+      .then((types) => setDocumentTypeOptions(types.filter((t) => t.isActive).map((t) => ({ raw: true, label: t.name, value: t.id }))))
       .catch(() => setDocumentTypeOptions([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -256,8 +258,9 @@ export const UncontrolledCopyPolicyView: React.FC = () => {
 
   const handleDeleteRule = () => {
     if (!deleteRuleTarget) return;
-    setDraftRules((previous) => previous.filter((rule) => rule.id !== deleteRuleTarget.id));
+    const gone = deleteRuleTarget.id;
     setDeleteRuleTarget(null);
+    removeRow(String(gone), () => setDraftRules((previous) => previous.filter((rule) => rule.id !== gone)));
   };
 
   const filteredRules = useMemo(() => {

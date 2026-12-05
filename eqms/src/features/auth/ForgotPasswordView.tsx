@@ -8,7 +8,7 @@ import { BrandLogo } from "@/components/branding/BrandLogo";
 import { useAuthUi } from "./useAuthUi";
 import { AuthBackLink, AuthField, AuthLayout, AuthTopBackButton } from "./components";
 import { tr } from "@/i18n";
-import { authErrorEnglish, localizeAuthMessage } from "./authErrors";
+import { authErrorEnglish, localizeAuthMessage } from "@/lib/auth/authErrors";
 
 // ============================================================================
 // CONSTANTS & CONFIGURATION

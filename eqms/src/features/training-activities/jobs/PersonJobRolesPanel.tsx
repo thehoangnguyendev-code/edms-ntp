@@ -1,15 +1,15 @@
-import { TrainingPersonName } from "@/features/training-activities/shared/TrainingPersonName";
+import { TrainingPersonName } from "@/components/training/TrainingPersonName";
 import { useCallback, useMemo, useState } from "react";
 import { usePersistedState } from "@/hooks/usePersistedState";
 import { Badge } from "@/components/ui/badge/Badge";
 import { DataTable, useCustomColumnLayout, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { TablePagination } from "@/components/ui/table/TablePagination";
-import { useServerTable } from "@/features/settings/shared/hooks/useServerTable";
-import { ReportListToolbar, type ReportSelectFilter } from "@/features/report/shared/ReportListToolbar";
-import { trainingError, trainingMatrixApi, type TrainingPersonPosition, type TrainingPosition } from "@/services/api/trainingActivities";
+import { useServerTable } from "@/hooks/useServerTable";
+import { ReportListToolbar, type ReportSelectFilter } from "@/components/table/ReportListToolbar";
+import { trainingError, trainingMatrixApi, type TrainingPersonPosition, type TrainingPosition } from "@/api/trainingActivities";
 import { useEffect } from "react";
-import { useDepartmentNameOptions } from "@/features/training-activities/shared/useListFilters";
+import { useDepartmentNameOptions } from "@/hooks/listFilters";
 import { WorkPositionsPreview } from "./WorkPositionsPreview";
 import { tr } from "@/i18n";
 

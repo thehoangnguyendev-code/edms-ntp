@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { IconFileTypeCsv, IconFileTypeXls } from '@tabler/icons-react';
 import { FormModal } from './FormModal';
-import { Checkbox } from '../checkbox';
-import { VisibilityOptions } from '../radio/VisibilityOptions';
-import { fetchTableExportColumns, type TableExportDataset, type TableExportFormat, type TableExportOptions } from '@/services/api/tableExport';
+import { Checkbox } from '@/components/ui/checkbox';
+import { VisibilityOptions } from '@/components/ui/radio/VisibilityOptions';
+import { fetchTableExportColumns, type TableExportDataset, type TableExportFormat, type TableExportOptions } from '@/api/tableExport';
 import { tr, trFormat } from "@/i18n";
 
 export interface TableExportModalProps {

@@ -1,3 +1,4 @@
+import { optionText } from "@/components/ui/select/Select";
 import { useViewState } from "@/hooks/useViewState";
 import React, { useCallback, useEffect, useState } from "react";
 import { Check, MoreVertical, Search, ShieldCheck, ShieldX, X } from "lucide-react";
@@ -14,16 +15,17 @@ import { AlertModal } from "@/components/ui/modal/AlertModal";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { DataTable, useCustomColumnLayout, type DataTableAction, type DataTableColumn } from "@/components/ui/table/DataTable";
-import { TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
+import { TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { PortalDropdownMenu, DropdownMenuItem } from "@/components/ui/dropdown";
 import { cn } from "@/components/ui/utils";
 import { useToast } from "@/components/ui/toast/Toast";
-import { useDebounce, usePortalDropdown } from "@/hooks";
+import { useDebounce } from "@/hooks/useDebounce";
+import { usePortalDropdown } from "@/hooks/usePortalDropdown";
 import { usePermissions } from "@/hooks/usePermissions";
-import { dictionaryApi } from "@/services/api/dictionary";
-import { knowledgeSharesApi, type KnowledgeShareRow } from "@/services/api/knowledgeShares";
+import { dictionaryApi } from "@/api/dictionary";
+import { knowledgeSharesApi, type KnowledgeShareRow } from "@/features/security-authorization/api/knowledgeShares";
 import { formatDateTime } from "@/utils/format";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr, trFormat } from "@/i18n";
 
 const EFFECT_OPTIONS: SelectOption[] = [
@@ -81,7 +83,7 @@ export const KnowledgeSharesPanel: React.FC = () => {
 
   useEffect(() => {
     dictionaryApi.getDepartments()
-      .then((items) => setDepartments(items.map((d) => ({ value: d.id, label: d.name }))))
+      .then((items) => setDepartments(items.map((d) => ({ value: d.id, raw: true, label: d.name }))))
       .catch(() => undefined);
   }, []);
 
@@ -207,7 +209,7 @@ export const KnowledgeSharesPanel: React.FC = () => {
               : "border-slate-200 bg-white font-medium text-slate-500 hover:border-slate-300",
           )}
         >
-          <span className="text-xs">{tr(opt.label)}</span>
+          <span className="text-xs">{optionText(opt)}</span>
           {value === opt.value && <Check className="h-4 w-4 text-emerald-500" />}
         </button>
       ))}

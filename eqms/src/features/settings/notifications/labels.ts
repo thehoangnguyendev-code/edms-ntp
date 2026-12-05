@@ -1,5 +1,5 @@
 import type { BadgeColor } from '@/components/ui/badge/Badge';
-import { NAV_CONFIG } from '@/app/navigation';
+import { NAV_CONFIG } from '@/config/menu';
 import { canonicalModuleKey, moduleDisplayName } from '@/utils/moduleDisplay';
 import { priorityColor } from "@/components/ui/badge/statusColors";
 

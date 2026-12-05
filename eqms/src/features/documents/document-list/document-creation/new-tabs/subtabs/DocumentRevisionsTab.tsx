@@ -1,17 +1,18 @@
-﻿import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useLocation } from "react-router-dom";
 import { Search } from "lucide-react";
-import { StatusBadge } from "@/components/ui";
+import { StatusBadge } from "@/components/ui/badge/Badge";
 import { FullPageLoading } from "@/components/ui/loading/Loading";
-import { useDebounce, useNavigateWithLoading } from "@/hooks";
-import { documentApi } from "@/services/api/documents";
+import { useDebounce } from "@/hooks/useDebounce";
+import { useNavigateWithLoading } from "@/hooks/useNavigateWithLoading";
+import { documentApi } from "@/api/documents";
 import { buildRevisionDetailSnapshotState } from "@/features/documents/shared/detailSnapshotHelpers";
-import { Revision } from "./types";
+import { Revision } from "@/features/documents/document-list/document-creation/new-tabs/subtabs/subtabs.types";
 import { mapRevisionSummaryFromApi } from "@/features/documents/shared/statusMapping";
-import { ROUTES } from "@/app/routes.constants";
+import { ROUTES } from "@/config/routes";
 import { type WorkspaceNavigationMode } from "@/features/documents/shared/navigationContext";
-import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr } from "@/i18n";
 
 interface DocumentRevisionsTabProps {

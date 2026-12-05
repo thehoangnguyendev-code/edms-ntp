@@ -22,7 +22,7 @@ vi.mock("@/features/documents/shared/useDocumentPermissions", () => ({
   }),
 }));
 
-vi.mock("@/hooks", () => ({
+vi.mock("@/hooks/useNavigateWithLoading", () => ({
   useNavigateWithLoading: () => ({ navigateTo: vi.fn(), isNavigating: false }),
 }));
 
@@ -30,8 +30,8 @@ vi.mock("@/components/ui/toast", () => ({
   useToast: () => ({ showToast: vi.fn() }),
 }));
 
-vi.mock("@/services/api/settings", () => ({ settingsApi: {} }));
-vi.mock("@/services/api/auditTrail", () => ({
+vi.mock("@/api/settings", () => ({ settingsApi: {} }));
+vi.mock("@/api/auditTrail", () => ({
   auditTrailApi: { getByEntity: vi.fn(async () => []) },
 }));
 
@@ -61,16 +61,17 @@ const { documentApiMock, securityApiMock, dictionaryApiMock, documentLifecycleAc
     canObsoleteDocumentStatus: vi.fn(() => true),
   },
 }));
-vi.mock("@/services/api/documents", () => ({ documentApi: documentApiMock }));
-vi.mock("@/services/api/security", () => ({ securityApi: securityApiMock }));
-vi.mock("@/services/api/dictionary", () => ({ dictionaryApi: dictionaryApiMock }));
+vi.mock("@/api/documents", () => ({ documentApi: documentApiMock }));
+vi.mock("@/api/security", () => ({ securityApi: securityApiMock }));
+vi.mock("@/api/dictionary", () => ({ dictionaryApi: dictionaryApiMock }));
 // TC-DOC-055: spy on the pre-existing helper. NewDocumentView does not import it at all (verified
 // by source inspection), so this mock proves -- behaviorally, not by string-matching -- that it is
 // never invoked while Obsolete availability is driven solely by the server capability.
 vi.mock("@/features/documents/shared/documentLifecycleActions", () => documentLifecycleActionsMock);
 
 // Unrelated heavy subtrees -- not part of the Document Lifecycle capability/refresh logic.
-vi.mock("@/features/documents/document-list/document-creation/new-tabs", () => ({
+vi.mock("@/features/documents/document-list/document-creation/new-tabs/GeneralTab", async (importOriginal) => {
+  const all: any = await ((() => ({
   GeneralTab: () => null,
   SignaturesTab: () => null,
   AuditTab: () => null,
@@ -82,8 +83,170 @@ vi.mock("@/features/documents/document-list/document-creation/new-tabs", () => (
   RelatedDocumentsTab: () => null,
   CorrelatedDocumentsTab: () => null,
   DocumentRelationships: () => null,
-}));
-vi.mock("../UploadRevisionModal", () => ({ UploadRevisionModal: () => null }));
+})) as (...args: any[]) => any)(importOriginal);
+  return { GeneralTab: all.GeneralTab };
+});
+vi.mock("@/components/signatures/SignatureFields", async (importOriginal) => {
+  const all: any = await ((() => ({
+  GeneralTab: () => null,
+  SignaturesTab: () => null,
+  AuditTab: () => null,
+  DocumentTab: () => null,
+  DocumentRevisionsTab: () => null,
+  ReviewersTab: () => null,
+  ApproversTab: () => null,
+  ControlledCopiesTab: () => null,
+  RelatedDocumentsTab: () => null,
+  CorrelatedDocumentsTab: () => null,
+  DocumentRelationships: () => null,
+})) as (...args: any[]) => any)(importOriginal);
+  return { SignaturesTab: all.SignaturesTab };
+});
+vi.mock("@/components/audit-trail/AuditTrailTab", async (importOriginal) => {
+  const all: any = await ((() => ({
+  GeneralTab: () => null,
+  SignaturesTab: () => null,
+  AuditTab: () => null,
+  DocumentTab: () => null,
+  DocumentRevisionsTab: () => null,
+  ReviewersTab: () => null,
+  ApproversTab: () => null,
+  ControlledCopiesTab: () => null,
+  RelatedDocumentsTab: () => null,
+  CorrelatedDocumentsTab: () => null,
+  DocumentRelationships: () => null,
+})) as (...args: any[]) => any)(importOriginal);
+  return { AuditTab: all.AuditTab };
+});
+vi.mock("@/features/documents/document-list/document-creation/new-tabs/DocumentTab", async (importOriginal) => {
+  const all: any = await ((() => ({
+  GeneralTab: () => null,
+  SignaturesTab: () => null,
+  AuditTab: () => null,
+  DocumentTab: () => null,
+  DocumentRevisionsTab: () => null,
+  ReviewersTab: () => null,
+  ApproversTab: () => null,
+  ControlledCopiesTab: () => null,
+  RelatedDocumentsTab: () => null,
+  CorrelatedDocumentsTab: () => null,
+  DocumentRelationships: () => null,
+})) as (...args: any[]) => any)(importOriginal);
+  return { DocumentTab: all.DocumentTab };
+});
+vi.mock("@/features/documents/document-list/document-creation/new-tabs/subtabs/DocumentRevisionsTab", async (importOriginal) => {
+  const all: any = await ((() => ({
+  GeneralTab: () => null,
+  SignaturesTab: () => null,
+  AuditTab: () => null,
+  DocumentTab: () => null,
+  DocumentRevisionsTab: () => null,
+  ReviewersTab: () => null,
+  ApproversTab: () => null,
+  ControlledCopiesTab: () => null,
+  RelatedDocumentsTab: () => null,
+  CorrelatedDocumentsTab: () => null,
+  DocumentRelationships: () => null,
+})) as (...args: any[]) => any)(importOriginal);
+  return { DocumentRevisionsTab: all.DocumentRevisionsTab };
+});
+vi.mock("@/features/documents/document-list/document-creation/new-tabs/subtabs/ReviewersTab", async (importOriginal) => {
+  const all: any = await ((() => ({
+  GeneralTab: () => null,
+  SignaturesTab: () => null,
+  AuditTab: () => null,
+  DocumentTab: () => null,
+  DocumentRevisionsTab: () => null,
+  ReviewersTab: () => null,
+  ApproversTab: () => null,
+  ControlledCopiesTab: () => null,
+  RelatedDocumentsTab: () => null,
+  CorrelatedDocumentsTab: () => null,
+  DocumentRelationships: () => null,
+})) as (...args: any[]) => any)(importOriginal);
+  return { ReviewersTab: all.ReviewersTab };
+});
+vi.mock("@/features/documents/document-list/document-creation/new-tabs/subtabs/ApproversTab", async (importOriginal) => {
+  const all: any = await ((() => ({
+  GeneralTab: () => null,
+  SignaturesTab: () => null,
+  AuditTab: () => null,
+  DocumentTab: () => null,
+  DocumentRevisionsTab: () => null,
+  ReviewersTab: () => null,
+  ApproversTab: () => null,
+  ControlledCopiesTab: () => null,
+  RelatedDocumentsTab: () => null,
+  CorrelatedDocumentsTab: () => null,
+  DocumentRelationships: () => null,
+})) as (...args: any[]) => any)(importOriginal);
+  return { ApproversTab: all.ApproversTab };
+});
+vi.mock("@/features/documents/document-detail/tabs/subtabs/ControlledCopiesTab", async (importOriginal) => {
+  const all: any = await ((() => ({
+  GeneralTab: () => null,
+  SignaturesTab: () => null,
+  AuditTab: () => null,
+  DocumentTab: () => null,
+  DocumentRevisionsTab: () => null,
+  ReviewersTab: () => null,
+  ApproversTab: () => null,
+  ControlledCopiesTab: () => null,
+  RelatedDocumentsTab: () => null,
+  CorrelatedDocumentsTab: () => null,
+  DocumentRelationships: () => null,
+})) as (...args: any[]) => any)(importOriginal);
+  return { ControlledCopiesTab: all.ControlledCopiesTab };
+});
+vi.mock("@/features/documents/document-list/document-creation/new-tabs/subtabs/RelatedDocumentsTab", async (importOriginal) => {
+  const all: any = await ((() => ({
+  GeneralTab: () => null,
+  SignaturesTab: () => null,
+  AuditTab: () => null,
+  DocumentTab: () => null,
+  DocumentRevisionsTab: () => null,
+  ReviewersTab: () => null,
+  ApproversTab: () => null,
+  ControlledCopiesTab: () => null,
+  RelatedDocumentsTab: () => null,
+  CorrelatedDocumentsTab: () => null,
+  DocumentRelationships: () => null,
+})) as (...args: any[]) => any)(importOriginal);
+  return { RelatedDocumentsTab: all.RelatedDocumentsTab };
+});
+vi.mock("@/features/documents/document-list/document-creation/new-tabs/subtabs/CorrelatedDocumentsTab", async (importOriginal) => {
+  const all: any = await ((() => ({
+  GeneralTab: () => null,
+  SignaturesTab: () => null,
+  AuditTab: () => null,
+  DocumentTab: () => null,
+  DocumentRevisionsTab: () => null,
+  ReviewersTab: () => null,
+  ApproversTab: () => null,
+  ControlledCopiesTab: () => null,
+  RelatedDocumentsTab: () => null,
+  CorrelatedDocumentsTab: () => null,
+  DocumentRelationships: () => null,
+})) as (...args: any[]) => any)(importOriginal);
+  return { CorrelatedDocumentsTab: all.CorrelatedDocumentsTab };
+});
+vi.mock("@/features/documents/document-list/document-creation/new-tabs/subtabs/components/DocumentRelationships", async (importOriginal) => {
+  const all: any = await ((() => ({
+  GeneralTab: () => null,
+  SignaturesTab: () => null,
+  AuditTab: () => null,
+  DocumentTab: () => null,
+  DocumentRevisionsTab: () => null,
+  ReviewersTab: () => null,
+  ApproversTab: () => null,
+  ControlledCopiesTab: () => null,
+  RelatedDocumentsTab: () => null,
+  CorrelatedDocumentsTab: () => null,
+  DocumentRelationships: () => null,
+})) as (...args: any[]) => any)(importOriginal);
+  return { DocumentRelationships: all.DocumentRelationships };
+});
+vi.mock("@/features/documents/document-list/document-creation/UploadRevisionModal", () => ({ UploadRevisionModal: () => null }));
 
 vi.mock("@/components/ui/esign-modal/ESignatureModal", () => ({
   ESignatureModal: ({ isOpen, onConfirm }: any) =>
@@ -99,7 +262,7 @@ vi.mock("@/components/ui/esign-modal/ESignatureModal", () => ({
     ) : null,
 }));
 
-import { NewDocumentView } from "../NewDocumentView";
+import { NewDocumentView } from "@/features/documents/document-list/document-creation/NewDocumentView";
 
 const baseDetail = {
   id: "doc-1",

@@ -2,9 +2,9 @@ import { tr as __ariaTr } from "@/i18n";
 import { useLeaveGuard } from "@/hooks/useLeaveGuard";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { ROUTES } from "@/app/routes.constants";
+import { ROUTES } from "@/config/routes";
 import { PageHeader } from "@/components/ui/page/PageHeader";
-import { FormField, Textarea } from "@/components/ui/form/ResponsiveForm";
+import { FormField, Textarea } from "@/components/ui/form/responsiveForm";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { TabNav } from "@/components/ui/tabs/TabNav";
 import { Button } from "@/components/ui/button/Button";
@@ -16,20 +16,20 @@ import { DataTable } from "@/components/ui/table/DataTable";
 import { useTableDragScroll } from "@/hooks/useTableDragScroll";
 import { usePermissions } from "@/hooks/usePermissions";
 import { ESignatureModal } from "@/components/ui/esign-modal/ESignatureModal";
-import { AuditTrailTab } from "@/features/documents/shared/components/AuditTrailTab";
-import type { ReportFormat } from "@/services/api/reports";
+import { AuditTrailTab } from "@/components/audit-trail/AuditTrailTab";
+import type { ReportFormat } from "@/api/reports";
 import { ReportChartsEditor } from "./ReportChartsEditor";
-import { reportRevisionLabel } from "../shared/reportLabels";
+import { reportRevisionLabel } from "@/utils/labels/reportLabels";
 import { ReportTemplateUpgradeModal } from "./ReportTemplateUpgradeModal";
 import { useReportTemplateCapabilities } from "./useReportTemplateCapabilities";
-import { ReportRevisionStepper } from "../shared/ReportRevisionStepper";
+import { ReportRevisionStepper } from "@/features/report/shared/ReportRevisionStepper";
 import { ReportTemplateAccessScope } from "./ReportTemplateAccessScope";
-import { reportBreadcrumbs } from "../shared/reportBreadcrumbs";
-import { reportRevisionParent } from "../shared/reportRevisionParent";
+import { reportBreadcrumbs } from "@/features/report/shared/reportBreadcrumbs";
+import { reportRevisionParent } from "@/features/report/shared/reportRevisionParent";
 import { Badge } from "@/components/ui/badge/Badge";
-import { ReportFieldFilters } from "../shared/ReportFieldFilters";
-import { fieldMatches, groupNames, groupOf, initialFields, maxColumnsOf } from "../shared/reportFieldCatalog";
-import { defaultReportLayout } from "@/services/api/reportTemplates";
+import { ReportFieldFilters } from "@/features/report/shared/ReportFieldFilters";
+import { fieldMatches, groupNames, groupOf, initialFields, maxColumnsOf } from "@/features/report/shared/reportFieldCatalog";
+import { defaultReportLayout } from "@/api/reportTemplates";
 import { displayDateTime } from "@/utils/format";
 import {
   reportTemplatesApi,
@@ -39,12 +39,12 @@ import {
   type TemplateWrite,
   type MetadataScope,
   type ReportLifecycleStatus,
-} from "@/services/api/reportTemplates";
+} from "@/api/reportTemplates";
 import {
   reportNameFormatsApi,
   type ReportNameFormat,
   type ReportNameFormatListItem,
-} from "@/services/api/reportNameFormats";
+} from "@/features/report/api/reportNameFormats";
 import { tr, trFormat } from "@/i18n";
 
 type RoleGrant = NonNullable<ReportTemplate["roleScopes"]>[number];

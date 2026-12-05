@@ -7,8 +7,8 @@ import { cn } from '@/components/ui/utils';
 import { WarningBanner } from '@/components/ui/banner/WarningBanner';
 import { FormSection } from '@/components/ui/form/FormSection';
 import { Badge } from '@/components/ui/badge/Badge';
-import { authApi, type PasswordPolicy } from '@/services/api/auth';
-import { evaluatePasswordPolicy, passwordReuseNote } from '@/features/auth/passwordPolicyRules';
+import { authApi, type PasswordPolicy } from '@/api/auth';
+import { evaluatePasswordPolicy, passwordReuseNote } from '@/utils/passwordPolicyRules';
 import { IconCalendarEvent, IconPasswordUser, IconSparkles, IconWorldQuestion } from '@tabler/icons-react';
 import { tr, trFormat } from "@/i18n";
 

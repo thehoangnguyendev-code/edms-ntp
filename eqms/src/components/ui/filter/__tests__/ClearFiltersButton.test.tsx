@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { ClearFiltersButton, hasFilterValue } from "../ClearFiltersButton";
+import { ClearFiltersButton, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
 
 describe("ClearFiltersButton", () => {
   it("is disabled by default when no filter is active", () => {

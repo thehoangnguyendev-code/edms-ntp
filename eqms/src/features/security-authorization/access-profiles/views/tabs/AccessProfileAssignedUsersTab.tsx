@@ -9,12 +9,13 @@ import { Checkbox } from "@/components/ui/checkbox/Checkbox";
 import { DataTable, TableEmptyState, TablePagination, TABLE_STYLES, type DataTableColumn, type DataTableSortDirection } from "@/components/ui/table";
 import { formatDateTime } from "@/utils/format";
 import { useToast } from "@/components/ui/toast";
-import { useDebounce } from "@/hooks";
-import { settingsApi } from "@/services/api/settings";
-import { metadataApi } from "@/services/api/metadata";
-import type { AssignDiff } from "../AccessProfileDetailView";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { useDebounce } from "@/hooks/useDebounce";
+import { settingsApi } from "@/api/settings";
+import { metadataApi } from "@/api/metadata";
+import type { AssignDiff } from "@/features/security-authorization/access-profiles/views/AccessProfileDetailView";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr } from "@/i18n";
+import { removeRow } from "@/lib/rowRemoval";
 
 /** Row shared by the paged assignment list and the paged active-user search. */
 interface UserRow {
@@ -144,12 +145,13 @@ export const AccessProfileAssignedUsersTab: React.FC<{
 
   const confirmRemove = () => {
     if (!pendingRemove) return;
-    setAssignedIds(prev => {
-      const next = prev.filter(id => id !== pendingRemove.id);
+    const gone = pendingRemove.id;
+    setPendingRemove(null);
+    removeRow(gone, () => setAssignedIds(prev => {
+      const next = prev.filter(id => id !== gone);
       reportDiff(next);
       return next;
-    });
-    setPendingRemove(null);
+    }));
   };
 
   const q = search.trim();

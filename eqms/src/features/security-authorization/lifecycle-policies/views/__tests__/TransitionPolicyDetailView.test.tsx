@@ -3,14 +3,14 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ getPolicy: vi.fn(), activatePolicy: vi.fn(), deactivatePolicy: vi.fn(), resetToDefault: vi.fn(), toast: vi.fn(), canManage: { value: true }, sign: vi.fn() }));
-vi.mock("@/services/api/workflowActionPolicy", () => ({
+vi.mock("@/features/security-authorization/api/workflowActionPolicy", () => ({
   workflowActionPolicyApi: { getPolicy: mocks.getPolicy, activatePolicy: mocks.activatePolicy, deactivatePolicy: mocks.deactivatePolicy, resetToDefault: mocks.resetToDefault },
 }));
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => ({ showToast: mocks.toast }) }));
 vi.mock("@/hooks/usePermissions", () => ({ usePermissions: () => ({ hasPermissionAlias: () => mocks.canManage.value }) }));
-vi.mock("@/features/security-authorization/shared/useSecurityESign", () => ({ useSecurityESign: () => ({ requestSignature: mocks.sign, signatureModal: null }) }));
+vi.mock("@/hooks/useSecurityESign", () => ({ useSecurityESign: () => ({ requestSignature: mocks.sign, signatureModal: null }) }));
 import { BreadcrumbProvider } from "@/contexts/BreadcrumbContext";
-import { TransitionPolicyDetailView } from "../TransitionPolicyDetailView";
+import { TransitionPolicyDetailView } from "@/features/security-authorization/lifecycle-policies/views/TransitionPolicyDetailView";
 
 const policy = (over: Record<string, unknown> = {}) => ({
   id: "p1", moduleKey: "TRAINING", moduleLabel: "Training Management", workflowKey: "TRAINING_ACTIVITY", workflowLabel: "Training Activity", objectType: "TRAINING_ACTIVITY",

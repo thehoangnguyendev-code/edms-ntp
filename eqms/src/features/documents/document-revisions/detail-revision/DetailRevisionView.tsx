@@ -18,24 +18,24 @@ import {
   AuditTrailTab,
 } from "./tabs";
 import { Button } from "@/components/ui/button/Button";
-import { trainingLinksApi, type TrainingLink } from "@/services/api/trainingLinks";
+import { trainingLinksApi, type TrainingLink } from "@/api/trainingLinks";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { revisionDetail } from "@/components/ui/breadcrumb/breadcrumbs.config";
-import { ROUTES } from "@/app/routes.constants";
+import { ROUTES } from "@/config/routes";
 import { FullPageLoading } from "@/components/ui/loading/Loading";
-import { useNavigateWithLoading } from "@/hooks";
-import { useRevisionActionCapabilities } from "@/hooks/useRevisionActionCapabilities";
-import { useEntityChanged } from "@/features/realtime/useEntityChanged";
-import { OriginalDocumentTab } from "@/features/documents/document-revisions/workspace-tabs";
+import { useNavigateWithLoading } from "@/hooks/useNavigateWithLoading";
+import { useRevisionActionCapabilities } from "@/features/documents/hooks/useRevisionActionCapabilities";
+import { useEntityChanged } from "@/hooks/useEntityChanged";
+import { OriginalDocumentTab } from "@/features/documents/document-revisions/workspace-tabs/OriginalDocumentTab";
 import { ESignatureModal } from "@/components/ui/esign-modal/ESignatureModal";
 import { AlertModal } from "@/components/ui/modal/AlertModal";
 import { FormModal } from "@/components/ui/modal/FormModal";
-import { auditTrailApi } from "@/services/api/auditTrail";
+import { auditTrailApi } from "@/api/auditTrail";
 import { useToast } from "@/components/ui/toast";
 import { usePermissions } from "@/hooks/usePermissions";
 import { hasWorkingNotesEditAccess } from "@/features/documents/document-revisions/shared/workingNotesPermissions";
 
-import { documentApi } from "@/services/api/documents";
+import { documentApi } from "@/api/documents";
 import {
   refreshDetailAfterSnapshot,
   isRevisionDetailSnapshotPreload,
@@ -48,7 +48,7 @@ import {
   buildControlledCopyRequestStateFromRevision,
   buildControlledCopyRequestRouteStateFromRevision,
 } from "@/features/documents/shared/controlledCopyRequest";
-import type { RevisionDetailResponse, RevisionReviewCommentItem } from "./types";
+import type { RevisionDetailResponse, RevisionReviewCommentItem } from "@/features/documents/document-revisions/detail-revision/detailRevision.types";
 import type { RevisionWorkspaceState } from "@/features/documents/shared/navigationContext";
 import {
   buildRevisionSignatureRecords,
@@ -63,11 +63,11 @@ import {
   resolveRevisionPreviewVersionToken,
 } from "@/features/documents/shared/previewHelpers";
 import { Badge } from "@/components/ui/badge";
-import { FormSection } from "@/components/ui";
-import { formatDateTime } from "@/utils";
+import { FormSection } from "@/components/ui/form/FormSection";
+import { formatDateTime } from "@/utils/format";
 import { Shield } from "lucide-react";
 import { isLiveViewStage } from "@/features/documents/shared/liveDocumentView";
-import { subscribeNotificationRealtime } from "@/features/notifications/notificationRealtime";
+import { subscribeNotificationRealtime } from "@/lib/realtime/notificationRealtime";
 import { tr, getCatalogLanguage } from "@/i18n";
 
 // --- Types ---

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { useDebounce } from '@/hooks';
+import { useDebounce } from "@/hooks/useDebounce";
 import { getApiErrorMessage } from '@/utils/apiError';
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { useViewState, useViewFilterChange } from "@/hooks/useViewState";
 
 type Direction = 'asc' | 'desc';

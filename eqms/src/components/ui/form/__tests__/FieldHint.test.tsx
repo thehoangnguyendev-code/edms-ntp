@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { FieldHint } from "../FieldHint";
+import { FieldHint } from "@/components/ui/form/FieldHint";
 
 describe("FieldHint", () => {
   it("is half the width of its container from md up and full width on a small screen, like the half-width controls above it", () => {

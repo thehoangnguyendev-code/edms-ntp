@@ -1,7 +1,7 @@
 import React from "react";
 import { Badge } from "@/components/ui/badge/Badge";
-import { USER_STATUS_DESCRIPTIONS } from "../../constants";
-import type { User } from "../../types";
+import { USER_STATUS_DESCRIPTIONS } from "@/features/security-authorization/user-management/constants";
+import type { User } from "@/types/userManagement.types";
 import { useLanguage, tr } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
 

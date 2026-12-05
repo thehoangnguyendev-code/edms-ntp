@@ -9,15 +9,17 @@ import { Badge } from "@/components/ui/badge/Badge";
 import { Checkbox } from "@/components/ui/checkbox/Checkbox";
 import { PortalDropdownMenu } from "@/components/ui/dropdown";
 import { DataTable, TableEmptyState, TablePagination, TABLE_STYLES, type DataTableAction, type DataTableColumn, type DataTableSortDirection } from "@/components/ui/table";
-import { useDebounce, usePortalDropdown } from "@/hooks";
+import { useDebounce } from "@/hooks/useDebounce";
+import { usePortalDropdown } from "@/hooks/usePortalDropdown";
 import { useToast } from "@/components/ui/toast";
-import { ROUTES } from "@/app/routes.constants";
-import { settingsApi, type PermissionSetSummary, type PermissionSetResponse } from "@/services/api/settings";
-import type { AssignDiff } from "../AccessProfileDetailView";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { ROUTES } from "@/config/routes";
+import { settingsApi, type PermissionSetSummary, type PermissionSetResponse } from "@/api/settings";
+import type { AssignDiff } from "@/features/security-authorization/access-profiles/views/AccessProfileDetailView";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { moduleDisplayName } from "@/utils/moduleDisplay";
 import { tr } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
+import { removeRow } from "@/lib/rowRemoval";
 
 type SortKey = "name" | "type" | "permissionCount" | "moduleCount";
 
@@ -29,7 +31,7 @@ const summarizeModules = (modules: string[] | undefined) => {
   return `${list.slice(0, 2).join(" · ")} · +${list.length - 2} more`;
 };
 
-export const PermissionSetsTab: React.FC<{
+export const AccessProfilePermissionSetsTab: React.FC<{
   profileId: string;
   reloadKey?: number;
   canAssign?: boolean;
@@ -118,12 +120,13 @@ export const PermissionSetsTab: React.FC<{
 
   const confirmRemove = () => {
     if (!pendingRemove) return;
-    setAssignedIds((prev) => {
-      const next = prev.filter((id) => id !== pendingRemove.id);
+    const gone = pendingRemove.id;
+    setPendingRemove(null);
+    removeRow(gone, () => setAssignedIds((prev) => {
+      const next = prev.filter((id) => id !== gone);
       reportDiff(next);
       return next;
-    });
-    setPendingRemove(null);
+    }));
   };
 
   const sortOf = (key: SortKey) => ({

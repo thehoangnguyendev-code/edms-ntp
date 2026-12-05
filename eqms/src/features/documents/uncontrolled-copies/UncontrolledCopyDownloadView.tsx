@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { CheckCircle2, Download, FileWarning, Loader2 } from "lucide-react";
-import { uncontrolledCopyApi } from "@/services/api/uncontrolledCopy";
-import { extractApiMessage } from "@/features/settings/dictionaries/utils";
+import { uncontrolledCopyApi } from "@/features/documents/api/uncontrolledCopy";
+import { extractApiMessage } from "@/utils/dictionaries";
 import { saveBlob } from "./useUncontrolledCopyActions";
 import { tr } from "@/i18n";
 

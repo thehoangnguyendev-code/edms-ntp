@@ -7,14 +7,14 @@ vi.mock("@/i18n", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useLanguage: () => ({ language: lang.language, setLanguage: lang.setLanguage, t: (_key: string, fallback: string) => fallback, tLabel: (english: string) => english }),
 }));
-vi.mock("@/services/api/localization", () => ({ localizationApi: api }));
+vi.mock("@/api/localization", () => ({ localizationApi: api }));
 vi.mock("@/components/ui/select/Select", () => ({
   Select: ({ label, value, options, onChange }: { label: string; value: string; options: { label: string; value: string }[]; onChange: (v: string) => void }) => (
     <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}>{options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
   ),
 }));
 
-import { LocalizationTab } from "../LocalizationTab";
+import { LocalizationTab } from "@/features/preferences/components/LocalizationTab";
 
 beforeEach(() => {
   lang.language = "vi";

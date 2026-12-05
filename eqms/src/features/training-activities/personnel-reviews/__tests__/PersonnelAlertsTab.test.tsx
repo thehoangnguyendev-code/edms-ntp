@@ -3,17 +3,17 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({ list: vi.fn(), count: vi.fn(), dismiss: vi.fn() }));
-vi.mock("@/services/api/trainingActivities", async (importOriginal) => ({ ...(await importOriginal<object>()), trainingPersonnelEventsApi: api }));
+vi.mock("@/api/trainingActivities", async (importOriginal) => ({ ...(await importOriginal<object>()), trainingPersonnelEventsApi: api }));
 const toast = vi.hoisted(() => ({ showToast: () => undefined }));
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => toast }));
-vi.mock("@/features/realtime/useEntityChanged", () => ({ useEntityChanged: () => undefined }));
+vi.mock("@/hooks/useEntityChanged", () => ({ useEntityChanged: () => undefined }));
 
 vi.mock("@/components/ui/esign-modal/ESignatureModal", () => ({
   ESignatureModal: ({ isOpen, onConfirm }: { isOpen: boolean; onConfirm: (d: { signatureToken: string; reason: string }) => void }) =>
     isOpen ? <button onClick={() => onConfirm({ signatureToken: "tok", reason: "  No training needed  " })}>Sign</button> : null,
 }));
 
-import { PersonnelAlertsTab } from "../PersonnelAlertsTab";
+import { PersonnelAlertsTab } from "@/features/training-activities/personnel-reviews/PersonnelAlertsTab";
 
 const base = { personUserId: "p1", fullName: "Anne Tran", employeeCode: "E-001", status: "OPEN", canAct: true, eventDate: "2026-11-20" };
 const events = [

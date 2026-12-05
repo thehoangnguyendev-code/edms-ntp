@@ -1,6 +1,6 @@
 import { tr as __ariaTr } from "@/i18n";
 import React from "react";
-import { useEntityChanged } from "@/features/realtime/useEntityChanged";
+import { useEntityChanged } from "@/hooks/useEntityChanged";
 import { useSearchParams } from "react-router-dom";
 import { useLeaveGuard } from "@/hooks/useLeaveGuard";
 import { Archive, BellRing, CalendarClock, FileText, GraduationCap, NotebookPen, RotateCcw, Send, Timer, UserPlus } from "lucide-react";
@@ -17,9 +17,9 @@ import { AlertModal } from "@/components/ui/modal/AlertModal";
 import { useToast } from "@/components/ui/toast/Toast";
 import { usePermissions } from "@/hooks/usePermissions";
 import { trainingProperties } from "@/components/ui/breadcrumb/breadcrumbs/settings";
-import { trainingError, trainingSettingsApi, type TrainingSettings } from "@/services/api/trainingActivities";
+import { trainingError, trainingSettingsApi, type TrainingSettings } from "@/api/trainingActivities";
 import { tr } from "@/i18n";
-import { dictionaryApi } from "@/services/api/dictionary";
+import { dictionaryApi } from "@/api/dictionary";
 
 /** Whole-number input that clamps to [min, max] and falls back when the field is emptied. */
 const NumberField: React.FC<{
@@ -107,7 +107,7 @@ export const TrainingPropertiesView: React.FC = () => {
     annual: ["annualRequirementDueMonth", "annualRequirementDueDay", "absenceRetrainMonths", "initialTrainingDays"],
     reminders: ["selfReadingReminderFirstDays", "selfReadingReminderSecondDays", "makeupReminderDays", "reviewReadyReminderDays", "reviewOpenReminderDays"],
     files: ["downloadFileNames"],
-    retention: ["retentionYearsAfterLeaving"],
+    retention: ["retentionYearsAfterLeaving", "recordPrintReminderMonth", "recordEmailToHead"],
   };
   const tabChanged = (id: string) => Boolean(settings && original && (TAB_FIELDS[id] ?? []).some((key) => JSON.stringify(settings[key]) !== JSON.stringify(original[key])));
   const tabs: TabItem[] = [
@@ -183,6 +183,8 @@ export const TrainingPropertiesView: React.FC = () => {
         hrDepartmentId: settings.hrDepartmentId ?? null,
         qaDepartmentId: settings.qaDepartmentId ?? null,
         unitDepartmentsSent: true,
+        recordPrintReminderMonth: settings.recordPrintReminderMonth,
+        recordEmailToHead: settings.recordEmailToHead,
         // only the forms whose pattern was changed are sent; the default pattern is sent as empty (the default is then used)
         downloadFileNames: Object.fromEntries(settings.downloadFileNames.filter((f) => f.pattern !== original?.downloadFileNames.find((o) => o.form === f.form)?.pattern).map((f) => [f.form, f.pattern === f.defaultPattern ? "" : f.pattern])),
         version: settings.version,
@@ -288,14 +290,14 @@ export const TrainingPropertiesView: React.FC = () => {
               value={settings.hrDepartmentId ?? ""}
               disabled={!canManage}
               onChange={(value) => patch({ hrDepartmentId: value || null })}
-              options={[{ value: "", label: tr("Not set") }, ...departments.map((d) => ({ value: d.id, label: d.name }))]}
+              options={[{ value: "", label: tr("Not set") }, ...departments.map((d) => ({ value: d.id, raw: true, label: d.name }))]}
             />
             <Select
               label={tr("Department that teaches the general principles of GMP (QA)")}
               value={settings.qaDepartmentId ?? ""}
               disabled={!canManage}
               onChange={(value) => patch({ qaDepartmentId: value || null })}
-              options={[{ value: "", label: tr("Not set") }, ...departments.map((d) => ({ value: d.id, label: d.name }))]}
+              options={[{ value: "", label: tr("Not set") }, ...departments.map((d) => ({ value: d.id, raw: true, label: d.name }))]}
             />
             <p className="text-xs text-slate-500">{tr("The training unit of a topic is set in the Training Matrix. A new initial class gets one session for each unit, and the trainer is chosen from the department of the unit.")}</p>
           </div>
@@ -470,6 +472,7 @@ export const TrainingPropertiesView: React.FC = () => {
       </div>
     ),
     retention: (
+      <div className="space-y-4">
       <FormSection title={tr("Records Retention")} icon={<Archive className="h-4 w-4" />}>
         <NumberField
           label={tr("Years to keep records after the employee leaves")}
@@ -482,6 +485,36 @@ export const TrainingPropertiesView: React.FC = () => {
           onChange={(v) => patch({ retentionYearsAfterLeaving: v })}
         />
       </FormSection>
+      <FormSection title={tr("Personal Training Records")} icon={<Archive className="h-4 w-4" />}>
+        <div className="space-y-4">
+          <NumberField
+            label={tr("Month to print the records")}
+            hint={tr("Month (1 to 12) in which QA is told which personal training records were not printed this year.")}
+            value={settings.recordPrintReminderMonth}
+            min={1}
+            max={12}
+            fallback={1}
+            disabled={!canManage}
+            onChange={(v) => patch({ recordPrintReminderMonth: v })}
+          />
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-slate-900">{tr("Send a changed record to the head of the unit")}</p>
+              <p className="mt-1 text-xs text-slate-500">
+                <strong>{settings.recordEmailToHead ? tr("On.") : tr("Off.")}</strong>{" "}
+                {tr("Each morning, the personal training record of a person whose training changed is e-mailed as a file to the head of the department.")}
+              </p>
+            </div>
+            <Switch
+              checked={settings.recordEmailToHead}
+              disabled={!canManage}
+              aria-label={tr("Send a changed record to the head of the unit")}
+              onChange={(checked) => patch({ recordEmailToHead: checked })}
+            />
+          </div>
+        </div>
+      </FormSection>
+      </div>
     ),
   } : {};
 

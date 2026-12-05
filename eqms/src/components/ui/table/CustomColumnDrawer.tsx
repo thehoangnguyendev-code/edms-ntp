@@ -8,7 +8,7 @@ import { DraggableReorderList } from "@/components/ui/draggable-reorder-list/Dra
 import { cn } from "@/components/ui/utils";
 import { MAX_PINNED_COLUMNS, normalizeColumnOrder, type CustomizableColumn } from "./useTableColumnPreferences";
 import { IconLock, IconPin, IconPinnedOff } from "@tabler/icons-react";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { useLanguage, tr, trFormat } from "@/i18n";
 
 interface CustomColumnDrawerProps {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { withdrawalReason } from "../detail/withdrawalReason";
+import { withdrawalReason } from "@/features/documents/controlled-copies/detail/withdrawalReason";
 
 describe("reason for recall of a Controlled Copy", () => {
   it("shows the reason the person gave when they recalled it", () => {

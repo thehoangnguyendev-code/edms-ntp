@@ -1,7 +1,7 @@
 import React from 'react';
 import { MoreVertical } from 'lucide-react';
 import { PortalDropdownMenu, DropdownMenuItem } from '@/components/ui/dropdown';
-import { usePortalDropdown } from '@/hooks';
+import { usePortalDropdown } from "@/hooks/usePortalDropdown";
 import type { DataTableAction } from '@/components/ui/table';
 import { tr } from "@/i18n";
 

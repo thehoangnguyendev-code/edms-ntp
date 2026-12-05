@@ -18,11 +18,11 @@ const { sharesApi, metadataApiMock } = vi.hoisted(() => ({
   },
   metadataApiMock: { getDepartments: vi.fn(async () => [{ id: "d1", name: "Quality Control", code: "QC" }]) },
 }));
-vi.mock("@/services/api/knowledgeShares", () => ({ knowledgeSharesApi: sharesApi }));
-vi.mock("@/services/api/metadata", () => ({ metadataApi: metadataApiMock }));
+vi.mock("@/features/security-authorization/api/knowledgeShares", () => ({ knowledgeSharesApi: sharesApi }));
+vi.mock("@/api/metadata", () => ({ metadataApi: metadataApiMock }));
 
-import { KnowledgeSharesPanel } from "../KnowledgeSharesPanel";
-import { CheckKnowledgeAccessModal } from "../CheckKnowledgeAccessModal";
+import { KnowledgeSharesPanel } from "@/features/security-authorization/access-review/KnowledgeSharesPanel";
+import { CheckKnowledgeAccessModal } from "@/features/security-authorization/access-review/CheckKnowledgeAccessModal";
 
 const row = (id: string, extra: Record<string, unknown> = {}) => ({
   ruleId: id,

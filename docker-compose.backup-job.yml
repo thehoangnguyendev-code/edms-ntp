@@ -1,0 +1,29 @@
+# Server-side backup jobs (DEC-BACKUP-2026-12-04-01). Not a long-running service: the server's timers run one job at a time
+#   docker compose -f docker-compose.yml -f docker-compose.backup-job.yml run --rm backup-job /scripts/backup-db.sh
+# (see scripts/backup/infra/systemd/). EQMS itself never starts a backup.
+services:
+  backup-job:
+    build:
+      context: ./deploy/backup-job
+    image: ${EQMS_BACKUP_JOB_IMAGE:-eqms-backup-job:local}
+    profiles: ["backup-job"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGUSER: ${POSTGRES_USER:-eqms}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-eqms}
+      PGDATABASE: ${POSTGRES_DB:-eqms-database}
+      # the report to EQMS; empty URL = reports wait in NAS1/reports/pending
+      REPORT_URL: ${BACKUP_REPORT_URL:-}
+      REPORT_TOKEN: ${BACKUP_REPORT_TOKEN:-}
+      BACKUP_HOST_LABEL: ${BACKUP_HOST_LABEL:-eqms-dev}
+    volumes:
+      - ${BACKUP_NAS1_DIR:-./backups/dev/nas1}:/nas1
+      - ${BACKUP_NAS2_DIR:-./backups/dev/nas2}:/nas2
+      # read-only: the job copies MinIO's folder, it never writes to it
+      - eqms_minio_data:/minio-data:ro
+      - ./scripts/backup/infra:/scripts:ro

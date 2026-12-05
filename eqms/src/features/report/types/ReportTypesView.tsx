@@ -1,3 +1,4 @@
+import { optionText } from "@/components/ui/select/Select";
 import { useViewState } from "@/hooks/useViewState";
 import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
 import { ConfiguredDesktopFilters } from "@/components/ui/filter/ConfiguredDesktopFilters";
@@ -14,17 +15,17 @@ import { Select } from "@/components/ui/select/Select";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { DataTable, useCustomColumnLayout, type DataTableAction, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
-import { TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
+import { TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { cn } from "@/components/ui/utils";
 import { IconFilter2, IconInfoCircle, IconToggleLeft, IconToggleRight } from "@tabler/icons-react";
-import { usePortalDropdown } from "@/hooks";
+import { usePortalDropdown } from "@/hooks/usePortalDropdown";
 import { useToast } from "@/components/ui/toast";
-import { useDictionaryServerTable, type DictionaryServerQuery } from "@/features/settings/dictionaries/hooks/useDictionaryServerTable";
+import { useDictionaryServerTable, type DictionaryServerQuery } from "@/hooks/useDictionaryServerTable";
 import { usePermissions } from "@/hooks/usePermissions";
-import { reportError } from "@/services/api/reportTemplates";
-import { reportTypesApi, type ReportTypeListItem } from "@/services/api/reportTypes";
-import { reportBreadcrumbs } from "../shared/reportBreadcrumbs";
-import { pickerDateToIso } from "../shared/ReportListToolbar";
+import { reportError } from "@/api/reportTemplates";
+import { reportTypesApi, type ReportTypeListItem } from "@/features/report/api/reportTypes";
+import { reportBreadcrumbs } from "@/features/report/shared/reportBreadcrumbs";
+import { pickerDateToIso } from "@/components/table/ReportListToolbar";
 import { DateRangePicker } from "@/components/ui/datetime-picker/DateRangePicker";
 import { displayDateTime } from "@/utils/format";
 import { useResetPageOnChange } from "@/hooks/useResetPageOnChange";
@@ -370,7 +371,7 @@ export const ReportTypesView: React.FC = () => {
           <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
             {statusOptions.map((opt) => (
               <button key={opt.value} onClick={() => { setStatusFilter(opt.value as StatusFilter); setCurrentPage(1); }} className={getOptionClassName(statusFilter === opt.value)}>
-                <span className="text-xs">{tr(opt.label)}</span>
+                <span className="text-xs">{optionText(opt)}</span>
                 {statusFilter === opt.value && <Check size={16} className="text-emerald-500" />}
               </button>
             ))}
@@ -380,7 +381,7 @@ export const ReportTypesView: React.FC = () => {
           <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
             {categoryOptions.map((opt) => (
               <button key={opt.value || "all"} onClick={() => { setCategoryFilter(opt.value); setCurrentPage(1); }} className={getOptionClassName(categoryFilter === opt.value)}>
-                <span className="text-xs">{tr(opt.label)}</span>
+                <span className="text-xs">{optionText(opt)}</span>
                 {categoryFilter === opt.value && <Check size={16} className="text-emerald-500" />}
               </button>
             ))}

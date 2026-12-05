@@ -5,11 +5,11 @@ import { DataTable, useCustomColumnLayout, type DataTableColumn } from "@/compon
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { useTableDragScroll } from "@/hooks/useTableDragScroll";
-import { useServerTable } from "@/features/settings/shared/hooks/useServerTable";
-import { ReportListToolbar, pickerDateToIso } from "@/features/report/shared/ReportListToolbar";
-import { myTrainingApi } from "@/services/api/myTraining";
-import type { TrainingMyApproval } from "@/services/api/trainingActivities";
-import { STATUS_LABEL, STEP_LABEL, day } from "../../shared/trainingLabels";
+import { useServerTable } from "@/hooks/useServerTable";
+import { ReportListToolbar, pickerDateToIso } from "@/components/table/ReportListToolbar";
+import { myTrainingApi } from "@/api/myTraining";
+import type { TrainingMyApproval } from "@/api/trainingActivities";
+import { STATUS_LABEL, STEP_LABEL, day } from "@/utils/labels/trainingLabels";
 import { tr } from "@/i18n";
 
 const OBJECT_LABEL: Record<string, string> = {

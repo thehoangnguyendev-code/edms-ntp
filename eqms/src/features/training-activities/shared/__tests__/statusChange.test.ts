@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { statusChange } from "../trainingLabels";
+import { statusChange } from "@/utils/labels/trainingLabels";
 
 describe("statusChange", () => {
   it("describes the status before and after for the e-signature modal", () => {

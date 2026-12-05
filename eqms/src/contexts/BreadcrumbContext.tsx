@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
+import React, { createContext, useContext, useState, useCallback, useMemo } from 'react';
 import type { BreadcrumbItem } from '@/components/ui/breadcrumb/Breadcrumb';
 
 interface BreadcrumbContextValue {
@@ -20,8 +20,10 @@ export const BreadcrumbProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     setBreadcrumbsState([]);
   }, []);
 
+  const value = useMemo(() => ({ breadcrumbs, setBreadcrumbs, clearBreadcrumbs }), [breadcrumbs, setBreadcrumbs, clearBreadcrumbs]);
+
   return (
-    <BreadcrumbContext.Provider value={{ breadcrumbs, setBreadcrumbs, clearBreadcrumbs }}>
+    <BreadcrumbContext.Provider value={value}>
       {children}
     </BreadcrumbContext.Provider>
   );

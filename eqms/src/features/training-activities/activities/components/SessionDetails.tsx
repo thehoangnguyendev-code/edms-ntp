@@ -1,13 +1,13 @@
-import { TRAINING_UNIT_LABEL } from "../../shared/trainingUnits";
+import { TRAINING_UNIT_LABEL } from "@/features/training-activities/shared/trainingUnits";
 import { trFormat as __ariaTrFormat } from "@/i18n";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge/Badge";
 import { RadioGroup } from "@/components/ui/radio";
-import type { TrainingSession } from "@/services/api/trainingActivities";
-import { ASSESSMENT_LABEL, METHOD_LABEL, day } from "../../shared/trainingLabels";
-import { ReadonlyField, ReadonlyGrid } from "../../shared/TrainingDetailLayout";
-import { DATE_HINT } from "../../shared/TrainingDateField";
-import { DELIVERY_LABEL } from "./TrainingPaperBlock";
+import type { TrainingSession } from "@/api/trainingActivities";
+import { ASSESSMENT_LABEL, METHOD_LABEL, day } from "@/utils/labels/trainingLabels";
+import { ReadonlyField, ReadonlyGrid } from "@/features/training-activities/shared/TrainingDetailLayout";
+import { DATE_HINT } from "@/components/training/TrainingDateField";
+import { DELIVERY_LABEL } from "@/features/training-activities/activities/components/trainingPaperBlock";
 import { tr } from "@/i18n";
 import { statusColors } from "@/components/ui/badge/statusColors";
 import type { BadgeColor } from "@/components/ui/badge/Badge";
@@ -50,8 +50,8 @@ export function SessionDetails({ sessions, external, trainerOf, trainerCheck, ac
             )}
             <ReadonlyGrid>
               <ReadonlyField label={tr("Training Topic")} value={s.topics.map((t) => t.topicText).join("; ")} wide />
-              {!external && <ReadonlyField label={tr("Mode")} value={s.method ? (METHOD_LABEL[s.method] ?? s.method) : ""} />}
-              {!external && <ReadonlyField label={tr("Assessment")} value={s.assessmentMethod ? (ASSESSMENT_LABEL[s.assessmentMethod] ?? s.assessmentMethod) : ""} />}
+              {!external && <ReadonlyField label={tr("Training Mode")} value={s.method ? (METHOD_LABEL[s.method] ?? s.method) : ""} />}
+              {!external && <ReadonlyField label={tr("Training Assessment")} value={s.assessmentMethod ? (ASSESSMENT_LABEL[s.assessmentMethod] ?? s.assessmentMethod) : ""} />}
               {external ? (
                 <ReadonlyField label={tr("Trainer (outside the company)")} value={trainerOf(s)} wide />
               ) : (

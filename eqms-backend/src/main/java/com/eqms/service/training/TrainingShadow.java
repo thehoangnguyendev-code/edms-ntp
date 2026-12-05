@@ -30,6 +30,10 @@ public class TrainingShadow {
 
     public <T> T around(UserAccount actor, String resourceType, UUID id, String action, boolean unused, Supplier<T> step) {
         RuntimeException refusal = com.eqms.service.authorization.ShadowGuard.refusalWhenEngineDecides(engine, actor, resourceType, id, action, counters);
+        // A refusal because of the state of the record (for example, the content is locked once the people are told) is not a lack of permission: 409, as TRAINING_LIST_LOCKED (owner 2026-12-04).
+        if (refusal instanceof org.springframework.security.access.AccessDeniedException denied && denied.getMessage() != null && denied.getMessage().endsWith("_INVALID_STATE")) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT, denied.getMessage());
+        }
         if (refusal != null) throw refusal;
         return step.get();
     }

@@ -2,14 +2,14 @@ import { act, renderHook } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
-import { useDictionaryServerTable } from "../useDictionaryServerTable";
+import { useDictionaryServerTable } from "@/hooks/useDictionaryServerTable";
 
 const showToast = vi.fn();
 let announce: ((event: { type: string; data: string }) => void) | undefined;
 
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => ({ showToast }) }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "u1" } }) }));
-vi.mock("@/features/notifications/notificationRealtime", () => ({
+vi.mock("@/lib/realtime/notificationRealtime", () => ({
   subscribeNotificationRealtime: (listener: (event: { type: string; data: string }) => void) => {
     announce = listener;
     return () => { announce = undefined; };

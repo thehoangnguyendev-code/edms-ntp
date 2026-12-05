@@ -1,6 +1,6 @@
 import { tr } from "@/i18n";
 import { useEffect, useRef } from 'react';
-import { RATE_LIMITED_EVENT } from '@/services/api/client';
+import { RATE_LIMITED_EVENT } from '@/lib/api-client';
 import { useToast } from '@/components/ui/toast/Toast';
 
 const NOTICE_DEBOUNCE_MS = 5_000;

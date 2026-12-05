@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, useNavigate } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
-import { ReadonlyFocusIndicator } from '../ReadonlyFocusIndicator';
+import { ReadonlyFocusIndicator } from '@/components/ui/form/ReadonlyFocusIndicator';
 
 const attribute = 'data-readonly-visual-focus';
 

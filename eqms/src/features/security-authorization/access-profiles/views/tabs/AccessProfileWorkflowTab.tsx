@@ -7,12 +7,13 @@ import { Checkbox } from "@/components/ui/checkbox/Checkbox";
 import { PortalDropdownMenu } from "@/components/ui/dropdown";
 import { DataTable, TableEmptyState, TablePagination, TABLE_STYLES, type DataTableAction, type DataTableColumn, type DataTableSortDirection } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
-import { useDebounce, usePortalDropdown } from "@/hooks";
-import { settingsApi } from "@/services/api/settings";
-import { api } from "@/services/api/client";
-import { WorkflowRoleDrawer, type WorkflowRolePreview } from "./accessProfileDetailShared";
-import type { AssignDiff } from "../AccessProfileDetailView";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { useDebounce } from "@/hooks/useDebounce";
+import { usePortalDropdown } from "@/hooks/usePortalDropdown";
+import { settingsApi } from "@/api/settings";
+import { api } from "@/lib/api-client";
+import { WorkflowRoleDrawer, type WorkflowRolePreview } from "@/features/security-authorization/access-profiles/views/tabs/accessProfileDetailShared";
+import type { AssignDiff } from "@/features/security-authorization/access-profiles/views/AccessProfileDetailView";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { moduleDisplayName } from "@/utils/moduleDisplay";
 import { tr } from "@/i18n";
 
@@ -23,7 +24,7 @@ type WorkflowRoleRow = WorkflowRolePreview & { moduleKey?: string | null; totalU
 const usersOfProfile = (row: WorkflowRoleRow, profileId: string) => row.assignedProfiles?.find((profile) => profile.id === profileId)?.assignedUsers ?? 0;
 
 /** Uses the persistent workflow-role catalog and workflow policies; no frontend role list exists. */
-export const WorkflowTab: React.FC<{
+export const AccessProfileWorkflowTab: React.FC<{
   profileId: string;
   reloadKey?: number;
   canAssign?: boolean;

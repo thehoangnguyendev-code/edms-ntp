@@ -4,12 +4,8 @@
  * Shared type definitions used across the documents feature.
  */
 
-import { 
-  Document as GlobalDocument, 
-  DocumentStatus, 
-  DocumentSummary,
-  User 
-} from '@/types';
+import { Document as GlobalDocument, DocumentStatus, DocumentSummary } from "@/types/document";
+import { User } from "@/types/user";
 
 export type { DocumentStatus };
 

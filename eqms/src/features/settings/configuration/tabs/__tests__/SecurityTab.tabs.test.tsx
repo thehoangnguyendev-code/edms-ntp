@@ -1,11 +1,11 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { SecurityConfig } from '../../types';
-import { SecurityTab } from '../SecurityTab';
-import { securityTabFromParam } from '../securityTabs';
-import { changedTabs } from '../ConfigTabs';
+import type { SecurityConfig } from '@/features/settings/configuration/configuration.types';
+import { SecurityTab } from '@/features/settings/configuration/tabs/SecurityTab';
+import { securityTabFromParam } from '@/features/settings/configuration/tabs/securityTabs';
+import { changedTabs } from '@/features/settings/configuration/tabs/ConfigTabs';
 
-vi.mock('../PasswordPolicyTester', () => ({ PasswordPolicyTester: () => <p>Test a Password</p> }));
+vi.mock('@/features/settings/configuration/tabs/PasswordPolicyTester', () => ({ PasswordPolicyTester: () => <p>Test a Password</p> }));
 
 const config = {
   passwordMinLength: 12, requireUppercase: true, requireLowercase: true, requireSpecialChars: true, requireNumbers: true,

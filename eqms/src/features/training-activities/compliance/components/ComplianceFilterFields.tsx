@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { FilterSearchInput } from "@/components/ui/filter/FilterSearchInput";
 import { Select } from "@/components/ui/select/Select";
-import type { ReportSelectFilter } from "@/features/report/shared/ReportListToolbar";
+import type { ReportSelectFilter } from "@/components/table/ReportListToolbar";
 import { tr } from "@/i18n";
 
 /** Layout only. The owning tab still supplies all filter values and request handlers. */

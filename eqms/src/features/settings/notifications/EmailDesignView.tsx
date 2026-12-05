@@ -1,4 +1,4 @@
-import { navigateBack } from "@/app/navigation/backNavigation";
+import { navigateBack } from "@/lib/navigation/backNavigation";
 import React, { useEffect, useRef, useState } from "react";
 import { Switch } from '@/components/ui/switch';
 import { useNavigate } from "react-router-dom";
@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/ui/page/PageHeader";
 import { Button } from "@/components/ui/button/Button";
 import { Select } from "@/components/ui/select/Select";
 import { FormSection } from "@/components/ui/form/FormSection";
-import { FormField, Input } from "@/components/ui/form/ResponsiveForm";
+import { FormField, Input } from "@/components/ui/form/responsiveForm";
 import { ColorPickerInput } from "@/components/ui/color-picker/ColorPickerInput";
 import {
   DeviceSwitch,
@@ -18,11 +18,11 @@ import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import { FullPageLoading } from "@/components/ui/loading/Loading";
 import { useToast } from "@/components/ui/toast/Toast";
 import { usePermissions } from "@/hooks/usePermissions";
-import { useDebounce } from "@/hooks";
+import { useDebounce } from "@/hooks/useDebounce";
 import { emailDesign as breadcrumb } from "@/components/ui/breadcrumb/breadcrumbs/settings";
 import { useLeaveGuard } from '@/hooks/useLeaveGuard';
 import { CHANGED_BY_OTHERS_TEXT, CHANGED_BY_OTHERS_TITLE, isChangedByOthers } from './changedByOthers';
-import { ROUTES } from "@/app/routes.constants";
+import { ROUTES } from "@/config/routes";
 import { formatDateTime } from "@/utils/format";
 import { getApiErrorMessage } from "@/utils/apiError";
 import {
@@ -30,7 +30,7 @@ import {
   type EmailAlign,
   type EmailDesign,
   type EmailDesignInput,
-} from "@/services/api/emailDesign";
+} from "@/features/settings/api/emailDesign";
 import { IconBrush } from "@tabler/icons-react";
 import { tr } from "@/i18n";
 

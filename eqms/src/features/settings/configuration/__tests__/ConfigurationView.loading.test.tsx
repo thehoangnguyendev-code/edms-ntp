@@ -8,22 +8,22 @@ const mocks = vi.hoisted(() => ({
   general: vi.fn(),
   security: vi.fn(),
 }));
-vi.mock('@/services/api/settings', () => ({ settingsApi: { getSystemConfiguration: mocks.get } }));
+vi.mock('@/api/settings', () => ({ settingsApi: { getSystemConfiguration: mocks.get } }));
 vi.mock('@/hooks/usePermissions', () => ({ usePermissions: () => ({ hasPermissionAlias: () => false }) }));
 vi.mock('@/components/ui/toast/Toast', () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 vi.mock('@/components/ui/page/PageHeader', () => ({ PageHeader: ({ title }: { title: string }) => <h1>{title}</h1> }));
 vi.mock('@/components/ui/modal/AlertModal', () => ({ AlertModal: () => null }));
 vi.mock('@/components/ui/modal/NavigationGuardModal', () => ({ NavigationGuardModal: () => null }));
-vi.mock('../tabs/GeneralTab', () => {
+vi.mock('@/features/settings/configuration/tabs/GeneralTab', () => {
   mocks.general();
   return { GeneralTab: () => <p>General settings loaded</p> };
 });
-vi.mock('../tabs/SecurityTab', () => {
+vi.mock('@/features/settings/configuration/tabs/SecurityTab', () => {
   mocks.security();
   return { SecurityTab: () => <p>Security settings loaded</p> };
 });
 
-import { ConfigurationView } from '../ConfigurationView';
+import { ConfigurationView } from '@/features/settings/configuration/ConfigurationView';
 
 const Go = ({ to }: { to: string }) => {
   const navigate = useNavigate();

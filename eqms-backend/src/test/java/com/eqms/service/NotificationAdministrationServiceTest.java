@@ -194,7 +194,6 @@ class NotificationAdministrationServiceTest {
         assertThat(byName.get("uncontrolledCopyNumber").module()).isEqualTo(NotificationPlaceholderCatalog.UNCONTROLLED);
         assertThat(byName.get("trainingPlannedDate").module()).isEqualTo(NotificationPlaceholderCatalog.TRAINING);
         assertThat(byName.get("campaignName").module()).isEqualTo(NotificationPlaceholderCatalog.ACCESS_REVIEW);
-        assertThat(byName.get("backupNumber").module()).isEqualTo(NotificationPlaceholderCatalog.BACKUP);
         assertThat(byName.get("knowledgeBase").module()).isEqualTo(NotificationPlaceholderCatalog.KNOWLEDGE);
         assertThat(byName.get("suspendReason").module()).isEqualTo(NotificationPlaceholderCatalog.SECURITY);
         assertThat(byName.get("documentNumber").sample()).isEqualTo("SOP.0001");
@@ -218,7 +217,7 @@ class NotificationAdministrationServiceTest {
             assertThat(e.sample()).isNotBlank();
         });
         assertThat(entries).extracting(NotificationPlaceholderCatalog.Entry::module).contains(
-                NotificationPlaceholderCatalog.GENERAL, NotificationPlaceholderCatalog.TRAINING, NotificationPlaceholderCatalog.BACKUP);
+                NotificationPlaceholderCatalog.GENERAL, NotificationPlaceholderCatalog.TRAINING);
     }
 
     @Test

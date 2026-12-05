@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { REPORTS_VISIBILITY, TRAINING_VISIBILITY, applyModuleVisibility, classifyModuleVisibility, levelCodesOf, levelRank } from "../moduleVisibility";
+import { REPORTS_VISIBILITY, TRAINING_VISIBILITY, applyModuleVisibility, classifyModuleVisibility, levelCodesOf, levelRank } from "@/features/security-authorization/access-profiles/shared/moduleVisibility";
 
 const none = new Set<string>();
 

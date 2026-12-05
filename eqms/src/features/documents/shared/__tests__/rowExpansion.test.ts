@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasControlledCopyExpansion, hasDocumentExpansion, hasRevisionExpansion } from "../rowExpansion";
+import { hasControlledCopyExpansion, hasDocumentExpansion, hasRevisionExpansion } from "@/features/documents/shared/rowExpansion";
 
 describe("row expansion metadata", () => {
   it.each([

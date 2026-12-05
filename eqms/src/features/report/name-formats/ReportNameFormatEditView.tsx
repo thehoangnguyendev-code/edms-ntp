@@ -1,4 +1,4 @@
-import { navigateBack } from "@/app/navigation/backNavigation";
+import { navigateBack } from "@/lib/navigation/backNavigation";
 import { useLeaveGuard } from "@/hooks/useLeaveGuard";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -6,15 +6,15 @@ import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from "lucide-react";
 import { IconInfoCircle } from "@tabler/icons-react";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { FormSection } from "@/components/ui/form/FormSection";
-import { FormField, Textarea } from "@/components/ui/form/ResponsiveForm";
+import { FormField, Textarea } from "@/components/ui/form/responsiveForm";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { Button } from "@/components/ui/button/Button";
 import { Select } from "@/components/ui/select/Select";
 import { SectionLoading } from "@/components/ui/loading/Loading";
 import { useToast } from "@/components/ui/toast/Toast";
-import { reportBreadcrumbs } from "../shared/reportBreadcrumbs";
+import { reportBreadcrumbs } from "@/features/report/shared/reportBreadcrumbs";
 import { usePermissions } from "@/hooks/usePermissions";
-import { reportError } from "@/services/api/reportTemplates";
+import { reportError } from "@/api/reportTemplates";
 import {
   REPORT_NAME_SEPARATORS,
   reportNameFormatsApi,
@@ -22,7 +22,7 @@ import {
   type ReportNameFormatWrite,
   type ReportNameInputRule,
   type ReportNamePartType,
-} from "@/services/api/reportNameFormats";
+} from "@/features/report/api/reportNameFormats";
 import { tr, trFormat } from "@/i18n";
 
 /** One part as the editor holds it. Fixed parts use fixedText; input parts use inputLabel, inputRule and maxLength. */

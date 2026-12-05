@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { documentApi } from "@/services/api/documents";
-import type { ControlledCopy } from "@/features/documents/document-detail/tabs/subtabs/types";
+import { documentApi } from "@/api/documents";
+import type { ControlledCopy } from "@/features/documents/document-detail/tabs/subtabs/subtabs.types";
 import { normalizeControlledCopyRecord } from "@/features/documents/controlled-copies/controlledCopyMapping";
 
 type ControlledCopiesPagination = {

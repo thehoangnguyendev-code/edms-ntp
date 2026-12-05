@@ -1,10 +1,10 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { WorkPositionsPreview } from "../WorkPositionsPreview";
+import { WorkPositionsPreview } from "@/features/training-activities/jobs/WorkPositionsPreview";
 
 const fetchPositions = vi.hoisted(() => vi.fn());
 const fetchPersonPositions = vi.hoisted(() => vi.fn());
-vi.mock("@/services/api/trainingActivities", () => ({ trainingJobsApi: { positions: fetchPositions }, trainingMatrixApi: { personPositionDetails: fetchPersonPositions } }));
+vi.mock("@/api/trainingActivities", () => ({ trainingJobsApi: { positions: fetchPositions }, trainingMatrixApi: { personPositionDetails: fetchPersonPositions } }));
 vi.mock("@/components/ui/drawer", () => ({ Drawer: ({ open, children }: { open: boolean; children: React.ReactNode }) => open ? <div role="dialog">{children}</div> : null }));
 
 afterEach(() => vi.clearAllMocks());

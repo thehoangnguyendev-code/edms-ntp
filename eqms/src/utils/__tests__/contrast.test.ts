@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { contrastRatio, withContrast } from '../contrast';
+import { contrastRatio, withContrast } from '@/utils/contrast';
 
 describe('contrast', () => {
   it('measures black on white as 21 and a colour on itself as 1', () => {

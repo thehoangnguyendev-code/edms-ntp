@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { FullPageLoading } from "@/components/ui/loading/Loading";
-import { DocumentPdfViewer } from "@/features/documents/shared/components/DocumentPdfViewer";
-import { extractApiMessage } from "@/features/settings/dictionaries/utils";
+import { DocumentPdfViewer } from "@/components/document-viewer/DocumentPdfViewer";
+import { extractApiMessage } from "@/utils/dictionaries";
 import {
   uncontrolledCopyApi,
   type UncontrolledCopy,
-} from "@/services/api/uncontrolledCopy";
+} from "@/features/documents/api/uncontrolledCopy";
 import { tr } from "@/i18n";
 
 /** Loads the server-authorized uncontrolled-copy preview only while the Document tab is open. */

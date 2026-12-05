@@ -5,12 +5,13 @@ import { IconListNumbers } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button/Button";
 import { cn } from "@/components/ui/utils";
 import { FormModal } from "@/components/ui/modal/FormModal";
-import { metadataApi } from "@/services/api/metadata";
+import { metadataApi } from "@/api/metadata";
 
-import { Reviewer } from "./types";
-import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { Reviewer } from "@/features/documents/document-detail/tabs/subtabs/subtabs.types";
+import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr, useLanguage } from "@/i18n";
+import { removeRow } from "@/lib/rowRemoval";
 
 interface AppUser {
     id: string;
@@ -323,6 +324,7 @@ export const ReviewersTab: React.FC<ReviewersTabProps> = ({
                                     .map((reviewer, index) => (
                                         <TableMarkup.Row
                                             key={reviewer.id}
+                                            data-table-row={reviewer.id}
                                             draggable={true}
                                             onDragStart={(e) => handleDragStart(e, index)}
                                             onDragEnd={handleDragEnd}
@@ -363,7 +365,7 @@ export const ReviewersTab: React.FC<ReviewersTabProps> = ({
                                             </TableMarkup.Cell>
                                             <TableMarkup.Cell className="py-2 px-2 sm:py-3.5 sm:px-4 text-center whitespace-nowrap">
                                                 <Button
-                                                    onClick={() => removeReviewer(reviewer.id)}
+                                                    onClick={() => removeRow(reviewer.id, () => removeReviewer(reviewer.id))}
                                                     variant="ghost"
                                                     size="icon-sm"
                                                     className="text-slate-400 hover:text-red-500 hover:bg-red-50"

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { waitForPublishingJob } from "../waitForPublishingJob";
+import { waitForPublishingJob } from "@/features/documents/publishing/waitForPublishingJob";
 
 const initial = { publishingJobId: "job-1", publishingJobStatus: "QUEUED" };
 afterEach(() => vi.useRealTimers());

@@ -1,9 +1,10 @@
-import { downloadTableExport, type TableExportOptions } from '@/services/api/tableExport';
+import { optionText } from "@/components/ui/select/Select";
+import { downloadTableExport, type TableExportOptions } from '@/api/tableExport';
 import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
 import { ConfiguredDesktopFilters } from '@/components/ui/filter/ConfiguredDesktopFilters';
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { useSecurityESign } from "@/features/security-authorization/shared/useSecurityESign";
+import { useSecurityESign } from "@/hooks/useSecurityESign";
 import { Plus, Download, Search, Copy, MoreVertical, Users, ChevronUp, ChevronDown, Check, X, Trash2 } from "lucide-react";
 import { IconPencilMinus, IconToggleLeft, IconToggleRight, IconFilter2, IconInfoCircle } from "@tabler/icons-react";
 import { PageHeader } from "@/components/ui/page/PageHeader";
@@ -11,7 +12,7 @@ import { TableExportModal } from "@/components/ui/modal/TableExportModal";
 import { Button } from "@/components/ui/button/Button";
 import { Badge } from "@/components/ui/badge/Badge";
 import { flagColor } from "@/utils/status";
-import { DOCUMENT_CONTROL_VISIBILITY_COLOR, DOCUMENT_CONTROL_VISIBILITY_LABEL } from "../shared/documentControlVisibility";
+import { DOCUMENT_CONTROL_VISIBILITY_COLOR, DOCUMENT_CONTROL_VISIBILITY_LABEL } from "@/features/security-authorization/access-profiles/shared/documentControlVisibility";
 import { Select } from "@/components/ui/select/Select";
 import { DateRangePicker } from "@/components/ui/datetime-picker/DateRangePicker";
 import { FilterDrawer, FilterAccordionItem } from "@/components/ui/filter/FilterDrawer";
@@ -25,15 +26,17 @@ import { useToast } from "@/components/ui/toast";
 import { cn } from "@/components/ui/utils";
 import { PortalDropdownMenu, DropdownMenuItem } from "@/components/ui/dropdown";
 import type { PortalDropdownPosition } from "@/hooks/usePortalDropdown";
-import { usePortalDropdown, useNavigateWithLoading, useTableDragScroll } from "@/hooks";
-import { useDebounce } from "@/hooks";
+import { usePortalDropdown } from "@/hooks/usePortalDropdown";
+import { useNavigateWithLoading } from "@/hooks/useNavigateWithLoading";
+import { useTableDragScroll } from "@/hooks/useTableDragScroll";
+import { useDebounce } from "@/hooks/useDebounce";
 import { usePermissions } from "@/hooks/usePermissions";
-import { settingsApi, type AccessProfileCapabilitiesResponse, type AccessProfileMigrationReport, type AccessProfileResponse } from "@/services/api/settings";
-import { ROUTES } from "@/app/routes.constants";
+import { settingsApi, type AccessProfileCapabilitiesResponse, type AccessProfileMigrationReport, type AccessProfileResponse } from "@/api/settings";
+import { ROUTES } from "@/config/routes";
 import { accessProfiles as accessProfilesBreadcrumb } from "@/components/ui/breadcrumb/breadcrumbs/settings";
 import { formatDateTime } from "@/utils/format";
-import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr, trFormat } from "@/i18n";
 
 // ── Action Dropdown ────────────────────────────────────────────────────────────
@@ -740,7 +743,7 @@ export const AccessProfileListView: React.FC = () => {
                       typeFilter === opt.value
                         ? "bg-white border-emerald-500 text-emerald-700 font-semibold shadow-sm shadow-emerald-100/50"
                         : "bg-white border-slate-200 text-slate-500 font-medium hover:border-slate-300")}>
-                    <span className="text-xs">{tr(opt.label)}</span>
+                    <span className="text-xs">{optionText(opt)}</span>
                     {typeFilter === opt.value && <Check className="h-4 w-4 text-emerald-500" />}
                   </button>
                 ))}
@@ -758,7 +761,7 @@ export const AccessProfileListView: React.FC = () => {
                       statusFilter === opt.value
                         ? "bg-white border-emerald-500 text-emerald-700 font-semibold shadow-sm shadow-emerald-100/50"
                         : "bg-white border-slate-200 text-slate-500 font-medium hover:border-slate-300")}>
-                    <span className="text-xs">{tr(opt.label)}</span>
+                    <span className="text-xs">{optionText(opt)}</span>
                     {statusFilter === opt.value && <Check className="h-4 w-4 text-emerald-500" />}
                   </button>
                 ))}

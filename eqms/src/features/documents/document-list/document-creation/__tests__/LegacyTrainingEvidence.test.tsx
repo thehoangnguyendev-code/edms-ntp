@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 const api = vi.hoisted(() => ({ numberInfo: vi.fn() }));
-vi.mock("@/services/api/trainingActivities", () => ({ trainingLegacyApi: api }));
-vi.mock("@/services/api/dictionary", () => ({ dictionaryApi: { getDepartments: () => Promise.resolve([{ id: "qc", name: "Quality Control", isActive: true }]) } }));
+vi.mock("@/api/trainingActivities", () => ({ trainingLegacyApi: api }));
+vi.mock("@/api/dictionary", () => ({ dictionaryApi: { getDepartments: () => Promise.resolve([{ id: "qc", name: "Quality Control", isActive: true }]) } }));
 vi.mock("@/components/ui/select/Select", () => ({
   Select: ({ value, onChange, options, placeholder }: any) => (
     <select aria-label={placeholder} value={value} onChange={(e) => onChange(e.target.value)}>
@@ -13,14 +13,14 @@ vi.mock("@/components/ui/select/Select", () => ({
     </select>
   ),
 }));
-vi.mock("@/features/training-activities/shared/ProposedParticipantsField", () => ({
+vi.mock("@/components/training/ProposedParticipantsField", () => ({
   ProposedParticipantsField: ({ labels, onPendingChange }: any) => <div data-testid="people"><h5>{labels?.title}</h5><button onClick={() => onPendingChange([{ personId: "u1", fullName: "An" }])}>Add</button></div>,
 }));
-vi.mock("@/features/training-activities/shared/TrainingFileDropzone", () => ({
+vi.mock("@/components/files/TrainingFileDropzone", () => ({
   TrainingFileDropzone: ({ label, onChange }: any) => <button onClick={() => onChange(new File(["%PDF"], "scan.pdf"))}>{label}</button>,
 }));
 
-import { LegacyTrainingEvidence, emptyLegacyTrainingEvidence, type LegacyTrainingEvidenceValue } from "../legacy-import-tabs/LegacyTrainingEvidence";
+import { LegacyTrainingEvidence, emptyLegacyTrainingEvidence, type LegacyTrainingEvidenceValue } from "@/features/documents/document-list/document-creation/legacy-import-tabs/LegacyTrainingEvidence";
 
 
 function Harness({ number, onState, lost }: { number: string; onState?: (s: any) => void; lost?: boolean }) {

@@ -1,0 +1,22 @@
+# One backup job of EQMS (DEC-BACKUP-2026-12-04-01). The instance name is the script: backup-db, backup-files, replicate-nas.
+# Started only by the timers next to this file; never by EQMS. flock keeps one job at a time: when the database backup runs
+# late, the files copy waits for it instead of running beside it.
+# A job that fails writes a FAILED report itself; a job that cannot start at all sends no report, and EQMS then raises
+# "no nightly backup report" the next morning.
+[Unit]
+Description=EQMS backup job %i
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# the folder holding docker-compose.yml, docker-compose.backup-job.yml and .env (POSTGRES_*, BACKUP_NAS1_DIR, BACKUP_NAS2_DIR,
+# BACKUP_REPORT_URL, BACKUP_REPORT_TOKEN, BACKUP_HOST_LABEL)
+WorkingDirectory=/opt/eqms
+ExecStart=/usr/bin/flock /run/eqms-backup.lock /usr/bin/docker compose -f docker-compose.yml -f docker-compose.backup-job.yml --profile backup-job run --rm -T backup-job /scripts/%i.sh
+# a database backup of a large database may take hours; never cut it off
+TimeoutStartSec=infinity
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7

@@ -1,9 +1,9 @@
 import { tr } from "@/i18n";
-import { reportRevisionLabel } from "../shared/reportLabels";
+import { reportRevisionLabel } from "@/utils/labels/reportLabels";
 import { useEffect, useState } from "react";
-import { FormField, Textarea } from "@/components/ui/form/ResponsiveForm";
+import { FormField, Textarea } from "@/components/ui/form/responsiveForm";
 import { FormModal } from "@/components/ui/modal/FormModal";
-import { reportTemplatesApi, reportError, type ReportTemplate } from "@/services/api/reportTemplates";
+import { reportTemplatesApi, reportError, type ReportTemplate } from "@/api/reportTemplates";
 
 /**
  * Upgrade Report Template: starts the next revision from the effective one (REPORT-TEMPLATE-REVISION-2026-10-14). The effective revision goes on

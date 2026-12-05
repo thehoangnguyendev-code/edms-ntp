@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { SectionLoading } from "@/components/ui/loading/Loading";
-import { DocumentPdfViewer } from "@/features/documents/shared/components/DocumentPdfViewer";
-import { OnlyOfficeDocumentViewer } from "@/features/documents/shared/components/OnlyOfficeDocumentViewer";
-import { trainingError, trainingFilesApi } from "@/services/api/trainingActivities";
+import { DocumentPdfViewer } from "@/components/document-viewer/DocumentPdfViewer";
+import { OnlyOfficeDocumentViewer } from "@/components/document-viewer/OnlyOfficeDocumentViewer";
+import { trainingError, trainingFilesApi } from "@/api/trainingActivities";
 
 /**
  * A training file looked at in a window over the screen: a PDF in the project PDF viewer, a Word file in the read-only OnlyOffice viewer. Nothing is converted. Nobody can edit, download or print

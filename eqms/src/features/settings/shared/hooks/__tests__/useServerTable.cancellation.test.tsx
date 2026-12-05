@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { beforeEach, expect, it, vi } from "vitest";
 const toast = vi.hoisted(() => ({ showToast: vi.fn() }));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => toast }));
-import { useServerTable, type ServerPageResponse, type ServerQuery } from "../useServerTable";
+import { useServerTable, type ServerPageResponse, type ServerQuery } from "@/hooks/useServerTable";
 
 beforeEach(() => vi.clearAllMocks());
 const wrapper = ({ children }: { children: React.ReactNode }) => <MemoryRouter>{children}</MemoryRouter>;

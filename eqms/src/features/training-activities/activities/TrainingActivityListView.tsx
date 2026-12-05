@@ -13,13 +13,14 @@ import { PortalDropdownMenu, DropdownMenuItem } from "@/components/ui/dropdown";
 import { usePortalDropdown } from "@/hooks/usePortalDropdown";
 import { useTableDragScroll } from "@/hooks/useTableDragScroll";
 import { usePermissions } from "@/hooks/usePermissions";
-import { useServerTable } from "@/features/settings/shared/hooks/useServerTable";
-import { ReportListToolbar, pickerDateToIso, type ReportDateFilter, type ReportSelectFilter } from "@/features/report/shared/ReportListToolbar";
-import { trainingActivitiesApi, trainingError, type TrainingActivitySummary } from "@/services/api/trainingActivities";
-import { dictionaryApi } from "@/services/api/dictionary";
-import { KIND_LABEL, KIND_REASON_LABEL, METHOD_LABEL, STATUS_COLOR, STATUS_LABEL, day, when, trainingBreadcrumbs, TRAINING_PAGES } from "../shared/trainingLabels";
+import { useServerTable } from "@/hooks/useServerTable";
+import { ReportListToolbar, pickerDateToIso, type ReportDateFilter, type ReportSelectFilter } from "@/components/table/ReportListToolbar";
+import { trainingActivitiesApi, trainingError, type TrainingActivitySummary } from "@/api/trainingActivities";
+import { dictionaryApi } from "@/api/dictionary";
+import { KIND_LABEL, KIND_REASON_LABEL, METHOD_LABEL, STATUS_COLOR, STATUS_LABEL, day, when, trainingBreadcrumbs, TRAINING_PAGES } from "@/utils/labels/trainingLabels";
 import { tr } from "@/i18n";
-import { useWaitingForMe } from "@/features/navigation/useWaitingForMe";
+import { TRAINING_UNITS, TRAINING_UNIT_LABEL } from "@/features/training-activities/shared/trainingUnits";
+import { useWaitingForMe } from "@/hooks/useWaitingForMe";
 
 const STATUSES = ["PLANNED", "PENDING_APPROVAL", "NOTIFIED", "IN_PROGRESS", "PENDING_QA_CONFIRMATION", "COMPLETED", "CANCELLED", "RESERVED"];
 
@@ -37,6 +38,7 @@ export function TrainingActivityListView() {
   const [year, setYear] = usePersistedState("training.activities.year", "");
   const [departmentId, setDepartmentId] = usePersistedState("training.activities.departmentId", "");
   const [method, setMethod] = usePersistedState("training.activities.method", "");
+  const [unit, setUnit] = usePersistedState("training.activities.unit", "");
   const [reason, setReason] = usePersistedState("training.activities.reason", "");
   const [paper, setPaper] = usePersistedState("training.activities.paper", "");
   const [scheduledFrom, setScheduledFrom] = usePersistedState("training.activities.scheduledFrom", "");
@@ -46,7 +48,7 @@ export function TrainingActivityListView() {
   const [createdFrom, setCreatedFrom] = usePersistedState("training.activities.createdFrom", "");
   const [createdTo, setCreatedTo] = usePersistedState("training.activities.createdTo", "");
   const [departments, setDepartments] = useState<{ label: string; value: string }[]>([]);
-  useEffect(() => { dictionaryApi.getDepartments().then((list) => setDepartments(list.map((d) => ({ label: d.name, value: d.id })))).catch(() => setDepartments([])); }, []);
+  useEffect(() => { dictionaryApi.getDepartments().then((list) => setDepartments(list.map((d) => ({ raw: true, label: d.name, value: d.id })))).catch(() => setDepartments([])); }, []);
   const [error, setError] = useState("");
 
   const fetcher = useCallback(
@@ -60,10 +62,10 @@ export function TrainingActivityListView() {
   const waiting = useWaitingForMe("training-activities", () => table.setCurrentPage(1));
   const extraParams = useMemo(() => ({
     status, kind, overdue: overdue === "yes" ? true : undefined, year: year || undefined, departmentId: departmentId || undefined,
-    method: method || undefined, kindReason: reason || undefined, onPaper: paper === "yes" ? true : paper === "no" ? false : undefined,
+    method: method || undefined, unit: unit || undefined, kindReason: reason || undefined, onPaper: paper === "yes" ? true : paper === "no" ? false : undefined,
     scheduledFrom: pickerDateToIso(scheduledFrom) || undefined, scheduledTo: pickerDateToIso(scheduledTo) || undefined, dueFrom: pickerDateToIso(dueFrom) || undefined, dueTo: pickerDateToIso(dueTo) || undefined,
     createdFrom: pickerDateToIso(createdFrom) || undefined, createdTo: pickerDateToIso(createdTo) || undefined,
-  }), [status, kind, overdue, year, departmentId, method, reason, paper, scheduledFrom, scheduledTo, dueFrom, dueTo, createdFrom, createdTo]);
+  }), [status, kind, overdue, year, departmentId, method, unit, reason, paper, scheduledFrom, scheduledTo, dueFrom, dueTo, createdFrom, createdTo]);
   const table = useServerTable<TrainingActivitySummary>({ persistKey: "training.activities", liveTypes: ["TRAINING"], fetcher, defaultSortBy: "createdAt", defaultSortDirection: "desc", extraParams: { ...extraParams, ...waiting.params }, initialItemsPerPage: 10 });
   useEffect(() => setError(""), [table.items]);
 
@@ -78,6 +80,7 @@ export function TrainingActivityListView() {
     { id: "year", label: "Year", value: year, options: [{ label: "All", value: "" }, ...Array.from({ length: 6 }, (_x, i) => String(new Date().getFullYear() - i)).map((y) => ({ label: y, value: y }))], onChange: (v) => reset(() => setYear(v)) },
     { id: "reason", label: "Reason", value: reason, options: [{ label: "All", value: "" }, ...Object.entries(KIND_REASON_LABEL).map(([value, label]) => ({ label, value }))], onChange: (v) => reset(() => setReason(v)) },
     { id: "method", label: "Mode", value: method, options: [{ label: "All", value: "" }, ...Object.entries(METHOD_LABEL).map(([value, label]) => ({ label, value }))], onChange: (v) => reset(() => setMethod(v)) },
+    { id: "unit", label: "Training Unit", value: unit, options: [{ label: "All", value: "" }, ...TRAINING_UNITS.map((u) => ({ label: TRAINING_UNIT_LABEL[u], value: u })), { label: "No training unit", value: "NONE" }], onChange: (v) => reset(() => setUnit(v)) },
     { id: "paper", label: tr("Paper training"), value: paper, options: [{ label: "All", value: "" }, { label: "On paper", value: "yes" }, { label: tr("Electronic only"), value: "no" }], onChange: (v) => reset(() => setPaper(v)) },
     { id: "overdue", label: "Overdue", value: overdue, options: [{ label: "All", value: "" }, { label: tr("Overdue only"), value: "yes" }], onChange: (v) => reset(() => setOverdue(v)) },
   ];
@@ -162,7 +165,7 @@ export function TrainingActivityListView() {
         }}
         filters={filters}
         dates={dates}
-        hasActiveFilters={Boolean(status || kind || overdue || year || departmentId || method || reason || paper || scheduledFrom || scheduledTo || dueFrom || dueTo || createdFrom || createdTo || table.searchQuery)}
+        hasActiveFilters={Boolean(status || kind || overdue || year || departmentId || method || unit || reason || paper || scheduledFrom || scheduledTo || dueFrom || dueTo || createdFrom || createdTo || table.searchQuery)}
         onClear={() => {
           setStatus("");
           setKind("");
@@ -170,6 +173,7 @@ export function TrainingActivityListView() {
           setYear("");
           setDepartmentId("");
           setMethod("");
+          setUnit("");
           setReason("");
           setPaper("");
           setScheduledFrom("");

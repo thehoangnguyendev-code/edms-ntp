@@ -1,11 +1,11 @@
 import React from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { AUTH_UI } from "../auth-ui";
+import { AUTH_UI } from "@/features/auth/auth-ui";
 import { AuthVideoBackground } from '@/components/branding/AuthVideoBackground';
 import { useBranding } from '@/components/branding/BrandLogo';
-import { DEFAULT_FOOTER_LEFT } from '@/services/api/branding';
-import { LoginSplitLayout } from './LoginSplitLayout';
-import { AuthLanguageSwitch } from './AuthLanguageSwitch';
+import { DEFAULT_FOOTER_LEFT } from '@/api/branding';
+import { LoginSplitLayout } from '@/components/auth/LoginSplitLayout';
+import { AuthLanguageSwitch } from '@/components/auth/AuthLanguageSwitch';
 
 interface AuthLayoutProps {
   left: React.ReactNode;

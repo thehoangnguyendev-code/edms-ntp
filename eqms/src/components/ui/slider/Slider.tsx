@@ -1,5 +1,5 @@
 import { Slider as SliderPrimitive, SliderFill, SliderThumb, SliderTrack } from '@animate-ui/react/primitives/react-aria';
-import { cn } from '../utils';
+import { cn } from '@/components/ui/utils';
 
 /** Accessible, animated single-value slider shared across settings screens. */
 export function Slider({ value, onChange, min = 0, max = 100, label, className, disabled = false, id }: {

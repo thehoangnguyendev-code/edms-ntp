@@ -1,6 +1,6 @@
 import { useViewState } from "@/hooks/useViewState";
 import { tr as __ariaTr } from "@/i18n";
-import { TrainingPersonName } from "../shared/TrainingPersonName";
+import { TrainingPersonName } from "@/components/training/TrainingPersonName";
 import { TabNav, type TabItem } from "@/components/ui/tabs/TabNav";
 import { PersonJobRolesPanel } from "./PersonJobRolesPanel";
 import { WorkPositionsPreview } from "./WorkPositionsPreview";
@@ -10,7 +10,7 @@ import {
   IconInfoCircle,
   IconPencilMinus,
 } from "@tabler/icons-react";
-import { useTrainingRowMenu } from "../shared/useTrainingRowMenu";
+import { useTrainingRowMenu } from "@/components/training/useTrainingRowMenu";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePersistedState } from "@/hooks/usePersistedState";
 import { useNavigate } from "react-router-dom";
@@ -26,31 +26,31 @@ import {
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { usePermissions } from "@/hooks/usePermissions";
-import { useServerTable } from "@/features/settings/shared/hooks/useServerTable";
+import { useServerTable } from "@/hooks/useServerTable";
 import {
   ReportListToolbar,
   type ReportSelectFilter,
-} from "@/features/report/shared/ReportListToolbar";
+} from "@/components/table/ReportListToolbar";
 import {
   trainingError,
   trainingJobsApi,
   trainingMatrixApi,
   type TrainingJobSummary,
   type TrainingPosition,
-} from "@/services/api/trainingActivities";
+} from "@/api/trainingActivities";
 import {
   day,
   localized,
   trainingBreadcrumbs,
   TRAINING_PAGES,
-} from "../shared/trainingLabels";
+} from "@/utils/labels/trainingLabels";
 import {
   resettingDates,
   useDateRange,
   useDepartmentOptions,
-} from "../shared/useListFilters";
+} from "@/hooks/listFilters";
 import { tr } from "@/i18n";
-import { useWaitingForMe } from "@/features/navigation/useWaitingForMe";
+import { useWaitingForMe } from "@/hooks/useWaitingForMe";
 import { statusColors } from "@/components/ui/badge/statusColors";
 import type { BadgeColor } from "@/components/ui/badge/Badge";
 
@@ -310,7 +310,7 @@ export function TrainingJobListView() {
       value: positionFilter,
       options: [
         { label: "All", value: "" },
-        ...positions.map((p) => ({ label: p.name, value: p.id })),
+        ...positions.map((p) => ({ raw: true, label: p.name, value: p.id })),
       ],
       onChange: (v) => {
         setPositionFilter(v);

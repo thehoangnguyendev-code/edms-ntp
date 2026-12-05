@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { beforeEach, expect, it, vi } from "vitest";
 const toast = vi.hoisted(() => ({ showToast: vi.fn() }));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => toast }));
-import { useServerTable } from "../useServerTable";
+import { useServerTable } from "@/hooks/useServerTable";
 
 beforeEach(() => vi.clearAllMocks());
 

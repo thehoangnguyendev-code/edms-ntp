@@ -1,9 +1,9 @@
 import { trFormat as __ariaTrFormat } from "@/i18n";
-import { TableMarkup } from "@/components/ui/table/TablePrimitives";
+import { TableMarkup } from "@/components/ui/table/tablePrimitives";
 import { Fragment, useRef, useState } from "react";
 import { useBarWipe } from "@/hooks/useBarFill";
 import { ChevronDown, ChevronRight, RefreshCw } from "lucide-react";
-import type { CompletionColumn, CompletionState, CompletionSummary } from "@/services/api/trainingActivities";
+import type { CompletionColumn, CompletionState, CompletionSummary } from "@/api/trainingActivities";
 import { STATE_STYLE } from "./CompletionHeatmap";
 import { Collapsible } from "@/components/ui/collapsible";
 import { tr, trFormat } from "@/i18n";

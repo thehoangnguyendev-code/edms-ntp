@@ -13,7 +13,7 @@ import { AuthBackLink, AuthLayout, AuthTopBackButton } from "./components";
 import { AlertModal } from "@/components/ui/modal/AlertModal";
 import { OtpInput } from "@/components/ui/otp-input";
 import { tr, trFormat } from "@/i18n";
-import { localizeAuthMessage } from "./authErrors";
+import { localizeAuthMessage } from "@/lib/auth/authErrors";
 
 // ============================================================================
 // CONSTANTS & CONFIGURATION

@@ -91,6 +91,7 @@ public class TrainingFileService {
         Map<String, Object> activity = store.activity(activityId).orElseThrow(() -> new SecurityException(TrainingAccess.DENIED));
         Integer participant = jdbc.queryForObject("select count(*) from training_participants where activity_id=? and person_user_id=?", Integer.class, activityId, actor.getId());
         if (participant != null && participant > 0 && Set.of("NOTIFIED", "IN_PROGRESS", "PENDING_QA_CONFIRMATION", "COMPLETED").contains(String.valueOf(activity.get("status")))) return activity;
+        if (access.namedInActivityFlow(actor, activityId)) return activity; // trainer, approvers, list preparer (owner 2026-12-04)
         access.require(actor, "training.activity.view");
         access.requireScope(actor, (UUID) activity.get("organizer_department_id"));
         return activity;

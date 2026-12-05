@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { defaultApprovalColumns, defaultReportMark, effectiveReportFrame, type ReportLayout, type ReportPlace, type ReportSlot, type ReportTextStyle } from "@/services/api/reportTemplates";
-import { logoPlace, type ZoneKey } from "./ReportZonePanels";
+import { defaultApprovalColumns, defaultReportMark, effectiveReportFrame, type ReportLayout, type ReportPlace, type ReportSlot, type ReportTextStyle } from "@/api/reportTemplates";
+import { logoPlace, type ZoneKey } from "@/features/report/appearance/reportZonePanels";
 import { fillSample } from "./reportSampleValues";
 import { effectiveBold, legacyBold } from "./ReportTextStyleFields";
 import { tr, trFormat } from "@/i18n";

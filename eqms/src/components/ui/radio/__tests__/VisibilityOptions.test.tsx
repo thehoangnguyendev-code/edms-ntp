@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
-import { VisibilityOptions } from "../VisibilityOptions";
+import { VisibilityOptions } from "@/components/ui/radio/VisibilityOptions";
 
 const options = [
   { value: "A", label: "Only named", description: "a" },

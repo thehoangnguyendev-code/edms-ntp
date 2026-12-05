@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { NAV_CONFIG } from '@/app/navigation';
+import { NAV_CONFIG } from '@/config/menu';
 import type { NavItem } from '@/types/app';
-import { ROUTES } from '@/app/routes.constants';
+import { ROUTES } from '@/config/routes';
 import {
   CONFIGURATION_PAGES,
   DEFAULT_CONFIGURATION_PAGE,
   configurationPageForPath,
   configurationPathForLegacyTab,
-} from '../configurationPages';
+} from '@/features/settings/configuration/configurationPages';
 
 const find = (items: NavItem[], id: string): NavItem | undefined => {
   for (const item of items) {

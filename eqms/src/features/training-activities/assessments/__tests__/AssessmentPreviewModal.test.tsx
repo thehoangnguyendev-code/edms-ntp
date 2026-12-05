@@ -4,11 +4,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const media = vi.hoisted(() => ({ roomForTwo: true }));
 vi.mock("@/hooks/useMediaQuery", () => ({ useMediaQuery: () => media.roomForTwo }));
-vi.mock("@/features/documents/shared/components/DocumentPdfViewer", () => ({
+vi.mock("@/components/document-viewer/DocumentPdfViewer", () => ({
   DocumentPdfViewer: ({ fileUrl }: { fileUrl: string }) => <span data-testid="pdf">{fileUrl}</span>,
 }));
 
-import { AssessmentPreviewModal } from "../AssessmentPreviewModal";
+import { AssessmentPreviewModal } from "@/features/training-activities/assessments/AssessmentPreviewModal";
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); media.roomForTwo = true; });
 

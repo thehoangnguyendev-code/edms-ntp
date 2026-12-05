@@ -17,15 +17,14 @@ public final class AdministrativeOperationCatalog {
             "SodConstraintController", "WorkflowActionPolicyController", "ReportConfigurationController",
             "EmailTemplateController", "StorageUsageController", "SettingsAnnouncementController",
             "AccessReviewController", "KnowledgeShareOversightController",
-            "BackupAlertController", "BackupDrPlanController",
-            "BackupPolicyController", "BackupRehearsalController",
-            "BackupRestoreController", "BackupProductionRestoreController",
             "ReportPropertiesController", "ReportNameFormatController", "ReportTypeController",
             "ReportLayoutController", "KnowledgeHierarchyController", "KnowledgeComponentController"
     );
 
     private static final Map<String, Set<String>> METHODS = Map.ofEntries(
             Map.entry("com.eqms.controller.TableExcelExportController", Set.of("exportAdministration", "columnsAdministration")),
+            // the backup monitoring settings and the report key; the screens that only show the reports stay open like other work
+            Map.entry("com.eqms.controller.BackupMonitoringController", Set.of("settings", "updateSettings", "newKey", "revokeKey")),
             Map.entry("com.eqms.controller.SettingsUserController", Set.of(
                     "createUser", "updateUser", "deleteUser", "suspendUser", "terminateUser",
                     "reinstateUser", "resetPassword", "unlockUser", "forceLogout",

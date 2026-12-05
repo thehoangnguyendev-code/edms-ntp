@@ -7,9 +7,9 @@ import { DataTable, type DataTableColumn, type DataTableSelection } from "@/comp
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { useToast } from "@/components/ui/toast";
-import { useDebounce } from "@/hooks";
+import { useDebounce } from "@/hooks/useDebounce";
 import { fetchAllPages, useAllMatching } from "@/hooks/useAllMatching";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr } from "@/i18n";
 
 export type SortDirection = "asc" | "desc";

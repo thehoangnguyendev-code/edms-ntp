@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ROUTES } from "@/app/routes.constants";
+import { ROUTES } from "@/config/routes";
 import { IconAlertTriangle, IconCircleOpenArrowRight, IconEye, IconInfoCircle, IconListCheck, IconPhotoSensor } from "@tabler/icons-react";
 import { usePersistedState } from "@/hooks/usePersistedState";
 import { PageHeader } from "@/components/ui/page/PageHeader";
@@ -13,17 +13,17 @@ import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { SectionLoading } from "@/components/ui/loading/Loading";
 import { useToast } from "@/components/ui/toast/Toast";
-import { useServerTable } from "@/features/settings/shared/hooks/useServerTable";
-import { ReportListToolbar, type ReportSelectFilter } from "@/features/report/shared/ReportListToolbar";
-import { dictionaryApi } from "@/services/api/dictionary";
-import { trainingError, trainingFollowUpApi, type TrainingImpactContext, type TrainingImpactRow } from "@/services/api/trainingActivities";
+import { useServerTable } from "@/hooks/useServerTable";
+import { ReportListToolbar, type ReportSelectFilter } from "@/components/table/ReportListToolbar";
+import { dictionaryApi } from "@/api/dictionary";
+import { trainingError, trainingFollowUpApi, type TrainingImpactContext, type TrainingImpactRow } from "@/api/trainingActivities";
 import { ImpactPositionsTable } from "./ImpactPositionsTable";
 import { GsapReveal } from "@/components/ui/GsapReveal";
-import { RequiredPeopleDialog } from "./RequiredPeopleDialog";
-import { departmentOptions, useOwnDepartment } from "../shared/useOwnDepartment";
+import { RequiredPeopleDialog } from "@/components/training/RequiredPeopleDialog";
+import { departmentOptions, useOwnDepartment } from "@/features/training-activities/shared/useOwnDepartment";
 import { usePermissions } from "@/hooks/usePermissions";
-import { useTrainingRowMenu } from "../shared/useTrainingRowMenu";
-import { STATUS_COLOR, STATUS_LABEL, statusChange, trainingBreadcrumbs, TRAINING_PAGES, when } from "../shared/trainingLabels";
+import { useTrainingRowMenu } from "@/components/training/useTrainingRowMenu";
+import { STATUS_COLOR, STATUS_LABEL, statusChange, trainingBreadcrumbs, TRAINING_PAGES, when } from "@/utils/labels/trainingLabels";
 import { tr, trFormat } from "@/i18n";
 
 /** What is left to do on a line, in words; the server sends the machine value. */
@@ -85,7 +85,7 @@ function DocumentImpactAssessment({ ownDepartmentId, canSeeAll }: { ownDepartmen
 
   // a filter remembered from before ("Can still be assessed" was a group, now each action of the column is a value): a value that is no longer offered is dropped
   useEffect(() => { if (needs && !(needs in NEXT_ACTION_LABEL)) setNeeds(""); }, [needs, setNeeds]);
-  useEffect(() => { dictionaryApi.getDepartments().then((l) => setDepartments(l.map((d) => ({ label: d.name, value: d.id })))).catch(() => setDepartments([])); }, []);
+  useEffect(() => { dictionaryApi.getDepartments().then((l) => setDepartments(l.map((d) => ({ raw: true, label: d.name, value: d.id })))).catch(() => setDepartments([])); }, []);
 
   const fetcher = useCallback(
     (params: Record<string, string | number | boolean | undefined>) =>

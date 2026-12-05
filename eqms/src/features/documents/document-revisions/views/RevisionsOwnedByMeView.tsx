@@ -2,16 +2,18 @@ import React, { useState } from "react";
 import { useLocation } from "react-router-dom";
 import { RevisionRowMenu, revisionMenuActions } from "./RevisionRowMenu";
 import { useRevisionRowActions } from "./useRevisionRowActions";
-import { ROUTES } from '@/app/routes.constants';
+import { ROUTES } from '@/config/routes';
 import {
   Download,
   FilePlusCorner,
   MoreVertical,
 } from "lucide-react";
 import { Button } from "@/components/ui/button/Button";
-import { DocumentFilters } from "@/features/documents/shared/components";
-import { usePortalDropdown, useNavigateWithLoading, useTableDragScroll } from "@/hooks";
-import { useRevisionServerTable } from "@/features/documents/hooks";
+import { DocumentFilters } from "@/features/documents/shared/components/DocumentFilters";
+import { usePortalDropdown } from "@/hooks/usePortalDropdown";
+import { useNavigateWithLoading } from "@/hooks/useNavigateWithLoading";
+import { useTableDragScroll } from "@/hooks/useTableDragScroll";
+import { useRevisionServerTable } from "@/features/documents/hooks/useRevisionServerTable";
 import { useAuth } from "@/contexts/AuthContext";
 import { cn } from "@/components/ui/utils";
 import { Badge, type BadgeColor } from '@/components/ui/badge';
@@ -19,15 +21,15 @@ import { PageHeader } from "@/components/ui/page/PageHeader";
 import { TableExportModal } from "@/components/ui/modal/TableExportModal";
 import { revisionsOwnedByMe } from "@/components/ui/breadcrumb/breadcrumbs.config";
 import { SectionLoading, FullPageLoading } from "@/components/ui/loading/Loading";
-import { RevisionTableView, TableColumn, useRevisionColumnLayout } from "@/features/documents/shared/components";
+import { RevisionTableView, TableColumn, useRevisionColumnLayout } from "@/features/documents/shared/components/RevisionTableView";
 import { formatRevisionDocumentDisplayLabel } from "@/features/documents/shared/documentDisplay";
 import { buildRevisionWorkspaceNavigationState, buildRevisionWorkspaceSourceState } from "@/features/documents/shared/navigationContext";
 
-import type { Revision } from "./types";
+import type { Revision } from "@/features/documents/document-revisions/views/revisionViews.types";
 import { mapStatusToStatusType } from "@/utils/status";
 import { getStatusBadgeColor } from "@/utils/status";
 import { tr } from "@/i18n";
-import { useWaitingForMe } from "@/features/navigation/useWaitingForMe";
+import { useWaitingForMe } from "@/hooks/useWaitingForMe";
 
 const getBadgeColor = (statusCode?: string, statusLabel?: string): BadgeColor =>
   getStatusBadgeColor(statusLabel, statusCode) ?? "slate";

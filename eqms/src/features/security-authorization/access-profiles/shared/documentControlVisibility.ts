@@ -1,4 +1,4 @@
-import type { DocumentControlVisibility } from "@/services/api/settings";
+import type { DocumentControlVisibility } from "@/api/settings";
 
 /**
  * Document Control visibility (DC-VISIBILITY-TIERS-2026-11-07, VISIBILITY-TIERS-2026-11-20). A person with a name in a flow sees exactly that; a

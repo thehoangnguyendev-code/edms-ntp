@@ -1,6 +1,6 @@
 import React, { useContext } from 'react';
 import { RadioCardFrameContext, RadioCardGroup } from './RadioCardGroup';
-import { cn } from '../utils';
+import { cn } from '@/components/ui/utils';
 import { useLanguage } from '@/i18n';
 
 /**

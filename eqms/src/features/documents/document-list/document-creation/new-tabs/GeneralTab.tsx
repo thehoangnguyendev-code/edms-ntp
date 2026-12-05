@@ -1,5 +1,5 @@
 import { ManualNumberField } from "./ManualNumberField";
-import { numberEntryApi } from "@/services/api/numberEntry";
+import { numberEntryApi } from "@/features/documents/api/numberEntry";
 import React, { useEffect, useMemo, useState } from "react";
 import { LinkIcon } from "lucide-react";
 import { Select } from "@/components/ui/select/Select";
@@ -9,7 +9,7 @@ import { DateTimePicker } from "@/components/ui/datetime-picker/DateTimePicker";
 import { Popover } from "@/components/ui/popover/Popover";
 import { cn } from "@/components/ui/utils";
 import { CONTROL_STATE_CLASSES } from "@/components/ui/controlState";
-import { knowledgeApi } from "@/services/api/knowledge";
+import { knowledgeApi } from "@/api/knowledge";
 import { tr, trFormat, getCatalogLanguage } from "@/i18n";
 
 type SelectOption = { label: string; value: string };
@@ -122,7 +122,7 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
     if (!formData.businessUnit) return [];
     return departmentOptions
       .filter((dept) => !dept.businessUnit || dept.businessUnit === formData.businessUnit)
-      .map((dept) => ({ label: dept.label, value: dept.value }));
+      .map((dept) => ({ raw: true, label: dept.label, value: dept.value }));
   }, [departmentOptions, formData.businessUnit]);
 
   const getOptionLabel = (options: SelectOption[], value: string) =>

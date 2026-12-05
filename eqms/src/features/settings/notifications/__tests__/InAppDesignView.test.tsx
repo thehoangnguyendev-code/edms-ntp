@@ -2,14 +2,14 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { BreadcrumbProvider } from "@/contexts/BreadcrumbContext";
-import { InAppDesignView } from "../InAppDesignView";
+import { InAppDesignView } from "@/features/settings/notifications/InAppDesignView";
 
 const api = vi.hoisted(() => ({ get: vi.fn(), update: vi.fn() }));
 const toast = vi.hoisted(() => ({ showToast: vi.fn() }));
 const perms = vi.hoisted(() => ({ manage: true }));
 const branding = vi.hoisted(() => ({}));
 
-vi.mock("@/services/api/inAppDesign", () => ({ inAppDesignApi: api }));
+vi.mock("@/features/settings/api/inAppDesign", () => ({ inAppDesignApi: api }));
 vi.mock("@/components/ui/toast/Toast", async () => {
   const actual = await vi.importActual<typeof import("@/components/ui/toast/Toast")>("@/components/ui/toast/Toast");
   return { ...actual, useToast: () => toast };

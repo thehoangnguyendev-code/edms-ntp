@@ -2,9 +2,9 @@ import { cleanup, within, fireEvent, render, screen, waitFor } from "@testing-li
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BreadcrumbProvider } from "@/contexts/BreadcrumbContext";
-import { NotificationsView } from "../NotificationsView";
-import { EmailDesignView } from "../EmailDesignView";
-import { EmailMessageEditView } from "../EmailMessageEditView";
+import { NotificationsView } from "@/features/settings/notifications/NotificationsView";
+import { EmailDesignView } from "@/features/settings/notifications/EmailDesignView";
+import { EmailMessageEditView } from "@/features/settings/notifications/EmailMessageEditView";
 
 const administration = vi.hoisted(() => ({ list: vi.fn(), placeholders: vi.fn(), messageEvents: vi.fn() }));
 const emails = vi.hoisted(() => ({ getEmailTemplates: vi.fn(), getEmailTemplate: vi.fn(), previewDraftEmailTemplate: vi.fn(), updateEmailTemplate: vi.fn(), getEmailTemplateTypes: vi.fn() }));
@@ -14,9 +14,9 @@ const toast = vi.hoisted(() => ({ showToast: vi.fn() }));
 const perms = vi.hoisted(() => ({ manage: true }));
 const branding = vi.hoisted(() => ({ compactDesktopFilters: false }));
 
-vi.mock("@/services/api/notificationAdministration", () => ({ notificationAdministrationApi: administration }));
-vi.mock("@/services/api/emailTemplates", () => ({ emailTemplateApi: emails }));
-vi.mock("@/services/api/emailDesign", () => ({ emailDesignApi: design }));
+vi.mock("@/features/settings/api/notificationAdministration", () => ({ notificationAdministrationApi: administration }));
+vi.mock("@/features/settings/api/emailTemplates", () => ({ emailTemplateApi: emails }));
+vi.mock("@/features/settings/api/emailDesign", () => ({ emailDesignApi: design }));
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => toast }));
 vi.mock("@/hooks/usePermissions", () => ({ usePermissions: () => ({ hasPermissionAlias: () => perms.manage }) }));
 vi.mock("@/components/branding/BrandLogo", () => ({ useBranding: () => branding }));

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { ROUTES } from '@/app/routes.constants';
+import { ROUTES } from '@/config/routes';
 import {
   ArrowLeft,
   Upload,
@@ -20,24 +20,25 @@ import { SectionLoading } from "@/components/ui/loading/Loading";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { FormSection } from "@/components/ui/form";
 import { destroyControlledCopy } from "@/components/ui/breadcrumb/breadcrumbs.config";
-import { documentApi } from "@/services/api/documents";
-import { imageWatermarkApi } from "@/services/api/imageWatermark";
-import { metadataApi } from "@/services/api/metadata";
+import { documentApi } from "@/api/documents";
+import { imageWatermarkApi } from "@/api/imageWatermark";
+import { metadataApi } from "@/api/metadata";
 import { Select } from "@/components/ui/select/Select";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import { IconPhoto, IconPlaylistX } from "@tabler/icons-react";
 import { Badge } from "@/components/ui/badge";
-import type { ControlledCopy, ControlledCopyStatus, CurrentStage } from "./types";
+import type { ControlledCopy, ControlledCopyStatus, CurrentStage } from "@/features/documents/controlled-copies/controlledCopies.types";
 import { formatDocumentLabel } from "./display";
 import { normalizeControlledCopyRecord } from "./controlledCopyMapping";
 import { isControlledCopyBatchRow } from "./controlledCopyActions";
 import {
   getControlledCopyActionDecision,
   getControlledCopyActionDeniedReason,
-} from "./controlledCopyCapabilities";
-import { useControlledCopyActionCapabilities } from "@/hooks";
+} from "@/utils/documents/controlledCopyCapabilities";
+import { useControlledCopyActionCapabilities } from "@/features/documents/hooks/useControlledCopyActionCapabilities";
 import type { ControlledCopyRouteState } from "./controlledCopyNavigation";
 import { tr, trFormat } from "@/i18n";
+import { ModalExitMarker } from "@/components/ui/modal/ModalExit";
 
 
 interface EvidenceFile {
@@ -830,7 +831,7 @@ export const DestroyControlledCopyView: React.FC = () => {
       {/* Image Viewer Modal */}
       {selectedImageIndex !== null &&
         createPortal(
-          <>
+          <div><ModalExitMarker />
             {/* Backdrop covering full viewport */}
             <div
               className="fixed inset-0 z-[9998] bg-black/90"
@@ -901,7 +902,7 @@ export const DestroyControlledCopyView: React.FC = () => {
                 )}
               </div>
             </div>
-          </>,
+          </div>,
           window.document.body
         )}
 

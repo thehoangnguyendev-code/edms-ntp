@@ -2,7 +2,7 @@ import React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Popover } from '../Popover';
+import { Popover } from '@/components/ui/popover/Popover';
 
 afterEach(cleanup);
 

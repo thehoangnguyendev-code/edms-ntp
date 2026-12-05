@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 
-vi.mock("@/hooks", () => ({}));
+;
 const stableToast = { showToast: vi.fn() };
 vi.mock("@/components/ui/toast", () => ({ useToast: () => stableToast }));
 vi.mock("@/hooks/usePermissions", () => ({ usePermissions: () => ({ hasPermissionAlias: () => true }) }));
@@ -14,9 +14,9 @@ vi.mock("@/components/ui/page/PageHeader", () => ({
 const { knowledgeApiMock } = vi.hoisted(() => ({
   knowledgeApiMock: { getHierarchy: vi.fn(), listFields: vi.fn(), updateHierarchy: vi.fn(), setDefault: vi.fn() },
 }));
-vi.mock("@/services/api/knowledge", () => ({ knowledgeApi: knowledgeApiMock }));
+vi.mock("@/api/knowledge", () => ({ knowledgeApi: knowledgeApiMock }));
 
-import { KnowledgeCategoryEditorView } from "../KnowledgeCategoryEditorView";
+import { KnowledgeCategoryEditorView } from "@/features/settings/document-administration/knowledge/KnowledgeCategoryEditorView";
 
 const hierarchy = {
   id: "h1",

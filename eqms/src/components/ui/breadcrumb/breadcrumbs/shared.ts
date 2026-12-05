@@ -1,6 +1,6 @@
-import type { BreadcrumbItem } from "../Breadcrumb";
+import type { BreadcrumbItem } from "@/components/ui/breadcrumb/Breadcrumb";
 
-import { ROUTES } from "@/app/routes.constants";
+import { ROUTES } from "@/config/routes";
 
 /** Dashboard root item — always the first breadcrumb */
 export const dashboard = (_navigate?: (path: string) => void): BreadcrumbItem => ({

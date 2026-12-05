@@ -19,4 +19,4 @@ export type {
     ReviewFlowType,
     ControlledCopy,
     Knowledge
-} from './types';
+} from '@/features/documents/document-detail/tabs/subtabs/subtabs.types';

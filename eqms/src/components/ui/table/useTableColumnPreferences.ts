@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { tablePreferencesApi, type SavedColumnPreference } from "@/services/api/tablePreferences";
+import { tablePreferencesApi, type SavedColumnPreference } from "@/api/tablePreferences";
 import { useAuth } from "@/contexts/AuthContext";
 
 /** Locked columns stay visible and in place; their pin preference is independent. */

@@ -5,7 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 
 const api = vi.hoisted(() => ({ tasks: vi.fn(), approvals: vi.fn(), records: vi.fn() }));
 const toast = vi.hoisted(() => ({ showToast: vi.fn() }));
-vi.mock("@/services/api/myTraining", () => ({ myTrainingApi: api }));
+vi.mock("@/api/myTraining", () => ({ myTrainingApi: api }));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => toast }));
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => toast }));
 vi.mock("@/hooks/usePermissions", () => ({ usePermissions: () => ({ hasPermission: () => false }) }));
@@ -19,7 +19,7 @@ vi.mock("@/components/ui/table/DataTable", () => ({
 vi.mock("@/components/ui/table/TablePagination", () => ({
   TablePagination: ({ currentPage, onPageChange }: any) => <button onClick={() => onPageChange(currentPage + 1)}>Next page</button>,
 }));
-vi.mock("@/features/report/shared/ReportListToolbar", () => ({
+vi.mock("@/components/table/ReportListToolbar", () => ({
   pickerDateToIso: (value: string) => value,
   ReportListToolbar: ({ search, onSearch, filters, onClear, children }: any) => <div>
     <input aria-label="Search" value={search} onChange={(event) => onSearch(event.target.value)} />
@@ -28,7 +28,7 @@ vi.mock("@/features/report/shared/ReportListToolbar", () => ({
   </div>,
 }));
 
-import { MyTrainingView } from "../MyTrainingView";
+import { MyTrainingView } from "@/features/training-activities/my-training/MyTrainingView";
 
 beforeEach(() => {
   vi.clearAllMocks();

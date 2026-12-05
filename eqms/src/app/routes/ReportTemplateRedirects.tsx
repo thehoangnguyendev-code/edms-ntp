@@ -1,5 +1,5 @@
 import { Navigate, useParams } from "react-router-dom";
-import { ROUTES } from "@/app/routes.constants";
+import { ROUTES } from "@/config/routes";
 
 /**
  * The old addresses of the report templates (/settings/report-configuration/...) lead to the same page in Reports, so a link that was saved or sent still works.

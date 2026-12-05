@@ -1,5 +1,5 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
-import { config } from '@/config';
+import { config } from "@/config";
 import { getCatalogLanguage, tr } from '@/i18n';
 import { textOfDataUri } from './workflowDiagramModel';
 

@@ -1,25 +1,25 @@
-import "../testing/browserStubs";
+import "@/features/report/testing/browserStubs";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useState } from "react";
-import { ReportAppearanceEditor } from "../appearance/ReportAppearanceEditor";
-import { defaultReportLayout } from "@/services/api/reportTemplates";
-import { reportAppearanceApi } from "@/services/api/reportAppearance";
+import { ReportAppearanceEditor } from "@/features/report/appearance/ReportAppearanceEditor";
+import { defaultReportLayout } from "@/api/reportTemplates";
+import { reportAppearanceApi } from "@/features/report/api/reportAppearance";
 
-vi.mock("../appearance/ReportLiveSheet", () => ({
+vi.mock("@/features/report/appearance/ReportLiveSheet", () => ({
   ReportLiveSheet: ({ layout, page, selected, onSelect }: any) => (
     <div data-testid="canvas" data-page={page} data-selected={selected ?? ""} data-logo={layout.logo?.slot ?? ""} data-info={layout.frame?.info.length ?? 0}>
       <button onClick={() => onSelect("fr")}>point at footer right</button>
     </div>
   ),
 }));
-vi.mock("@/services/api/reportTemplates", async (original) => ({ ...(await original<any>()), reportTemplatesApi: { uploadComponent: vi.fn(), previewPage: vi.fn() } }));
+vi.mock("@/api/reportTemplates", async (original) => ({ ...(await original<any>()), reportTemplatesApi: { uploadComponent: vi.fn(), previewPage: vi.fn() } }));
 
 function Draft({ start = defaultReportLayout() }: { start?: ReturnType<typeof defaultReportLayout> }) {
   const [value, setValue] = useState(start);
   return <ReportAppearanceEditor value={value} onChange={setValue} disabled={false} />;
 }
-vi.mock("@/services/api/reportAppearance", () => ({ reportAppearanceApi: { placeholders: vi.fn(), get: vi.fn(), update: vi.fn() } }));
+vi.mock("@/features/report/api/reportAppearance", () => ({ reportAppearanceApi: { placeholders: vi.fn(), get: vi.fn(), update: vi.fn() } }));
 const row = (code: string, name: string) => ({ code, name, example: "x", placeholder: `{{${code}}}` });
 beforeEach(() => {
   vi.mocked(reportAppearanceApi.placeholders).mockResolvedValue({ data: [row("report.title", "Report name"), row("report.executor", "Prepared by")], pagination: { page: 1, limit: 10, total: 2, totalPages: 1 } } as never);

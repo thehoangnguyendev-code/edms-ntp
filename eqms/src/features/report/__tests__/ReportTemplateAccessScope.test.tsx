@@ -1,12 +1,12 @@
-import "../testing/browserStubs";
+import "@/features/report/testing/browserStubs";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/components/ui/toast/Toast";
-import { ReportTemplateAccessScope } from "../templates/ReportTemplateAccessScope";
-import { reportTemplatesApi } from "@/services/api/reportTemplates";
+import { ReportTemplateAccessScope } from "@/features/report/templates/ReportTemplateAccessScope";
+import { reportTemplatesApi } from "@/api/reportTemplates";
 
 vi.mock("@/components/branding/BrandLogo", () => ({ useBranding: () => ({ compactDesktopFilters: false }) }));
-vi.mock("@/services/api/reportTemplates", async (importOriginal) => ({
+vi.mock("@/api/reportTemplates", async (importOriginal) => ({
   ...(await importOriginal<any>()),
   reportTemplatesApi: { searchRoles: vi.fn() },
 }));

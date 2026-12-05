@@ -2,10 +2,10 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter, Routes, useLocation } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 
-vi.mock("@/middleware/ProtectedRoute", () => ({ ProtectedRoute: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
+vi.mock("@/app/routes/ProtectedRoute", () => ({ ProtectedRoute: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 vi.mock("@/features/training-activities/matrices/DocumentImpactAssessmentView", () => ({ DocumentImpactAssessmentView: () => <h1>Document Impact Assessment screen</h1> }));
 
-import { trainingRoutes } from "../TrainingRoutes";
+import { trainingRoutes } from "@/app/routes/TrainingRoutes";
 
 afterEach(cleanup);
 

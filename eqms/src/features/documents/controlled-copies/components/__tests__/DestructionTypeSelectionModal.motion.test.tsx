@@ -2,7 +2,7 @@ import React from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 vi.mock('@/components/ui/modal/FormModal', () => ({ FormModal: ({ isOpen, children, onConfirm, onClose }: any) => isOpen ? <div role="dialog">{children}<button onClick={onConfirm}>Continue</button><button onClick={onClose}>Cancel</button></div> : null }));
-import { DestructionTypeSelectionModal } from '../DestructionTypeSelectionModal';
+import { DestructionTypeSelectionModal } from '@/features/documents/controlled-copies/components/DestructionTypeSelectionModal';
 afterEach(cleanup);
 it('preserves the allowed Lost-only scope and confirms the exact machine value', () => {
   const confirm = vi.fn();

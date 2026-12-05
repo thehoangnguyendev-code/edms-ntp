@@ -3,10 +3,11 @@ import { NavigationGuardModal } from './NavigationGuardModal';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Button } from '../button/Button';
-import { cn } from '../utils';
-import { ButtonLoading } from '../loading/Loading';
+import { Button } from '@/components/ui/button/Button';
+import { cn } from '@/components/ui/utils';
+import { ButtonLoading } from '@/components/ui/loading/Loading';
 import { useLanguage, tr } from "@/i18n";
+import { ModalExitMarker } from "@/components/ui/modal/ModalExit";
 
 export interface FormModalProps {
   isOpen: boolean;
@@ -172,7 +173,7 @@ export const FormModal: React.FC<FormModalProps> = ({
             paddingLeft: `max(0.75rem, env(safe-area-inset-left))`,
             paddingRight: `max(0.75rem, env(safe-area-inset-right))`,
           }}
-        >
+        ><ModalExitMarker />
           {/* Backdrop */}
           <motion.div
             key="form-modal-backdrop"

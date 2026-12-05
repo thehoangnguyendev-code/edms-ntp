@@ -1,6 +1,6 @@
 import { tr as __ariaTr, getCatalogLanguage } from "@/i18n";
 ﻿import React from 'react';
-import { SecurityConfig } from '../types';
+import { SecurityConfig } from '@/features/settings/configuration/configuration.types';
 import { Checkbox } from '@/components/ui/checkbox/Checkbox';
 import { trFormat, tr } from "@/i18n";
 import { FieldHint } from '@/components/ui/form/FieldHint';

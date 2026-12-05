@@ -1,6 +1,6 @@
 import React from 'react';
 import { VisibilityOptions } from '@/components/ui/radio/VisibilityOptions';
-import type { GeneralConfig } from '../types';
+import type { GeneralConfig } from '@/features/settings/configuration/configuration.types';
 import { tr } from "@/i18n";
 
 type TimelineStyle = NonNullable<GeneralConfig['appearance']['auditTabTimelineStyle']>;

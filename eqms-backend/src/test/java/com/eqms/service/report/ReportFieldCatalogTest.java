@@ -12,7 +12,7 @@ class ReportFieldCatalogTest {
     static List<ReportMetadataProvider> catalogueSources() {
         var access = org.mockito.Mockito.mock(com.eqms.service.training.TrainingAccess.class);
         return List.of(new ReportRunReportMetadataProvider(), new TrainingJobAssignmentReportMetadataProvider(access), new TrainingJobRoleReportMetadataProvider(access), new TrainingMatrixReportMetadataProvider(access),
-                new NotificationDeliveryReportMetadataProvider(), new BackupRunReportMetadataProvider(), new AnnouncementReportMetadataProvider());
+                new NotificationDeliveryReportMetadataProvider(), new AnnouncementReportMetadataProvider());
     }
 
     static List<ReportMetadataProvider> providers() {

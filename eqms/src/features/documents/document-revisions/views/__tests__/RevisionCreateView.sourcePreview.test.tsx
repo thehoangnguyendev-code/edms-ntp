@@ -13,7 +13,7 @@ const boundary = vi.hoisted(() => ({
   toast: vi.fn(),
 }));
 
-vi.mock("@/services/api/documents", () => ({ documentApi: {
+vi.mock("@/api/documents", () => ({ documentApi: {
   getWorkflowSteps: vi.fn(async () => ({ revision: [], document: [], legacyImportSkippedSteps: [] })),
   getRevisionById: vi.fn(async () => boundary.current),
   getRevisionByIdSnapshot: boundary.snapshot,
@@ -25,20 +25,21 @@ vi.mock("@/services/api/documents", () => ({ documentApi: {
 vi.mock("@/features/documents/shared/useDocumentPermissions", () => ({
   useDocumentPermissions: () => ({ user: { id: "author-1", fullName: "Author" }, canUseDocumentTemplate: false }),
 }));
-vi.mock("@/hooks/useRevisionActionCapabilities", () => ({
+vi.mock("@/features/documents/hooks/useRevisionActionCapabilities", () => ({
   useRevisionActionCapabilities: () => ({ loading: false, can: (action: string) => action === "uploadSource", refresh: vi.fn(async () => null) }),
 }));
-vi.mock("@/hooks", () => ({ useNavigateWithLoading: () => ({ navigateTo: vi.fn() }) }));
+vi.mock("@/hooks/useNavigateWithLoading", () => ({ useNavigateWithLoading: () => ({ navigateTo: vi.fn() }) }));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ showToast: boundary.toast }) }));
 vi.mock("@/components/ui/page/PageHeader", () => ({ PageHeader: ({ actions }: { actions: React.ReactNode }) => <div>{actions}</div> }));
 vi.mock("@/components/ui/workflow-stepper/WorkflowStepper", () => ({ WorkflowStepper: () => null }));
 vi.mock("@/components/ui/esign-modal/ESignatureModal", () => ({ ESignatureModal: () => null }));
 vi.mock("@/components/ui/breadcrumb/breadcrumbs.config", () => ({ createRevision: vi.fn() }));
-vi.mock("@/features/notifications/notificationRealtime", () => ({ subscribeNotificationRealtime: () => () => {} }));
+vi.mock("@/lib/realtime/notificationRealtime", () => ({ subscribeNotificationRealtime: () => () => {} }));
 vi.mock("@/features/documents/document-list/document-creation/UploadRevisionModal", () => ({ UploadRevisionModal: () => null }));
-vi.mock("@/features/documents/shared/components/OnlyOfficeCapacityNotice", () => ({ OnlyOfficeCapacityNotice: () => null }));
-vi.mock("@/features/documents/shared/components/DocumentPdfViewer", () => ({ DocumentPdfViewer: () => null }));
-vi.mock("@/features/documents/document-revisions/workspace-tabs", async () => {
+vi.mock("@/components/document-viewer/OnlyOfficeCapacityNotice", () => ({ OnlyOfficeCapacityNotice: () => null }));
+vi.mock("@/components/document-viewer/DocumentPdfViewer", () => ({ DocumentPdfViewer: () => null }));
+vi.mock("@/features/documents/document-revisions/detail-revision/tabs/DocumentTab", async (importOriginal) => {
+  const all: any = await ((async () => {
   const { DocumentTab } = await import("@/features/documents/document-revisions/detail-revision/tabs/DocumentTab");
   return {
     DocumentTab, GeneralInformationTab: () => null, WorkingNotesTab: () => null,
@@ -46,9 +47,119 @@ vi.mock("@/features/documents/document-revisions/workspace-tabs", async () => {
     AuditTrailTab: () => null, OriginalDocumentTab: () => null,
     RevisionWorkspaceReviewersTab: () => null, RevisionWorkspaceApproversTab: () => null,
   };
+}) as (...args: any[]) => any)(importOriginal);
+  return { DocumentTab: all.DocumentTab };
+});
+vi.mock("@/features/documents/document-revisions/workspace-tabs/GeneralInformationTab", async (importOriginal) => {
+  const all: any = await ((async () => {
+  const { DocumentTab } = await import("@/features/documents/document-revisions/detail-revision/tabs/DocumentTab");
+  return {
+    DocumentTab, GeneralInformationTab: () => null, WorkingNotesTab: () => null,
+    InfoFromDocumentTab: () => null, TrainingInformationTab: () => null, SignaturesTab: () => null,
+    AuditTrailTab: () => null, OriginalDocumentTab: () => null,
+    RevisionWorkspaceReviewersTab: () => null, RevisionWorkspaceApproversTab: () => null,
+  };
+}) as (...args: any[]) => any)(importOriginal);
+  return { GeneralInformationTab: all.GeneralInformationTab };
+});
+vi.mock("@/features/documents/document-revisions/shared/components/WorkingNotesTab", async (importOriginal) => {
+  const all: any = await ((async () => {
+  const { DocumentTab } = await import("@/features/documents/document-revisions/detail-revision/tabs/DocumentTab");
+  return {
+    DocumentTab, GeneralInformationTab: () => null, WorkingNotesTab: () => null,
+    InfoFromDocumentTab: () => null, TrainingInformationTab: () => null, SignaturesTab: () => null,
+    AuditTrailTab: () => null, OriginalDocumentTab: () => null,
+    RevisionWorkspaceReviewersTab: () => null, RevisionWorkspaceApproversTab: () => null,
+  };
+}) as (...args: any[]) => any)(importOriginal);
+  return { WorkingNotesTab: all.WorkingNotesTab };
+});
+vi.mock("@/features/documents/document-revisions/shared/components/InfoFromDocumentTab", async (importOriginal) => {
+  const all: any = await ((async () => {
+  const { DocumentTab } = await import("@/features/documents/document-revisions/detail-revision/tabs/DocumentTab");
+  return {
+    DocumentTab, GeneralInformationTab: () => null, WorkingNotesTab: () => null,
+    InfoFromDocumentTab: () => null, TrainingInformationTab: () => null, SignaturesTab: () => null,
+    AuditTrailTab: () => null, OriginalDocumentTab: () => null,
+    RevisionWorkspaceReviewersTab: () => null, RevisionWorkspaceApproversTab: () => null,
+  };
+}) as (...args: any[]) => any)(importOriginal);
+  return { InfoFromDocumentTab: all.InfoFromDocumentTab };
+});
+vi.mock("@/features/documents/document-revisions/shared/components/TrainingInformationTab", async (importOriginal) => {
+  const all: any = await ((async () => {
+  const { DocumentTab } = await import("@/features/documents/document-revisions/detail-revision/tabs/DocumentTab");
+  return {
+    DocumentTab, GeneralInformationTab: () => null, WorkingNotesTab: () => null,
+    InfoFromDocumentTab: () => null, TrainingInformationTab: () => null, SignaturesTab: () => null,
+    AuditTrailTab: () => null, OriginalDocumentTab: () => null,
+    RevisionWorkspaceReviewersTab: () => null, RevisionWorkspaceApproversTab: () => null,
+  };
+}) as (...args: any[]) => any)(importOriginal);
+  return { TrainingInformationTab: all.TrainingInformationTab };
+});
+vi.mock("@/components/signatures/SignatureFields", async (importOriginal) => {
+  const all: any = await ((async () => {
+  const { DocumentTab } = await import("@/features/documents/document-revisions/detail-revision/tabs/DocumentTab");
+  return {
+    DocumentTab, GeneralInformationTab: () => null, WorkingNotesTab: () => null,
+    InfoFromDocumentTab: () => null, TrainingInformationTab: () => null, SignaturesTab: () => null,
+    AuditTrailTab: () => null, OriginalDocumentTab: () => null,
+    RevisionWorkspaceReviewersTab: () => null, RevisionWorkspaceApproversTab: () => null,
+  };
+}) as (...args: any[]) => any)(importOriginal);
+  return { SignaturesTab: all.SignaturesTab };
+});
+vi.mock("@/components/audit-trail/AuditTrailTab", async (importOriginal) => {
+  const all: any = await ((async () => {
+  const { DocumentTab } = await import("@/features/documents/document-revisions/detail-revision/tabs/DocumentTab");
+  return {
+    DocumentTab, GeneralInformationTab: () => null, WorkingNotesTab: () => null,
+    InfoFromDocumentTab: () => null, TrainingInformationTab: () => null, SignaturesTab: () => null,
+    AuditTrailTab: () => null, OriginalDocumentTab: () => null,
+    RevisionWorkspaceReviewersTab: () => null, RevisionWorkspaceApproversTab: () => null,
+  };
+}) as (...args: any[]) => any)(importOriginal);
+  return { AuditTrailTab: all.AuditTrailTab };
+});
+vi.mock("@/features/documents/document-revisions/workspace-tabs/OriginalDocumentTab", async (importOriginal) => {
+  const all: any = await ((async () => {
+  const { DocumentTab } = await import("@/features/documents/document-revisions/detail-revision/tabs/DocumentTab");
+  return {
+    DocumentTab, GeneralInformationTab: () => null, WorkingNotesTab: () => null,
+    InfoFromDocumentTab: () => null, TrainingInformationTab: () => null, SignaturesTab: () => null,
+    AuditTrailTab: () => null, OriginalDocumentTab: () => null,
+    RevisionWorkspaceReviewersTab: () => null, RevisionWorkspaceApproversTab: () => null,
+  };
+}) as (...args: any[]) => any)(importOriginal);
+  return { OriginalDocumentTab: all.OriginalDocumentTab };
+});
+vi.mock("@/features/documents/document-revisions/workspace-tabs/RevisionWorkspaceReviewersTab", async (importOriginal) => {
+  const all: any = await ((async () => {
+  const { DocumentTab } = await import("@/features/documents/document-revisions/detail-revision/tabs/DocumentTab");
+  return {
+    DocumentTab, GeneralInformationTab: () => null, WorkingNotesTab: () => null,
+    InfoFromDocumentTab: () => null, TrainingInformationTab: () => null, SignaturesTab: () => null,
+    AuditTrailTab: () => null, OriginalDocumentTab: () => null,
+    RevisionWorkspaceReviewersTab: () => null, RevisionWorkspaceApproversTab: () => null,
+  };
+}) as (...args: any[]) => any)(importOriginal);
+  return { RevisionWorkspaceReviewersTab: all.RevisionWorkspaceReviewersTab };
+});
+vi.mock("@/features/documents/document-revisions/workspace-tabs/RevisionWorkspaceApproversTab", async (importOriginal) => {
+  const all: any = await ((async () => {
+  const { DocumentTab } = await import("@/features/documents/document-revisions/detail-revision/tabs/DocumentTab");
+  return {
+    DocumentTab, GeneralInformationTab: () => null, WorkingNotesTab: () => null,
+    InfoFromDocumentTab: () => null, TrainingInformationTab: () => null, SignaturesTab: () => null,
+    AuditTrailTab: () => null, OriginalDocumentTab: () => null,
+    RevisionWorkspaceReviewersTab: () => null, RevisionWorkspaceApproversTab: () => null,
+  };
+}) as (...args: any[]) => any)(importOriginal);
+  return { RevisionWorkspaceApproversTab: all.RevisionWorkspaceApproversTab };
 });
 
-import { RevisionCreateView } from "../RevisionCreateView";
+import { RevisionCreateView } from "@/features/documents/document-revisions/views/RevisionCreateView";
 
 const storedSource = (checksum: string) => ({
   sourceFileChecksum: checksum, sourceStorageObjectKey: `sources/${checksum}.docx`,

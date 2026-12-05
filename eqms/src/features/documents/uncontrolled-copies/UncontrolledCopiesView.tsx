@@ -16,7 +16,7 @@ import {
   IconShare3,
   IconX,
 } from "@tabler/icons-react";
-import { ROUTES } from "@/app/routes.constants";
+import { ROUTES } from "@/config/routes";
 import { Button } from "@/components/ui/button/Button";
 import { Badge } from "@/components/ui/badge/Badge";
 import { Checkbox } from "@/components/ui/checkbox/Checkbox";
@@ -36,24 +36,22 @@ import { uncontrolledCopies as uncontrolledCopiesBreadcrumbs } from "@/component
 import { cn } from "@/components/ui/utils";
 import { CopyDesktopFilters } from '@/components/ui/filter/CopyDesktopFilters';
 import { useBranding } from '@/components/branding/BrandLogo';
-import {
-  useDebounce,
-  useNavigateWithLoading,
-  usePortalDropdown,
-  useTableDragScroll,
-} from "@/hooks";
-import { useEntityChanged } from "@/features/realtime/useEntityChanged";
+import { useDebounce } from "@/hooks/useDebounce";
+import { useNavigateWithLoading } from "@/hooks/useNavigateWithLoading";
+import { usePortalDropdown } from "@/hooks/usePortalDropdown";
+import { useTableDragScroll } from "@/hooks/useTableDragScroll";
+import { useEntityChanged } from "@/hooks/useEntityChanged";
 import { formatDateTime } from "@/utils/format";
 import { formatDocumentDisplayLabel } from "@/features/documents/shared/documentDisplay";
 import { getStatusBadgeColor } from "@/utils/status";
-import { extractApiMessage } from "@/features/settings/dictionaries/utils";
+import { extractApiMessage } from "@/utils/dictionaries";
 import {
   uncontrolledCopyApi,
   type UncontrolledCopy,
   closeReasonLabel,
-} from "@/services/api/uncontrolledCopy";
+} from "@/features/documents/api/uncontrolledCopy";
 import { useUncontrolledCopyActions } from "./useUncontrolledCopyActions";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr, trFormat } from "@/i18n";
 
 export type UncontrolledCopiesViewType = "all" | "ready" | "distributed";

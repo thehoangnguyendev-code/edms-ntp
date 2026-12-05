@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({ approved: vi.fn(), choose: vi.fn(), unchoose: vi.fn() }));
-vi.mock("@/services/api/trainingActivities", async (importOriginal) => ({ ...(await importOriginal<object>()), trainingAssessmentsApi: api }));
+vi.mock("@/api/trainingActivities", async (importOriginal) => ({ ...(await importOriginal<object>()), trainingAssessmentsApi: api }));
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 vi.mock("@/components/ui/select/Select", () => ({
   Select: ({ options, value, onChange, "aria-label": label }: { options: { value: string; label: string }[]; value: string; onChange: (v: string) => void; "aria-label"?: string }) => (
@@ -14,8 +14,8 @@ vi.mock("@/components/ui/modal/FormModal", () => ({
     isOpen ? <div role="dialog"><p>{description}</p>{children}<button disabled={confirmDisabled} onClick={onConfirm}>{confirmText}</button></div> : null,
 }));
 
-import { TrainingAssessmentChoiceBlock } from "../TrainingAssessmentChoiceBlock";
-import type { TrainingActivityDetail } from "@/services/api/trainingActivities";
+import { TrainingAssessmentChoiceBlock } from "@/features/training-activities/activities/components/TrainingAssessmentChoiceBlock";
+import type { TrainingActivityDetail } from "@/api/trainingActivities";
 
 const activity = (over: Record<string, unknown> = {}, methods: string[] = ["TEST"]) =>
   ({ id: "a1", sessions: methods.map((m, i) => ({ id: `s${i}`, status: "PLANNED", assessmentMethod: m })), ...over }) as unknown as TrainingActivityDetail;

@@ -1,4 +1,4 @@
-import { navigateBack } from "@/app/navigation/backNavigation";
+import { navigateBack } from "@/lib/navigation/backNavigation";
 import { useLeaveGuard } from "@/hooks/useLeaveGuard";
 import { useFormDirty } from "@/hooks/useFormDirty";
 import React, { useEffect, useId, useMemo, useState } from "react";
@@ -21,9 +21,9 @@ import { AlertModal } from "@/components/ui/modal/AlertModal";
 import { Copy } from "lucide-react";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import { useToast } from "@/components/ui/toast/Toast";
-import { announcementApi } from "@/services/api/announcements";
+import { announcementApi } from "@/api/announcements";
 import { getApiErrorMessage } from "@/utils/apiError";
-import { ROUTES } from "@/app/routes.constants";
+import { ROUTES } from "@/config/routes";
 import {
   systemAnnouncementCreate,
   systemAnnouncementEdit,
@@ -36,7 +36,7 @@ import {
   type AnnouncementFormErrors,
   type AnnouncementFormValues,
 } from "./announcementForm";
-import { MESSAGE_MAX, TITLE_MAX } from "./types";
+import { MESSAGE_MAX, TITLE_MAX } from "@/types/announcements.types";
 import { IconEye, IconSpeakerphone } from "@tabler/icons-react";
 import { displayDateTime } from "@/utils/format";
 import { tr } from "@/i18n";

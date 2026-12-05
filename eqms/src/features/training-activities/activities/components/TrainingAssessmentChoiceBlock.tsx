@@ -1,14 +1,14 @@
 ﻿import { useCallback, useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge/Badge";
 import { Button } from "@/components/ui/button/Button";
-import { FormField } from "@/components/ui/form/ResponsiveForm";
+import { FormField } from "@/components/ui/form/responsiveForm";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { Select } from "@/components/ui/select/Select";
 import { useToast } from "@/components/ui/toast/Toast";
-import { trainingAssessmentsApi, trainingError, type AssessmentKind, type TrainingActivityDetail, type TrainingAssessmentChoice, type TrainingSession } from "@/services/api/trainingActivities";
-import { TabBlock } from "../../shared/TrainingDetailLayout";
-import { when } from "../../shared/trainingLabels";
-import { ASSESSMENT_KIND_LABEL } from "../../assessments/TrainingAssessmentListView";
+import { trainingAssessmentsApi, trainingError, type AssessmentKind, type TrainingActivityDetail, type TrainingAssessmentChoice, type TrainingSession } from "@/api/trainingActivities";
+import { TabBlock } from "@/features/training-activities/shared/TrainingDetailLayout";
+import { when } from "@/utils/labels/trainingLabels";
+import { ASSESSMENT_KIND_LABEL } from "@/features/training-activities/assessments/TrainingAssessmentListView";
 import { tr, trFormat } from "@/i18n";
 
 /**

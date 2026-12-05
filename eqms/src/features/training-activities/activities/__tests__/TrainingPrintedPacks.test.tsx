@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import { ToastProvider } from "@/components/ui/toast/Toast";
-import { TrainingPrintedPacks } from "../components/TrainingPaperBlock";
+import { TrainingPrintedPacks } from "@/features/training-activities/activities/components/trainingPaperBlock";
 
-vi.mock("@/features/realtime/useEntityChanged", () => ({ useEntityChanged: () => undefined }));
+vi.mock("@/hooks/useEntityChanged", () => ({ useEntityChanged: () => undefined }));
 const api = vi.hoisted(() => ({ packs: vi.fn(), markCopy: vi.fn() }));
-vi.mock("@/services/api/trainingActivities", async (importOriginal) => ({ ...(await importOriginal<object>()), trainingPaperApi: api }));
+vi.mock("@/api/trainingActivities", async (importOriginal) => ({ ...(await importOriginal<object>()), trainingPaperApi: api }));
 
 const pack = (n: number, status: string, scans = 0) => ({
   id: `p${n}`, sessionId: "s1", sessionNo: 1, packKind: "ATTENDANCE", packCode: `TRN/QA/26-1/S1/P${n}`, copyNo: n, pageCount: 1, peopleCount: 1, printedByName: "Trainer",

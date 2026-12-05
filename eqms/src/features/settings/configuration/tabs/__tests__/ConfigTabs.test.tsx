@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ConfigTabs, HISTORY_TAB, revertFields, changedTabs } from "../ConfigTabs";
+import { ConfigTabs, HISTORY_TAB, revertFields, changedTabs } from "@/features/settings/configuration/tabs/ConfigTabs";
 
 afterEach(() => cleanup());
 

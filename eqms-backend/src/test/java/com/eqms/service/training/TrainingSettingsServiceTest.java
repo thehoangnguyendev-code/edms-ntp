@@ -76,6 +76,29 @@ class TrainingSettingsServiceTest {
         verifyNoInteractions(audit);
     }
 
+    private TrainingSettingsService.SettingsWrite records(Integer month, Boolean emailToHead) {
+        return new TrainingSettingsService.SettingsWrite(1, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, month, emailToHead);
+    }
+
+    /** SOP.0003 5.3.10, Training Properties (owner 2026-12-04): the month of the print reminder and the e-mail to the head of the unit are saved and recorded. */
+    @Test void theTwoSettingsOfThePersonalTrainingRecordAreSavedAndRecorded() {
+        when(actor.getId()).thenReturn(UUID.randomUUID());
+        Map<String, Object> row = settings();
+        row.put("record_print_reminder_month", 1); row.put("record_email_to_head", true);
+        when(jdbc.queryForMap(anyString())).thenReturn(row);
+        service.update(actor, records(3, false));
+        verify(audit).logAs(eq(actor), eq("TRAINING_SETTINGS"), eq("TRAINING_SETTINGS"), any(UUID.class), eq("TRAINING_SETTINGS_UPDATED"), isNull(), isNull(),
+                eq("Month QA is reminded to print the personal training records: 1 -> 3; Send a changed personal training record to the head of the unit: on -> off"));
+    }
+
+    @Test void theMonthOfThePrintReminderIsAMonth() {
+        when(jdbc.queryForMap(anyString())).thenReturn(settings());
+        for (int bad : new int[] {0, 13, -1}) {
+            assertThatThrownBy(() -> service.update(actor, records(bad, null))).isInstanceOf(IllegalArgumentException.class).hasMessage("TRAINING_SETTINGS_INVALID");
+        }
+        verifyNoInteractions(audit);
+    }
+
     @Test void rejectsStaleVersionBeforeWritingOrAuditing() {
         when(jdbc.queryForMap(anyString())).thenReturn(settings());
         assertThatThrownBy(() -> service.update(actor, request(2, null)))

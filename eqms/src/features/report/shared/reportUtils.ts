@@ -1,4 +1,4 @@
-import type { ReportFormat } from "@/services/api/reports";
+import type { ReportFormat } from "@/api/reports";
 
 export function parseReportFormats(value: unknown): ReportFormat[] {
   if (Array.isArray(value)) return value as ReportFormat[];

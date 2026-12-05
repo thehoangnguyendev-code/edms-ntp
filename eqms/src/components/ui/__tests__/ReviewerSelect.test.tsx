@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ReviewerSelect } from "../ReviewerSelect";
+import { ReviewerSelect } from "@/components/ui/ReviewerSelect";
 
 afterEach(cleanup);
 

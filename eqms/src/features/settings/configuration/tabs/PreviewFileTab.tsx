@@ -6,7 +6,7 @@ import { Select } from '@/components/ui/select/Select';
 import { Button } from '@/components/ui/button/Button';
 import { Checkbox } from '@/components/ui/checkbox/Checkbox';
 import { WatermarkTraceabilityEditor } from './WatermarkTraceabilityEditor';
-import { DocumentConfig, PdfPreviewConfig, OnlyOfficeStorageConfig, OnlyOfficeViewerConfig } from '../types';
+import { DocumentConfig, PdfPreviewConfig, OnlyOfficeStorageConfig, OnlyOfficeViewerConfig } from '@/features/settings/configuration/configuration.types';
 import { ConfigTabs, HISTORY_TAB } from './ConfigTabs';
 import { ConfigHistory } from './ConfigHistory';
 import type { PreviewTabId } from './pageTabs';

@@ -19,13 +19,13 @@ const api = vi.hoisted(() => ({ detail: vi.fn(), preview: vi.fn(), starter: vi.f
 const permissions = vi.hoisted(() => ({ granted: new Set(["training.annex.view", "training.annex.manage", "training.annex.enable"]) }));
 const toast = vi.hoisted(() => ({ showToast: vi.fn() }));
 vi.mock("@/hooks/usePermissions", () => ({ usePermissions: () => ({ hasPermission: (code: string) => permissions.granted.has(code) }) }));
-vi.mock("@/services/api/trainingActivities", async (importOriginal) => ({ ...(await importOriginal<object>()), trainingAnnexApi: api }));
+vi.mock("@/api/trainingActivities", async (importOriginal) => ({ ...(await importOriginal<object>()), trainingAnnexApi: api }));
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => toast }));
 vi.mock("@/components/ui/page/PageHeader", () => ({ PageHeader: ({ title, actions }: { title: string; actions?: React.ReactNode }) => <div><h1>{title}</h1>{actions}</div> }));
-vi.mock("@/features/documents/shared/components/DocumentPdfViewer", () => ({ DocumentPdfViewer: ({ fileUrl }: { fileUrl: string }) => <div>pdf viewer {fileUrl}</div> }));
-vi.mock("@/features/documents/shared/components/OnlyOfficeDocumentViewer", () => ({ OnlyOfficeDocumentViewer: () => <div>word viewer</div> }));
+vi.mock("@/components/document-viewer/DocumentPdfViewer", () => ({ DocumentPdfViewer: ({ fileUrl }: { fileUrl: string }) => <div>pdf viewer {fileUrl}</div> }));
+vi.mock("@/components/document-viewer/OnlyOfficeDocumentViewer", () => ({ OnlyOfficeDocumentViewer: () => <div>word viewer</div> }));
 
-import { TrainingAnnexDetailView } from "../TrainingAnnexDetailView";
+import { TrainingAnnexDetailView } from "@/features/settings/training-administration/annex/TrainingAnnexDetailView";
 
 const open = (mode: "view" | "edit" = "view") => render(<MemoryRouter initialEntries={["/annex/APD.0118"]}><Routes><Route path="/annex/:code" element={<TrainingAnnexDetailView mode={mode} />} /></Routes></MemoryRouter>);
 

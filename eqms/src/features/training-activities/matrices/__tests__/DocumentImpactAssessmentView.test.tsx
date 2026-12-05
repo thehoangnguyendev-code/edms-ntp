@@ -4,16 +4,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({ documentImpactAssessments: vi.fn(), impactContext: vi.fn(), impactPositions: vi.fn(), assess: vi.fn() }));
 const page = (data: unknown[]) => ({ data, pagination: { page: 1, limit: 10, total: data.length, totalPages: 1 } });
-vi.mock("@/services/api/trainingActivities", async (importOriginal) => ({ ...(await importOriginal<object>()), trainingFollowUpApi: api, trainingRecordsApi: { myDepartment: () => Promise.resolve({ id: "d1" }) } }));
-vi.mock("@/services/api/dictionary", () => ({ dictionaryApi: { getDepartments: () => Promise.resolve([{ id: "d1", name: "Quality Assurance" }]) } }));
+vi.mock("@/api/trainingActivities", async (importOriginal) => ({ ...(await importOriginal<object>()), trainingFollowUpApi: api, trainingRecordsApi: { myDepartment: () => Promise.resolve({ id: "d1" }) } }));
+vi.mock("@/api/dictionary", () => ({ dictionaryApi: { getDepartments: () => Promise.resolve([{ id: "d1", name: "Quality Assurance" }]) } }));
 const toast = vi.hoisted(() => ({ showToast: () => undefined }));
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => toast }));
-vi.mock("@/features/realtime/useEntityChanged", () => ({ useEntityChanged: () => undefined }));
+vi.mock("@/hooks/useEntityChanged", () => ({ useEntityChanged: () => undefined }));
 vi.mock("@/components/ui/page/PageHeader", () => ({ PageHeader: ({ title }: { title: string }) => <h1>{title}</h1> }));
 const permissions = vi.hoisted(() => ({ codes: new Set<string>() }));
 vi.mock("@/hooks/usePermissions", () => ({ usePermissions: () => ({ hasPermission: (code: string) => permissions.codes.has(code) }) }));
 
-import { DocumentImpactAssessmentView } from "../DocumentImpactAssessmentView";
+import { DocumentImpactAssessmentView } from "@/features/training-activities/matrices/DocumentImpactAssessmentView";
 
 const row = { id: "a1", trainingNumber: "TRN/QA/26-002", trainingTopics: "SOP.10292 Cleaning", activityStatus: "PLANNED", documentId: "doc1", documentNumber: "SOP.10292", documentName: "Cleaning", revisionNumber: "02", departmentName: "Quality Assurance", createdAt: "2026-10-20T00:00:00Z", impactStatus: "PENDING", canAssess: true, canOpen: true };
 const context = { activityId: "a1", trainingNumber: "TRN/QA/26-002", documentNumber: "SOP.10292", documentName: "Cleaning", revisionNumber: "02", effectiveMatrix: { id: "m1", versionNo: 3 }, inEffectiveMatrix: false, positionsInMatrix: [], positions: [{ id: "p1", name: "QA Specialist" }, { id: "p2", name: "Operator" }], latest: [] };

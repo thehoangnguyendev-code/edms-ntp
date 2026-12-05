@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { FormModal } from "@/components/ui/modal/FormModal";
-import { FormField } from "@/components/ui/form/ResponsiveForm";
+import { FormField } from "@/components/ui/form/responsiveForm";
 import { Select } from "@/components/ui/select/Select";
 import { RadioGroup } from "@/components/ui/radio";
-import type { TrainingSession } from "@/services/api/trainingActivities";
-import { Input, Textarea } from "../../shared/TrainingFields";
-import { TrainingDateField } from "../../shared/TrainingDateField";
-import { PersonPicker } from "./TrainingActivityPlanning";
+import type { TrainingSession } from "@/api/trainingActivities";
+import { Input, Textarea } from "@/components/training/trainingFields";
+import { TrainingDateField } from "@/components/training/TrainingDateField";
+import { PersonPicker } from "@/features/training-activities/activities/components/trainingActivityPlanning";
 import { tr } from "@/i18n";
 
 export interface SessionChange {
@@ -40,7 +40,7 @@ export function SessionEditDialog({ session, external, busy, onClose, onSave }: 
 
   return (
     <FormModal
-      isOpen onClose={onClose} title={`Change Session ${session.sessionNo}`} confirmText="Save" size="xl" isLoading={busy} confirmDisabled={!ready}
+      isOpen onClose={onClose} title={`Change Session ${session.sessionNo}`} confirmText="Save" size="3xl" isLoading={busy} confirmDisabled={!ready}
       description={tr("The trainer, the date and the place can be changed until the training starts. People already notified must be told again.")}
       onConfirm={() => onSave({
         trainerUserId: !external && instructor === "INTERNAL" ? trainerUserId : undefined,
@@ -61,7 +61,7 @@ export function SessionEditDialog({ session, external, busy, onClose, onSave }: 
             <RadioGroup label={tr("Instructor")} required name="session-edit-instructor" layout="horizontal" value={instructor} onChange={(v) => { setInstructor(String(v) as "INTERNAL" | "EXTERNAL"); setTrainerUserId(""); setExternalName(""); }}
               options={[{ label: tr("Internal expert"), value: "INTERNAL" }, { label: tr("External expert/consultant"), value: "EXTERNAL" }]} />
             {instructor === "INTERNAL"
-              ? <PersonPicker value={trainerUserId} onChange={setTrainerUserId} />
+              ? <PersonPicker value={trainerUserId} onChange={setTrainerUserId} unit={session.trainingUnit} />
               : <Input value={externalName} maxLength={255} placeholder={tr("Name of the external expert or consultant")} onChange={(e) => setExternalName(e.target.value)} />}
           </div>
         )}

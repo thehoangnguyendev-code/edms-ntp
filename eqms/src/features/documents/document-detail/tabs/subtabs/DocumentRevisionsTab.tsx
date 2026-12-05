@@ -1,23 +1,23 @@
 import { useViewState } from "@/hooks/useViewState";
 import React, { useState, useEffect } from "react";
 import { Search } from "lucide-react";
-import { StatusBadge } from "@/components/ui";
+import { StatusBadge } from "@/components/ui/badge/Badge";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { cn } from "@/components/ui/utils";
 import { mapRevisionSummaryFromApi } from "@/features/documents/shared/statusMapping";
-import { useServerPagedList } from "@/features/documents/shared/useServerPagedList";
-import { SortableTh, nextSort, type SortDirection } from "./components/SortableTh";
-import { ROUTES } from "@/app/routes.constants";
-import { useNavigateWithLoading } from "@/hooks";
-import { documentApi } from "@/services/api/documents";
+import { useServerPagedList } from "@/hooks/useServerPagedList";
+import { SortableTh, nextSort, type SortDirection } from "@/components/table/SortableTh";
+import { ROUTES } from "@/config/routes";
+import { useNavigateWithLoading } from "@/hooks/useNavigateWithLoading";
+import { documentApi } from "@/api/documents";
 import { buildRevisionDetailSnapshotState } from "@/features/documents/shared/detailSnapshotHelpers";
-import { Revision } from "./types";
+import { Revision } from "@/features/documents/document-detail/tabs/subtabs/subtabs.types";
 import {
     type RevisionWorkspaceState,
     type WorkspaceNavigationMode,
 } from "@/features/documents/shared/navigationContext";
-import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr } from "@/i18n";
 
 interface DocumentRevisionsTabProps {

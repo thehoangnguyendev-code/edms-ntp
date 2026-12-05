@@ -1,0 +1,11 @@
+# Nightly copy of the MinIO folder at 00:30, after the database backup (it waits on the shared lock if that runs late).
+[Unit]
+Description=EQMS nightly files backup (00:30)
+
+[Timer]
+OnCalendar=*-*-* 00:30:00
+Persistent=true
+Unit=eqms-backup@backup-files.service
+
+[Install]
+WantedBy=timers.target

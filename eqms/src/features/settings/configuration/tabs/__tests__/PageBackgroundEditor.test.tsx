@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeAll, expect, it, vi } from 'vitest';
-import { PageBackgroundEditor } from '../PageBackgroundEditor';
+import { PageBackgroundEditor } from '@/features/settings/configuration/tabs/PageBackgroundEditor';
 import { DEFAULT_PAGE_BACKGROUND, type PageBackground } from '@/config/page-background';
-import { api } from '@/services/api/client';
+import { api } from '@/lib/api-client';
 
 vi.mock('@/components/ui/color-picker/ColorPickerInput', () => ({ ColorPickerInput: ({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) => <label>{label}<input value={value} onChange={(event) => onChange(event.target.value)} /></label> }));
 beforeAll(() => { window.matchMedia = vi.fn().mockImplementation(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn(), addListener: vi.fn(), removeListener: vi.fn() })); });

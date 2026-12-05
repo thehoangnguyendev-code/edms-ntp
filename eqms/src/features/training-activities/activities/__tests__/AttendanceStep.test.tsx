@@ -6,8 +6,8 @@ const openCheckIn = vi.fn();
 const closeCheckIn = vi.fn();
 
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
-vi.mock("@/services/api/trainingActivities", async () => {
-  const actual = await vi.importActual<typeof import("@/services/api/trainingActivities")>("@/services/api/trainingActivities");
+vi.mock("@/api/trainingActivities", async () => {
+  const actual = await vi.importActual<typeof import("@/api/trainingActivities")>("@/api/trainingActivities");
   return {
     ...actual,
     trainingCheckInApi: { status: (...a: unknown[]) => status(...a), open: (...a: unknown[]) => openCheckIn(...a), close: (...a: unknown[]) => closeCheckIn(...a) },
@@ -16,8 +16,8 @@ vi.mock("@/services/api/trainingActivities", async () => {
 });
 vi.mock("@/components/ui/esign-modal/ESignatureModal", () => ({ ESignatureModal: () => null }));
 
-import { WorkspaceAttendanceStep } from "../components/workspace/WorkspaceAttendanceStep";
-import { TrainingAttendanceRow } from "../components/TrainingAttendanceRow";
+import { WorkspaceAttendanceStep } from "@/features/training-activities/activities/components/workspace/WorkspaceAttendanceStep";
+import { TrainingAttendanceRow } from "@/features/training-activities/activities/components/TrainingAttendanceRow";
 
 const person = (id: string, state: string) => ({ id, sessionId: "s1", state, fullName: id });
 const activity = {

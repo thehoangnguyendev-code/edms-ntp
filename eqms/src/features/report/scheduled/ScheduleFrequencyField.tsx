@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Select } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox/Checkbox";
-import { FormField, Input } from "@/components/ui/form/ResponsiveForm";
+import { FormField, Input } from "@/components/ui/form/responsiveForm";
 import { TimePicker } from "@/components/ui/datetime-picker/TimePicker";
 import {
   HOUR_STEPS,

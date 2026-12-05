@@ -5,8 +5,9 @@ vi.mock('@/components/branding/BrandLogo', () => ({ useBranding: () => ({ compac
 vi.mock('@/components/ui/select/Select', () => ({
   Select: ({ label, value, onChange, options, disabled }: any) => <label>{label}<select aria-label={label} value={value} disabled={disabled}
     onChange={e => onChange(e.target.value)}>{options.map((o: any) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>,
+  optionText: (o: { label: string }) => o.label,
 }));
-import { DocumentFilters } from '../DocumentFilters';
+import { DocumentFilters } from '@/features/documents/shared/components/DocumentFilters';
 
 const props = () => ({
   searchQuery: '', onSearchChange: vi.fn(), statusFilter: 'All', onStatusChange: vi.fn(),

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, fireEvent } from "@testing-library/react";
-import { CompareWithEffectiveButton } from "../CompareWithEffectiveButton";
+import { CompareWithEffectiveButton } from "@/features/documents/shared/components/CompareWithEffectiveButton";
 import { UploadRevisionModal } from "@/features/documents/document-list/document-creation/UploadRevisionModal";
 
 const api = vi.hoisted(() => ({
@@ -9,8 +9,8 @@ const api = vi.hoisted(() => ({
   getEffectiveSourceOption: vi.fn(),
   getSelectableTemplates: vi.fn(async () => []),
 }));
-vi.mock("@/services/api/documents", () => ({ documentApi: api }));
-vi.mock("../OnlyOfficeDocumentViewer", () => ({ OnlyOfficeDocumentViewer: () => <div data-testid="viewer" /> }));
+vi.mock("@/api/documents", () => ({ documentApi: api }));
+vi.mock("@/components/document-viewer/OnlyOfficeDocumentViewer", () => ({ OnlyOfficeDocumentViewer: () => <div data-testid="viewer" /> }));
 
 const info = (over: Record<string, unknown> = {}) => ({ comparisonAvailable: false, ...over });
 

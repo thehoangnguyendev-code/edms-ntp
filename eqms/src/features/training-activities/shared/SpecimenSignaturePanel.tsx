@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button/Button";
 import { SectionLoading } from "@/components/ui/loading/Loading";
-import { trainingError, trainingSpecimenApi } from "@/services/api/trainingActivities";
-import { day } from "./trainingLabels";
+import { trainingError, trainingSpecimenApi } from "@/api/trainingActivities";
+import { day } from "@/utils/labels/trainingLabels";
 import { tr } from "@/i18n";
 
 /**

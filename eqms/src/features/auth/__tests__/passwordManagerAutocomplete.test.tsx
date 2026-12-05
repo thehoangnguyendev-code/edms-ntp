@@ -1,9 +1,9 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { LoginView } from "../LoginView";
-import { ForcePasswordChangeView } from "../ForcePasswordChangeView";
+import { LoginView } from "@/features/auth/LoginView";
+import { ForcePasswordChangeView } from "@/features/auth/ForcePasswordChangeView";
 
-vi.mock("../usePasswordPolicy", () => ({
+vi.mock("@/hooks/usePasswordPolicy", () => ({
   usePasswordPolicy: () => ({
     passwordMinLength: 8,
     requireUppercase: false,

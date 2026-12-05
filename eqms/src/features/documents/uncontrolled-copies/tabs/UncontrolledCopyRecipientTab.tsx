@@ -2,7 +2,7 @@ import React from "react";
 import { CalendarClock } from "lucide-react";
 import { CONTROL_STATE_CLASSES } from "@/components/ui/controlState";
 import { formatDateTime } from "@/utils/format";
-import type { UncontrolledCopy } from "@/services/api/uncontrolledCopy";
+import type { UncontrolledCopy } from "@/features/documents/api/uncontrolledCopy";
 import { tr, useLanguage } from "@/i18n";
 
 const ReadOnlyField: React.FC<{

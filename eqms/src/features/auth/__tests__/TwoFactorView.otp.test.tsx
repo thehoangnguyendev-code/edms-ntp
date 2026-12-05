@@ -7,7 +7,7 @@ vi.mock("@/components/branding/BrandLogo", () => ({ BrandLogo: () => <span>logo<
 vi.mock("@/components/branding/loginLogoTransition", () => ({ captureLoginLogo: () => null, startLoginLogoTransition: () => undefined }));
 vi.mock("@/utils/viewport", () => ({ resetViewportZoom: () => undefined, blurActiveInput: () => undefined }));
 
-import { TwoFactorView } from "../TwoFactorView";
+import { TwoFactorView } from "@/features/auth/TwoFactorView";
 
 const open = async (onVerify = vi.fn(async () => ({ success: true }))) => {
   render(

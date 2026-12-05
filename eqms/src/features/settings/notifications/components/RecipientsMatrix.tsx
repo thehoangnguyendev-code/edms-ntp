@@ -3,11 +3,12 @@ import { Trash2 } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox/Checkbox';
 import { FormModal } from '@/components/ui/modal/FormModal';
 import { DataTable, TableEmptyState, type DataTableColumn } from '@/components/ui/table';
-import { useDebounce } from '@/hooks';
-import type { RecipientRule } from '@/services/api/notificationPolicy';
-import { notificationAdministrationApi, type RecipientPreview, type RecipientRuleKind, type RecipientRuleView } from '@/services/api/notificationAdministration';
+import { useDebounce } from "@/hooks/useDebounce";
+import type { RecipientRule } from '@/api/notificationPolicy';
+import { notificationAdministrationApi, type RecipientPreview, type RecipientRuleKind, type RecipientRuleView } from '@/features/settings/api/notificationAdministration';
 import { RecipientPicker } from './RecipientPicker';
 import { tr, trFormat } from "@/i18n";
+import { removeRow } from "@/lib/rowRemoval";
 
 const CHANNEL_NAME: Record<string, string> = { IN_APP: 'In-app', EMAIL: 'Email' };
 
@@ -155,7 +156,7 @@ export const RecipientsMatrix: React.FC<Props> = ({ kinds, value, onChange, supp
             aria-label={`${tr("Remove")} ${tr(kindOf(row.rule)?.label ?? row.rule.type)}${row.rule.value ? ` ${row.rule.value}` : ''}`}
             title={tr("Remove")}
             className="rounded-md p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
-            onClick={() => onChange(value.filter((_, i) => i !== row.index))}
+            onClick={(event) => removeRow(event.currentTarget, () => onChange(value.filter((_, i) => i !== row.index)))}
           >
             <Trash2 className="h-4 w-4" />
           </button>

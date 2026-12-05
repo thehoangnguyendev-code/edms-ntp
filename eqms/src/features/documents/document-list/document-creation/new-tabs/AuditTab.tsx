@@ -1,1 +1,1 @@
-export { AuditTrailTab as AuditTab, type AuditTrailRecord as AuditEntry } from "@/features/documents/shared/components/AuditTrailTab";
+export { AuditTrailTab as AuditTab, type AuditTrailRecord as AuditEntry } from "@/components/audit-trail/AuditTrailTab";

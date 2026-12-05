@@ -1,16 +1,16 @@
 import React from "react";
-import { ControlledCopy } from "../../types";
+import { ControlledCopy } from "@/features/documents/controlled-copies/controlledCopies.types";
 import { formatDateNumeric, formatDateTimePartsNumeric } from "@/utils/format";
 import {
   controlledCopyDisplayNumber,
   formatControlledCopyNumber,
   formatDocumentLabel,
   formatDocumentRevisionLabel,
-} from "../../display";
+} from "@/features/documents/controlled-copies/display";
 import { CONTROL_STATE_CLASSES } from "@/components/ui/controlState";
-import { usagePurposeLabel } from "../../usagePurpose";
+import { usagePurposeLabel } from "@/features/documents/controlled-copies/usagePurpose";
 import { tr } from "@/i18n";
-import { withdrawalReason } from "../withdrawalReason";
+import { withdrawalReason } from "@/features/documents/controlled-copies/detail/withdrawalReason";
 
 interface DocumentInformationTabProps {
   controlledCopy: ControlledCopy;

@@ -1,8 +1,8 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { setCatalogLanguage, tr } from "@/i18n/catalog";
-import { DistributeBatchResultModal } from "../components/DistributeBatchResultModal";
-import { BATCH_ACTION_COPY } from "../components/batchActionCopy";
+import { DistributeBatchResultModal } from "@/features/documents/controlled-copies/components/DistributeBatchResultModal";
+import { BATCH_ACTION_COPY } from "@/features/documents/controlled-copies/components/batchActionCopy";
 
 afterEach(cleanup);
 

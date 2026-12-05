@@ -1,6 +1,6 @@
 import React from "react";
 import { ParticipantRosterTab } from "@/features/documents/shared/components/ParticipantRosterTab";
-import { Reviewer } from "./types";
+import { Reviewer } from "@/features/documents/document-revisions/workspace-tabs/subtabs/subtabs.types";
 
 const REVIEWER_PERMISSION_CODE = "documents.revision.review";
 

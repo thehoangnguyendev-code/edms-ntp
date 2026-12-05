@@ -4,8 +4,8 @@ import { Braces, Copy, Plus } from 'lucide-react';
 import { Badge } from '@/components/ui/badge/Badge';
 import { useToast } from '@/components/ui/toast/Toast';
 import { FormSection } from '@/components/ui/form/FormSection';
-import { LocalListTable, type LocalColumn } from '@/features/backup-restore/components/LocalListTable';
-import type { NotificationVariable } from '@/services/api/notificationPolicy';
+import { LocalListTable, type LocalColumn } from '@/components/backup-restore/LocalListTable';
+import type { NotificationVariable } from '@/api/notificationPolicy';
 import { moduleDisplayName } from '@/utils/moduleDisplay';
 import { tr, trFormat } from "@/i18n";
 

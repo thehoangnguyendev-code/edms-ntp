@@ -2,8 +2,9 @@ import { trFormat as __ariaTrFormat } from "@/i18n";
 import React, { useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import { useNavigateWithLoading, usePortalDropdown } from "@/hooks";
-import { ROUTES } from "@/app/routes.constants";
+import { useNavigateWithLoading } from "@/hooks/useNavigateWithLoading";
+import { usePortalDropdown } from "@/hooks/usePortalDropdown";
+import { ROUTES } from "@/config/routes";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { documentList } from "@/components/ui/breadcrumb/breadcrumbs.config";
 import { Button } from "@/components/ui/button/Button";
@@ -21,7 +22,7 @@ import { formatDateTimeLong, formatDateUS } from "@/utils/format";
 import { DocumentFilters } from "@/features/documents/shared/components/DocumentFilters";
 import { ExpandedDocumentRow, preloadExpandedDocumentDetails } from "@/features/documents/shared/components/ExpandedDocumentRow";
 import { hasDocumentExpansion } from "@/features/documents/shared/rowExpansion";
-import { useDocumentServerTable } from "@/features/documents/hooks";
+import { useDocumentServerTable } from "@/features/documents/hooks/useDocumentServerTable";
 import { useDocumentPermissions } from "@/features/documents/shared/useDocumentPermissions";
 import {
   buildControlledCopyRequestStateFromDocument,
@@ -32,13 +33,13 @@ import { AlertModal } from "@/components/ui/modal/AlertModal";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { TableExportModal } from "@/components/ui/modal/TableExportModal";
 import { useToast } from "@/components/ui/toast";
-import { documentApi } from "@/services/api/documents";
+import { documentApi } from "@/api/documents";
 import { buildDocumentDetailSnapshotState } from "@/features/documents/shared/detailSnapshotHelpers";
-import type { DocumentViewType, DocumentListItem } from "./types";
+import type { DocumentViewType, DocumentListItem } from "@/features/documents/document-list/documentList.types";
 import type { SelectOption } from "@/components/ui/select/Select";
 import { mapRevisionSummaryFromApi } from "@/features/documents/shared/statusMapping";
 import { getStatusBadgeColor } from "@/utils/status";
-import { TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
+import { TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { tr } from "@/i18n";
 
 interface DocumentsViewProps {
@@ -447,9 +448,9 @@ export const DocumentsView: React.FC<DocumentsViewProps> = ({ viewType, onViewDo
       sort: { direction: sortConfig.key === "documentNumber" ? sortConfig.direction : undefined, onSort: () => handleSort("documentNumber") },
       cellClassName: TABLE_STYLES.cell27,
       cell: (doc) => (
-        <span className="cursor-pointer hover:underline" onClick={() => { void navigateToDocument(doc.id); }}>
+        <button type="button" className="cursor-pointer text-left hover:underline focus-visible:underline focus-visible:outline-none" onClick={() => { void navigateToDocument(doc.id); }}>
           {doc.documentNumber}
-        </span>
+        </button>
       ),
     },
     { id: "created", header: "Created", label: "Created", sort: { direction: sortConfig.key === "created" ? sortConfig.direction : undefined, onSort: () => handleSort("created") }, cellClassName: "text-slate-600 whitespace-nowrap", cell: (doc) => formatDateTimeLong(doc.created) },

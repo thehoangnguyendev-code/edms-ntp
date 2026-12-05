@@ -23,8 +23,8 @@ import { FormModal } from "@/components/ui/modal/FormModal";
 import { useToast } from "@/components/ui/toast/Toast";
 import { controlledCopiesPolicy as controlledCopiesPolicyBreadcrumbs } from "@/components/ui/breadcrumb/breadcrumbs/settings";
 import { useLeaveGuard } from "@/hooks/useLeaveGuard";
-import { controlledCopyPolicyApi } from "@/services/api";
-import { dictionaryApi } from "@/services/api/dictionary";
+import { controlledCopyPolicyApi } from "@/api/controlledCopyPolicy";
+import { dictionaryApi } from "@/api/dictionary";
 import type {
   ControlledCopyDcoEligibleUser,
   ControlledCopyExpiryDurationUnit,
@@ -33,13 +33,13 @@ import type {
   ControlledCopyStatusMarking,
   ControlledCopyStatusMarkingKey,
   MarkingPlacementRule,
-} from "@/services/api/controlledCopyPolicy";
+} from "@/api/controlledCopyPolicy";
 import type {
   DepartmentItem,
   DocumentTypeItem,
-} from "@/features/settings/dictionaries/types";
-import { extractApiMessage } from "@/features/settings/dictionaries/utils";
-import { useSecurityESign } from "@/features/security-authorization/shared/useSecurityESign";
+} from "@/types/dictionaries.types";
+import { extractApiMessage } from "@/utils/dictionaries";
+import { useSecurityESign } from "@/hooks/useSecurityESign";
 import { IconPencilMinus } from "@tabler/icons-react";
 import { usePermissions } from "@/hooks/usePermissions";
 import {
@@ -48,10 +48,11 @@ import {
   ShowToggles,
   StampFields,
   WatermarkFields,
-} from "./MarkingEditors";
+} from "@/components/marking/markingEditors";
 import { MarkingPreviewPane } from "./MarkingPreviewPane";
-import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
+import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { tr, trFormat } from "@/i18n";
+import { removeRow } from "@/lib/rowRemoval";
 
 type PolicyTabKey = "policy" | "markings";
 
@@ -576,7 +577,7 @@ export const ControlledCopiesPolicyView: React.FC = () => {
     ) {
       return;
     }
-    setExpiryLimits((prev) => prev.filter((l) => l !== limit));
+    removeRow(String(limit.id), () => setExpiryLimits((prev) => prev.filter((l) => l !== limit)));
   };
 
   const isDirty =
@@ -1196,6 +1197,7 @@ export const ControlledCopiesPolicyView: React.FC = () => {
                       {expiryLimits.map((limit) => (
                         <TableMarkup.Row
                           key={limit.id}
+                          data-table-row={String(limit.id)}
                           className={
                             limit.isSystem ? "bg-emerald-50/40" : undefined
                           }
@@ -1592,7 +1594,7 @@ export const ControlledCopiesPolicyView: React.FC = () => {
                 label={tr("Document Type")}
                 options={[
                   { label: tr("Any"), value: "" },
-                  ...documentTypes.map((d) => ({ label: d.name, value: d.id })),
+                  ...documentTypes.map((d) => ({ raw: true, label: d.name, value: d.id })),
                 ]}
                 value={limitForm.documentTypeId}
                 onChange={(v) =>
@@ -1603,7 +1605,7 @@ export const ControlledCopiesPolicyView: React.FC = () => {
                 label={tr("Department")}
                 options={[
                   { label: tr("Any"), value: "" },
-                  ...departments.map((d) => ({ label: d.name, value: d.id })),
+                  ...departments.map((d) => ({ raw: true, label: d.name, value: d.id })),
                 ]}
                 value={limitForm.departmentId}
                 onChange={(v) =>
@@ -1630,7 +1632,7 @@ export const ControlledCopiesPolicyView: React.FC = () => {
             <Select
               label={tr("Unit")}
               options={DURATION_UNIT_OPTIONS.map((u) => ({
-                label: u.label,
+                raw: true, label: u.label,
                 value: u.value,
               }))}
               value={limitForm.durationUnit}

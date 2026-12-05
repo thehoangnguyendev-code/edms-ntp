@@ -1,5 +1,5 @@
 import React from "react";
-import { ParentDocument } from "./types";
+import { ParentDocument } from "@/features/documents/document-detail/tabs/subtabs/subtabs.types";
 import { RelationDocumentsTable } from "./components/RelationDocumentsTable";
 
 interface CorrelatedDocumentsTabProps {

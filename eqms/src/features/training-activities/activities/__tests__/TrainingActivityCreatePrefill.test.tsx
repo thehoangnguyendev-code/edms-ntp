@@ -5,15 +5,15 @@ import { BreadcrumbProvider } from "@/contexts/BreadcrumbContext";
 
 const activities = vi.hoisted(() => ({ people: vi.fn(), peopleGroups: vi.fn(), peopleInGroups: vi.fn(), create: vi.fn(), addSession: vi.fn(), addParticipants: vi.fn() }));
 const matrix = vi.hoisted(() => ({ topics: vi.fn() }));
-vi.mock("@/services/api/trainingActivities", async (importOriginal) => ({ ...(await importOriginal<object>()), trainingActivitiesApi: activities, trainingMatrixApi: matrix }));
+vi.mock("@/api/trainingActivities", async (importOriginal) => ({ ...(await importOriginal<object>()), trainingActivitiesApi: activities, trainingMatrixApi: matrix }));
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 
-import { TrainingActivityCreatePage } from "../TrainingActivityCreatePage";
+import { TrainingActivityCreateView } from "@/features/training-activities/activities/TrainingActivityCreateView";
 
 const renderAt = (query: string) => render(
   <BreadcrumbProvider>
     <MemoryRouter initialEntries={[`/training-management/activities/new${query}`]}>
-      <Routes><Route path="/training-management/activities/new" element={<TrainingActivityCreatePage />} /></Routes>
+      <Routes><Route path="/training-management/activities/new" element={<TrainingActivityCreateView />} /></Routes>
     </MemoryRouter>
   </BreadcrumbProvider>,
 );
@@ -66,7 +66,7 @@ describe("New Training Activity, General Information", () => {
     expect(screen.getByText("No session yet. Press Add session to add the first one: the people, the materials and the test all belong to a session.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Add session" }));
     await screen.findByRole("dialog");
-    const inDialog = ["Training Topic", "Mode", "Assessment", "Scheduled date", "Location Type"];
+    const inDialog = ["Training Topic", "Training Mode", "Training Assessment", "Scheduled date", "Location Type"];
     for (let i = 1; i < inDialog.length; i += 1) {
       expect(labelled(inDialog[i - 1]).compareDocumentPosition(labelled(inDialog[i])) & Node.DOCUMENT_POSITION_FOLLOWING, `${inDialog[i - 1]} before ${inDialog[i]}`).toBeTruthy();
     }

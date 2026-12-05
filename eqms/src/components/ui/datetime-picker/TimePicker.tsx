@@ -4,8 +4,8 @@ import { createPortal } from 'react-dom';
 import { CONTROL_STATE_CLASSES } from "@/components/ui/controlState";
 import { ChevronDown, Clock } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { cn } from '../utils';
-import { Button } from '../button/Button';
+import { cn } from '@/components/ui/utils';
+import { Button } from '@/components/ui/button/Button';
 import { tr } from "@/i18n";
 
 export interface TimePickerProps {

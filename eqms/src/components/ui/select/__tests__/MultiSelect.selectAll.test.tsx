@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MultiSelect } from "../MultiSelect";
+import { MultiSelect } from "@/components/ui/select/MultiSelect";
 
 afterEach(cleanup);
 const options = [{ label: "Alpha", value: "a" }, { label: "Alpine", value: "al" }, { label: "Bravo", value: "b" }, { label: "Charlie", value: "c" }];

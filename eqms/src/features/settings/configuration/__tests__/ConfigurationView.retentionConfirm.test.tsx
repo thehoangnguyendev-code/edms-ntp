@@ -4,14 +4,14 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), update: vi.fn(), apiGet: vi.fn(), apiPut: vi.fn(), toast: vi.fn() }));
-vi.mock('@/services/api/settings', () => ({ settingsApi: { getSystemConfiguration: mocks.get, updateSystemConfiguration: mocks.update, getIntegrationChecks: vi.fn().mockResolvedValue({}) } }));
-vi.mock('@/services/api/client', () => ({ api: { get: mocks.apiGet, put: mocks.apiPut } }));
+vi.mock('@/api/settings', () => ({ settingsApi: { getSystemConfiguration: mocks.get, updateSystemConfiguration: mocks.update, getIntegrationChecks: vi.fn().mockResolvedValue({}) } }));
+vi.mock('@/lib/api-client', () => ({ api: { get: mocks.apiGet, put: mocks.apiPut } }));
 vi.mock('@/hooks/usePermissions', () => ({ usePermissions: () => ({ hasPermissionAlias: () => true }) }));
 vi.mock('@/components/ui/toast/Toast', () => ({ useToast: () => ({ showToast: mocks.toast }) }));
 vi.mock('@/components/ui/page/PageHeader', () => ({ PageHeader: ({ actions }: any) => <header>{actions}</header> }));
 vi.mock('@/components/ui/modal/NavigationGuardModal', () => ({ NavigationGuardModal: () => null }));
 // the real AlertModal: the point of these tests is that its confirm button stays off until the retention change is acknowledged
-vi.mock('../tabs/IntegrationsTabs', () => ({
+vi.mock('@/features/settings/configuration/tabs/IntegrationsTabs', () => ({
   IntegrationsTabs: ({ integrations, onIntegrationsChange }: any) => (
     <>
       <input aria-label="Retention years" value={integrations.storage.minioRetentionYears ?? 100} onChange={(e) => onIntegrationsChange({ ...integrations, storage: { ...integrations.storage, minioRetentionYears: Number(e.target.value) } })} />
@@ -21,7 +21,7 @@ vi.mock('../tabs/IntegrationsTabs', () => ({
   ),
 }));
 
-import { ConfigurationView } from '../ConfigurationView';
+import { ConfigurationView } from '@/features/settings/configuration/ConfigurationView';
 
 const config = { general: { systemDisplayName: 'EQMS', backupSettings: { onlyOffice: {} } }, integrations: { storage: { provider: 'minio', minioBucket: 'b' } } };
 

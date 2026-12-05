@@ -6,16 +6,16 @@ import { BreadcrumbProvider } from "@/contexts/BreadcrumbContext";
 const activities = vi.hoisted(() => ({ people: vi.fn(), peopleGroups: vi.fn(), peopleInGroups: vi.fn(), create: vi.fn(), addSession: vi.fn(), addParticipants: vi.fn() }));
 const files = vi.hoisted(() => ({ uploadMaterial: vi.fn(), addLink: vi.fn() }));
 const matrix = vi.hoisted(() => ({ topics: vi.fn() }));
-vi.mock("@/services/api/trainingActivities", async (importOriginal) => ({ ...(await importOriginal<object>()), trainingActivitiesApi: activities, trainingFilesApi: files, trainingMatrixApi: matrix }));
+vi.mock("@/api/trainingActivities", async (importOriginal) => ({ ...(await importOriginal<object>()), trainingActivitiesApi: activities, trainingFilesApi: files, trainingMatrixApi: matrix }));
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 
-import { TrainingActivityCreatePage } from "../TrainingActivityCreatePage";
+import { TrainingActivityCreateView } from "@/features/training-activities/activities/TrainingActivityCreateView";
 
 const renderAt = (query = "") => render(
   <BreadcrumbProvider>
     <MemoryRouter initialEntries={[`/training-management/activities/new${query}`]}>
       <Routes>
-        <Route path="/training-management/activities/new" element={<TrainingActivityCreatePage />} />
+        <Route path="/training-management/activities/new" element={<TrainingActivityCreateView />} />
         <Route path="/training-management/activities/:id/edit" element={<div>the edit screen</div>} />
       </Routes>
     </MemoryRouter>

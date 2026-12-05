@@ -1,7 +1,7 @@
 import React from "react";
 import { CONTROL_STATE_CLASSES } from "@/components/ui/controlState";
 import { formatDateTime } from "@/utils/format";
-import { closeReasonLabel, type UncontrolledCopy } from "@/services/api/uncontrolledCopy";
+import { closeReasonLabel, type UncontrolledCopy } from "@/features/documents/api/uncontrolledCopy";
 import { tr } from "@/i18n";
 
 const ReadOnlyField: React.FC<{

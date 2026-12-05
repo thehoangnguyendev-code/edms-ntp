@@ -1,7 +1,7 @@
 import React, { useRef } from 'react';
 import { render } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { gsap, prefersReducedMotion, useGSAP } from '../gsap';
+import { gsap, prefersReducedMotion, useGSAP } from '@/lib/gsap';
 
 describe('gsap setup', () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -37,7 +37,7 @@ describe('gsap setup', () => {
 });
 
 describe('gsapScroll setup', () => {
-  type ScrollModule = typeof import('../gsapScroll');
+  type ScrollModule = typeof import('@/lib/gsapScroll');
   let mod: ScrollModule;
 
   beforeAll(async () => {
@@ -46,7 +46,7 @@ describe('gsapScroll setup', () => {
       matches: false, media: query, onchange: null,
       addEventListener: vi.fn(), removeEventListener: vi.fn(), addListener: vi.fn(), removeListener: vi.fn(), dispatchEvent: vi.fn(),
     }));
-    mod = await import('../gsapScroll');
+    mod = await import('@/lib/gsapScroll');
   });
 
   it('points ScrollTrigger at the page scroll container', () => {

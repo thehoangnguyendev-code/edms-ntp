@@ -3,19 +3,24 @@ import React, { useState, useEffect, useRef, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown, Check, Search } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { cn } from '../utils';
+import { cn } from '@/components/ui/utils';
 import { displayText } from '@/utils/machineText';
-import { InlineLoading } from '../loading/Loading';
-import { CONTROL_STATE_CLASSES } from '../controlState';
+import { InlineLoading } from '@/components/ui/loading/Loading';
+import { CONTROL_STATE_CLASSES } from '@/components/ui/controlState';
 import { useDebounce } from '@/hooks/useDebounce';
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { useLanguage, tr } from "@/i18n";
 
 export interface SelectOption {
   label: string;
   value: string | number;
   icon?: React.ReactNode;
+  /** The label is data someone entered (a Document Type, department, person...): shown exactly as stored, never translated. */
+  raw?: boolean;
 }
+
+/** The text of an option in the reader's language; data labels (raw) stay as they are. */
+export const optionText = (option: Pick<SelectOption, "label" | "raw">): string => (option.raw ? option.label : tr(option.label));
 
 export interface SelectOptionGroup {
   groupLabel: string;
@@ -116,7 +121,7 @@ export const Select: React.FC<SelectProps> = ({
 
   const filteredOptions = enableSearch && !onSearch
     ? displayOptions.filter((opt) =>
-      tLabel(opt.label).toLowerCase().includes(localQuery.toLowerCase())
+      (opt.raw ? opt.label : tLabel(opt.label)).toLowerCase().includes(localQuery.toLowerCase())
     )
     : displayOptions;
 
@@ -125,7 +130,7 @@ export const Select: React.FC<SelectProps> = ({
     ? safeGroups.map(g => ({
       ...g,
       options: g.options.filter(opt =>
-        tLabel(opt.label).toLowerCase().includes(localQuery.toLowerCase())
+        (opt.raw ? opt.label : tLabel(opt.label)).toLowerCase().includes(localQuery.toLowerCase())
       )
     })).filter(g => g.options.length > 0)
     : safeGroups;
@@ -391,7 +396,7 @@ export const Select: React.FC<SelectProps> = ({
           "min-w-0 flex-1 truncate text-left",
           selectedOption ? (disabled ? "text-slate-600" : "text-slate-700 font-medium") : "text-slate-400",
         )}>
-          {selectedOption ? displayText(tLabel(selectedOption.label)) : displayPlaceholder}
+          {selectedOption ? displayText(selectedOption.raw ? selectedOption.label : tLabel(selectedOption.label)) : displayPlaceholder}
         </span>
         <ChevronDown
           className={cn(
@@ -491,7 +496,7 @@ export const Select: React.FC<SelectProps> = ({
                             )}
                             style={{ height: rowHeight }}
                           >
-                            <span className={cn("flex-1 text-left", truncateOptions && "min-w-0 truncate")} title={truncateOptions ? displayText(tLabel(option.label)) : undefined}>{displayText(tLabel(option.label))}</span>
+                            <span className={cn("flex-1 text-left", truncateOptions && "min-w-0 truncate")} title={truncateOptions ? displayText(option.raw ? option.label : tLabel(option.label)) : undefined}>{displayText(option.raw ? option.label : tLabel(option.label))}</span>
                             <span className="flex items-center gap-2 shrink-0 ml-2">
                               {option.icon}
                               {isSelected && (
@@ -525,7 +530,7 @@ export const Select: React.FC<SelectProps> = ({
                         )}
                         style={{ height: rowHeight }}
                       >
-                        <span className={cn("flex-1 text-left", truncateOptions && "min-w-0 truncate")} title={truncateOptions ? displayText(tLabel(option.label)) : undefined}>{displayText(tLabel(option.label))}</span>
+                        <span className={cn("flex-1 text-left", truncateOptions && "min-w-0 truncate")} title={truncateOptions ? displayText(option.raw ? option.label : tLabel(option.label)) : undefined}>{displayText(option.raw ? option.label : tLabel(option.label))}</span>
                         <span className="flex items-center gap-2 shrink-0 ml-2">
                           {option.icon}
                           {isSelected && (

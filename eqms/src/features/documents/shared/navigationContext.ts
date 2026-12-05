@@ -1,4 +1,4 @@
-import { ROUTES } from "@/app/routes.constants";
+import { ROUTES } from "@/config/routes";
 import { buildRevisionDetailSnapshotState } from "@/features/documents/shared/detailSnapshotHelpers";
 
 export type WorkspaceNavigationMode = "detail" | "create" | "edit";

@@ -1,8 +1,8 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { LoadingSettings } from '../LoadingSettings';
-import { changedGeneralTabs, revertGeneralTab } from '../generalTabs';
-import type { GeneralConfig } from '../../types';
+import { LoadingSettings } from '@/features/settings/configuration/tabs/LoadingSettings';
+import { changedGeneralTabs, revertGeneralTab } from '@/features/settings/configuration/tabs/generalTabs';
+import type { GeneralConfig } from '@/features/settings/configuration/configuration.types';
 import { Loading } from '@/components/ui/loading';
 
 vi.mock('@/components/branding/BrandLogo', () => ({ useBranding: () => ({ loadingStyle: 'system', loadingColor: '#059669' }) }));

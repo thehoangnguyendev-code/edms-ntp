@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import type { CompletionColumn, CompletionSummary } from "@/services/api/trainingActivities";
-import { CompletionByRow, CompletionSummaryStrip } from "../CompletionByRow";
+import type { CompletionColumn, CompletionSummary } from "@/api/trainingActivities";
+import { CompletionByRow, CompletionSummaryStrip } from "@/features/training-activities/compliance/components/CompletionByRow";
 
 afterEach(cleanup);
 

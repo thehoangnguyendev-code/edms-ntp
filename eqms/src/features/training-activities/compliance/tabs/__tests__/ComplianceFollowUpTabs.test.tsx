@@ -1,17 +1,17 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ReportSelectFilter } from "@/features/report/shared/ReportListToolbar";
+import type { ReportSelectFilter } from "@/components/table/ReportListToolbar";
 
 const api = vi.hoisted(() => ({ suspensions: vi.fn(), retention: vi.fn() }));
 const page = (data: unknown[]) => ({ data, pagination: { page: 1, limit: 10, total: data.length, totalPages: 1 }, retentionYears: 10 });
-vi.mock("@/services/api/trainingActivities", async (importOriginal) => ({ ...(await importOriginal<object>()), trainingFollowUpApi: api }));
+vi.mock("@/api/trainingActivities", async (importOriginal) => ({ ...(await importOriginal<object>()), trainingFollowUpApi: api }));
 const toast = vi.hoisted(() => ({ showToast: () => undefined }));
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => toast }));
-vi.mock("@/features/realtime/useEntityChanged", () => ({ useEntityChanged: () => undefined }));
+vi.mock("@/hooks/useEntityChanged", () => ({ useEntityChanged: () => undefined }));
 
-import { ComplianceSuspensionsTab } from "../ComplianceSuspensionsTab";
-import { ComplianceRetentionTab } from "../ComplianceRetentionTab";
+import { ComplianceSuspensionsTab } from "@/features/training-activities/compliance/tabs/ComplianceSuspensionsTab";
+import { ComplianceRetentionTab } from "@/features/training-activities/compliance/tabs/ComplianceRetentionTab";
 
 const department: ReportSelectFilter = { id: "department", label: "Department", value: "", options: [{ label: "Select Department", value: "" }], onChange: () => undefined };
 const open = { id: "s1", personUserId: "p1", fullName: "Anne Tran", employeeCode: "E-001", position: "Operator", activityId: "a1", trainingNumber: "TRN/QA/26-001", topicText: "Gowning", percent: 55, status: "OPEN", raisedAt: "2026-10-20T08:00:00Z" };

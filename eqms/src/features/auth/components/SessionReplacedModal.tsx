@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AlertModal } from "@/components/ui/modal/AlertModal";
-import { ROUTES } from "@/app/routes.constants";
-import { dispatchSessionEnded, dispatchSessionReplaced, SESSION_REPLACED_EVENT } from "@/app/navigation/routeRedirect";
-import { subscribeNotificationRealtime } from "@/features/notifications/notificationRealtime";
-import { authTokenStore } from "@/services/authTokenStore";
+import { ROUTES } from "@/config/routes";
+import { dispatchSessionEnded, dispatchSessionReplaced, SESSION_REPLACED_EVENT } from "@/lib/navigation/routeRedirect";
+import { subscribeNotificationRealtime } from "@/lib/realtime/notificationRealtime";
+import { authTokenStore } from "@/lib/authTokenStore";
 import { secureStorage } from "@/utils/security";
 import { tr } from "@/i18n";
 

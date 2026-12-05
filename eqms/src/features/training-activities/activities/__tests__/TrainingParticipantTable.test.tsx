@@ -1,8 +1,8 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const api = vi.hoisted(() => ({ participantPage: vi.fn() }));
-vi.mock("@/services/api/trainingActivities", () => ({ trainingActivitiesApi: api, trainingError: (e: unknown) => String(e) }));
-import { TrainingParticipantTable } from "../components/TrainingParticipantTable";
+vi.mock("@/api/trainingActivities", () => ({ trainingActivitiesApi: api, trainingError: (e: unknown) => String(e) }));
+import { TrainingParticipantTable } from "@/features/training-activities/activities/components/TrainingParticipantTable";
 beforeEach(() => api.participantPage.mockReset());
 afterEach(cleanup);
 it("renders the server page without sorting it and sends session, group, search and page", async () => {

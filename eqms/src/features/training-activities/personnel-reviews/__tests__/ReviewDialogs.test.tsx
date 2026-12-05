@@ -3,10 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const reviews = vi.hoisted(() => ({ requirements: vi.fn(), classes: vi.fn(), addToClass: vi.fn(), createClass: vi.fn() }));
 const matrix = vi.hoisted(() => ({ positionsPage: vi.fn() }));
-vi.mock("@/services/api/trainingActivities", async (importOriginal) => ({ ...(await importOriginal<object>()), trainingReviewsApi: reviews, trainingMatrixApi: matrix }));
+vi.mock("@/api/trainingActivities", async (importOriginal) => ({ ...(await importOriginal<object>()), trainingReviewsApi: reviews, trainingMatrixApi: matrix }));
 
-import { ClassDialog, JobRolesDialog, RetrainingDialog } from "../ReviewDialogs";
-import type { TrainingPersonnelReview } from "@/services/api/trainingActivities";
+import { ClassDialog, JobRolesDialog, RetrainingDialog } from "@/features/training-activities/personnel-reviews/reviewDialogs";
+import type { TrainingPersonnelReview } from "@/api/trainingActivities";
 
 const review = { id: "r1", department: "Quality Assurance", matrixDepartmentId: "d-qa", kind: "ABSENCE_RETURN", jobRoleIds: ["j1"], items: [{ itemCode: "T1", checkType: "TRAINING", status: "PENDING", documentNumber: "SOP.0001", label: "x" }] } as unknown as TrainingPersonnelReview;
 

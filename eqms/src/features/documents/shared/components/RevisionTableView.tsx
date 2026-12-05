@@ -6,10 +6,10 @@ import { TablePagination } from "@/components/ui/table/TablePagination";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { SectionLoading } from "@/components/ui/loading/Loading";
 import { DataTable, useCustomColumnLayout, type DataTableAction, type DataTableColumn, type DataTableColumnLayout } from "@/components/ui/table/DataTable";
-import { TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
+import { TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { ExpandedDocumentRow, preloadExpandedDocumentDetails } from "./ExpandedDocumentRow";
-import { hasRevisionExpansion } from "../rowExpansion";
-import type { RelatedDocument, CorrelatedDocument } from "@/features/documents/document-revisions/views/types";
+import { hasRevisionExpansion } from "@/features/documents/shared/rowExpansion";
+import type { RelatedDocument, CorrelatedDocument } from "@/features/documents/document-revisions/views/revisionViews.types";
 
 export interface TableColumn {
   id: string;

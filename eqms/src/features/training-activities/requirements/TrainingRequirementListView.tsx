@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { usePersistedState } from "@/hooks/usePersistedState";
-import { resettingDates, useDateRange, useDepartmentOptions } from "../shared/useListFilters";
+import { resettingDates, useDateRange, useDepartmentOptions } from "@/hooks/listFilters";
 import { useNavigate } from "react-router-dom";
 import { MoreVertical } from "lucide-react";
 import {
@@ -23,8 +23,8 @@ import { PageHeader } from "@/components/ui/page/PageHeader";
 import { Button } from "@/components/ui/button/Button";
 import { Badge } from "@/components/ui/badge/Badge";
 import { FormModal } from "@/components/ui/modal/FormModal";
-import { FormField } from "@/components/ui/form/ResponsiveForm";
-import { Input } from "../shared/TrainingFields";
+import { FormField } from "@/components/ui/form/responsiveForm";
+import { Input } from "@/components/training/trainingFields";
 import { Select } from "@/components/ui/select/Select";
 import { Checkbox } from "@/components/ui/checkbox/Checkbox";
 import { MandatoryTopicsDialog } from "./MandatoryTopicsDialog";
@@ -36,20 +36,20 @@ import {
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { useToast } from "@/components/ui/toast/Toast";
-import { TrainingDateField } from "../shared/TrainingDateField";
+import { TrainingDateField } from "@/components/training/TrainingDateField";
 import { usePermissions } from "@/hooks/usePermissions";
-import { useServerTable } from "@/features/settings/shared/hooks/useServerTable";
+import { useServerTable } from "@/hooks/useServerTable";
 import {
   ReportListToolbar,
   type ReportSelectFilter,
-} from "@/features/report/shared/ReportListToolbar";
+} from "@/components/table/ReportListToolbar";
 import {
   trainingError,
   trainingFormsApi,
   trainingRequirementsApi,
   type TrainingFormFormat,
   type TrainingRequirementSummary,
-} from "@/services/api/trainingActivities";
+} from "@/api/trainingActivities";
 import {
   day,
   localized,
@@ -57,9 +57,9 @@ import {
   trainingBreadcrumbs,
   TRAINING_PAGES,
   when,
-} from "../shared/trainingLabels";
+} from "@/utils/labels/trainingLabels";
 import { tr } from "@/i18n";
-import { useWaitingForMe } from "@/features/navigation/useWaitingForMe";
+import { useWaitingForMe } from "@/hooks/useWaitingForMe";
 import { statusColors } from "@/components/ui/badge/statusColors";
 import type { BadgeColor } from "@/components/ui/badge/Badge";
 

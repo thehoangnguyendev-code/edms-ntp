@@ -3,8 +3,8 @@ import { Link2, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button/Button";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { SectionLoading } from "@/components/ui/loading/Loading";
-import { Input } from "../../shared/TrainingFields";
-import { trainingError, trainingFilesApi } from "@/services/api/trainingActivities";
+import { Input } from "@/components/training/trainingFields";
+import { trainingError, trainingFilesApi } from "@/api/trainingActivities";
 import { tr, trFormat } from "@/i18n";
 
 type Item = Awaited<ReturnType<typeof trainingFilesApi.library>>[number];

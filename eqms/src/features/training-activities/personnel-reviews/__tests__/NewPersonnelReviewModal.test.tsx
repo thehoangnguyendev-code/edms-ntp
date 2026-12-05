@@ -3,15 +3,15 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({ plan: vi.fn(), create: vi.fn() }));
-vi.mock("@/services/api/trainingActivities", async (importOriginal) => ({
+vi.mock("@/api/trainingActivities", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   trainingReviewsApi: api,
   trainingActivitiesApi: { people: () => Promise.resolve([]) },
 }));
-vi.mock("../../shared/useListFilters", () => ({ useDepartmentNameOptions: () => [{ label: "Quality Assurance", value: "Quality Assurance" }, { label: "Quality Control", value: "Quality Control" }] }));
+vi.mock("@/hooks/listFilters", () => ({ useDepartmentNameOptions: () => [{ label: "Quality Assurance", value: "Quality Assurance" }, { label: "Quality Control", value: "Quality Control" }] }));
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 
-import { NewPersonnelReviewModal, emptyReviewForm } from "../NewPersonnelReviewModal";
+import { NewPersonnelReviewModal, emptyReviewForm } from "@/features/training-activities/personnel-reviews/NewPersonnelReviewModal";
 
 const plan = { departmentFrom: "Quality Assurance", closerName: "Carol Pham", closerUserId: "c1", absenceRetrainMonths: 6, problem: null };
 const iso = (offsetDays: number) => { const d = new Date(); d.setDate(d.getDate() + offsetDays); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };

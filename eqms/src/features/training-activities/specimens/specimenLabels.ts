@@ -1,4 +1,4 @@
-import { localized } from "../shared/trainingLabels";
+import { localized } from "@/utils/labels/trainingLabels";
 import { statusColors } from "@/components/ui/badge/statusColors";
 import type { BadgeColor } from "@/components/ui/badge/Badge";
 

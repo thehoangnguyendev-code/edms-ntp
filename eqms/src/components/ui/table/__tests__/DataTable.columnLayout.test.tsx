@@ -1,7 +1,7 @@
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
-import { DataTable, type DataTableColumn } from "../DataTable";
+import { DataTable, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { ToastProvider } from "@/components/ui/toast/Toast";
 
 type Row = { id: string; a: string; b: string; c: string };

@@ -1,6 +1,6 @@
 import type { NavigateFunction } from "react-router-dom";
-import { reportTemplatesApi, reportError } from "@/services/api/reportTemplates";
-import { ROUTES } from "@/app/routes.constants";
+import { reportTemplatesApi, reportError } from "@/api/reportTemplates";
+import { ROUTES } from "@/config/routes";
 
 /**
  * The export of Access Explorer goes through Reports, so that the run is authorized, audited and kept like every other report: it opens the run page of the template made from the Report Type

@@ -3,13 +3,13 @@ import { Badge } from "@/components/ui/badge/Badge";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import { SectionLoading } from "@/components/ui/loading/Loading";
 import { useToast } from "@/components/ui/toast";
-import { settingsApi } from "@/services/api/settings";
-import type { PermissionSetResponse } from "@/services/api/settings";
+import { settingsApi } from "@/api/settings";
+import type { PermissionSetResponse } from "@/api/settings";
 import { PermissionSplitExplorer } from "@/features/security-authorization/shared/explorer/PermissionSplitExplorer";
 import { usePermissionCatalog } from "@/features/security-authorization/shared/usePermissionCatalog";
-import { DOCUMENT_CONTROL_VIEW_ALL_CODES, applyVisibilityChoice, type DocumentControlVisibilityChoice } from "../../shared/documentControlVisibility";
-import { RecordVisibilityForModule, hasRecordVisibility } from "../../shared/RecordVisibilityForModule";
-import { applyModuleVisibility, type ModuleVisibilityDef } from "../../shared/moduleVisibility";
+import { DOCUMENT_CONTROL_VIEW_ALL_CODES, applyVisibilityChoice, type DocumentControlVisibilityChoice } from "@/features/security-authorization/access-profiles/shared/documentControlVisibility";
+import { RecordVisibilityForModule, hasRecordVisibility } from "@/features/security-authorization/access-profiles/shared/RecordVisibilityForModule";
+import { applyModuleVisibility, type ModuleVisibilityDef } from "@/features/security-authorization/access-profiles/shared/moduleVisibility";
 import { tr } from "@/i18n";
 
 /**

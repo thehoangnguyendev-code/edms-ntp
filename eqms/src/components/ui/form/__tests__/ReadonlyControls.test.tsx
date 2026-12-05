@@ -1,13 +1,13 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { Input, Textarea } from '../ResponsiveForm';
-import { CONTROL_STATE_CLASSES } from '../../controlState';
-import { Select } from '../../select/Select';
-import { MultiSelect } from '../../select/MultiSelect';
-import { DateTimePicker } from '../../datetime-picker/DateTimePicker';
-import { DateRangePicker } from '../../datetime-picker/DateRangePicker';
-import { TimePicker } from '../../datetime-picker/TimePicker';
+import { Input, Textarea } from '@/components/ui/form/responsiveForm';
+import { CONTROL_STATE_CLASSES } from '@/components/ui/controlState';
+import { Select } from '@/components/ui/select/Select';
+import { MultiSelect } from '@/components/ui/select/MultiSelect';
+import { DateTimePicker } from '@/components/ui/datetime-picker/DateTimePicker';
+import { DateRangePicker } from '@/components/ui/datetime-picker/DateRangePicker';
+import { TimePicker } from '@/components/ui/datetime-picker/TimePicker';
 
 describe('readonly controls share Document General Information styling', () => {
   it('keeps a readonly input focusable and copyable, with the reference cursor and focus border', async () => {

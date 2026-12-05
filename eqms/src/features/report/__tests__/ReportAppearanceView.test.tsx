@@ -1,11 +1,11 @@
-import "../testing/browserStubs";
+import "@/features/report/testing/browserStubs";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/components/ui/toast/Toast";
-import { ReportAppearanceView } from "../appearance/ReportAppearanceView";
-import { reportAppearanceApi } from "@/services/api/reportAppearance";
-import { defaultReportLayout } from "@/services/api/reportTemplates";
+import { ReportAppearanceView } from "@/features/report/appearance/ReportAppearanceView";
+import { reportAppearanceApi } from "@/features/report/api/reportAppearance";
+import { defaultReportLayout } from "@/api/reportTemplates";
 
 let canManage = true;
 vi.mock("@/hooks/usePermissions", () => ({ usePermissions: () => ({ hasAnyPermission: (codes: string[]) => canManage && codes.includes("reports.appearance.manage"), hasPermission: () => canManage }) }));
@@ -17,14 +17,14 @@ vi.mock("@/components/ui/page/PageHeader", () => ({
     </header>
   ),
 }));
-vi.mock("../appearance/ReportAppearanceEditor", () => ({
+vi.mock("@/features/report/appearance/ReportAppearanceEditor", () => ({
   ReportAppearanceEditor: ({ value, disabled, onChange }: any) => (
     <div data-testid="appearance" data-disabled={disabled}>
       <input aria-label="Appearance header" value={value.header} disabled={disabled} onChange={(e) => onChange({ ...value, header: e.target.value })} />
     </div>
   ),
 }));
-vi.mock("@/services/api/reportAppearance", () => ({ reportAppearanceApi: { get: vi.fn(), update: vi.fn(), create: vi.fn(), list: vi.fn() } }));
+vi.mock("@/features/report/api/reportAppearance", () => ({ reportAppearanceApi: { get: vi.fn(), update: vi.fn(), create: vi.fn(), list: vi.fn() } }));
 
 const loaded = { id: "a1", name: "Standard", status: "ACTIVE", appearance: defaultReportLayout(), version: 4, createdAt: "2026-11-14T00:00:00Z", updatedAt: "2026-11-14T00:00:00Z" };
 

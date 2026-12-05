@@ -1,9 +1,9 @@
-import "../testing/browserStubs";
+import "@/features/report/testing/browserStubs";
 import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { ReportTypeDetailView } from "../types/ReportTypeDetailView";
-import { reportTypesApi } from "@/services/api/reportTypes";
+import { ReportTypeDetailView } from "@/features/report/types/ReportTypeDetailView";
+import { reportTypesApi } from "@/features/report/api/reportTypes";
 
 vi.mock("@/components/ui/page/PageHeader", () => ({
   PageHeader: ({ title, actions }: any) => (
@@ -13,7 +13,7 @@ vi.mock("@/components/ui/page/PageHeader", () => ({
     </header>
   ),
 }));
-vi.mock("@/services/api/reportTypes", () => ({ reportTypesApi: { detail: vi.fn() } }));
+vi.mock("@/features/report/api/reportTypes", () => ({ reportTypesApi: { detail: vi.fn() } }));
 
 const detail = {
   code: "CONTROLLED_COPIES",

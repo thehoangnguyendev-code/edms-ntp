@@ -2,13 +2,13 @@ import { useEffect, useState } from "react";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import { Button } from "@/components/ui/button/Button";
 import { IconTrash } from "@tabler/icons-react";
-import { dictionaryApi } from "@/services/api/dictionary";
+import { dictionaryApi } from "@/api/dictionary";
 import { Checkbox } from "@/components/ui/checkbox/Checkbox";
 import { Select } from "@/components/ui/select/Select";
-import { METHOD_LABEL } from "@/features/training-activities/shared/trainingLabels";
-import { trainingLegacyApi, type TrainingLegacyNumberInfo } from "@/services/api/trainingActivities";
-import { ProposedParticipantsField, type ProposedPerson } from "@/features/training-activities/shared/ProposedParticipantsField";
-import { TrainingFileDropzone } from "@/features/training-activities/shared/TrainingFileDropzone";
+import { METHOD_LABEL } from "@/utils/labels/trainingLabels";
+import { trainingLegacyApi, type TrainingLegacyNumberInfo } from "@/api/trainingActivities";
+import { ProposedParticipantsField, type ProposedPerson } from "@/components/training/ProposedParticipantsField";
+import { TrainingFileDropzone } from "@/components/files/TrainingFileDropzone";
 import { tr } from "@/i18n";
 
 /** What the person enters about the paper training of one revision (besides the Training Number and the completion date, which are fields of the section itself). */
@@ -238,7 +238,7 @@ export function LegacyTrainingEvidence({
 function PaperTraineesEditor({ value, onChange, showValidation }: { value: LegacyPaperTrainee[]; onChange: (next: LegacyPaperTrainee[]) => void; showValidation: boolean }) {
   const [departments, setDepartments] = useState<{ value: string; label: string }[]>([]);
   useEffect(() => {
-    dictionaryApi.getDepartments().then((rows) => setDepartments((rows ?? []).filter((d) => d.isActive).map((d) => ({ value: d.id, label: d.name })))).catch(() => setDepartments([]));
+    dictionaryApi.getDepartments().then((rows) => setDepartments((rows ?? []).filter((d) => d.isActive).map((d) => ({ value: d.id, raw: true, label: d.name })))).catch(() => setDepartments([]));
   }, []);
   const update = (index: number, patch: Partial<LegacyPaperTrainee>) => onChange(value.map((p, i) => (i === index ? { ...p, ...patch } : p)));
   return (

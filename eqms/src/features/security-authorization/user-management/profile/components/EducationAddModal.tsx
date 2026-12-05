@@ -6,8 +6,8 @@ import { Button } from "@/components/ui/button/Button";
 import { Select } from "@/components/ui/select/Select";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { cn } from "@/components/ui/utils";
-import { educationApi } from "@/services/api";
-import type { EducationItem } from "../../types";
+import { educationApi } from "@/api/education";
+import type { EducationItem } from "@/types/userManagement.types";
 import { tr } from "@/i18n";
 
 interface EducationAddModalProps {
@@ -54,13 +54,13 @@ export const EducationAddModal: React.FC<EducationAddModalProps> = ({ isOpen, on
 
       if (degreeLevelsResult.status === "fulfilled") {
         setDegreeOptions(degreeLevelsResult.value.map((item) => ({
-          label: item.name,
+          raw: true, label: item.name,
           value: item.name,
         })));
       }
       if (schoolsResult.status === "fulfilled") {
         setSchoolOptions(schoolsResult.value.map((item) => ({
-          label: item.name,
+          raw: true, label: item.name,
           value: item.name,
         })));
       }

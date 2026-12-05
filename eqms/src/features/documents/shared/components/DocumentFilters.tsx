@@ -1,3 +1,4 @@
+import { optionText } from "@/components/ui/select/Select";
 import { ClearFiltersButton, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
 import React from "react";
 import { Search, X, Check } from "lucide-react";
@@ -6,7 +7,7 @@ import { DateRangePicker } from "@/components/ui/datetime-picker/DateRangePicker
 import { Button } from "@/components/ui/button/Button";
 import { FilterDrawer, FilterAccordionItem } from "@/components/ui/filter/FilterDrawer";
 import { cn } from "@/components/ui/utils";
-import type { DocumentStatus } from "@/features/documents/types";
+import type { DocumentStatus } from "@/types/document";
 import { IconFilter2 } from "@tabler/icons-react";
 import { DesktopFilterPanel, type DesktopFilterField } from '@/components/ui/filter/DesktopFilterPanel';
 import { FilterOptionList } from '@/components/ui/filter/FilterOptionList';
@@ -521,7 +522,7 @@ export const DocumentFilters: React.FC<DocumentFiltersProps> = ({
                 onClick={() => onStatusChange(opt.value as DocumentStatus | "All")}
                 className={getOptionClassName(statusFilter === opt.value)}
               >
-                <span className="text-xs">{tr(opt.label)}</span>
+                <span className="text-xs">{optionText(opt)}</span>
                 {statusFilter === opt.value && <Check size={16} className="text-emerald-500" />}
               </button>
             ))}
@@ -541,7 +542,7 @@ export const DocumentFilters: React.FC<DocumentFiltersProps> = ({
                   onClick={() => onTypeChange(opt.value as string)}
                   className={getOptionClassName(typeFilter === opt.value)}
                 >
-                  <span className="text-xs">{tr(opt.label)}</span>
+                  <span className="text-xs">{optionText(opt)}</span>
                   {typeFilter === opt.value && <Check size={16} className="text-emerald-500" />}
                 </button>
               ))}
@@ -562,7 +563,7 @@ export const DocumentFilters: React.FC<DocumentFiltersProps> = ({
                   onClick={() => onBusinessUnitChange(opt.value as string)}
                   className={getOptionClassName(businessUnitFilter === opt.value)}
                 >
-                  <span className="text-xs">{tr(opt.label)}</span>
+                  <span className="text-xs">{optionText(opt)}</span>
                   {businessUnitFilter === opt.value && <Check size={16} className="text-emerald-500" />}
                 </button>
               ))}
@@ -583,7 +584,7 @@ export const DocumentFilters: React.FC<DocumentFiltersProps> = ({
                   onClick={() => onDepartmentChange(opt.value as string)}
                   className={getOptionClassName(departmentFilter === opt.value)}
                 >
-                  <span className="text-xs">{tr(opt.label)}</span>
+                  <span className="text-xs">{optionText(opt)}</span>
                   {departmentFilter === opt.value && <Check size={16} className="text-emerald-500" />}
                 </button>
               ))}
@@ -604,7 +605,7 @@ export const DocumentFilters: React.FC<DocumentFiltersProps> = ({
                 onClick={() => !authorFilterDisabled && onAuthorChange(opt.value as string)}
                 className={getOptionClassName(authorFilter === opt.value)}
               >
-                <span className="text-xs">{tr(opt.label)}</span>
+                <span className="text-xs">{optionText(opt)}</span>
                 {authorFilter === opt.value && <Check size={16} className="text-emerald-500" />}
               </button>
             ))}
@@ -624,7 +625,7 @@ export const DocumentFilters: React.FC<DocumentFiltersProps> = ({
                   onClick={() => onReviewerChange(opt.value as string)}
                   className={getOptionClassName(reviewerFilter === opt.value)}
                 >
-                  <span className="text-xs">{tr(opt.label)}</span>
+                  <span className="text-xs">{optionText(opt)}</span>
                   {reviewerFilter === opt.value && <Check size={16} className="text-emerald-500" />}
                 </button>
               ))}
@@ -645,7 +646,7 @@ export const DocumentFilters: React.FC<DocumentFiltersProps> = ({
                   onClick={() => onApproverChange(opt.value as string)}
                   className={getOptionClassName(approverFilter === opt.value)}
                 >
-                  <span className="text-xs">{tr(opt.label)}</span>
+                  <span className="text-xs">{optionText(opt)}</span>
                   {approverFilter === opt.value && <Check size={16} className="text-emerald-500" />}
                 </button>
               ))}
@@ -666,7 +667,7 @@ export const DocumentFilters: React.FC<DocumentFiltersProps> = ({
                   onClick={() => onRelatedDocumentFilterChange(opt.value)}
                   className={getOptionClassName(relatedDocumentFilter === opt.value)}
                 >
-                  <span className="text-xs">{tr(opt.label)}</span>
+                  <span className="text-xs">{optionText(opt)}</span>
                   {relatedDocumentFilter === opt.value && <Check size={16} className="text-emerald-500" />}
                 </button>
               ))}
@@ -687,7 +688,7 @@ export const DocumentFilters: React.FC<DocumentFiltersProps> = ({
                   onClick={() => onCorrelatedDocumentFilterChange(opt.value)}
                   className={getOptionClassName(correlatedDocumentFilter === opt.value)}
                 >
-                  <span className="text-xs">{tr(opt.label)}</span>
+                  <span className="text-xs">{optionText(opt)}</span>
                   {correlatedDocumentFilter === opt.value && <Check size={16} className="text-emerald-500" />}
                 </button>
               ))}
@@ -708,7 +709,7 @@ export const DocumentFilters: React.FC<DocumentFiltersProps> = ({
                   onClick={() => onTemplateFilterChange(opt.value)}
                   className={getOptionClassName(templateFilter === opt.value)}
                 >
-                  <span className="text-xs">{tr(opt.label)}</span>
+                  <span className="text-xs">{optionText(opt)}</span>
                   {templateFilter === opt.value && <Check size={16} className="text-emerald-500" />}
                 </button>
               ))}

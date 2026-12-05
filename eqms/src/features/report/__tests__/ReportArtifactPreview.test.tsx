@@ -1,18 +1,18 @@
-import "../testing/browserStubs";
+import "@/features/report/testing/browserStubs";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { ReportArtifactPreview } from "../history/ReportArtifactPreview";
-import { reportsApi } from "@/services/api/reports";
+import { ReportArtifactPreview } from "@/features/report/history/ReportArtifactPreview";
+import { reportsApi } from "@/api/reports";
 
-vi.mock("@/features/documents/shared/components/PdfPreviewModal", () => ({ PdfPreviewModal: ({ fileUrl, title }: any) => <div data-testid="pdf-viewer" data-url={fileUrl}>{title}</div> }));
-vi.mock("@/features/documents/shared/components/OnlyOfficeDocumentViewer", () => ({
+vi.mock("@/components/document-viewer/PdfPreviewModal", () => ({ PdfPreviewModal: ({ fileUrl, title }: any) => <div data-testid="pdf-viewer" data-url={fileUrl}>{title}</div> }));
+vi.mock("@/components/document-viewer/OnlyOfficeDocumentViewer", () => ({
   OnlyOfficeDocumentViewer: ({ loadConfig }: any) => (
     <button onClick={() => loadConfig()}>
       office viewer
     </button>
   ),
 }));
-vi.mock("@/services/api/reports", () => ({ reportsApi: { previewArtifact: vi.fn(), artifactViewConfig: vi.fn() } }));
+vi.mock("@/api/reports", () => ({ reportsApi: { previewArtifact: vi.fn(), artifactViewConfig: vi.fn() } }));
 
 beforeEach(() => {
   vi.clearAllMocks();

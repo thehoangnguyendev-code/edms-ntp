@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button/Button";
 import { Checkbox } from "@/components/ui/checkbox/Checkbox";
 import { SectionLoading } from "@/components/ui/loading/Loading";
 import { TabNav, type TabItem } from "@/components/ui/tabs/TabNav";
-import { DocumentPdfViewer } from "@/features/documents/shared/components/DocumentPdfViewer";
+import { DocumentPdfViewer } from "@/components/document-viewer/DocumentPdfViewer";
 import { tr } from "@/i18n";
 
 type Paper = "test" | "key";

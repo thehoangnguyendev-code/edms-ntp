@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { ROUTES } from '@/app/routes.constants';
-import { documentApi } from '@/services/api/documents';
-import { navigationApi } from '@/services/api/navigation';
-import { notificationApi } from '@/services/api/notifications';
-import type { NavItem } from '@/types';
+import { ROUTES } from '@/config/routes';
+import { documentApi } from '@/api/documents';
+import { navigationApi } from '@/api/navigation';
+import { notificationApi } from '@/api/notifications';
+import type { NavItem } from "@/types/app";
 import { tr } from '@/i18n';
 
 export interface QuickPlace {

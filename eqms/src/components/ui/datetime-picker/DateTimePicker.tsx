@@ -6,8 +6,8 @@ import { CONTROL_STATE_CLASSES } from "@/components/ui/controlState";
 import { ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
 import { IconCalendarWeek } from '@tabler/icons-react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { cn } from '../utils';
-import { Button } from '../button/Button';
+import { cn } from '@/components/ui/utils';
+import { Button } from '@/components/ui/button/Button';
 import { tr } from "@/i18n";
 
 /**

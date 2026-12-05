@@ -4,29 +4,29 @@ import { useNavigate } from"react-router-dom";
 import { Button } from"@/components/ui/button/Button";
 import { AlertModal } from"@/components/ui/modal/AlertModal";
 import { NavigationGuardModal } from"@/components/ui/modal/NavigationGuardModal";
-import { CredentialsModal } from"../components/CredentialsModal";
+import { CredentialsModal } from "@/features/security-authorization/user-management/profile/components/CredentialsModal";
 import { useToast } from"@/components/ui/toast";
-import { NewUser } from"../../types";
-import { USER_MANAGEMENT_ROUTES } from"../../constants";
+import { NewUser } from"@/types/userManagement.types";
 import { PageHeader } from"@/components/ui/page/PageHeader";
 import { Progress } from "@/components/ui/progress";
 import { addUser as addUserBreadcrumb } from"@/components/ui/breadcrumb/breadcrumbs.config";
 import { FullPageLoading } from"@/components/ui/loading/Loading";
-import { settingsApi, type AccessProfileResponse } from "@/services/api/settings";
-import { dictionaryApi } from "@/services/api";
-import type { User, EducationItem, Certification } from "../../types";
-import { isFutureDateValue, isValidEmail, isValidPhone, normalizeDigitsOnly } from "../validation";
+import { settingsApi, type AccessProfileResponse } from "@/api/settings";
+import { dictionaryApi } from "@/api/dictionary";
+import type { User, EducationItem, Certification } from "@/types/userManagement.types";
+import { isFutureDateValue, isValidEmail, isValidPhone, normalizeDigitsOnly } from "@/features/security-authorization/user-management/profile/validation";
 import { useSodAccessProfileCheck } from "@/features/security-authorization/shared/useSodAccessProfileCheck";
 import { usePermissions } from "@/hooks/usePermissions";
-import { PersonalTab } from "../tabs/PersonalTab";
-import { EmploymentTab } from "../tabs/EmploymentTab";
-import { QualificationsTab } from "../tabs/QualificationsTab";
-import { AccountStatusTab } from "../tabs/AccountStatusTab";
-import { SecurityAuthorizationTab } from "../tabs/SecurityAuthorizationTab";
-import { ProfileTabLayout, profileTabItems } from "../components/ProfileTabLayout";
-import type { ProfileTabId } from "../components/ProfileTabLayout";
-import { TOTAL_REQUIRED, countMissingRequired, tabsWithErrors } from "../requiredFields";
+import { PersonalTab } from "@/features/security-authorization/user-management/profile/tabs/PersonalTab";
+import { EmploymentTab } from "@/features/security-authorization/user-management/profile/tabs/EmploymentTab";
+import { QualificationsTab } from "@/features/security-authorization/user-management/profile/tabs/QualificationsTab";
+import { AccountStatusTab } from "@/features/security-authorization/user-management/profile/tabs/AccountStatusTab";
+import { SecurityAuthorizationTab } from "@/features/security-authorization/user-management/profile/tabs/SecurityAuthorizationTab";
+import { ProfileTabLayout, profileTabItems } from "@/features/security-authorization/user-management/profile/components/ProfileTabLayout";
+import type { ProfileTabId } from "@/features/security-authorization/user-management/profile/components/ProfileTabLayout";
+import { TOTAL_REQUIRED, countMissingRequired, tabsWithErrors } from "@/features/security-authorization/user-management/profile/requiredFields";
 import { tr, trFormat, getCatalogLanguage } from "@/i18n";
+import { ROUTES } from "@/config/routes";
 
 type LookupOption = { label: string; value: string };
 type DictionaryBusinessUnit = { name: string; isActive?: boolean };
@@ -37,7 +37,7 @@ const toLookupOptions = (items?: Array<{ label?: string | null; value?: string |
  Array.isArray(items)
   ? items
     .filter((item): item is { label: string; value: string } => Boolean(item?.label && item?.value))
-    .map((item) => ({ label: item.label, value: item.value }))
+    .map((item) => ({ raw: true, label: item.label, value: item.value }))
   : [];
 
 const normalizeApiMessage = (error: unknown): { title: string; message: string } => {
@@ -180,7 +180,7 @@ export const AddUserView: React.FC = () => {
       position.businessUnit === newUser.businessUnit &&
       position.department === newUser.department
     )
-    .map((position) => ({ label: position.name, value: position.name }));
+    .map((position) => ({ raw: true, label: position.name, value: position.name }));
 
    return filtered.length > 0 ? [...base, ...filtered] : base;
   }, [positions, newUser.businessUnit, newUser.department, getCatalogLanguage()]);
@@ -237,7 +237,7 @@ export const AddUserView: React.FC = () => {
     }
 
     if (businessUnitsResult.status === "fulfilled") {
-     const businessUnitOptions = toLookupOptions(businessUnitsResult.value.map((item) => ({ label: item.name, value: item.name })));
+     const businessUnitOptions = toLookupOptions(businessUnitsResult.value.map((item) => ({ raw: true, label: item.name, value: item.name })));
      if (businessUnitOptions.length > 0) {
       setLookupBusinessUnits((prev) => dedupeLookupOptions([...prev, ...businessUnitOptions]));
      }
@@ -251,7 +251,7 @@ export const AddUserView: React.FC = () => {
     }
 
     if (departmentsResult.status === "fulfilled") {
-     const departmentOptions = toLookupOptions(departmentsResult.value.map((item) => ({ label: item.name, value: item.name })));
+     const departmentOptions = toLookupOptions(departmentsResult.value.map((item) => ({ raw: true, label: item.name, value: item.name })));
      if (departmentOptions.length > 0) {
       setLookupDepartments((prev) => dedupeLookupOptions([...prev, ...departmentOptions]));
      }
@@ -265,7 +265,7 @@ export const AddUserView: React.FC = () => {
     }
 
     if (positionsResult.status === "fulfilled") {
-     const positionOptions = toLookupOptions(positionsResult.value.map((item) => ({ label: item.name, value: item.name })));
+     const positionOptions = toLookupOptions(positionsResult.value.map((item) => ({ raw: true, label: item.name, value: item.name })));
      if (positionOptions.length > 0) {
       setLookupPositions((prev) => dedupeLookupOptions([...prev, ...positionOptions]));
      }
@@ -290,7 +290,7 @@ export const AddUserView: React.FC = () => {
     }
 
     if (managerOptionsResult.status === "fulfilled") {
-     setManagerLookupOptions(managerOptionsResult.value.map((m) => ({ label: m.label, value: m.value })));
+     setManagerLookupOptions(managerOptionsResult.value.map((m) => ({ raw: true, label: m.label, value: m.value })));
     } else if (import.meta.env.DEV) {
      console.error("Failed to load manager options", managerOptionsResult.reason);
     }
@@ -550,13 +550,13 @@ export const AddUserView: React.FC = () => {
  const handleConfirmCancel = () => {
  setShowCancelModal(false);
  setIsNavigating(true);
- setTimeout(() => navigate(USER_MANAGEMENT_ROUTES.LIST), 600);
+ setTimeout(() => navigate(ROUTES.SETTINGS.USERS), 600);
  };
 
  const handleCredentialsClose = () => {
  setShowCredentialsModal(false);
  setIsNavigating(true);
- setTimeout(() => navigate(USER_MANAGEMENT_ROUTES.LIST), 600);
+ setTimeout(() => navigate(ROUTES.SETTINGS.USERS), 600);
  };
 
  const employeeCodeDisplay = newUser.employeeCode || "NTP.";
@@ -612,7 +612,7 @@ export const AddUserView: React.FC = () => {
 
  const businessUnitOptions = dedupeLookupOptions([
   ...lookupBusinessUnits,
-  ...businessUnits.map((unit) => ({ label: unit.name, value: unit.name })),
+  ...businessUnits.map((unit) => ({ raw: true, label: unit.name, value: unit.name })),
  ]);
  const departmentOptions = dedupeLookupOptions([
   ...lookupDepartments,
@@ -677,7 +677,7 @@ export const AddUserView: React.FC = () => {
  <div className="flex w-full flex-1 flex-col gap-4 md:gap-6">
   {/* Header */}
   <PageHeader
-   title={tr("Add New User")}
+   title={tr("Add User")}
    breadcrumbItems={addUserBreadcrumb(navigate)}
    actions={
     <>

@@ -4,8 +4,8 @@ import { Checkbox } from "@/components/ui/checkbox/Checkbox";
 import { Select, type SelectOption } from "@/components/ui/select/Select";
 import { MultiSelect } from "@/components/ui/select/MultiSelect";
 import { cn } from "@/components/ui/utils";
-import { DocumentRelationships, type ParentDocument, type RelatedDocument } from "../new-tabs";
-import { Field } from "./LegacyField";
+import { DocumentRelationships, type ParentDocument, type RelatedDocument } from "@/features/documents/document-list/document-creation/new-tabs";
+import { LegacyField } from "./LegacyField";
 import {
   FIELD_INPUT,
   FIELD_TEXTAREA,
@@ -75,7 +75,7 @@ export const DocumentInformationTab: React.FC<DocumentInformationTabProps> = ({
 }) => (
   <div className="space-y-4 md:space-y-5">
     <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
-      <Field label={tr("Document Type")} required>
+      <LegacyField label={tr("Document Type")} required>
         <Select
           value={form.documentType}
           onChange={(v) => {
@@ -92,8 +92,8 @@ export const DocumentInformationTab: React.FC<DocumentInformationTabProps> = ({
             {tr("Document Type is required.")}
           </p>
         )}
-      </Field>
-      <Field
+      </LegacyField>
+      <LegacyField
         label={tr("Sub-Type")}
       >
         <Select
@@ -107,8 +107,8 @@ export const DocumentInformationTab: React.FC<DocumentInformationTabProps> = ({
           }
           disabled={!form.documentType}
         />
-      </Field>
-      <Field
+      </LegacyField>
+      <LegacyField
         label={tr("Document Number")}
         hint={
           documentNumberPrefix
@@ -203,8 +203,8 @@ export const DocumentInformationTab: React.FC<DocumentInformationTabProps> = ({
             </>
           );
         })()}
-      </Field>
-      <Field label={tr("Document Name")} required>
+      </LegacyField>
+      <LegacyField label={tr("Document Name")} required>
         <input
           className={FIELD_INPUT}
           value={form.documentName}
@@ -216,7 +216,7 @@ export const DocumentInformationTab: React.FC<DocumentInformationTabProps> = ({
             {tr("Document Name is required.")}
           </p>
         )}
-      </Field>
+      </LegacyField>
       <div className="flex items-center gap-3">
         <label
           htmlFor="legacyIsTemplate"
@@ -230,15 +230,15 @@ export const DocumentInformationTab: React.FC<DocumentInformationTabProps> = ({
           onChange={(checked) => setField("isTemplate", checked)}
         />
       </div>
-      <Field label={tr("Title in Local Language")}>
+      <LegacyField label={tr("Title in Local Language")}>
         <input
           className={FIELD_INPUT}
           value={form.titleLocalLanguage}
           onChange={(e) => setField("titleLocalLanguage", e.target.value)}
           placeholder={tr("Optional")}
         />
-      </Field>
-      <Field label={tr("Business Unit")} required>
+      </LegacyField>
+      <LegacyField label={tr("Business Unit")} required>
         <Select
           value={form.businessUnit}
           onChange={(v) => {
@@ -255,8 +255,8 @@ export const DocumentInformationTab: React.FC<DocumentInformationTabProps> = ({
             {tr("Business Unit is required.")}
           </p>
         )}
-      </Field>
-      <Field label={tr("Department")} required>
+      </LegacyField>
+      <LegacyField label={tr("Department")} required>
         <Select
           value={form.department}
           onChange={(v) => setField("department", String(v))}
@@ -274,8 +274,8 @@ export const DocumentInformationTab: React.FC<DocumentInformationTabProps> = ({
             {tr("Department is required.")}
           </p>
         )}
-      </Field>
-      <Field
+      </LegacyField>
+      <LegacyField
         label={tr("Reviewer(s)")}
         required
         hint={tr("Who reviews this document going forward, starting with its NEXT revision (via Upgrade Revision) -- not the historical paper reviewer recorded per revision below.")}
@@ -291,8 +291,8 @@ export const DocumentInformationTab: React.FC<DocumentInformationTabProps> = ({
         {showValidation && form.reviewerIds.length === 0 && (
           <p className="text-xs text-red-600 mt-1">{tr("Reviewer(s) is required.")}</p>
         )}
-      </Field>
-      <Field
+      </LegacyField>
+      <LegacyField
         label={tr("Approver")}
         required
         hint={tr("Who approves this document going forward, starting with its NEXT revision -- not the historical paper approver recorded per revision below.")}
@@ -308,8 +308,8 @@ export const DocumentInformationTab: React.FC<DocumentInformationTabProps> = ({
         {showValidation && !form.approverId && (
           <p className="text-xs text-red-600 mt-1">{tr("Approver is required.")}</p>
         )}
-      </Field>
-      <Field label={tr("Periodic Review Cycle (Months)")} required>
+      </LegacyField>
+      <LegacyField label={tr("Periodic Review Cycle (Months)")} required>
         <input
           type="number"
           min="1"
@@ -324,8 +324,8 @@ export const DocumentInformationTab: React.FC<DocumentInformationTabProps> = ({
         {showValidation && !form.periodicReviewCycle.trim() && (
           <p className="text-xs text-red-600 mt-1">{tr("Periodic Review Cycle is required.")}</p>
         )}
-      </Field>
-      <Field label={tr("Periodic Review Notification (Days)")} required>
+      </LegacyField>
+      <LegacyField label={tr("Periodic Review Notification (Days)")} required>
         <input
           type="number"
           min="1"
@@ -340,19 +340,19 @@ export const DocumentInformationTab: React.FC<DocumentInformationTabProps> = ({
         {showValidation && !form.periodicReviewNotification.trim() && (
           <p className="text-xs text-red-600 mt-1">{tr("Periodic Review Notification is required.")}</p>
         )}
-      </Field>
+      </LegacyField>
       <div className="md:col-span-2">
-        <Field label={tr("Language")}>
+        <LegacyField label={tr("Language")}>
           <Select
             value={form.language}
             onChange={(v) => setField("language", String(v))}
             options={LANGUAGE_OPTIONS}
             enableSearch={false}
           />
-        </Field>
+        </LegacyField>
       </div>
       <div className="md:col-span-2">
-        <Field
+        <LegacyField
           label={tr("Migration Justification")}
           required
         >
@@ -370,7 +370,7 @@ export const DocumentInformationTab: React.FC<DocumentInformationTabProps> = ({
               {tr("Migration Justification is required.")}
             </p>
           )}
-        </Field>
+        </LegacyField>
       </div>
     </div>
 

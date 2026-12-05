@@ -215,6 +215,9 @@ public class AuditTrailService {
     private final ObjectProvider<DocumentAuthorizationService> documentAuthorizationServiceProvider;
     @org.springframework.beans.factory.annotation.Autowired
     private ObjectProvider<com.eqms.service.training.TrainingAuditAccess> trainingAuditAccess;
+    /** Resolved lazily: the Training impact service writes audit records itself. */
+    @org.springframework.beans.factory.annotation.Autowired
+    private ObjectProvider<com.eqms.service.training.TrainingImpactService> trainingImpactService;
     /** Resolved lazily: the Uncontrolled Copy service writes audit records itself. */
     @org.springframework.beans.factory.annotation.Autowired
     private ObjectProvider<UncontrolledCopyService> uncontrolledCopyService;
@@ -811,7 +814,13 @@ public class AuditTrailService {
                 // no separate documents.document.view_audit / global audit.view permission exists anymore.
                 // Whoever can view the Document or Revision (Author, Co-author, Reviewer/Approver, Admin/DCO,
                 // or a broad viewer via Record visibility = "All") can see its Audit Trail tab.
-                requireScopedEntityView(module, entityId.toString());
+                try {
+                    requireScopedEntityView(module, entityId.toString());
+                } catch (AccessDeniedException denied) {
+                    // The Audit Trail tab of a Document Impact Assessment line shows its document's entries: whoever may open such a line reads them (owner 2026-12-04).
+                    com.eqms.service.training.TrainingImpactService lines = trainingImpactService == null ? null : trainingImpactService.getIfAvailable();
+                    if (!"DOCUMENT".equals(normalized) || lines == null || !lines.canOpenALineOf(actor, entityId)) throw denied;
+                }
                 return;
             }
             default -> {
@@ -1097,15 +1106,6 @@ public class AuditTrailService {
             String comment
     ) {
         persistWithoutAccount(externalIdentifier, "External recipient", entityType, entityName, entityId, actionType, fromStatus, toStatus, comment);
-    }
-
-    /**
-     * Records an action of the person who operates the maintenance window: the Super Administrator (who is outside the user table) or
-     * a person with the maintenance bypass. The name is kept as an immutable snapshot, like an external recipient; no user account is involved.
-     */
-    @Transactional
-    public void logMaintenanceOperator(String operator, String entityType, String entityName, UUID entityId, String actionType, String fromStatus, String toStatus, String comment) {
-        persistWithoutAccount(operator, "Maintenance operator", entityType, entityName, entityId, actionType, fromStatus, toStatus, comment);
     }
 
     /**

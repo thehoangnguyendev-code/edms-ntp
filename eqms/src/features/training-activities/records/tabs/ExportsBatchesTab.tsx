@@ -4,7 +4,7 @@ import { MoreVertical } from "lucide-react";
 import { IconBan, IconCheck, IconFileDownload } from "@tabler/icons-react";
 import { Badge } from "@/components/ui/badge/Badge";
 import { ESignatureModal } from "@/components/ui/esign-modal/ESignatureModal";
-import { FormField } from "@/components/ui/form/ResponsiveForm";
+import { FormField } from "@/components/ui/form/responsiveForm";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { Select } from "@/components/ui/select/Select";
 import { DataTable, useCustomColumnLayout, type DataTableColumn } from "@/components/ui/table/DataTable";
@@ -13,15 +13,15 @@ import { TablePagination } from "@/components/ui/table/TablePagination";
 import { PortalDropdownMenu, DropdownMenuItem } from "@/components/ui/dropdown";
 import { useToast } from "@/components/ui/toast/Toast";
 import { usePortalDropdown } from "@/hooks/usePortalDropdown";
-import { useServerTable } from "@/features/settings/shared/hooks/useServerTable";
-import { ReportListToolbar, type ReportSelectFilter } from "@/features/report/shared/ReportListToolbar";
-import { dictionaryApi } from "@/services/api/dictionary";
-import { trainingBatchExportsApi, trainingError, type TrainingExportBatch, type TrainingPerson } from "@/services/api/trainingActivities";
-import { Input, Textarea } from "../../shared/TrainingFields";
-import { day, localized, saveBlob, when, statusChange } from "../../shared/trainingLabels";
-import { resettingDates, useDateRange } from "../../shared/useListFilters";
+import { useServerTable } from "@/hooks/useServerTable";
+import { ReportListToolbar, type ReportSelectFilter } from "@/components/table/ReportListToolbar";
+import { dictionaryApi } from "@/api/dictionary";
+import { trainingBatchExportsApi, trainingError, type TrainingExportBatch, type TrainingPerson } from "@/api/trainingActivities";
+import { Input, Textarea } from "@/components/training/trainingFields";
+import { day, localized, saveBlob, when, statusChange } from "@/utils/labels/trainingLabels";
+import { resettingDates, useDateRange } from "@/hooks/listFilters";
 import { tr } from "@/i18n";
-import { useWaitingForMe } from "@/features/navigation/useWaitingForMe";
+import { useWaitingForMe } from "@/hooks/useWaitingForMe";
 import { statusColors } from "@/components/ui/badge/statusColors";
 import type { BadgeColor } from "@/components/ui/badge/Badge";
 
@@ -63,7 +63,7 @@ export function ExportsBatchesTab({ creating, setCreating }: { creating: boolean
   const table = useServerTable<TrainingExportBatch>({ persistKey: "training.exports.batches", liveTypes: ["TRAINING"], fetcher, defaultSortBy: "createdAt", defaultSortDirection: "desc", extraParams: { ...extra, ...waiting.params }, initialItemsPerPage: 10, syncToUrl: false });
 
   useEffect(() => {
-    if (creating) dictionaryApi.getDepartments().then((l) => setDepartments(l.map((d) => ({ label: d.name, value: d.id })))).catch(() => setDepartments([]));
+    if (creating) dictionaryApi.getDepartments().then((l) => setDepartments(l.map((d) => ({ raw: true, label: d.name, value: d.id })))).catch(() => setDepartments([]));
   }, [creating]);
   const yearNumber = Number(year);
   const yearOk = Number.isInteger(yearNumber) && yearNumber >= 2000 && yearNumber <= 2100;

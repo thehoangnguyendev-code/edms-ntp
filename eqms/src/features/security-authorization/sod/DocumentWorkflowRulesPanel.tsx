@@ -2,7 +2,7 @@ import React from "react";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import { Checkbox } from "@/components/ui/checkbox/Checkbox";
 import { FullPageLoading } from "@/components/ui/loading/Loading";
-import type { DocumentAdministrationRule } from "@/services/api/settings";
+import type { DocumentAdministrationRule } from "@/api/settings";
 import { tr } from "@/i18n";
 
 // ── Document Workflow Rules panel (presentational) ──────────────────────────

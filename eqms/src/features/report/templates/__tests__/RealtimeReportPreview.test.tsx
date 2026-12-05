@@ -1,8 +1,8 @@
-import "../../testing/browserStubs";
+import "@/features/report/testing/browserStubs";
 import { act,render,screen } from "@testing-library/react";
 import { beforeEach,afterEach,it,expect,vi } from "vitest";
-import { RealtimeReportPreview } from "../../shared/RealtimeReportPreview";
-vi.mock("@/features/documents/shared/components/DocumentPdfViewer",()=>({DocumentPdfViewer:({fileUrl}:any)=><div data-testid="pdf">{fileUrl}</div>}));
+import { RealtimeReportPreview } from "@/features/report/shared/RealtimeReportPreview";
+vi.mock("@/components/document-viewer/DocumentPdfViewer",()=>({DocumentPdfViewer:({fileUrl}:any)=><div data-testid="pdf">{fileUrl}</div>}));
 beforeEach(()=>{vi.useFakeTimers();vi.stubGlobal("URL",{createObjectURL:vi.fn(()=>"blob:current"),revokeObjectURL:vi.fn()});});
 afterEach(()=>{vi.useRealTimers();});
 it("aborts superseded requests and never displays their late PDF",async()=>{

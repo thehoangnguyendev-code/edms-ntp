@@ -1,7 +1,7 @@
 import React, { useCallback, useState, useEffect } from "react";
 import { useViewState } from "@/hooks/useViewState";
 import { useNavigate, useSearchParams, useLocation } from "react-router-dom";
-import { ROUTES } from '@/app/routes.constants';
+import { ROUTES } from '@/config/routes';
 import { Button } from "@/components/ui/button/Button";
 import { cn } from "@/components/ui/utils";
 import { TabNav } from "@/components/ui/tabs/TabNav";
@@ -12,16 +12,16 @@ import { getApiErrorMessage } from "@/utils/apiError";
 import { CopyDocumentTab } from "./tabs/CopyDocumentTab";
 import { ExecutedRecordsTab } from "@/features/documents/document-detail/components/ExecutedRecordsTab";
 import { FullPageLoading } from "@/components/ui/loading/Loading";
-import { auditTrailApi } from "@/services/api/auditTrail";
-import { documentApi } from "@/services/api/documents";
-import { executedRecordApi } from "@/services/api/executedRecords";
-import { controlledCopyPolicyApi, type ControlledCopyPlaceholderField } from "@/services/api/controlledCopyPolicy";
-import { ControlledCopy, ControlledCopyDistributionBatch } from "../types";
-import { controlledCopyDisplayNumber } from "../display";
-import { DestructionTypeSelectionModal } from "../components/DestructionTypeSelectionModal";
-import { RecallControlledCopyModal } from "../components/RecallControlledCopyModal";
-import { DistributeBatchProgressModal } from "../components/DistributeBatchProgressModal";
-import { DistributeBatchResultModal, type DistributeBatchFailedItem } from "../components/DistributeBatchResultModal";
+import { auditTrailApi } from "@/api/auditTrail";
+import { documentApi } from "@/api/documents";
+import { executedRecordApi } from "@/features/documents/api/executedRecords";
+import { controlledCopyPolicyApi, type ControlledCopyPlaceholderField } from "@/api/controlledCopyPolicy";
+import { ControlledCopy, ControlledCopyDistributionBatch } from "@/features/documents/controlled-copies/controlledCopies.types";
+import { controlledCopyDisplayNumber } from "@/features/documents/controlled-copies/display";
+import { DestructionTypeSelectionModal } from "@/features/documents/controlled-copies/components/DestructionTypeSelectionModal";
+import { RecallControlledCopyModal } from "@/features/documents/controlled-copies/components/RecallControlledCopyModal";
+import { DistributeBatchProgressModal } from "@/features/documents/controlled-copies/components/DistributeBatchProgressModal";
+import { DistributeBatchResultModal, type DistributeBatchFailedItem } from "@/features/documents/controlled-copies/components/DistributeBatchResultModal";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { controlledCopyDetail } from "@/components/ui/breadcrumb/breadcrumbs.config";
 import {
@@ -31,33 +31,30 @@ import {
   AuditTrailTab,
   EvidenceTab,
 } from "./tabs";
-import type { ControlledCopyEvidenceFile } from "../types";
+import type { ControlledCopyEvidenceFile } from "@/features/documents/controlled-copies/controlledCopies.types";
 import type { SignatureRecord } from "./tabs/SignaturesTab";
 import {
   buildControlledCopySnapshotState,
   isControlledCopySnapshotPreload,
   refreshDetailAfterSnapshot,
 } from "@/features/documents/shared/detailSnapshotHelpers";
-import { getControlledCopyActionTargetId } from "../controlledCopyActions";
-import { invalidateControlledCopyChildren } from "../components/ExpandControlledCopiesRow";
+import { getControlledCopyActionTargetId } from "@/features/documents/controlled-copies/controlledCopyActions";
+import { invalidateControlledCopyChildren } from "@/features/documents/controlled-copies/components/ExpandControlledCopiesRow";
 import {
   normalizeControlledCopyBatchDetail,
   normalizeControlledCopyDetail,
-} from "../controlledCopyMapping";
+} from "@/features/documents/controlled-copies/controlledCopyMapping";
 import {
   getControlledCopyActionDecision,
-} from "../controlledCopyCapabilities";
-import {
-  useControlledCopyActionCapabilities,
-  useControlledCopyBatchActionCapabilities,
-} from "@/hooks";
+} from "@/utils/documents/controlledCopyCapabilities";
+import { useControlledCopyActionCapabilities, useControlledCopyBatchActionCapabilities } from "@/features/documents/hooks/useControlledCopyActionCapabilities";
 import { WorkflowProgressStepper } from "@/components/ui/workflow-stepper/WorkflowProgressStepper";
 import type { WorkflowProgress } from "@/types/document";
-import { subscribeNotificationRealtime } from "@/features/notifications/notificationRealtime";
-import { useEntityChanged } from "@/features/realtime/useEntityChanged";
-import { startControlledCopyJobStatusPolling } from "../jobStatusPolling";
-import { buildControlledCopyRouteState } from "../controlledCopyNavigation";
-import type { ControlledCopyRouteState } from "../controlledCopyNavigation";
+import { subscribeNotificationRealtime } from "@/lib/realtime/notificationRealtime";
+import { useEntityChanged } from "@/hooks/useEntityChanged";
+import { startControlledCopyJobStatusPolling } from "@/features/documents/controlled-copies/jobStatusPolling";
+import { buildControlledCopyRouteState } from "@/features/documents/controlled-copies/controlledCopyNavigation";
+import type { ControlledCopyRouteState } from "@/features/documents/controlled-copies/controlledCopyNavigation";
 import { tr } from "@/i18n";
 
 // Tab Type

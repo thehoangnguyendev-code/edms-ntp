@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button/Button";
 import { Checkbox } from "@/components/ui/checkbox/Checkbox";
-import { Textarea } from "@/components/ui/form/ResponsiveForm";
-import type { TrainingActivityDetail } from "@/services/api/trainingActivities";
+import { Textarea } from "@/components/ui/form/responsiveForm";
+import type { TrainingActivityDetail } from "@/api/trainingActivities";
 import { tr, trFormat } from "@/i18n";
 
 export type AssessmentFormKind = "TEST" | "CHECKLIST" | "BOTH" | "NONE";

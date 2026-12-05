@@ -7,18 +7,18 @@ const changeMode = vi.fn();
 const ask = vi.fn();
 let hasPrint = false;
 
-vi.mock("@/features/realtime/useEntityChanged", () => ({ useEntityChanged: () => undefined }));
+vi.mock("@/hooks/useEntityChanged", () => ({ useEntityChanged: () => undefined }));
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
-vi.mock("@/services/api/trainingActivities", () => ({
+vi.mock("@/api/trainingActivities", () => ({
   trainingPreparationApi: { get: (...a: unknown[]) => get(...a), update: (...a: unknown[]) => update(...a) },
   trainingError: (e: unknown) => String(e),
 }));
-vi.mock("../components/TrainingPaperBlock", () => ({
+vi.mock("@/features/training-activities/activities/components/trainingPaperBlock", () => ({
   DELIVERY_LABEL: { ELECTRONIC: "Electronic", PAPER: "Paper", MIXED: "Mixed" },
   useTrainingPaper: () => ({ hasPrint: () => hasPrint, ask, changeMode, printed: () => 0, printedExam: () => 0, busy: false, dialog: null }),
 }));
 
-import { TrainingPreparationBlock } from "../components/TrainingPreparationBlock";
+import { TrainingPreparationBlock } from "@/features/training-activities/activities/components/TrainingPreparationBlock";
 
 const sessions = (statuses: string[]) => [{
   sessionId: "s1",

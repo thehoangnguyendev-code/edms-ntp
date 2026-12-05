@@ -3,11 +3,11 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { DataTable, useCustomColumnLayout, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { TablePagination } from "@/components/ui/table/TablePagination";
-import { useServerTable } from "@/features/settings/shared/hooks/useServerTable";
-import { ReportListToolbar, pickerDateToIso, type ReportSelectFilter } from "@/features/report/shared/ReportListToolbar";
+import { useServerTable } from "@/hooks/useServerTable";
+import { ReportListToolbar, pickerDateToIso, type ReportSelectFilter } from "@/components/table/ReportListToolbar";
 import { usePersistedState } from "@/hooks/usePersistedState";
 import { displayDateTime } from "@/utils/format";
-import { electronicSignatureSettingsApi, type ElectronicSignatureMeaning, type ElectronicSignatureMeaningRow } from "@/services/api/electronicSignatureSettings";
+import { electronicSignatureSettingsApi, type ElectronicSignatureMeaning, type ElectronicSignatureMeaningRow } from "@/api/electronicSignatureSettings";
 import { moduleDisplayName } from "@/utils/moduleDisplay";
 import { tr } from "@/i18n";
 

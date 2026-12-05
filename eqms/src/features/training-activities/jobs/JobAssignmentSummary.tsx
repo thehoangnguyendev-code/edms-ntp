@@ -3,7 +3,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge/Badge";
 import { Button } from "@/components/ui/button/Button";
 import { FormSection } from "@/components/ui/form/FormSection";
-import type { TrainingEligibility, TrainingPerson } from "@/services/api/trainingActivities";
+import type { TrainingEligibility, TrainingPerson } from "@/api/trainingActivities";
 import { tr, trFormat } from "@/i18n";
 
 export type CheckState = "idle" | "loading" | "error" | "ready";

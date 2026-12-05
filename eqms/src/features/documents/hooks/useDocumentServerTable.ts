@@ -1,18 +1,18 @@
-import { downloadTableExport, type TableExportOptions } from '@/services/api/tableExport';
+import { downloadTableExport, type TableExportOptions } from '@/api/tableExport';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useEntityChanged } from "@/features/realtime/useEntityChanged";
+import { useEntityChanged } from "@/hooks/useEntityChanged";
 import { useSearchParams } from "react-router-dom";
-import { useDebounce } from "@/hooks";
+import { useDebounce } from "@/hooks/useDebounce";
 import { useToast } from "@/components/ui/toast";
-import { documentApi } from "@/services/api/documents";
+import { documentApi } from "@/api/documents";
 import type { SelectOption } from "@/components/ui/select/Select";
-import type { User } from "@/types";
+import type { User } from "@/types/user";
 import type {
   DocumentFiltersLookup,
   DocumentListItem,
   DocumentViewType,
-} from "@/features/documents/document-list/types";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+} from "@/features/documents/document-list/documentList.types";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 
 type SortDirection = "asc" | "desc";
 
@@ -24,7 +24,7 @@ type SortConfig = {
 const ALL_OPTION: SelectOption = { label: "All", value: "All" };
 
 const toSelectOptions = (items: { label: string; value: string }[]) =>
-  items.map((item) => ({ label: item.label, value: item.value }));
+  items.map((item) => ({ raw: true, label: item.label, value: item.value }));
 
 const readString = (params: URLSearchParams, key: string, fallback = "") => {
   const value = params.get(key);
@@ -456,7 +456,7 @@ export function useDocumentServerTable({ viewType, currentUser }: UseDocumentSer
 
     const options = [
       ALL_OPTION,
-      ...filtersLookup.authors.map((item) => ({ label: item.label, value: item.value })),
+      ...filtersLookup.authors.map((item) => ({ raw: true, label: item.label, value: item.value })),
     ];
 
     if (currentUser?.id && !options.some((option) => option.value === currentUser.id)) {
@@ -472,12 +472,12 @@ export function useDocumentServerTable({ viewType, currentUser }: UseDocumentSer
   // Any active user can be named as a reviewer or an approver, so both filters offer the same people as the Author filter.
   const participantOptions = useMemo<SelectOption[]>(() => [
     ALL_OPTION,
-    ...filtersLookup.authors.map((item) => ({ label: item.label, value: item.value })),
+    ...filtersLookup.authors.map((item) => ({ raw: true, label: item.label, value: item.value })),
   ], [filtersLookup.authors]);
 
   const searchAuthors = useCallback(async (query: string): Promise<SelectOption[]> => {
     const response = await documentApi.getDocumentFilters(query);
-    return response.authors.map((item) => ({ label: item.label, value: item.value }));
+    return response.authors.map((item) => ({ raw: true, label: item.label, value: item.value }));
   }, []);
 
   return {

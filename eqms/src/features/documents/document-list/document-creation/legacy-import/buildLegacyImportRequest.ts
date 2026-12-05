@@ -1,9 +1,9 @@
 import type {
   documentApi,
   LegacyBatchRevisionSectionPayload,
-} from "@/services/api/documents";
+} from "@/api/documents";
 
-import type { ParentDocument, RelatedDocument } from "../new-tabs";
+import type { ParentDocument, RelatedDocument } from "@/features/documents/document-list/document-creation/new-tabs";
 import type {
   DocumentFormState,
   RevisionSection,

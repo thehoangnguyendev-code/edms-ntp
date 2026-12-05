@@ -1,9 +1,9 @@
-import { FormField, Input } from "@/components/ui/form/ResponsiveForm";
+import { FormField, Input } from "@/components/ui/form/responsiveForm";
 import { IconFile } from "@tabler/icons-react";
 import { FormSection } from "@/components/ui/form/FormSection";
 import { Checkbox } from "@/components/ui/checkbox/Checkbox";
 import { Switch } from "@/components/ui/switch/Switch";
-import type { ReportLayout, ReportTextStyle } from "@/services/api/reportTemplates";
+import type { ReportLayout, ReportTextStyle } from "@/api/reportTemplates";
 import { ReportTextStyleFields } from "./ReportTextStyleFields";
 import { tr } from "@/i18n";
 

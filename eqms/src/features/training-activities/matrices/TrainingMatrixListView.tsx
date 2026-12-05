@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/ui/page/PageHeader";
 import { Button } from "@/components/ui/button/Button";
 import { Badge } from "@/components/ui/badge/Badge";
 import { FormModal } from "@/components/ui/modal/FormModal";
-import { FormField } from "@/components/ui/form/ResponsiveForm";
+import { FormField } from "@/components/ui/form/responsiveForm";
 import { Select } from "@/components/ui/select/Select";
 import {
   DataTable,
@@ -18,25 +18,25 @@ import { TablePagination } from "@/components/ui/table/TablePagination";
 import { useToast } from "@/components/ui/toast/Toast";
 import { useTableDragScroll } from "@/hooks/useTableDragScroll";
 import { usePermissions } from "@/hooks/usePermissions";
-import { useServerTable } from "@/features/settings/shared/hooks/useServerTable";
+import { useServerTable } from "@/hooks/useServerTable";
 import {
   ReportListToolbar,
   type ReportSelectFilter,
-} from "@/features/report/shared/ReportListToolbar";
-import { dictionaryApi } from "@/services/api/dictionary";
+} from "@/components/table/ReportListToolbar";
+import { dictionaryApi } from "@/api/dictionary";
 import {
   trainingError,
   trainingMatrixApi,
   type TrainingMatrixSummary,
-} from "@/services/api/trainingActivities";
+} from "@/api/trainingActivities";
 import {
   day,
   trainingBreadcrumbs,
   TRAINING_PAGES,
-} from "../shared/trainingLabels";
-import { useTrainingRowMenu } from "../shared/useTrainingRowMenu";
+} from "@/utils/labels/trainingLabels";
+import { useTrainingRowMenu } from "@/components/training/useTrainingRowMenu";
 import { tr, trFormat } from "@/i18n";
-import { useWaitingForMe } from "@/features/navigation/useWaitingForMe";
+import { useWaitingForMe } from "@/hooks/useWaitingForMe";
 
 const OPEN_LABEL: Record<string, string> = {
   DRAFT: "Draft",
@@ -89,7 +89,7 @@ export function TrainingMatrixListView() {
     dictionaryApi
       .getDepartments()
       .then((list) =>
-        setDepartments(list.map((d) => ({ label: d.name, value: d.id }))),
+        setDepartments(list.map((d) => ({ raw: true, label: d.name, value: d.id }))),
       )
       .catch(() => setDepartments([]));
   }, []);

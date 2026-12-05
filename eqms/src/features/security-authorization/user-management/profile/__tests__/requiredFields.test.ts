@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { TOTAL_REQUIRED, countMissingRequired, tabsWithErrors } from "../requiredFields";
-import type { NewUser } from "../../types";
+import { TOTAL_REQUIRED, countMissingRequired, tabsWithErrors } from "@/features/security-authorization/user-management/profile/requiredFields";
+import type { NewUser } from "@/types/userManagement.types";
 
 describe("countMissingRequired", () => {
   it("counts every required field of an empty form, tab by tab", () => {

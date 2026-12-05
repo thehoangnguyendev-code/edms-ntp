@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { FormModal } from "../FormModal";
+import { FormModal } from "@/components/ui/modal/FormModal";
 
 afterEach(cleanup);
 

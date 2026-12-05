@@ -1,7 +1,7 @@
 import React from "react";
 import { FIELD_HINT, FIELD_LABEL } from "./legacyImportModel";
 
-export const Field: React.FC<{
+export const LegacyField: React.FC<{
   label: string;
   required?: boolean;
   hint?: string;

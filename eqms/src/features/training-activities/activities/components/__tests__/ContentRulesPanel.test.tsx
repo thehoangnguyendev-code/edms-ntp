@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { TrainingActivityDetail } from "@/services/api/trainingActivities";
-import { ContentRulesPanel, assessmentFormKind, contentRuleNote } from "../ContentRulesPanel";
+import type { TrainingActivityDetail } from "@/api/trainingActivities";
+import { ContentRulesPanel, assessmentFormKind, contentRuleNote } from "@/features/training-activities/activities/components/ContentRulesPanel";
 
 afterEach(cleanup);
 

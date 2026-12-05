@@ -9,7 +9,7 @@ import { Kbd } from '@/components/ui/kbd';
 import { cn } from '@/components/ui/utils';
 import { useAuth } from '@/contexts/AuthContext';
 import { gsap, prefersReducedMotion, useGSAP } from '@/lib/gsap';
-import type { GlobalSearchItem } from '@/services/api/search';
+import type { GlobalSearchItem } from '@/features/global-search/api/search';
 import { badgeLabel } from './badgeLabel';
 import { getStatusBadgeColor } from '@/utils/status';
 import {

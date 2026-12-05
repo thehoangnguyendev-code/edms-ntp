@@ -1,4 +1,4 @@
-import { navigateBack } from "@/app/navigation/backNavigation";
+import { navigateBack } from "@/lib/navigation/backNavigation";
 import React from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { IconColumns3, IconFilter, IconId, IconInfoCircle, IconLock } from "@tabler/icons-react";
@@ -7,12 +7,12 @@ import { SectionLoading } from "@/components/ui/loading/Loading";
 import { Button } from "@/components/ui/button/Button";
 import { Badge } from "@/components/ui/badge/Badge";
 import { FormSection } from "@/components/ui/form/FormSection";
-import { FormField } from "@/components/ui/form/ResponsiveForm";
+import { FormField } from "@/components/ui/form/responsiveForm";
 import { ReadOnlyField } from "@/components/ui/form/ReadOnlyField";
 import { DataTable, type DataTableColumn } from "@/components/ui/table/DataTable";
-import { reportError } from "@/services/api/reportTemplates";
-import { reportTypesApi, type ReportTypeDetail } from "@/services/api/reportTypes";
-import { reportBreadcrumbs } from "../shared/reportBreadcrumbs";
+import { reportError } from "@/api/reportTemplates";
+import { reportTypesApi, type ReportTypeDetail } from "@/features/report/api/reportTypes";
+import { reportBreadcrumbs } from "@/features/report/shared/reportBreadcrumbs";
 import { tr, trFormat } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
 

@@ -1,7 +1,7 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { gsap } from "@/lib/gsap";
-import { TabNav, type TabItem } from "../TabNav";
+import { TabNav, type TabItem } from "@/components/ui/tabs/TabNav";
 
 const motion = (reduce: boolean) => vi.stubGlobal("matchMedia", (query: string) => ({ matches: reduce && query.includes("reduce"), media: query }));
 const tabs = (count: number): TabItem[] => [

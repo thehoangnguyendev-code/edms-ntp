@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { slideTexts, type LoginCarouselSlide } from "@/services/api/branding";
-import { pictureMotion } from "../components/LoginCarousel";
+import { slideTexts, type LoginCarouselSlide } from "@/api/branding";
+import { pictureMotion } from "@/components/auth/LoginCarousel";
 
 const slide: LoginCarouselSlide = {
   image: "data:image/png;base64,A",

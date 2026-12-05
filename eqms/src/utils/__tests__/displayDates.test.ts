@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { displayDate, displayDateTime, displayTime, formatDateTime } from "../format";
+import { displayDate, displayDateTime, displayTime, formatDateTime } from "@/utils/format";
 
 describe("display of dates and times", () => {
   it("writes a date as dd/MM/yyyy", () => {

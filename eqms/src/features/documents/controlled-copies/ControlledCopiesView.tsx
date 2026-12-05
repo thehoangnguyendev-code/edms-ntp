@@ -1,13 +1,14 @@
+import { optionText } from "@/components/ui/select/Select";
 import { trFormat as __ariaTrFormat } from "@/i18n";
-import { downloadTableExport, type TableExportOptions } from '@/services/api/tableExport';
+import { downloadTableExport, type TableExportOptions } from '@/api/tableExport';
 import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
 import React, { useState, createRef, useRef, useEffect, useLayoutEffect, useMemo } from "react";
-import { useEntityChanged } from "@/features/realtime/useEntityChanged";
+import { useEntityChanged } from "@/hooks/useEntityChanged";
 import { hasControlledCopyExpansion } from "@/features/documents/shared/rowExpansion";
 import { PortalDropdownMenu, DropdownMenuItem } from "@/components/ui/dropdown";
 import { motion, useReducedMotion } from "framer-motion";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { ROUTES } from '@/app/routes.constants';
+import { ROUTES } from '@/config/routes';
 import { Download, Search, Check, X, MoreVertical, FileX, RefreshCw, ScanLine } from "lucide-react";
 import { IconHandClick, IconX } from '@tabler/icons-react';
 import { Button } from "@/components/ui/button/Button";
@@ -22,15 +23,18 @@ import { TablePagination } from "@/components/ui/table/TablePagination";
 import { DataTable, useCustomColumnLayout, type DataTableAction, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { formatDateUS, formatDateTimeParts, formatDateTime } from "@/utils/format";
 import { useToast } from "@/components/ui/toast/Toast";
-import type { ControlledCopy } from "./types";
+import type { ControlledCopy } from "@/features/documents/controlled-copies/controlledCopies.types";
 import {IconArrowBackUp, IconFilter2, IconInfoCircle, IconShare3, IconShredder} from "@tabler/icons-react";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { TableExportModal } from "@/components/ui/modal/TableExportModal";
 import { controlledCopies } from "@/components/ui/breadcrumb/breadcrumbs.config";
 import { SectionLoading } from "@/components/ui/loading/Loading";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
-import { usePortalDropdown, useNavigateWithLoading, useTableDragScroll, PortalDropdownPosition, useDebounce } from "@/hooks";
-import { documentApi } from "@/services/api/documents";
+import { usePortalDropdown, PortalDropdownPosition } from "@/hooks/usePortalDropdown";
+import { useNavigateWithLoading } from "@/hooks/useNavigateWithLoading";
+import { useTableDragScroll } from "@/hooks/useTableDragScroll";
+import { useDebounce } from "@/hooks/useDebounce";
+import { documentApi } from "@/api/documents";
 import { buildControlledCopySnapshotState } from "@/features/documents/shared/detailSnapshotHelpers";
 import { buildControlledCopyRouteState } from "./controlledCopyNavigation";
 import { TabNav, type TabItem } from "@/components/ui/tabs/TabNav";
@@ -49,7 +53,7 @@ import {
   getControlledCopyActionDecision,
   getControlledCopyActionDeniedReason,
   type ControlledCopyActionDecision,
-} from "./controlledCopyCapabilities";
+} from "@/utils/documents/controlledCopyCapabilities";
 import { normalizeControlledCopyBatch } from "./controlledCopyMapping";
 import { Badge, BadgeColor } from "@/components/ui/badge/Badge";
 import {
@@ -59,7 +63,7 @@ import {
   usagePurposeFilterFromParam,
   usagePurposeLabel,
 } from "./usagePurpose";
-import type { ControlledCopyDistributionBatch, CurrentStage } from "./types";
+import type { ControlledCopyDistributionBatch, CurrentStage } from "@/features/documents/controlled-copies/controlledCopies.types";
 import {
   ExpandControlledCopiesRow,
   getCachedControlledCopyChildren,
@@ -68,18 +72,17 @@ import {
 } from "./components/ExpandControlledCopiesRow";
 import { DistributeBatchProgressModal } from "./components/DistributeBatchProgressModal";
 import { DistributeBatchResultModal, type DistributeBatchFailedItem } from "./components/DistributeBatchResultModal";
-import { subscribeNotificationRealtime } from "@/features/notifications/notificationRealtime";
+import { subscribeNotificationRealtime } from "@/lib/realtime/notificationRealtime";
 import { startControlledCopyJobStatusPolling } from "./jobStatusPolling";
 import { ChevronRight } from "lucide-react";
 import { getStatusBadgeColor } from "@/utils/status";
 import { normalizeControlledCopyStatusLabel } from "./status";
 import { DestructionTypeSelectionModal } from "./components/DestructionTypeSelectionModal";
 import { RecallControlledCopyModal } from "./components/RecallControlledCopyModal";
-import {
-} from "@/hooks";
+
 import { usePermissions } from "@/hooks/usePermissions";
-import { TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr } from "@/i18n";
 
 // Default Columns Configuration
@@ -1851,7 +1854,7 @@ export const ControlledCopiesView: React.FC<ControlledCopiesViewProps> = ({ view
                       }}
                       className={getOptionClassName(viewType === "all" ? statusFilter === opt.value : true)}
                     >
-                      <span className="text-xs">{tr(opt.label)}</span>
+                      <span className="text-xs">{optionText(opt)}</span>
                       {(viewType === "all" ? statusFilter === opt.value : true) && (
                         <Check size={16} className="text-emerald-500" />
                       )}
@@ -1875,7 +1878,7 @@ export const ControlledCopiesView: React.FC<ControlledCopiesViewProps> = ({ view
                       }}
                       className={getOptionClassName(usagePurposeFilter === opt.value)}
                     >
-                      <span className="text-xs">{tr(opt.label)}</span>
+                      <span className="text-xs">{optionText(opt)}</span>
                       {usagePurposeFilter === opt.value && <Check size={16} className="text-emerald-500" />}
                     </button>
                   ))}

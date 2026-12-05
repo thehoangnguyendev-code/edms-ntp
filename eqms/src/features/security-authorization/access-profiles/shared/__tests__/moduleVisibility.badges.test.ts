@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { moduleVisibilityBadges } from "../moduleVisibility";
+import { moduleVisibilityBadges } from "@/features/security-authorization/access-profiles/shared/moduleVisibility";
 
 describe("moduleVisibilityBadges", () => {
   it("shows nothing for a profile with no Training or Reports permission", () => {

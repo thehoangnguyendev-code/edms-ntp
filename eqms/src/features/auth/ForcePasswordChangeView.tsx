@@ -10,11 +10,11 @@ import { AUTH_UI } from "./auth-ui";
 import { useAuthUi } from "./useAuthUi";
 import { AuthField, AuthLayout, AuthBackLink, AuthTopBackButton } from "./components";
 import { IconArrowBigUpFilled } from "@tabler/icons-react";
-import { usePasswordPolicy } from "./usePasswordPolicy";
-import { evaluatePasswordPolicy, passwordReuseNote } from "./passwordPolicyRules";
+import { usePasswordPolicy } from "@/hooks/usePasswordPolicy";
+import { evaluatePasswordPolicy, passwordReuseNote } from "@/utils/passwordPolicyRules";
 import { tr } from "@/i18n";
-import { authApi, type AccountStatus } from "@/services/api/auth";
-import { localizeAuthMessage } from "./authErrors";
+import { authApi, type AccountStatus } from "@/api/auth";
+import { localizeAuthMessage } from "@/lib/auth/authErrors";
 
 // ============================================================================
 // CONSTANTS & CONFIGURATION

@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { authApi } from "@/services/api/auth";
-import { settingsApi } from "@/services/api/settings";
+import { authApi } from "@/api/auth";
+import { settingsApi } from "@/api/settings";
 import { SECURITY_CONFIG_STORAGE_KEY } from "@/config/security";
-import { subscribeNotificationRealtime } from "@/features/notifications/notificationRealtime";
+import { subscribeNotificationRealtime } from "@/lib/realtime/notificationRealtime";
 import { SessionTimeoutModal } from "./SessionTimeoutModal";
 
 const HEARTBEAT_THROTTLE_MS = 30_000;

@@ -3,7 +3,7 @@ vi.hoisted(() => { (window as unknown as { AnimationEvent: unknown }).AnimationE
 
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { LoginCarousel } from "../components/LoginCarousel";
+import { LoginCarousel } from "@/components/auth/LoginCarousel";
 
 const slides = [
   { title: "First title", subtitle: "First subtitle", image: "data:image/png;base64,AAAA" },

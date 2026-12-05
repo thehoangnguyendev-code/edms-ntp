@@ -108,8 +108,9 @@ export interface FolderItemProps {
 export const FolderItem: React.FC<FolderItemProps> = ({ value, children }) => {
   const { open } = useFiles();
   const isOpen = open.includes(value);
+  const folder = useMemo(() => ({ value, isOpen }), [value, isOpen]);
   return (
-    <FolderContext.Provider value={{ value, isOpen }}>
+    <FolderContext.Provider value={folder}>
       <div role="treeitem" aria-expanded={isOpen} aria-selected={false}>
         {children}
       </div>

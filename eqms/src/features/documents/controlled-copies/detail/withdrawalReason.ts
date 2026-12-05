@@ -1,5 +1,5 @@
 import { tr } from "@/i18n";
-import type { ControlledCopy } from "../types";
+import type { ControlledCopy } from "@/features/documents/controlled-copies/controlledCopies.types";
 
 /** Reasons the server writes when the copy is withdrawn without anybody recalling it (the values of `obsoleteReason`). */
 const BY_SYSTEM: Record<string, string> = {

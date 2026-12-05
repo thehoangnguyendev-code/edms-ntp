@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { Select } from "../Select";
-import { MultiSelect } from "../MultiSelect";
+import { Select } from "@/components/ui/select/Select";
+import { MultiSelect } from "@/components/ui/select/MultiSelect";
 
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 const options = [{ label: "Alpha", value: "a" }, { label: "Bravo", value: "b" }];

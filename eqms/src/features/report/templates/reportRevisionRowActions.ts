@@ -1,4 +1,4 @@
-import type { ReportRevisionListRow } from "@/services/api/reportTemplates";
+import type { ReportRevisionListRow } from "@/api/reportTemplates";
 
 export type ReportRevisionRowAction = "view" | "edit" | "approve" | "upgrade";
 

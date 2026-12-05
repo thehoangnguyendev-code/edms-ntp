@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ list: vi.fn() }));
-vi.mock("@/services/api/reportTemplates", () => ({
+vi.mock("@/api/reportTemplates", () => ({
   reportTemplatesApi: { list: mocks.list },
   reportError: (e: unknown) => String((e as Error).message),
 }));
 
-import { openPermissionHoldersReport } from "../openPermissionHoldersReport";
+import { openPermissionHoldersReport } from "@/features/security-authorization/user-management/time-limited/views/openPermissionHoldersReport";
 
 describe("the export of Access Explorer goes through Reports", () => {
   const navigate = vi.fn();

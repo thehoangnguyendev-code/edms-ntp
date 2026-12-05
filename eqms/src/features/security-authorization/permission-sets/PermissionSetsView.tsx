@@ -1,5 +1,6 @@
+import { optionText } from "@/components/ui/select/Select";
 import { useViewState } from "@/hooks/useViewState";
-import { downloadTableExport, type TableExportOptions } from '@/services/api/tableExport';
+import { downloadTableExport, type TableExportOptions } from '@/api/tableExport';
 import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Copy, Download, Import, Plus, Search, Trash2, X, Check, MoreVertical, ChevronUp, ChevronDown } from "lucide-react";
@@ -20,22 +21,24 @@ import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { DataTable, useCustomColumnLayout, type DataTableAction, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { PortalDropdownMenu, DropdownMenuItem } from "@/components/ui/dropdown";
-import { useTableDragScroll, usePortalDropdown, useDebounce } from "@/hooks";
+import { useTableDragScroll } from "@/hooks/useTableDragScroll";
+import { usePortalDropdown } from "@/hooks/usePortalDropdown";
+import { useDebounce } from "@/hooks/useDebounce";
 import { useToast } from "@/components/ui/toast/Toast";
 import { SectionLoading, FullPageLoading } from "@/components/ui/loading/Loading";
 import { AlertModal } from "@/components/ui/modal/AlertModal";
 import { cn } from "@/components/ui/utils";
-import { useSecurityESign } from "@/features/security-authorization/shared/useSecurityESign";
-import { settingsApi } from "@/services/api";
-import type { PermissionSetPayload, PermissionSetResponse } from "@/services/api/settings";
+import { useSecurityESign } from "@/hooks/useSecurityESign";
+import { settingsApi } from "@/api/settings";
+import type { PermissionSetPayload, PermissionSetResponse } from "@/api/settings";
 import { usePermissions } from "@/hooks/usePermissions";
 import { PermissionSetCloneModal } from "./PermissionSetCloneModal";
 import { PermissionCatalogTab } from "./PermissionCatalogTab";
-import { ROUTES } from "@/app/routes.constants";
+import { ROUTES } from "@/config/routes";
 import { permissionSets as permissionSetsBreadcrumb } from "@/components/ui/breadcrumb/breadcrumbs/settings";
 import { formatDateTime } from "@/utils/format";
-import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { moduleSelectOptions } from "@/utils/moduleDisplay";
 import { tr } from "@/i18n";
 
@@ -616,7 +619,7 @@ export const PermissionSetsView: React.FC = () => {
           <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
             {STATUS_OPTIONS.map((opt) => (
               <button key={String(opt.value)} onClick={() => { setStatusFilter(String(opt.value)); setCurrentPage(1); }} className={getOptionClassName(statusFilter === opt.value)}>
-                <span className="text-xs">{tr(opt.label)}</span>
+                <span className="text-xs">{optionText(opt)}</span>
                 {statusFilter === opt.value && <Check size={16} className="text-emerald-500" />}
               </button>
             ))}
@@ -627,7 +630,7 @@ export const PermissionSetsView: React.FC = () => {
           <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
             {TYPE_OPTIONS.map((opt) => (
               <button key={String(opt.value)} onClick={() => { setTypeFilter(String(opt.value)); setCurrentPage(1); }} className={getOptionClassName(typeFilter === opt.value)}>
-                <span className="text-xs">{tr(opt.label)}</span>
+                <span className="text-xs">{optionText(opt)}</span>
                 {typeFilter === opt.value && <Check size={16} className="text-emerald-500" />}
               </button>
             ))}
@@ -638,7 +641,7 @@ export const PermissionSetsView: React.FC = () => {
           <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
             {moduleOptions.map((opt) => (
               <button key={String(opt.value)} onClick={() => { setModuleFilter(String(opt.value)); setCurrentPage(1); }} className={getOptionClassName(moduleFilter === opt.value)}>
-                <span className="text-xs">{tr(opt.label)}</span>
+                <span className="text-xs">{optionText(opt)}</span>
                 {moduleFilter === opt.value && <Check size={16} className="text-emerald-500" />}
               </button>
             ))}
@@ -649,7 +652,7 @@ export const PermissionSetsView: React.FC = () => {
           <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
             {categoryOptions.map((opt) => (
               <button key={String(opt.value)} onClick={() => { setCategoryFilter(String(opt.value)); setCurrentPage(1); }} className={getOptionClassName(categoryFilter === opt.value)}>
-                <span className="text-xs">{tr(opt.label)}</span>
+                <span className="text-xs">{optionText(opt)}</span>
                 {categoryFilter === opt.value && <Check size={16} className="text-emerald-500" />}
               </button>
             ))}

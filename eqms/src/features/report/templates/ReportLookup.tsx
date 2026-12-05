@@ -4,7 +4,7 @@ import { Select } from "@/components/ui/select/Select";
 import {
   reportTemplatesApi,
   reportError,
-} from "@/services/api/reportTemplates";
+} from "@/api/reportTemplates";
 
 /** Search stays on the server. Select receives only the current server result, not an entire register. */
 export function ReportLookup({

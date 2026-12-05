@@ -14,8 +14,8 @@ vi.mock('@/components/ui/modal/NavigationGuardModal', () => ({
     ) : null,
 }));
 
-import { useLeaveGuard } from '../useLeaveGuard';
-import { hasUnsavedScreen } from '../useReportUnsavedChanges';
+import { useLeaveGuard } from '@/hooks/useLeaveGuard';
+import { hasUnsavedScreen } from '@/hooks/useReportUnsavedChanges';
 
 const onLeave = vi.fn();
 

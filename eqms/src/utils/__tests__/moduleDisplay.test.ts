@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { NAV_CONFIG } from "@/app/navigation";
+import { NAV_CONFIG } from "@/config/menu";
 import { MODULE_OPTIONS } from "@/features/settings/notifications/labels";
-import { canonicalModuleKey, knownModuleName, moduleDisplayName, moduleOrderFromMenu, moduleSelectOptions, sortModulesLikeMenu } from "../moduleDisplay";
+import { canonicalModuleKey, knownModuleName, moduleDisplayName, moduleOrderFromMenu, moduleSelectOptions, sortModulesLikeMenu } from "@/utils/moduleDisplay";
 
 describe("a module is shown by the name of its menu", () => {
   it.each([

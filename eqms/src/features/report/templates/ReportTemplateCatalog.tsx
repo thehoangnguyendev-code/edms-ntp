@@ -2,7 +2,7 @@ import { tr, trFormat } from "@/i18n";
 import { useEffect, useMemo, useState } from "react";
 import { useViewState } from "@/hooks/useViewState";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ROUTES } from "@/app/routes.constants";
+import { ROUTES } from "@/config/routes";
 import {
   Eye,
   Pencil,
@@ -17,9 +17,9 @@ import { Button } from "@/components/ui/button/Button";
 import { Badge } from "@/components/ui/badge/Badge";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { type SelectOption } from "@/components/ui/select/Select";
-import { ReportListToolbar, pickerDateToIso } from "../shared/ReportListToolbar";
-import { humanize, reportRevisionLabel } from "../shared/reportLabels";
-import { Textarea } from "@/components/ui/form/ResponsiveForm";
+import { ReportListToolbar, pickerDateToIso } from "@/components/table/ReportListToolbar";
+import { humanize, reportRevisionLabel } from "@/utils/labels/reportLabels";
+import { Textarea } from "@/components/ui/form/responsiveForm";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { PortalDropdownMenu, DropdownMenuItem } from "@/components/ui/dropdown";
 import { DataTable, useCustomColumnLayout, type DataTableAction, type DataTableColumn } from "@/components/ui/table/DataTable";
@@ -35,11 +35,11 @@ import {
   type ReportTemplate,
   type ReportTemplateCapabilities,
   type TemplatePage,
-} from "@/services/api/reportTemplates";
-import { reportBreadcrumbs } from "../shared/reportBreadcrumbs";
+} from "@/api/reportTemplates";
+import { reportBreadcrumbs } from "@/features/report/shared/reportBreadcrumbs";
 import { displayDateTime } from "@/utils/format";
-import { reportsApi } from "@/services/api/reports";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { reportsApi } from "@/api/reports";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { readableCode } from "@/utils/machineText";
 
 const LIFECYCLE_TEXT: Record<string, string> = { ACTIVE: "Active", INACTIVE: "Disabled", DRAFT: "Draft", PENDING_APPROVAL: "Pending Approval" };

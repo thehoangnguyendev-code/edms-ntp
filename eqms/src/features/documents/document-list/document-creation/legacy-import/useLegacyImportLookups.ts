@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { SelectOption } from "@/components/ui/select/Select";
 import { useToast } from "@/components/ui/toast";
-import { dictionaryApi } from "@/services/api/dictionary";
-import { securityApi } from "@/services/api/security";
-import { settingsApi } from "@/services/api/settings";
-import { formatDocumentTypeLookupLabel } from "@/features/documents/shared/documentTypeDisplay";
+import { dictionaryApi } from "@/api/dictionary";
+import { securityApi } from "@/api/security";
+import { settingsApi } from "@/api/settings";
+import { formatDocumentTypeLookupLabel } from "@/utils/documents/documentTypeDisplay";
 import { errorMessage, type DepartmentOption, type DocumentFormState, type DocumentTypeOption, type SubTypeOption, type UserOption } from "./legacyImportModel";
 
 /** What the form needs from the server before the person types: the Document Properties settings, the dictionaries and the users to choose from. */
@@ -85,13 +85,13 @@ export function useLegacyImportLookups(form: DocumentFormState) {
         setBusinessUnitOptions(
           businessUnits
             .filter((b) => b.isActive)
-            .map((b) => ({ label: b.name, value: b.id })),
+            .map((b) => ({ raw: true, label: b.name, value: b.id })),
         );
         setDepartmentOptions(
           departments
             .filter((d) => d.isActive)
             .map((d) => ({
-              label: d.name,
+              raw: true, label: d.name,
               value: d.id,
               businessUnit:
                 businessUnitIdByName.get(String(d.businessUnit).trim()) ||
@@ -102,7 +102,7 @@ export function useLegacyImportLookups(form: DocumentFormState) {
           subTypes
             .filter((s) => s.isActive)
             .map((s) => ({
-              label: s.name,
+              raw: true, label: s.name,
               value: s.id,
               documentTypeId: s.documentTypeId,
             })),
@@ -139,7 +139,7 @@ export function useLegacyImportLookups(form: DocumentFormState) {
 
   const searchBusinessUnitOptions = useCallback(async (query: string) => {
     const page = await dictionaryApi.getBusinessUnitsPage({ search: query, status: "Active", limit: 50 });
-    return page.data.map((b) => ({ label: b.name, value: b.id }));
+    return page.data.map((b) => ({ raw: true, label: b.name, value: b.id }));
   }, []);
 
   useEffect(() => {

@@ -1,5 +1,5 @@
 import { useViewState, useViewFilterChange } from "@/hooks/useViewState";
-import { downloadTableExport } from '@/services/api/tableExport';
+import { downloadTableExport } from '@/api/tableExport';
 import { ClearFiltersButton, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
 import { ConfiguredDesktopFilters } from '@/components/ui/filter/ConfiguredDesktopFilters';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -29,28 +29,24 @@ import { flagColor } from "@/utils/status";
 import { formatDateTime } from "@/utils/format";
 import { PortalDropdownMenu } from "@/components/ui/dropdown";
 import { IconFilter2, IconInfoCircle } from "@tabler/icons-react";
-import {
-  PortalDropdownPosition,
-  useDebounce,
-  usePortalDropdown,
-  useTableDragScroll,
-} from "@/hooks";
-import { auditTrailApi } from "@/services/api/auditTrail";
-import { USER_MANAGEMENT_ROUTES } from "@/features/security-authorization/user-management/constants";
+import { PortalDropdownPosition, usePortalDropdown } from "@/hooks/usePortalDropdown";
+import { useDebounce } from "@/hooks/useDebounce";
+import { useTableDragScroll } from "@/hooks/useTableDragScroll";
+import { auditTrailApi } from "@/api/auditTrail";
 import { AuditTrailDetailView } from "./AuditTrailDetailView";
-import { AuditExportModal } from "./components/AuditExportModal";
+import { AuditExportModal } from "@/components/audit-trail/AuditExportModal";
 import { ESignatureModal } from "@/components/ui/esign-modal/ESignatureModal";
-import { getAuditActionBadgeClass } from "./utils/actionBadge";
-import { getDefaultAuditTrailDateRange } from "./utils/dateRange";
+import { getAuditActionBadgeClass } from "@/components/audit-trail/utils/actionBadge";
+import { getDefaultAuditTrailDateRange } from "@/components/audit-trail/utils/dateRange";
 import { AUDIT_ACTION_VERBS } from "./utils/auditActionVerbs";
 import {
   FilterAccordionItem,
   FilterDrawer,
 } from "@/components/ui/filter/FilterDrawer";
 import { FilterOptionButton } from "@/components/ui/filter/FilterOptionButton";
-import type { AuditTrailRecord } from "./types";
-import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import type { AuditTrailRecord } from "@/types/auditTrail.types";
+import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr } from "@/i18n";
 
 const formatSignatureId = (id?: string | null): string => {
@@ -66,7 +62,8 @@ const ACTION_OPTIONS = [
   ...AUDIT_ACTION_VERBS.map((verb) => ({ label: verb, value: verb })),
 ];
 
-import { hasESignature, mapModuleLabel, buildStatusChange, formatProgressDuration } from "./utils/recordColumns";
+import { hasESignature, mapModuleLabel, buildStatusChange, formatProgressDuration } from "@/components/audit-trail/utils/recordColumns";
+import { ROUTES } from "@/config/routes";
 
 interface DropdownMenuProps {
   record: AuditTrailRecord;
@@ -743,7 +740,7 @@ export const AuditTrailView: React.FC<{ userId?: string }> = ({ userId }) => {
                                   type="button"
                                   onClick={() =>
                                     navigate(
-                                      USER_MANAGEMENT_ROUTES.PROFILE(profileId),
+                                      ROUTES.SETTINGS.USERS_PROFILE(profileId),
                                     )
                                   }
                                   className="font-medium text-emerald-600 transition-colors hover:text-emerald-700"

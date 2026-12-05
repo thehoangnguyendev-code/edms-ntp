@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { decryptData, encryptData, secureStorage } from "../security";
+import { decryptData, encryptData, secureStorage } from "@/utils/security";
 
 const KEY = "EQMS_SECRET_KEY_2026";
 /** The scheme that was used before: it worked on characters, so it could not hold a character beyond Latin-1. */

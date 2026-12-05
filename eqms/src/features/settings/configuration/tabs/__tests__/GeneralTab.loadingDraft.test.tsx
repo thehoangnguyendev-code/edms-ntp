@@ -1,10 +1,10 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 vi.mock('@/components/ui/toast/Toast', () => ({ useToast: () => ({ showToast: vi.fn() }) }));
-vi.mock('@/services/api/settings', () => ({ settingsApi: {} }));
-import { GeneralTab } from '../GeneralTab';
-import { changedGeneralTabs, revertGeneralTab } from '../generalTabs';
-import type { GeneralConfig } from '../../types';
+vi.mock('@/api/settings', () => ({ settingsApi: {} }));
+import { GeneralTab } from '@/features/settings/configuration/tabs/GeneralTab';
+import { changedGeneralTabs, revertGeneralTab } from '@/features/settings/configuration/tabs/generalTabs';
+import type { GeneralConfig } from '@/features/settings/configuration/configuration.types';
 
 afterEach(cleanup);
 

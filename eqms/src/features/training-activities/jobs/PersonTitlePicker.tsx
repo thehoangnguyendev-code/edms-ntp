@@ -3,7 +3,7 @@ import { Select, type SelectOption } from "@/components/ui/select/Select";
 import { MultiSelect } from "@/components/ui/select/MultiSelect";
 import { Popover } from "@/components/ui/popover/Popover";
 import { CONTROL_STATE_CLASSES } from "@/components/ui/controlState";
-import { trainingActivitiesApi } from "@/services/api/trainingActivities";
+import { trainingActivitiesApi } from "@/api/trainingActivities";
 import { tr, trFormat } from "@/i18n";
 
 /** A person as a job assignment writes them: the name and the position (Position of the user), for example "Doan Thu Ha (Head of QC)". */

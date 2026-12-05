@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { documentApi } from "@/services/api/documents";
+import { documentApi } from "@/api/documents";
 import type { WorkflowStep } from "@/types/document";
 
 interface WorkflowSteps {

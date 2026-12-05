@@ -1,8 +1,8 @@
 ﻿import React from "react";
 
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
-import type { Reviewer } from "../tabs/subtabs";
-import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
+import type { Reviewer } from "@/features/documents/document-detail/tabs/subtabs";
+import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { tr } from "@/i18n";
 
 export const ReadOnlyReviewersTable: React.FC<{

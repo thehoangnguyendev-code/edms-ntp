@@ -1,7 +1,7 @@
 package com.eqms.service;
 
 import com.eqms.auth.CurrentUserService;
-import com.eqms.controller.BackupRestoreController;
+import com.eqms.controller.BackupMonitoringController;
 import com.eqms.dto.dictionary.BusinessUnitDictionaryResponse;
 import com.eqms.dto.dictionary.DepartmentDictionaryResponse;
 import com.eqms.dto.dictionary.EducationDegreeLevelDictionaryResponse;
@@ -31,12 +31,10 @@ import com.eqms.service.training.TrainingMatrixService;
 import com.eqms.util.DateTimeFormatUtils;
 import com.eqms.service.training.TrainingRequirementService;
 import com.eqms.util.DisplayLabels;
-import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.concurrent.DelegatingSecurityContextExecutorService;
 import org.springframework.stereotype.Service;
@@ -49,6 +47,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ExecutionException;
@@ -108,7 +107,7 @@ public class GlobalSearchService {
     private final NotificationService notificationService;
     private final DictionaryManagementService dictionaryService;
     private final EducationManagementService educationService;
-    private final BackupRestoreController backupController;
+    private final BackupMonitoringController backupController;
 
     private final ExecutorService executor;
 
@@ -133,7 +132,7 @@ public class GlobalSearchService {
             NotificationService notificationService,
             DictionaryManagementService dictionaryService,
             EducationManagementService educationService,
-            BackupRestoreController backupController) {
+            BackupMonitoringController backupController) {
         this.navigationService = navigationService;
         this.currentUserService = currentUserService;
         this.permissionEvaluationService = permissionEvaluationService;
@@ -270,7 +269,8 @@ public class GlobalSearchService {
                 new Source("permission-sets", "Permission Sets", "sec-permission-sets", false, () -> permissionSets(q)),
                 new Source("report-templates", "Report Templates", "report-templates", false, () -> reportTemplates(q)),
                 new Source("report-runs", "Report Runs", "report-history", false, () -> reportRuns(q)),
-                new Source("backups", "Backups", "backup-backups", false, () -> backups(q)),
+                new Source("backup-reports", "Backup Reports", "backup-history", false, () -> backupReports(q)),
+                new Source("restore-records", "Restore Records", "restore-records", false, () -> restoreRecords(q)),
                 new Source("business-units", "Business Units", "dict-business-units", true, () -> businessUnits(q)),
                 new Source("departments", "Departments", "dict-departments", true, () -> departments(q)),
                 new Source("positions", "Positions", "dict-positions", true, () -> positions(q)),
@@ -399,20 +399,51 @@ public class GlobalSearchService {
 
     // ---- Backup & Restore
 
-    /** Asked from the controller of the Backup History screen itself, so the permission and the answer of the backup agent are exactly that screen's. */
-    private Found backups(String q) {
-        ResponseEntity<JsonNode> answer = backupController.list(q, null, null, null, null, null, null, null, "startedAt", "desc", 1, CANDIDATES, null, null);
-        JsonNode body = answer.getBody();
+    /** English names of the job kinds, as the Backup History screen shows them (the result title is translated by the screen). */
+    private static final Map<String, String> BACKUP_KIND_WORDS = Map.of("DB", "Database", "FILES", "Files", "REPLICATE", "Copy to NAS2", "RESTORE", "Restore");
+    private static final Map<String, String> RESTORE_MODE_WORDS = Map.of("REHEARSAL", "Rehearsal", "PRODUCTION", "Production Restore");
+
+    /** Asked from the controller of the Backup History screen itself, so the permission (backup.module.view) and the answer are exactly that screen's. */
+    private Found backupReports(String q) {
+        Map<String, Object> body = backupController.reports(q, null, null, null, null, "startedAt", "desc", 1, CANDIDATES).getBody();
         List<Item> items = new ArrayList<>();
-        if (body != null && body.path("data").isArray()) {
-            for (JsonNode backup : body.path("data")) {
-                String id = backup.path("id").asText(null);
-                if (id == null) continue;
-                items.add(new Item(id, id, "Backup", startedAt(backup.path("startedAt").asText(null)), backup.path("status").asText(null), null));
-            }
+        for (Map<String, Object> row : rows(body)) {
+            String number = Objects.toString(row.get("reportNumber"), null);
+            if (number == null) continue;
+            String kind = Objects.toString(row.get("kind"), "");
+            items.add(new Item(number, number, BACKUP_KIND_WORDS.getOrDefault(kind, kind), startedAt(Objects.toString(row.get("startedAt"), null)),
+                    Objects.toString(row.get("status"), null), null));
         }
-        long total = body == null ? items.size() : body.path("pagination").path("total").asLong(items.size());
-        return found(items, total, q);
+        return found(items, total(body, items.size()), q);
+    }
+
+    /** Asked from the controller of the Restore Records screen itself. */
+    private Found restoreRecords(String q) {
+        Map<String, Object> body = backupController.records(q, null, null, null, null, null, "performedAt", "desc", 1, CANDIDATES).getBody();
+        List<Item> items = new ArrayList<>();
+        for (Map<String, Object> row : rows(body)) {
+            String number = Objects.toString(row.get("recordNumber"), null);
+            if (number == null) continue;
+            String mode = Objects.toString(row.get("mode"), "");
+            items.add(new Item(number, number, RESTORE_MODE_WORDS.getOrDefault(mode, mode), startedAt(Objects.toString(row.get("performedAt"), null)),
+                    Objects.toString(row.get("status"), null), null));
+        }
+        return found(items, total(body, items.size()), q);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Map<String, Object>> rows(Map<String, Object> body) {
+        if (body == null || !(body.get("data") instanceof List<?> data)) return List.of();
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (Object row : data) {
+            if (row instanceof Map<?, ?> map) out.add((Map<String, Object>) map);
+        }
+        return out;
+    }
+
+    private static long total(Map<String, Object> body, long fallback) {
+        if (body != null && body.get("pagination") instanceof Map<?, ?> pagination && pagination.get("total") instanceof Number n) return n.longValue();
+        return fallback;
     }
 
     // ---- Application Settings: the dictionaries (a result opens the list of its dictionary)

@@ -1,0 +1,12 @@
+# Nightly database backup at 00:00 (server time, Asia/Ho_Chi_Minh). Persistent: a night missed while the server was off
+# runs right after it starts.
+[Unit]
+Description=EQMS nightly database backup (00:00)
+
+[Timer]
+OnCalendar=*-*-* 00:00:00
+Persistent=true
+Unit=eqms-backup@backup-db.service
+
+[Install]
+WantedBy=timers.target

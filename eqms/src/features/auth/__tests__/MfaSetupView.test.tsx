@@ -3,11 +3,11 @@ import { MemoryRouter } from "react-router-dom";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({ setupMFA: vi.fn(), enableMFA: vi.fn(), getCurrentUser: vi.fn() }));
-vi.mock("@/services/api", () => ({ authApi: api }));
+vi.mock("@/api/auth", () => ({ authApi: api }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ updateUser: vi.fn() }) }));
 vi.mock("@/components/branding/BrandLogo", async (importOriginal) => ({ ...(await importOriginal<object>()), BrandLogo: () => <span>logo</span> }));
 
-import { MfaSetupView } from "../MfaSetupView";
+import { MfaSetupView } from "@/features/auth/MfaSetupView";
 
 beforeAll(() => {
   window.matchMedia = ((query: string) => ({

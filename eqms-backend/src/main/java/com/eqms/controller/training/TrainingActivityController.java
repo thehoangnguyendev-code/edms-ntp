@@ -49,11 +49,11 @@ public class TrainingActivityController {
                                   @RequestParam(required = false) String scheduledFrom, @RequestParam(required = false) String scheduledTo,
                                   @RequestParam(required = false) String dueFrom, @RequestParam(required = false) String dueTo,
                                   @RequestParam(required = false) String createdFrom, @RequestParam(required = false) String createdTo,
-                                  @RequestParam(defaultValue = "false") boolean waitingForMe,
+                                  @RequestParam(defaultValue = "false") boolean waitingForMe, @RequestParam(required = false) String unit,
                                   @RequestParam(defaultValue = "createdAt") String sortBy,
                                   @RequestParam(defaultValue = "desc") String sortDirection, @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "10") int limit) {
         return ResponseEntity.ok(activities.list(users.requireCurrentUser(), search, status, kind, departmentId, year, documentNumber, overdue,
-                new TrainingActivityService.ListFilters(method, kindReason, onPaper, scheduledFrom, scheduledTo, dueFrom, dueTo, createdFrom, createdTo, waitingForMe), sortBy, sortDirection, page, limit));
+                new TrainingActivityService.ListFilters(method, kindReason, onPaper, scheduledFrom, scheduledTo, dueFrom, dueTo, createdFrom, createdTo, waitingForMe, unit), sortBy, sortDirection, page, limit));
     }
 
     @PostMapping("/activities")
@@ -81,6 +81,9 @@ public class TrainingActivityController {
 
     @PutMapping("/activities/{id}")
     public ResponseEntity<?> update(@PathVariable UUID id, @RequestBody UpdateRequest request) { return ResponseEntity.ok(activities.update(users.requireCurrentUser(), id, request)); }
+
+    @PutMapping("/activities/{id}/gmp")
+    public ResponseEntity<?> setGmp(@PathVariable UUID id, @RequestBody TrainingActivityService.GmpRequest request) { return ResponseEntity.ok(activities.setGmp(users.requireCurrentUser(), id, request)); }
 
     @PostMapping("/activities/{id}/sessions")
     public ResponseEntity<?> addSession(@PathVariable UUID id, @RequestBody SessionRequest request) { return ResponseEntity.ok(activities.addSession(users.requireCurrentUser(), id, request)); }
@@ -194,6 +197,9 @@ public class TrainingActivityController {
     @PostMapping("/sessions/{sessionId}/cancel")
     public ResponseEntity<?> cancelSession(@PathVariable UUID sessionId, @RequestBody CommandRequest request) { return ResponseEntity.ok(activities.cancelSession(users.requireCurrentUser(), sessionId, request)); }
 
+    @PostMapping("/sessions/{sessionId}/repeat")
+    public ResponseEntity<?> repeatSession(@PathVariable UUID sessionId, @RequestBody RepeatSessionRequest request) { return ResponseEntity.ok(activities.repeatSession(users.requireCurrentUser(), sessionId, request)); }
+
     @PutMapping("/sessions/{sessionId}")
     public ResponseEntity<?> updateSession(@PathVariable UUID sessionId, @RequestBody SessionUpdateRequest request) { return ResponseEntity.ok(activities.updateSession(users.requireCurrentUser(), sessionId, request)); }
 
@@ -214,8 +220,8 @@ public class TrainingActivityController {
     }
 
     @GetMapping("/people")
-    public ResponseEntity<?> people(@RequestParam(required = false) String search, @RequestParam(defaultValue = "20") int limit) {
-        return ResponseEntity.ok(Map.of("data", activities.people(users.requireCurrentUser(), search, limit)));
+    public ResponseEntity<?> people(@RequestParam(required = false) String search, @RequestParam(defaultValue = "20") int limit, @RequestParam(required = false) String unit) {
+        return ResponseEntity.ok(Map.of("data", activities.people(users.requireCurrentUser(), search, limit, unit)));
     }
 
     @GetMapping("/me/approvals")

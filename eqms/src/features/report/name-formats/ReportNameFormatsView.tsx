@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { Button } from "@/components/ui/button/Button";
 import { usePermissions } from "@/hooks/usePermissions";
-import { reportBreadcrumbs } from "../shared/reportBreadcrumbs";
+import { reportBreadcrumbs } from "@/features/report/shared/reportBreadcrumbs";
 import { ReportNameFormatsTab } from "./ReportNameFormatsTab";
 import { tr } from "@/i18n";
 

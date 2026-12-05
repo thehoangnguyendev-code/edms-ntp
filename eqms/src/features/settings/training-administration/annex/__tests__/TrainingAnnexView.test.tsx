@@ -11,16 +11,16 @@ const page = vi.hoisted(() => vi.fn());
 const navigate = vi.hoisted(() => vi.fn());
 const detail = vi.hoisted(() => vi.fn());
 vi.mock("react-router-dom", async (importOriginal) => ({ ...(await importOriginal<object>()), useNavigate: () => navigate }));
-vi.mock("@/services/api/trainingActivities", async (importOriginal) => ({
+vi.mock("@/api/trainingActivities", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   trainingAnnexApi: { page, detail },
 }));
 const toast = vi.hoisted(() => ({ showToast: vi.fn() }));
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => toast }));
-vi.mock("@/features/realtime/useEntityChanged", () => ({ useEntityChanged: () => undefined }));
+vi.mock("@/hooks/useEntityChanged", () => ({ useEntityChanged: () => undefined }));
 vi.mock("@/components/ui/page/PageHeader", () => ({ PageHeader: ({ title }: { title: string }) => <h1>{title}</h1> }));
 
-import { TrainingAnnexView } from "../TrainingAnnexView";
+import { TrainingAnnexView } from "@/features/settings/training-administration/annex/TrainingAnnexView";
 
 beforeEach(() => {
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });

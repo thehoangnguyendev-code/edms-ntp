@@ -1,12 +1,12 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useNetworkAccessDraft } from "../../useNetworkAccessDraft";
+import { useNetworkAccessDraft } from "@/features/settings/configuration/useNetworkAccessDraft";
 import { ToastProvider } from "@/components/ui/toast/Toast";
 
 const http = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), post: vi.fn() }));
-vi.mock("@/services/api/client", () => ({ api: http }));
+vi.mock("@/lib/api-client", () => ({ api: http }));
 
-import { NetworkAccessPanel } from "../NetworkAccessPanel";
+import { NetworkAccessPanel } from "@/features/settings/configuration/tabs/NetworkAccessPanel";
 
 const settings = { enabled: false, allowedNetworks: ["10.0.0.0/8"], trustedProxies: [], emergencyUserId: null };
 

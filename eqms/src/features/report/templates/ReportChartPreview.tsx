@@ -1,7 +1,7 @@
 import { trFormat as __ariaTrFormat } from "@/i18n";
 import { tr } from "@/i18n";
 import { useEffect, useState } from "react";
-import { reportError, reportTemplatesApi, type ReportChart } from "@/services/api/reportTemplates";
+import { reportError, reportTemplatesApi, type ReportChart } from "@/api/reportTemplates";
 
 /** How long the author stops changing the chart before the server is asked to draw it again. */
 const DEBOUNCE_MS = 450;

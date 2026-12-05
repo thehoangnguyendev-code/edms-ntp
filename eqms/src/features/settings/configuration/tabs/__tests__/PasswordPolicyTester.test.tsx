@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { PasswordPolicyTester } from '../PasswordPolicyTester';
-import type { SecurityConfig } from '../../types';
+import { PasswordPolicyTester } from '@/features/settings/configuration/tabs/PasswordPolicyTester';
+import type { SecurityConfig } from '@/features/settings/configuration/configuration.types';
 
 const config = { passwordMinLength: 10, requireUppercase: true, requireLowercase: true, requireNumbers: true, requireSpecialChars: false } as SecurityConfig;
 

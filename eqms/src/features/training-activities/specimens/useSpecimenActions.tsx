@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button/Button";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { useToast } from "@/components/ui/toast/Toast";
-import { trainingError, trainingSpecimenApi, type TrainingSpecimen } from "@/services/api/trainingActivities";
+import { trainingError, trainingSpecimenApi, type TrainingSpecimen } from "@/api/trainingActivities";
 import { tr } from "@/i18n";
 
 /**

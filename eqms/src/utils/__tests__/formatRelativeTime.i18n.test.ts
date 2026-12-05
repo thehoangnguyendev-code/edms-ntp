@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { setCatalogLanguage } from "@/i18n/catalog";
-import { formatRelativeTime } from "../format";
-import { evaluatePasswordPolicy } from "@/features/auth/passwordPolicyRules";
-import type { PasswordPolicy } from "@/services/api/auth";
+import { formatRelativeTime } from "@/utils/format";
+import { evaluatePasswordPolicy } from "@/utils/passwordPolicyRules";
+import type { PasswordPolicy } from "@/api/auth";
 
 const ago = (ms: number) => new Date(Date.now() - ms);
 const POLICY = { passwordMinLength: 12, requireUppercase: true, minUniqueChars: 5, maxRepeatedChars: 2 } as PasswordPolicy;

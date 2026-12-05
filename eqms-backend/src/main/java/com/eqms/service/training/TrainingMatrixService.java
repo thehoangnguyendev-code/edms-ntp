@@ -61,10 +61,14 @@ public class TrainingMatrixService {
         this.notifier = notifier;
     }
 
-    public record RowRequest(String group, String topicText, UUID documentId, Boolean annualRequired, String note, List<UUID> positionIds, Boolean allEmployees, Boolean locked, Boolean gmp, String trainingUnit) {
+    /**
+     * A row of the matrix as the screen sends it. A row for all employees is the tick of the department (SOP.0003 5.3.1); the rows every employee of the plant must have are kept in the
+     * factory-wide list. The QA lock of a row was removed (owner 2026-12-04): it is not in SOP.0003; a "locked" value sent by an older screen is ignored.
+     */
+    public record RowRequest(String group, String topicText, UUID documentId, Boolean annualRequired, String note, List<UUID> positionIds, Boolean allEmployees, Boolean gmp, String trainingUnit) {
         /** The shape the row had before the training unit. */
-        public RowRequest(String group, String topicText, UUID documentId, Boolean annualRequired, String note, List<UUID> positionIds, Boolean allEmployees, Boolean locked, Boolean gmp) {
-            this(group, topicText, documentId, annualRequired, note, positionIds, allEmployees, locked, gmp, null);
+        public RowRequest(String group, String topicText, UUID documentId, Boolean annualRequired, String note, List<UUID> positionIds, Boolean allEmployees, Boolean gmp) {
+            this(group, topicText, documentId, annualRequired, note, positionIds, allEmployees, gmp, null);
         }
     }
 
@@ -187,6 +191,31 @@ public class TrainingMatrixService {
 
     @Transactional(readOnly = true)
     public Map<String, Object> version(UserAccount actor, UUID versionId) {
+        return version(actor, versionId, null);
+    }
+
+    /** The unit the rows of a version are filtered by; null when none applies (no unit asked, an unknown value, or a DRAFT that is edited as a whole). */
+    static String appliedUnit(String unit, Map<String, Object> version) {
+        if (unit == null || "DRAFT".equals(version.get("status"))) return null;
+        return Set.of("HR", "QA", "RELATED", "NONE").contains(unit) ? unit : null;
+    }
+
+    private static String unitCondition(String unit, Map<String, Object> version) {
+        String applied = appliedUnit(unit, version);
+        return applied == null ? "" : "NONE".equals(applied) ? " and r.training_unit is null" : " and r.training_unit = ?";
+    }
+
+    private static Object[] unitArgs(UUID versionId, String unit, Map<String, Object> version) {
+        String applied = appliedUnit(unit, version);
+        return applied == null || "NONE".equals(applied) ? new Object[] {versionId} : new Object[] {versionId, applied};
+    }
+
+    /**
+     * One version of a matrix. `unit` (HR, QA, RELATED, or NONE for rows without a training unit; SOP.0003 5.1.1) keeps only those rows, and only for a version that is read: a DRAFT is edited and
+     * saved as a whole, so it always comes with every row (`unitFilter` tells what was applied). Owner 2026-12-04, option 5A.
+     */
+    @Transactional(readOnly = true)
+    public Map<String, Object> version(UserAccount actor, UUID versionId, String unit) {
         Map<String, Object> v = versionRow(versionId);
         Map<String, Object> m = matrixRow((UUID) v.get("matrix_id"));
         UUID department = (UUID) m.get("department_id");
@@ -199,24 +228,28 @@ public class TrainingMatrixService {
         out.put("departmentName", jdbc.queryForObject("select name from departments where id=?", String.class, department));
         out.put("scope", m.get("scope"));
         // the factory-wide list applies on top of the matrix of a department; it is shown with it and edited in its own record
-        out.put("factoryRows", "FACTORY".equals(m.get("scope")) ? List.of() : TrainingRows.camel(jdbc.queryForList("""
+        boolean carries = Boolean.TRUE.equals(v.get("carries_factory_rows"));
+        out.put("factoryRows", "FACTORY".equals(m.get("scope")) || carries ? List.of() : TrainingRows.camel(jdbc.queryForList("""
             select r.id, r.row_no, r.topic_text, r.document_id, r.annual_required, r.is_gmp as gmp, d.document_number, d.document_name
               from training_effective_requirements r left join documents d on d.id = r.document_id
              where r.department_id = ? and r.factory order by r.row_no
             """, department)));
         List<Map<String, Object>> rows = TrainingRows.camel(jdbc.queryForList("""
-            select r.id, r.row_no, r.row_group, r.topic_text, r.document_id, r.annual_required, r.all_employees, (r.all_employees and r.locked) as locked, r.is_gmp as gmp, r.training_unit, r.note,
+            select r.id, r.row_no, r.row_group, r.topic_text, r.document_id, r.annual_required, r.all_employees, r.is_gmp as gmp, r.training_unit, r.note,
                    d.document_number, d.document_name
               from training_matrix_rows r left join documents d on d.id = r.document_id
-             where r.version_id=? order by r.row_no
-            """, versionId));
+             where r.version_id=?""" + unitCondition(unit, v) + " order by r.row_no", unitArgs(versionId, unit, v)));
         for (Map<String, Object> row : rows) {
             row.put("positionIds", jdbc.queryForList("select position_id from training_matrix_cells where row_id=?", UUID.class, row.get("id")));
         }
         out.put("rows", rows);
+        out.put("unitFilter", appliedUnit(unit, v));
         out.put("positions", positions(department));
         out.put("approvers", TrainingRows.camel(approvals.assignments(TYPE, versionId)));
-        out.put("capabilities", withEngine(actor, v, capabilities(actor, v, department)));
+        Map<String, Object> caps = withEngine(actor, v, capabilities(actor, v, department));
+        out.put("capabilities", caps);
+        // only the person who reviews or approves the version is shown what it lacks against the factory-wide list (no notice to anyone else)
+        out.put("factoryMissing", carries && !"FACTORY".equals(m.get("scope")) && (Boolean.TRUE.equals(caps.get("review")) || Boolean.TRUE.equals(caps.get("approve"))) ? factoryTopicsMissing(versionId) : List.of());
         out.put("workflow", TrainingWorkflows.matrixVersion((String) v.get("status")));
         return out;
     }
@@ -325,15 +358,7 @@ public class TrainingMatrixService {
                 candidate -> Boolean.TRUE.equals(jdbc.queryForObject("select exists(select 1 from training_matrices where code = ?)", Boolean.class, candidate)));
         jdbc.update("insert into training_matrices(id, department_id, code, created_by, scope) values (?,?,?,?,?)", matrixId, departmentId, code, actor.getId(), factory ? "FACTORY" : "DEPARTMENT");
         jdbc.update("insert into training_matrix_versions(id, matrix_id, version_no, prepared_by) values (?,?,1,?)", versionId, matrixId, actor.getId());
-        // the trainings Quality Assurance locked in the matrices of the other departments are required of every employee: a new matrix starts with them
-        jdbc.update("""
-            insert into training_matrix_rows(id, version_id, row_no, row_group, topic_text, document_id, annual_required, all_employees, locked, is_gmp)
-            select gen_random_uuid(), ?, row_number() over (order by src.row_group, src.topic_text, src.document_id), src.row_group, src.topic_text, src.document_id, src.annual_required, true, true, src.is_gmp
-              from (select distinct on (coalesce(training_topic_key(r.topic_text), r.document_id::text)) r.row_group, r.topic_text, r.document_id, r.annual_required, r.is_gmp
-                      from training_matrix_rows r join training_matrix_versions v on v.id = r.version_id
-                     where v.status = 'EFFECTIVE' and r.locked and not exists (select 1 from training_matrices f join training_matrix_versions fv on fv.matrix_id = f.id and fv.status = 'EFFECTIVE' where f.scope = 'FACTORY')
-                     order by coalesce(training_topic_key(r.topic_text), r.document_id::text), v.effective_at desc nulls last) src
-            """, versionId);
+        if (!factory) copyFactoryRows(versionId);
         ensureAllEmployees(versionId, departmentId);
         audit.logAs(actor, "TRAINING_MATRIX", code, matrixId, "TRAINING_MATRIX_CREATED", null, "DRAFT", "Matrix created with a draft version 1",
                 List.of(TrainingStore.change("Version", null, "1")));
@@ -371,33 +396,24 @@ public class TrainingMatrixService {
             for (String key : seniorBefore.keySet()) if (!sent.contains(key)) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "TRAINING_MATRIX_SENIOR_QA_ONLY");
         }
         String reasonBefore = String.valueOf(v.get("change_reason") == null ? "" : v.get("change_reason"));
-        // the rows Quality Assurance locked: a head of department cannot take one out or unlock it
-        Set<String> lockedBefore = new LinkedHashSet<>(jdbc.queryForList("select coalesce('T' || training_topic_key(topic_text), 'D' || document_id) from training_matrix_rows where version_id=? and locked", String.class, versionId));
-        if (!qa) {
-            Set<String> sentKeys = new LinkedHashSet<>();
-            for (RowRequest row : request.rows()) sentKeys.add(rowKey(clean(row.topicText()), row.documentId()));
-            for (String key : lockedBefore) if (!sentKeys.contains(key)) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "TRAINING_MATRIX_LOCKED_ROW");
-        }
-        Set<String> gmpBefore = new LinkedHashSet<>(jdbc.queryForList("select coalesce('T' || training_topic_key(topic_text), 'D' || document_id) from training_matrix_rows where version_id=? and is_gmp", String.class, versionId));
         jdbc.update("delete from training_matrix_cells where row_id in (select id from training_matrix_rows where version_id=?)", versionId);
         jdbc.update("delete from training_matrix_rows where version_id=?", versionId);
         int no = 0;
         Set<String> seen = new LinkedHashSet<>();
         for (RowRequest sent : request.rows()) {
-            RowRequest row = factory ? new RowRequest("FACTORY_GENERAL", sent.topicText(), sent.documentId(), sent.annualRequired(), sent.note(), sent.positionIds(), true, false, sent.gmp(), sent.trainingUnit()) : sent;
+            RowRequest row = factory ? new RowRequest("FACTORY_GENERAL", sent.topicText(), sent.documentId(), sent.annualRequired(), sent.note(), sent.positionIds(), true, sent.gmp(), sent.trainingUnit()) : sent;
             if (row.group() == null || !GROUPS.contains(row.group())) throw new IllegalArgumentException("TRAINING_MATRIX_ROW_INVALID");
             String topicText = clean(row.topicText());
             if ((topicText == null) == (row.documentId() == null) || (topicText != null && topicText.length() > 500)) throw new IllegalArgumentException("TRAINING_MATRIX_ROW_INVALID");
             if (!seen.add(rowKey(topicText, row.documentId()))) throw new IllegalArgumentException("TRAINING_MATRIX_ROW_DUPLICATE");
-            // Quality Assurance locks a row (it is for all employees and the head of department cannot take it out); only a person of Training Administration can lock or unlock one
-            boolean locked = Boolean.TRUE.equals(row.allEmployees()) && (qa ? Boolean.TRUE.equals(row.locked()) : lockedBefore.contains(rowKey(topicText, row.documentId())));
             if (row.documentId() != null && jdbc.queryForObject("select count(*) from documents where id=?", Integer.class, row.documentId()) == 0) throw new IllegalArgumentException("TRAINING_MATRIX_ROW_INVALID");
             UUID rowId = UUID.randomUUID();
-            boolean gmp = qa ? Boolean.TRUE.equals(row.gmp()) : gmpBefore.contains(rowKey(topicText, row.documentId()));
+            // GMP training is marked on the training activity by QA since DEC-TRAINING-2026-12-05-01 (2A); a "gmp" value sent for a row is ignored
+            boolean gmp = false;
             String unit = row.trainingUnit() == null || row.trainingUnit().isBlank() ? null : row.trainingUnit().trim();
             if (unit != null && !TRAINING_UNITS.contains(unit)) throw new IllegalArgumentException("TRAINING_MATRIX_ROW_INVALID");
             jdbc.update("insert into training_matrix_rows(id, version_id, row_no, row_group, topic_text, document_id, annual_required, note, all_employees, locked, is_gmp, training_unit) values (?,?,?,?,?,?,?,?,?,?,?,?)",
-                    rowId, versionId, ++no, row.group(), topicText, row.documentId(), Boolean.TRUE.equals(row.annualRequired()), row.note() == null || row.note().isBlank() ? null : row.note().trim(), Boolean.TRUE.equals(row.allEmployees()), locked, gmp, unit);
+                    rowId, versionId, ++no, row.group(), topicText, row.documentId(), Boolean.TRUE.equals(row.annualRequired()), row.note() == null || row.note().isBlank() ? null : row.note().trim(), Boolean.TRUE.equals(row.allEmployees()), false, gmp, unit);
             for (UUID position : row.positionIds() == null ? List.<UUID>of() : new LinkedHashSet<>(row.positionIds())) {
                 if (!allowed.contains(position)) throw new IllegalArgumentException("TRAINING_MATRIX_POSITION_INVALID");
                 jdbc.update("insert into training_matrix_cells(row_id, position_id) values (?,?)", rowId, position);
@@ -413,10 +429,46 @@ public class TrainingMatrixService {
         return version(actor, versionId);
     }
 
-    /** A row for all employees (locked by Quality Assurance, or ticked by the head of department) is ticked for every active Work Position of the department, so that the grid and the form show it. */
+    /** A row for all employees (ticked by the head of department) is ticked for every active Work Position of the department, so that the grid and the form show it. */
     private void ensureAllEmployees(UUID versionId, UUID department) {
-        // a row for all employees (locked by Quality Assurance, or ticked by the head of department) is ticked for every active Work Position of the department, so that the grid and the form show it
         jdbc.update("insert into training_matrix_cells(row_id, position_id) select r.id, jr.id from training_matrix_rows r cross join training_job_roles jr where r.version_id=? and r.all_employees and jr.department_id=? and jr.is_active on conflict do nothing", versionId, department);
+    }
+
+    /**
+     * SOP.0003 5.3.1 (the head builds the whole matrix of the department) and section 3 (the QA Manager approves it), DEC-TRAINING-2026-12-05-01 (6A): the topics of the
+     * effective factory-wide list are copied, once, into the first department version that carries them (a new matrix, or the first upgrade of a matrix that did not carry
+     * them) as ordinary plant-wide rows for all employees, unless the version has them already;
+     * the head may then change or take them out, and the version is marked as carrying them (the list then no longer applies on top of the department).
+     */
+    int copyFactoryRows(UUID versionId) {
+        Set<String> present = new LinkedHashSet<>(jdbc.queryForList("select coalesce('T' || training_topic_key(topic_text), 'D' || document_id) from training_matrix_rows where version_id=?", String.class, versionId));
+        Integer last = jdbc.queryForObject("select coalesce(max(row_no), 0) from training_matrix_rows where version_id=?", Integer.class, versionId);
+        int no = last == null ? 0 : last, added = 0;
+        List<Map<String, Object>> list = jdbc.queryForList("""
+                select r.topic_text, r.document_id, r.annual_required, r.note, r.training_unit, coalesce('T' || training_topic_key(r.topic_text), 'D' || r.document_id) as k
+                  from training_matrix_rows r join training_matrix_versions v on v.id = r.version_id and v.status = 'EFFECTIVE' join training_matrices m on m.id = v.matrix_id and m.scope = 'FACTORY'
+                 order by r.row_no""");
+        // no effective factory-wide list yet: nothing is carried, so that a list QA makes effective later still applies to this department
+        if (list.isEmpty()) return 0;
+        for (Map<String, Object> f : list) {
+            if (!present.add(String.valueOf(f.get("k")))) continue;
+            jdbc.update("insert into training_matrix_rows(id, version_id, row_no, row_group, topic_text, document_id, annual_required, note, all_employees, locked, is_gmp, training_unit) values (?,?,?,'FACTORY_GENERAL',?,?,?,?,true,false,false,?)",
+                    UUID.randomUUID(), versionId, ++no, f.get("topic_text"), f.get("document_id"), f.get("annual_required"), f.get("note"), f.get("training_unit"));
+            added++;
+        }
+        jdbc.update("update training_matrix_versions set carries_factory_rows = true where id=?", versionId);
+        return added;
+    }
+
+    /** The topics of the effective factory-wide list that this department version does not have (shown to the reviewer and the approver, DEC-TRAINING-2026-12-05-01 6A). */
+    List<String> factoryTopicsMissing(UUID versionId) {
+        return jdbc.queryForList("""
+            select coalesce(r.topic_text, d.document_number || ' ' || d.document_name)
+              from training_matrix_rows r join training_matrix_versions v on v.id = r.version_id and v.status = 'EFFECTIVE' join training_matrices m on m.id = v.matrix_id and m.scope = 'FACTORY'
+              left join documents d on d.id = r.document_id
+             where not exists (select 1 from training_matrix_rows o where o.version_id = ?
+                                 and coalesce('T' || training_topic_key(o.topic_text), 'D' || o.document_id) = coalesce('T' || training_topic_key(r.topic_text), 'D' || r.document_id))
+             order by r.row_no""", String.class, versionId);
     }
 
     /** Starts the next version from the effective one. Only one version at a time can be open. */
@@ -442,84 +494,20 @@ public class TrainingMatrixService {
         for (Map<String, Object> row : jdbc.queryForList("select * from training_matrix_rows where version_id=? order by row_no", effective.getFirst().get("id"))) {
             UUID rowId = UUID.randomUUID();
             jdbc.update("insert into training_matrix_rows(id, version_id, row_no, row_group, topic_text, document_id, annual_required, note, all_employees, locked, is_gmp, training_unit) values (?,?,?,?,?,?,?,?,?,?,?,?)",
-                    rowId, versionId, row.get("row_no"), row.get("row_group"), row.get("topic_text"), row.get("document_id"), row.get("annual_required"), row.get("note"), row.get("all_employees"), row.get("locked"), row.get("is_gmp"), row.get("training_unit"));
+                    rowId, versionId, row.get("row_no"), row.get("row_group"), row.get("topic_text"), row.get("document_id"), row.get("annual_required"), row.get("note"), row.get("all_employees"), false, false, row.get("training_unit"));
             jdbc.update("insert into training_matrix_cells(row_id, position_id) select ?, position_id from training_matrix_cells where row_id=?", rowId, row.get("id"));
+        }
+        // the list is copied once, into the first version that carries it; later versions keep what the head decided (a topic taken out is not put back), and a topic
+        // QA adds to the list later is shown to the reviewer and the approver as missing
+        if (!"FACTORY".equals(m.get("scope"))) {
+            boolean carried = Boolean.TRUE.equals(jdbc.queryForObject("select carries_factory_rows from training_matrix_versions where id=?", Boolean.class, effective.getFirst().get("id")));
+            if (carried) jdbc.update("update training_matrix_versions set carries_factory_rows = true where id=?", versionId);
+            else copyFactoryRows(versionId);
         }
         ensureAllEmployees(versionId, (UUID) m.get("department_id"));
         audit.logAs(actor, "TRAINING_MATRIX", m.get("code") + " v" + next, versionId, "TRAINING_MATRIX_UPGRADED", null, "DRAFT", "New version " + next + " started from version " + effective.getFirst().get("version_no"),
                 List.of(TrainingStore.change("Version", effective.getFirst().get("version_no"), next)));
         return versionId;
-    }
-
-    /**
-     * Quality Assurance (Training Administration) applies the rows it locked in this version to the matrices of all the other departments: the row is added (or locked, if the department already has it) in the
-     * draft that is open; a matrix with only an effective version gets a new draft; a matrix whose version waits for approval is left as it is and reported, to be applied once that version is decided.
-     */
-    @Transactional
-    public Map<String, Object> applyLockedRows(UserAccount actor, UUID versionId) {
-        access.require(actor, "training.admin.manage");
-        Map<String, Object> source = versionRow(versionId);
-        List<Map<String, Object>> rows = jdbc.queryForList("select row_group, topic_text, document_id, annual_required, is_gmp from training_matrix_rows where version_id=? and locked order by row_no", versionId);
-        if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_MATRIX_NO_LOCKED_ROWS");
-        UUID sourceMatrix = (UUID) source.get("matrix_id");
-        List<Map<String, Object>> report = new ArrayList<>();
-        for (Map<String, Object> m : jdbc.queryForList("select * from training_matrices where id <> ? and scope = 'DEPARTMENT' order by code for update", sourceMatrix)) {
-            UUID matrixId = (UUID) m.get("id");
-            Map<String, Object> entry = new LinkedHashMap<>();
-            entry.put("code", m.get("code"));
-            List<Map<String, Object>> open = jdbc.queryForList("select id, status, version_no from training_matrix_versions where matrix_id=? and status in ('DRAFT','PENDING_REVIEW','PENDING_APPROVAL') for update", matrixId);
-            UUID target;
-            String outcome;
-            if (!open.isEmpty() && !"DRAFT".equals(open.getFirst().get("status"))) {
-                entry.put("outcome", "SKIPPED_PENDING_APPROVAL");
-                report.add(entry);
-                continue;
-            } else if (!open.isEmpty()) {
-                target = (UUID) open.getFirst().get("id");
-                outcome = "ADDED_TO_DRAFT";
-            } else {
-                List<Map<String, Object>> effective = jdbc.queryForList("select id, version_no from training_matrix_versions where matrix_id=? and status='EFFECTIVE'", matrixId);
-                if (effective.isEmpty()) {
-                    entry.put("outcome", "SKIPPED_NO_VERSION");
-                    report.add(entry);
-                    continue;
-                }
-                target = startNextVersion(actor, m, effective.getFirst());
-                outcome = "NEW_DRAFT";
-            }
-            int changed = 0;
-            for (Map<String, Object> r : rows) {
-                String topic = (String) r.get("topic_text");
-                UUID document = (UUID) r.get("document_id");
-                List<Map<String, Object>> have = jdbc.queryForList(topic != null
-                        ? "select id, locked, all_employees, is_gmp from training_matrix_rows where version_id=? and training_topic_key(topic_text) = training_topic_key(?)"
-                        : "select id, locked, all_employees, is_gmp from training_matrix_rows where version_id=? and document_id = ?", target, topic != null ? topic : document);
-                if (have.isEmpty()) {
-                    jdbc.update("""
-                        insert into training_matrix_rows(id, version_id, row_no, row_group, topic_text, document_id, annual_required, all_employees, locked, is_gmp)
-                        select gen_random_uuid(), ?, coalesce(max(row_no), 0) + 1, ?, ?, ?, ?, true, true, ? from training_matrix_rows where version_id=?
-                        """, target, r.get("row_group"), topic, document, r.get("annual_required"), r.get("is_gmp"), target);
-                    changed++;
-                } else if (!Boolean.TRUE.equals(have.getFirst().get("locked")) || !Boolean.TRUE.equals(have.getFirst().get("all_employees")) || Boolean.TRUE.equals(r.get("is_gmp")) && !Boolean.TRUE.equals(have.getFirst().get("is_gmp"))) {
-                    jdbc.update("update training_matrix_rows set all_employees=true, locked=true, is_gmp = is_gmp or ? where id=?", Boolean.TRUE.equals(r.get("is_gmp")), have.getFirst().get("id"));
-                    changed++;
-                }
-            }
-            ensureAllEmployees(target, (UUID) m.get("department_id"));
-            if (changed == 0) outcome = "ALREADY_THERE";
-            else {
-                jdbc.update("update training_matrix_versions set version=version+1, updated_at=now() where id=?", target);
-                audit.logAs(actor, "TRAINING_MATRIX", m.get("code") + " (draft)", target, "TRAINING_MATRIX_LOCKED_ROWS_APPLIED", null, "DRAFT",
-                        changed + " row" + (changed == 1 ? "" : "s") + " locked by Quality Assurance applied from " + label(source),
-                        List.of(TrainingStore.change("Locked Rows Applied", null, changed), TrainingStore.change("Applied From", null, label(source))));
-            }
-            entry.put("outcome", outcome);
-            entry.put("rows", changed);
-            report.add(entry);
-        }
-        audit.logAs(actor, "TRAINING_MATRIX", label(source), versionId, "TRAINING_MATRIX_LOCKED_ROWS_APPLY", null, null, rows.size() + " locked row" + (rows.size() == 1 ? "" : "s") + " applied to " + report.size() + " other matrices",
-                List.of(TrainingStore.change("Locked Rows", null, rows.size()), TrainingStore.change("Matrices Updated", null, report.size())));
-        return Map.of("lockedRows", rows.size(), "matrices", report);
     }
 
     @Transactional(readOnly = true)

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, renderHook } from "@testing-library/react";
-import { useCountdown } from "../components/useCountdown";
+import { useCountdown } from "@/features/training-activities/activities/components/useCountdown";
 
 describe("useCountdown", () => {
   beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date("2026-11-21T10:00:00.000Z")); });

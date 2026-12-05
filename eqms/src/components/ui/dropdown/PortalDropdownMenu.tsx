@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { cn } from '../utils';
+import { cn } from '@/components/ui/utils';
 
 export interface PortalDropdownMenuProps {
   /** Whether the dropdown menu is open */

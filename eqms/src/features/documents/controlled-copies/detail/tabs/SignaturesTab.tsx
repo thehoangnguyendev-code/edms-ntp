@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
-import type { AuditTrailRecord } from "@/features/audit-trail/types";
-import { ControlledCopy } from "../../types";
+import type { AuditTrailRecord } from "@/types/auditTrail.types";
+import { ControlledCopy } from "@/features/documents/controlled-copies/controlledCopies.types";
 import { formatDateTime } from "@/utils/format";
 import { CONTROL_STATE_CLASSES } from "@/components/ui/controlState";
 import { tr, useLanguage, getCatalogLanguage } from "@/i18n";

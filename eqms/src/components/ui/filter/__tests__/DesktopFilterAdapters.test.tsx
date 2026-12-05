@@ -1,8 +1,8 @@
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { CopyDesktopFilters } from '../CopyDesktopFilters';
-import { DesktopSelectFilters } from '../DesktopSelectFilters';
+import { CopyDesktopFilters } from '@/components/ui/filter/CopyDesktopFilters';
+import { DesktopSelectFilters } from '@/components/ui/filter/DesktopSelectFilters';
 
 describe('Portal filter adapters', () => {
   it('stages copy status and actual calendar selections until the outer Apply', async () => {

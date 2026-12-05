@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { IntegrationConfig } from "../../types";
-import { MAX_RETENTION_YEARS, buildNasUncPath, buildStorageTestPayload, canTestStorage, retentionChange, retentionLabel, retentionLockedUntil, retentionYearsOf, storageSubject } from "../storageIntegration";
+import type { IntegrationConfig } from "@/features/settings/configuration/configuration.types";
+import { MAX_RETENTION_YEARS, buildNasUncPath, buildStorageTestPayload, canTestStorage, retentionChange, retentionLabel, retentionLockedUntil, retentionYearsOf, storageSubject } from "@/features/settings/configuration/tabs/storageIntegration";
 
 type Storage = IntegrationConfig["storage"];
 const minio = (extra: Partial<Storage> = {}): Storage => ({ provider: "minio", minioEndpoint: "http://minio:9000", minioBucket: "eqms-gmp-records", minioAccessKeyId: "key", minioSecretAccessKey: "TOP-SECRET", ...extra }) as Storage;

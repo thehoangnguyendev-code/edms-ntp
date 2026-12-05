@@ -1,6 +1,6 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { LANGUAGE_FLAG_ICONS, UnitedKingdomFlagIcon, VietnamFlagIcon } from "../Flags";
+import { LANGUAGE_FLAG_ICONS, UnitedKingdomFlagIcon, VietnamFlagIcon } from "@/components/ui/flags/flags";
 
 describe("language flags", () => {
   it("draw an svg, hidden from screen readers, at the size the caller gives", () => {

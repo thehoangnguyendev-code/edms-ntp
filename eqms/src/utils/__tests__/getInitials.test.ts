@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getInitials } from "../format";
+import { getInitials } from "@/utils/format";
 
 describe("getInitials", () => {
   it("takes the first letters of the first two words of a name", () => {

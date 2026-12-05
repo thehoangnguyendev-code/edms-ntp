@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
-import { trainingWorkPositionApi } from "@/services/api/trainingActivities";
-import { EditableField, InfoField, FieldGroup } from "../components/ProfileSectionCard";
+import { trainingWorkPositionApi } from "@/api/trainingActivities";
+import { EditableField, InfoField, FieldGroup } from "@/features/security-authorization/user-management/profile/components/profileSectionCard";
 import { formatDate } from "@/utils/format";
-import type { User } from "../../types";
+import type { User } from "@/types/userManagement.types";
 import { tr, getCatalogLanguage } from "@/i18n";
 
 interface EmploymentTabProps {

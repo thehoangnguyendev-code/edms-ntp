@@ -1,9 +1,9 @@
 import { tr, trFormat } from "@/i18n";
-import { Input } from "@/components/ui/form/ResponsiveForm";
+import { Input } from "@/components/ui/form/responsiveForm";
 import { Button } from "@/components/ui/button/Button";
 import { Select } from "@/components/ui/select";
 import { ReportChartPreview } from "./ReportChartPreview";
-import { REPORT_CHART_TYPES, isTrendChart, type ReportChart } from "@/services/api/reportTemplates";
+import { REPORT_CHART_TYPES, isTrendChart, type ReportChart } from "@/api/reportTemplates";
 
 const input =
   "h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500";

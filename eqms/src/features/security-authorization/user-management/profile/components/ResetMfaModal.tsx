@@ -3,7 +3,7 @@ import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import { ESignatureModal } from "@/components/ui/esign-modal/ESignatureModal";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { useToast } from "@/components/ui/toast";
-import { settingsApi } from "@/services/api/settings";
+import { settingsApi } from "@/api/settings";
 import { tr } from "@/i18n";
 
 interface ResetMfaModalProps {

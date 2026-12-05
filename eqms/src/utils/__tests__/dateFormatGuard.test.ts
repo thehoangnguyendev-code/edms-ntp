@@ -55,9 +55,9 @@ describe("one display format for dates and times", () => {
       "utils/format.ts",
       "config/localization.ts",
       "features/calendar/calendarFormatting.ts", // a date with no time: the weekday is read at UTC so it does not move
-      "features/settings/configuration/types.ts", // the fields of the API
+      "features/settings/configuration/configuration.types.ts", // the fields of the API
       "services/api/calendar.ts",
-      "services/api/systemInfo.ts",
+      "features/settings/api/systemInfo.ts",
     ])).toEqual([]);
     expect(offenders((t) => /supportedValuesOf\(\s*['"]timeZone['"]/.test(t))).toEqual([]);
     expect(offenders((t) => /resolvedOptions\(\)\.timeZone/.test(t))).toEqual([]);

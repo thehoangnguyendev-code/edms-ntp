@@ -6,13 +6,13 @@ const mocks = vi.hoisted(() => ({
   reset: vi.fn(),
   toast: vi.fn(),
 }));
-vi.mock("@/services/api/auth", () => ({ authApi: { getPasswordPolicy: mocks.policy } }));
-vi.mock("@/services/api/settings", () => ({ settingsApi: { resetPassword: mocks.reset } }));
+vi.mock("@/api/auth", () => ({ authApi: { getPasswordPolicy: mocks.policy } }));
+vi.mock("@/api/settings", () => ({ settingsApi: { resetPassword: mocks.reset } }));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ showToast: mocks.toast }) }));
 
-import { ResetPasswordModal } from "../ResetPasswordModal";
-import { generatePolicyPassword } from "../generatePolicyPassword";
-import { evaluatePasswordPolicy } from "@/features/auth/passwordPolicyRules";
+import { ResetPasswordModal } from "@/features/security-authorization/user-management/profile/components/ResetPasswordModal";
+import { generatePolicyPassword } from "@/features/security-authorization/user-management/profile/components/generatePolicyPassword";
+import { evaluatePasswordPolicy } from "@/utils/passwordPolicyRules";
 
 const strict = {
   passwordMinLength: 16, requireUppercase: true, requireLowercase: true, requireNumbers: true, requireSpecialChars: true,

@@ -1,4 +1,4 @@
-import "../../testing/browserStubs";
+import "@/features/report/testing/browserStubs";
 import {
   cleanup,
   fireEvent,
@@ -8,12 +8,12 @@ import {
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { ReportHistoryView } from "../../history/ReportHistoryView";
+import { ReportHistoryView } from "@/features/report/history/ReportHistoryView";
 import { ToastProvider } from "@/components/ui/toast/Toast";
-import { ScheduledReportsView } from "../../scheduled/ScheduledReportsView";
-import { defaultReportLayout } from "@/services/api/reportTemplates";
-import { reportsApi } from "@/services/api/reports";
-import { reportBreadcrumbs } from "../../shared/reportBreadcrumbs";
+import { ScheduledReportsView } from "@/features/report/scheduled/ScheduledReportsView";
+import { defaultReportLayout } from "@/api/reportTemplates";
+import { reportsApi } from "@/api/reports";
+import { reportBreadcrumbs } from "@/features/report/shared/reportBreadcrumbs";
 
 const state = vi.hoisted(() => ({
   compactDesktopFilters: false,
@@ -33,10 +33,10 @@ vi.mock("@/components/ui/page/PageHeader", () => ({
     </header>
   ),
 }));
-vi.mock("@/features/documents/shared/components/DocumentPdfViewer", () => ({
+vi.mock("@/components/document-viewer/DocumentPdfViewer", () => ({
   DocumentPdfViewer: () => null,
 }));
-vi.mock("@/services/api/reports", () => ({
+vi.mock("@/api/reports", () => ({
   reportsApi: {
     listRuns: vi.fn(),
     searchSchedules: vi.fn(),

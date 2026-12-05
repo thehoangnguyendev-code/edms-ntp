@@ -6,13 +6,13 @@ import { createPortal } from 'react-dom';
 import { CONTROL_STATE_CLASSES } from "@/components/ui/controlState";
 import { ChevronDown, Search, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { cn } from '../utils';
-import { InlineLoading } from '../loading/Loading';
-import { Button } from '../button/Button';
-import { Checkbox } from '../checkbox/Checkbox';
-import { Popover } from '../popover/Popover';
+import { cn } from '@/components/ui/utils';
+import { InlineLoading } from '@/components/ui/loading/Loading';
+import { Button } from '@/components/ui/button/Button';
+import { Checkbox } from '@/components/ui/checkbox/Checkbox';
+import { Popover } from '@/components/ui/popover/Popover';
 import { useDebounce } from '@/hooks/useDebounce';
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr, trFormat } from "@/i18n";
 
 export interface MultiSelectOption {

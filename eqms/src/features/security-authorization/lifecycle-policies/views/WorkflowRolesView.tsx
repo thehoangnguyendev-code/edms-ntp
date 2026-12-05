@@ -1,3 +1,4 @@
+import { optionText } from "@/components/ui/select/Select";
 import { useViewState } from "@/hooks/useViewState";
 import { ClearFiltersButton, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
 import { ConfiguredDesktopFilters } from '@/components/ui/filter/ConfiguredDesktopFilters';
@@ -24,13 +25,15 @@ import {
 import { PortalDropdownMenu, DropdownMenuItem } from "@/components/ui/dropdown";
 import { cn } from "@/components/ui/utils";
 import { useToast } from "@/components/ui/toast/Toast";
-import { api } from "@/services/api/client";
+import { api } from "@/lib/api-client";
 import { usePermissions } from "@/hooks/usePermissions";
-import { useDebounce, usePortalDropdown, useTableDragScroll } from "@/hooks";
-import { useSecurityESign } from "@/features/security-authorization/shared/useSecurityESign";
+import { useDebounce } from "@/hooks/useDebounce";
+import { usePortalDropdown } from "@/hooks/usePortalDropdown";
+import { useTableDragScroll } from "@/hooks/useTableDragScroll";
+import { useSecurityESign } from "@/hooks/useSecurityESign";
 import { formatDateTime } from "@/utils/format";
-import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { moduleDisplayName } from "@/utils/moduleDisplay";
 import { tr } from "@/i18n";
 
@@ -808,7 +811,7 @@ const MobileFilter: React.FC<{
           onClick={() => onChange(String(option.value))}
           className={getClassName(value === option.value)}
         >
-          <span className="text-xs">{tr(option.label)}</span>
+          <span className="text-xs">{optionText(option)}</span>
           {value === option.value && (
             <Check className="h-4 w-4 text-emerald-500" />
           )}

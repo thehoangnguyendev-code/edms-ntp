@@ -1,4 +1,4 @@
-import type { ControlledCopy } from "./types";
+import type { ControlledCopy } from "@/features/documents/controlled-copies/controlledCopies.types";
 import { isControlledCopyBatchRow } from "./controlledCopyActions";
 
 type ControlledCopyDistributionTarget = Partial<ControlledCopy> & {

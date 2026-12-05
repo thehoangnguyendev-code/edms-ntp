@@ -2,13 +2,13 @@ import { cleanup, render, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({ get: vi.fn(), listener: undefined as undefined | ((event: { type: string }) => void) }));
-vi.mock('@/services/api/branding', async (original) => ({
+vi.mock('@/api/branding', async (original) => ({
   ...await original<object>(), brandingApi: { get: state.get },
 }));
-vi.mock('@/features/notifications/notificationRealtime', () => ({
+vi.mock('@/lib/realtime/notificationRealtime', () => ({
   subscribeNotificationRealtime: (listener: typeof state.listener) => { state.listener = listener; return () => { state.listener = undefined; }; },
 }));
-import { Loading } from '../Loading';
+import { Loading } from '@/components/ui/loading/Loading';
 
 afterEach(() => { cleanup(); localStorage.removeItem('eqms:branding-cache'); });
 

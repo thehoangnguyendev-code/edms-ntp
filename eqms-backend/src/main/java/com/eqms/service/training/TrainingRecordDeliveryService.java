@@ -116,15 +116,54 @@ public class TrainingRecordDeliveryService {
         return Map.of("sent", sendChangedRecords());
     }
 
-    /** What was printed or sent for the people the actor may export (a person, a year or all), newest first; at most 200 rows. */
-    public List<Map<String, Object>> list(UserAccount actor, UUID personId, Integer year) {
+    /**
+     * The list of what was printed or e-mailed (SOP.0003 5.3.10), one page, searched, filtered and sorted by the server: only the people of the departments the actor may see
+     * (all of them with the scope of all departments). `kind` is PRINTED or EMAILED; `year` is the year of a print.
+     */
+    public Map<String, Object> page(UserAccount actor, String search, String kind, Integer year, String sortBy, String sortDirection, int page, int limit) {
         access.require(actor, "training.record.export");
-        return TrainingRows.camel(jdbc.queryForList("""
-            select d.id, d.person_user_id, u.full_name as person_name, d.kind, d.record_year, d.records_through, d.done_at, d.note, h.full_name as sent_to_name
-              from training_record_deliveries d join app_users u on u.id = d.person_user_id left join app_users h on h.id = d.sent_to_user_id
-             where (?::uuid is null or d.person_user_id = ?) and (?::int is null or d.record_year = ?)
-             order by d.done_at desc limit 200
-            """, personId, personId, year, year));
+        StringBuilder where = new StringBuilder(" where true");
+        List<Object> args = new java.util.ArrayList<>();
+        if (!access.allDepartments(actor)) {
+            where.append(" and lower(trim(coalesce(u.department,''))) = lower(trim(?))");
+            args.add(actor.getDepartment() == null ? "" : actor.getDepartment());
+        }
+        if ("PRINTED".equals(kind) || "EMAILED".equals(kind)) { where.append(" and d.kind = ?"); args.add(kind); }
+        if (year != null) { where.append(" and d.record_year = ?"); args.add(year); }
+        if (search != null && !search.isBlank()) {
+            String like = "%" + search.trim().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+            where.append(" and (eqms_fold(u.full_name) like eqms_fold(?) escape '\\' or eqms_fold(coalesce(u.employee_code,'')) like eqms_fold(?) escape '\\'"
+                    + " or eqms_fold(coalesce(u.department,'')) like eqms_fold(?) escape '\\' or eqms_fold(coalesce(h.full_name,'')) like eqms_fold(?) escape '\\')");
+            for (int i = 0; i < 4; i++) args.add(like);
+        }
+        String column = switch (sortBy == null ? "doneAt" : sortBy) {
+            case "person" -> "u.full_name";
+            case "department" -> "u.department";
+            case "kind" -> "d.kind";
+            case "year" -> "d.record_year";
+            case "sentTo" -> "h.full_name";
+            case "recordsThrough" -> "d.records_through";
+            default -> "d.done_at";
+        };
+        String direction = "asc".equalsIgnoreCase(sortDirection) ? "asc" : "desc";
+        String from = " from training_record_deliveries d join app_users u on u.id = d.person_user_id left join app_users h on h.id = d.sent_to_user_id left join app_users b on b.id = d.done_by";
+        Long total = jdbc.queryForObject("select count(*)" + from + where, Long.class, args.toArray());
+        int safeLimit = Math.min(Math.max(limit, 1), 100);
+        int safePage = Math.max(page, 1);
+        List<Object> pageArgs = new java.util.ArrayList<>(args);
+        pageArgs.add(safeLimit);
+        pageArgs.add((safePage - 1) * safeLimit);
+        List<Map<String, Object>> rows = jdbc.queryForList("select d.id, d.person_user_id, u.full_name as person_name, u.employee_code, u.department, d.kind, d.record_year, d.records_through, d.done_at, d.note,"
+                + " h.full_name as sent_to_name, b.full_name as done_by_name" + from + where + " order by " + column + " " + direction + " nulls last, d.done_at desc, d.id limit ? offset ?", pageArgs.toArray());
+        for (Map<String, Object> row : rows) {
+            row.put("records_through", row.get("records_through") == null ? null : com.eqms.util.DateTimeFormatUtils.formatDateTime(row.get("records_through")));
+            row.put("done_at", com.eqms.util.DateTimeFormatUtils.formatDateTime(row.get("done_at")));
+        }
+        long count = total == null ? 0 : total;
+        Map<String, Object> result = new java.util.LinkedHashMap<>();
+        result.put("data", TrainingRows.camel(rows));
+        result.put("pagination", Map.of("page", safePage, "limit", safeLimit, "total", count, "totalPages", Math.max(1, (count + safeLimit - 1) / safeLimit)));
+        return result;
     }
 
     /** The batch print of a department and year was downloaded: the record of every person in it counts as printed for that year. */

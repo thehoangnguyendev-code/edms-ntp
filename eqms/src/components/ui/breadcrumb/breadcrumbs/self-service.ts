@@ -1,4 +1,4 @@
-import type { BreadcrumbItem } from "../Breadcrumb";
+import type { BreadcrumbItem } from "@/components/ui/breadcrumb/Breadcrumb";
 import { dashboard } from "./shared";
 
 type NavigateFn = (path: string) => void;

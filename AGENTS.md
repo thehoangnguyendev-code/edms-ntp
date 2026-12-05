@@ -63,3 +63,26 @@ Microsoft Graph/Office Online, async jobs, policies, or validation evidence:
 - For a regulated implementation, link the work to one record based on
   `eqms-backend/docs/validation/08_ONE_CHANGE_RECORD_TEMPLATE.md`, then update its source/test
   evidence before handoff. A passing build alone is not validation evidence.
+
+# Frontend architecture and code standards (eqms/src)
+
+Before planning, writing, reviewing or refactoring React code in `eqms/src`, read these skills and follow them:
+
+| Skill | Use for |
+|-------|---------|
+| `.claude/skills/bulletproof-react-architecture/SKILL.md` | Folder structure, naming, import direction (shared -> features -> app), API layer, state |
+| `.claude/skills/vercel-react-best-practices/SKILL.md` | Performance: async waterfalls, re-renders, bundle size |
+| `.claude/skills/vercel-composition-patterns/SKILL.md` | Component APIs: composition instead of boolean-prop sprawl |
+| `.claude/skills/web-design-guidelines/SKILL.md` | Accessibility, forms and UI review |
+
+Where a skill conflicts with `eqms/CLAUDE.md` (style tokens) or the EQMS regulated-work rules above, those
+project rules win; record the deviation instead of silently following either side.
+
+## Repository hygiene
+
+- Do not create stray `.json` files (or other scratch data, logs, dumps) in the repository. Temporary
+  files go in the session scratchpad or the system temp folder.
+- Every bulk change (mass rename, move, import rewrite, codemod) runs through a clean, reviewable script
+  with guards (assert the expected match count before writing). Delete the script and any temporary
+  files when it has run; never commit them.
+- Moves and renames use `git mv` so history is kept.

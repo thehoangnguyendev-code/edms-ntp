@@ -1,8 +1,8 @@
 import React from 'react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { PreviewFileTab } from '../PreviewFileTab';
-import type { DocumentConfig, OnlyOfficeStorageConfig } from '../../types';
+import { PreviewFileTab } from '@/features/settings/configuration/tabs/PreviewFileTab';
+import type { DocumentConfig, OnlyOfficeStorageConfig } from '@/features/settings/configuration/configuration.types';
 
 beforeAll(() => { window.matchMedia = vi.fn().mockImplementation(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn(), addListener: vi.fn(), removeListener: vi.fn() })); });
 

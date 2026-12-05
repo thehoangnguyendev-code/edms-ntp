@@ -1,4 +1,4 @@
-import { navigateBack } from "@/app/navigation/backNavigation";
+import { navigateBack } from "@/lib/navigation/backNavigation";
 import { tr as __ariaTr } from "@/i18n";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -7,21 +7,21 @@ import { PageHeader } from "@/components/ui/page/PageHeader";
 import { Button } from "@/components/ui/button/Button";
 import { Switch } from "@/components/ui/switch";
 import { FormSection } from "@/components/ui/form/FormSection";
-import { FormField } from "@/components/ui/form/ResponsiveForm";
+import { FormField } from "@/components/ui/form/responsiveForm";
 import { ReadOnlyField } from "@/components/ui/form/ReadOnlyField";
 import { formatDateTime } from "@/utils/format";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import { FullPageLoading } from "@/components/ui/loading/Loading";
 import { useToast } from "@/components/ui/toast/Toast";
 import { usePermissions } from "@/hooks/usePermissions";
-import { useDebounce } from "@/hooks";
+import { useDebounce } from "@/hooks/useDebounce";
 import { notificationEmail as breadcrumb } from "@/components/ui/breadcrumb/breadcrumbs/settings";
-import { ROUTES } from "@/app/routes.constants";
+import { ROUTES } from "@/config/routes";
 import { getApiErrorMessage } from "@/utils/apiError";
-import { emailTemplateApi } from "@/services/api/emailTemplates";
-import type { NotificationVariable } from "@/services/api/notificationPolicy";
+import { emailTemplateApi } from "@/features/settings/api/emailTemplates";
+import type { NotificationVariable } from "@/api/notificationPolicy";
 import { EMAIL_VARIABLES } from "./emailTemplateConstants";
-import type { EmailTemplate } from "./emailTemplateTypes";
+import type { EmailTemplate } from "@/features/settings/notifications/emailTemplate.types";
 import {
   RichTextEditor,
   type RichTextEditorHandle,
@@ -45,7 +45,7 @@ import {
 import {
   notificationAdministrationApi,
   type MessageEvent,
-} from "@/services/api/notificationAdministration";
+} from "@/features/settings/api/notificationAdministration";
 import { tr, trFormat } from "@/i18n";
 
 type Field = "subject" | "content";

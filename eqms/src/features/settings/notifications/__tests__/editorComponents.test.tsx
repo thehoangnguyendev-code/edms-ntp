@@ -1,10 +1,10 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React, { createRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { RichTextEditor, type RichTextEditorHandle } from "../components/RichTextEditor";
-import { TokenTextField, type TokenTextFieldHandle } from "../components/TokenTextField";
-import { VariablePalette } from "../components/VariablePalette";
-import { tokensIn } from "../components/tokenHighlight";
+import { RichTextEditor, type RichTextEditorHandle } from "@/features/settings/notifications/components/RichTextEditor";
+import { TokenTextField, type TokenTextFieldHandle } from "@/features/settings/notifications/components/TokenTextField";
+import { VariablePalette } from "@/features/settings/notifications/components/VariablePalette";
+import { tokensIn } from "@/features/settings/notifications/components/tokenHighlight";
 
 const toast = vi.hoisted(() => ({ showToast: vi.fn() }));
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => toast }));

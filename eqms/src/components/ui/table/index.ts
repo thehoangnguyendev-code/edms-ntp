@@ -1,5 +1,5 @@
 export { DataTable, useCustomColumnLayout } from "./DataTable";
-export { TableMarkup, TABLE_STYLES } from "./TablePrimitives";
+export { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 export type {
   DataTableAction,
   DataTableColumn,

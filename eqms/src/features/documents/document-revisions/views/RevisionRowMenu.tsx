@@ -3,7 +3,7 @@ import React from "react";
 import { FileStack } from "lucide-react";
 import { IconArrowUpRight, IconCheck, IconChecklist, IconChecks, IconInfoCircle, IconPencilMinus } from "@tabler/icons-react";
 import { PortalDropdownMenu, type PortalDropdownMenuProps } from "@/components/ui/dropdown";
-import type { Revision } from "./types";
+import type { Revision } from "@/features/documents/document-revisions/views/revisionViews.types";
 import { revisionRowActions, type RevisionRowAction, type RevisionRowActionOptions } from "./revisionRowActions";
 
 const ROW_ACTION_ITEMS: Record<RevisionRowAction, { icon: React.ReactNode; label: string }> = {

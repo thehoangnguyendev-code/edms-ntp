@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { resolvePermissionAliasCodes } from '@/features/settings/permissionCatalog';
+import { resolvePermissionAliasCodes } from '@/config/permissions';
 
 export function usePermissions() {
   const { user } = useAuth();

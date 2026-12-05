@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { searchApi, type GlobalSearchGroup } from '@/services/api/search';
-import { SEARCH_DEBOUNCE_MS } from '@/constants/search';
+import { searchApi, type GlobalSearchGroup } from '@/features/global-search/api/search';
+import { SEARCH_DEBOUNCE_MS } from '@/config/search';
 import { useDebounce } from '@/hooks/useDebounce';
 import { MIN_GLOBAL_SEARCH_LENGTH } from './globalSearchModel';
 

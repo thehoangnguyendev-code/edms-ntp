@@ -1,15 +1,15 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { PasswordPolicy } from "@/services/api/auth";
-import { passwordReuseNote } from "../passwordPolicyRules";
+import type { PasswordPolicy } from "@/api/auth";
+import { passwordReuseNote } from "@/utils/passwordPolicyRules";
 
 const base: PasswordPolicy = { passwordMinLength: 8, requireUppercase: false, requireLowercase: false, requireNumbers: false, requireSpecialChars: false };
 const state = vi.hoisted(() => ({ policy: null as unknown as PasswordPolicy }));
-vi.mock("../usePasswordPolicy", () => ({ usePasswordPolicy: () => state.policy }));
-vi.mock("@/services/api/auth", () => ({ authApi: { getAccountStatus: vi.fn().mockRejectedValue(new Error("offline")) } }));
+vi.mock("@/hooks/usePasswordPolicy", () => ({ usePasswordPolicy: () => state.policy }));
+vi.mock("@/api/auth", () => ({ authApi: { getAccountStatus: vi.fn().mockRejectedValue(new Error("offline")) } }));
 
-import { ForcePasswordChangeView } from "../ForcePasswordChangeView";
+import { ForcePasswordChangeView } from "@/features/auth/ForcePasswordChangeView";
 
 describe("passwordReuseNote", () => {
   it("names the number of passwords, in the singular for one", () => {

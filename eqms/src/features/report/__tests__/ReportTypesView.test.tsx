@@ -1,10 +1,10 @@
-import "../testing/browserStubs";
+import "@/features/report/testing/browserStubs";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/components/ui/toast/Toast";
-import { ReportTypesView } from "../types/ReportTypesView";
-import { reportTypesApi } from "@/services/api/reportTypes";
+import { ReportTypesView } from "@/features/report/types/ReportTypesView";
+import { reportTypesApi } from "@/features/report/api/reportTypes";
 
 let canManage = true;
 vi.mock("@/hooks/usePermissions", () => ({ usePermissions: () => ({ hasAnyPermission: () => canManage, hasPermission: () => canManage }) }));
@@ -15,7 +15,7 @@ vi.mock("@/components/ui/page/PageHeader", () => ({
     </header>
   ),
 }));
-vi.mock("@/services/api/reportTypes", () => ({ reportTypesApi: { list: vi.fn(), detail: vi.fn(), setEnabled: vi.fn() } }));
+vi.mock("@/features/report/api/reportTypes", () => ({ reportTypesApi: { list: vi.fn(), detail: vi.fn(), setEnabled: vi.fn() } }));
 
 const documents = {
   code: "DOCUMENT_STATUS", name: "Document Register", category: "Documents", description: "Controlled documents", columnCount: 8, templateCount: 3, enabled: true, version: 1,

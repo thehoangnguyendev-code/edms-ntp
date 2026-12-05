@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { scanFileName } from "../scanFileName";
+import { scanFileName } from "@/features/training-activities/shared/scanFileName";
 
 describe("scanFileName", () => {
   it("is the Training Number, the employee code and the name, with the extension of the uploaded file", () => {

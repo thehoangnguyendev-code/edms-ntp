@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, expect, it, vi } from "vitest";
 
 const people = vi.hoisted(() => vi.fn());
-vi.mock("@/services/api/trainingActivities", () => ({ trainingActivitiesApi: { people } }));
+vi.mock("@/api/trainingActivities", () => ({ trainingActivitiesApi: { people } }));
 vi.mock("@/components/ui/select/MultiSelect", () => ({
   MultiSelect: ({ value, options, onChange }: { value: (string | number)[]; options: { value: string; label: string }[]; onChange: (v: (string | number)[]) => void }) => (
     <div data-testid="multiselect">
@@ -13,7 +13,7 @@ vi.mock("@/components/ui/select/MultiSelect", () => ({
 }));
 vi.mock("@/components/ui/select/Select", () => ({ Select: () => <div data-testid="select" /> }));
 
-import { PersonTitlePicker } from "../PersonTitlePicker";
+import { PersonTitlePicker } from "@/features/training-activities/jobs/PersonTitlePicker";
 
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 

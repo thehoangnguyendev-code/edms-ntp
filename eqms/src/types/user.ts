@@ -1,4 +1,4 @@
-import type { UserActionCapabilitiesResponse } from '@/services/api/settings';
+import type { UserActionCapabilitiesResponse } from '@/api/settings';
 import type { UserRoleLabel } from './roles';
 
 export type UserStatus = "Active" | "Inactive" | "Pending" | "Suspended" | "Terminated";

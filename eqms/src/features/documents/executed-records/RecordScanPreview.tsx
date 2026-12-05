@@ -1,7 +1,7 @@
 import React from "react";
 import { ScanPreviewModal } from "@/features/documents/shared/components/ScanPreviewModal";
 import { useRetainedValue } from "@/features/documents/shared/useRetainedValue";
-import { executedRecordApi, type ExecutedRecord } from "@/services/api/executedRecords";
+import { executedRecordApi, type ExecutedRecord } from "@/features/documents/api/executedRecords";
 
 /**
  * The preview modal for one record's scan, shared by the Records page and a document's Records tab. The server checks that the

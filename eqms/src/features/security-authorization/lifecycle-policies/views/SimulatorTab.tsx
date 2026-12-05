@@ -8,13 +8,13 @@ import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { SectionLoading } from "@/components/ui/loading/Loading";
 import { useToast } from "@/components/ui/toast/Toast";
 import { cn } from "@/components/ui/utils";
-import { securityApi, type AuthorizationEngineDecision } from "@/services/api/security";
+import { securityApi, type AuthorizationEngineDecision } from "@/api/security";
 import { ActorPickerModal, type SimulatorActor } from "./ActorPickerModal";
-import { tr, trFormat } from "@/i18n";
+import { getCatalogLanguage, tr, trFormat } from "@/i18n";
 
 const RESOURCE_TYPE_OPTIONS: SelectOption[] = [
-  { label: "Document", value: "DOCUMENT" },
-  { label: "Revision", value: "REVISION" },
+  { get label() { return tr("Document"); }, value: "DOCUMENT" },
+  { get label() { return tr("Revision"); }, value: "REVISION" },
   { get label() { return tr("Controlled Copy"); }, value: "CONTROLLED_COPY" },
   { get label() { return tr("Controlled Copy Batch"); }, value: "CONTROLLED_COPY_BATCH" },
   { get label() { return tr("Report Template (review)"); }, value: "REPORT_TEMPLATE" },
@@ -89,7 +89,7 @@ const RESOURCE_GROUPS: SelectOptionGroup[] = [
   { groupLabel: "Reports", match: (v: string) => v.startsWith("REPORT_") },
   { groupLabel: "Security & Authorization", match: (v: string) => v === "ACCESS_REVIEW_CAMPAIGN" },
   { groupLabel: "Audit Trail", match: (v: string) => v === "AUDIT_REVIEW_CAMPAIGN" },
-].map((g) => ({ groupLabel: g.groupLabel, options: RESOURCE_TYPE_OPTIONS.filter((o) => g.match(String(o.value))) })).filter((g) => g.options.length > 0);
+].map((g) => ({ get groupLabel() { return tr(g.groupLabel); }, options: RESOURCE_TYPE_OPTIONS.filter((o) => g.match(String(o.value))) })).filter((g) => g.options.length > 0);
 
 const slotLabel = "mb-1.5 block text-xs font-medium text-slate-700 sm:text-sm";
 const inputClass = "h-9 w-full rounded-lg border border-slate-200 px-3 text-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500";
@@ -151,8 +151,9 @@ export const SimulatorTab: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
 
   const actionOptions = useMemo(
-    () => (ACTIONS_BY_RESOURCE_TYPE[resourceType] ?? []).map((o) => ({ ...o, label: humanize(String(o.value)) })),
-    [resourceType],
+    () => (ACTIONS_BY_RESOURCE_TYPE[resourceType] ?? []).map((o) => ({ ...o, get label() { return tr(humanize(String(o.value))); } })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [resourceType, getCatalogLanguage()],
   );
   const isValidUuid = (value: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value.trim());
 
@@ -160,7 +161,7 @@ export const SimulatorTab: React.FC = () => {
   const byCode = resourceType === "REPORT_TEMPLATE";
   const recordOk = byCode ? resourceId.trim().length > 0 : isValidUuid(resourceId);
   const canRun = Boolean(actorId) && recordOk && Boolean(actionCode);
-  const missing = !actorId ? "Choose a person first" : !recordOk ? "Choose a record" : !actionCode ? "Choose an action" : "";
+  const missing = !actorId ? tr("Choose a person first") : !recordOk ? tr("Choose a record") : !actionCode ? tr("Choose an action") : "";
 
   useEffect(() => {
     if (byCode || chosen) return undefined;
@@ -176,9 +177,9 @@ export const SimulatorTab: React.FC = () => {
   }, [resourceType, resourceSearch, byCode, chosen]);
 
   const resourceLabel = RESOURCE_TYPE_OPTIONS.find((o) => o.value === resourceType)?.label ?? resourceType;
-  const actionLabel = humanize(actionCode);
+  const actionLabel = actionCode ? tr(humanize(actionCode)) : "";
   const recordLabel = byCode ? resourceId.trim() : chosen?.label ?? "";
-  const what = `${actionLabel.toLowerCase() || "[action]"} ${recordLabel || `[${resourceLabel.toLowerCase()}]`}`;
+  const what = `${actionLabel.toLowerCase() || tr("[action]")} ${recordLabel || `[${String(resourceLabel).toLowerCase()}]`}`;
 
   const evaluate = (subject: string) => securityApi.evaluateAuthorization({
     subjectUserId: subject,
@@ -195,7 +196,7 @@ export const SimulatorTab: React.FC = () => {
     try {
       setDecision(await evaluate(actorId));
     } catch (e: any) {
-      const message = e?.response?.data?.message ?? "Failed to evaluate decision.";
+      const message = e?.response?.data?.message ?? tr("Failed to evaluate decision.");
       setError(message);
       showToast({ type: "error", message });
     } finally {
@@ -219,7 +220,7 @@ export const SimulatorTab: React.FC = () => {
   const recordList = !byCode && !chosen && (
     <div className="max-h-56 overflow-y-auto rounded-lg border border-slate-200">
       {found.length === 0 ? (
-        <p className="p-3 text-xs text-slate-500">{lookingUp ? "Searching..." : "No record found."}</p>
+        <p className="p-3 text-xs text-slate-500">{lookingUp ? tr("Searching...") : tr("No record found.")}</p>
       ) : (
         found.map((row) => (
           <button
@@ -238,7 +239,7 @@ export const SimulatorTab: React.FC = () => {
 
   const recordInput = (
     <div className="min-w-0">
-      <span className={slotLabel}>{byCode ? "Template code" : "Record"}</span>
+      <span className={slotLabel}>{byCode ? tr("Template code") : tr("Record")}</span>
       {byCode ? (
         <input type="text" value={resourceId} onChange={(e) => setResourceId(e.target.value)} placeholder={tr("e.g. RPT.0004")} className={inputClass} />
       ) : chosen ? (
@@ -263,7 +264,7 @@ export const SimulatorTab: React.FC = () => {
     <div className={cn("flex flex-wrap items-center gap-3", cls)}>
       <Button size="sm" onClick={() => void runSimulation()} disabled={!canRun || running} className="gap-2 whitespace-nowrap">
         <Play className="h-4 w-4" />
-        {running ? "Evaluating..." : "Evaluate"}
+        {running ? tr("Evaluating...") : tr("Evaluate")}
       </Button>
       {missing && <span className="text-xs text-slate-500">{missing}</span>}
     </div>
@@ -276,13 +277,13 @@ export const SimulatorTab: React.FC = () => {
           {d.allowed ? <ShieldCheck className="h-5 w-5" /> : <ShieldX className="h-5 w-5" />}
         </span>
         <div className="min-w-0">
-          <p className={cn("text-lg font-bold", d.allowed ? "text-emerald-800" : "text-red-800")}>{d.allowed ? "Allowed" : "Denied"}</p>
+          <p className={cn("text-lg font-bold", d.allowed ? "text-emerald-800" : "text-red-800")}>{d.allowed ? tr("Allowed") : tr("Denied")}</p>
           <p className={cn("text-sm break-words", d.allowed ? "text-emerald-800" : "text-red-800")}>
-            {who || "This person"} {d.allowed ? "can" : "cannot"} {what}.
+            {trFormat(d.allowed ? "{who} can {what}." : "{who} cannot {what}.", { who: who || tr("This person"), what })}
           </p>
           {d.reasonCode && (
             <p className="mt-2 flex flex-wrap items-center gap-2">
-              <Badge semantic={d.allowed ? "success" : "danger"} size="sm">{humanize(d.reasonCode)}</Badge>
+              <Badge semantic={d.allowed ? "success" : "danger"} size="sm">{tr(humanize(d.reasonCode))}</Badge>
               <span className="font-mono text-2xs text-slate-500">{d.reasonCode}</span>
             </p>
           )}
@@ -314,13 +315,13 @@ export const SimulatorTab: React.FC = () => {
     </div>
   );
 
-  const decisionArea = (d: AuthorizationEngineDecision | null, who: string, emptyHint = "Fill in the request and click Evaluate.") =>
+  const decisionArea = (d: AuthorizationEngineDecision | null, who: string, emptyHint = tr("Fill in the request and click Evaluate.")) =>
     running ? <SectionLoading />
       : error ? <TableEmptyState title={tr("Evaluation Failed")} description={error} />
       : !d ? <TableEmptyState title={tr("No Decision Yet")} description={emptyHint} />
       : verdictBody(d, who);
 
-  const decisionCard = (title = "Decision") => (
+  const decisionCard = (title = tr("Decision")) => (
     <FormSection title={title} icon={<ShieldCheck className="h-4 w-4" />} contentClassName="p-4 md:p-5">
       {decisionArea(decision, actor?.fullName ?? "")}
     </FormSection>

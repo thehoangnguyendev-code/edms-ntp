@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { useFormDirty } from '../useFormDirty';
+import { useFormDirty } from '@/hooks/useFormDirty';
 
 describe('useFormDirty', () => {
   it('is clean when the form is as it was first shown, and dirty after an edit, and clean again when the edit is undone', () => {

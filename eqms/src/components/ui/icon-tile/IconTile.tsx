@@ -1,6 +1,6 @@
 import React from 'react';
-import { cn } from '../utils';
-import type { BadgeColor } from '../badge/Badge';
+import { cn } from '@/components/ui/utils';
+import type { BadgeColor } from '@/components/ui/badge/Badge';
 
 /**
  * Standard icon-in-a-box used for stat cards, list-row leading icons, etc.

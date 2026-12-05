@@ -1,0 +1,38 @@
+import { tr } from "@/i18n";
+import { useAuth } from '@/contexts/AuthContext';
+import { dashboardApi } from '@/features/dashboard/api/dashboard';
+import { EffectiveByTypePanel } from '@/features/dashboard/shared/EffectiveByTypePanel';
+import { useDashboardResource } from '@/features/dashboard/shared/useDashboardResource';
+import { useOverviewWidgets } from '@/features/dashboard/shared/useOverviewWidgets';
+import { DashboardWidgets } from '@/features/dashboard/shared/DashboardWidgets';
+import { useModuleDashboardWidgets } from '@/features/dashboard/shared/useModuleDashboardWidgets';
+import { useInsightDashboardWidgets } from '@/features/dashboard/shared/useInsightDashboardWidgets';
+import { userDashboardWidgets } from '@/features/dashboard/shared/userDashboardWidgets';
+
+function greeting() {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'Good morning';
+  if (hour < 18) return 'Good afternoon';
+  return 'Good evening';
+}
+
+export function UserDashboard() {
+  const { user } = useAuth();
+  const moduleWidgets = useModuleDashboardWidgets();
+  const insightWidgets = useInsightDashboardWidgets();
+  const summary = useDashboardResource(() => dashboardApi.getSummary(), []);
+  const overviewWidgets = useOverviewWidgets(summary);
+  const fullName = `${user?.firstName ?? ''} ${user?.lastName ?? ''}`.trim() || user?.username || 'User';
+
+  return (
+    <div className="w-full space-y-4">
+      <DashboardWidgets title={`${greeting()}, ${fullName}`} widgets={[
+      ...overviewWidgets,
+      ...userDashboardWidgets(summary),
+      { id: 'effective-by-type', label: tr('Effective documents by type'), width: 'half', content: <EffectiveByTypePanel /> },
+      ...moduleWidgets,
+      ...insightWidgets,
+      ]} />
+    </div>
+  );
+}

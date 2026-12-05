@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
-import { api } from '@/services/api/client';
+import { api } from '@/lib/api-client';
 import { useAuth } from '@/contexts/AuthContext';
-import { localizationApi } from '@/services/api/localization';
-import { createSharedPollingResource, type SharedPollingResource } from '@/services/sharedPollingResource';
+import { localizationApi } from '@/api/localization';
+import { createSharedPollingResource, type SharedPollingResource } from '@/lib/sharedPollingResource';
 import {
   LOCALIZATION_UPDATED_EVENT,
   type SystemLocalizationSettings,

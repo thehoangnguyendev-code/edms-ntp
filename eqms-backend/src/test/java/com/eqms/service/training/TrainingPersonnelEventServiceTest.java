@@ -64,6 +64,28 @@ class TrainingPersonnelEventServiceTest {
         service = new TrainingPersonnelEventService(jdbc, access, users, recipients, notifier, audit, signatures, locks);
     }
 
+    /** The notice carries the sentence in Vietnamese too (titleVi, messageVi: the Vietnamese wording of training.personnel_event shows them), with the day as dd/MM/yyyy. */
+    @Test
+    void theNoticeOfAnAlertIsWrittenInVietnameseAsWellWithTheDayAsTheSiteWritesIt() {
+        Map<String, Object> event = new HashMap<>();
+        event.put("id", eventId); event.put("person_user_id", personId); event.put("kind", "ABSENCE_RETURN"); event.put("department", "Quality Control");
+        event.put("event_date", java.sql.Date.valueOf("2026-12-01")); event.put("full_name", "Nguyen Van A"); event.put("employee_code", "NTP.0001");
+        when(jdbc.queryForList(contains("join app_users u on u.id = e.person_user_id"), eq(eventId))).thenReturn(List.of(event));
+        when(jdbc.queryForList(contains("from departments where lower(trim(name))"), eq(UUID.class), any())).thenReturn(List.of(department));
+        UserAccount manager = mock(UserAccount.class);
+        when(manager.getId()).thenReturn(UUID.randomUUID());
+        when(recipients.holders("training.job_assignment.manage", department)).thenReturn(List.of(manager));
+
+        org.springframework.test.util.ReflectionTestUtils.invokeMethod(service, "tellAbout", eventId, false);
+
+        @SuppressWarnings("unchecked")
+        org.mockito.ArgumentCaptor<Map<String, String>> extra = org.mockito.ArgumentCaptor.forClass(Map.class);
+        verify(notifier).sendKeyed(eq("TRAINING_PERSONNEL_EVENT"), eq(manager), any(), contains("a return after a long absence"), contains("(01/12/2026)"),
+                eq("TRAINING_PERSONNEL_EVENTS"), eq(eventId), eq("personnel-event:" + eventId), any(), any(), extra.capture());
+        assertThat(extra.getValue().get("titleVi")).isEqualTo("Đào tạo: trở lại làm việc sau thời gian vắng mặt dài — Nguyen Van A");
+        assertThat(extra.getValue().get("messageVi")).contains("NTP.0001").contains("(01/12/2026)").contains("Rà soát Đào tạo");
+    }
+
     @Test
     void anAlertIsDismissedOnlyWithAReasonAndASignature() {
         assertThatThrownBy(() -> service.dismiss(actor, eventId, new TrainingPersonnelEventService.DismissRequest(" ", "token"))).hasMessage("TRAINING_REASON_REQUIRED");

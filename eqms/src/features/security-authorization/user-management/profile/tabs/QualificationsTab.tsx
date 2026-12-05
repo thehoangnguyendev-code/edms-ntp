@@ -1,21 +1,22 @@
-﻿import React, { useState } from "react";
+import React, { useState } from "react";
 import { PortalDropdownMenu } from "@/components/ui/dropdown";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { Briefcase, Plus, Eye, MoreVertical, Trash2 } from "lucide-react";
-import { EditableField } from "../components/ProfileSectionCard";
-import { CertAddModal } from "../components/CertAddModal";
-import { EducationAddModal } from "../components/EducationAddModal";
-import { CertPreviewModal } from "../components/CertPreviewModal";
+import { EditableField } from "@/features/security-authorization/user-management/profile/components/profileSectionCard";
+import { CertAddModal } from "@/features/security-authorization/user-management/profile/components/CertAddModal";
+import { EducationAddModal } from "@/features/security-authorization/user-management/profile/components/EducationAddModal";
+import { CertPreviewModal } from "@/features/security-authorization/user-management/profile/components/CertPreviewModal";
 import { Button } from "@/components/ui/button/Button";
 import { AlertModal } from "@/components/ui/modal/AlertModal";
 import { formatDate } from "@/utils/format";
 import { cn } from "@/components/ui/utils";
-import type { User, Certification, EducationItem } from "../../types";
+import type { User, Certification, EducationItem } from "@/types/userManagement.types";
 import { IconCertificate, IconSchool, IconEdit, IconPencilMinus } from "@tabler/icons-react";
-import { usePortalDropdown } from "@/hooks";
+import { usePortalDropdown } from "@/hooks/usePortalDropdown";
 import { FormSection } from "@/components/ui/form/FormSection";
-import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
+import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { tr, trFormat } from "@/i18n";
+import { removeRow } from "@/lib/rowRemoval";
 
 interface QualificationsTabProps {
   user: User;
@@ -148,7 +149,7 @@ export const QualificationsTab: React.FC<QualificationsTabProps> = ({
                   [...(educationList ?? [])]
                     .sort((a, b) => parseInt(b.graduationYear || "0") - parseInt(a.graduationYear || "0"))
                     .map((edu, index) => (
-                      <TableMarkup.Row key={edu.id} className="hover:bg-slate-50/80 transition-colors group">
+                      <TableMarkup.Row key={edu.id} data-table-row={edu.id} className="hover:bg-slate-50/80 transition-colors group">
                         <TableMarkup.Cell className={TABLE_STYLES.cell1}>
                           {String(index + 1)}
                         </TableMarkup.Cell>
@@ -294,7 +295,7 @@ export const QualificationsTab: React.FC<QualificationsTabProps> = ({
                     certifications.map((cert, index) => {
                       const isExpired = cert.expiryDate ? new Date(cert.expiryDate) < new Date() : false;
                       return (
-                        <TableMarkup.Row key={cert.id} className="hover:bg-slate-50/80 transition-colors group">
+                        <TableMarkup.Row key={cert.id} data-table-row={cert.id} className="hover:bg-slate-50/80 transition-colors group">
                           {/* No. */}
                           <TableMarkup.Cell className={TABLE_STYLES.cell1}>
                             {String(index + 1)}
@@ -386,7 +387,7 @@ export const QualificationsTab: React.FC<QualificationsTabProps> = ({
         <AlertModal
           isOpen={certDeleteId !== null}
           onClose={() => setCertDeleteId(null)}
-          onConfirm={() => { onCertDelete(certDeleteId!); setCertDeleteId(null); }}
+          onConfirm={() => { const gone = certDeleteId!; setCertDeleteId(null); removeRow(gone, () => onCertDelete(gone)); }}
           type="confirm"
           title={tr("Delete Certificate")}
           description={tr("Are you sure you want to delete this certificate? This action cannot be undone.")}
@@ -418,7 +419,7 @@ export const QualificationsTab: React.FC<QualificationsTabProps> = ({
       <AlertModal
         isOpen={eduDeleteId !== null}
         onClose={() => setEduDeleteId(null)}
-        onConfirm={() => { onEduDelete(eduDeleteId!); setEduDeleteId(null); }}
+        onConfirm={() => { const gone = eduDeleteId!; setEduDeleteId(null); removeRow(gone, () => onEduDelete(gone)); }}
         type="confirm"
         title={tr("Delete Education Entry")}
         description={tr("Are you sure you want to delete this education entry? This action cannot be undone.")}

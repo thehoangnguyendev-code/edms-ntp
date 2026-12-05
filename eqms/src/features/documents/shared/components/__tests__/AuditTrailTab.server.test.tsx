@@ -2,9 +2,9 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const api = vi.hoisted(() => ({ getEntityPage: vi.fn(), getAuditTrail: vi.fn(), getAuditTrailUsers: vi.fn() }));
-vi.mock("@/services/api/auditTrail", () => ({ auditTrailApi: api }));
-vi.mock("@/features/audit-trail/components/AuditExportModal", () => ({ AuditExportModal: () => null }));
-import { AuditTrailTab, type AuditTrailRecord } from "../AuditTrailTab";
+vi.mock("@/api/auditTrail", () => ({ auditTrailApi: api }));
+vi.mock("@/components/audit-trail/AuditExportModal", () => ({ AuditExportModal: () => null }));
+import { AuditTrailTab, type AuditTrailRecord } from "@/components/audit-trail/AuditTrailTab";
 beforeEach(() => {
   Object.values(api).forEach(f => f.mockReset());
   api.getAuditTrailUsers.mockResolvedValue([]);

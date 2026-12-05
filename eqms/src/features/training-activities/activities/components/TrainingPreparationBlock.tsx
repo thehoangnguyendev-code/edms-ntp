@@ -1,16 +1,16 @@
 import { trFormat as __ariaTrFormat } from "@/i18n";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { useEntityChanged } from "@/features/realtime/useEntityChanged";
+import { useEntityChanged } from "@/hooks/useEntityChanged";
 import { Badge } from "@/components/ui/badge/Badge";
 import { Button } from "@/components/ui/button/Button";
 import { Checkbox } from "@/components/ui/checkbox/Checkbox";
 import { RadioGroup } from "@/components/ui/radio";
 import { Select } from "@/components/ui/select/Select";
-import { dictionaryApi } from "@/services/api/dictionary";
+import { dictionaryApi } from "@/api/dictionary";
 import { useToast } from "@/components/ui/toast/Toast";
-import { trainingError, trainingPreparationApi, type TrainingActivityDetail, type TrainingPreparationSession, type TrainingPrepItem } from "@/services/api/trainingActivities";
-import { TabBlock } from "../../shared/TrainingDetailLayout";
-import { DELIVERY_LABEL, useTrainingPaper } from "./TrainingPaperBlock";
+import { trainingError, trainingPreparationApi, type TrainingActivityDetail, type TrainingPreparationSession, type TrainingPrepItem } from "@/api/trainingActivities";
+import { TabBlock } from "@/features/training-activities/shared/TrainingDetailLayout";
+import { DELIVERY_LABEL, useTrainingPaper } from "@/features/training-activities/activities/components/trainingPaperBlock";
 import { tr, trFormat } from "@/i18n";
 
 const ITEM_LABEL: Record<TrainingPrepItem, { label: string; hint: string }> = {
@@ -41,7 +41,7 @@ export function TrainingPreparationBlock({ activityId, sessionId, canManage, pap
   const [sessions, setSessions] = useState<TrainingPreparationSession[]>([]);
   const [busy, setBusy] = useState(false);
   const [departments, setDepartments] = useState<{ label: string; value: string }[]>([]);
-  useEffect(() => { if (canManage) dictionaryApi.getDepartments().then((l) => setDepartments(l.map((d) => ({ label: d.name, value: d.id })))).catch(() => setDepartments([])); }, [canManage]);
+  useEffect(() => { if (canManage) dictionaryApi.getDepartments().then((l) => setDepartments(l.map((d) => ({ raw: true, label: d.name, value: d.id })))).catch(() => setDepartments([])); }, [canManage]);
   const printing = useTrainingPaper(paper?.activity ?? NO_ACTIVITY, paper?.onChanged ?? (() => undefined));
 
   const load = useCallback(() => { trainingPreparationApi.get(activityId).then(setSessions).catch(() => setSessions([])); }, [activityId]);

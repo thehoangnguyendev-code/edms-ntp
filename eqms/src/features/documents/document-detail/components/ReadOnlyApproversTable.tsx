@@ -1,8 +1,8 @@
 ﻿import React from "react";
 import { Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import type { Approver } from "../tabs/subtabs";
-import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
+import type { Approver } from "@/features/documents/document-detail/tabs/subtabs";
+import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { tr } from "@/i18n";
 
 export const ReadOnlyApproversTable: React.FC<{ approvers: Approver[] }> = ({

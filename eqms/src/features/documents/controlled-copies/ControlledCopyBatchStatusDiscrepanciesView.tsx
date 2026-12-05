@@ -2,7 +2,7 @@ import { useViewState } from "@/hooks/useViewState";
 import { trFormat as __ariaTrFormat } from "@/i18n";
 import React, { useEffect, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { useBackNavigation } from "@/app/navigation/backNavigation";
+import { useBackNavigation } from "@/lib/navigation/backNavigation";
 import {
   AlertTriangle,
   ArrowRight,
@@ -21,12 +21,12 @@ import { useToast } from "@/components/ui/toast/Toast";
 import {
   documentApi,
   type ControlledCopyBatchStatusDiscrepancy,
-} from "@/services/api/documents";
+} from "@/api/documents";
 import { controlledCopyBatchStatusDiscrepancies } from "@/components/ui/breadcrumb/breadcrumbs.config";
 import { normalizeControlledCopyStatusLabel } from "./status";
-import { ROUTES } from "@/app/routes.constants";
+import { ROUTES } from "@/config/routes";
 import { useTableDragScroll } from "@/hooks/useTableDragScroll";
-import { TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
+import { TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { displayDateTime } from "@/utils/format";
 import { tr, trFormat } from "@/i18n";
 

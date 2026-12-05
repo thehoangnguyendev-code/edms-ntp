@@ -81,6 +81,7 @@ public class TrainingActivityService {
 
     public record CreateRequest(UUID departmentId, String kind, String kindReason, String externalType, LocalDate dueDate, String remarks, String trainingUnitName, String vendorRef) {}
     public record UpdateRequest(Integer version, LocalDate dueDate, String remarks, String trainingUnitName, String vendorRef) {}
+    public record GmpRequest(Boolean gmp, String reason) {}
     public record TopicRequest(String topicText, UUID documentRevisionId) {}
     public record SessionRequest(String method, String assessmentMethod, UUID trainerUserId, String externalTrainerName, LocalDate scheduledOn, String venue, String locationType, String onlinePlatform, String meetingLink, List<TopicRequest> topics, UUID copyPeopleFrom) {
         public SessionRequest(String method, String assessmentMethod, UUID trainerUserId, String externalTrainerName, LocalDate scheduledOn, String venue, String locationType, String onlinePlatform, String meetingLink, List<TopicRequest> topics) {
@@ -121,7 +122,11 @@ public class TrainingActivityService {
      * More filters of the list. Dates are ISO yyyy-MM-dd and a malformed one is refused; the scheduled range matches an activity that has a session in it.
      * An unknown method or reason matches nothing; it is never turned into SQL.
      */
-    public record ListFilters(String method, String kindReason, Boolean onPaper, String scheduledFrom, String scheduledTo, String dueFrom, String dueTo, String createdFrom, String createdTo, boolean waitingForMe) {
+    /** `unit`: HR, QA or RELATED (a session of that training unit), NONE (no session has a unit), empty = all. */
+    public record ListFilters(String method, String kindReason, Boolean onPaper, String scheduledFrom, String scheduledTo, String dueFrom, String dueTo, String createdFrom, String createdTo, boolean waitingForMe, String unit) {
+        public ListFilters(String method, String kindReason, Boolean onPaper, String scheduledFrom, String scheduledTo, String dueFrom, String dueTo, String createdFrom, String createdTo, boolean waitingForMe) {
+            this(method, kindReason, onPaper, scheduledFrom, scheduledTo, dueFrom, dueTo, createdFrom, createdTo, waitingForMe, null);
+        }
         public static final ListFilters NONE = new ListFilters(null, null, null, null, null, null, null, null, null);
         /** Only the activities that wait for the person who asks. */
         public static final ListFilters WAITING = new ListFilters(null, null, null, null, null, null, null, null, null, true);
@@ -186,6 +191,12 @@ public class TrainingActivityService {
         if (extra.method() != null && !extra.method().isBlank()) {
             where.append(" and exists (select 1 from training_sessions s where s.activity_id = t.id and s.method = ?)");
             args.add(extra.method());
+        }
+        if ("NONE".equals(extra.unit())) {
+            where.append(" and not exists (select 1 from training_sessions s where s.activity_id = t.id and s.training_unit is not null)");
+        } else if (java.util.Set.of("HR", "QA", "RELATED").contains(String.valueOf(extra.unit()))) {
+            where.append(" and exists (select 1 from training_sessions s where s.activity_id = t.id and s.training_unit = ?)");
+            args.add(extra.unit());
         }
         if (extra.kindReason() != null && !extra.kindReason().isBlank()) { where.append(" and t.kind_reason = ?"); args.add(extra.kindReason()); }
         if (extra.onPaper() != null) {
@@ -629,20 +640,33 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
     /** Active people to choose as trainer or participant: the own department unless the person may act on all departments. */
     @Transactional(readOnly = true)
     public List<Map<String, Object>> people(UserAccount actor, String search, int limit) {
+        return people(actor, search, limit, null);
+    }
+
+    /**
+     * People to choose from (a trainer, a person of a list). With the training unit of a session (HR or QA, SOP.0003 5.1.1), the people of the department chosen for that unit in Training Properties
+     * are offered too and come first, marked `inUnit`; nobody else is taken out (a suggestion, not a rule: the trainer conditions are checked as before). Owner 2026-12-04.
+     */
+    public List<Map<String, Object>> people(UserAccount actor, String search, int limit, String unit) {
         access.require(actor, "training.activity.organize", "training.activity.conduct");
         String like = "%" + escapeLike((search == null ? "" : search.trim()).toLowerCase(Locale.ROOT)) + "%";
+        UUID unitDepartment = "HR".equals(unit) ? settings.hrDepartmentId() : "QA".equals(unit) ? settings.qaDepartmentId() : null;
+        String unitName = unitDepartment == null ? null : jdbc.queryForList("select name from departments where id = ?", String.class, unitDepartment).stream().findFirst().orElse(null);
+        String unitTest = unitName == null ? "false" : "lower(trim(coalesce(u.department,''))) = lower(trim(?))";
         List<Object> args = new ArrayList<>();
+        if (unitName != null) args.add(unitName);
         args.add(like);
         args.add(like);
         String scope = "";
         if (!access.allDepartments(actor)) {
-            scope = " and lower(trim(u.department)) = lower(trim(?))";
+            scope = " and (lower(trim(u.department)) = lower(trim(?))" + (unitName == null ? "" : " or " + unitTest) + ")";
             args.add(actor.getDepartment() == null ? "" : actor.getDepartment());
+            if (unitName != null) args.add(unitName);
         }
         args.add(Math.min(Math.max(limit, 1), 50));
-        String sql = "select u.id, u.full_name, u.employee_code, u.department, u.position, u.email, u.business_unit from app_users u"
+        String sql = "select u.id, u.full_name, u.employee_code, u.department, u.position, u.email, u.business_unit, " + unitTest + " as in_unit from app_users u"
                 + " where u.status = 'Active' and (eqms_fold(u.full_name) like eqms_fold(?) escape '\\' or eqms_fold(u.username) like eqms_fold(?) escape '\\')"
-                + scope + " order by u.full_name limit ?";
+                + scope + " order by in_unit desc, u.full_name limit ?";
         return TrainingRows.camel(jdbc.queryForList(sql, args.toArray()));
     }
 
@@ -669,6 +693,8 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         boolean finished = activity.get("results_finished_at") != null;
         Map<String, Object> caps = new LinkedHashMap<>();
         caps.put("edit", organize && "PLANNED".equals(status));
+        // SOP.0003 5.1: QA (Training Administration) says which activities are GMP training (DEC-TRAINING-2026-12-05-01, 2A)
+        caps.put("markGmp", access.has(actor, "training.admin.manage"));
         caps.put("planSessions", organize && "PLANNED".equals(status));
         // Once the training has started the plan is fixed: a session not yet held may still be moved. People are added only while the list is being prepared (SOP.0003 5.3.4);
         // later, a person who was not on the list is trained in a make-up or in a new unplanned training.
@@ -862,6 +888,27 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         return get(actor, id);
     }
 
+    /**
+     * SOP.0003 5.1 "trained in GMP": QA marks whether this activity is GMP training (DEC-TRAINING-2026-12-05-01, 2A). The mark may be set or taken off at any status, also on a
+     * completed or legacy activity, with a reason; the records themselves do not change. It decides which records count when a trainer is checked.
+     */
+    @Transactional
+    public Map<String, Object> setGmp(UserAccount actor, UUID id, GmpRequest request) {
+        Map<String, Object> activity = visible(actor, id);
+        access.require(actor, "training.admin.manage");
+        if (request == null || request.gmp() == null) throw new IllegalArgumentException("TRAINING_ACTIVITY_GMP_REQUIRED");
+        if (request.reason() == null || request.reason().isBlank()) throw new IllegalArgumentException("TRAINING_REASON_REQUIRED");
+        Boolean before = jdbc.queryForObject("select is_gmp from training_activities where id=? for update", Boolean.class, id);
+        boolean after = request.gmp();
+        if (Boolean.valueOf(after).equals(before)) return get(actor, id);
+        String reason = request.reason().trim();
+        jdbc.update("update training_activities set is_gmp=?, version=version+1, updated_at=now() where id=?", after, id);
+        store.event(TrainingStore.OBJECT_ACTIVITY, id, id, "GMP_MARK_SET", Map.of("gmp", after, "reason", reason), actor.getId());
+        store.auditActivity(actor, activity, "TRAINING_ACTIVITY_GMP_MARKED", null, null, (after ? "Marked as GMP training: " : "No longer GMP training: ") + reason,
+                List.of(TrainingStore.change("GMP training", Boolean.TRUE.equals(before) ? "Yes" : "No", after ? "Yes" : "No")));
+        return get(actor, id);
+    }
+
     @Transactional
     public Map<String, Object> update(UserAccount actor, UUID id, UpdateRequest request) {
         return shadow.around(actor, TYPE, id, "UPDATE", true, () -> updateInner(actor, id, request));
@@ -935,8 +982,10 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         if (request.method() != null) sessionChanges.add(new com.eqms.dto.audittrail.AuditTrailChangeResponse("Training Method", null, TrainingStore.words(String.valueOf(request.method()))));
         if (request.scheduledOn() != null) sessionChanges.add(new com.eqms.dto.audittrail.AuditTrailChangeResponse("Scheduled On", null, String.valueOf(request.scheduledOn())));
         store.auditActivity(actor, activity, "TRAINING_SESSION_ADDED", null, null, "Session " + next, sessionChanges);
-        // A copy of a session may take the people of the one it was copied from (owner decision 2026-11-24). It is skipped once the list is confirmed: the list is not changed after that (SOP.0003 5.3.4).
-        if (request.copyPeopleFrom() != null && activity.get("list_prepared_by") == null) {
+        // A session added after the attendee list was confirmed needs its people: the list is opened again and confirmed again later (owner 2026-12-04, PLAN-TR-005 point 2).
+        if (activity.get("list_prepared_by") != null) reopenList(actor, activity, "Session " + next + " added");
+        // A copy of a session may take the people of the one it was copied from (owner decision 2026-11-24); the list is open at this point.
+        if (request.copyPeopleFrom() != null) {
             Integer from = jdbc.queryForObject("select session_no from training_sessions where id = ? and activity_id = ?", Integer.class, request.copyPeopleFrom(), id);
             int copied = jdbc.update("""
                 insert into training_participants(id, activity_id, session_id, person_user_id, external_name, external_org, employee_code, full_name, department, position, added_reason, created_by)
@@ -946,6 +995,78 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
             if (copied > 0) store.auditActivity(actor, activity, "TRAINING_PARTICIPANTS_ADDED", null, null, copied + " added to Session " + next + " (the people of Session " + from + ")",
                     List.of(new com.eqms.dto.audittrail.AuditTrailChangeResponse("Participants Added", null, String.valueOf(copied))));
         }
+        return get(actor, id);
+    }
+
+    /**
+     * The confirmation of the attendee list no longer covers it (a session was added after it): the confirmation is superseded (it stays, marked with who and why), the list can be changed again,
+     * and the person who prepares it confirms it again with a signature before the activity is submitted (SOP.0003 5.3.4: the list is ready and confirmed before the training).
+     */
+    private void reopenList(UserAccount actor, Map<String, Object> activity, String why) {
+        UUID id = (UUID) activity.get("id");
+        for (UUID given : jdbc.queryForList("select id from training_active_confirmations where activity_id = ? and kind = 'ATTENDEE_LIST_PREPARED'", UUID.class, id)) {
+            jdbc.update("insert into training_confirmation_supersessions(confirmation_id, superseded_by, reason) values (?,?,?)", given, actor.getId(), why);
+        }
+        jdbc.update("update training_activities set list_prepared_by = null, version = version + 1, updated_at = now() where id = ?", id);
+        store.event(TrainingStore.OBJECT_ACTIVITY, id, id, "LIST_REOPENED", Map.of("reason", why), actor.getId());
+        store.auditActivity(actor, activity, "TRAINING_LIST_REOPENED", null, null, "Attendee list to be confirmed again: " + why,
+                List.of(new com.eqms.dto.audittrail.AuditTrailChangeResponse("Attendee List", "Confirmed", "To be confirmed again")));
+    }
+
+    public record RepeatSessionRequest(List<LocalDate> dates) {}
+
+    /** At most this many sessions are made by one repeat. */
+    static final int MAX_REPEAT_DATES = 20;
+
+    /**
+     * Repeat a session on other days (SOP.0003 5.1.4: one Training Number may hold one topic given in several sessions, on different days): one new session for each day, with the topics, method,
+     * assessment, trainer, place, materials and test of the session repeated; the people are not copied (each day is usually another group). All the sessions are made or none (owner 2026-12-04).
+     */
+    @Transactional
+    public Map<String, Object> repeatSession(UserAccount actor, UUID sessionId, RepeatSessionRequest request) {
+        Map<String, Object> source = session(sessionId);
+        UUID id = (UUID) source.get("activity_id");
+        return shadow.around(actor, TYPE, id, "ADD_SESSION", true, () -> repeatSessionInner(actor, id, source, request));
+    }
+
+    private Map<String, Object> repeatSessionInner(UserAccount actor, UUID id, Map<String, Object> source, RepeatSessionRequest request) {
+        Map<String, Object> activity = lockedUnderEngine(id);
+        requireStatus(activity, "PLANNED");
+        if ("CANCELLED".equals(source.get("status"))) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_SESSION_CANCELLED");
+        List<LocalDate> asked = request == null || request.dates() == null ? List.of() : request.dates();
+        List<LocalDate> dates = asked.stream().filter(java.util.Objects::nonNull).distinct().sorted().toList();
+        if (dates.isEmpty() || dates.size() > MAX_REPEAT_DATES || asked.size() != dates.size()) throw new IllegalArgumentException("TRAINING_REPEAT_DATES_INVALID");
+        // a session saved before the place was required cannot be copied as it is: say so before anything is made (found on DEV 2026-12-04)
+        try {
+            location((String) source.get("location_type"), (String) source.get("venue"), (String) source.get("online_platform"), (String) source.get("meeting_link"));
+        } catch (IllegalArgumentException incomplete) {
+            throw new IllegalArgumentException("TRAINING_REPEAT_SOURCE_INCOMPLETE");
+        }
+        UUID sourceId = (UUID) source.get("id");
+        List<TopicRequest> topics = jdbc.queryForList("select topic_text, document_revision_id from training_session_topics where session_id = ? order by topic_text", sourceId).stream()
+                .map(t -> new TopicRequest((String) t.get("topic_text"), (UUID) t.get("document_revision_id"))).toList();
+        List<String> made = new ArrayList<>();
+        for (LocalDate day : dates) {
+            addSessionInner(actor, id, new SessionRequest((String) source.get("method"), (String) source.get("assessment_method"), (UUID) source.get("trainer_user_id"),
+                    (String) source.get("external_trainer_name"), day, (String) source.get("venue"), (String) source.get("location_type"), (String) source.get("online_platform"),
+                    (String) source.get("meeting_link"), topics, null));
+            UUID newSession = jdbc.queryForObject("select id from training_sessions where activity_id = ? order by session_no desc limit 1", UUID.class, id);
+            jdbc.update("update training_sessions set training_unit = ? where id = ?", source.get("training_unit"), newSession);
+            // the materials and the test of the session go with it (V847: content belongs to a session); a shared material already applies to every session
+            jdbc.update("""
+                insert into training_materials
+                select (jsonb_populate_record(m, jsonb_build_object('id', gen_random_uuid(), 'session_id', ?::uuid, 'created_at', now()))).*
+                  from training_materials m where m.session_id = ? and m.removed_at is null
+                """, newSession.toString(), sourceId);
+            jdbc.update("""
+                insert into training_session_assessments(session_id, assessment_def_id, def_code, def_version, def_revision, name, kind, max_score, chosen_by)
+                select ?, assessment_def_id, def_code, def_version, def_revision, name, kind, max_score, ? from training_session_assessments where session_id = ?
+                """, newSession, actor.getId(), sourceId);
+            made.add(String.valueOf(jdbc.queryForObject("select session_no from training_sessions where id = ?", Integer.class, newSession)));
+        }
+        store.auditActivity(actor, lockedUnderEngine(id), "TRAINING_SESSION_REPEATED", null, null, "Session " + source.get("session_no") + " repeated as Session " + String.join(", ", made),
+                List.of(new com.eqms.dto.audittrail.AuditTrailChangeResponse("Repeated Session", null, "Session " + source.get("session_no")),
+                        new com.eqms.dto.audittrail.AuditTrailChangeResponse("Days", null, String.join(", ", dates.stream().map(d -> com.eqms.util.DateTimeFormatUtils.formatDate(d)).toList()))));
         return get(actor, id);
     }
 
@@ -1032,7 +1153,7 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
     @Transactional(readOnly = true)
     public Map<String, Object> eligibleApprovers(UserAccount actor, UUID id, String step, String search, int page, int limit) {
         requireApprovalStep(step);
-        Map<String, Object> activity = visible(actor, id);
+        Map<String, Object> activity = visibleByPermission(actor, store.activity(id).orElseThrow(() -> new SecurityException(TrainingAccess.DENIED)));
         return headApprovers(actor, activity, search, page, limit);
     }
 
@@ -1042,15 +1163,23 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
     }
 
     /**
-     * SOP.0003 5.3.5 and its flow chart: the content is approved by the head of the unit concerned and the Quality Manager. The organizer may choose anybody who is eligible; this tells whether the
-     * choice is what the SOP expects (false: a notice is shown and kept in the Audit Trail; nothing is blocked).
+     * SOP.0003 5.3.5 ("Trưởng đơn vị liên quan và Trưởng phòng QA xem xét và phê duyệt") and its flow chart (QM): the content is approved by the head of the unit concerned and the head of QA or the
+     * Quality Manager. The organizer may choose anybody who is eligible; this tells whether the choice is what the SOP expects (false: a notice is shown and kept in the Audit Trail; nothing is blocked).
+     * When the head of the unit is the head of QA or the Quality Manager (QA organizes the training), that person holds both roles: the pair is as the SOP expects when that person is one of the two
+     * and the other is any eligible person; two different people still approve (owner 2026-12-04, option A).
      */
     private boolean approversAsSopExpects(Map<String, Object> activity, UUID first, UUID second) {
         UUID unitHead = headOf((UUID) activity.get("organizer_department_id"));
         if (unitHead == null || first == null || second == null) return false;
-        UserAccount a = users.findById(first).orElse(null);
-        UserAccount b = users.findById(second).orElse(null);
-        return (unitHead.equals(first) && isQualityManager(b)) || (unitHead.equals(second) && isQualityManager(a));
+        if (!unitHead.equals(first) && !unitHead.equals(second)) return false;
+        UUID qaHead = headOf(settings.qaDepartmentId());
+        UUID other = unitHead.equals(first) ? second : first;
+        return qaSide(unitHead, qaHead) || qaSide(other, qaHead);
+    }
+
+    /** The head of QA (head of the department chosen for QA in Training Properties) or a holder of the Quality Manager permission. */
+    private boolean qaSide(UUID personId, UUID qaHead) {
+        return personId.equals(qaHead) || isQualityManager(users.findById(personId).orElse(null));
     }
 
     private UUID headOf(UUID departmentId) {
@@ -1145,8 +1274,8 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
                 new com.eqms.dto.audittrail.AuditTrailChangeResponse("First Approver", before == null ? null : String.valueOf(before.get("firstName")), String.valueOf(after.get("firstName"))),
                 new com.eqms.dto.audittrail.AuditTrailChangeResponse("Second Approver", before == null ? null : String.valueOf(before.get("secondName")), String.valueOf(after.get("secondName")))));
         // the notice of the owner decision: the choice is free, but the SOP expects the head of the unit and the Quality Manager
-        if (!asSop) savedChanges.add(new com.eqms.dto.audittrail.AuditTrailChangeResponse("SOP.0003 5.3.5", null, "Not the head of the unit concerned and the Quality Manager"));
-        store.auditActivity(actor, activity, "TRAINING_APPROVERS_SAVED", null, null, "Approvers saved" + (asSop ? "" : " (not the head of the unit concerned and the Quality Manager)"), savedChanges);
+        if (!asSop) savedChanges.add(new com.eqms.dto.audittrail.AuditTrailChangeResponse("SOP.0003 5.3.5", null, "Not the head of the unit concerned and the head of QA or the Quality Manager"));
+        store.auditActivity(actor, activity, "TRAINING_APPROVERS_SAVED", null, null, "Approvers saved" + (asSop ? "" : " (not the head of the unit concerned and the head of QA or the Quality Manager)"), savedChanges);
         return get(actor, id);
     }
 
@@ -2542,13 +2671,23 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
 
     // ------------------------------------------------------------------------------------------------------------------------------ helpers
 
+    /**
+     * Who reads an activity: the permission to view activities with the level chosen in the Access Profile (own department, or all departments: admin, DCO, management), the head of a department
+     * that has people in it, or a person named in its flow (TrainingAccess.namedInActivityFlow, owner 2026-12-04).
+     */
     private Map<String, Object> visible(UserAccount actor, UUID id) {
-        access.require(actor, "training.activity.view");
         Map<String, Object> activity = store.activity(id).orElseThrow(() -> new SecurityException(TrainingAccess.DENIED));
+        if (access.namedInActivityFlow(actor, id)) return activity;
+        return visibleByPermission(actor, activity);
+    }
+
+    /** Only by permission and level (and the head of a department of its people): for what a person named in the flow has no part in, such as choosing the approvers. */
+    private Map<String, Object> visibleByPermission(UserAccount actor, Map<String, Object> activity) {
+        access.require(actor, "training.activity.view");
         try {
             access.requireScope(actor, (UUID) activity.get("organizer_department_id"));
         } catch (SecurityException outOfScope) {
-            if (!headOfParticipantDepartment(actor, id)) throw outOfScope;
+            if (!headOfParticipantDepartment(actor, (UUID) activity.get("id"))) throw outOfScope;
         }
         return activity;
     }

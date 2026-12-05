@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { DataTable, type DataTableColumn } from "../DataTable";
+import { DataTable, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { ToastProvider } from "@/components/ui/toast/Toast";
 
 const api = vi.hoisted(() => ({ get: vi.fn(), save: vi.fn(), reset: vi.fn() }));
-vi.mock("@/services/api/tablePreferences", () => ({ tablePreferencesApi: api }));
+vi.mock("@/api/tablePreferences", () => ({ tablePreferencesApi: api }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "pin-user" } }) }));
 
 const columns: DataTableColumn<{ id: string }>[] = [

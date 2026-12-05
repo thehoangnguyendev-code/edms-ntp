@@ -11,12 +11,12 @@ import { TablePagination } from "@/components/ui/table/TablePagination";
 import { PortalDropdownMenu, DropdownMenuItem } from "@/components/ui/dropdown";
 import { usePortalDropdown } from "@/hooks/usePortalDropdown";
 import { useTableDragScroll } from "@/hooks/useTableDragScroll";
-import { useServerTable } from "@/features/settings/shared/hooks/useServerTable";
-import { ReportListToolbar, pickerDateToIso, type ReportSelectFilter, type ReportDateFilter } from "../shared/ReportListToolbar";
-import { ReportTabsFrame } from "../shared/ReportTabsFrame";
-import { codeLabel, reportRevisionLabel, runStatusColor, runStatusLabel } from "../shared/reportLabels";
-import { reportsApi, type ReportRunSummary } from "@/services/api/reports";
-import { reportError } from "@/services/api/reportTemplates";
+import { useServerTable } from "@/hooks/useServerTable";
+import { ReportListToolbar, pickerDateToIso, type ReportSelectFilter, type ReportDateFilter } from "@/components/table/ReportListToolbar";
+import { ReportTabsFrame } from "@/features/report/shared/ReportTabsFrame";
+import { codeLabel, reportRevisionLabel, runStatusColor, runStatusLabel } from "@/utils/labels/reportLabels";
+import { reportsApi, type ReportRunSummary } from "@/api/reports";
+import { reportError } from "@/api/reportTemplates";
 import { displayDateTime, formatFileSize } from "@/utils/format";
 import { tr } from "@/i18n";
 
@@ -45,7 +45,7 @@ export function ReportHistoryView() {
     let alive = true;
     reportsApi
       .catalog()
-      .then((definitions) => alive && setTemplates(definitions.map((d) => ({ value: d.code, label: d.displayName }))))
+      .then((definitions) => alive && setTemplates(definitions.map((d) => ({ value: d.code, raw: true, label: d.displayName }))))
       .catch(() => alive && setTemplates([]));
     return () => {
       alive = false;

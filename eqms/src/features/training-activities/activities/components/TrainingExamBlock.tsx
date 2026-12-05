@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
-import { useEntityChanged } from "@/features/realtime/useEntityChanged";
+import { useEntityChanged } from "@/hooks/useEntityChanged";
 import { Badge } from "@/components/ui/badge/Badge";
-import { trainingExamApi, type TrainingExamDefinition } from "@/services/api/trainingActivities";
-import { TabBlock } from "../../shared/TrainingDetailLayout";
-import { LedgerList, LedgerNote, LedgerRow } from "./workspace/ledger";
+import { trainingExamApi, type TrainingExamDefinition } from "@/api/trainingActivities";
+import { TabBlock } from "@/features/training-activities/shared/TrainingDetailLayout";
+import { LedgerList, LedgerNote, LedgerRow } from "@/features/training-activities/activities/components/workspace/ledger";
 import { tr, trFormat, trPlural } from "@/i18n";
 
 const KIND_LABEL = {

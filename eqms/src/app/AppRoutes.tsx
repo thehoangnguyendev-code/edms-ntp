@@ -3,22 +3,27 @@ import { Routes, Route, Navigate, useLocation, useNavigate, useNavigationType } 
 import { AnimatePresence } from 'framer-motion';
 
 // Layout
-import { MainLayout } from '@/components/layout/main-layout';
+import { MainLayout } from "@/app/layout/main-layout/MainLayout";
 
 // Auth Guard
-import { ProtectedRoute } from '@/middleware/ProtectedRoute';
+import { ProtectedRoute } from '@/app/routes/ProtectedRoute';
 
 // Auth Context
 import { useAuth } from '@/contexts/AuthContext';
-import { authApi } from '@/services/api';
-import type { AuthUser, LoginChallengeResponse } from '@/services/api/auth';
+import { authApi } from "@/api/auth";
+import type { AuthUser, LoginChallengeResponse } from '@/api/auth';
 import { canBypassMaintenance } from '@/utils/maintenance';
 
 // Route Constants
-import { ROUTES } from './routes.constants';
+import { ROUTES } from '@/config/routes';
 
 // Features - Auth (eager load for login page)
-import { LoginView, ForgotPasswordView, TwoFactorView, ForcePasswordChangeView, MfaSetupView, MaintenanceModeView } from '@/features/auth';
+import { LoginView } from "@/features/auth/LoginView";
+import { ForgotPasswordView } from "@/features/auth/ForgotPasswordView";
+import { TwoFactorView } from "@/features/auth/TwoFactorView";
+import { ForcePasswordChangeView } from "@/features/auth/ForcePasswordChangeView";
+import { MfaSetupView } from "@/features/auth/MfaSetupView";
+import { MaintenanceModeView } from "@/features/auth/MaintenanceModeView";
 import { UnderConstruction } from './UnderConstruction';
 
 // Loading & Domain Routes
@@ -28,21 +33,21 @@ import { trainingRoutes } from './routes/TrainingRoutes';
 import { settingsRoutes } from './routes/SettingsRoutes';
 import { qualityRoutes } from './routes/QualityRoutes';
 import { securityRoutes } from './routes/SecurityRoutes';
-import { navigateBack } from '@/app/navigation/backNavigation';
-import { ROUTE_REDIRECT_EVENT, type RouteRedirectDetail } from '@/app/navigation/routeRedirect';
-import { SessionTimeoutGuard } from '@/features/auth/components';
-import { authErrorEnglish } from '@/features/auth/authErrors';
+import { navigateBack } from '@/lib/navigation/backNavigation';
+import { ROUTE_REDIRECT_EVENT, type RouteRedirectDetail } from '@/lib/navigation/routeRedirect';
+import { SessionTimeoutGuard } from "@/features/auth/components/SessionTimeoutGuard";
+import { authErrorEnglish } from '@/lib/auth/authErrors';
 
 // ==================== CORE VIEWS ====================
-const DashboardView = lazy(() => import('@/features/self-service/dashboard').then(m => ({ default: m.DashboardView })));
-const DataPrivacyNoticePage = lazy(() => import('@/features/legal/privacy/DataPrivacyNoticePage').then(m => ({ default: m.DataPrivacyNoticePage })));
-const VerifyEmailPage = lazy(() => import('@/features/account/verify-email/VerifyEmailPage').then(m => ({ default: m.VerifyEmailPage })));
-const ControlledCopyPreviewView = lazy(() => import('@/features/documents/controlled-copies').then(m => ({ default: m.ControlledCopyPreviewView })));
-const KnowledgeExplorerPage = lazy(() => import('@/features/self-service/knowledge/explorer/KnowledgeExplorerPage').then(m => ({ default: m.KnowledgeExplorerPage })));
-const KnowledgeLinkPage = lazy(() => import('@/features/self-service/knowledge/KnowledgeLinkPage').then(m => ({ default: m.KnowledgeLinkPage })));
-const KnowledgeDocumentPreviewPage = lazy(() => import('@/features/self-service/knowledge/KnowledgeDocumentPreviewPage').then(m => ({ default: m.KnowledgeDocumentPreviewPage })));
-const OnlyOfficeEditorPage = lazy(() => import('@/features/documents/shared/pages/OnlyOfficeEditorPage').then(m => ({ default: m.OnlyOfficeEditorPage })));
-const NotificationsView = lazy(() => import('@/features/notifications').then(m => ({ default: m.NotificationsView })));
+const DashboardView = lazy(() => import('@/features/dashboard/DashboardView').then(m => ({ default: m.DashboardView })));
+const DataPrivacyNoticeView = lazy(() => import('@/features/legal/privacy/DataPrivacyNoticeView').then(m => ({ default: m.DataPrivacyNoticeView })));
+const VerifyEmailView = lazy(() => import('@/features/auth/verify-email/VerifyEmailView').then(m => ({ default: m.VerifyEmailView })));
+const ControlledCopyPreviewView = lazy(() => import('@/features/documents/controlled-copies/ControlledCopyPreviewView').then(m => ({ default: m.ControlledCopyPreviewView })));
+const KnowledgeExplorerView = lazy(() => import('@/features/knowledge/explorer/KnowledgeExplorerView').then(m => ({ default: m.KnowledgeExplorerView })));
+const KnowledgeLinkView = lazy(() => import('@/features/knowledge/KnowledgeLinkView').then(m => ({ default: m.KnowledgeLinkView })));
+const KnowledgeDocumentPreviewView = lazy(() => import('@/features/knowledge/KnowledgeDocumentPreviewView').then(m => ({ default: m.KnowledgeDocumentPreviewView })));
+const OnlyOfficeEditorView = lazy(() => import('@/features/documents/shared/pages/OnlyOfficeEditorView').then(m => ({ default: m.OnlyOfficeEditorView })));
+const NotificationsView = lazy(() => import('@/features/notifications/NotificationsView').then(m => ({ default: m.NotificationsView })));
 
 // ==================== MAIN ROUTES ====================
 
@@ -255,6 +260,8 @@ export const AppRoutes: React.FC = () => {
   const navigationType = useNavigationType();
   const isAuthPath = AUTH_PATHS.has(location.pathname);
   return (
+    // the last boundary: a page that loads its code outside any boundary of its own shows the loading indicator instead of failing
+    <Suspense fallback={<LoadingFallback />}>
     <AnimatePresence mode="wait" initial={false} custom={{ type: navigationType, toAuth: isAuthPath }}>
     <Routes location={location} key={isAuthPath ? location.pathname : 'app'}>
       {/* ==================== PUBLIC ROUTES ==================== */}
@@ -271,9 +278,9 @@ export const AppRoutes: React.FC = () => {
       />
       <Route path={ROUTES.MAINTENANCE} element={<MaintenanceModeView />} />
       {/* Public: the Data Privacy Notice can be read before signing in (link on the sign-in screen); its own page, outside MainLayout. */}
-      <Route path={ROUTES.PRIVACY_NOTICE} element={<Suspense fallback={<LoadingFallback />}><DataPrivacyNoticePage /></Suspense>} />
+      <Route path={ROUTES.PRIVACY_NOTICE} element={<Suspense fallback={<LoadingFallback />}><DataPrivacyNoticeView /></Suspense>} />
       {/* the button of the verification e-mail: signed in or not, the secret of the link is the proof */}
-      <Route path={ROUTES.VERIFY_EMAIL} element={<Suspense fallback={<LoadingFallback />}><VerifyEmailPage /></Suspense>} />
+      <Route path={ROUTES.VERIFY_EMAIL} element={<Suspense fallback={<LoadingFallback />}><VerifyEmailView /></Suspense>} />
       {/* Public, token-secured controlled-copy preview link (distribution emails) — intentionally
           outside ProtectedRoute/MainLayout: recipients open a PDF preview only, no system login. */}
       <Route
@@ -296,7 +303,7 @@ export const AppRoutes: React.FC = () => {
           <ProtectedRoute requiredPermissions={["self_service.knowledge.view"]}>
             <SessionTimeoutGuard />
             <Suspense fallback={<LoadingFallback />}>
-              <KnowledgeExplorerPage />
+              <KnowledgeExplorerView />
             </Suspense>
           </ProtectedRoute>
         }
@@ -308,7 +315,7 @@ export const AppRoutes: React.FC = () => {
           <ProtectedRoute>
             <SessionTimeoutGuard />
             <Suspense fallback={<LoadingFallback />}>
-              <KnowledgeLinkPage />
+              <KnowledgeLinkView />
             </Suspense>
           </ProtectedRoute>
         }
@@ -319,7 +326,7 @@ export const AppRoutes: React.FC = () => {
           <ProtectedRoute>
             <SessionTimeoutGuard />
             <Suspense fallback={<LoadingFallback />}>
-              <KnowledgeDocumentPreviewPage />
+              <KnowledgeDocumentPreviewView />
             </Suspense>
           </ProtectedRoute>
         }
@@ -333,7 +340,7 @@ export const AppRoutes: React.FC = () => {
           <ProtectedRoute>
             <SessionTimeoutGuard />
             <Suspense fallback={<LoadingFallback />}>
-              <OnlyOfficeEditorPage />
+              <OnlyOfficeEditorView />
             </Suspense>
           </ProtectedRoute>
         }
@@ -447,6 +454,7 @@ export const AppRoutes: React.FC = () => {
       </Route>
     </Routes>
     </AnimatePresence>
+    </Suspense>
   );
 };
 

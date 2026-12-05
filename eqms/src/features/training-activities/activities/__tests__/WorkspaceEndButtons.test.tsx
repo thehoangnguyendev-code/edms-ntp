@@ -4,21 +4,21 @@ import { BreadcrumbProvider } from "@/contexts/BreadcrumbContext";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({ get: vi.fn(), overview: vi.fn(), participantPage: vi.fn(), sendAttendanceList: vi.fn(), finishTraining: vi.fn() }));
-vi.mock("@/services/api/trainingActivities", async (importOriginal) => ({ ...(await importOriginal<object>()), trainingActivitiesApi: api }));
+vi.mock("@/api/trainingActivities", async (importOriginal) => ({ ...(await importOriginal<object>()), trainingActivitiesApi: api }));
 vi.mock("@/hooks/usePermissions", () => ({ usePermissions: () => ({ hasPermission: () => true, hasPermissionAlias: () => true }) }));
-vi.mock("@/features/realtime/useEntityChanged", () => ({ useEntityChanged: () => undefined }));
+vi.mock("@/hooks/useEntityChanged", () => ({ useEntityChanged: () => undefined }));
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
-vi.mock("@/features/documents/shared/components/AuditTrailTab", () => ({ AuditTrailTab: () => <div>audit</div> }));
+vi.mock("@/components/audit-trail/AuditTrailTab", () => ({ AuditTrailTab: () => <div>audit</div> }));
 vi.mock("@/components/ui/esign-modal/ESignatureModal", () => ({
   ESignatureModal: ({ isOpen, actionTitle, onConfirm }: { isOpen: boolean; actionTitle?: string; onConfirm: (d: { signatureToken: string }) => void }) =>
     isOpen ? <button onClick={() => onConfirm({ signatureToken: "tok" })}>SIGN: {actionTitle}</button> : null,
 }));
-vi.mock("../components/AttendanceListExport", () => ({ AttendanceListExport: () => <button>Training Attendance List</button> }));
-vi.mock("../components/workspace/WorkspacePrepareStep", () => ({ WorkspacePrepareStep: () => <div>PREPARE</div> }));
-vi.mock("../components/workspace/WorkspaceAttendanceStep", () => ({ WorkspaceAttendanceStep: () => <div>ATTENDANCE</div> }));
-vi.mock("../components/workspace/WorkspaceTrainingStep", () => ({ WorkspaceTrainingStep: () => <div>TRAINING</div> }));
-vi.mock("../components/workspace/WorkspaceAssessmentStep", () => ({ WorkspaceAssessmentStep: () => <div>ASSESSMENT</div> }));
-vi.mock("../components/workspace/WorkspaceResultsTable", () => ({ WorkspaceResultsTable: () => <div>RESULTS TABLE</div> }));
+vi.mock("@/features/training-activities/activities/components/AttendanceListExport", () => ({ AttendanceListExport: () => <button>Training Attendance List</button> }));
+vi.mock("@/features/training-activities/activities/components/workspace/WorkspacePrepareStep", () => ({ WorkspacePrepareStep: () => <div>PREPARE</div> }));
+vi.mock("@/features/training-activities/activities/components/workspace/WorkspaceAttendanceStep", () => ({ WorkspaceAttendanceStep: () => <div>ATTENDANCE</div> }));
+vi.mock("@/features/training-activities/activities/components/workspace/WorkspaceTrainingStep", () => ({ WorkspaceTrainingStep: () => <div>TRAINING</div> }));
+vi.mock("@/features/training-activities/activities/components/workspace/WorkspaceAssessmentStep", () => ({ WorkspaceAssessmentStep: () => <div>ASSESSMENT</div> }));
+vi.mock("@/features/training-activities/activities/components/workspace/WorkspaceResultsTable", () => ({ WorkspaceResultsTable: () => <div>RESULTS TABLE</div> }));
 
 import { withParticipantSummary } from "./trainingQueryFixture";
 
@@ -31,7 +31,7 @@ const installQueryMocks = () => {
   });
 };
 
-import { TrainingActivityDetailPage } from "../TrainingActivityDetailPage";
+import { TrainingActivityDetailView } from "@/features/training-activities/activities/TrainingActivityDetailView";
 
 const session = { id: "s1", sessionNo: 1, status: "PLANNED", scheduledOn: "2026-10-20", heldOn: "2026-10-20", method: "CLASSROOM", deliveryMode: "PAPER", assessmentMethod: "TEST", locationType: "ONSITE", venue: "Room 3", trainerUserId: "t1", trainerName: "Tina Trainer", topics: [{ id: "t", topicText: "Topic" }], trainerQualification: { applies: false, qualified: true, reasons: [] } };
 const person = (n: number, state: string, result: string) => ({ id: `p${n}`, sessionId: "s1", personUserId: `u${n}`, fullName: `Trainee ${n}`, employeeCode: `E-${n}`, department: "QA", state, result });
@@ -47,7 +47,7 @@ const renderWorkspace = (a: object) => {
     <BreadcrumbProvider>
       <MemoryRouter initialEntries={["/training-management/activities/a1/sessions/s1/workspace?step=ws-attendance"]}>
         <Routes>
-          <Route path="/training-management/activities/:activityId/sessions/:sessionId/workspace" element={<TrainingActivityDetailPage mode="conduct" workspaceSessionId="s1" />} />
+          <Route path="/training-management/activities/:activityId/sessions/:sessionId/workspace" element={<TrainingActivityDetailView mode="conduct" workspaceSessionId="s1" />} />
         </Routes>
       </MemoryRouter>
     </BreadcrumbProvider>,
@@ -147,7 +147,7 @@ describe("The end of the training in the Session Workspace: one button at a time
     render(
       <BreadcrumbProvider>
         <MemoryRouter initialEntries={["/training-management/activities/a1/conduct"]}>
-          <Routes><Route path="/training-management/activities/:activityId/conduct" element={<TrainingActivityDetailPage mode="conduct" />} /></Routes>
+          <Routes><Route path="/training-management/activities/:activityId/conduct" element={<TrainingActivityDetailView mode="conduct" />} /></Routes>
         </MemoryRouter>
       </BreadcrumbProvider>,
     );

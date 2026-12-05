@@ -5,18 +5,17 @@ import { FullPageLoading } from "@/components/ui/loading/Loading";
 import { cn } from "@/components/ui/utils";
 import { resetViewportZoom, blurActiveInput } from "@/utils/viewport";
 import { BrandLogo, useBranding } from "@/components/branding/BrandLogo";
-import { DEFAULT_FOOTER_LEFT } from "@/services/api/branding";
-import { LoginSplitLayout, SPLIT_UI, SplitField } from "./components/LoginSplitLayout";
+import { DEFAULT_FOOTER_LEFT } from "@/api/branding";
+import { LoginSplitLayout, SPLIT_UI, SplitField } from "@/components/auth/LoginSplitLayout";
 import { captureLoginLogo, startLoginLogoTransition } from "@/components/branding/loginLogoTransition";
 import { IconArrowBigUpFilled } from "@tabler/icons-react";
 import { AUTH_UI } from "./auth-ui";
 import { AuthField, AuthLayout } from "./components";
 import { AlertModal } from "@/components/ui/modal/AlertModal";
-import { ACCOUNT_NOTICE_STORAGE_KEY } from "@/services/api/client";
-import { LoginMaintenanceNotice } from "@/features/maintenance/LoginMaintenanceNotice";
+import { ACCOUNT_NOTICE_STORAGE_KEY } from "@/lib/api-client";
 import { useLanguage, tr } from "@/i18n";
-import { ROUTES } from "@/app/routes.constants";
-import { authErrorEnglish, localizeAuthMessage } from "./authErrors";
+import { ROUTES } from "@/config/routes";
+import { authErrorEnglish, localizeAuthMessage } from "@/lib/auth/authErrors";
 
 
 // ============================================================================
@@ -320,7 +319,6 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onForgotPassword 
           <h1 className={SPLIT_UI.title}>{t("auth.signInTitle", "Sign In To Your Account")}</h1>
           <p className={SPLIT_UI.subtitle}>{t("auth.signInSubtitle", "Sign in with your account to access and manage your quality processes efficiently.")}</p>
 
-          {!isSignInAccepted && <div className="mt-6"><LoginMaintenanceNotice /></div>}
 
           {isSignInAccepted ? (
             <div className="mt-10 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800" role="status">
@@ -413,7 +411,6 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onForgotPassword 
               </div>
             </div>
 
-            {!isSignInAccepted && <LoginMaintenanceNotice />}
 
             {/* Keep semantic credential fields so the browser password manager can offer to
                 save/update credentials only after the existing login request succeeds. */}

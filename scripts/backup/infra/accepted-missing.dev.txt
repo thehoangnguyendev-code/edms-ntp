@@ -1,0 +1,3 @@
+# DEV only. 928 document_revisions rows written by backend integration tests (they run against the DEV database) name a
+# placeholder file that was never stored. Not a backup gap: the file never existed. Found 2026-12-05 by backup-files.sh.
+test-bucket/test-object-key@1

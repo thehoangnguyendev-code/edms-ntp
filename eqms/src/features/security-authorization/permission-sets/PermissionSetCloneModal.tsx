@@ -2,9 +2,9 @@ import React, { useState } from "react";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { Checkbox } from "@/components/ui/checkbox/Checkbox";
 import { useToast } from "@/components/ui/toast";
-import { useSecurityESign } from "@/features/security-authorization/shared/useSecurityESign";
-import { settingsApi } from "@/services/api";
-import type { PermissionSetResponse } from "@/services/api/settings";
+import { useSecurityESign } from "@/hooks/useSecurityESign";
+import { settingsApi } from "@/api/settings";
+import type { PermissionSetResponse } from "@/api/settings";
 import { tr } from "@/i18n";
 
 const labelClass = "text-xs sm:text-sm font-medium text-slate-700 mb-1.5 block";

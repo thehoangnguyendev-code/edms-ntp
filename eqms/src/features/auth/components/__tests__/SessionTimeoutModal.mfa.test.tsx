@@ -3,11 +3,11 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({ reauthenticate: vi.fn(), reauthenticateMfa: vi.fn(), sendEmailOtp: vi.fn() }));
-vi.mock("@/services/api/auth", () => ({ authApi: api }));
-vi.mock("@/services/api/settings", () => ({ settingsApi: { getSecurityConfiguration: vi.fn().mockResolvedValue({ sessionTimeoutMinutes: 15 }) } }));
+vi.mock("@/api/auth", () => ({ authApi: api }));
+vi.mock("@/api/settings", () => ({ settingsApi: { getSecurityConfiguration: vi.fn().mockResolvedValue({ sessionTimeoutMinutes: 15 }) } }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { fullName: "An Nguyen", username: "an" }, updateUser: vi.fn() }) }));
 
-import { SessionTimeoutModal } from "../SessionTimeoutModal";
+import { SessionTimeoutModal } from "@/features/auth/components/SessionTimeoutModal";
 
 const authenticated = { accessToken: "new-access", refreshToken: "new-refresh", expiresIn: 900, user: { id: "u1" } };
 const challenge = (methods: Array<"email" | "app">) => ({ mfaRequired: true, mfaToken: "challenge", availableMethods: methods, maskedEmail: "a***n@eqms.com", expiresIn: 300 });

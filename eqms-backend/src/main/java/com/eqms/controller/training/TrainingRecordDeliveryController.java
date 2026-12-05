@@ -20,8 +20,10 @@ public class TrainingRecordDeliveryController {
     }
 
     @GetMapping
-    public ResponseEntity<?> list(@RequestParam(required = false) UUID personId, @RequestParam(required = false) Integer year) {
-        return ResponseEntity.ok(deliveries.list(users.requireCurrentUser(), personId, year));
+    public ResponseEntity<?> list(@RequestParam(required = false) String search, @RequestParam(required = false) String kind, @RequestParam(required = false) Integer year,
+                                  @RequestParam(defaultValue = "doneAt") String sortBy, @RequestParam(defaultValue = "desc") String sortDirection,
+                                  @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "10") int limit) {
+        return ResponseEntity.ok(deliveries.page(users.requireCurrentUser(), search, kind, year, sortBy, sortDirection, page, limit));
     }
 
     @PostMapping("/send-now")

@@ -99,6 +99,7 @@ public final class AuditMenuModule {
             Map.entry("BACKUPDRSCENARIO", SYSTEM_ADMINISTRATION),
             Map.entry("BACKUPDRKIT", SYSTEM_ADMINISTRATION),
             Map.entry("BACKUPDRDECLARATION", SYSTEM_ADMINISTRATION),
+            Map.entry("BACKUPMONITORINGSETTINGS", SYSTEM_ADMINISTRATION),
             // Configuration:
             Map.entry("DASHBOARDROLELAYOUT", SYSTEM_ADMINISTRATION),
             Map.entry("ADMINISTRATIVENETWORKPOLICY", SYSTEM_ADMINISTRATION),
@@ -147,6 +148,7 @@ public final class AuditMenuModule {
             Map.entry("AUDITTRAIL", AUDIT_TRAIL),
             Map.entry("BACKUP", BACKUP_RESTORE),
             Map.entry("RESTORE", BACKUP_RESTORE),
+            Map.entry("RESTORERECORD", BACKUP_RESTORE),
             Map.entry("NOTIFICATION", NOTIFICATIONS),
             Map.entry("KNOWLEDGE", SELF_SERVICE)
     );

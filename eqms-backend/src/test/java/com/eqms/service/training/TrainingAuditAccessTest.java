@@ -23,7 +23,8 @@ class TrainingAuditAccessTest {
     private final TrainingPersonnelReviewService reviews = mock(TrainingPersonnelReviewService.class);
     private final TrainingRequirementService requirements = mock(TrainingRequirementService.class);
     private final TrainingSpecimenService specimens = mock(TrainingSpecimenService.class);
-    private final TrainingAuditAccess access = new TrainingAuditAccess(activities, matrices, assessments, jobs, reviews, requirements, specimens);
+    private final TrainingJobRoleService jobRoles = mock(TrainingJobRoleService.class);
+    private final TrainingAuditAccess access = new TrainingAuditAccess(activities, matrices, assessments, jobs, reviews, requirements, specimens, jobRoles);
     private final UserAccount actor = new UserAccount();
     private final UUID id = UUID.randomUUID();
 
@@ -34,6 +35,8 @@ class TrainingAuditAccessTest {
         assertTrue(access.require(actor, "TRAINING ASSESSMENT", id), "the module may be written with spaces");
         assertTrue(access.require(actor, "TRAINING_MATRIX", id));
         verify(matrices).version(actor, id);
+        assertTrue(access.require(actor, "TRAINING_JOB_ROLE", id));
+        verify(jobRoles).requireAdministration(actor, id);
     }
 
     @Test
@@ -45,6 +48,6 @@ class TrainingAuditAccessTest {
     @Test
     void aModuleWithoutADetailScreenIsLeftToTheOtherRules() {
         assertFalse(access.require(actor, "TRAINING_VENDOR", id));
-        verifyNoInteractions(activities, matrices, assessments, jobs, reviews, requirements, specimens);
+        verifyNoInteractions(activities, matrices, assessments, jobs, reviews, requirements, specimens, jobRoles);
     }
 }

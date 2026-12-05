@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
   listReservedPlaceholderKeys: vi.fn(),
   toast: vi.fn(),
 }));
-vi.mock('@/services/api/publishingTemplates', () => ({
+vi.mock('@/api/publishingTemplates', () => ({
   publishingTemplatesApi: {
     getTemplate: mocks.getTemplate,
     createTemplate: mocks.createTemplate,
@@ -20,7 +20,7 @@ vi.mock('@/services/api/publishingTemplates', () => ({
     getPlaceholderStyles: mocks.getPlaceholderStyles,
   },
 }));
-vi.mock('@/services/api', () => ({
+vi.mock("@/api/controlledCopyPolicy", () => ({
   controlledCopyPolicyApi: { listPlaceholderFields: mocks.listPlaceholderFields, listReservedPlaceholderKeys: mocks.listReservedPlaceholderKeys },
 }));
 vi.mock('@/components/ui/toast', () => ({ useToast: () => ({ showToast: mocks.toast }) }));
@@ -28,7 +28,7 @@ vi.mock('@/hooks/useNavigateWithLoading', async () => {
   const { useNavigate } = await import('react-router-dom');
   return { useNavigateWithLoading: () => ({ navigateTo: useNavigate(), isNavigating: false }) };
 });
-vi.mock('@/features/documents/shared/components/DocumentPdfViewer', () => ({ DocumentPdfViewer: () => null }));
+vi.mock('@/components/document-viewer/DocumentPdfViewer', () => ({ DocumentPdfViewer: () => null }));
 vi.mock('@/components/ui/page/PageHeader', () => ({
   PageHeader: ({ title, breadcrumbItems, actions }: any) => (
     <header>
@@ -43,7 +43,7 @@ vi.mock('@/components/ui/modal/NavigationGuardModal', () => ({
     isOpen ? <div role="dialog">Leave without saving?<button onClick={onClose}>Stay</button><button onClick={onConfirm}>Leave</button></div> : null,
 }));
 
-import { PublishingTemplateEditorView } from '../PublishingTemplateEditorView';
+import { PublishingTemplateEditorView } from '@/features/settings/document-administration/publishing-templates/PublishingTemplateEditorView';
 import { hasUnsavedScreen } from '@/hooks/useReportUnsavedChanges';
 
 const LIST = '/documents/administration/publishing-templates';

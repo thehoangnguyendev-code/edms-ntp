@@ -1,10 +1,10 @@
-import "../testing/browserStubs";
+import "@/features/report/testing/browserStubs";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/components/ui/toast/Toast";
-import { ReportPropertiesView } from "../properties/ReportPropertiesView";
-import { reportPropertiesApi } from "@/services/api/reportProperties";
+import { ReportPropertiesView } from "@/features/report/properties/ReportPropertiesView";
+import { reportPropertiesApi } from "@/features/report/api/reportProperties";
 
 let canManage = true;
 vi.mock("@/hooks/usePermissions", () => ({ usePermissions: () => ({ hasAnyPermission: () => canManage, hasPermission: () => canManage }) }));
@@ -16,7 +16,7 @@ vi.mock("@/components/ui/page/PageHeader", () => ({
     </header>
   ),
 }));
-vi.mock("@/services/api/reportProperties", () => ({ reportPropertiesApi: { get: vi.fn(), update: vi.fn() } }));
+vi.mock("@/features/report/api/reportProperties", () => ({ reportPropertiesApi: { get: vi.fn(), update: vi.fn() } }));
 
 const properties = {
   templateNumberPrefix: "RPT", templateNumberDigits: 4, templateNumberSeparator: ".", lastTemplateSerial: 5, nextTemplateNumber: "RPT.0006",

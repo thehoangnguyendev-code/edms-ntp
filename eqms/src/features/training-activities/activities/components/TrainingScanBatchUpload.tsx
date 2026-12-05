@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge/Badge";
 import { useToast } from "@/components/ui/toast/Toast";
-import { trainingError, trainingFilesApi, type TrainingScanBatchResult } from "@/services/api/trainingActivities";
-import { TrainingFileDropzone } from "../../shared/TrainingFileDropzone";
+import { trainingError, trainingFilesApi, type TrainingScanBatchResult } from "@/api/trainingActivities";
+import { TrainingFileDropzone } from "@/components/files/TrainingFileDropzone";
 import { tr, trFormat } from "@/i18n";
 
 const STATE: Record<string, { label: string; color: "emerald" | "amber" | "slate" }> = {

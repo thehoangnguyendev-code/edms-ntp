@@ -336,3 +336,26 @@
   100% { transform: rotate(0); }
 }
 .explorer-icon-shake { animation: explorer-icon-shake 0.5s ease-in-out; transform-origin: 50% 60%; }
+
+/*
+ * Training Matrix: the edge of the pinned columns (owner 2026-12-05, proposal B). Nothing but the hairline while nothing is underneath; once the matrix is scrolled
+ * sideways a soft, unbroken shade appears on the side where cells run under the pinned columns. The frame says so with data-under-left / data-under-right. Drawn as a
+ * strip beside each cell, the full height of it, so the strips join into one (a box shadow per cell faded at both ends and looked ragged).
+ */
+@media (min-width: 768px) {
+  .matrix-edge-left::after,
+  .matrix-edge-right::before {
+    content: "";
+    position: absolute;
+    top: -1px;
+    bottom: -1px;
+    width: 8px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s ease-out;
+  }
+  .matrix-edge-left::after { left: 100%; background: linear-gradient(to right, rgb(15 23 42 / 0.09), transparent); }
+  .matrix-edge-right::before { right: 100%; background: linear-gradient(to left, rgb(15 23 42 / 0.09), transparent); }
+  [data-under-left] .matrix-edge-left::after,
+  [data-under-right] .matrix-edge-right::before { opacity: 1; }
+}

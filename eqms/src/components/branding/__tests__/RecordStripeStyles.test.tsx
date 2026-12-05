@@ -2,8 +2,8 @@ import { render } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 
 const branding = vi.hoisted(() => ({ alternatingRecordColors: false, alternatingRecordColor: '#F8FAFC', tableColumnDividers: false }));
-vi.mock('../BrandLogo', () => ({ useBranding: () => branding }));
-import { RecordStripeStyles } from '../RecordStripeStyles';
+vi.mock('@/components/branding/BrandLogo', () => ({ useBranding: () => branding }));
+import { RecordStripeStyles } from '@/components/branding/RecordStripeStyles';
 
 it('applies saved settings, falls back on invalid colors and cleans up', () => {
   branding.alternatingRecordColors = false;

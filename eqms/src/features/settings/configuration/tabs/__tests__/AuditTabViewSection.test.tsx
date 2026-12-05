@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { AuditTabViewSection } from "../AuditTabViewSection";
-import type { GeneralConfig } from "../../types";
+import { AuditTabViewSection } from "@/features/settings/configuration/tabs/AuditTabViewSection";
+import type { GeneralConfig } from "@/features/settings/configuration/configuration.types";
 
 afterEach(cleanup);
 

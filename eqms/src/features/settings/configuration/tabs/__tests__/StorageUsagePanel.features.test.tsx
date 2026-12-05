@@ -2,11 +2,11 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const http = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn() }));
-vi.mock("@/services/api/client", () => ({ api: http }));
+vi.mock("@/lib/api-client", () => ({ api: http }));
 vi.mock("@/components/ui/chart", () => ({ ChartCanvas: ({ config }: { config: unknown }) => <div data-testid="chart" data-config={JSON.stringify(config)} /> }));
 
-import { StorageUsagePanel } from "../StorageUsagePanel";
-import { useStoragePolicyDraft } from "../../useStoragePolicyDraft";
+import { StorageUsagePanel } from "@/features/settings/configuration/tabs/StorageUsagePanel";
+import { useStoragePolicyDraft } from "@/features/settings/configuration/useStoragePolicyDraft";
 
 const GIB = 1024 ** 3;
 const MIB = 1024 ** 2;

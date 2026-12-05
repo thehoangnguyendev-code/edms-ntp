@@ -3,7 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter, Routes, useLocation } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/middleware/ProtectedRoute', () => ({
+vi.mock('@/app/routes/ProtectedRoute', () => ({
   ProtectedRoute: ({ requiredPermissions, children }: { requiredPermissions: string[]; children: React.ReactNode }) => (
     <div data-testid="guard" data-permissions={requiredPermissions.join('|')}>{children}</div>
   ),
@@ -12,7 +12,7 @@ vi.mock('@/features/settings/configuration/ConfigurationView', () => ({
   ConfigurationView: () => <p data-testid="configuration-view">{useLocation().pathname}</p>,
 }));
 
-import { settingsRoutes } from '../SettingsRoutes';
+import { settingsRoutes } from '@/app/routes/SettingsRoutes';
 import { CONFIGURATION_PAGES } from '@/features/settings/configuration/configurationPages';
 
 const at = async (path: string) => {

@@ -4,7 +4,7 @@ import { CONFIGURATION_AUDIT_ENTITY_ID, type ConfigurationHistoryPage, CONFIGURA
 import { tr } from "@/i18n";
 
 const AuditTrailTab = lazy(() =>
-  import('@/features/documents/shared/components/AuditTrailTab').then((m) => ({ default: m.AuditTrailTab })),
+  import('@/components/audit-trail/AuditTrailTab').then((m) => ({ default: m.AuditTrailTab })),
 );
 
 /**

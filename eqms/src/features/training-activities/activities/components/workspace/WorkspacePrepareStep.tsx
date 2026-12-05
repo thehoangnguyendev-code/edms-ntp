@@ -1,7 +1,7 @@
-import { sessionNotStarted } from "@/services/api/trainingActivities";
+import { sessionNotStarted } from "@/api/trainingActivities";
 import { Button } from "@/components/ui/button/Button";
-import type { TrainingActivityDetail, TrainingCapabilities, TrainingSession } from "@/services/api/trainingActivities";
-import { TrainingPreparationBlock } from "../TrainingPreparationBlock";
+import type { TrainingActivityDetail, TrainingCapabilities, TrainingSession } from "@/api/trainingActivities";
+import { TrainingPreparationBlock } from "@/features/training-activities/activities/components/TrainingPreparationBlock";
 import { tr } from "@/i18n";
 
 /** Step 1 of the session workspace: tick what is ready; the training starts with the first attendance. */

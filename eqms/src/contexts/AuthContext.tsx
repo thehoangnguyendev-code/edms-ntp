@@ -5,15 +5,16 @@
  */
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { authApi } from '@/services/api';
-import type { User, LoginCredentials, UserStatus } from '@/types';
+import { authApi } from "@/api/auth";
+import type { User, UserStatus } from "@/types/user";
+import type { LoginCredentials } from "@/types";
 import { secureStorage, clientDiagnostics, csrfToken } from '@/utils/security';
-import { authTokenStore } from '@/services/authTokenStore';
-import { setActiveUserId, clearActiveUserId } from '@/services/activeUser';
-import type { AuthResponse, LoginChallengeResponse, MfaMethod, AuthUser } from '@/services/api/auth';
-import { SESSION_ENDED_EVENT } from '@/app/navigation/routeRedirect';
-import { clearDismissedAnnouncements } from '@/components/layout/announcementDismissal';
-import { authErrorEnglish } from '@/features/auth/authErrors';
+import { authTokenStore } from '@/lib/authTokenStore';
+import { setActiveUserId, clearActiveUserId } from '@/lib/activeUser';
+import type { AuthResponse, LoginChallengeResponse, MfaMethod, AuthUser } from '@/api/auth';
+import { SESSION_ENDED_EVENT } from '@/lib/navigation/routeRedirect';
+import { clearDismissedAnnouncements } from '@/lib/announcementDismissal';
+import { authErrorEnglish } from '@/lib/auth/authErrors';
 
 interface AuthContextType {
   user: User | null;

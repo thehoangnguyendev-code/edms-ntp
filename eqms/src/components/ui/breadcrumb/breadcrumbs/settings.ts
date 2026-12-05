@@ -1,6 +1,6 @@
-import type { BreadcrumbItem } from "../Breadcrumb";
+import type { BreadcrumbItem } from "@/components/ui/breadcrumb/Breadcrumb";
 import { dashboard } from "./shared";
-import { ROUTES } from "@/app/routes.constants";
+import { ROUTES } from "@/config/routes";
 import { tr } from "@/i18n";
 
 type NavigateFn = (path: string) => void;
@@ -37,12 +37,6 @@ const rolesPermissionsBase = (navigate?: NavigateFn): BreadcrumbItem[] => [
   { label: "Access Profiles", onClick: () => navigate?.(ROUTES.SECURITY.ACCESS_PROFILES) },
 ];
 
-export const securityAuthorization = (navigate?: NavigateFn): BreadcrumbItem[] => [
-  ...securityAuthorizationBase(navigate),
-  { label: "Security & Authorization", isActive: true },
-];
-
-// Document Administration moved from Document Control into System Administration.
 const documentControlBase = (navigate?: NavigateFn): BreadcrumbItem[] => [
   ...systemAdminBase(navigate),
   { label: "Document Administration" },
@@ -67,15 +61,6 @@ export const addUser = (navigate?: NavigateFn): BreadcrumbItem[] => [
   ...userAdministrationBase(navigate),
   { label: "User Management", onClick: () => navigate?.(ROUTES.SECURITY.USERS) },
   { label: "Add User", isActive: true },
-];
-
-export const editUser = (
-  navigate?: NavigateFn,
-  employeeId?: string
-): BreadcrumbItem[] => [
-  ...userAdministrationBase(navigate),
-  { label: "User Management", onClick: () => navigate?.(ROUTES.SECURITY.USERS) },
-  { label: employeeId || "Edit User", isActive: true },
 ];
 
 export const userProfile = (
@@ -130,11 +115,6 @@ export const accessExplorerDetail = (navigate?: NavigateFn): BreadcrumbItem[] =>
   { label: "Access Explorer Details", isActive: true },
 ];
 
-export const rolePermissions = (navigate?: NavigateFn): BreadcrumbItem[] => [
-  ...securityAuthorizationBase(navigate),
-  { label: "Access Profiles", isActive: true },
-];
-
 export const accessProfiles = (navigate?: NavigateFn): BreadcrumbItem[] => [
   ...securityAuthorizationBase(navigate),
   { label: "Access Profiles", isActive: true },
@@ -157,48 +137,10 @@ export const accessProfileDetail = (
   ];
 };
 
-export const documentAdministration = (
-  navigate?: NavigateFn,
-  activeTabLabel?: string
-): BreadcrumbItem[] => {
-  const base: BreadcrumbItem[] = [
-    ...securityAuthorizationBase(navigate),
-    { label: "Workflow Authorization" },
-  ];
-
-  if (activeTabLabel) {
-    return [
-      ...base,
-      { label: activeTabLabel, isActive: true },
-    ];
-  }
-
-  return [
-    ...base,
-    { label: "Document Administration", isActive: true },
-  ];
-};
-
 export const systemInformation = (navigate?: NavigateFn): BreadcrumbItem[] => [
   dashboard(navigate),
   { label: "System Information", isActive: true },
 ];
-
-export const roleDetail = (
-  navigate?: NavigateFn,
-  mode?: "new" | "edit" | "view",
-  roleName?: string
-): BreadcrumbItem[] => {
-  const labels: Record<string, string> = {
-    new: "New Access Profile",
-    edit: "Edit Access Profile",
-    view: "Access Profile Details",
-  };
-  return [
-    ...rolesPermissionsBase(navigate),
-    { label: labels[mode || "view"] || roleName || "Access Profile Details", isActive: true },
-  ];
-};
 
 /** Base breadcrumb path for the "Education" nested group (Degree Levels, Schools). */
 const educationBase = (navigate?: NavigateFn): BreadcrumbItem[] => [
@@ -458,12 +400,21 @@ export const reportAdministration = (navigate?: NavigateFn, title = ""): Breadcr
   { label: title, isActive: true },
 ];
 
-/** Base breadcrumb path for the "Training Administration" nested group (coming soon
- *  sub-screens: Training Properties, Requirement Templates, Create a Quiz, Curriculums). */
+/** Base breadcrumb path for the "Training Administration" nested group of System Administration. */
 export const trainingAdministrationBase = (navigate?: NavigateFn): BreadcrumbItem[] => [
   ...systemAdminBase(navigate),
   { label: "Training Administration" },
 ];
+
+const trainingJobRoleCrumbs = (navigate: NavigateFn | undefined, last: string): BreadcrumbItem[] => [
+  ...trainingAdministrationBase(navigate),
+  { label: "Work Positions", onClick: () => navigate?.(ROUTES.SETTINGS.TRAINING_ADMINISTRATION.JOB_ROLES) },
+  { label: last, isActive: true },
+];
+
+export const trainingJobRoleCreate = (navigate?: NavigateFn): BreadcrumbItem[] => trainingJobRoleCrumbs(navigate, "New Work Position");
+
+export const trainingJobRoleEdit = (navigate?: NavigateFn, name?: string): BreadcrumbItem[] => trainingJobRoleCrumbs(navigate, name || "Edit Work Position");
 
 export const trainingProperties = (navigate?: NavigateFn): BreadcrumbItem[] => [
   ...trainingAdministrationBase(navigate),

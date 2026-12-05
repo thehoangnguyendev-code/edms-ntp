@@ -4,9 +4,9 @@ import { MemoryRouter } from 'react-router-dom';
 import { ToastProvider } from '@/components/ui/toast/Toast';
 
 const api = vi.hoisted(() => ({ getDeliveryFailures: vi.fn(), getDeliveryFailureEventDomains: vi.fn(), retryDeliveryFailure: vi.fn() }));
-vi.mock('@/services/api/notifications', async (importOriginal) => ({ ...(await importOriginal<object>()), notificationApi: api }));
+vi.mock('@/api/notifications', async (importOriginal) => ({ ...(await importOriginal<object>()), notificationApi: api }));
 
-import { DeliveryFailuresTable } from '../DeliveryFailuresTable';
+import { DeliveryFailuresTable } from '@/features/settings/configuration/tabs/DeliveryFailuresTable';
 
 const row = (over: Record<string, unknown>) => ({ id: 'f1', recipient: 'qa@company.com', notificationType: 'CONTROLLED_COPY_ISSUED', eventDomain: 'CONTROLLED_COPY', channel: 'EMAIL', errorMessage: 'Mailbox full', attempts: 1, createdAt: '2026-10-27T03:00:00Z', lastAttemptAt: '2026-10-27T03:00:00Z', status: 'FAILED', ...over });
 const page = (data: unknown[]) => ({ data, pagination: { page: 1, limit: 10, total: data.length, totalPages: 1 } });

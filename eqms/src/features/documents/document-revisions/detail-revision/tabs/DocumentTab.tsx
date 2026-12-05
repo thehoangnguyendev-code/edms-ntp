@@ -1,8 +1,8 @@
 import { tr } from "@/i18n";
 import React, { useEffect, useState } from "react";
-import { DocumentPdfViewer } from "@/features/documents/shared/components/DocumentPdfViewer";
+import { DocumentPdfViewer } from "@/components/document-viewer/DocumentPdfViewer";
 import { Loading } from "@/components/ui/loading/Loading";
-import { OnlyOfficeDocumentViewer } from "@/features/documents/shared/components/OnlyOfficeDocumentViewer";
+import { OnlyOfficeDocumentViewer } from "@/components/document-viewer/OnlyOfficeDocumentViewer";
 import { CompareWithEffectiveButton } from "@/features/documents/shared/components/CompareWithEffectiveButton";
 
 export interface DocumentTabProps {

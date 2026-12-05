@@ -121,6 +121,8 @@ public class TrainingJobRoleService {
         if (request.titlePositionId() != null && jdbc.queryForObject("select count(*) from positions where id = ? and is_active", Integer.class, request.titlePositionId()) == 0) throw new IllegalArgumentException("TRAINING_POSITION_INVALID");
         UUID roleId = id;
         List<AuditTrailChangeResponse> changes = new ArrayList<>();
+        // what the Audit Trail shows of a Work Position, before the change (empty for a new one)
+        Map<String, String> before = id == null ? Map.of() : auditValues(id);
         if (id == null) {
             if (request.code() == null || !request.code().trim().matches("[A-Za-z0-9._-]{1,40}")) throw new IllegalArgumentException("TRAINING_JOB_ROLE_INVALID");
             if (request.departmentId() == null || jdbc.queryForObject("select count(*) from departments where id = ?", Integer.class, request.departmentId()) == 0) throw new IllegalArgumentException("TRAINING_DEPARTMENT_REQUIRED");
@@ -136,16 +138,47 @@ public class TrainingJobRoleService {
             boolean active = request.active() == null ? wasActive : request.active();
             if (!active && wasActive && jdbc.queryForObject("select count(*) from training_person_positions where position_id = ? and valid_to is null", Integer.class, id) > 0) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_JOB_ROLE_IN_USE");
             if (jdbc.queryForObject("select count(*) from training_job_roles where department_id = ? and lower(name) = lower(?) and id <> ?", Integer.class, current.get("department_id"), request.name().trim(), id) > 0) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_JOB_ROLE_NAME_USED");
-            if (!request.name().trim().equals(current.get("name"))) changes.add(new AuditTrailChangeResponse("Name", String.valueOf(current.get("name")), request.name().trim()));
-            if (active != wasActive) changes.add(new AuditTrailChangeResponse("Status", wasActive ? "Active" : "Inactive", active ? "Active" : "Inactive"));
             // a request that does not send the flag (Activate and Deactivate) keeps it
             boolean senior = request.seniorManagement() == null ? Boolean.TRUE.equals(current.get("senior_management")) : request.seniorManagement();
-            if (senior != Boolean.TRUE.equals(current.get("senior_management"))) changes.add(new AuditTrailChangeResponse("Senior management", Boolean.TRUE.equals(current.get("senior_management")) ? "yes" : "no", senior ? "yes" : "no"));
             jdbc.update("update training_job_roles set name=?, title_position_id=?, description=?, jurisdiction=?, is_active=?, senior_management=?, version=version+1, updated_by=?, updated_at=now() where id=?", request.name().trim(), request.titlePositionId(),
                     blank(request.description()), blank(request.jurisdiction()), active, senior, actor.getId(), id);
         }
+        auditValues(roleId).forEach((field, after) -> {
+            String old = before.get(field);
+            if (!java.util.Objects.equals(old, after)) changes.add(new AuditTrailChangeResponse(field, old, after));
+        });
         audit.logAs(actor, TYPE, request.name().trim(), roleId, id == null ? "TRAINING_JOB_ROLE_CREATED" : "TRAINING_JOB_ROLE_UPDATED", null, null, request.name().trim(), changes);
         return TrainingRows.camel(jdbc.queryForList(SELECT + " where r.id = ?", roleId).getFirst());
+    }
+
+    /** The fields of a Work Position as the Audit Trail names and writes them (the job title by its name, never by its id); an empty field is null. */
+    private Map<String, String> auditValues(UUID id) {
+        Map<String, Object> r = jdbc.queryForList("""
+            select r.code, r.name, d.name as department, tp.name as job_title, r.description, r.jurisdiction, r.is_active, r.senior_management
+              from training_job_roles r join departments d on d.id = r.department_id left join positions tp on tp.id = r.title_position_id where r.id = ?
+            """, id).stream().findFirst().orElse(Map.of());
+        Map<String, String> out = new LinkedHashMap<>();
+        if (r.isEmpty()) return out;
+        out.put("Code", text(r.get("code")));
+        out.put("Name", text(r.get("name")));
+        out.put("Department", text(r.get("department")));
+        out.put("Job Title", text(r.get("job_title")));
+        out.put("Description", text(r.get("description")));
+        out.put("Jurisdiction", text(r.get("jurisdiction")));
+        out.put("Senior management", Boolean.TRUE.equals(r.get("senior_management")) ? "yes" : "no");
+        out.put("Status", Boolean.TRUE.equals(r.get("is_active")) ? "Active" : "Inactive");
+        return out;
+    }
+
+    private static String text(Object value) {
+        return value == null ? null : String.valueOf(value);
+    }
+
+    /** The Audit Trail of a Work Position is read by whoever may open its screen (Training Administration). */
+    @Transactional(readOnly = true)
+    public void requireAdministration(UserAccount actor, UUID id) {
+        access.require(actor, "training.admin.manage");
+        if (jdbc.queryForList("select id from training_job_roles where id = ?", id).isEmpty()) throw new SecurityException(TrainingAccess.DENIED);
     }
 
     private static String blank(String text) {

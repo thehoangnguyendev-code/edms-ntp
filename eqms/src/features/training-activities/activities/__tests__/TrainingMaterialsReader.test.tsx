@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
-import { TrainingMaterialsReader } from "../components/TrainingMaterialsReader";
-import type { MaterialItem } from "../components/TrainingMaterialsBoard";
+import { TrainingMaterialsReader } from "@/features/training-activities/activities/components/TrainingMaterialsReader";
+import type { MaterialItem } from "@/features/training-activities/activities/components/TrainingMaterialsBoard";
 
 const items: MaterialItem[] = [
   { id: "m1", title: "SOP slides", fileName: "sop.pdf", sizeBytes: 2048, sha256: "a".repeat(64), addedBy: "Nguyen A (27/10/2026)" },

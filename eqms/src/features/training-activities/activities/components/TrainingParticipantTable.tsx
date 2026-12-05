@@ -6,9 +6,9 @@ import { DataTable, type DataTableColumn } from "@/components/ui/table/DataTable
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { FilterSearchInput } from "@/components/ui/filter/FilterSearchInput";
-import { useDebounce } from "@/hooks";
-import { trainingActivitiesApi, trainingError, type TrainingParticipant } from "@/services/api/trainingActivities";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { useDebounce } from "@/hooks/useDebounce";
+import { trainingActivitiesApi, trainingError, type TrainingParticipant } from "@/api/trainingActivities";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr } from "@/i18n";
 
 /** The columns the person can sort by; the server turns the key into its own ORDER BY. */

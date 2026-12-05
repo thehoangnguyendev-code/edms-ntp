@@ -4,11 +4,11 @@ import { SECURITY_CONFIG_STORAGE_KEY } from '@/config/security';
 
 const auth = vi.hoisted(() => ({ user: { permissions: [] as string[] }, logout: () => Promise.resolve(), isAuthenticated: true }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => auth }));
-vi.mock('@/services/api/auth', () => ({ authApi: { touchSession: vi.fn().mockResolvedValue(undefined) } }));
-vi.mock('@/services/api/settings', () => ({ settingsApi: { getSecurityConfiguration: vi.fn().mockResolvedValue({ sessionTimeoutMinutes: 1, sessionTimeoutEnabled: false }) } }));
-vi.mock('@/features/notifications/notificationRealtime', () => ({ subscribeNotificationRealtime: () => () => undefined }));
-vi.mock('../SessionTimeoutModal', () => ({ SessionTimeoutModal: () => null }));
-import { SessionTimeoutGuard } from '../SessionTimeoutGuard';
+vi.mock('@/api/auth', () => ({ authApi: { touchSession: vi.fn().mockResolvedValue(undefined) } }));
+vi.mock('@/api/settings', () => ({ settingsApi: { getSecurityConfiguration: vi.fn().mockResolvedValue({ sessionTimeoutMinutes: 1, sessionTimeoutEnabled: false }) } }));
+vi.mock('@/lib/realtime/notificationRealtime', () => ({ subscribeNotificationRealtime: () => () => undefined }));
+vi.mock('@/features/auth/components/SessionTimeoutModal', () => ({ SessionTimeoutModal: () => null }));
+import { SessionTimeoutGuard } from '@/features/auth/components/SessionTimeoutGuard';
 
 beforeEach(() => { vi.useFakeTimers(); localStorage.clear(); });
 afterEach(() => { vi.useRealTimers(); localStorage.clear(); });

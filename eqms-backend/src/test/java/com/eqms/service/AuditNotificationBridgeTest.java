@@ -39,14 +39,14 @@ class AuditNotificationBridgeTest {
 
     @Test
     void anActionIsFoundByItsRecordKindWhateverTheCaseOrSpacingAndByItsActionCode() {
-        assertThat(AuditNotificationEvents.forAction("BACKUP_RESTORE", "RESTORE_REQUESTED")).extracting(AuditNotificationEvents.Event::code).containsExactly("backup.restore_requested");
+        assertThat(AuditNotificationEvents.forAction("CONTROLLED_COPY", "REQUEST")).extracting(AuditNotificationEvents.Event::code).containsExactly("controlled_copy.requested");
         assertThat(AuditNotificationEvents.forAction("Controlled Copy", "REQUEST")).extracting(AuditNotificationEvents.Event::code).containsExactly("controlled_copy.requested");
         assertThat(AuditNotificationEvents.forAction("controlled-copy-distribution-batch", "request")).extracting(AuditNotificationEvents.Event::code).containsExactly("controlled_copy.requested");
         // one action may raise two events: the people who manage it and the person it concerns
         assertThat(AuditNotificationEvents.forAction("ACCESS_REVIEW", "ACCESS_REVIEW_CAMPAIGN_CREATED")).extracting(AuditNotificationEvents.Event::code)
                 .containsExactlyInAnyOrder("access_review.campaign_changed", "access_review.campaign_assigned");
         assertThat(AuditNotificationEvents.forAction("DOCUMENT", "REQUEST")).isEmpty();      // the same action code on another kind of record is not this event
-        assertThat(AuditNotificationEvents.forAction("BACKUP_RESTORE", "SOMETHING_ELSE")).isEmpty();
+        assertThat(AuditNotificationEvents.forAction("CONTROLLED_COPY", "SOMETHING_ELSE")).isEmpty();
         assertThat(AuditNotificationEvents.forAction(null, null)).isEmpty();
     }
 
@@ -85,13 +85,13 @@ class AuditNotificationBridgeTest {
         var bridge = new AuditNotificationBridge(dispatcher, null, null);
         UserAccount actor = person("Nguyen Van A");
 
-        bridge.onAuditedAction(new AuditNotificationBridge.AuditedAction(actor, "BACKUP_RESTORE", "RS-0001", UUID.randomUUID(), "RESTORE_REQUESTED", "for the rehearsal"));
+        bridge.onAuditedAction(new AuditNotificationBridge.AuditedAction(actor, "CONTROLLED_COPY", "CC-0001", UUID.randomUUID(), "REQUEST", "for the line"));
 
         ArgumentCaptor<Map<String, String>> variables = ArgumentCaptor.forClass(Map.class);
-        verify(dispatcher).dispatchIndependently(eq("backup.restore_requested"), eq(List.of(actor)), variables.capture());
-        assertThat(variables.getValue()).containsEntry("title", "Restore requested").containsEntry("actorName", "Nguyen Van A").containsEntry("entityName", "RS-0001")
-                .containsEntry("actionName", "Restore requested").containsEntry("actionComment", "for the rehearsal").containsEntry("actionUrl", "/backup-restore/production-restores");
-        assertThat(variables.getValue().get("message")).isEqualTo("Nguyen Van A - RS-0001: for the rehearsal");
+        verify(dispatcher).dispatchIndependently(eq("controlled_copy.requested"), eq(List.of(actor)), variables.capture());
+        assertThat(variables.getValue()).containsEntry("title", "Request").containsEntry("actorName", "Nguyen Van A").containsEntry("entityName", "CC-0001")
+                .containsEntry("actionName", "Request").containsEntry("actionComment", "for the line").containsKey("actionUrl");
+        assertThat(variables.getValue().get("message")).isEqualTo("Nguyen Van A - CC-0001: for the line");
     }
 
     @Test
@@ -100,7 +100,7 @@ class AuditNotificationBridgeTest {
         var bridge = new AuditNotificationBridge(dispatcher, null, null);
         UserAccount actor = person("Nguyen Van A");
 
-        bridge.onAuditedAction(new AuditNotificationBridge.AuditedAction(actor, "BACKUP_RESTORE", "Q3 Review", UUID.randomUUID(), "RESTORE_REQUESTED", ""));
+        bridge.onAuditedAction(new AuditNotificationBridge.AuditedAction(actor, "CONTROLLED_COPY", "Q3 Review", UUID.randomUUID(), "REQUEST", ""));
 
         ArgumentCaptor<Map<String, String>> variables = ArgumentCaptor.forClass(Map.class);
         verify(dispatcher).dispatchIndependently(anyString(), any(), variables.capture());
@@ -118,13 +118,13 @@ class AuditNotificationBridgeTest {
     void aFailureToNotifyNeverReachesTheBusinessChange() {
         var dispatcher = mock(NotificationDispatcher.class);
         doThrow(new IllegalStateException("database down")).when(dispatcher).dispatchIndependently(anyString(), any(), any());
-        new AuditNotificationBridge(dispatcher, null, null).onAuditedAction(new AuditNotificationBridge.AuditedAction(person("A"), "BACKUP_RESTORE", "RS-1", null, "RESTORE_REQUESTED", null));
+        new AuditNotificationBridge(dispatcher, null, null).onAuditedAction(new AuditNotificationBridge.AuditedAction(person("A"), "CONTROLLED_COPY", "CC-1", null, "REQUEST", null));
     }
 
     @Test
     void aStatusOrReasonNamedByItsCodeInTheAuditCommentIsToldInWordsBeforeTheCommentIsCut() {
         var dispatcher = mock(NotificationDispatcher.class);
-        new AuditNotificationBridge(dispatcher, null, null).onAuditedAction(new AuditNotificationBridge.AuditedAction(person("A"), "BACKUP_RESTORE", "RS-1", null, "RESTORE_REQUESTED",
+        new AuditNotificationBridge(dispatcher, null, null).onAuditedAction(new AuditNotificationBridge.AuditedAction(person("A"), "CONTROLLED_COPY", "CC-1", null, "REQUEST",
                 "Not published: the revision is READY_FOR_PUBLISHING; Reason: DOCUMENT_OBSOLETED"));
         ArgumentCaptor<Map<String, String>> variables = ArgumentCaptor.forClass(Map.class);
         verify(dispatcher).dispatchIndependently(anyString(), any(), variables.capture());
@@ -135,7 +135,7 @@ class AuditNotificationBridgeTest {
     @Test
     void aLongCommentIsCutSoThatTheStoredWordingFitsTheNotification() {
         var dispatcher = mock(NotificationDispatcher.class);
-        new AuditNotificationBridge(dispatcher, null, null).onAuditedAction(new AuditNotificationBridge.AuditedAction(person("A"), "BACKUP_RESTORE", "RS-1", null, "RESTORE_REQUESTED", "x".repeat(2000)));
+        new AuditNotificationBridge(dispatcher, null, null).onAuditedAction(new AuditNotificationBridge.AuditedAction(person("A"), "CONTROLLED_COPY", "CC-1", null, "REQUEST", "x".repeat(2000)));
         ArgumentCaptor<Map<String, String>> variables = ArgumentCaptor.forClass(Map.class);
         verify(dispatcher).dispatchIndependently(anyString(), any(), variables.capture());
         assertThat(variables.getValue().get("message").length()).isLessThanOrEqualTo(480);
@@ -168,15 +168,6 @@ class AuditNotificationBridgeTest {
         new AuditNotificationBridge(dispatcher, jdbc, mock(com.eqms.repository.UserAccountRepository.class))
                 .onAuditedAction(new AuditNotificationBridge.AuditedAction(person("A"), "Controlled Copy", "CC-1", UUID.randomUUID(), "APPROVE", null));
         verify(dispatcher).dispatchIndependently(eq("controlled_copy.request_decided"), eq(List.of()), any());
-    }
-
-    @Test
-    void theRequesterOfABackupRequestIsFoundFromTheAuditRowThatRecordedTheRequest() {
-        var restore = AuditNotificationEvents.forAction("BACKUP_RESTORE", "RESTORE_APPROVED").getFirst();
-        assertThat(restore.contextSql()).contains("audit_logs").contains("RESTORE_REQUESTED").contains("entity_id = ?");
-        assertThat(restore.rules()).extracting(AuditNotificationEvents.Rule::type).containsExactly("OWNER", "PERMISSION");
-        assertThat(AuditNotificationEvents.forAction("BACKUP_EXPORT", "BACKUP_EXPORT_APPROVED").getFirst().contextSql()).contains("BACKUP_EXPORT_REQUESTED");
-        assertThat(AuditNotificationEvents.forAction("BACKUP_INSPECTION", "INSPECTION_APPROVED").getFirst().contextSql()).contains("INSPECTION_REQUESTED");
     }
 
     @Test

@@ -4,7 +4,7 @@ import { BreadcrumbProvider } from "@/contexts/BreadcrumbContext";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ summary: vi.fn(), items: vi.fn() }));
-vi.mock("@/services/api", () => ({
+vi.mock("@/api/settings", () => ({
   settingsApi: {
     getAccessReviewSummary: mocks.summary,
     listAccessReviewItemsPaged: mocks.items,
@@ -12,11 +12,11 @@ vi.mock("@/services/api", () => ({
   },
 }));
 vi.mock("@/hooks/usePermissions", () => ({ usePermissions: () => ({ hasPermissionAlias: () => true, hasPermission: () => true }) }));
-vi.mock("@/features/security-authorization/shared/useSecurityESign", () => ({ useSecurityESign: () => ({ requestSignature: vi.fn(), signatureModal: null }) }));
+vi.mock("@/hooks/useSecurityESign", () => ({ useSecurityESign: () => ({ requestSignature: vi.fn(), signatureModal: null }) }));
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
-vi.mock("@/hooks", async (importOriginal) => ({ ...(await importOriginal<object>()), useLocalizationPreferences: () => undefined }));
+vi.mock("@/hooks/useLocalizationPreferences", async (importOriginal) => ({ ...(await importOriginal<object>()), useLocalizationPreferences: () => undefined  }));
 
-import { AccessReviewCampaignDetailView } from "../AccessReviewCampaignDetailView";
+import { AccessReviewCampaignDetailView } from "@/features/security-authorization/access-review/AccessReviewCampaignDetailView";
 
 const campaign = { id: "c1", campaignNumber: "AR-0001", name: "Q4 review", status: "IN_PROGRESS", statusLabel: "In Progress", totalItems: 3, pendingItems: 3, createdAt: "2026-11-01T00:00:00Z", updatedAt: "2026-11-01T00:00:00Z" };
 const base = { userId: "u", employeeCode: "E", userStatus: "ACTIVE", userStatusLabel: "Active", accessProfiles: "Reader", permissionCount: 4, superAdmin: false, decision: "PENDING", decisionLabel: "Pending" };

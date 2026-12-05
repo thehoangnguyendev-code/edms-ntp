@@ -2,12 +2,12 @@ import React from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ROUTES } from "@/app/routes.constants";
-import { AccessProfilePermissionSetModal } from "../AccessProfilePermissionSetModal";
+import { ROUTES } from "@/config/routes";
+import { AccessProfilePermissionSetModal } from "@/features/security-authorization/access-profiles/views/tabs/AccessProfilePermissionSetModal";
 
 const api = vi.hoisted(() => ({ getPermissionSetPermissions: vi.fn(), navigate: vi.fn() }));
-vi.mock("@/services/api/settings", () => ({ settingsApi: api }));
-vi.mock("@/services/api/navigation", () => ({ navigationApi: { getNavigation: () => Promise.reject(new Error("offline")) } }));
+vi.mock("@/api/settings", () => ({ settingsApi: api }));
+vi.mock("@/api/navigation", () => ({ navigationApi: { getNavigation: () => Promise.reject(new Error("offline")) } }));
 vi.mock("react-router-dom", async (original) => ({ ...(await original<typeof import("react-router-dom")>()), useNavigate: () => api.navigate }));
 
 const row = (n: number, over: Record<string, unknown> = {}) => ({

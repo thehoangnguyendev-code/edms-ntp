@@ -3,14 +3,14 @@ import React, { useEffect, useState } from "react";
 import { Search } from "lucide-react";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
-import { StatusBadge } from "@/components/ui";
-import { uncontrolledCopyApi, type UncontrolledCopy } from "@/services/api/uncontrolledCopy";
+import { StatusBadge } from "@/components/ui/badge/Badge";
+import { uncontrolledCopyApi, type UncontrolledCopy } from "@/features/documents/api/uncontrolledCopy";
 import { cn } from "@/components/ui/utils";
 import { useNavigate } from "react-router-dom";
-import { ROUTES } from "@/app/routes.constants";
-import { SortableTh } from "./components/SortableTh";
-import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { ROUTES } from "@/config/routes";
+import { SortableTh } from "@/components/table/SortableTh";
+import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr } from "@/i18n";
 
 interface UncontrolledCopiesTabProps {

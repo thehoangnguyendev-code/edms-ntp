@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { useSecurityESign } from "@/features/security-authorization/shared/useSecurityESign";
+import { useSecurityESign } from "@/hooks/useSecurityESign";
 import { MousePointerClick } from "lucide-react";
 import { useLeaveGuard } from "@/hooks/useLeaveGuard";
 import { PageHeader } from "@/components/ui/page/PageHeader";
@@ -12,7 +12,7 @@ import {
   ElectronicSignatureMeaning,
   ElectronicSignatureSettings,
   electronicSignatureSettingsApi,
-} from "@/services/api/electronicSignatureSettings";
+} from "@/api/electronicSignatureSettings";
 import { usePermissions } from "@/hooks/usePermissions";
 import { SignatureMeaningsTable } from "./SignatureMeaningsTable";
 import { tr } from "@/i18n";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dailySeries, forecastOf, growthByPart, growthOf, jumpsOf, measurementsToCsv, withinDays, type UsageSnapshot } from "../storageUsage";
+import { dailySeries, forecastOf, growthByPart, growthOf, jumpsOf, measurementsToCsv, withinDays, type UsageSnapshot } from "@/features/settings/configuration/tabs/storageUsage";
 
 const GIB = 1024 ** 3;
 const DAY = 86400000;

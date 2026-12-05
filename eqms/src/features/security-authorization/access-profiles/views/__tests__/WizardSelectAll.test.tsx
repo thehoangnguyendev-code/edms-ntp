@@ -2,15 +2,15 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({ getUsers: vi.fn(), getUserFilters: vi.fn() }));
-vi.mock("@/services/api/settings", () => ({ settingsApi: api }));
+vi.mock("@/api/settings", () => ({ settingsApi: api }));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 vi.mock("@/hooks/useViewState", async () => {
   const { useState } = await import("react");
   return { useViewState: <T,>(_key: string, initial: T) => useState<T>(initial) };
 });
 
-import { WizardPickerTable, type PickerQuery } from "../WizardPickerTable";
-import { WizardUsersStep } from "../WizardUsersStep";
+import { WizardPickerTable, type PickerQuery } from "@/features/security-authorization/access-profiles/views/WizardPickerTable";
+import { WizardUsersStep } from "@/features/security-authorization/access-profiles/views/WizardUsersStep";
 
 /** The header box of a table paged by the server ticks everybody that matches, on all the pages, not only the rows shown. */
 describe("the header box of the Access Profile wizard tables", () => {

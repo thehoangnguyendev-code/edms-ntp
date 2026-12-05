@@ -19,7 +19,7 @@ export { ApproversTab } from "./ApproversTab";
 
 // Signature & audit tabs
 export { SignaturesTab } from "./SignaturesTab";
-export { AuditTab as AuditTrailTab } from "../../workspace-tabs/AuditTab";
+export { AuditTab as AuditTrailTab } from "@/features/documents/document-revisions/workspace-tabs/AuditTab";
 
 // Working notes
 export { WorkingNotesTab } from "./WorkingNotesTab";

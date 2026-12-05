@@ -13,13 +13,13 @@ import { FormModal } from "@/components/ui/modal/FormModal";
 import { Button } from "@/components/ui/button/Button";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useDebounce } from "@/hooks/useDebounce";
-import { workflowActionPolicyApi } from "@/services/api";
-import { lifecycleStatePolicyApi } from "@/services/api/lifecycleStatePolicy";
-import { ROUTES } from "@/app/routes.constants";
-import type { WorkflowActionPolicy } from "../types";
+import { workflowActionPolicyApi } from "@/features/security-authorization/api/workflowActionPolicy";
+import { lifecycleStatePolicyApi } from "@/features/security-authorization/api/lifecycleStatePolicy";
+import { ROUTES } from "@/config/routes";
+import type { WorkflowActionPolicy } from "@/features/security-authorization/lifecycle-policies/lifecyclePolicies.types";
 
-import { TableMarkup } from "@/components/ui/table/TablePrimitives";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { TableMarkup } from "@/components/ui/table/tablePrimitives";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { moduleDisplayName } from "@/utils/moduleDisplay";
 import { tr, trFormat } from "@/i18n";
 /**

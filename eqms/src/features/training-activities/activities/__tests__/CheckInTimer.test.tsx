@@ -4,8 +4,8 @@ import { render, screen, act } from "@testing-library/react";
 const status = vi.fn();
 
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
-vi.mock("@/services/api/trainingActivities", async () => {
-  const actual = await vi.importActual<typeof import("@/services/api/trainingActivities")>("@/services/api/trainingActivities");
+vi.mock("@/api/trainingActivities", async () => {
+  const actual = await vi.importActual<typeof import("@/api/trainingActivities")>("@/api/trainingActivities");
   return {
     ...actual,
     trainingCheckInApi: { status: (...a: unknown[]) => status(...a), open: vi.fn(), close: vi.fn() },
@@ -13,7 +13,7 @@ vi.mock("@/services/api/trainingActivities", async () => {
   };
 });
 
-import { TrainingCheckInBlock } from "../components/TrainingCheckInBlock";
+import { TrainingCheckInBlock } from "@/features/training-activities/activities/components/TrainingCheckInBlock";
 
 const activity = { id: "a1", sessions: [{ id: "s1", sessionNo: 1, status: "PLANNED", heldOn: "2026-11-03" }], participants: [] };
 const timer = () => screen.getByRole("timer").textContent;

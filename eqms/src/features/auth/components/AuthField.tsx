@@ -1,6 +1,6 @@
 ﻿import React from "react";
-import { useAuthUi } from "../useAuthUi";
-import { localizeAuthMessage } from "../authErrors";
+import { useAuthUi } from "@/features/auth/useAuthUi";
+import { localizeAuthMessage } from "@/lib/auth/authErrors";
 
 interface AuthFieldProps {
   htmlFor: string;

@@ -1,3 +1,4 @@
+import { optionText } from "@/components/ui/select/Select";
 import { useViewState } from "@/hooks/useViewState";
 import { ClearFiltersButton, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -17,21 +18,23 @@ import { PortalDropdownMenu, DropdownMenuItem } from "@/components/ui/dropdown";
 import { Select, type SelectOption } from "@/components/ui/select";
 import { cn } from "@/components/ui/utils";
 import { useToast } from "@/components/ui/toast";
-import { useDebounce, usePortalDropdown, useTableDragScroll } from "@/hooks";
-import { publishingTemplatesApi } from "@/services/api/publishingTemplates";
-import { metadataApi } from "@/services/api/metadata";
-import { ROUTES } from "@/app/routes.constants";
+import { useDebounce } from "@/hooks/useDebounce";
+import { usePortalDropdown } from "@/hooks/usePortalDropdown";
+import { useTableDragScroll } from "@/hooks/useTableDragScroll";
+import { publishingTemplatesApi } from "@/api/publishingTemplates";
+import { metadataApi } from "@/api/metadata";
+import { ROUTES } from "@/config/routes";
 import { formatDateTimeLong } from "@/utils/format";
-import type { PublishingTemplateResponse } from "@/features/documents/publishing/types";
-import { extractApiMessage } from "@/features/settings/dictionaries/utils";
+import type { PublishingTemplateResponse } from "@/api/publishingTemplates";
+import { extractApiMessage } from "@/utils/dictionaries";
 import { IconFilter2, IconPencilMinus, IconToggleLeft, IconToggleRight } from "@tabler/icons-react";
 import { FilterDrawer, FilterAccordionItem } from "@/components/ui/filter/FilterDrawer";
 import { DesktopSelectFilters } from '@/components/ui/filter/DesktopSelectFilters';
 import { useBranding } from '@/components/branding/BrandLogo';
 import { publishingTemplates as publishingTemplatesBreadcrumbs } from "@/components/ui/breadcrumb/breadcrumbs/settings";
 import { usePermissions } from "@/hooks/usePermissions";
-import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr, trPlural, getCatalogLanguage } from "@/i18n";
 
 type SortConfig = {
@@ -370,7 +373,7 @@ export const PublishingTemplatesView: React.FC = () => {
                 { id: 'status', label: 'Status', value: statusFilter, defaultValue: 'All', options: STATUS_OPTIONS, onChange: setStatusFilter },
                 { id: 'mode', label: tr('Publishing Mode'), value: publishingModeFilter, defaultValue: 'All', options: PUBLISHING_MODE_OPTIONS, onChange: setPublishingModeFilter },
                 { id: 'creator', label: tr('Created By'), value: createdByFilter, defaultValue: '', options: createdByFilter ? [{ label: createdByFilter, value: createdByFilter }] : [], onChange: setCreatedByFilter,
-                  onSearch: async query => (await metadataApi.getUsersLookup({ search: query })).map(u => ({ label: u.fullName, value: u.fullName })) },
+                  onSearch: async query => (await metadataApi.getUsersLookup({ search: query })).map(u => ({ raw: true, label: u.fullName, value: u.fullName })) },
               ]} onApplied={() => setCurrentPage(1)} />}
             <div className={cn("hidden md:grid grid-cols-1 gap-4 items-end md:grid-cols-2 xl:grid-cols-3", compactDesktopFilters && "md:!hidden")}>
               {/* Search */}
@@ -430,7 +433,7 @@ export const PublishingTemplatesView: React.FC = () => {
                   placeholder={tr("Search by creator...")}
                   onSearch={async (query) => {
                     const users = await metadataApi.getUsersLookup({ search: query });
-                    return users.map((u): SelectOption => ({ label: u.fullName, value: u.fullName }));
+                    return users.map((u): SelectOption => ({ raw: true, label: u.fullName, value: u.fullName }));
                   }}
                   debounceMs={SEARCH_DEBOUNCE_MS}
                   minSearchLength={0}
@@ -468,7 +471,7 @@ export const PublishingTemplatesView: React.FC = () => {
                           : "bg-white border-slate-200 text-slate-500 font-medium hover:border-slate-300"
                       )}
                     >
-                      <span className="text-xs">{tr(opt.label)}</span>
+                      <span className="text-xs">{optionText(opt)}</span>
                       {statusFilter === opt.value && <ChevronDown className="h-4 w-4 text-emerald-500 rotate-[-90deg]" />}
                     </button>
                   ))}
@@ -492,7 +495,7 @@ export const PublishingTemplatesView: React.FC = () => {
                           : "bg-white border-slate-200 text-slate-500 font-medium hover:border-slate-300"
                       )}
                     >
-                      <span className="text-xs">{tr(opt.label)}</span>
+                      <span className="text-xs">{optionText(opt)}</span>
                       {publishingModeFilter === opt.value && <ChevronDown className="h-4 w-4 text-emerald-500 rotate-[-90deg]" />}
                     </button>
                   ))}

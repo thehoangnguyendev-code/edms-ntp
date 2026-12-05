@@ -8,17 +8,14 @@ const mocks = vi.hoisted(() => ({
   getAuditTrailUsers: vi.fn(),
 }));
 
-vi.mock("@/services/api/auditTrail", () => ({
+vi.mock("@/api/auditTrail", () => ({
   auditTrailApi: { getAuditTrail: mocks.getAuditTrail, getAuditTrailUsers: mocks.getAuditTrailUsers },
 }));
 vi.mock("@/components/ui/page/PageHeader", () => ({ PageHeader: ({ title }: { title: string }) => <h1>{title}</h1> }));
 vi.mock("@/components/ui/breadcrumb/breadcrumbs.config", () => ({ auditTrail: () => [] }));
-vi.mock("@/hooks", async () => {
-  const actual = await vi.importActual<typeof import("@/hooks")>("@/hooks");
-  return { ...actual, useDebounce: (value: unknown) => value };
-});
+vi.mock("@/hooks/useDebounce", async (importOriginal) => ({ ...((await importOriginal()) as object), useDebounce: (value: unknown) => value }));
 
-import { AuditTrailView } from "../AuditTrailView";
+import { AuditTrailView } from "@/features/audit-trail/AuditTrailView";
 
 const record = (n: number) => ({
   id: `a${n}`,

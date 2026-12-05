@@ -4,14 +4,14 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), update: vi.fn(), apiGet: vi.fn(), apiPut: vi.fn(), toast: vi.fn() }));
-vi.mock('@/services/api/settings', () => ({ settingsApi: { getSystemConfiguration: mocks.get, updateSystemConfiguration: mocks.update } }));
-vi.mock('@/services/api/client', () => ({ api: { get: mocks.apiGet, put: mocks.apiPut } }));
+vi.mock('@/api/settings', () => ({ settingsApi: { getSystemConfiguration: mocks.get, updateSystemConfiguration: mocks.update } }));
+vi.mock('@/lib/api-client', () => ({ api: { get: mocks.apiGet, put: mocks.apiPut } }));
 vi.mock('@/hooks/usePermissions', () => ({ usePermissions: () => ({ hasPermissionAlias: () => true }) }));
 vi.mock('@/components/ui/toast/Toast', () => ({ useToast: () => ({ showToast: mocks.toast }) }));
 vi.mock('@/components/ui/page/PageHeader', () => ({ PageHeader: ({ actions }: any) => <header>{actions}</header> }));
 vi.mock('@/components/ui/modal/AlertModal', () => ({ AlertModal: ({ isOpen, onConfirm }: any) => isOpen ? <button onClick={onConfirm}>Confirm Save</button> : null }));
 vi.mock('@/components/ui/modal/NavigationGuardModal', () => ({ NavigationGuardModal: ({ isOpen, onConfirm }: any) => isOpen ? <button onClick={onConfirm}>Confirm Reset</button> : null }));
-vi.mock('../tabs/IntegrationsTabs', () => ({
+vi.mock('@/features/settings/configuration/tabs/IntegrationsTabs', () => ({
   IntegrationsTabs: ({ integrations, onIntegrationsChange, storagePolicy }: any) => (
     <>
       <input aria-label="Storage provider" value={integrations.provider ?? ''} onChange={event => onIntegrationsChange({ ...integrations, provider: event.target.value })} />
@@ -20,7 +20,7 @@ vi.mock('../tabs/IntegrationsTabs', () => ({
   ),
 }));
 
-import { ConfigurationView } from '../ConfigurationView';
+import { ConfigurationView } from '@/features/settings/configuration/ConfigurationView';
 
 const GIB = 1024 ** 3;
 const config = { general: { systemDisplayName: 'EQMS', backupSettings: { onlyOffice: {} } }, integrations: { provider: 'minio' } };

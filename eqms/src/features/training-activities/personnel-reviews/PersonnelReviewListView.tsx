@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { usePortalDropdown } from "@/hooks";
+import { usePortalDropdown } from "@/hooks/usePortalDropdown";
 import { usePermissions } from "@/hooks/usePermissions";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { Button } from "@/components/ui/button/Button";
@@ -13,18 +13,18 @@ import type { PortalDropdownMenuProps } from "@/components/ui/dropdown/PortalDro
 import { IconCircleOff, IconInfoCircle, IconPlus, IconX } from "@tabler/icons-react";
 import { MoreVertical } from "lucide-react";
 import { FormModal } from "@/components/ui/modal/FormModal";
-import { FormField } from "@/components/ui/form/ResponsiveForm";
+import { FormField } from "@/components/ui/form/responsiveForm";
 import { useToast } from "@/components/ui/toast/Toast";
-import { ReportListToolbar, type ReportSelectFilter } from "@/features/report/shared/ReportListToolbar";
-import { trainingError, trainingPersonnelEventsApi, trainingReviewsApi, type TrainingPersonnelReviewSummary } from "@/services/api/trainingActivities";
-import { Textarea } from "../shared/TrainingFields";
-import { TrainingPersonName } from "../shared/TrainingPersonName";
-import { day, trainingBreadcrumbs, TRAINING_PAGES, when } from "../shared/trainingLabels";
-import { resettingDates } from "../shared/useListFilters";
+import { ReportListToolbar, type ReportSelectFilter } from "@/components/table/ReportListToolbar";
+import { trainingError, trainingPersonnelEventsApi, trainingReviewsApi, type TrainingPersonnelReviewSummary } from "@/api/trainingActivities";
+import { Textarea } from "@/components/training/trainingFields";
+import { TrainingPersonName } from "@/components/training/TrainingPersonName";
+import { day, trainingBreadcrumbs, TRAINING_PAGES, when } from "@/utils/labels/trainingLabels";
+import { resettingDates } from "@/hooks/listFilters";
 import { PersonnelAlertsTab } from "./PersonnelAlertsTab";
 import { TabNav, type TabItem } from "@/components/ui/tabs/TabNav";
 import { NewPersonnelReviewModal, emptyReviewForm, type NewReviewForm } from "./NewPersonnelReviewModal";
-import { REVIEW_KIND_LABEL, REVIEW_STATUS_COLOR, REVIEW_STATUS_FILTER_LABEL, REVIEW_STATUS_LABEL } from "./personnelReviewLabels";
+import { REVIEW_KIND_LABEL, REVIEW_STATUS_COLOR, REVIEW_STATUS_FILTER_LABEL, REVIEW_STATUS_LABEL } from "@/utils/labels/personnelReviewLabels";
 import { usePersonnelReviewServerTable } from "./usePersonnelReviewServerTable";
 import { tr, trFormat } from "@/i18n";
 

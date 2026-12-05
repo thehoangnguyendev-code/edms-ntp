@@ -49,8 +49,6 @@ public class OperationsInsights implements DashboardInsightService.Source {
                 new Card("system-storage-usage", AuditMenuModule.SYSTEM_ADMINISTRATION, List.of("settings.config_integrations.manage"), user -> storageUsage()),
                 new Card("system-integrations", AuditMenuModule.SYSTEM_ADMINISTRATION, List.of("settings.config_integrations.view", "settings.system_info.view"), user -> integrations()),
                 new Card("system-notification-queue", AuditMenuModule.SYSTEM_ADMINISTRATION, List.of("settings.notification_policy.view", "settings.notification_policy.manage"), user -> notificationQueue()),
-                new Card("backup-restore-rehearsal", AuditMenuModule.BACKUP_RESTORE, List.of("backup.module.view"), user -> rehearsals()),
-                new Card("backup-size-trend", AuditMenuModule.BACKUP_RESTORE, List.of("backup.module.view"), user -> backupSize()),
                 new Card("knowledge-share-links", AuditMenuModule.SELF_SERVICE, List.of("security.access_review.view", "security.object_rules.manage"), user -> shareLinks())
         );
     }
@@ -112,32 +110,6 @@ public class OperationsInsights implements DashboardInsightService.Source {
             insight.bucket("EMAIL_" + row.get("status"), n);
         }
         return insight.value(waiting + problems).total(waiting).thresholdDays(30).build();
-    }
-
-    /** The restore rehearsals: the newest, and how many passed or failed in the last year. */
-    DashboardInsightResponse rehearsals() {
-        long passed = count("select count(*) from backup_run_summary where kind = 'REHEARSAL' and status = 'PASSED' and coalesce(finished_at, started_at) >= now() - interval '365 days'");
-        long failed = count("select count(*) from backup_run_summary where kind = 'REHEARSAL' and status = 'FAILED' and coalesce(finished_at, started_at) >= now() - interval '365 days'");
-        List<Item> rows = jdbc.query("select source_id, reference, backup_number, status, coalesce(finished_at, started_at) as at, restore_seconds from backup_run_summary "
-                        + "where kind = 'REHEARSAL' order by coalesce(finished_at, started_at) desc nulls last limit " + ROWS,
-                (rs, n) -> new Item(rs.getString("status"), rs.getString("reference") == null ? rs.getString("backup_number") : rs.getString("reference"),
-                        rs.getObject("restore_seconds") == null ? null : rs.getLong("restore_seconds"), rs.getString("backup_number"),
-                        iso(rs.getTimestamp("at")), rs.getString("source_id")));
-        return Insight.of("backup-restore-rehearsal").value(passed).total(passed + failed).thresholdDays(365)
-                .bucket("PASSED", passed).bucket("FAILED", failed).items(rows).build();
-    }
-
-    /** The size of the newest completed backup of each day, the last 30 days (days without a backup are left out, never drawn as 0). */
-    DashboardInsightResponse backupSize() {
-        LocalDate first = LocalDate.now(DateTimeFormatUtils.ZONE).minusDays(29);
-        List<Point> series = jdbc.query("select day, size_bytes from (select (finished_at at time zone 'Asia/Ho_Chi_Minh')::date as day, size_bytes, "
-                        + "row_number() over (partition by (finished_at at time zone 'Asia/Ho_Chi_Minh')::date order by finished_at desc) as k "
-                        + "from backup_run_summary where kind = 'BACKUP' and status = 'COMPLETED' and size_bytes is not null and finished_at >= ?) x where k = 1 order by day",
-                (rs, n) -> new Point(rs.getDate("day").toLocalDate().toString(), rs.getLong("size_bytes"), null),
-                Timestamp.from(first.atStartOfDay(DateTimeFormatUtils.ZONE).toInstant()));
-        Insight insight = Insight.of("backup-size-trend").thresholdDays(30).series(series);
-        if (!series.isEmpty()) insight.value(series.getLast().count()).total(series.getFirst().count());
-        return insight.build();
     }
 
     /** Knowledge-share links that work now, those that stop within seven days, and the people who opened one in the last 30 days. */

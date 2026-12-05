@@ -4,13 +4,13 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const api = vi.hoisted(() => ({ globalSearch: vi.fn(), navigate: vi.fn() }));
-vi.mock('@/services/api/search', () => ({ searchApi: api }));
+vi.mock('@/features/global-search/api/search', () => ({ searchApi: api }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
 const quick = vi.hoisted(() => ({ value: { attention: [] as unknown[], goTo: [] as unknown[] } }));
-vi.mock('../useQuickPlaces', () => ({ useQuickPlaces: () => quick.value }));
+vi.mock('@/features/global-search/useQuickPlaces', () => ({ useQuickPlaces: () => quick.value }));
 vi.mock('react-router-dom', async (original) => ({ ...(await original<typeof import('react-router-dom')>()), useNavigate: () => api.navigate }));
 
-import { GlobalSearchButton } from '../GlobalSearchButton';
+import { GlobalSearchButton } from '@/features/global-search/GlobalSearchButton';
 import { setCatalogLanguage, translateLabel } from '@/i18n';
 
 const answer = (groups: unknown[]) => ({ query: 'sop', groups });
@@ -184,7 +184,7 @@ describe('The search box of the top bar', () => {
   it('never shows a machine status: the label of the screen where there is one, otherwise the same words made readable', async () => {
     api.globalSearch.mockResolvedValue(answer([
       { key: 'training', label: 'Training Activities', total: 1, unavailable: false, items: [{ id: 't1', code: 'TRN/QA/26-366', title: 'E2E-TEST SOP', badge: 'PENDING_QA_CONFIRMATION' }] },
-      { key: 'backups', label: 'Backups', total: 1, unavailable: false, items: [{ id: 'b1', code: 'B-1', title: 'Backup', badge: 'DONE' }] },
+      { key: 'backup-reports', label: 'Backup Reports', total: 1, unavailable: false, items: [{ id: 'BKR-2026-00001', code: 'BKR-2026-00001', title: 'Database', badge: 'DONE' }] },
       documents,
     ]));
     const input = openBox();

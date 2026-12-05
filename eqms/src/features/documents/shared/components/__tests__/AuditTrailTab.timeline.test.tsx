@@ -3,10 +3,10 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const api = vi.hoisted(() => ({ getEntityPage: vi.fn(), getAuditTrail: vi.fn(), getAuditTrailUsers: vi.fn() }));
 const branding = vi.hoisted(() => ({ auditTabView: "TIMELINE", auditTabTimelineStyle: "RAIL" }) as Record<string, string>);
-vi.mock("@/services/api/auditTrail", () => ({ auditTrailApi: api }));
+vi.mock("@/api/auditTrail", () => ({ auditTrailApi: api }));
 vi.mock("@/components/branding/BrandLogo", () => ({ useBranding: () => branding }));
-vi.mock("@/features/audit-trail/components/AuditExportModal", () => ({ AuditExportModal: () => null }));
-import { AuditTrailTab } from "../AuditTrailTab";
+vi.mock("@/components/audit-trail/AuditExportModal", () => ({ AuditExportModal: () => null }));
+import { AuditTrailTab } from "@/components/audit-trail/AuditTrailTab";
 
 const page = (ids: string[], totalPages: number) => ({
   data: ids.map((id) => ({ id, action: "Update", fullName: `Person ${id}`, userId: id, timestamp: "2026-11-15T03:00:00Z", module: "Revision", entityId: "e", entityName: `Revision ${id}`, description: "", ipAddress: "", severity: "Low" })),

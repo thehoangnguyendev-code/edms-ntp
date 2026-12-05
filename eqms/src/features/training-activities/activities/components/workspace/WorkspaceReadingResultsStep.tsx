@@ -3,7 +3,7 @@ import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import { Button } from "@/components/ui/button/Button";
 import { DataTable, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { useTableDragScroll } from "@/hooks/useTableDragScroll";
-import type { TrainingActivityDetail } from "@/services/api/trainingActivities";
+import type { TrainingActivityDetail } from "@/api/trainingActivities";
 import { tr, trFormat } from "@/i18n";
 
 type Department = NonNullable<TrainingActivityDetail["selfReadingDepartments"]>[number];

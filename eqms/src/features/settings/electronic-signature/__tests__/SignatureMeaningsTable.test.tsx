@@ -4,9 +4,9 @@ import { MemoryRouter } from "react-router-dom";
 import { ToastProvider } from "@/components/ui/toast/Toast";
 
 const api = vi.hoisted(() => ({ meaningsPage: vi.fn() }));
-vi.mock("@/services/api/electronicSignatureSettings", async (importOriginal) => ({ ...(await importOriginal<object>()), electronicSignatureSettingsApi: api }));
+vi.mock("@/api/electronicSignatureSettings", async (importOriginal) => ({ ...(await importOriginal<object>()), electronicSignatureSettingsApi: api }));
 
-import { SignatureMeaningsTable } from "../SignatureMeaningsTable";
+import { SignatureMeaningsTable } from "@/features/settings/electronic-signature/SignatureMeaningsTable";
 
 const page = () => ({
   data: [

@@ -7,28 +7,22 @@ import { Badge } from "@/components/ui/badge/Badge";
 import { flagColor } from "@/utils/status";
 import { Button } from "@/components/ui/button/Button";
 import { FormModal } from "@/components/ui/modal/FormModal";
-import { FormField } from "@/components/ui/form/ResponsiveForm";
-import { Select } from "@/components/ui/select/Select";
-import { Checkbox } from "@/components/ui/checkbox/Checkbox";
 import { DataTable, useCustomColumnLayout, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { useToast } from "@/components/ui/toast/Toast";
-import { useServerTable } from "@/features/settings/shared/hooks/useServerTable";
-import { ReportListToolbar, type ReportSelectFilter } from "@/features/report/shared/ReportListToolbar";
+import { useServerTable } from "@/hooks/useServerTable";
+import { ReportListToolbar, type ReportSelectFilter } from "@/components/table/ReportListToolbar";
 import { usePermissions } from "@/hooks/usePermissions";
-import { useFormDirty } from "@/hooks/useFormDirty";
-import { dictionaryApi } from "@/services/api/dictionary";
-import { trainingError, trainingJobRoleApi, type TrainingJobRole } from "@/services/api/trainingActivities";
-import { Input, Textarea } from "@/features/training-activities/shared/TrainingFields";
-import { useTrainingRowMenu } from "@/features/training-activities/shared/useTrainingRowMenu";
-import { useDepartmentOptions } from "@/features/training-activities/shared/useListFilters";
+import { dictionaryApi } from "@/api/dictionary";
+import { trainingError, trainingJobRoleApi, type TrainingJobRole } from "@/api/trainingActivities";
+import { useTrainingRowMenu } from "@/components/training/useTrainingRowMenu";
+import { useDepartmentOptions } from "@/hooks/listFilters";
+import { ROUTES } from "@/config/routes";
 
-import { TableMarkup } from "@/components/ui/table/TablePrimitives";
+import { TableMarkup } from "@/components/ui/table/tablePrimitives";
 import { tr } from "@/i18n";
 const STATUS_OPTIONS = [{ label: "All", value: "" }, { label: "Active", value: "Active" }, { label: "Inactive", value: "Inactive" }];
-interface Form { id?: string; version?: number; code: string; name: string; departmentId: string; titlePositionId: string; description: string; jurisdiction: string; active: boolean; seniorManagement: boolean }
-const EMPTY: Form = { code: "", name: "", departmentId: "", titlePositionId: "", description: "", jurisdiction: "", active: true, seniorManagement: false };
 
 /**
  * The Work Positions of Training (SOP.0003 5.2 and 5.3.8): the duties under a department ("QC - Microbiology"), each under the title (Position of the Dictionaries) that the people have.
@@ -46,16 +40,13 @@ export function TrainingJobRolesView() {
   const [departmentId, setDepartmentId] = useState("");
   const [titlePositionId, setTitlePositionId] = useState("");
   const [error, setError] = useState("");
-  const [form, setForm] = useState<Form>();
-  const formDirty = useFormDirty(form ?? null, form !== undefined);
   const [viewing, setViewing] = useState<TrainingJobRole>();
   const [needs, setNeeds] = useState<Awaited<ReturnType<typeof trainingJobRoleApi.requirements>>>();
   useEffect(() => {
     setNeeds(undefined);
     if (viewing) trainingJobRoleApi.requirements(viewing.id).then(setNeeds).catch(() => setNeeds({ items: [] }));
   }, [viewing]);
-  const [saving, setSaving] = useState(false);
-  useEffect(() => { dictionaryApi.getPositions().then((list) => setTitles(list.map((p) => ({ label: p.name, value: p.id })))).catch(() => setTitles([])); }, []);
+  useEffect(() => { dictionaryApi.getPositions().then((list) => setTitles(list.map((p) => ({ raw: true, label: p.name, value: p.id })))).catch(() => setTitles([])); }, []);
 
   const fetcher = useCallback((params: Record<string, string | number | boolean | undefined>) => trainingJobRoleApi.list(params).catch((e) => { setError(trainingError(e)); throw e; }), []);
   const extra = useMemo(() => ({ status: status || undefined, departmentId: departmentId || undefined, titlePositionId: titlePositionId || undefined }), [status, departmentId, titlePositionId]);
@@ -63,7 +54,7 @@ export function TrainingJobRolesView() {
   const sorted = (key: string) => ({ direction: table.sortConfig.key === key ? table.sortConfig.direction : undefined, onSort: () => table.handleSort(key) });
   const reset = () => table.setCurrentPage(1);
 
-  const edit = (r: TrainingJobRole) => setForm({ id: r.id, version: r.version, code: r.code, name: r.name, departmentId: r.departmentId, titlePositionId: r.titlePositionId ?? "", description: r.description ?? "", jurisdiction: r.jurisdiction ?? "", active: r.active, seniorManagement: Boolean(r.seniorManagement) });
+  const edit = (r: TrainingJobRole) => navigate(ROUTES.SETTINGS.TRAINING_ADMINISTRATION.JOB_ROLE_EDIT(r.id));
   const rowMenu = useTrainingRowMenu(table.items, (r) => [
     { label: tr("View Details"), icon: <IconInfoCircle className="h-4 w-4" />, onClick: () => setViewing(r) },
     ...(canManage ? [{ label: tr("Edit Work Position"), icon: <IconPencilMinus className="h-4 w-4" />, onClick: () => edit(r) }] : []),
@@ -79,24 +70,6 @@ export function TrainingJobRolesView() {
       showToast({ type: "error", title: tr("The Work Position was not changed"), message: trainingError(e) });
     }
   };
-  const save = async () => {
-    if (!form) return;
-    setSaving(true);
-    try {
-      await trainingJobRoleApi.save(form.id ?? null, {
-        code: form.id ? undefined : form.code.trim(), name: form.name.trim(), departmentId: form.id ? undefined : form.departmentId, titlePositionId: form.titlePositionId || null,
-        description: form.description.trim(), jurisdiction: form.jurisdiction.trim(), active: form.active, version: form.version, seniorManagement: form.seniorManagement,
-      });
-      showToast({ type: "success", title: form.id ? "Work Position saved" : "Work Position created", message: form.name.trim() });
-      setForm(undefined);
-      table.reload();
-    } catch (e) {
-      showToast({ type: "error", title: tr("The Work Position was not saved"), message: trainingError(e) });
-    } finally {
-      setSaving(false);
-    }
-  };
-
   const columns: DataTableColumn<TrainingJobRole>[] = [
     { id: "rowNo", header: "No.", locked: true, cell: (_r, i) => (table.currentPage - 1) * table.itemsPerPage + i + 1 },
     { id: "code", header: tr("Work Position Code"), sort: sorted("code"), cell: (r) => r.code },
@@ -113,11 +86,10 @@ export function TrainingJobRolesView() {
     { id: "department", label: "Department", value: departmentId, options: [{ label: "All", value: "" }, ...departments], onChange: (v) => { setDepartmentId(v); reset(); } },
     { id: "title", label: "Job Title", value: titlePositionId, options: [{ label: "All", value: "" }, ...titles], onChange: (v) => { setTitlePositionId(v); reset(); } },
   ];
-  const valid = !!form && form.name.trim().length > 0 && (!!form.id || (form.code.trim().length > 0 && !!form.departmentId));
   return (
     <div className="flex min-w-0 flex-col gap-4 md:gap-6">
       <PageHeader title={tr("Work Positions")} breadcrumbItems={[...trainingAdministrationBase(navigate), { label: tr("Work Positions"), isActive: true }]}
-        actions={canManage ? <Button size="sm" onClick={() => setForm({ ...EMPTY })}><IconPlus className="mr-2 h-4 w-4" />{tr("New Work Position")}</Button> : undefined} />
+        actions={canManage ? <Button size="sm" onClick={() => navigate(ROUTES.SETTINGS.TRAINING_ADMINISTRATION.JOB_ROLE_NEW)}><IconPlus className="mr-2 h-4 w-4" />{tr("New Work Position")}</Button> : undefined} />
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       <ReportListToolbar searchPlaceholder={tr("Search code, name, department or job title…")} search={table.searchQuery} onSearch={(v) => { table.setSearchQuery(v); reset(); }}
         filters={filters} dates={[]} hasActiveFilters={Boolean(status || departmentId || titlePositionId || table.searchQuery)}
@@ -127,23 +99,6 @@ export function TrainingJobRolesView() {
           pagination={table.totalItems > 0 ? <TablePagination currentPage={table.currentPage} totalPages={table.totalPages} totalItems={table.totalItems} itemsPerPage={table.itemsPerPage} onPageChange={table.setCurrentPage} onItemsPerPageChange={table.setItemsPerPage} /> : undefined} />
       </ReportListToolbar>
       {rowMenu.node}
-
-      <FormModal isOpen={!!form} onClose={() => setForm(undefined)} onConfirm={() => void save()} title={form?.id ? tr("Edit Work Position") : tr("New Work Position")} confirmText="Save" isLoading={saving} confirmDisabled={!valid} dirty={formDirty.isDirty} size="2xl"
-        description={tr("A Work Position is a duty under a department, for example QC - Microbiology. The code and the department cannot be changed after it is created.")}>
-        {form && (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <FormField label={tr("Work Position Code")} required><Input value={form.code} maxLength={40} disabled={!!form.id} onChange={(e) => setForm({ ...form, code: e.target.value })} /></FormField>
-            <FormField label={tr("Work Position")} required><Input value={form.name} maxLength={120} onChange={(e) => setForm({ ...form, name: e.target.value })} /></FormField>
-            <FormField label={tr("Department")} required><Select value={form.departmentId} disabled={!!form.id} onChange={(v) => setForm({ ...form, departmentId: v })} options={departments} placeholder={tr("Choose")} /></FormField>
-            <FormField label={tr("Job Title")} hint={tr("The title (from the Dictionaries) of the people who usually hold this Work Position.")}><Select value={form.titlePositionId} onChange={(v) => setForm({ ...form, titlePositionId: v })} options={[{ label: "None", value: "" }, ...titles]} placeholder={tr("Choose")} /></FormField>
-            <FormField label={tr("Description of the Work Position")} hint={tr("What the Work Position is.")}><Textarea rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></FormField>
-            <FormField label={tr("Senior management")} hint={tr("The matrix of a senior management position (for example quality management or production management) is built by QA; the head of department cannot change its column.")}>
-              <Checkbox checked={form.seniorManagement} onChange={(c) => setForm({ ...form, seniorManagement: c })} label={tr("A senior management position")} />
-            </FormField>
-            <FormField label={tr("Jurisdiction")} hint={tr("The starting text of the jurisdiction in a new job assignment (APD.0024); it can be changed in the draft.")}><Textarea rows={3} value={form.jurisdiction} onChange={(e) => setForm({ ...form, jurisdiction: e.target.value })} /></FormField>
-          </div>
-        )}
-      </FormModal>
 
       <FormModal isOpen={!!viewing} onClose={() => setViewing(undefined)} onConfirm={() => setViewing(undefined)} title={tr("Work Position Details")} confirmText="Close" size="xl">
         {viewing && (

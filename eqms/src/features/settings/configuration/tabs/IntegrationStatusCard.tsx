@@ -2,7 +2,7 @@ import React from 'react';
 import { IconCircleCheck, IconCircleDashed, IconCircleX } from '@tabler/icons-react';
 import { Badge } from '@/components/ui/badge/Badge';
 import { formatDateTime } from '@/utils/format';
-import type { IntegrationCheck, IntegrationCheckStep } from '@/services/api/settings';
+import type { IntegrationCheck, IntegrationCheckStep } from '@/api/settings';
 import { tr } from "@/i18n";
 
 interface IntegrationStatusCardProps {

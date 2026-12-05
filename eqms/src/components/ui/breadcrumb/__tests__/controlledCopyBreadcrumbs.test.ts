@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { controlledCopyBatchStatusDiscrepancies, controlledCopyRecallScan } from "../breadcrumbs.config";
-import { ROUTES } from "@/app/routes.constants";
+import { controlledCopyBatchStatusDiscrepancies, controlledCopyRecallScan } from "@/components/ui/breadcrumb/breadcrumbs.config";
+import { ROUTES } from "@/config/routes";
 
 const labels = (items: { label: string }[]) => items.map((item) => item.label);
 

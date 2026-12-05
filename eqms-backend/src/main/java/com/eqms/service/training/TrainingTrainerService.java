@@ -95,18 +95,16 @@ public class TrainingTrainerService {
     }
 
     /**
-     * SOP.0003 5.1: a trainer is trained in GMP. The GMP topics are the rows Quality Assurance marked in the effective matrices (DEC-TRAINING-2026-11-27-01 A2).
-     * While no row is marked anywhere, a record whose topic names GMP counts, as before, so that the upgrade blocks nobody.
+     * SOP.0003 5.1: a trainer is trained in GMP. SOP.0003 does not say which topics are GMP training; QA decides it on the training activity ("GMP overview", "GMP knowledge
+     * 2027"... the name and the content may change every year), DEC-TRAINING-2026-12-05-01 (2A). A person is trained in GMP with a record that is not voided of an activity QA
+     * marked as GMP training (paper and legacy records belong to an activity too). While no activity is marked anywhere, a record whose topic names GMP counts, so that the
+     * change blocks nobody.
      */
     private boolean gmpTrained(UUID person) {
-        Boolean marked = jdbc.queryForObject("select exists(select 1 from training_matrix_rows r join training_matrix_versions v on v.id = r.version_id where v.status = 'EFFECTIVE' and r.is_gmp)", Boolean.class);
+        Boolean marked = jdbc.queryForObject("select exists(select 1 from training_activities where is_gmp)", Boolean.class);
         String record = "select exists(select 1 from training_records rec left join training_record_voids vv on vv.record_id = rec.id where rec.person_user_id = ? and vv.id is null and rec.result <> 'TRAINER' and ";
         if (!Boolean.TRUE.equals(marked)) return Boolean.TRUE.equals(jdbc.queryForObject(record + "lower(rec.topic_text) like '%gmp%')", Boolean.class, person));
-        return Boolean.TRUE.equals(jdbc.queryForObject(record + """
-            exists (select 1 from training_matrix_rows r join training_matrix_versions v on v.id = r.version_id and v.status = 'EFFECTIVE' left join documents d on d.id = r.document_id
-                     where r.is_gmp and ((d.document_number is not null and rec.document_number = d.document_number)
-                                         or (r.topic_text is not null and training_topic_key(rec.topic_text) = training_topic_key(r.topic_text)))))
-            """, Boolean.class, person));
+        return Boolean.TRUE.equals(jdbc.queryForObject(record + "exists (select 1 from training_activities a where a.id = rec.activity_id and a.is_gmp))", Boolean.class, person));
     }
 
     /** True when the session may go ahead with its trainer: qualified, or an exception approved, or not judged (outside trainer). */

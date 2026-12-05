@@ -1,12 +1,12 @@
 import { trFormat as __ariaTrFormat } from "@/i18n";
 import { useState } from "react";
 import { IconAlignCenter, IconAlignLeft, IconAlignRight, IconBold, IconItalic, IconUnderline } from "@tabler/icons-react";
-import { FormField, Input } from "@/components/ui/form/ResponsiveForm";
+import { FormField, Input } from "@/components/ui/form/responsiveForm";
 import { Select } from "@/components/ui/select";
 import { Button } from "@/components/ui/button/Button";
 import { ColorPickerInput } from "@/components/ui/color-picker/ColorPickerInput";
 import { cn } from "@/components/ui/utils";
-import type { ReportFontFamily, ReportTextStyle } from "@/services/api/reportTemplates";
+import type { ReportFontFamily, ReportTextStyle } from "@/api/reportTemplates";
 import { tr } from "@/i18n";
 
 export const REPORT_FONTS: { value: ReportFontFamily; label: string }[] = [

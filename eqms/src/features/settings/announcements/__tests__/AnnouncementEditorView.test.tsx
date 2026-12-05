@@ -3,11 +3,11 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/components/ui/toast/Toast";
 import { BreadcrumbProvider } from "@/contexts/BreadcrumbContext";
-import { ROUTES } from "@/app/routes.constants";
-import { AnnouncementEditorView } from "../AnnouncementEditorView";
+import { ROUTES } from "@/config/routes";
+import { AnnouncementEditorView } from "@/features/settings/announcements/AnnouncementEditorView";
 
 const api = vi.hoisted(() => ({ create: vi.fn(), update: vi.fn(), get: vi.fn() }));
-vi.mock("@/services/api/announcements", () => ({ announcementApi: api }));
+vi.mock("@/api/announcements", () => ({ announcementApi: api }));
 
 const renderAt = (path: string) =>
   render(

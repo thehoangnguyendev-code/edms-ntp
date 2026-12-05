@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { Clock, Users } from 'lucide-react';
 import { FormSection } from '@/components/ui/form/FormSection';
-import { FormField, Input } from '@/components/ui/form/ResponsiveForm';
+import { FormField, Input } from '@/components/ui/form/responsiveForm';
 import { Select } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { TimePicker } from '@/components/ui/datetime-picker';
-import type { DigestMode, NotificationPolicyDetail, RecipientRule, UpdateNotificationPolicyPayload } from '@/services/api/notificationPolicy';
-import type { RecipientRuleKind } from '@/services/api/notificationAdministration';
+import type { DigestMode, NotificationPolicyDetail, RecipientRule, UpdateNotificationPolicyPayload } from '@/api/notificationPolicy';
+import type { RecipientRuleKind } from '@/features/settings/api/notificationAdministration';
 import { RecipientRulesEditor } from './RecipientRulesEditor';
 import { RecipientsMatrix, type RecipientReach } from './RecipientsMatrix';
 import { tr, trFormat } from "@/i18n";

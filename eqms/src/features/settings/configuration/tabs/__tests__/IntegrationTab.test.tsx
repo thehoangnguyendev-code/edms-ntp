@@ -3,12 +3,12 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ test: vi.fn(), preview: vi.fn(), toast: vi.fn() }));
-vi.mock("@/services/api/settings", () => ({ settingsApi: { testStorageConnection: mocks.test, getStoragePathPreview: mocks.preview } }));
+vi.mock("@/api/settings", () => ({ settingsApi: { testStorageConnection: mocks.test, getStoragePathPreview: mocks.preview } }));
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => ({ showToast: mocks.toast }) }));
 
-import { IntegrationTab } from "../IntegrationTab";
-import type { IntegrationConfig } from "../../types";
-import type { IntegrationChecksController } from "../../useIntegrationChecks";
+import { IntegrationTab } from "@/features/settings/configuration/tabs/IntegrationTab";
+import type { IntegrationConfig } from "@/features/settings/configuration/configuration.types";
+import type { IntegrationChecksController } from "@/features/settings/configuration/useIntegrationChecks";
 
 type Storage = IntegrationConfig["storage"];
 const storage = (extra: Partial<Storage> = {}): IntegrationConfig =>

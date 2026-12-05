@@ -2,9 +2,9 @@ import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 
-vi.mock("../ExpandedDocumentRow", () => ({ ExpandedDocumentRow: () => null }));
+vi.mock("@/features/documents/shared/components/ExpandedDocumentRow", () => ({ ExpandedDocumentRow: () => null }));
 import { ToastProvider } from "@/components/ui/toast/Toast";
-import { RevisionTableView, useRevisionColumnLayout } from "../RevisionTableView";
+import { RevisionTableView, useRevisionColumnLayout } from "@/features/documents/shared/components/RevisionTableView";
 
 const mount = (shouldShowExpandIcon?: () => boolean) => {
   const onExpandRow = vi.fn();

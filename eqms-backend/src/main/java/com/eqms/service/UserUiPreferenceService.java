@@ -122,6 +122,7 @@ public class UserUiPreferenceService {
         "audit-by-module", "audit-reviews-open", "audit-configuration-changes",
         "security-mfa-not-enabled", "security-temporary-access-expiring", "security-sod-violations", "security-inactive-accounts", "security-no-access-profile", "security-failed-logins-daily",
         "system-storage-usage", "system-announcements-active", "system-integrations", "system-notification-queue", "system-maintenance-state",
+        // the two backup cards were removed (DEC-BACKUP-2026-12-04-01); a saved layout that still names them stays valid
         "backup-restore-rehearsal", "backup-size-trend", "knowledge-share-links");
     /** Room for every card above once (the list of a layout never repeats an id). */
     private static final int MAX_DASHBOARD_WIDGETS = 120;

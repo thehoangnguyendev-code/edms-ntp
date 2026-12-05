@@ -1,7 +1,7 @@
 import React from "react";
 import { Button } from "@/components/ui/button/Button";
 import { IconTile } from "@/components/ui/icon-tile";
-import type { AccountAction } from "./accountActions";
+import type { AccountAction } from "@/features/security-authorization/user-management/profile/components/buildAccountActions";
 
 /** One row per account action: what it does, and the button that does it. */
 export const AccountActionList: React.FC<{ actions: AccountAction[] }> = ({ actions }) => (

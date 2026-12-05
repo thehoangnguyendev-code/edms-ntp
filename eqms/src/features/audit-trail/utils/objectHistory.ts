@@ -1,5 +1,5 @@
-import { ROUTES } from "@/app/routes.constants";
-import { getDefaultAuditTrailDateRange } from "./dateRange";
+import { ROUTES } from "@/config/routes";
+import { getDefaultAuditTrailDateRange } from "@/components/audit-trail/utils/dateRange";
 
 /**
  * The Audit Trail list of one object, from the first record to now (AUDIT-DETAIL-2026-11-17). The object is found by the id the record already carries;

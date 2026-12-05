@@ -3,8 +3,8 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { BreadcrumbProvider } from "@/contexts/BreadcrumbContext";
-import { ReportTabsFrame } from "../ReportTabsFrame";
-import { reportBreadcrumbs } from "../reportBreadcrumbs";
+import { ReportTabsFrame } from "@/features/report/shared/ReportTabsFrame";
+import { reportBreadcrumbs } from "@/features/report/shared/reportBreadcrumbs";
 
 let granted: string[] = [];
 vi.mock("@/hooks/usePermissions", () => ({

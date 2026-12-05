@@ -1,9 +1,9 @@
 import { trFormat as __ariaTrFormat } from "@/i18n";
-import { DASHBOARD_WIDGETS as WIDGETS, LIBRARY_ONLY_WIDGETS, expandDashboardWidgets } from '@/features/self-service/dashboard/shared/dashboardWidgetCatalog';
-import { GRID_COLS, flowLayout, readSaved, spanOf, toSavedWidget, widthFraction } from '@/features/self-service/dashboard/shared/dashboardLayout';
+import { DASHBOARD_WIDGETS as WIDGETS, LIBRARY_ONLY_WIDGETS, expandDashboardWidgets } from '@/components/dashboard/dashboardWidgetCatalog';
+import { GRID_COLS, flowLayout, readSaved, spanOf, toSavedWidget, widthFraction } from '@/components/dashboard/dashboardLayout';
 import { useEffect, useState } from 'react';
 import { ChevronDown, ChevronUp } from 'lucide-react';
-import { api } from '@/services/api/client';
+import { api } from '@/lib/api-client';
 import { Button } from '@/components/ui/button/Button';
 import { Checkbox } from '@/components/ui/checkbox/Checkbox';
 import { Select } from '@/components/ui/select/Select';
@@ -59,7 +59,7 @@ export function DashboardRoleDefaults() {
   return <section className="space-y-3 border-t border-slate-100 pt-4">
     <p className="text-xs font-semibold uppercase text-slate-500">{tr("Dashboard defaults by access profile")}</p>
     <p className="text-xs text-slate-500">{tr("Lower priority numbers take precedence. Users can customize their own layout; widget access still follows their permissions.")}</p>
-    <div className="grid gap-3 sm:grid-cols-2"><Select label={tr("Access profile")} value={selected} options={roles.map(role => ({ label: role.name, value: role.id }))} onChange={select} placeholder={tr("Select access profile")} />
+    <div className="grid gap-3 sm:grid-cols-2"><Select label={tr("Access profile")} value={selected} options={roles.map(role => ({ raw: true, label: role.name, value: role.id }))} onChange={select} placeholder={tr("Select access profile")} />
       <label className="text-sm text-slate-700">{tr("Priority")}<input type="number" min={1} max={100000} value={priority} onChange={e => setPriority(Math.max(1, Math.min(100000, Number(e.target.value) || 1)))} className="mt-1.5 h-9 w-full rounded-lg border border-slate-200 px-3" /></label></div>
     {selected && <><DraggableReorderList items={items} onReorder={setItems} renderRow={item => <div className="flex items-center gap-2" onPointerDown={e => e.stopPropagation()}><Button size="icon-sm" variant="ghost" aria-label={__ariaTrFormat("Move {v1} up", { v1: item.label })} disabled={items[0]?.id === item.id} onClick={() => move(items.findIndex(row => row.id === item.id), -1)}><ChevronUp className="h-4 w-4" /></Button><Button size="icon-sm" variant="ghost" aria-label={__ariaTrFormat("Move {v1} down", { v1: item.label })} disabled={items.at(-1)?.id === item.id} onClick={() => move(items.findIndex(row => row.id === item.id), 1)}><ChevronDown className="h-4 w-4" /></Button><Checkbox label={tr("Show")} checked={item.visible} onChange={visible => setItems(rows => rows.map(row => row.id === item.id ? { ...row, visible } : row))} /><Button variant="outline" size="sm" onClick={() => setItems(rows => rows.map(row => row.id === item.id ? { ...row, w: WIDTHS[(WIDTHS.indexOf(row.w) + 1) % WIDTHS.length] } : row))} aria-label={__ariaTrFormat("Width of {v1}", { v1: item.label })} className="tabular-nums">{widthFraction(item.w)}</Button></div>} /><Button size="sm" loading={saving} onClick={() => void save()}>{tr("Save Dashboard Defaults")}</Button></>}
   </section>;

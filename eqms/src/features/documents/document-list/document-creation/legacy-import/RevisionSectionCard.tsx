@@ -7,8 +7,8 @@ import { DateTimePicker } from "@/components/ui/datetime-picker/DateTimePicker";
 import { Select, type SelectOption } from "@/components/ui/select/Select";
 import { MultiSelect } from "@/components/ui/select/MultiSelect";
 import { cn } from "@/components/ui/utils";
-import { LegacyTrainingEvidence } from "../legacy-import-tabs/LegacyTrainingEvidence";
-import { Field } from "./LegacyField";
+import { LegacyTrainingEvidence } from "@/features/documents/document-list/document-creation/legacy-import-tabs/LegacyTrainingEvidence";
+import { LegacyField } from "./LegacyField";
 import { SectionFileField } from "./SectionFileField";
 import {
   FIELD_INPUT,
@@ -108,7 +108,7 @@ export const RevisionSectionCard: React.FC<RevisionSectionCardProps> = ({
               className="overflow-hidden"
             >
               <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
-                <Field label={tr("Revision Number")} required>
+                <LegacyField label={tr("Revision Number")} required>
                   <input
                     className={cn(
                       FIELD_INPUT,
@@ -133,8 +133,8 @@ export const RevisionSectionCard: React.FC<RevisionSectionCardProps> = ({
                         {tr("Revision Number is required.")}
                       </p>
                     )}
-                </Field>
-                <Field
+                </LegacyField>
+                <LegacyField
                   label={tr("Effective Date")}
                   required
                 >
@@ -155,8 +155,8 @@ export const RevisionSectionCard: React.FC<RevisionSectionCardProps> = ({
                       {sectionDateErrors.effective}
                     </p>
                   )}
-                </Field>
-                <Field
+                </LegacyField>
+                <LegacyField
                   label={tr("Author")}
                   required
                 >
@@ -175,8 +175,8 @@ export const RevisionSectionCard: React.FC<RevisionSectionCardProps> = ({
                       {tr("Author is required.")}
                     </p>
                   )}
-                </Field>
-                <Field
+                </LegacyField>
+                <LegacyField
                   label={tr("Authored Date")}
                   required
                 >
@@ -202,8 +202,8 @@ export const RevisionSectionCard: React.FC<RevisionSectionCardProps> = ({
                       {sectionDateErrors.authored}
                     </p>
                   )}
-                </Field>
-                <Field label={tr("Historical Reviewer(s)")} required>
+                </LegacyField>
+                <LegacyField label={tr("Historical Reviewer(s)")} required>
                   <MultiSelect
                     value={section.legacyHistoricalReviewerIds}
                     onChange={(values) =>
@@ -225,8 +225,8 @@ export const RevisionSectionCard: React.FC<RevisionSectionCardProps> = ({
                         {tr("Historical Reviewer(s) is required.")}
                       </p>
                     )}
-                </Field>
-                <Field label={tr("Historical Review Date")} required>
+                </LegacyField>
+                <LegacyField label={tr("Historical Review Date")} required>
                   <DateTimePicker
                     value={section.legacyHistoricalReviewDate}
                     onChange={(v) =>
@@ -249,8 +249,8 @@ export const RevisionSectionCard: React.FC<RevisionSectionCardProps> = ({
                       {sectionDateErrors.review}
                     </p>
                   )}
-                </Field>
-                <Field label={tr("Historical Approver")} required>
+                </LegacyField>
+                <LegacyField label={tr("Historical Approver")} required>
                   <Select
                     value={section.legacyHistoricalApproverId}
                     onChange={(v) =>
@@ -271,8 +271,8 @@ export const RevisionSectionCard: React.FC<RevisionSectionCardProps> = ({
                         {tr("Historical Approver is required.")}
                       </p>
                     )}
-                </Field>
-                <Field label={tr("Historical Approval Date")} required>
+                </LegacyField>
+                <LegacyField label={tr("Historical Approval Date")} required>
                   <DateTimePicker
                     value={section.legacyHistoricalApprovalDate}
                     onChange={(v) =>
@@ -295,7 +295,7 @@ export const RevisionSectionCard: React.FC<RevisionSectionCardProps> = ({
                       {sectionDateErrors.approval}
                     </p>
                   )}
-                </Field>
+                </LegacyField>
                 {index === 0 && sectionCount > 1 && (
                   <div className="flex items-center justify-between gap-3 rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 py-2.5">
                     <p className="text-xs text-slate-600">
@@ -319,7 +319,7 @@ export const RevisionSectionCard: React.FC<RevisionSectionCardProps> = ({
                 )}
                 {!form.isTemplate && (
                   <div className="md:col-span-2">
-                    <Field
+                    <LegacyField
                       label={tr("Training of this revision")}
                       required
                       hint={tr("What the paper says: training was held with its record, held but the record is lost, or no training was needed for this revision.")}
@@ -341,11 +341,11 @@ export const RevisionSectionCard: React.FC<RevisionSectionCardProps> = ({
                         enableSearch={false}
                       />
                       {showValidation && !section.trainingChoice && <p className="mt-1 text-xs text-red-600">{tr("Say whether training was held for this revision.")}</p>}
-                    </Field>
+                    </LegacyField>
                   </div>
                 )}
                 {held && (
-                  <Field
+                  <LegacyField
                     label={tr("Training Number (if any)")}
                     hint={tr("The number written on the paper training record of this revision, if there is one. It is kept as typed so the paper record can be found from the system later.")}
                   >
@@ -359,10 +359,10 @@ export const RevisionSectionCard: React.FC<RevisionSectionCardProps> = ({
                         updateSection(section.key, "trainingNumber", e.target.value)
                       }
                     />
-                  </Field>
+                  </LegacyField>
                 )}
                 {held && (
-                  <Field
+                  <LegacyField
                     label={tr("Historical Training Completion Date")}
                     required
                     hint={tr("When employees completed training for this revision. Must be on or before this revision's Effective Date. Feeds the same Training tracking field a normal revision uses.")}
@@ -389,7 +389,7 @@ export const RevisionSectionCard: React.FC<RevisionSectionCardProps> = ({
                         {sectionDateErrors.training}
                       </p>
                     )}
-                  </Field>
+                  </LegacyField>
                 )}
                 {held && (
                   <div className="md:col-span-2">
@@ -407,7 +407,7 @@ export const RevisionSectionCard: React.FC<RevisionSectionCardProps> = ({
                   </div>
                 )}
                 <div className="md:col-span-2">
-                  <Field
+                  <LegacyField
                     label={tr("Change Description")}
                     hint={tr("What changed in this revision, if known.")}
                   >
@@ -423,10 +423,10 @@ export const RevisionSectionCard: React.FC<RevisionSectionCardProps> = ({
                         )
                       }
                     />
-                  </Field>
+                  </LegacyField>
                 </div>
                 <div className="md:col-span-2">
-                  <Field
+                  <LegacyField
                     label={tr("Source File")}
                     required={isLast || form.isTemplate}
                     hint={
@@ -469,10 +469,10 @@ export const RevisionSectionCard: React.FC<RevisionSectionCardProps> = ({
                             : tr("Source file is required for the most recent revision.")}
                         </p>
                       )}
-                  </Field>
+                  </LegacyField>
                   {!section.file && !isLast && !form.isTemplate && (
                     <div className="mt-2">
-                      <Field
+                      <LegacyField
                         label={tr("No File Justification")}
                         required
                         hint={tr("Required when no source file is attached (e.g. the original scan could not be located).")}
@@ -495,7 +495,7 @@ export const RevisionSectionCard: React.FC<RevisionSectionCardProps> = ({
                               {tr("No File Justification is required.")}
                             </p>
                           )}
-                      </Field>
+                      </LegacyField>
                     </div>
                   )}
                 </div>

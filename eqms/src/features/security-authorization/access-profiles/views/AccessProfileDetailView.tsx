@@ -2,7 +2,7 @@ import { useViewState } from "@/hooks/useViewState";
 import { useLeaveGuard } from "@/hooks/useLeaveGuard";
 import React, { useEffect, useMemo, useState } from "react";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
-import { useSecurityESign } from "@/features/security-authorization/shared/useSecurityESign";
+import { useSecurityESign } from "@/hooks/useSecurityESign";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { ShieldCheck, Users, KeyRound } from "lucide-react";
 import { IconArrowsShuffle } from "@tabler/icons-react";
@@ -20,17 +20,17 @@ import {
   type AccessProfileCapabilitiesResponse,
   type AccessProfileDetailResponse,
   type PermissionSetSummary,
-} from "@/services/api/settings";
-import { ROUTES } from "@/app/routes.constants";
-import { navigateBack } from "@/app/navigation/backNavigation";
-import { GeneralTab } from "./tabs/AccessProfileGeneralTab";
-import { PermissionSetsTab } from "./tabs/AccessProfilePermissionSetsTab";
+} from "@/api/settings";
+import { ROUTES } from "@/config/routes";
+import { navigateBack } from "@/lib/navigation/backNavigation";
+import { AccessProfileGeneralTab } from "./tabs/AccessProfileGeneralTab";
+import { AccessProfilePermissionSetsTab } from "./tabs/AccessProfilePermissionSetsTab";
 import { AccessProfilePermissionsTab } from "./tabs/AccessProfilePermissionsTab";
-import { WorkflowTab } from "./tabs/AccessProfileWorkflowTab";
+import { AccessProfileWorkflowTab } from "./tabs/AccessProfileWorkflowTab";
 import { AccessProfileAssignedUsersTab } from "./tabs/AccessProfileAssignedUsersTab";
-import { AuditTrailTab } from "@/features/documents/shared/components/AuditTrailTab";
-import { DOCUMENT_CONTROL_VISIBILITY_COLOR, DOCUMENT_CONTROL_VISIBILITY_LABEL } from "../shared/documentControlVisibility";
-import { moduleVisibilityBadges } from "../shared/moduleVisibility";
+import { AuditTrailTab } from "@/components/audit-trail/AuditTrailTab";
+import { DOCUMENT_CONTROL_VISIBILITY_COLOR, DOCUMENT_CONTROL_VISIBILITY_LABEL } from "@/features/security-authorization/access-profiles/shared/documentControlVisibility";
+import { moduleVisibilityBadges } from "@/features/security-authorization/access-profiles/shared/moduleVisibility";
 import { AccessProfilePermissionSetModal } from "./tabs/AccessProfilePermissionSetModal";
 import { accessProfileDetail as accessProfileDetailBreadcrumb } from "@/components/ui/breadcrumb/breadcrumbs/settings";
 import { tr, getCatalogLanguage } from "@/i18n";
@@ -478,7 +478,7 @@ export const AccessProfileDetailView: React.FC = () => {
         />
         <div className="p-4 md:p-5">
           {activeTab === "general" && profile && (
-            <GeneralTab profile={profile} isEditing={isEditing} draft={draft} onChange={updateDraft} nameError={nameError} />
+            <AccessProfileGeneralTab profile={profile} isEditing={isEditing} draft={draft} onChange={updateDraft} nameError={nameError} />
           )}
           {activeTab === "permissions" && id && profile && (
             <AccessProfilePermissionsTab
@@ -491,7 +491,7 @@ export const AccessProfileDetailView: React.FC = () => {
             />
           )}
           {activeTab === "permission-sets" && id && (
-            <PermissionSetsTab
+            <AccessProfilePermissionSetsTab
               profileId={id}
               reloadKey={reloadKey}
               canAssign={canAssignInTab("assignPermissionSets")}
@@ -501,7 +501,7 @@ export const AccessProfileDetailView: React.FC = () => {
             />
           )}
           {activeTab === "workflow" && id && (
-            <WorkflowTab
+            <AccessProfileWorkflowTab
               profileId={id}
               reloadKey={reloadKey}
               canAssign={canAssignInTab("assignWorkflowRoles")}

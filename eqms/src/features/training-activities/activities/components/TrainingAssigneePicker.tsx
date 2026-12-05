@@ -5,13 +5,13 @@ import { TabNav } from "@/components/ui/tabs/TabNav";
 import { Checkbox } from "@/components/ui/checkbox/Checkbox";
 import { Badge } from "@/components/ui/badge/Badge";
 import { Button } from "@/components/ui/button/Button";
-import { Input } from "../../shared/TrainingFields";
+import { Input } from "@/components/training/trainingFields";
 import { DataTable, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { cn } from "@/components/ui/utils";
-import { trainingActivitiesApi, type TrainingGroup, type TrainingPerson, type TrainingSuggestedParticipant } from "@/services/api/trainingActivities";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { trainingActivitiesApi, type TrainingGroup, type TrainingPerson, type TrainingSuggestedParticipant } from "@/api/trainingActivities";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr, trFormat, trPlural } from "@/i18n";
 
 type Scope = "matrix" | "business_unit" | "department" | "individual" | "outside";

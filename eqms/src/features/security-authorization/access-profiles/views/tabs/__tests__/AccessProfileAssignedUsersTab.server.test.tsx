@@ -1,10 +1,10 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 const api = vi.hoisted(() => ({ getAccessProfileUsersPage: vi.fn(), getUsersLookupPaged: vi.fn(), toast: vi.fn() }));
-vi.mock("@/services/api/settings", () => ({ settingsApi: { getAccessProfileUsersPage: api.getAccessProfileUsersPage } }));
-vi.mock("@/services/api/metadata", () => ({ metadataApi: { getUsersLookupPaged: api.getUsersLookupPaged } }));
+vi.mock("@/api/settings", () => ({ settingsApi: { getAccessProfileUsersPage: api.getAccessProfileUsersPage } }));
+vi.mock("@/api/metadata", () => ({ metadataApi: { getUsersLookupPaged: api.getUsersLookupPaged } }));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ showToast: api.toast }) }));
-import { AccessProfileAssignedUsersTab } from "../AccessProfileAssignedUsersTab";
+import { AccessProfileAssignedUsersTab } from "@/features/security-authorization/access-profiles/views/tabs/AccessProfileAssignedUsersTab";
 afterEach(() => { cleanup(); Object.values(api).forEach(f => f.mockReset()); });
 it("pages existing and searched users while preserving assignments outside the current page", async () => {
   api.getAccessProfileUsersPage.mockImplementation(async (_id, page) => ({

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeUserAgent, learnThisDevice, platformName } from "../deviceDescription";
+import { describeUserAgent, learnThisDevice, platformName } from "@/utils/deviceDescription";
 
 const nav = (ua: string, data?: unknown) => ({ userAgent: ua, userAgentData: data }) as unknown as Navigator;
 

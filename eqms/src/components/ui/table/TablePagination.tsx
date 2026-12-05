@@ -1,8 +1,8 @@
 import React, { useMemo, useCallback, useRef } from 'react';
-import { Button } from '../button/Button';
-import { Select } from '../select/Select';
-import { cn } from '../utils';
-import { useFitLevel } from '../useFitLevel';
+import { Button } from '@/components/ui/button/Button';
+import { Select } from '@/components/ui/select/Select';
+import { cn } from '@/components/ui/utils';
+import { useFitLevel } from '@/components/ui/useFitLevel';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { tr, useLanguage } from '@/i18n';
 import { IconChevronLeft, IconChevronRight } from '@tabler/icons-react';

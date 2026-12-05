@@ -1,15 +1,15 @@
 import { trFormat as __ariaTrFormat } from "@/i18n";
-import { sessionStarted } from "@/services/api/trainingActivities";
-import { statusChange } from "../../shared/trainingLabels";
+import { sessionStarted } from "@/api/trainingActivities";
+import { statusChange } from "@/utils/labels/trainingLabels";
 import { useState } from "react";
 import { Button } from "@/components/ui/button/Button";
 import { ESignatureModal } from "@/components/ui/esign-modal/ESignatureModal";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { Select } from "@/components/ui/select/Select";
 import { useToast } from "@/components/ui/toast/Toast";
-import { trainingError, trainingPaperApi, type TrainingActivityDetail, type TrainingSession } from "@/services/api/trainingActivities";
-import { Input } from "../../shared/TrainingFields";
-import { TabBlock } from "../../shared/TrainingDetailLayout";
+import { trainingError, trainingPaperApi, type TrainingActivityDetail, type TrainingSession } from "@/api/trainingActivities";
+import { Input } from "@/components/training/trainingFields";
+import { TabBlock } from "@/features/training-activities/shared/TrainingDetailLayout";
 import { tr } from "@/i18n";
 
 type Mark = { state: "PRESENT" | "ABSENT"; reason: string };

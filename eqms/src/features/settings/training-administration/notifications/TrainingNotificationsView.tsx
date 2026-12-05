@@ -1,3 +1,4 @@
+import { optionText } from "@/components/ui/select/Select";
 import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
 import { ConfiguredDesktopFilters } from "@/components/ui/filter/ConfiguredDesktopFilters";
 import { usePersistedState } from "@/hooks/usePersistedState";
@@ -18,8 +19,8 @@ import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { cn } from "@/components/ui/utils";
 import { trainingNotifications } from "@/components/ui/breadcrumb/breadcrumbs/settings";
 import { usePermissions } from "@/hooks/usePermissions";
-import { useDictionaryServerTable } from "@/features/settings/dictionaries/hooks/useDictionaryServerTable";
-import { trainingError, trainingNotificationsApi, type TrainingNotificationLogRow, type TrainingNotificationLogPage } from "@/services/api/trainingActivities";
+import { useDictionaryServerTable } from "@/hooks/useDictionaryServerTable";
+import { trainingError, trainingNotificationsApi, type TrainingNotificationLogRow, type TrainingNotificationLogPage } from "@/api/trainingActivities";
 import { formatDateTime } from "@/utils/format";
 import { tr, trFormat, trPlural } from "@/i18n";
 import { statusColors } from "@/components/ui/badge/statusColors";
@@ -353,7 +354,7 @@ export const TrainingNotificationsView: React.FC = () => {
                   <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
                     {STATUS_OPTIONS.map((opt) => (
                       <button key={opt.value} onClick={() => { setStatusFilter(opt.value as StatusFilter); setCurrentPage(1); }} className={getOptionClassName(statusFilter === opt.value)}>
-                        <span className="text-xs">{tr(opt.label)}</span>
+                        <span className="text-xs">{optionText(opt)}</span>
                         {statusFilter === opt.value && <Check size={16} className="text-emerald-500" />}
                       </button>
                     ))}
@@ -363,7 +364,7 @@ export const TrainingNotificationsView: React.FC = () => {
                   <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
                     {CHANNEL_OPTIONS.map((opt) => (
                       <button key={opt.value} onClick={() => { setChannelFilter(opt.value as ChannelFilter); setCurrentPage(1); }} className={getOptionClassName(channelFilter === opt.value)}>
-                        <span className="text-xs">{tr(opt.label)}</span>
+                        <span className="text-xs">{optionText(opt)}</span>
                         {channelFilter === opt.value && <Check size={16} className="text-emerald-500" />}
                       </button>
                     ))}

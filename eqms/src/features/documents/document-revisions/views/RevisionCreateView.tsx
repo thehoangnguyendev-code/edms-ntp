@@ -1,4 +1,4 @@
-import { navigateBack } from "@/app/navigation/backNavigation";
+import { navigateBack } from "@/lib/navigation/backNavigation";
 import { useFormDirty } from "@/hooks/useFormDirty";
 import { DistributionListTab } from "@/features/documents/shared/components/DistributionListTab";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -16,46 +16,38 @@ import { Button } from "@/components/ui/button/Button";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { FullPageLoading } from "@/components/ui/loading/Loading";
 import { useToast } from "@/components/ui/toast";
-import { useNavigateWithLoading } from "@/hooks";
+import { useNavigateWithLoading } from "@/hooks/useNavigateWithLoading";
 import { useDocumentPermissions } from "@/features/documents/shared/useDocumentPermissions";
-import { useRevisionActionCapabilities } from "@/hooks/useRevisionActionCapabilities";
+import { useRevisionActionCapabilities } from "@/features/documents/hooks/useRevisionActionCapabilities";
 import { createRevision } from "@/components/ui/breadcrumb/breadcrumbs.config";
 import { ESignatureModal } from "@/components/ui/esign-modal/ESignatureModal";
 import { AlertModal } from "@/components/ui/modal/AlertModal";
-import { ROUTES } from "@/app/routes.constants";
-import { documentApi } from "@/services/api/documents";
+import { ROUTES } from "@/config/routes";
+import { documentApi } from "@/api/documents";
 import {
   buildRevisionDetailNavigationState,
   buildRevisionWorkspaceSourceState,
 } from "@/features/documents/shared/navigationContext";
 import { resolveStatusCode } from "@/features/documents/shared/statusMapping";
 import { stepLabels, useWorkflowSteps } from "@/features/documents/shared/useWorkflowSteps";
-import {
-  GeneralInformationTab,
-  WorkingNotesTab,
-  InfoFromDocumentTab,
-  TrainingInformationTab,
-  SignaturesTab,
-  AuditTrailTab,
-  DocumentTab,
-  OriginalDocumentTab,
-  RevisionWorkspaceReviewersTab,
-  RevisionWorkspaceApproversTab,
-  type GeneralInformationDocumentDetail,
-  type TrainingInformationValue,
-  type OriginalDocumentInfo,
-} from "@/features/documents/document-revisions/workspace-tabs";
-import {
-  type Reviewer,
-  type Approver,
-} from "@/features/documents/document-list/document-creation/new-tabs";
+import { GeneralInformationTab, type GeneralInformationDocumentDetail } from "@/features/documents/document-revisions/workspace-tabs/GeneralInformationTab";
+import { WorkingNotesTab } from "@/features/documents/document-revisions/shared/components/WorkingNotesTab";
+import { InfoFromDocumentTab } from "@/features/documents/document-revisions/shared/components/InfoFromDocumentTab";
+import { TrainingInformationTab, type TrainingInformationValue } from "@/features/documents/document-revisions/shared/components/TrainingInformationTab";
+import { SignatureFields as SignaturesTab } from "@/components/signatures/SignatureFields";
+import { AuditTrailTab } from "@/components/audit-trail/AuditTrailTab";
+import { DocumentTab } from "@/features/documents/document-revisions/detail-revision/tabs/DocumentTab";
+import { OriginalDocumentTab, type OriginalDocumentInfo } from "@/features/documents/document-revisions/workspace-tabs/OriginalDocumentTab";
+import { RevisionWorkspaceReviewersTab } from "@/features/documents/document-revisions/workspace-tabs/RevisionWorkspaceReviewersTab";
+import { RevisionWorkspaceApproversTab } from "@/features/documents/document-revisions/workspace-tabs/RevisionWorkspaceApproversTab";
+import { type Reviewer, type Approver } from "@/features/documents/document-list/document-creation/new-tabs/subtabs/subtabs.types";
 import { UploadRevisionModal } from "@/features/documents/document-list/document-creation/UploadRevisionModal";
 import type {
   RevisionDetailResponse,
   RevisionPerson,
   RevisionWorkingNoteItem,
   RevisionReviewCommentItem,
-} from "@/features/documents/document-revisions/detail-revision/types";
+} from "@/features/documents/document-revisions/detail-revision/detailRevision.types";
 import {
   buildRevisionSignatureRecords,
   type SignatureTabRecord,
@@ -72,7 +64,7 @@ import {
   isSnapshotGenerating,
   pollSnapshotInBackground,
 } from "@/features/documents/shared/detailSnapshotHelpers";
-import { subscribeNotificationRealtime } from "@/features/notifications/notificationRealtime";
+import { subscribeNotificationRealtime } from "@/lib/realtime/notificationRealtime";
 import { isLiveViewStage } from "@/features/documents/shared/liveDocumentView";
 import { tr, trFormat } from "@/i18n";
 

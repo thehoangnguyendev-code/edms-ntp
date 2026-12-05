@@ -1,13 +1,13 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, fireEvent } from "@testing-library/react";
-import { ExecutedRecordsTab } from "../ExecutedRecordsTab";
+import { ExecutedRecordsTab } from "@/features/documents/document-detail/components/ExecutedRecordsTab";
 
 const getExecutedRecords = vi.fn();
 
-vi.mock("@/services/api/executedRecords", () => ({
+vi.mock("@/features/documents/api/executedRecords", () => ({
   executedRecordApi: { getExecutedRecords: (...args: unknown[]) => getExecutedRecords(...args) },
 }));
-vi.mock("@/features/realtime/useEntityChanged", () => ({ useEntityChanged: () => undefined }));
+vi.mock("@/hooks/useEntityChanged", () => ({ useEntityChanged: () => undefined }));
 vi.mock("@/features/documents/executed-records/RecordScanPreview", () => ({
   RecordScanPreview: ({ record }: { record: { recordNumber: string } | null }) => (record ? <div>preview {record.recordNumber}</div> : null),
 }));

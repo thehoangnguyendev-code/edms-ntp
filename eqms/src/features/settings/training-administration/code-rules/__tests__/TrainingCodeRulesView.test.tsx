@@ -2,14 +2,14 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BreadcrumbProvider } from "@/contexts/BreadcrumbContext";
-import { TrainingCodeRulesView } from "../TrainingCodeRulesView";
+import { TrainingCodeRulesView } from "@/features/settings/training-administration/code-rules/TrainingCodeRulesView";
 
 const permissions = vi.hoisted(() => ({ manage: true }));
 const page = (data: unknown[]) => ({ data, pagination: { page: 1, limit: 10, total: data.length, totalPages: 1 } });
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "u1" } }) }));
 vi.mock("@/hooks/usePermissions", () => ({ usePermissions: () => ({ hasPermission: () => permissions.manage }) }));
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
-vi.mock("@/services/api/trainingActivities", () => ({
+vi.mock("@/api/trainingActivities", () => ({
   trainingError: (e: unknown) => String(e),
   trainingCodeRulesApi: {
     list: vi.fn(async (_params?: Record<string, unknown>) => page([
@@ -46,7 +46,7 @@ describe("TrainingCodeRulesView", () => {
   });
 
   it("asks the server for the search and the filter, sorted and paged", async () => {
-    const { trainingCodeRulesApi } = await import("@/services/api/trainingActivities");
+    const { trainingCodeRulesApi } = await import("@/api/trainingActivities");
     renderView();
     await screen.findByText("TRQ/{YYYY}-{SEQ:3}");
     expect(trainingCodeRulesApi.list).toHaveBeenCalledWith(expect.objectContaining({ page: 1, limit: 10, sortBy: "entity" }));

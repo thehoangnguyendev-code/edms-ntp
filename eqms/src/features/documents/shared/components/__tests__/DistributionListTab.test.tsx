@@ -2,8 +2,8 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({ forDocument: vi.fn(), forRevision: vi.fn(), saveForDocument: vi.fn(), saveForRevision: vi.fn() }));
-vi.mock("@/services/api/distribution", () => ({ distributionApi: api }));
-vi.mock("@/services/api/dictionary", () => ({
+vi.mock("@/features/documents/api/distribution", () => ({ distributionApi: api }));
+vi.mock("@/api/dictionary", () => ({
   dictionaryApi: {
     getDepartments: () => Promise.resolve([
       { id: "qa", name: "Quality Assurance", isActive: true, departmentHeadName: "Ann Head" },
@@ -13,11 +13,11 @@ vi.mock("@/services/api/dictionary", () => ({
   },
 }));
 const training = vi.hoisted(() => ({ requiredPeople: vi.fn() }));
-vi.mock("@/services/api/trainingActivities", async (original) => ({ ...(await original<object>()), trainingFollowUpApi: training }));
+vi.mock("@/api/trainingActivities", async (original) => ({ ...(await original<object>()), trainingFollowUpApi: training }));
 const toast = vi.hoisted(() => ({ showToast: vi.fn() }));
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => toast }));
 
-import { DistributionListTab } from "../DistributionListTab";
+import { DistributionListTab } from "@/features/documents/shared/components/DistributionListTab";
 
 const line = (over: object) => ({ id: "l1", departmentId: "qa", departmentName: "Quality Assurance", headName: "Ann Head", headActive: true, locked: true, ...over });
 const list = (over: object = {}) => ({

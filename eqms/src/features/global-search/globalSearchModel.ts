@@ -13,6 +13,7 @@ import {
   IconCopy,
   IconCopyOff,
   IconDatabase,
+  IconRestore,
   IconFileAnalytics,
   IconFileDescription,
   IconKey,
@@ -25,8 +26,8 @@ import {
   IconUserKey,
   IconVersions,
 } from '@tabler/icons-react';
-import { ROUTES } from '@/app/routes.constants';
-import type { GlobalSearchItem } from '@/services/api/search';
+import { ROUTES } from '@/config/routes';
+import type { GlobalSearchItem } from '@/features/global-search/api/search';
 
 type IconType = ComponentType<{ className?: string }>;
 
@@ -48,7 +49,8 @@ export const GLOBAL_SEARCH_ICONS: Record<string, IconType> = {
   'training-job-assignments': IconBriefcase,
   'report-templates': IconFileAnalytics,
   'report-runs': IconChartBar,
-  backups: IconDatabase,
+  'backup-reports': IconDatabase,
+  'restore-records': IconRestore,
   'business-units': IconBuildingSkyscraper,
   departments: IconSitemap,
   positions: IconBadge,
@@ -102,8 +104,10 @@ export const globalSearchRoute = (groupKey: string, item: GlobalSearchItem): str
       return `${ROUTES.REPORT.TEMPLATES}/${encodeURIComponent(item.id)}`;
     case 'report-runs':
       return `/report/runs/${item.id}`;
-    case 'backups':
-      return ROUTES.BACKUP_RESTORE.BACKUP_DETAIL(item.id);
+    case 'backup-reports':
+      return ROUTES.BACKUP_RESTORE.REPORT_DETAIL(item.id);
+    case 'restore-records':
+      return ROUTES.BACKUP_RESTORE.RESTORE_RECORD_DETAIL(item.id);
     case 'permission-sets':
       return `${ROUTES.SECURITY.PERMISSION_SETS}/${item.id}`;
     case 'access-profiles':

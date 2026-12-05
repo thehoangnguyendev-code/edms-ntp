@@ -1,6 +1,6 @@
 import { WorkflowProgressStepper } from "@/components/ui/workflow-stepper/WorkflowProgressStepper";
 import { useServerWorkflow } from "@/components/ui/workflow-stepper/useServerWorkflow";
-import { reportTemplatesApi } from "@/services/api/reportTemplates";
+import { reportTemplatesApi } from "@/api/reportTemplates";
 import type { WorkflowProgress } from "@/types/document";
 
 /**

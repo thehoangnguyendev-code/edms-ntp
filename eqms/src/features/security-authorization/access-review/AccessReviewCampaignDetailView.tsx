@@ -1,3 +1,4 @@
+import { optionText } from "@/components/ui/select/Select";
 import { useViewState } from "@/hooks/useViewState";
 import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
 import React, { useCallback, useEffect, useState } from "react";
@@ -20,19 +21,22 @@ import { useToast } from "@/components/ui/toast/Toast";
 import { FullPageLoading } from "@/components/ui/loading/Loading";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { DataTable, useCustomColumnLayout, type DataTableAction, type DataTableColumn } from "@/components/ui/table/DataTable";
-import { settingsApi } from "@/services/api";
+import { settingsApi } from "@/api/settings";
 import type {
   AccessReviewCampaignDetail,
   AccessReviewCampaignSummary,
   AccessReviewItem,
   AccessReviewListOption,
-} from "@/services/api/settings";
+} from "@/api/settings";
 import { accessReview as accessReviewBreadcrumb } from "@/components/ui/breadcrumb/breadcrumbs/settings";
 import { usePermissions } from "@/hooks/usePermissions";
-import { useSecurityESign } from "@/features/security-authorization/shared/useSecurityESign";
-import { ROUTES } from "@/app/routes.constants";
-import { navigateBack } from "@/app/navigation/backNavigation";
-import { useDebounce, useLocalizationPreferences, usePortalDropdown, useTableDragScroll } from "@/hooks";
+import { useSecurityESign } from "@/hooks/useSecurityESign";
+import { ROUTES } from "@/config/routes";
+import { navigateBack } from "@/lib/navigation/backNavigation";
+import { useDebounce } from "@/hooks/useDebounce";
+import { useLocalizationPreferences } from "@/hooks/useLocalizationPreferences";
+import { usePortalDropdown } from "@/hooks/usePortalDropdown";
+import { useTableDragScroll } from "@/hooks/useTableDragScroll";
 import { PortalDropdownMenu, DropdownMenuItem } from "@/components/ui/dropdown";
 import { formatDateTime, formatDateUS } from "@/utils/format";
 import {
@@ -40,8 +44,8 @@ import {
   IconCircleMinus,
   IconPencilMinus,
 } from "@tabler/icons-react";
-import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
 
@@ -555,8 +559,8 @@ export const AccessReviewCampaignDetailView: React.FC = () => {
     return (
       <div className="space-y-4 md:space-y-6">
         <PageHeader
-          title={tr("Access Review")}
-          breadcrumbItems={accessReviewBreadcrumb(navigate)}
+          title={tr("Access Review Details")}
+          breadcrumbItems={accessReviewBreadcrumb(navigate, "Access Review Details")}
           actions={
             <Button variant="outline-emerald" size="sm" onClick={handleBack}>
               {tr("Back")}
@@ -587,10 +591,10 @@ export const AccessReviewCampaignDetailView: React.FC = () => {
   return (
     <div className="flex flex-col gap-4 md:gap-6">
       <PageHeader
-        title={tr("Access Review Campaign Detail")}
+        title={tr("Access Review Details")}
         breadcrumbItems={accessReviewBreadcrumb(
           navigate,
-          "Access Review Campaign Detail",
+          "Access Review Details",
         )}
         actions={
           <>
@@ -832,7 +836,7 @@ export const AccessReviewCampaignDetailView: React.FC = () => {
                 onClick={() => { setUserStatusFilter(String(opt.value)); setItemPage(1); }}
                 className={filterOptionClass(userStatusFilter === opt.value)}
               >
-                <span className="text-xs">{tr(opt.label)}</span>
+                <span className="text-xs">{optionText(opt)}</span>
                 {userStatusFilter === opt.value && <Check size={16} className="text-emerald-500" />}
               </button>
             ))}
@@ -850,7 +854,7 @@ export const AccessReviewCampaignDetailView: React.FC = () => {
                 onClick={() => { setDecisionFilter(String(opt.value)); setItemPage(1); }}
                 className={filterOptionClass(decisionFilter === opt.value)}
               >
-                <span className="text-xs">{tr(opt.label)}</span>
+                <span className="text-xs">{optionText(opt)}</span>
                 {decisionFilter === opt.value && <Check size={16} className="text-emerald-500" />}
               </button>
             ))}

@@ -38,22 +38,24 @@ import { FilterOptionButton } from "@/components/ui/filter/FilterOptionButton";
 import { AlertModal } from "@/components/ui/modal/AlertModal";
 import { useToast } from "@/components/ui/toast/Toast";
 import { cn } from "@/components/ui/utils";
-import { useDebounce, usePortalDropdown, useTableDragScroll } from "@/hooks";
+import { useDebounce } from "@/hooks/useDebounce";
+import { usePortalDropdown } from "@/hooks/usePortalDropdown";
+import { useTableDragScroll } from "@/hooks/useTableDragScroll";
 import { DropdownMenuItem, PortalDropdownMenu } from "@/components/ui/dropdown";
 import {
   auditTrailApi,
   type AuditTrailReviewCampaignSummary,
   type AuditTrailReviewItem,
-} from "@/services/api/auditTrail";
+} from "@/api/auditTrail";
 import { usePermissions } from "@/hooks/usePermissions";
-import { useSecurityESign } from "@/features/security-authorization/shared/useSecurityESign";
-import { ROUTES } from "@/app/routes.constants";
-import { navigateBack } from "@/app/navigation/backNavigation";
+import { useSecurityESign } from "@/hooks/useSecurityESign";
+import { ROUTES } from "@/config/routes";
+import { navigateBack } from "@/lib/navigation/backNavigation";
 import { formatDateTime, formatDateUS } from "@/utils/format";
 import { auditTrailReviewCampaignDetail as breadcrumb } from "@/components/ui/breadcrumb/breadcrumbs.config";
-import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
-import { formatAuditActionLabel } from "../utils/actionBadge";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
+import { formatAuditActionLabel } from "@/components/audit-trail/utils/actionBadge";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr, trFormat } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
 

@@ -4,8 +4,8 @@ import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ getSettings: vi.fn(), saveSettings: vi.fn(), toast: vi.fn() }));
-vi.mock('@/services/api/electronicSignatureSettings', () => ({ electronicSignatureSettingsApi: { getSettings: mocks.getSettings, saveSettings: mocks.saveSettings } }));
-vi.mock('@/features/security-authorization/shared/useSecurityESign', () => ({ useSecurityESign: () => ({ requestSignature: vi.fn(), signatureModal: null }) }));
+vi.mock('@/api/electronicSignatureSettings', () => ({ electronicSignatureSettingsApi: { getSettings: mocks.getSettings, saveSettings: mocks.saveSettings } }));
+vi.mock('@/hooks/useSecurityESign', () => ({ useSecurityESign: () => ({ requestSignature: vi.fn(), signatureModal: null }) }));
 vi.mock('@/hooks/usePermissions', () => ({ usePermissions: () => ({ hasPermissionAlias: () => true }) }));
 vi.mock('@/components/ui/toast/Toast', () => ({ useToast: () => ({ showToast: mocks.toast }) }));
 vi.mock('@/components/ui/page/PageHeader', () => ({
@@ -16,7 +16,7 @@ vi.mock('@/components/ui/page/PageHeader', () => ({
     </header>
   ),
 }));
-vi.mock('../SignatureMeaningsTable', () => ({
+vi.mock('@/features/settings/electronic-signature/SignatureMeaningsTable', () => ({
   SignatureMeaningsTable: ({ meanings, onRename }: any) => (
     <input aria-label="Meaning" value={meanings[0]?.displayName ?? ''} onChange={(e) => onRename(meanings[0].code, e.target.value)} />
   ),
@@ -26,7 +26,7 @@ vi.mock('@/components/ui/modal/NavigationGuardModal', () => ({
     isOpen ? <div role="dialog">Leave without saving?<button onClick={onClose}>Stay</button><button onClick={onConfirm}>Leave</button></div> : null,
 }));
 
-import { ElectronicSignatureSettingsView } from '../ElectronicSignatureSettingsView';
+import { ElectronicSignatureSettingsView } from '@/features/settings/electronic-signature/ElectronicSignatureSettingsView';
 import { hasUnsavedScreen } from '@/hooks/useReportUnsavedChanges';
 
 const Where = () => <p data-testid="where">{useLocation().pathname}</p>;

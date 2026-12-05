@@ -201,6 +201,29 @@ class AuditTrailServiceTest {
         assertThat(true).isTrue();
     }
 
+    /** Owner 2026-12-04: the Audit Trail tab of a Document Impact Assessment line reads its document's entries; whoever may open that line reads them, others stay refused. */
+    @Test
+    void document_auditTabOfAnImpactLineFollowsTheLine() {
+        DocumentRecord document = new DocumentRecord();
+        document.setId(entityId);
+        when(documentRecordRepository.findById(entityId)).thenReturn(Optional.of(document));
+        doThrow(new AccessDeniedException("Document access denied")).when(documentAuthorizationService).requireCanViewDocument(user, document);
+        com.eqms.service.training.TrainingImpactService lines = org.mockito.Mockito.mock(com.eqms.service.training.TrainingImpactService.class);
+        ObjectProvider<com.eqms.service.training.TrainingImpactService> provider = new ObjectProvider<>() {
+            @Override public com.eqms.service.training.TrainingImpactService getObject() { return lines; }
+            @Override public com.eqms.service.training.TrainingImpactService getObject(Object... args) { return lines; }
+            @Override public com.eqms.service.training.TrainingImpactService getIfAvailable() { return lines; }
+            @Override public com.eqms.service.training.TrainingImpactService getIfUnique() { return lines; }
+        };
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "trainingImpactService", provider);
+
+        when(lines.canOpenALineOf(user, entityId)).thenReturn(false);
+        assertThatThrownBy(() -> service.getByEntity("DOCUMENT", entityId)).isInstanceOf(AccessDeniedException.class);
+
+        when(lines.canOpenALineOf(user, entityId)).thenReturn(true);
+        service.getByEntity("DOCUMENT", entityId);
+    }
+
     // ---- owner rule 2026-11-07: whoever may open a screen may read the Audit Trail tab it carries ----------------------------
 
     private void uncontrolledCopyAccess(boolean canOpen) {

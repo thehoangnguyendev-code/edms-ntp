@@ -2,9 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertTriangle, Link2, Link2Off, Loader2, RefreshCw } from "lucide-react";
 import { config } from "@/config";
 import { Button } from "@/components/ui/button/Button";
-import { documentApi } from "@/services/api/documents";
+import { documentApi } from "@/api/documents";
 import { getApiErrorMessage } from "@/utils/apiError";
-import { OnlyOfficeCapacityNotice } from "./OnlyOfficeCapacityNotice";
+import { OnlyOfficeCapacityNotice } from "@/components/document-viewer/OnlyOfficeCapacityNotice";
 import { createScrollSync, type PaneIndex } from "./scrollSync";
 import { tr, trFormat } from "@/i18n";
 

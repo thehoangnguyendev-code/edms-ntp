@@ -1,5 +1,5 @@
 import { Badge } from "@/components/ui/badge/Badge";
-import type { TrainingFormTemplate } from "@/services/api/trainingActivities";
+import type { TrainingFormTemplate } from "@/api/trainingActivities";
 import { tr } from "@/i18n";
 
 /** What the check of a template found: tokens that agree with the form, tokens that do not, an earlier template (found by its printed words), or nothing to check. */

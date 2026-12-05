@@ -8,11 +8,11 @@ import { cn } from "@/components/ui/utils";
 import { IconUserKey } from "@tabler/icons-react";
 import { useToast } from "@/components/ui/toast";
 import { useDebounce } from "@/hooks/useDebounce";
-import { settingsApi, type AccessProfileResponse } from "@/services/api/settings";
-import { useSecurityESign } from "../../../shared/useSecurityESign";
-import { useSodAccessProfileCheck } from "../../../shared/useSodAccessProfileCheck";
-import { SodViolationPanel } from "../../../shared/SodViolationPanel";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { settingsApi, type AccessProfileResponse } from "@/api/settings";
+import { useSecurityESign } from "@/hooks/useSecurityESign";
+import { useSodAccessProfileCheck } from "@/features/security-authorization/shared/useSodAccessProfileCheck";
+import { SodViolationPanel } from "@/features/security-authorization/shared/SodViolationPanel";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
 

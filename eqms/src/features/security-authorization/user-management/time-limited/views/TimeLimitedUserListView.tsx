@@ -1,3 +1,4 @@
+import { optionText } from "@/components/ui/select/Select";
 import { useViewState } from "@/hooks/useViewState";
 import { ClearFiltersButton, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
 import { ConfiguredDesktopFilters } from '@/components/ui/filter/ConfiguredDesktopFilters';
@@ -20,16 +21,16 @@ import { SectionLoading } from "@/components/ui/loading/Loading";
 import { ESignatureModal } from "@/components/ui/esign-modal/ESignatureModal";
 import { useToast } from "@/components/ui/toast/Toast";
 import { usePermissions } from "@/hooks/usePermissions";
-import { usePortalDropdown } from "@/hooks";
+import { usePortalDropdown } from "@/hooks/usePortalDropdown";
 import { cn } from "@/components/ui/utils";
-import { authApi } from "@/services/api/auth";
-import { settingsApi } from "@/services/api/settings";
+import { authApi } from "@/api/auth";
+import { settingsApi } from "@/api/settings";
 import { formatDateTime } from "@/utils/format";
-import { ROUTES } from "@/app/routes.constants";
+import { ROUTES } from "@/config/routes";
 import { timeLimitedUsers } from "@/components/ui/breadcrumb/breadcrumbs.config";
-import { useDictionaryServerTable } from "@/features/settings/dictionaries/hooks/useDictionaryServerTable";
-import type { TimeLimitedUserGrant } from "../../types";
-import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
+import { useDictionaryServerTable } from "@/hooks/useDictionaryServerTable";
+import type { TimeLimitedUserGrant } from "@/types/userManagement.types";
+import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { tr } from "@/i18n";
 
 const WINDOW_STATE_LABEL: Record<string, { label: string; color: "emerald" | "amber" | "slate" | "rose" }> = {
@@ -520,7 +521,7 @@ export const TimeLimitedUserListView: React.FC = () => {
                     : "bg-white border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50",
                 )}
               >
-                <span className="text-xs">{tr(opt.label)}</span>
+                <span className="text-xs">{optionText(opt)}</span>
               </button>
             ))}
           </div>

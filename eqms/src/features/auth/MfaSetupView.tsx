@@ -10,10 +10,10 @@ import { cn } from "@/components/ui/utils";
 import { useAuthUi } from "./useAuthUi";
 import { AuthBackLink, AuthLayout } from "./components";
 import { BrandLogo } from "@/components/branding/BrandLogo";
-import { authApi } from "@/services/api";
+import { authApi } from "@/api/auth";
 import { useAuth } from "@/contexts/AuthContext";
 import { tr } from "@/i18n";
-import { authErrorEnglish, localizeAuthMessage } from "./authErrors";
+import { authErrorEnglish, localizeAuthMessage } from "@/lib/auth/authErrors";
 
 type MfaMethod = "email" | "app";
 type SetupStep = "selection" | "config" | "success";

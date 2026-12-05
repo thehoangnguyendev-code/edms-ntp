@@ -2,12 +2,12 @@ import React, { useState, useMemo, useEffect, useCallback, useRef } from "react"
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Search, CheckCheck, Trash2, MoreVertical, MoreHorizontal, Eye, Download, X, ListChecks, TriangleAlert, RefreshCw, Check } from "lucide-react";
 import { IconFilter2 } from "@tabler/icons-react";
-import { downloadTableExport, type TableExportOptions } from "@/services/api/tableExport";
+import { downloadTableExport, type TableExportOptions } from "@/api/tableExport";
 import { TableExportModal } from "@/components/ui/modal/TableExportModal";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { notifications as notificationsBreadcrumb } from "@/components/ui/breadcrumb/breadcrumbs.config";
 import { PortalDropdownMenu } from "@/components/ui/dropdown";
-import { usePortalDropdown } from "@/hooks";
+import { usePortalDropdown } from "@/hooks/usePortalDropdown";
 import { Button } from "@/components/ui/button/Button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select } from "@/components/ui/select/Select";
@@ -26,15 +26,15 @@ import { ConfiguredDesktopFilters } from "@/components/ui/filter/ConfiguredDeskt
 import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
 import { FilterSearchInput } from "@/components/ui/filter/FilterSearchInput";
 import { useBranding } from "@/components/branding/BrandLogo";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { moduleDisplayName, moduleSelectOptions } from "@/utils/moduleDisplay";
-import { notificationApi } from "@/services/api/notifications";
+import { notificationApi } from "@/api/notifications";
 import { mapNotificationToViewModel, openNotificationActionUrl } from "./adapters";
-import { emitNotificationsChanged, subscribeNotificationsChanged } from "./events";
-import type { Notification, NotificationPriority, NotificationFilterTab, NotificationSummaryCounts } from "./types";
-import { createEmptyNotificationSummaryCounts } from "./types";
+import { emitNotificationsChanged, subscribeNotificationsChanged } from "@/lib/realtime/notificationEvents";
+import type { Notification, NotificationPriority, NotificationFilterTab, NotificationSummaryCounts } from "@/types/notifications.types";
+import { createEmptyNotificationSummaryCounts } from "@/types/notifications.types";
 import { formatNotificationDateTime, notificationDayGroup, notificationDayKey, type NotificationDayGroup } from "./date";
-import { getNotificationTypeIcon, getNotificationIconStyles } from "./notificationMeta";
+import { getNotificationTypeIcon, getNotificationIconStyles } from "@/components/notifications/notificationMeta";
 import { tr, useLanguage } from "@/i18n";
 import { priorityColor } from "@/components/ui/badge/statusColors";
 

@@ -4,13 +4,13 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const api = vi.hoisted(() => ({ list: vi.fn(), get: vi.fn(), remove: vi.fn(), toast: vi.fn() }));
-vi.mock('@/services/api/workflowDiagrams', () => ({ workflowDiagramApi: api }));
+vi.mock('@/features/workflow-diagrams/api/workflowDiagrams', () => ({ workflowDiagramApi: api }));
 vi.mock('@/components/ui/toast/Toast', () => ({ useToast: () => ({ showToast: api.toast }) }));
 vi.mock('@/components/ui/page/PageHeader', () => ({ PageHeader: ({ title, actions }: { title: string; actions?: React.ReactNode }) => <header><h1>{title}</h1>{actions}</header> }));
 
-import { DrawioFrame } from '../DrawioFrame';
-import { WorkflowDiagramsView } from '../WorkflowDiagramsView';
-import { textOfDataUri, workflowError } from '../workflowDiagramModel';
+import { DrawioFrame } from '@/features/workflow-diagrams/DrawioFrame';
+import { WorkflowDiagramsView } from '@/features/workflow-diagrams/WorkflowDiagramsView';
+import { textOfDataUri, workflowError } from '@/features/workflow-diagrams/workflowDiagramModel';
 
 const summary = { id: 'w1', name: 'Revision flow', description: null, version: 2, updatedByName: 'An', updatedAt: '27/11/2026 08:00:00' };
 

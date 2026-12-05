@@ -1,7 +1,7 @@
 import React, { useId } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { CONTROL_STATE_CLASSES } from "@/components/ui/controlState";
-import { cn } from '../utils';
+import { cn } from '@/components/ui/utils';
 import { useLanguage } from '@/i18n';
 
 /**

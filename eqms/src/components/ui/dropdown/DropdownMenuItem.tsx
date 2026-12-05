@@ -1,5 +1,5 @@
 import React from 'react';
-import { cn } from '../utils';
+import { cn } from '@/components/ui/utils';
 import { tr } from "@/i18n";
 
 interface DropdownMenuItemProps {

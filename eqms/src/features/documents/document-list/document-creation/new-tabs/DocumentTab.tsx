@@ -4,8 +4,8 @@ import { IconCloudUpload } from "@tabler/icons-react";
 import { cn } from "@/components/ui/utils";
 import { getFileIconSrc } from "@/utils/fileIcons";
 import filePlaceholder from "@/assets/images/image-file/file.png";
-import { DocumentPdfViewer } from "@/features/documents/shared/components/DocumentPdfViewer";
-import type { ParentDocument, RelatedDocument } from "./subtabs/types";
+import { DocumentPdfViewer } from "@/components/document-viewer/DocumentPdfViewer";
+import type { ParentDocument, RelatedDocument } from "@/features/documents/document-list/document-creation/new-tabs/subtabs/subtabs.types";
 import { tr, trFormat } from "@/i18n";
 
 export interface UploadedFile {

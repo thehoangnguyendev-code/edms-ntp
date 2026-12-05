@@ -6,13 +6,13 @@ import { TablePagination } from '@/components/ui/table/TablePagination';
 import { Badge } from '@/components/ui/badge/Badge';
 import { Button } from '@/components/ui/button/Button';
 import { useToast } from '@/components/ui/toast/Toast';
-import { useServerTable } from '@/features/settings/shared/hooks/useServerTable';
-import { ReportListToolbar, pickerDateToIso, type ReportSelectFilter } from '@/features/report/shared/ReportListToolbar';
+import { useServerTable } from '@/hooks/useServerTable';
+import { ReportListToolbar, pickerDateToIso, type ReportSelectFilter } from '@/components/table/ReportListToolbar';
 import { usePersistedState } from '@/hooks/usePersistedState';
 import { displayDateTime } from '@/utils/format';
 import { moduleDisplayName, moduleSelectOptions } from '@/utils/moduleDisplay';
 import { readableCode } from '@/utils/machineText';
-import { notificationApi, type NotificationDeliveryFailure } from '@/services/api/notifications';
+import { notificationApi, type NotificationDeliveryFailure } from '@/api/notifications';
 import { tr, trFormat } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
 

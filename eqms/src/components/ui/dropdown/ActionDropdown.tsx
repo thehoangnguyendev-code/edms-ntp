@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { MoreVertical } from 'lucide-react';
 import { SmartDropdown, DropdownItem, DropdownDivider } from './SmartDropdown';
-import { cn } from '../utils';
+import { cn } from '@/components/ui/utils';
 import { tr } from "@/i18n";
 
 /**

@@ -112,6 +112,8 @@
           },
           fontFamily: {
             sans: ["var(--font-sans)"],
+            // codes, numbers and identifiers use the font chosen in the system too (owner 2026-12-05); blocks of raw text (<pre>) stay monospaced, see globals.css
+            mono: ["var(--font-sans)"],
           },
           fontSize: {
             "2xs": ["0.625rem", { lineHeight: "0.875rem" }], // 10px — replaces ad hoc text-[10px]/text-[11px]

@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), create: vi.fn(), update: vi.fn(), filterOptions: vi.fn(), toast: vi.fn() }));
-vi.mock('@/services/api', () => ({ educationApi: { schools: { get: mocks.get, create: mocks.create, update: mocks.update, filterOptions: mocks.filterOptions } } }));
+vi.mock("@/api/education", () => ({ educationApi: { schools: { get: mocks.get, create: mocks.create, update: mocks.update, filterOptions: mocks.filterOptions } } }));
 vi.mock('@/components/ui/toast', () => ({ useToast: () => ({ showToast: mocks.toast }) }));
 vi.mock('@/components/ui/page/PageHeader', () => ({
   PageHeader: ({ title, breadcrumbItems, actions }: any) => (
@@ -20,7 +20,7 @@ vi.mock('@/components/ui/modal/NavigationGuardModal', () => ({
     isOpen ? <div role="dialog">Leave {currentPageTitle}?<button onClick={onClose}>Stay</button><button onClick={onConfirm}>Leave</button></div> : null,
 }));
 
-import { EducationSchoolEditorView } from '../EducationSchoolEditorView';
+import { EducationSchoolEditorView } from '@/features/settings/education/EducationSchoolEditorView';
 import { hasUnsavedScreen } from '@/hooks/useReportUnsavedChanges';
 
 const Where = () => <p data-testid="where">{useLocation().pathname}</p>;

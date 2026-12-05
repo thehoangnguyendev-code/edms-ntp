@@ -5,15 +5,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const settings = vi.hoisted(() => ({ downloadFileNames: [{ form: "APD.0117", label: "APD.0117 Training attendance list", pattern: "{FILE_CODE}_{TRAINING_NUMBER}", defaultPattern: "{FILE_CODE}_{TRAINING_NUMBER}", variables: [{ name: "FILE_CODE", meaning: "code" }, { name: "TRAINING_NUMBER", meaning: "number" }], example: "APD.0117.02_TRN-QC-26-045.pdf" }], passPercent: 70, documentTrainingDaysDefault: 14, annualRequirementDueMonth: 12, annualRequirementDueDay: 31, absenceRetrainMonths: 6, retentionYearsAfterLeaving: 10, reviewReadyReminderDays: 3, reviewOpenReminderDays: 14, selfReadingReminderFirstDays: 3, selfReadingReminderSecondDays: 1, resultsDueDays: 7, warnScheduledAfterDue: true, version: 1 }));
 const updateSettings = vi.hoisted(() => vi.fn());
 vi.mock("@/hooks/usePermissions", () => ({ usePermissions: () => ({ hasPermission: (code: string) => code === "training.settings.manage" }) }));
-vi.mock("@/services/api/trainingActivities", async (importOriginal) => ({
+vi.mock("@/api/trainingActivities", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   trainingSettingsApi: { get: () => Promise.resolve(settings), update: updateSettings },
 }));
-vi.mock("@/features/realtime/useEntityChanged", () => ({ useEntityChanged: () => undefined }));
+vi.mock("@/hooks/useEntityChanged", () => ({ useEntityChanged: () => undefined }));
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 vi.mock("@/components/ui/page/PageHeader", () => ({ PageHeader: ({ title, actions }: { title: string; actions?: React.ReactNode }) => <div><h1>{title}</h1>{actions}</div> }));
 
-import { TrainingPropertiesView } from "../TrainingPropertiesView";
+import { TrainingPropertiesView } from "@/features/settings/training-administration/properties/TrainingPropertiesView";
 
 beforeEach(() => { window.matchMedia = window.matchMedia ?? ((query: string) => ({ matches: false, media: query, onchange: null, addEventListener: () => undefined, removeEventListener: () => undefined, addListener: () => undefined, removeListener: () => undefined, dispatchEvent: () => false }) as MediaQueryList); });
 afterEach(cleanup);

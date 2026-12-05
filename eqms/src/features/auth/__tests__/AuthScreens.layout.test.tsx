@@ -10,8 +10,8 @@ vi.mock("@/components/branding/BrandLogo", () => ({
 vi.mock("@/components/branding/AuthVideoBackground", () => ({ AuthVideoBackground: () => null }));
 vi.mock("@/utils/viewport", () => ({ resetViewportZoom: () => undefined, blurActiveInput: () => undefined }));
 
-import { ForgotPasswordView } from "../ForgotPasswordView";
-import { SPLIT_AUTH_UI, AUTH_UI } from "../auth-ui";
+import { ForgotPasswordView } from "@/features/auth/ForgotPasswordView";
+import { SPLIT_AUTH_UI, AUTH_UI } from "@/features/auth/auth-ui";
 
 beforeEach(() => {
   window.matchMedia = ((query: string) => ({

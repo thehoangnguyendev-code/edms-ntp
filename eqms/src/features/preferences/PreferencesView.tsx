@@ -14,7 +14,7 @@ import { FullPageLoading } from "@/components/ui/loading/Loading";
 import { LocalizationTab } from "./components/LocalizationTab";
 import { NotificationSettingsTab } from "./components/NotificationSettingsTab";
 import { SecuritySettingsTab } from "./components/SecuritySettingsTab";
-import { PreferenceTabId } from "./types";
+import { PreferenceTabId } from "@/features/preferences/preferences.types";
 import { tr } from "@/i18n";
 
 export const PreferencesView: React.FC = () => {

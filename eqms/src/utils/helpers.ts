@@ -1,4 +1,4 @@
-import { browserQuery } from "@/app/navigation/publicBrowserRouter";
+import { browserQuery } from "@/lib/navigation/publicBrowserRouter";
 
 /**
  * Helper Utilities

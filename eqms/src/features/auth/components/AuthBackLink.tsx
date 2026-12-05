@@ -1,6 +1,6 @@
 import React from "react";
 import { ArrowLeft } from "lucide-react";
-import { useAuthUi } from "../useAuthUi";
+import { useAuthUi } from "@/features/auth/useAuthUi";
 
 interface AuthBackLinkProps {
   onClick?: () => void;

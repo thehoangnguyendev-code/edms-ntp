@@ -2,10 +2,10 @@ import React, { Suspense, lazy } from 'react';
 import { Route, Navigate, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { NavigateFunction } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { ROUTES } from '../routes.constants';
+import { ROUTES } from '@/config/routes';
 import { LoadingFallback } from './LoadingFallback';
-import { navigateBack, type BackNavigationLocationState } from '../navigation/backNavigation';
-import { ProtectedRoute } from '@/middleware/ProtectedRoute';
+import { navigateBack, type BackNavigationLocationState } from '@/lib/navigation/backNavigation';
+import { ProtectedRoute } from '@/app/routes/ProtectedRoute';
 import { workflowPermissions } from '@/features/workflow-diagrams/workflowDiagramModel';
 
 const WorkflowDiagramsView = lazy(() => import('@/features/workflow-diagrams/WorkflowDiagramsView').then((m) => ({ default: m.WorkflowDiagramsView })));
@@ -18,7 +18,7 @@ const NewDocumentView = lazy(() => import('@/features/documents/document-list/do
 const LegacyImportView = lazy(() => import('@/features/documents/document-list/document-creation/LegacyImportView').then(m => ({ default: m.LegacyImportView })));
 const DetailRevisionView = lazy(() => import('@/features/documents/document-revisions/detail-revision/DetailRevisionView').then(m => ({ default: m.DetailRevisionView })));
 const RevisionListView = lazy(() => import('@/features/documents/document-revisions/views/RevisionListView').then(m => ({ default: m.RevisionListView })));
-const NewRevisionView = lazy(() => import('@/features/documents/document-revisions/views/NewRevisionEntryViews').then(m => ({ default: m.NewRevisionView })));
+const NewRevisionView = lazy(() => import('@/features/documents/document-revisions/views/NewRevisionView').then(m => ({ default: m.NewRevisionView })));
 const RevisionsOwnedByMeView = lazy(() => import('@/features/documents/document-revisions/views/RevisionsOwnedByMeView').then(m => ({ default: m.RevisionsOwnedByMeView })));
 const RevisionCreateView = lazy(() => import('@/features/documents/document-revisions/views/RevisionCreateView').then(m => ({ default: m.RevisionCreateView })));
 const PendingDocumentsView = lazy(() => import('@/features/documents/document-revisions/views/PendingDocumentsView').then(m => ({ default: m.PendingDocumentsView })));

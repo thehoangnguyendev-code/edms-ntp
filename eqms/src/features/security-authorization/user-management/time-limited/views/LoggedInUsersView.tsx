@@ -19,14 +19,14 @@ import { FilterDrawer, FilterAccordionItem } from "@/components/ui/filter/Filter
 import { useToast } from "@/components/ui/toast/Toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
-import { usePortalDropdown } from "@/hooks";
+import { usePortalDropdown } from "@/hooks/usePortalDropdown";
 import { cn } from "@/components/ui/utils";
-import { settingsApi } from "@/services/api/settings";
+import { settingsApi } from "@/api/settings";
 import { formatDateTime } from "@/utils/format";
 import { loggedInUsers } from "@/components/ui/breadcrumb/breadcrumbs.config";
-import { useDictionaryServerTable } from "@/features/settings/dictionaries/hooks/useDictionaryServerTable";
-import type { LoggedInSession } from "../../types";
-import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
+import { useDictionaryServerTable } from "@/hooks/useDictionaryServerTable";
+import type { LoggedInSession } from "@/types/userManagement.types";
+import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { tr } from "@/i18n";
 
 /**

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { reportRevisionLabel } from "../reportLabels";
+import { reportRevisionLabel } from "@/utils/labels/reportLabels";
 
 /** A template revision reads as a Document revision does: 0.0.1 while it is written, 1.0.0 once effective, then 1.0.1 and 2.0.0. */
 describe("reportRevisionLabel", () => {

@@ -2,17 +2,17 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
-vi.mock("@/services/api", () => ({ settingsApi: {} }));
-vi.mock("../DeliveryFailuresTable", () => ({ DeliveryFailuresTable: () => <p>Failures table</p> }));
-vi.mock("../IntegrationTab", () => ({ IntegrationTab: () => <p>Storage form</p> }));
-vi.mock("../StorageUsagePanel", () => ({ StorageUsagePanel: () => <p>Usage panel</p> }));
-vi.mock("../OnlyOfficeTab", () => ({ OnlyOfficeTab: ({ onOnlyOfficeValidationChange }: { onOnlyOfficeValidationChange: (v: boolean) => void }) => { onOnlyOfficeValidationChange(true); return <p>OnlyOffice form</p>; } }));
+vi.mock("@/api/settings", () => ({ settingsApi: {} }));
+vi.mock("@/features/settings/configuration/tabs/DeliveryFailuresTable", () => ({ DeliveryFailuresTable: () => <p>Failures table</p> }));
+vi.mock("@/features/settings/configuration/tabs/IntegrationTab", () => ({ IntegrationTab: () => <p>Storage form</p> }));
+vi.mock("@/features/settings/configuration/tabs/StorageUsagePanel", () => ({ StorageUsagePanel: () => <p>Usage panel</p> }));
+vi.mock("@/features/settings/configuration/tabs/OnlyOfficeTab", () => ({ OnlyOfficeTab: ({ onOnlyOfficeValidationChange }: { onOnlyOfficeValidationChange: (v: boolean) => void }) => { onOnlyOfficeValidationChange(true); return <p>OnlyOffice form</p>; } }));
 
-import { NotificationTab } from "../NotificationTab";
-import { IntegrationsTabs } from "../IntegrationsTabs";
-import { pageTabFromParam, NOTIFICATION_TAB_IDS, INTEGRATION_TAB_IDS } from "../pageTabs";
-import type { NotificationConfig, IntegrationConfig, GeneralConfig, OnlyOfficeStorageConfig } from "../../types";
-import type { StoragePolicyController } from "../../useStoragePolicyDraft";
+import { NotificationTab } from "@/features/settings/configuration/tabs/NotificationTab";
+import { IntegrationsTabs } from "@/features/settings/configuration/tabs/IntegrationsTabs";
+import { pageTabFromParam, NOTIFICATION_TAB_IDS, INTEGRATION_TAB_IDS } from "@/features/settings/configuration/tabs/pageTabs";
+import type { NotificationConfig, IntegrationConfig, GeneralConfig, OnlyOfficeStorageConfig } from "@/features/settings/configuration/configuration.types";
+import type { StoragePolicyController } from "@/features/settings/configuration/useStoragePolicyDraft";
 
 afterEach(() => cleanup());
 const open = (name: string) => fireEvent.click(screen.getByRole("tab", { name }));

@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button/Button";
-import { FormField } from "@/components/ui/form/ResponsiveForm";
-import { Input, Textarea } from "../../shared/TrainingFields";
+import { FormField } from "@/components/ui/form/responsiveForm";
+import { Input, Textarea } from "@/components/training/trainingFields";
 import { Select } from "@/components/ui/select/Select";
 import { RadioGroup } from "@/components/ui/radio";
-import { trainingActivitiesApi, type TrainingPerson, type TrainingSession, type TrainingSuggestedParticipant } from "@/services/api/trainingActivities";
-import { ASSESSMENT_BY_METHOD, ASSESSMENT_LABEL, METHOD_LABEL } from "../../shared/trainingLabels";
-import { TrainingDateField, DATE_HINT } from "../../shared/TrainingDateField";
-import { TrainingAssigneePicker, type AssigneeSelection, type Outsider } from "./TrainingAssigneePicker";
-import { Plus, X } from "lucide-react";
+import { trainingActivitiesApi, type TrainingPerson, type TrainingSession, type TrainingSuggestedParticipant } from "@/api/trainingActivities";
+import { ASSESSMENT_BY_METHOD, ASSESSMENT_LABEL, METHOD_LABEL } from "@/utils/labels/trainingLabels";
+import { TrainingDateField, DATE_HINT } from "@/components/training/TrainingDateField";
+import { TrainingAssigneePicker, type AssigneeSelection, type Outsider } from "@/features/training-activities/activities/components/TrainingAssigneePicker";
+import { Plus } from "lucide-react";
+import { TrainingTopicRows } from "@/features/training-activities/activities/components/TrainingTopicRows";
 import { tr, trFormat } from "@/i18n";
 
 export type SessionDraft = Parameters<typeof trainingActivitiesApi.addSession>[1];
@@ -36,16 +37,16 @@ export function sessionFormFrom(source: SessionDraft | TrainingSession): Partial
   };
 }
 
-const personOption = (p: TrainingPerson) => ({ label: `${p.fullName}${p.employeeCode ? ` (${p.employeeCode})` : ""}`, value: p.id });
+const personOption = (p: TrainingPerson) => ({ label: `${p.fullName}${p.employeeCode ? ` (${p.employeeCode})` : ""}${p.inUnit ? ` · ${tr("In the training unit")}` : ""}`, value: p.id });
 
 /** Looks up people on the server as the person types (the department is applied by the server). */
-export function PersonPicker({ value, onChange, label, initialLabel }: { value: string; onChange: (id: string, name: string) => void; label?: string; /** The name of the person already chosen, shown before the search has found them. */ initialLabel?: string }) {
+export function PersonPicker({ value, onChange, label, initialLabel, unit }: { value: string; onChange: (id: string, name: string) => void; label?: string; /** The name of the person already chosen, shown before the search has found them. */ initialLabel?: string; /** The training unit of the session (HR or QA): its people come first, the others stay. */ unit?: string | null }) {
   const [options, setOptions] = useState<{ label: string; value: string }[]>([]);
   const search = useCallback(async (query: string) => {
-    const mapped = (await trainingActivitiesApi.people(query)).map(personOption);
+    const mapped = (await trainingActivitiesApi.people(query, 20, unit)).map(personOption);
     setOptions(mapped);
     return mapped;
-  }, []);
+  }, [unit]);
   useEffect(() => { void search(""); }, [search]);
   const shown = value && initialLabel && !options.some((o) => o.value === value) ? [{ label: initialLabel, value }, ...options] : options;
   return <Select label={label} value={value} onChange={(id) => onChange(id, shown.find((o) => o.value === id)?.label ?? "")} options={shown} onSearch={search} placeholder={tr("Search by name")} />;
@@ -85,17 +86,12 @@ export function SessionPanel({ dueDate, busy = false, onSave, onDraft, saveText 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
         <div className="space-y-2 md:col-span-2">
           <FormField label={tr("Training Topic")} required><Input value={form.topic} maxLength={500} placeholder={tr("What will be taught, e.g., SOP.0009 Qualification of equipment and systems")} onChange={(e) => setForm({ ...form, topic: e.target.value })} /></FormField>
-          {form.moreTopics.map((topic, index) => (
-            <div key={index} className="flex items-center gap-2">
-              <Input value={topic} maxLength={500} placeholder={tr("Another topic of the same session")} onChange={(e) => setForm({ ...form, moreTopics: form.moreTopics.map((t, i) => (i === index ? e.target.value : t)) })} />
-              <button type="button" aria-label={tr("Remove topic")} onClick={() => setForm({ ...form, moreTopics: form.moreTopics.filter((_, i) => i !== index) })} className="flex-shrink-0 rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-slate-100"><X className="h-4 w-4" /></button>
-            </div>
-          ))}
+          <TrainingTopicRows topics={form.moreTopics} onChange={(moreTopics) => setForm((f) => ({ ...f, moreTopics }))} />
           <button type="button" onClick={() => setForm({ ...form, moreTopics: [...form.moreTopics, ""] })} className="inline-flex items-center gap-1 text-sm font-medium text-emerald-600 hover:underline"><Plus className="h-4 w-4" />{tr("Add another topic")}</button>
           <p className="!mt-1.5 text-xs text-slate-500">{tr("Use this when the same trainer teaches the same group more than one subject in this session. A different trainer, group, day or place is another session: use Add session.")}</p>
         </div>
-        {!external && <Select label={tr("Mode")} value={form.method} enableSearch={false} onChange={(v) => setForm({ ...form, method: v, assessmentMethod: ASSESSMENT_BY_METHOD[v][0] })} options={Object.entries(METHOD_LABEL).map(([value, label]) => ({ label, value }))} />}
-        {!external && <Select label={tr("Assessment")} value={form.assessmentMethod} enableSearch={false} onChange={(v) => setForm({ ...form, assessmentMethod: v })} options={Object.entries(ASSESSMENT_LABEL).map(([value, label]) => ({ label: ASSESSMENT_BY_METHOD[form.method].includes(value) ? `${label} (SOP default)` : label, value }))} />}
+        {!external && <Select label={tr("Training Mode")} value={form.method} enableSearch={false} onChange={(v) => setForm({ ...form, method: v, assessmentMethod: ASSESSMENT_BY_METHOD[v][0] })} options={Object.entries(METHOD_LABEL).map(([value, label]) => ({ label, value }))} />}
+        {!external && <Select label={tr("Training Assessment")} value={form.assessmentMethod} enableSearch={false} onChange={(v) => setForm({ ...form, assessmentMethod: v })} options={Object.entries(ASSESSMENT_LABEL).map(([value, label]) => ({ label: ASSESSMENT_BY_METHOD[form.method].includes(value) ? trFormat("{name} (SOP default)", { name: tr(label) }) : label, value }))} />}
         {!external && !ASSESSMENT_BY_METHOD[form.method].includes(form.assessmentMethod) && (
           <p className="text-xs text-amber-700 md:col-span-2">{trFormat("The usual assessment for {method} is {assessment}. A different way of assessment is allowed; it stays in the record of the session.", { assessment: ASSESSMENT_LABEL[ASSESSMENT_BY_METHOD[form.method][0]], method: METHOD_LABEL[form.method] })}</p>
         )}

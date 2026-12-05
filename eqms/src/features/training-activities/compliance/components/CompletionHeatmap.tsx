@@ -1,9 +1,9 @@
-import { TableMarkup } from "@/components/ui/table/TablePrimitives";
+import { TableMarkup } from "@/components/ui/table/tablePrimitives";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Check, Clock, Minus, RefreshCw, TriangleAlert, X } from "lucide-react";
 import { useTableDragScroll } from "@/hooks/useTableDragScroll";
 import { Progress } from "@/components/ui/progress/Progress";
-import type { CompletionCell, CompletionColumn, CompletionPerson, CompletionState } from "@/services/api/trainingActivities";
+import type { CompletionCell, CompletionColumn, CompletionPerson, CompletionState } from "@/api/trainingActivities";
 import { tr } from "@/i18n";
 
 /** How a cell of each state looks: the whole cell is tinted and carries an icon and the name of the state, so it reads at a glance. */

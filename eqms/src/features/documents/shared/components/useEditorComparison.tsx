@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 import { GitCompare, Minimize2, X } from "lucide-react";
 import { Button } from "@/components/ui/button/Button";
 import { RadioGroup } from "@/components/ui/radio";
-import { documentApi } from "@/services/api/documents";
+import { documentApi } from "@/api/documents";
 import { formatDate } from "@/utils/format";
-import { OnlyOfficeDocumentViewer } from "./OnlyOfficeDocumentViewer";
+import { OnlyOfficeDocumentViewer } from "@/components/document-viewer/OnlyOfficeDocumentViewer";
 import { OnlyOfficeSideBySide } from "./OnlyOfficeSideBySide";
 import { tr, trFormat } from "@/i18n";
 

@@ -5,8 +5,8 @@ import { Drawer } from "@/components/ui/drawer";
 import { FilterSearchInput } from "@/components/ui/filter/FilterSearchInput";
 import { SectionLoading } from "@/components/ui/loading/Loading";
 import { useDebounce } from "@/hooks/useDebounce";
-import { trainingJobsApi, trainingMatrixApi } from "@/services/api/trainingActivities";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { trainingJobsApi, trainingMatrixApi } from "@/api/trainingActivities";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr } from "@/i18n";
 
 type Position = { id: string; name: string; carried: boolean; department?: string };

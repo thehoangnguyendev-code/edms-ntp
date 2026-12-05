@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { FullPageLoading } from "@/components/ui/loading/Loading";
-import { DocumentPdfViewer } from "@/features/documents/shared/components/DocumentPdfViewer";
-import { documentApi } from "@/services/api/documents";
+import { DocumentPdfViewer } from "@/components/document-viewer/DocumentPdfViewer";
+import { documentApi } from "@/api/documents";
 import { getApiErrorMessage } from "@/utils/apiError";
 
 interface CopyDocumentTabProps {

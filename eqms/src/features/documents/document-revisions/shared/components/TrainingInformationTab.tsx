@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { TemplateNoTrainingNotice } from "./TemplateNoTrainingNotice";
 import { DateTimePicker } from "@/components/ui/datetime-picker/DateTimePicker";
-import { FormField, Input } from "@/components/ui/form/ResponsiveForm";
-import { trainingLinksApi, type TrainingLink } from "@/services/api/trainingLinks";
+import { FormField, Input } from "@/components/ui/form/responsiveForm";
+import { trainingLinksApi, type TrainingLink } from "@/api/trainingLinks";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import { tr, trFormat } from "@/i18n";
 

@@ -60,13 +60,11 @@ public class TrainingMatrixController {
     }
 
     @GetMapping("/matrix-versions/{id}")
-    public ResponseEntity<?> version(@PathVariable UUID id) { return ResponseEntity.ok(matrices.version(users.requireCurrentUser(), id)); }
+    public ResponseEntity<?> version(@PathVariable UUID id, @RequestParam(required = false) String unit) { return ResponseEntity.ok(matrices.version(users.requireCurrentUser(), id, unit)); }
 
     @PutMapping("/matrix-versions/{id}")
     public ResponseEntity<?> save(@PathVariable UUID id, @RequestBody SaveRequest request) { return ResponseEntity.ok(matrices.save(users.requireCurrentUser(), id, request)); }
 
-    @PostMapping("/matrix-versions/{id}/apply-locked-rows")
-    public ResponseEntity<?> applyLockedRows(@PathVariable UUID id) { return ResponseEntity.ok(matrices.applyLockedRows(users.requireCurrentUser(), id)); }
 
     @GetMapping("/matrix-versions/{id}/eligible-approvers")
     public ResponseEntity<?> eligible(@PathVariable UUID id, @RequestParam(required = false) String search, @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "20") int limit) {

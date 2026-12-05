@@ -7,10 +7,10 @@ const packs = vi.fn();
 const paged = vi.fn();
 
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
-vi.mock("@/features/realtime/useEntityChanged", () => ({ useEntityChanged: () => undefined }));
+vi.mock("@/hooks/useEntityChanged", () => ({ useEntityChanged: () => undefined }));
 vi.mock("@/components/ui/esign-modal/ESignatureModal", () => ({ ESignatureModal: () => null }));
-vi.mock("@/services/api/trainingActivities", async () => {
-  const actual = await vi.importActual<typeof import("@/services/api/trainingActivities")>("@/services/api/trainingActivities");
+vi.mock("@/api/trainingActivities", async () => {
+  const actual = await vi.importActual<typeof import("@/api/trainingActivities")>("@/api/trainingActivities");
   return {
     ...actual,
     trainingExamApi: { ...actual.trainingExamApi, get: (...a: unknown[]) => exam(...a) },
@@ -20,7 +20,7 @@ vi.mock("@/services/api/trainingActivities", async () => {
   };
 });
 
-import { WorkspaceAssessmentStep } from "../components/workspace/WorkspaceAssessmentStep";
+import { WorkspaceAssessmentStep } from "@/features/training-activities/activities/components/workspace/WorkspaceAssessmentStep";
 
 const session = { id: "s1", sessionNo: 1, status: "PLANNED", heldOn: "2026-11-03", deliveryMode: "PAPER", assessmentMethod: "TEST" };
 const scoped = { id: "a1", trainingNumber: "TRN/QA/26-952", sessions: [session], participants: [{ id: "p1", sessionId: "s1", fullName: "Le Hoang Minh", state: "INVITED", participationRole: "TRAINEE" }] };

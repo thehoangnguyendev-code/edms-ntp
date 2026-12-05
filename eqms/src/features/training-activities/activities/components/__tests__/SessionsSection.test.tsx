@@ -2,13 +2,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({ people: vi.fn() }));
-vi.mock("@/services/api/trainingActivities", async (importOriginal) => ({ ...(await importOriginal<object>()), trainingActivitiesApi: api }));
+vi.mock("@/api/trainingActivities", async (importOriginal) => ({ ...(await importOriginal<object>()), trainingActivitiesApi: api }));
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 
-import { SessionsSection } from "../SessionsSection";
-import { SessionPills } from "../SessionPills";
-import { sessionFormFrom } from "../SessionFormModal";
-import type { SessionCardData } from "../SessionCards";
+import { SessionsSection } from "@/features/training-activities/activities/components/SessionsSection";
+import { SessionPills } from "@/features/training-activities/activities/components/SessionPills";
+import { sessionFormFrom } from "@/features/training-activities/activities/components/SessionFormModal";
+import type { SessionCardData } from "@/features/training-activities/activities/components/SessionCards";
 
 const cards: SessionCardData[] = [
   { key: "s1", no: 1, topics: ["Topic 1"], mode: "Classroom training", assessment: "Test", trainer: "Tina Trainer", date: "12/12/2026", place: "Room A", people: 2, content: { materials: 1, materialsNeeded: true, materialsOk: true, assessmentNeeded: true, assessmentOk: true, assessmentLabel: "Quiz", assessmentWord: "Test" } },

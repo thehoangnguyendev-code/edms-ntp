@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useToast } from "@/components/ui/toast";
-import { settingsApi, type PermissionCatalogGroup as PermissionCatalogGroupResponse } from "@/services/api/settings";
-import { normalizePermissionDescriptor } from "@/features/settings/permissionDisplay";
+import { settingsApi, type PermissionCatalogGroup as PermissionCatalogGroupResponse } from "@/api/settings";
+import { normalizePermissionDescriptor } from "@/utils/permissionDisplay";
 import type { PermissionAction, PermissionGroup, PermissionRiskLevel } from "./permission-types";
 
 const normalizeAction = (action?: string): PermissionAction => {

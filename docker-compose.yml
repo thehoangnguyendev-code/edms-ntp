@@ -37,8 +37,10 @@ services:
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - eqms_postgres_data:/var/lib/postgresql/data
-      # WAL archive (SDS 15.1): its own volume, so an archived segment survives a container re-creation
-      - eqms_pg_archive:/var/lib/postgresql/archive
+      # Backup (DEC-BACKUP-2026-12-04-01): archive_command writes each WAL segment, compressed, to NAS1 through wal-archive.sh;
+      # a production restore reads the WAL back from the same place
+      - ${BACKUP_NAS1_DIR:-./backups/dev/nas1}:/backup-nas1
+      - ./scripts/backup/infra/wal-archive.sh:/backup-scripts/wal-archive.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-eqms} -d ${POSTGRES_DB:-eqms-database}"]
       interval: 5s
@@ -183,95 +185,6 @@ services:
       - "127.0.0.1:${MAILHOG_UI_PORT:-8025}:8025" # web UI
       - "127.0.0.1:${MAILHOG_SMTP_PORT:-1025}:1025" # SMTP
 
-  # ---- Backup & Restore (SDS-BR-001). The control database is separate from the eQMS database on purpose: restoring
-  # the eQMS database must never replace the history of backups, restores and approvals.
-  backup-control:
-    <<: *default-resources
-    image: postgres:17-alpine
-    container_name: ${EQMS_CONTAINER_PREFIX:-eqms}-backup-control
-    restart: unless-stopped
-    logging: *default-logging
-    security_opt:
-      - no-new-privileges:true
-    environment:
-      POSTGRES_DB: eqms_backup_control
-      POSTGRES_USER: eqms_backup
-      POSTGRES_PASSWORD: ${BACKUP_CONTROL_DB_PASSWORD:?BACKUP_CONTROL_DB_PASSWORD is required}
-    volumes:
-      - eqms_backup_control_data:/var/lib/postgresql/data
-    networks:
-      - backup-net
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U eqms_backup -d eqms_backup_control"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-      start_period: 10s
-
-  backup-agent:
-    <<: *default-resources
-    build:
-      context: ./eqms-backup-agent
-      dockerfile: Dockerfile
-      args:
-        MAVEN_IMAGE: ${BACKEND_BUILD_IMAGE:-mirror.gcr.io/library/maven:3.9.16-eclipse-temurin-21}
-    image: ${EQMS_BACKUP_AGENT_IMAGE:-eqms-backup-agent:local}
-    container_name: ${EQMS_CONTAINER_PREFIX:-eqms}-backup-agent
-    restart: unless-stopped
-    logging: *default-logging
-    security_opt:
-      - no-new-privileges:true
-    read_only: true
-    tmpfs:
-      - /tmp:mode=1777
-    depends_on:
-      backup-control:
-        condition: service_healthy
-      postgres:
-        condition: service_healthy
-    environment:
-      TZ: Asia/Ho_Chi_Minh
-      AGENT_ENVIRONMENT: ${EQMS_ENVIRONMENT:-DEV}
-      AGENT_API_TOKEN: ${BACKUP_AGENT_API_TOKEN:?BACKUP_AGENT_API_TOKEN is required}
-      CONTROL_DB_URL: jdbc:postgresql://backup-control:5432/eqms_backup_control
-      CONTROL_DB_USER: eqms_backup
-      CONTROL_DB_PASSWORD: ${BACKUP_CONTROL_DB_PASSWORD:?BACKUP_CONTROL_DB_PASSWORD is required}
-      # notice bounds (BR-16: 5-240). The minimum may be lowered to 1 in DEV only, for testing; the agent refuses it elsewhere.
-      AGENT_MAINTENANCE_NOTICE_MIN_MINUTES: ${AGENT_MAINTENANCE_NOTICE_MIN_MINUTES:-5}
-      SOURCE_DB_HOST: postgres
-      SOURCE_DB_NAME: ${POSTGRES_DB:-eqms-database}
-      SOURCE_DB_USER: eqms_backup_ro
-      SOURCE_DB_PASSWORD: ${BACKUP_SOURCE_DB_PASSWORD:?BACKUP_SOURCE_DB_PASSWORD is required}
-      AGENT_GPG_PUBLIC_KEY_FILE: /run/secrets/backup_gpg_public
-      # Document store the agent reads (list versions, read versions; it never writes). DEV uses the MinIO root account; a real
-      # deployment must give the agent a read-only service account (SDS section 5, open item in the P2 change record).
-      AGENT_OBJECTS_ENABLED: "true"
-      AGENT_OBJECTS_ENDPOINT: http://minio:9000
-      AGENT_OBJECTS_ACCESS_KEY: ${MINIO_ROOT_USER:-eqms-minio}
-      AGENT_OBJECTS_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-eqms-minio-secret}
-      AGENT_OBJECTS_BUCKETS: ${BACKUP_OBJECT_BUCKETS:-eqms-gmp-records,eqms-gmp-revisions,eqms-templates}
-      # the application's own storage folder, read only: files found there are not backed up and are reported
-      AGENT_LOCAL_STORAGE_PATH: /backend-storage
-    secrets:
-      - backup_gpg_public
-    volumes:
-      - eqms_backend_storage:/backend-storage:ro
-      # T1: a folder on the server. Put it on a different disk from the database in any real deployment.
-      - ${BACKUP_T1_DIR:-./backups/dev/t1}:/backup/t1
-      - ${BACKUP_LEDGER_DIR:-./backups/dev/ledger}:/backup/ledger
-      - ${BACKUP_AGENT_STATE_DIR:-./backups/dev/agent}:/backup/agent
-      # maintenance window: the agent writes the lock file here; the backend reads it on every request (SDS 11.5.3)
-      - ${BACKUP_MAINTENANCE_DIR:-./backups/dev/maintenance}:/backup/maintenance
-    networks:
-      - default
-      - backup-net
-    healthcheck:
-      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:5600/actuator/health"]
-      interval: 10s
-      timeout: 5s
-      retries: 12
-      start_period: 60s
-
   # Draws the charts of the reports with Chart.js on the server (REPORT-CHARTJS-2026-11-15): the backend sends the groups of a chart and gets a PNG back, which goes into the
   # PDF and into the Analysis sheet of the XLSX. Reached only by the backend, on the internal network; it publishes no port. Its fonts are the report fonts the backend bundles.
   chart-renderer:
@@ -336,13 +249,6 @@ services:
       APP_CORS_ALLOWED_ORIGINS: ${APP_CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:4173,http://localhost:3000}
       # Dedicated 32-byte Base64 key; retain across restarts and on every backend instance.
       APP_NOTIFICATIONS_OUTBOX_ENCRYPTION_KEY: ${NOTIFICATION_OUTBOX_ENCRYPTION_KEY:?NOTIFICATION_OUTBOX_ENCRYPTION_KEY is required}
-      APP_BACKUP_AGENT_URL: http://backup-agent:5600
-      APP_BACKUP_AGENT_TOKEN: ${BACKUP_AGENT_API_TOKEN:?BACKUP_AGENT_API_TOKEN is required}
-      # read-only login of the Backup and Restore Runs report copy (scripts/backup/report-reader-role.sh); empty = the copy is off
-      BACKUP_REPORT_DB_PASSWORD: ${BACKUP_REPORT_DB_PASSWORD:-}
-      # maintenance window (SDS 11.5): the lock file is read only here; the pass secret signs the Super Administrator's pass
-      APP_MAINTENANCE_LOCK_FILE: /maintenance/maintenance.lock
-      APP_MAINTENANCE_PASS_SECRET: ${MAINTENANCE_PASS_SECRET:-}
       SERVER_PORT: 5000
       # P3 legacy cleanup: all users are backfilled to Access Profiles (V166/V167)
       APP_SECURITY_LEGACY_ROLE_FALLBACK_ENABLED: "false"
@@ -408,12 +314,7 @@ services:
       - "127.0.0.1:${BACKEND_PORT:-5000}:5000"
     volumes:
       - eqms_backend_storage:/app/storage
-      # maintenance lock file, read only (written by the Backup Agent)
-      - ${BACKUP_MAINTENANCE_DIR:-./backups/dev/maintenance}:/maintenance:ro
       - eqms_backend_logs:/app/logs
-    networks:
-      - default
-      - backup-net
     healthcheck:
       test: ["CMD", "curl", "--fail", "--silent", "http://localhost:5000/api/health"]
       interval: 10s
@@ -497,20 +398,8 @@ services:
     volumes:
       - ./io/markitdown:/workdir
 
-networks:
-  # The backup network has no route to the internet: the control database and the agent talk only to each other, to the
-  # eQMS backend and (the agent) to PostgreSQL over the default network.
-  backup-net:
-    internal: true
-
-secrets:
-  backup_gpg_public:
-    file: ${BACKUP_GPG_PUBLIC_KEY_FILE:-./backups/dev-keys/public.asc}
-
 volumes:
-  eqms_backup_control_data:
   eqms_postgres_data:
-  eqms_pg_archive:
   eqms_minio_data:
   eqms_redis_data:
   eqms_backend_storage:

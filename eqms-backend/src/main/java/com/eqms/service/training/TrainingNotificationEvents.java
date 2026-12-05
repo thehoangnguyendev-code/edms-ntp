@@ -38,6 +38,7 @@ public final class TrainingNotificationEvents {
             new Event("TRAINING_JOB_WAITING", "Job Assignment Waiting", "A job assignment waits for the person to accept.", "MEDIUM"),
             new Event("TRAINING_LEGACY_IMPORTED", "Paper Document Imported", "A document was imported from paper and its training evidence must be verified.", "MEDIUM"),
             new Event("TRAINING_MAKEUP_PENDING", "Make-up Training Pending", "Absent people have no make-up training yet.", "MEDIUM"),
+            new Event("TRAINING_MAKEUP_PENDING_HEAD", "Absent People Not Yet Trained", "Every week, to the head of the department of people who were absent in a training and are not yet in a make-up training: the head makes sure they are trained before they work alone on it (SOP.0003 5.1). Never to a head who organized the training (told by Make-up Training Pending).", "MEDIUM"),
             new Event("TRAINING_OVERDUE", "Training Overdue", "A training the person has to attend is overdue.", "HIGH"),
             new Event("TRAINING_MATRIX_REVIEW_DUE", "Matrix Review Due", "The training matrix of a department is due for its yearly review before the annual training requirement.", "MEDIUM"),
             new Event("TRAINING_PERSONNEL_EVENT", "Training Review Needed", "A new employee, a return after a long absence, a transfer or a change of position needs a training review.", "HIGH"),

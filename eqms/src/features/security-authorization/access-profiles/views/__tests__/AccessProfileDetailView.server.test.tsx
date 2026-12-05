@@ -2,14 +2,14 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 const m = vi.hoisted(() => ({ summary: vi.fn(), capabilities: vi.fn(), update: vi.fn(), sign: vi.fn(), toast: vi.fn() }));
-vi.mock("@/services/api/settings", () => ({ settingsApi: { getAccessProfileEditorSummary: m.summary, getAccessProfileCapabilities: m.capabilities, updateAccessProfileConfiguration: m.update, listPermissionSets: () => Promise.resolve([]) } }));
+vi.mock("@/api/settings", () => ({ settingsApi: { getAccessProfileEditorSummary: m.summary, getAccessProfileCapabilities: m.capabilities, updateAccessProfileConfiguration: m.update, listPermissionSets: () => Promise.resolve([]) } }));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ showToast: m.toast }) }));
-vi.mock("@/features/security-authorization/shared/useSecurityESign", () => ({ useSecurityESign: () => ({ requestSignature: m.sign, signatureModal: null }) }));
+vi.mock("@/hooks/useSecurityESign", () => ({ useSecurityESign: () => ({ requestSignature: m.sign, signatureModal: null }) }));
 vi.mock("@/components/ui/page/PageHeader", () => ({ PageHeader: ({ actions }: { actions: React.ReactNode }) => <div>{actions}</div> }));
 vi.mock("@/components/ui/modal/AlertModal", () => ({ AlertModal: ({ isOpen, title, onConfirm, confirmText }: { isOpen: boolean; title: string; onConfirm: () => void; confirmText: string }) => isOpen ? <div><span>{title}</span><button onClick={onConfirm}>{confirmText}</button></div> : null }));
-vi.mock("../tabs/AccessProfileGeneralTab", () => ({ GeneralTab: () => <div>General information</div> }));
-vi.mock("../tabs/AccessProfileAssignedUsersTab", () => ({ AccessProfileAssignedUsersTab: ({ onChangesChange }: { onChangesChange: (d: { added: string[]; removed: string[] }) => void }) => <button onClick={() => onChangesChange({ added: ["new"], removed: ["old"] })}>Change assignment</button> }));
-import { AccessProfileDetailView } from "../AccessProfileDetailView";
+vi.mock("@/features/security-authorization/access-profiles/views/tabs/AccessProfileGeneralTab", () => ({ AccessProfileGeneralTab: () => <div>General information</div> }));
+vi.mock("@/features/security-authorization/access-profiles/views/tabs/AccessProfileAssignedUsersTab", () => ({ AccessProfileAssignedUsersTab: ({ onChangesChange }: { onChangesChange: (d: { added: string[]; removed: string[] }) => void }) => <button onClick={() => onChangesChange({ added: ["new"], removed: ["old"] })}>Change assignment</button> }));
+import { AccessProfileDetailView } from "@/features/security-authorization/access-profiles/views/AccessProfileDetailView";
 afterEach(cleanup);
 it("submits the complete server assignment IDs with the pending diff and one signature", async () => {
   const profile = { id: "p1", code: "P1", name: "Profile", active: true, system: false, permissionSets: [], workflowRoles: [], assignedUsers: [], updatedAt: "version" };

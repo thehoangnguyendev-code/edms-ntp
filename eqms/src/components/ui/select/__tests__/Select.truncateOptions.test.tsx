@@ -1,7 +1,7 @@
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { Select } from "../Select";
+import { Select } from "@/components/ui/select/Select";
 
 const LONG = "ACT-TEST.00121b92-e93b-4d97-ae03-b0ca3494101c - Activation Rollback Test Document";
 const options = [{ value: "a", label: LONG }, { value: "b", label: "SOP.0037 - Balance calibration" }];

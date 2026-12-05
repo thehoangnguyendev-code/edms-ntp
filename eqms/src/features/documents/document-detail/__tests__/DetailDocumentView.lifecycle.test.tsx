@@ -17,7 +17,7 @@ vi.mock("@/features/documents/shared/useDocumentPermissions", () => ({
   useDocumentPermissions: () => ({ canUseDocumentTemplate: true }),
 }));
 
-vi.mock("@/hooks", () => ({
+vi.mock("@/hooks/useNavigateWithLoading", () => ({
   useNavigateWithLoading: () => ({ navigateTo: vi.fn(), isNavigating: false }),
 }));
 
@@ -25,11 +25,11 @@ vi.mock("@/components/ui/toast", () => ({
   useToast: () => ({ showToast: vi.fn() }),
 }));
 
-vi.mock("@/services/api/settings", () => ({
+vi.mock("@/api/settings", () => ({
   settingsApi: {},
 }));
 
-vi.mock("@/features/notifications/notificationRealtime", () => ({
+vi.mock("@/lib/realtime/notificationRealtime", () => ({
   subscribeNotificationRealtime: () => () => {},
 }));
 
@@ -47,16 +47,16 @@ const { documentApiMock, securityApiMock } = vi.hoisted(() => ({
     getEligibleUsers: vi.fn(async () => []),
   },
 }));
-vi.mock("@/services/api/documents", () => ({
+vi.mock("@/api/documents", () => ({
   documentApi: documentApiMock,
 }));
-vi.mock("@/services/api/security", () => ({
+vi.mock("@/api/security", () => ({
   securityApi: securityApiMock,
 }));
 
 // Unrelated heavy subtrees (tabs, revision/controlled-copy tables, etc.) -- not part of the
 // Document Lifecycle capability/refresh logic under test.
-vi.mock("../tabs", () => ({
+vi.mock("@/features/documents/document-detail/tabs", () => ({
   GeneralInformationTab: ({ document }: any) => (
     <div data-testid="general-tab">{document?.id || ""}</div>
   ),
@@ -64,21 +64,40 @@ vi.mock("../tabs", () => ({
   SignaturesTab: () => null,
   AuditTrailTab: () => null,
 }));
-vi.mock("../tabs/subtabs", () => ({
+vi.mock("@/features/documents/document-detail/tabs/subtabs", () => ({
   DocumentRevisionsTab: () => null,
   ControlledCopiesTab: () => null,
   RelatedDocumentsTab: () => null,
   CorrelatedDocumentsTab: () => null,
 }));
-vi.mock("@/features/documents/document-list/document-creation/new-tabs", () => ({
+vi.mock("@/features/documents/document-list/document-creation/new-tabs/subtabs/ReviewersTab", async (importOriginal) => {
+  const all: any = await ((() => ({
   ReviewersTab: () => null,
   ApproversTab: () => null,
   DocumentRelationships: () => null,
-}));
-vi.mock("../components/ReadOnlyReviewersTable", () => ({
+})) as (...args: any[]) => any)(importOriginal);
+  return { ReviewersTab: all.ReviewersTab };
+});
+vi.mock("@/features/documents/document-list/document-creation/new-tabs/subtabs/ApproversTab", async (importOriginal) => {
+  const all: any = await ((() => ({
+  ReviewersTab: () => null,
+  ApproversTab: () => null,
+  DocumentRelationships: () => null,
+})) as (...args: any[]) => any)(importOriginal);
+  return { ApproversTab: all.ApproversTab };
+});
+vi.mock("@/features/documents/document-list/document-creation/new-tabs/subtabs/components/DocumentRelationships", async (importOriginal) => {
+  const all: any = await ((() => ({
+  ReviewersTab: () => null,
+  ApproversTab: () => null,
+  DocumentRelationships: () => null,
+})) as (...args: any[]) => any)(importOriginal);
+  return { DocumentRelationships: all.DocumentRelationships };
+});
+vi.mock("@/features/documents/document-detail/components/ReadOnlyReviewersTable", () => ({
   ReadOnlyReviewersTable: () => null,
 }));
-vi.mock("../components/ReadOnlyApproversTable", () => ({
+vi.mock("@/features/documents/document-detail/components/ReadOnlyApproversTable", () => ({
   ReadOnlyApproversTable: () => null,
 }));
 vi.mock("@/features/documents/document-list/document-creation/UploadRevisionModal", () => ({
@@ -103,7 +122,7 @@ vi.mock("@/components/ui/esign-modal/ESignatureModal", () => ({
     ) : null,
 }));
 
-import { DetailDocumentView } from "../DetailDocumentView";
+import { DetailDocumentView } from "@/features/documents/document-detail/DetailDocumentView";
 
 const baseDetail = {
   id: "doc-1",

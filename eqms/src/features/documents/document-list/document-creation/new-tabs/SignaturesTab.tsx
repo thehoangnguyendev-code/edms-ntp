@@ -1,2 +1,2 @@
-export { SignatureFields as SignaturesTab } from "@/features/documents/shared/components/SignatureFields";
-export type { SignatureRecord } from "@/features/documents/shared/components/SignatureFields";
+export { SignatureFields as SignaturesTab } from "@/components/signatures/SignatureFields";
+export type { SignatureRecord } from "@/components/signatures/SignatureFields";

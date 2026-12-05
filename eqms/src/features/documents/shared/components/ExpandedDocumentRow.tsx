@@ -2,16 +2,16 @@ import React, { useMemo, useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { EXPAND_CONTENT_MOTION, useExpandTransition } from "@/components/ui/table/expandMotion";
 import { Badge, type BadgeColor } from "@/components/ui/badge";
-import { useNavigateWithLoading } from "@/hooks";
-import { ROUTES } from "@/app/routes.constants";
+import { useNavigateWithLoading } from "@/hooks/useNavigateWithLoading";
+import { ROUTES } from "@/config/routes";
 import { FullPageLoading } from "@/components/ui/loading/Loading";
-import { documentApi } from "@/services/api/documents";
+import { documentApi } from "@/api/documents";
 import {
   buildDocumentDetailSnapshotState,
   buildRevisionDetailSnapshotState,
 } from "@/features/documents/shared/detailSnapshotHelpers";
 import { getStatusBadgeColor } from "@/utils/status";
-import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
+import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { tr, trFormat } from "@/i18n";
 
 // What the expanded row shows is fetched on demand. To make the row open with its content already in it, the chevron asks for it

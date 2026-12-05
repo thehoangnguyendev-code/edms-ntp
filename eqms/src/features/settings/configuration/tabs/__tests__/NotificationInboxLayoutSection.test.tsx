@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { NotificationInboxLayoutSection } from "../NotificationInboxLayoutSection";
-import type { GeneralConfig } from "../../types";
+import { NotificationInboxLayoutSection } from "@/features/settings/configuration/tabs/NotificationInboxLayoutSection";
+import type { GeneralConfig } from "@/features/settings/configuration/configuration.types";
 
 afterEach(cleanup);
 

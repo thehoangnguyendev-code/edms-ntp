@@ -2,9 +2,9 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const page = vi.hoisted(() => vi.fn());
-vi.mock("@/services/api/trainingActivities", () => ({ trainingMatrixApi: { positionsPage: page } }));
+vi.mock("@/api/trainingActivities", () => ({ trainingMatrixApi: { positionsPage: page } }));
 
-import { WorkPositionChecklist } from "../WorkPositionChecklist";
+import { WorkPositionChecklist } from "@/features/training-activities/jobs/WorkPositionChecklist";
 
 const row = { id: "r1", code: "QA-01", name: "QA Officer", departmentId: "d1", departmentName: "Quality Assurance" };
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { formatAuditActionLabel } from "../actionBadge";
-import { objectHistoryPath } from "../objectHistory";
+import { formatAuditActionLabel } from "@/components/audit-trail/utils/actionBadge";
+import { objectHistoryPath } from "@/features/audit-trail/utils/objectHistory";
 
 describe("audit labels and links", () => {
   it("names one event the same under both codes it was written with", () => {

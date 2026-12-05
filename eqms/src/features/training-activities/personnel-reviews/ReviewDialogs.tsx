@@ -5,8 +5,8 @@ import { Button } from "@/components/ui/button/Button";
 import { Badge } from "@/components/ui/badge/Badge";
 import { Select } from "@/components/ui/select/Select";
 import { SectionLoading } from "@/components/ui/loading/Loading";
-import { trainingError, trainingReviewsApi, type TrainingPersonnelReview, type TrainingReviewClasses, type TrainingReviewRequirement } from "@/services/api/trainingActivities";
-import { WorkPositionChecklist } from "../jobs/WorkPositionChecklist";
+import { trainingError, trainingReviewsApi, type TrainingPersonnelReview, type TrainingReviewClasses, type TrainingReviewRequirement } from "@/api/trainingActivities";
+import { WorkPositionChecklist } from "@/features/training-activities/jobs/WorkPositionChecklist";
 import { tr, trPlural } from "@/i18n";
 
 /** Chooses the Job Roles the review prepares the person for: the training of each comes from its column of the matrix (DEC-TRAINING-2026-11-27-01 B1). */

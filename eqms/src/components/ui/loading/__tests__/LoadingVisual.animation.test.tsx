@@ -1,6 +1,6 @@
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { LoadingVisual } from '../LoadingIndicator';
+import { LoadingVisual } from '@/components/ui/loading/LoadingIndicator';
 
 vi.mock('@/components/branding/BrandLogo', () => ({ useBranding: () => ({}) }));
 afterEach(cleanup);

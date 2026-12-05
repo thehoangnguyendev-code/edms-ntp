@@ -2,10 +2,11 @@ import React, { forwardRef, useEffect, useId, useImperativeHandle, useRef, useSt
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { X } from 'lucide-react';
-import { Button } from '../button';
-import { cn } from '../utils';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/components/ui/utils';
 import styles from './Drawer.module.css';
 import { useLanguage, tr } from "@/i18n";
+import { ModalExitMarker } from "@/components/ui/modal/ModalExit";
 
 export interface DrawerHandle { close: () => void }
 export interface DrawerProps {
@@ -79,7 +80,7 @@ const DrawerContent: React.FC<Omit<DrawerProps, 'open' | 'onExited'>> = ({ title
   }, []);
   const easing = [0.32, 0.72, 0, 1] as const;
   const offset = mobile ? { y: '100%', x: 0 } : { x: 'calc(100% + 16px)', y: 0 };
-  return <div className="fixed inset-0 z-[60] overflow-hidden" data-drawer-overlay>
+  return <div className="fixed inset-0 z-[60] overflow-hidden" data-drawer-overlay><ModalExitMarker />
     <motion.div className="absolute inset-0 bg-slate-900/60" aria-hidden="true" onClick={onClose}
       initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: reduced ? 0 : 0.5 } }} exit={{ opacity: 0, transition: { duration: reduced ? 0 : 0.35 } }} />
     <motion.div ref={panel} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}

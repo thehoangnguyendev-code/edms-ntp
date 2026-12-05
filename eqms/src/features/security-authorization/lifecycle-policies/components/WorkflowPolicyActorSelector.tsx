@@ -2,7 +2,7 @@ import React from "react";
 import { AlertTriangle, Trash2 } from "lucide-react";
 import { Select, type SelectOption } from "@/components/ui/select/Select";
 import { cn } from "@/components/ui/utils";
-import type { ActorCodeOption, WorkflowActionPolicyActorRequest, WorkflowActorType, WorkflowActorTypeOption } from "../types";
+import type { ActorCodeOption, WorkflowActionPolicyActorRequest, WorkflowActorType, WorkflowActorTypeOption } from "@/features/security-authorization/lifecycle-policies/lifecyclePolicies.types";
 import { tr } from "@/i18n";
 function resolveRequiresCode(actorType: WorkflowActorType, options: WorkflowActorTypeOption[]): boolean {
   const opt = options.find((t) => t.value === actorType);

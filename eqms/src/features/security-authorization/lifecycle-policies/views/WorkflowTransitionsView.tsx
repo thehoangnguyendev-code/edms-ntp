@@ -1,4 +1,6 @@
-import { browserQuery } from "@/app/navigation/publicBrowserRouter";
+import { dataText } from "@/components/ui/dataText";
+import { optionText } from "@/components/ui/select/Select";
+import { browserQuery } from "@/lib/navigation/publicBrowserRouter";
 import { useViewState } from "@/hooks/useViewState";
 import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
 import { ConfiguredDesktopFilters } from '@/components/ui/filter/ConfiguredDesktopFilters';
@@ -24,26 +26,27 @@ import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { DataTable, useCustomColumnLayout, type DataTableAction, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { PortalDropdownMenu, DropdownMenuItem } from "@/components/ui/dropdown";
-import { usePortalDropdown, useTableDragScroll } from "@/hooks";
+import { usePortalDropdown } from "@/hooks/usePortalDropdown";
+import { useTableDragScroll } from "@/hooks/useTableDragScroll";
 import type { PortalDropdownPosition } from "@/hooks/usePortalDropdown";
-import { useSecurityESign } from "@/features/security-authorization/shared/useSecurityESign";
+import { useSecurityESign } from "@/hooks/useSecurityESign";
 import { useToast } from "@/components/ui/toast/Toast";
 import { FullPageLoading, SectionLoading } from "@/components/ui/loading/Loading";
 import { AlertModal } from "@/components/ui/modal/AlertModal";
 import { cn } from "@/components/ui/utils";
 import { workflowAuthorization as workflowAuthorizationBreadcrumb } from "@/components/ui/breadcrumb/breadcrumbs/settings";
 import { usePermissions } from "@/hooks/usePermissions";
-import { useDebounce } from "@/hooks";
+import { useDebounce } from "@/hooks/useDebounce";
 import { formatDateTime } from "@/utils/format";
-import { ROUTES } from "@/app/routes.constants";
-import { workflowActionPolicyApi } from "@/services/api/workflowActionPolicy";
-import { extractApiError } from "../workflowPolicyUtils";
+import { ROUTES } from "@/config/routes";
+import { workflowActionPolicyApi } from "@/features/security-authorization/api/workflowActionPolicy";
+import { extractApiError } from "@/features/security-authorization/lifecycle-policies/workflowPolicyUtils";
 import type {
   WorkflowActionPolicy,
   WorkflowActionPolicyOptions,
-} from "../types";
-import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+} from "@/features/security-authorization/lifecycle-policies/lifecyclePolicies.types";
+import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { statusText } from "@/features/security-authorization/shared/humanizeCode";
 import { tr, getCatalogLanguage } from "@/i18n";
 
@@ -203,7 +206,7 @@ export const WorkflowTransitionsView = React.forwardRef<WorkflowTransitionsViewH
   const docTypeOptions: SelectOption[] = useMemo(() => [
     { label: "All", value: "ALL" },
     { label: tr("Global only"), value: "GLOBAL" },
-    ...(options?.documentTypes ?? []).map((d) => ({ label: d.name, value: d.id })),
+    ...(options?.documentTypes ?? []).map((d) => ({ raw: true, label: d.name, value: d.id })),
   ], [options, getCatalogLanguage()]);
 
   const paginated = policies;
@@ -367,7 +370,7 @@ export const WorkflowTransitionsView = React.forwardRef<WorkflowTransitionsViewH
       label: tr("Document Type"),
       sort: { direction: sortKey === "documentTypeName" ? sortDir : undefined, onSort: () => handleSort("documentTypeName") },
       cell: (policy) =>
-        policy.documentTypeName ? <Badge color="purple" size="sm">{policy.documentTypeName}</Badge> : <span className="text-slate-400 italic">{tr("Global")}</span>,
+        policy.documentTypeName ? <Badge color="purple" size="sm">{dataText(policy.documentTypeName)}</Badge> : <span className="text-slate-400 italic">{tr("Global")}</span>,
     },
     { id: "requiredPermissionCode", header: tr("Permission"), label: tr("Permission"), sort: { direction: sortKey === "requiredPermissionCode" ? sortDir : undefined, onSort: () => handleSort("requiredPermissionCode") }, cell: (policy) => policy.requiredPermissionCode },
     { id: "priority", header: "Priority", label: "Priority", sort: { direction: sortKey === "priority" ? sortDir : undefined, onSort: () => handleSort("priority") }, cell: (policy) => policy.priority },
@@ -805,7 +808,7 @@ export const WorkflowTransitionsView = React.forwardRef<WorkflowTransitionsViewH
                     : "bg-white border-slate-200 text-slate-500 font-medium hover:border-slate-300",
                 )}
               >
-                <span className="text-xs">{tr(opt.label)}</span>
+                <span className="text-xs">{optionText(opt)}</span>
                 {workflowFilter === opt.value && <span className="text-emerald-500">✓</span>}
               </button>
             ))}
@@ -824,7 +827,7 @@ export const WorkflowTransitionsView = React.forwardRef<WorkflowTransitionsViewH
                     : "bg-white border-slate-200 text-slate-500 font-medium hover:border-slate-300",
                 )}
               >
-                <span className="text-xs">{tr(opt.label)}</span>
+                <span className="text-xs">{optionText(opt)}</span>
                 {actionFilter === opt.value && <span className="text-emerald-500">✓</span>}
               </button>
             ))}
@@ -843,7 +846,7 @@ export const WorkflowTransitionsView = React.forwardRef<WorkflowTransitionsViewH
                     : "bg-white border-slate-200 text-slate-500 font-medium hover:border-slate-300",
                 )}
               >
-                <span className="text-xs">{tr(opt.label)}</span>
+                <span className="text-xs">{optionText(opt)}</span>
                 {statusFilter === opt.value && <span className="text-emerald-500">✓</span>}
               </button>
             ))}
@@ -862,7 +865,7 @@ export const WorkflowTransitionsView = React.forwardRef<WorkflowTransitionsViewH
                     : "bg-white border-slate-200 text-slate-500 font-medium hover:border-slate-300",
                 )}
               >
-                <span className="text-xs">{tr(opt.label)}</span>
+                <span className="text-xs">{optionText(opt)}</span>
                 {docTypeFilter === opt.value && <span className="text-emerald-500">✓</span>}
               </button>
             ))}
@@ -881,7 +884,7 @@ export const WorkflowTransitionsView = React.forwardRef<WorkflowTransitionsViewH
                     : "bg-white border-slate-200 text-slate-500 font-medium hover:border-slate-300",
                 )}
               >
-                <span className="text-xs">{tr(opt.label)}</span>
+                <span className="text-xs">{optionText(opt)}</span>
                 {activeFilter === opt.value && <span className="text-emerald-500">✓</span>}
               </button>
             ))}
@@ -900,7 +903,7 @@ export const WorkflowTransitionsView = React.forwardRef<WorkflowTransitionsViewH
                     : "bg-white border-slate-200 text-slate-500 font-medium hover:border-slate-300",
                 )}
               >
-                <span className="text-xs">{tr(opt.label)}</span>
+                <span className="text-xs">{optionText(opt)}</span>
                 {systemFilter === opt.value && <span className="text-emerald-500">✓</span>}
               </button>
             ))}

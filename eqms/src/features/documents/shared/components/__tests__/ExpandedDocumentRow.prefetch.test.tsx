@@ -4,15 +4,15 @@ import { render, screen } from "@testing-library/react";
 
 const getDocumentVersions = vi.fn();
 const getRevisionById = vi.fn();
-vi.mock("@/services/api/documents", () => ({
+vi.mock("@/api/documents", () => ({
   documentApi: {
     getDocumentVersions: (...args: unknown[]) => getDocumentVersions(...args),
     getRevisionById: (...args: unknown[]) => getRevisionById(...args),
   },
 }));
-vi.mock("@/hooks", () => ({ useNavigateWithLoading: () => ({ navigateTo: vi.fn(), navigateToPrepared: vi.fn(), isNavigating: false }) }));
+vi.mock("@/hooks/useNavigateWithLoading", () => ({ useNavigateWithLoading: () => ({ navigateTo: vi.fn(), navigateToPrepared: vi.fn(), isNavigating: false }) }));
 
-import { ExpandedDocumentRow, preloadExpandedDocumentDetails } from "../ExpandedDocumentRow";
+import { ExpandedDocumentRow, preloadExpandedDocumentDetails } from "@/features/documents/shared/components/ExpandedDocumentRow";
 
 const versions = [{ id: "v1", revisionNumber: "1.0.0", created: "01/10/2026 10:00:00", openedBy: "Ann", revisionName: "First", status: "Effective", statusCode: "EFFECTIVE" }];
 

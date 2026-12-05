@@ -1,6 +1,6 @@
 import type { ComponentType } from "react";
-import { NAV_CONFIG } from "@/app/navigation";
-import type { NavItem } from "@/types";
+import { NAV_CONFIG } from "@/config/menu";
+import type { NavItem } from "@/types/app";
 
 export type ModuleIcon = ComponentType<{ className?: string }>;
 

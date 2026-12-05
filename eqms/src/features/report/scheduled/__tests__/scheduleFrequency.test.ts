@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SPEC, describeFrequency, fromCron, toCron, type FrequencySpec } from "../scheduleFrequency";
+import { DEFAULT_SPEC, describeFrequency, fromCron, toCron, type FrequencySpec } from "@/features/report/scheduled/scheduleFrequency";
 
 const spec = (patch: Partial<FrequencySpec>): FrequencySpec => ({ ...DEFAULT_SPEC, ...patch });
 

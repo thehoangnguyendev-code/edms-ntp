@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
-import type { NotificationConfig } from '../../types';
-import { NotificationTab } from '../NotificationTab';
+import type { NotificationConfig } from '@/features/settings/configuration/configuration.types';
+import { NotificationTab } from '@/features/settings/configuration/tabs/NotificationTab';
 import { ToastProvider } from '@/components/ui/toast/Toast';
 
-vi.mock('../DeliveryFailuresTable', () => ({ DeliveryFailuresTable: () => null }));
+vi.mock('@/features/settings/configuration/tabs/DeliveryFailuresTable', () => ({ DeliveryFailuresTable: () => null }));
 
 function Example({ onValue }: { onValue: (c: NotificationConfig) => void }) {
   const [config, setConfig] = useState({

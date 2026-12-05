@@ -69,7 +69,7 @@ class GlobalSearchServiceTest {
                 mock(com.eqms.service.training.TrainingRequirementService.class), mock(com.eqms.service.training.TrainingMatrixService.class),
                 mock(com.eqms.service.training.TrainingAssessmentLibraryService.class), mock(com.eqms.service.training.TrainingJobAssignmentService.class),
                 mock(ReportPlatformService.class), mock(com.eqms.service.report.ReportTemplateService.class), mock(PermissionSetService.class),
-                mock(AccessProfileService.class), notifications, dictionaries, mock(EducationManagementService.class), mock(com.eqms.controller.BackupRestoreController.class));
+                mock(AccessProfileService.class), notifications, dictionaries, mock(EducationManagementService.class), mock(com.eqms.controller.BackupMonitoringController.class));
     }
 
     @AfterEach

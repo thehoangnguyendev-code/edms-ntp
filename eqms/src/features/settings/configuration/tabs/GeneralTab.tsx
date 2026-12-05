@@ -1,14 +1,14 @@
 import { tr as __ariaTr } from "@/i18n";
 ﻿import React, { useState, useEffect } from 'react';
-import { GeneralConfig } from '../types';
+import { GeneralConfig } from '@/features/settings/configuration/configuration.types';
 import { Select } from '@/components/ui/select/Select';
 import { Checkbox } from '@/components/ui/checkbox/Checkbox';
 import { FieldHint } from '@/components/ui/form/FieldHint';
 import { ImageIcon, PanelTop } from 'lucide-react';
 import { Button } from '@/components/ui/button/Button';
 import { useToast } from '@/components/ui/toast/Toast';
-import { settingsApi } from '@/services/api/settings';
-import { DEFAULT_FOOTER_LEFT, DEFAULT_SYSTEM_HEADER_TITLE, type LoginCarouselConfig } from '@/services/api/branding';
+import { settingsApi } from '@/api/settings';
+import { DEFAULT_FOOTER_LEFT, DEFAULT_SYSTEM_HEADER_TITLE, type LoginCarouselConfig } from '@/api/branding';
 import { Switch } from '@/components/ui/switch';
 import { AppShortcutSection } from './AppShortcutSection';
 import { AuditTabViewSection } from './AuditTabViewSection';

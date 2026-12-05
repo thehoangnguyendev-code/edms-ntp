@@ -2,7 +2,7 @@ import React, { createContext, useContext, useEffect, useRef, useState } from "r
 import { motion, useReducedMotion } from "framer-motion";
 import { cn } from "@/components/ui/utils";
 import { CountUp } from "./CountUp";
-import { DEFAULT_GRID, EASE, VisualBackdrop, VisualWash } from "./VisualParts";
+import { DEFAULT_GRID, EASE, VisualBackdrop, VisualWash } from "@/components/ui/animated-card/visualParts";
 
 /**
  * Animated card family (visual language from badtz-ui animated-card-1/2/3).

@@ -7,7 +7,6 @@
 /eqms/.env.local
 /eqms/.env.*.local
 /eqms-backend/target/
-/eqms-backup-agent/target/
 /eqms-backend/storage/
 /eqms-backend/tmp/
 /eqms-backend/logs/
@@ -40,6 +39,14 @@
 /.claude/skills/*
 !/.claude/skills/eqms-validation-engineering/
 !/.claude/skills/eqms-validation-engineering/**
+!/.claude/skills/bulletproof-react-architecture/
+!/.claude/skills/bulletproof-react-architecture/**
+!/.claude/skills/vercel-react-best-practices/
+!/.claude/skills/vercel-react-best-practices/**
+!/.claude/skills/vercel-composition-patterns/
+!/.claude/skills/vercel-composition-patterns/**
+!/.claude/skills/web-design-guidelines/
+!/.claude/skills/web-design-guidelines/**
 /.vscode/
 
 # Build artifacts
@@ -63,3 +70,6 @@
 
 # Nested git metadata kept only as a local backup; never part of the repo index.
 eqms/.git_disabled/
+
+# server-side backup settings with credentials (DEC-BACKUP-2026-12-04-01)
+/scripts/backup/infra/backup.env

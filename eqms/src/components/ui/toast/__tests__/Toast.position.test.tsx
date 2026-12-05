@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
-import { ToastProvider, useToast } from '../Toast';
+import { ToastProvider, useToast } from '@/components/ui/toast/Toast';
 
 const branding = vi.hoisted(() => ({ value: {} as Record<string, unknown> }));
 vi.mock('@/components/branding/BrandLogo', () => ({ useBranding: () => branding.value }));

@@ -1,7 +1,7 @@
-import { TrainingPersonName } from "../shared/TrainingPersonName";
+import { TrainingPersonName } from "@/components/training/TrainingPersonName";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePersistedState } from "@/hooks/usePersistedState";
-import { resettingDates, useDateRange, useDepartmentNameOptions } from "../shared/useListFilters";
+import { resettingDates, useDateRange, useDepartmentNameOptions } from "@/hooks/listFilters";
 import { useNavigate } from "react-router-dom";
 import { MoreVertical } from "lucide-react";
 import { IconEye, IconPlus, IconCheck, IconBan, IconPhotoShare, IconX, IconInfoCircle, IconFileDownload, IconFileTypeDocx, IconFileTypePdf } from "@tabler/icons-react";
@@ -11,8 +11,8 @@ import { PageHeader } from "@/components/ui/page/PageHeader";
 import { Button } from "@/components/ui/button/Button";
 import { Badge } from "@/components/ui/badge/Badge";
 import { FormModal } from "@/components/ui/modal/FormModal";
-import { FormField } from "@/components/ui/form/ResponsiveForm";
-import { Textarea } from "../shared/TrainingFields";
+import { FormField } from "@/components/ui/form/responsiveForm";
+import { Textarea } from "@/components/training/trainingFields";
 import { Select } from "@/components/ui/select/Select";
 import { Checkbox } from "@/components/ui/checkbox/Checkbox";
 import {
@@ -26,24 +26,24 @@ import { PortalDropdownMenu, DropdownMenuItem } from "@/components/ui/dropdown";
 import { useToast } from "@/components/ui/toast/Toast";
 import { usePortalDropdown } from "@/hooks/usePortalDropdown";
 import { usePermissions } from "@/hooks/usePermissions";
-import { useServerTable } from "@/features/settings/shared/hooks/useServerTable";
+import { useServerTable } from "@/hooks/useServerTable";
 import {
   ReportListToolbar,
   type ReportSelectFilter,
-} from "@/features/report/shared/ReportListToolbar";
+} from "@/components/table/ReportListToolbar";
 import {
   trainingActivitiesApi,
   trainingError,
   trainingSpecimenApi,
   type TrainingSpecimen,
-} from "@/services/api/trainingActivities";
+} from "@/api/trainingActivities";
 import {
   day,
   trainingBreadcrumbs,
-  TRAINING_PAGES } from "../shared/trainingLabels";
-import { SpecimenImagePicker } from "../shared/SpecimenImagePicker";
+  TRAINING_PAGES } from "@/utils/labels/trainingLabels";
+import { SpecimenImagePicker } from "@/features/training-activities/shared/SpecimenImagePicker";
 import { tr } from "@/i18n";
-import { useWaitingForMe } from "@/features/navigation/useWaitingForMe";
+import { useWaitingForMe } from "@/hooks/useWaitingForMe";
 
 
 /** Specimen signatures. The image is never in the list: it is opened on request, with a check each time, and the opening is recorded in the Audit Trail. */

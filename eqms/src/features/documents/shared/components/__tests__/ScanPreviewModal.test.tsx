@@ -2,13 +2,13 @@ import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
-vi.mock("../DocumentPdfViewer", () => ({
+vi.mock("@/components/document-viewer/DocumentPdfViewer", () => ({
   DocumentPdfViewer: ({ fileUrl, forceHideDownloadAndPrint }: { fileUrl: string; forceHideDownloadAndPrint?: boolean }) => (
     <div data-testid="pdf-viewer" data-url={fileUrl} data-locked={String(Boolean(forceHideDownloadAndPrint))} />
   ),
 }));
 
-import { ScanPreviewModal } from "../ScanPreviewModal";
+import { ScanPreviewModal } from "@/features/documents/shared/components/ScanPreviewModal";
 
 const createUrl = vi.fn(() => "blob:scan-1");
 const revokeUrl = vi.fn();

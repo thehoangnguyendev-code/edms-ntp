@@ -3,7 +3,7 @@ import { StrictMode, useRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { gsap } from "@/lib/gsap";
 import { BarFill } from "@/components/ui/progress/BarFill";
-import { useBarWipe } from "../useBarFill";
+import { useBarWipe } from "@/hooks/useBarFill";
 
 const motion = (reduce: boolean) => vi.stubGlobal("matchMedia", (query: string) => ({ matches: reduce && query.includes("reduce"), media: query }));
 const Bar = ({ percent }: { percent: number }) => <div data-testid="track"><BarFill percent={percent} className="x" /></div>;

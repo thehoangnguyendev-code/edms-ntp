@@ -40,6 +40,9 @@ public final class AuditObjectRegistry {
         entry("Backup Alerts & Recipients", 'A', "BACKUPALERT");
         entry("Backup Alerts & Recipients", 'B', "BACKUPALERTRECIPIENT", "BACKUPALERTRULE");
         entry("Backup History", 'A', "BACKUP", "BACKUPEXPORT", "BACKUPINSPECTION");
+        // DEC-BACKUP-2026-12-04-01: the restore records and the monitoring settings of the server-side backup
+        entry("Restore Records", 'A', "RESTORERECORD");
+        entry("Backup Monitoring Settings", 'B', "BACKUPMONITORINGSETTINGS");
         entry("Backup Policy", 'B', "BACKUPPOLICY");
         // The Backup Status Overview menu was replaced by the dashboard widgets; the store check is shown with the store it checks (AUTHZ-COMPLETION-2026-11-21).
         entry("Backup Storage & Encryption", 'C', "BACKUPSTORESCRUB");

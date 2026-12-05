@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
-import { CalendarDays, FileText, MapPin, User, Users, Check, TriangleAlert, Pencil, Copy, Trash2 } from "lucide-react";
+import { CalendarDays, CalendarPlus, FileText, MapPin, User, Users, Check, TriangleAlert, Pencil, Copy, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge/Badge";
 import { tr, trFormat } from "@/i18n";
-import { ASSESSMENT_COLOR, DELIVERY_COLOR, METHOD_COLOR } from "../../shared/trainingLabels";
+import { ASSESSMENT_COLOR, DELIVERY_COLOR, METHOD_COLOR } from "@/utils/labels/trainingLabels";
 
 /** What a session card shows. The New screen fills it from the drafts, the other screens from the sessions of the activity. */
 export interface SessionCardData {
@@ -38,12 +38,13 @@ const IconAction = ({ icon, label, onClick }: { icon: ReactNode; label: string; 
   <button type="button" aria-label={label} title={label} onClick={onClick} className="flex-shrink-0 rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-slate-100">{icon}</button>
 );
 
-/** The three small buttons of a card: change, copy, remove. */
-export function SessionCardTools({ onEdit, onCopy, onRemove }: { onEdit?: () => void; onCopy?: () => void; onRemove?: () => void }) {
+/** The small buttons of a card: change, copy, repeat on other days, remove. */
+export function SessionCardTools({ onEdit, onCopy, onRepeat, onRemove }: { onEdit?: () => void; onCopy?: () => void; onRepeat?: () => void; onRemove?: () => void }) {
   return (
     <div className="flex items-center">
       {onEdit && <IconAction icon={<Pencil className="h-4 w-4" />} label={tr("Edit session")} onClick={onEdit} />}
       {onCopy && <IconAction icon={<Copy className="h-4 w-4" />} label={tr("Copy session")} onClick={onCopy} />}
+      {onRepeat && <IconAction icon={<CalendarPlus className="h-4 w-4" />} label={tr("Repeat on other days")} onClick={onRepeat} />}
       {onRemove && <IconAction icon={<Trash2 className="h-4 w-4" />} label={tr("Remove session")} onClick={onRemove} />}
     </div>
   );

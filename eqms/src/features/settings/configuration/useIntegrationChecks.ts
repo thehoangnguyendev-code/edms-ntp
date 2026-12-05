@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { settingsApi, type IntegrationChecks } from '@/services/api/settings';
+import { settingsApi, type IntegrationChecks } from '@/api/settings';
 
 /**
  * The last "Test connection" result of Storage and OnlyOffice, held by the page so that both tabs show the same facts and a test run in one tab is visible at once.

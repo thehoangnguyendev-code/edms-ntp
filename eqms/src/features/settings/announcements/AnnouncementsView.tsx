@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/table/DataTable";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { TablePagination } from "@/components/ui/table/TablePagination";
-import { TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
+import { TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import {
   FullPageLoading,
   SectionLoading,
@@ -37,11 +37,12 @@ import { FilterSearchInput } from "@/components/ui/filter/FilterSearchInput";
 import { PortalDropdownMenu, DropdownMenuItem } from "@/components/ui/dropdown";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { useToast } from "@/components/ui/toast/Toast";
-import { useDebounce, usePortalDropdown } from "@/hooks";
+import { useDebounce } from "@/hooks/useDebounce";
+import { usePortalDropdown } from "@/hooks/usePortalDropdown";
 import { usePermissions } from "@/hooks/usePermissions";
-import { announcementApi } from "@/services/api/announcements";
+import { announcementApi } from "@/api/announcements";
 import { getApiErrorMessage } from "@/utils/apiError";
-import { ROUTES } from "@/app/routes.constants";
+import { ROUTES } from "@/config/routes";
 import { systemAnnouncements } from "@/components/ui/breadcrumb/breadcrumbs/settings";
 import {
   SEVERITY_FILTER_OPTIONS,
@@ -50,10 +51,10 @@ import {
   type AnnouncementSortKey,
   type SeverityFilter,
   type StateFilter,
-} from "./announcementFilters";
-import type { Announcement, AnnouncementState } from "./types";
+} from "@/utils/announcementFilters";
+import type { Announcement, AnnouncementState } from "@/types/announcements.types";
 import { displayDateTime } from "@/utils/format";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr } from "@/i18n";
 
 const STATE_BADGE: Record<

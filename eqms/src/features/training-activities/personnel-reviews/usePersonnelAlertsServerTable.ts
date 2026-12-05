@@ -1,8 +1,8 @@
 import { useCallback, useMemo, useState } from "react";
 import { usePersistedState } from "@/hooks/usePersistedState";
-import { useServerTable } from "@/features/settings/shared/hooks/useServerTable";
-import { trainingError, trainingPersonnelEventsApi, type TrainingPersonnelEvent } from "@/services/api/trainingActivities";
-import { useDateRange, useDepartmentNameOptions } from "../shared/useListFilters";
+import { useServerTable } from "@/hooks/useServerTable";
+import { trainingError, trainingPersonnelEventsApi, type TrainingPersonnelEvent } from "@/api/trainingActivities";
+import { useDateRange, useDepartmentNameOptions } from "@/hooks/listFilters";
 
 /**
  * The alerts of the system, listed the same way as the other lists of Training: the filters, the dates, the search, the sort and the paging are done by the server and

@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Bell, BellRing, Mail, MonitorSmartphone } from 'lucide-react';
 import { cn } from '@/components/ui/utils';
-import { Switch } from '@/components/ui';
+import { Switch } from "@/components/ui/switch/Switch";
 import { FormSection } from '@/components/ui/form/FormSection';
 import { useAuth } from '@/contexts/AuthContext';
-import { notificationApi } from '@/services/api/notifications';
+import { notificationApi } from '@/api/notifications';
 import { useToast } from '@/components/ui/toast';
 import { tr } from "@/i18n";
 

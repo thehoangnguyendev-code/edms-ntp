@@ -1,13 +1,13 @@
-import "../../testing/browserStubs";
+import "@/features/report/testing/browserStubs";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({ recipientPeople: vi.fn(), recipientGroups: vi.fn() }));
-vi.mock("@/services/api/reports", () => ({ reportsApi: api }));
+vi.mock("@/api/reports", () => ({ reportsApi: api }));
 // The picker of the people of a Training is the same one; its own source is not used here.
-vi.mock("@/services/api/trainingActivities", () => ({ trainingProposalApi: { queryPeople: vi.fn(), peopleGroups: vi.fn() } }));
+vi.mock("@/api/trainingActivities", () => ({ trainingProposalApi: { queryPeople: vi.fn(), peopleGroups: vi.fn() } }));
 
-import { ScheduleRecipientsField } from "../ScheduleRecipientsField";
+import { ScheduleRecipientsField } from "@/features/report/scheduled/ScheduleRecipientsField";
 
 const anne = { id: "a", fullName: "Anne Tran", employeeCode: "E-001", username: "anne", email: "anne@example.test", department: "QA", position: "Specialist", businessUnit: "Plant" };
 const bob = { id: "b", fullName: "Bob Le", employeeCode: "E-002", username: "bob", email: "bob@example.test", department: "QC", position: "Analyst", businessUnit: "Plant" };

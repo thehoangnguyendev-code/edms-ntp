@@ -6,9 +6,9 @@ vi.mock('@/hooks/usePermissions', () => ({ usePermissions: () => ({ hasPermissio
 vi.mock('@/hooks/useLeaveGuard', () => ({ useLeaveGuard: () => ({ go: state.go, modal: null }) }));
 vi.mock('@/components/ui/toast/Toast', () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 vi.mock('@/components/ui/page/PageHeader', () => ({ PageHeader: ({ title, actions }: any) => <header><h1>{title}</h1>{actions}</header> }));
-vi.mock('@/services/api/settings', () => ({ settingsApi: { getDocumentPropertiesConfig: state.load, updateDocumentPropertiesConfig: state.save, getDocumentDutyReminders: state.duties } }));
-vi.mock('@/services/api', () => ({ documentNameFormatApi: { getFormats: async () => [] } }));
-import { DocumentPropertiesView } from '../DocumentPropertiesView';
+vi.mock('@/api/settings', () => ({ settingsApi: { getDocumentPropertiesConfig: state.load, updateDocumentPropertiesConfig: state.save, getDocumentDutyReminders: state.duties } }));
+vi.mock("@/features/settings/api/documentNameFormats", () => ({ documentNameFormatApi: { getFormats: async () => [] } }));
+import { DocumentPropertiesView } from '@/features/settings/document-administration/DocumentPropertiesView';
 
 beforeEach(() => {
   state.canManage = true; state.go.mockClear(); state.save.mockReset(); state.load.mockReset();

@@ -1,4 +1,4 @@
-import { navigateBack } from "@/app/navigation/backNavigation";
+import { navigateBack } from "@/lib/navigation/backNavigation";
 import { useLeaveGuard } from "@/hooks/useLeaveGuard";
 import React from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -9,14 +9,14 @@ import { Button } from "@/components/ui/button/Button";
 import { Badge } from "@/components/ui/badge/Badge";
 import { flagColor } from "@/utils/status";
 import { FormSection } from "@/components/ui/form/FormSection";
-import { FormField, Input } from "@/components/ui/form/ResponsiveForm";
+import { FormField, Input } from "@/components/ui/form/responsiveForm";
 import { Select } from "@/components/ui/select";
 import { AlertModal } from "@/components/ui/modal/AlertModal";
 import { useToast } from "@/components/ui/toast/Toast";
 import { usePermissions } from "@/hooks/usePermissions";
-import { defaultReportLayout, reportError } from "@/services/api/reportTemplates";
-import { reportAppearanceApi, type ReportAppearance } from "@/services/api/reportAppearance";
-import { reportBreadcrumbs } from "../shared/reportBreadcrumbs";
+import { defaultReportLayout, reportError } from "@/api/reportTemplates";
+import { reportAppearanceApi, type ReportAppearance } from "@/features/report/api/reportAppearance";
+import { reportBreadcrumbs } from "@/features/report/shared/reportBreadcrumbs";
 import { ReportAppearanceEditor } from "./ReportAppearanceEditor";
 import { tr } from "@/i18n";
 
@@ -72,7 +72,7 @@ export const ReportAppearanceView: React.FC = () => {
     let alive = true;
     reportAppearanceApi
       .list({ limit: 100, sort: "name", direction: "asc" })
-      .then((result) => alive && setChoices(result.data.map((row) => ({ label: row.name, value: row.id }))))
+      .then((result) => alive && setChoices(result.data.map((row) => ({ raw: true, label: row.name, value: row.id }))))
       .catch(() => undefined);
     return () => {
       alive = false;

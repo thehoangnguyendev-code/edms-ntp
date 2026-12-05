@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { localizationApi, type UserLocalizationPreferences } from '@/services/api/localization';
+import { localizationApi, type UserLocalizationPreferences } from '@/api/localization';
 import {
   LOCALIZATION_UPDATED_EVENT,
   normalizeApplicationLanguage,

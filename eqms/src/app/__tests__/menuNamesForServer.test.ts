@@ -2,9 +2,9 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { NAV_CONFIG } from '@/app/navigation';
+import { NAV_CONFIG } from '@/config/menu';
 import { translateLabel } from '@/i18n';
-import type { NavItem } from '@/types';
+import type { NavItem } from "@/types/app";
 
 /**
  * The server searches the pages of the menu, and only this application knows their Vietnamese names. They are kept for the server in one file of its

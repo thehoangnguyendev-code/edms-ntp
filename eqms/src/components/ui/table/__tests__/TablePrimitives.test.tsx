@@ -1,8 +1,8 @@
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { TableMarkup } from "../TablePrimitives";
-import { DataTable } from "../DataTable";
+import { TableMarkup } from "@/components/ui/table/tablePrimitives";
+import { DataTable } from "@/components/ui/table/DataTable";
 
 describe("shared table DOM contract", () => {
   it("preserves refs, merged cells, native attributes and editable controls without DOM wrappers", () => {

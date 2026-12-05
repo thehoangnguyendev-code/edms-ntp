@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_WORKFLOW_TABS, workflowTabsFor } from "../DocumentWorkflowLayout";
+import { DEFAULT_WORKFLOW_TABS, workflowTabsFor } from "@/features/documents/shared/layouts/DocumentWorkflowLayout";
 
 describe("workflowTabsFor", () => {
   it("leaves out Training Information for a revision of a document that does not require training", () => {

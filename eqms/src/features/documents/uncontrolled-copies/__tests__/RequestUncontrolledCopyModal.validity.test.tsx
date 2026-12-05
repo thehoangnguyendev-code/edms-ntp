@@ -4,13 +4,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ getContext: vi.fn() }));
 
-vi.mock("@/services/api/uncontrolledCopy", () => ({ uncontrolledCopyApi: { getUncontrolledCopyRequestContext: mocks.getContext, requestUncontrolledCopy: vi.fn() } }));
-vi.mock("@/services/api/metadata", () => ({ metadataApi: { getUsersLookup: vi.fn().mockResolvedValue([]) } }));
+vi.mock("@/features/documents/api/uncontrolledCopy", () => ({ uncontrolledCopyApi: { getUncontrolledCopyRequestContext: mocks.getContext, requestUncontrolledCopy: vi.fn() } }));
+vi.mock("@/api/metadata", () => ({ metadataApi: { getUsersLookup: vi.fn().mockResolvedValue([]) } }));
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 vi.mock("@/components/ui/esign-modal/ESignatureModal", () => ({ ESignatureModal: () => null }));
-vi.mock("../UncontrolledCopyMarkingPreview", () => ({ UncontrolledCopyMarkingPreview: () => null }));
+vi.mock("@/components/marking/UncontrolledCopyMarkingPreview", () => ({ UncontrolledCopyMarkingPreview: () => null }));
 
-import { RequestUncontrolledCopyModal } from "../RequestUncontrolledCopyModal";
+import { RequestUncontrolledCopyModal } from "@/features/documents/uncontrolled-copies/RequestUncontrolledCopyModal";
 
 const context = (overrides: Record<string, unknown> = {}) => ({
   documentId: "d1", documentNumber: "SOP.0037", documentTitle: "Cleaning", documentTypeName: "SOP", revisionNumber: "2.0",

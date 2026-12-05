@@ -1,19 +1,19 @@
 import { useCallback, useEffect, useState } from "react";
-import { useEntityChanged } from "@/features/realtime/useEntityChanged";
+import { useEntityChanged } from "@/hooks/useEntityChanged";
 import { Badge } from "@/components/ui/badge/Badge";
 import { Button } from "@/components/ui/button/Button";
-import { FormField } from "@/components/ui/form/ResponsiveForm";
+import { FormField } from "@/components/ui/form/responsiveForm";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { useToast } from "@/components/ui/toast/Toast";
 import { DataTable, type DataTableAction, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { useTableDragScroll } from "@/hooks/useTableDragScroll";
-import { trainingError, trainingPaperApi, type TrainingActivityDetail, type TrainingPaperPack, type TrainingSession } from "@/services/api/trainingActivities";
-import { Textarea } from "../../shared/TrainingFields";
-import { TabBlock } from "../../shared/TrainingDetailLayout";
-import { localized, saveBlob } from "../../shared/trainingLabels";
+import { trainingError, trainingPaperApi, type TrainingActivityDetail, type TrainingPaperPack, type TrainingSession } from "@/api/trainingActivities";
+import { Textarea } from "@/components/training/trainingFields";
+import { TabBlock } from "@/features/training-activities/shared/TrainingDetailLayout";
+import { localized, saveBlob } from "@/utils/labels/trainingLabels";
 import { displayDateTime } from "@/utils/format";
-import { LedgerAction, LedgerList, LedgerNote, LedgerRow } from "./workspace/ledger";
-import { RowActionsMenu, type RowAction } from "./workspace/RowActionsMenu";
+import { LedgerAction, LedgerList, LedgerNote, LedgerRow } from "@/features/training-activities/activities/components/workspace/ledger";
+import { RowActionsMenu, type RowAction } from "@/features/training-activities/activities/components/workspace/RowActionsMenu";
 import { tr, trPlural } from "@/i18n";
 
 export const DELIVERY_LABEL: Record<string, string> = localized({ ELECTRONIC: "Electronic", PAPER: "Paper", MIXED: "Mixed" });

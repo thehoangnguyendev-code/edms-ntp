@@ -1,7 +1,7 @@
 ﻿import React, { useEffect, useState } from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FormModal } from '../FormModal';
+import { FormModal } from '@/components/ui/modal/FormModal';
 import { useOpenedFormDirty } from '@/hooks/useFormDirty';
 
 afterEach(cleanup);

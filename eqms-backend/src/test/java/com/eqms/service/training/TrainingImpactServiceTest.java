@@ -508,4 +508,24 @@ class TrainingImpactServiceTest {
         order.verify(jdbc).update(contains("insert into training_required_people_history"), any(), any(), any(), eq(lineId));
         order.verify(jdbc).update(contains("delete from training_required_people"), eq(lineId), eq(false));
     }
+
+    /** Owner 2026-12-04: a department card waiting for its matrix opens the matrix of that department (the version being prepared before the one in use); never for another department. */
+    @Test
+    void aCardWaitingForTheMatrixCarriesTheMatrixToOpenOnlyForItsOwnDepartment() {
+        UUID other = UUID.randomUUID(), draft = UUID.randomUUID();
+        Map<String, Object> waiting = line(departmentId, true, "MATRIX_UPDATE_PENDING", true, false);
+        Map<String, Object> elsewhere = line(other, true, "MATRIX_UPDATE_PENDING", true, false);
+        Map<String, Object> done = line(departmentId, true, "DONE", true, false);
+        when(jdbc.queryForList(contains("l.activity_id = ? order by"), eq(activityId))).thenReturn(List.of(waiting, elsewhere, done));
+        when(access.inScope(actor, departmentId)).thenReturn(true);
+        when(access.inScope(actor, other)).thenReturn(false);
+        when(jdbc.queryForList(contains("case when v.status = 'EFFECTIVE' then 1 else 0 end"), eq(UUID.class), eq(departmentId))).thenReturn(List.of(draft));
+
+        List<Map<String, Object>> lines = service.departmentLines(actor, activityId);
+
+        assertThat(lines.get(0).get("matrixVersionId")).isEqualTo(draft);
+        assertThat(lines.get(1).get("matrixVersionId")).isNull();
+        assertThat(lines.get(1).get("canOpen")).isEqualTo(false);
+        assertThat(lines.get(2).get("matrixVersionId")).isNull();
+    }
 }

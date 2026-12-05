@@ -9,10 +9,10 @@ import {
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { cn } from "@/components/ui/utils";
 import { StatusBadge, type StatusType } from "@/components/ui/badge/Badge";
-import { documentApi } from "@/services/api/documents";
-import type { DocumentListItem } from "@/features/documents/document-list/types";
-import { ParentDocument, RelatedDocument } from "../types";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { documentApi } from "@/api/documents";
+import type { DocumentListItem } from "@/features/documents/document-list/documentList.types";
+import { ParentDocument, RelatedDocument } from "@/features/documents/document-list/document-creation/new-tabs/subtabs/subtabs.types";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr } from "@/i18n";
 
 const mapDocumentListItemToRelation = (item: DocumentListItem): RelatedDocument => ({

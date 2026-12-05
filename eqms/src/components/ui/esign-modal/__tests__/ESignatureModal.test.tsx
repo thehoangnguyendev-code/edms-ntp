@@ -4,8 +4,8 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 const mocks = vi.hoisted(() => ({ verify: vi.fn() }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { username: "admin", fullName: "Admin User", employeeCode: "A1" } }) }));
-vi.mock("@/services/api/auth", () => ({ authApi: { verifyESignature: mocks.verify } }));
-import { ESignatureModal } from "../ESignatureModal";
+vi.mock("@/api/auth", () => ({ authApi: { verifyESignature: mocks.verify } }));
+import { ESignatureModal } from "@/components/ui/esign-modal/ESignatureModal";
 
 beforeEach(() => {
   vi.clearAllMocks();

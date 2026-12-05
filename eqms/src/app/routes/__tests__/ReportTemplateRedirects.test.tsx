@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { describe, expect, it } from "vitest";
-import { LegacyReportTemplateRedirect, ReportRevisionToLibraryRedirect } from "../ReportTemplateRedirects";
+import { LegacyReportTemplateRedirect, ReportRevisionToLibraryRedirect } from "@/app/routes/ReportTemplateRedirects";
 
 function Where() {
   return <p data-testid="where">{useLocation().pathname}</p>;

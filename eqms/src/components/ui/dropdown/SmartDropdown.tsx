@@ -1,7 +1,7 @@
 import React, { useRef, useEffect, useLayoutEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { cn } from '../utils';
-import { useDropdownPosition } from '@/hooks';
+import { cn } from '@/components/ui/utils';
+import { useDropdownPosition } from "@/hooks/useDropdownPosition";
 
 /**
  * Smart Dropdown Menu with auto-positioning

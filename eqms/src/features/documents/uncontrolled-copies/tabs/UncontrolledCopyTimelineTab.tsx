@@ -3,8 +3,8 @@ import { CONTROL_STATE_CLASSES } from "@/components/ui/controlState";
 import {
   SignatureFields,
   type SignatureRecord,
-} from "@/features/documents/shared/components/SignatureFields";
-import type { UncontrolledCopy } from "@/services/api/uncontrolledCopy";
+} from "@/components/signatures/SignatureFields";
+import type { UncontrolledCopy } from "@/features/documents/api/uncontrolledCopy";
 import { tr } from "@/i18n";
 
 const ReadOnlyField: React.FC<{
@@ -24,7 +24,7 @@ const ReadOnlyField: React.FC<{
 );
 
 /** Same readonly-input pair layout as the Revision detail's Signatures tab
- *  (@/features/documents/shared/components/SignatureFields) -- every lifecycle action always
+ *  (@/components/signatures/SignatureFields) -- every lifecycle action always
  *  shown, not just the ones that already happened, so the user can see at a glance what's still
  *  pending versus done. */
 export const UncontrolledCopyTimelineTab: React.FC<{

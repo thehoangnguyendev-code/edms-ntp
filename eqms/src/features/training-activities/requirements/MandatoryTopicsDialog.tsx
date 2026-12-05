@@ -3,11 +3,11 @@ import { Button } from "@/components/ui/button/Button";
 import { Badge } from "@/components/ui/badge/Badge";
 import { Checkbox } from "@/components/ui/checkbox/Checkbox";
 import { FormModal } from "@/components/ui/modal/FormModal";
-import { FormField } from "@/components/ui/form/ResponsiveForm";
+import { FormField } from "@/components/ui/form/responsiveForm";
 import { SectionLoading } from "@/components/ui/loading/Loading";
 import { statusColor } from "@/components/ui/badge/statusColors";
-import { trainingError, trainingMandatoryTopicsApi, type TrainingMandatoryTopic } from "@/services/api/trainingActivities";
-import { Input, Textarea } from "../shared/TrainingFields";
+import { trainingError, trainingMandatoryTopicsApi, type TrainingMandatoryTopic } from "@/api/trainingActivities";
+import { Input, Textarea } from "@/components/training/trainingFields";
 import { tr } from "@/i18n";
 
 type Draft = { id?: string; name: string; nameVi: string; keyword: string; active: boolean; reason: string };

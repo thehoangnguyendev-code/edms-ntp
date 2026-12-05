@@ -3,8 +3,8 @@ import { FormSection } from "@/components/ui/form/FormSection";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import { Checkbox } from "@/components/ui/checkbox/Checkbox";
 import { FullPageLoading } from "@/components/ui/loading/Loading";
-import type { SeparationRule } from "@/services/api";
-import { inSentence, statusText } from "../shared/humanizeCode";
+import type { SeparationRule } from "@/features/security-authorization/api/workflowActionPolicy";
+import { inSentence, statusText } from "@/features/security-authorization/shared/humanizeCode";
 import { tr, trFormat } from "@/i18n";
 
 /** The rule as one plain sentence, e.g. "The author of the version cannot approve template". */

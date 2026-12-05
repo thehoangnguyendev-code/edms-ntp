@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeRevisionPreviewUnavailable } from "../previewHelpers";
+import { describeRevisionPreviewUnavailable } from "@/features/documents/shared/previewHelpers";
 
 /** The answer of the server names a status by {id, name} (there is no "code"): the message of a cancelled revision must follow the code, not the words. */
 describe("describeRevisionPreviewUnavailable by status code", () => {

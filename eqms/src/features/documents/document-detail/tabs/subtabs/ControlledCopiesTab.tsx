@@ -1,20 +1,20 @@
-import { browserQuery } from "@/app/navigation/publicBrowserRouter";
+import { browserQuery } from "@/lib/navigation/publicBrowserRouter";
 import { useViewState } from "@/hooks/useViewState";
 ﻿import React, { useEffect, useState } from "react";
 import { Search } from "lucide-react";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
-import { StatusBadge } from "@/components/ui";
-import { ControlledCopy } from "./types";
+import { StatusBadge } from "@/components/ui/badge/Badge";
+import { ControlledCopy } from "@/features/documents/document-detail/tabs/subtabs/subtabs.types";
 import { useDocumentControlledCopies } from "@/features/documents/shared/useDocumentControlledCopies";
 import { cn } from "@/components/ui/utils";
 import { useNavigate } from "react-router-dom";
-import { ROUTES } from "@/app/routes.constants";
-import { SortableTh } from "./components/SortableTh";
+import { ROUTES } from "@/config/routes";
+import { SortableTh } from "@/components/table/SortableTh";
 import { buildControlledCopySnapshotState } from "@/features/documents/shared/detailSnapshotHelpers";
-import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
+import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { usagePurposeLabel } from "@/features/documents/controlled-copies/usagePurpose";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr } from "@/i18n";
 
 interface ControlledCopiesTabProps {

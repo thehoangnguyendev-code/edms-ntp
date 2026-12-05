@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button/Button";
 import { FormModal } from "@/components/ui/modal/FormModal";
-import { DocumentPdfViewer } from "@/features/documents/shared/components/DocumentPdfViewer";
+import { DocumentPdfViewer } from "@/components/document-viewer/DocumentPdfViewer";
 import { useToast } from "@/components/ui/toast/Toast";
-import { trainingError, trainingPaperApi } from "@/services/api/trainingActivities";
-import { saveBlob } from "../../shared/trainingLabels";
+import { trainingError, trainingPaperApi } from "@/api/trainingActivities";
+import { saveBlob } from "@/utils/labels/trainingLabels";
 import { displayDateTime } from "@/utils/format";
 import { tr } from "@/i18n";
 

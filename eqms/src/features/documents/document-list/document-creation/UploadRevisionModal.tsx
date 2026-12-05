@@ -5,10 +5,10 @@ import { Checkbox } from "@/components/ui/checkbox/Checkbox";
 import { RadioGroup } from "@/components/ui/radio";
 import { Select, type SelectOption } from "@/components/ui/select/Select";
 import { FormModal } from "@/components/ui/modal/FormModal";
-import { documentApi } from "@/services/api/documents";
+import { documentApi } from "@/api/documents";
 import { CONTROL_STATE_CLASSES } from "@/components/ui/controlState";
-import { OnlyOfficeDocumentViewer } from "@/features/documents/shared/components/OnlyOfficeDocumentViewer";
-import { SEARCH_DEBOUNCE_MS } from "@/constants/search";
+import { OnlyOfficeDocumentViewer } from "@/components/document-viewer/OnlyOfficeDocumentViewer";
+import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr, trFormat } from "@/i18n";
 
 interface UploadRevisionModalProps {

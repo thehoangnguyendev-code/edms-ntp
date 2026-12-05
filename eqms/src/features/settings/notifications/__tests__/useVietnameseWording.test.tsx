@@ -3,11 +3,11 @@ import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({ getTranslation: vi.fn(), saveTranslation: vi.fn(), preview: vi.fn() }));
-vi.mock("@/services/api/notificationPolicy", () => ({ notificationPolicyApi: api }));
+vi.mock("@/api/notificationPolicy", () => ({ notificationPolicyApi: api }));
 const toast = vi.hoisted(() => ({ showToast: vi.fn() }));
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => toast }));
 
-import { useVietnameseWording } from "../components/useVietnameseWording";
+import { useVietnameseWording } from "@/features/settings/notifications/components/useVietnameseWording";
 
 const problems = vi.fn();
 

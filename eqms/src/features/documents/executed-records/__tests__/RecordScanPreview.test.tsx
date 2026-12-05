@@ -1,15 +1,15 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 
-vi.mock("@/features/documents/shared/components/DocumentPdfViewer", () => ({
+vi.mock("@/components/document-viewer/DocumentPdfViewer", () => ({
   DocumentPdfViewer: () => <div data-testid="pdf-viewer" />,
 }));
-vi.mock("@/services/api/executedRecords", () => ({
+vi.mock("@/features/documents/api/executedRecords", () => ({
   executedRecordApi: { fetchExecutedRecordPreview: vi.fn(() => Promise.resolve(new Blob(["x"], { type: "application/pdf" }))) },
 }));
 
-import { RecordScanPreview } from "../RecordScanPreview";
-import type { ExecutedRecord } from "@/services/api/executedRecords";
+import { RecordScanPreview } from "@/features/documents/executed-records/RecordScanPreview";
+import type { ExecutedRecord } from "@/features/documents/api/executedRecords";
 
 const record = { id: "r1", recordNumber: "REC-1", formDocumentNumber: "SOP-1", sourceControlledCopyNumber: "CC-1", fileName: "scan.pdf" } as ExecutedRecord;
 

@@ -959,6 +959,60 @@ public class RevisionBusinessRulesTest {
         return participant;
     }
 
+    // ── A Co-Author added after the file is there is told (DOC-COAUTHOR-ADDED-LATER-2026-12-04) ──
+
+    private UserAccount activeUser() {
+        UserAccount user = userWithId(UUID.randomUUID());
+        user.setStatus(UserStatus.Active);
+        return user;
+    }
+
+    private DocumentRevisionRecord revisionIn(String status, UserAccount... coAuthors) {
+        DocumentRevisionRecord revision = new DocumentRevisionRecord();
+        revision.setId(UUID.randomUUID());
+        revision.setDocument(document);
+        RevisionStatusDefinition definition = new RevisionStatusDefinition();
+        definition.setCode(status);
+        revision.setStatus(definition);
+        lenient().when(revisionWorkflowParticipantRepository.findAllByRevision_IdAndParticipantTypeOrderBySequenceOrderAsc(revision.getId(), "CO_AUTHOR"))
+                .thenReturn(Arrays.stream(coAuthors).map(user -> existingParticipant("CO_AUTHOR", user)).toList());
+        return revision;
+    }
+
+    @Test
+    void coAuthorsAddedLater_onlyTheNewActiveOnesAreTold_neverTheActor() {
+        NotificationDispatcher dispatcher = mock(NotificationDispatcher.class);
+        ReflectionTestUtils.setField(revisionService, "notificationDispatcher", dispatcher);
+        UserAccount alreadyThere = activeUser();
+        UserAccount added = activeUser();
+        UserAccount addedButSuspended = userWithId(UUID.randomUUID());
+        addedButSuspended.setStatus(UserStatus.Suspended);
+        UserAccount actorAddedHimself = currentUser;
+        currentUser.setStatus(UserStatus.Active);
+        DocumentRevisionRecord revision = revisionIn("DRAFT", alreadyThere, added, addedButSuspended, actorAddedHimself);
+        java.util.Set<UUID> before = java.util.Set.of(alreadyThere.getId());
+
+        ReflectionTestUtils.invokeMethod(revisionService, "notifyCoAuthorsReady", revision, currentUser,
+                (java.util.function.Predicate<UserAccount>) user -> !before.contains(user.getId()));
+
+        verify(dispatcher).dispatch(eq("document.coauthor_edit_ready"), eq(List.of(added)), anyMap());
+        verifyNoMoreInteractions(dispatcher);
+    }
+
+    @Test
+    void coAuthorsAddedLater_nothingIsSentOutsideDraftOrWhenNobodyIsNew() {
+        NotificationDispatcher dispatcher = mock(NotificationDispatcher.class);
+        ReflectionTestUtils.setField(revisionService, "notificationDispatcher", dispatcher);
+        UserAccount coAuthor = activeUser();
+
+        ReflectionTestUtils.invokeMethod(revisionService, "notifyCoAuthorsReady", revisionIn("PENDING_REVIEW", coAuthor), currentUser,
+                (java.util.function.Predicate<UserAccount>) user -> true);
+        ReflectionTestUtils.invokeMethod(revisionService, "notifyCoAuthorsReady", revisionIn("DRAFT", coAuthor), currentUser,
+                (java.util.function.Predicate<UserAccount>) user -> false);
+
+        verifyNoInteractions(dispatcher);
+    }
+
     @Test
     void saveRevisionParticipants_omittedApproverField_keepsExistingApprover() {
         UUID revisionId = UUID.randomUUID();

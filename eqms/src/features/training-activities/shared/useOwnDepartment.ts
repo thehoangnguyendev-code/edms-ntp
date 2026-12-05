@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { trainingRecordsApi } from "@/services/api/trainingActivities";
+import { trainingRecordsApi } from "@/api/trainingActivities";
 
 /** The department of the signed-in person, which the department filters open on. `loaded` is true once the server has answered (also when the person has no department). */
 export function useOwnDepartment() {

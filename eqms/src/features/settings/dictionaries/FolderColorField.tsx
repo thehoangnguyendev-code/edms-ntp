@@ -1,8 +1,8 @@
 import React from "react";
 import { Button } from "@/components/ui/button/Button";
 import { ColorPickerInput } from "@/components/ui/color-picker/ColorPickerInput";
-import { Folder } from "@/components/ui/folder-component";
-import { folderColor } from "@/features/self-service/knowledge/explorer/explorerModel";
+import { Folder } from "@/components/ui/folder/Folder";
+import { folderColor } from "@/components/explorer/explorerModel";
 import { tr } from "@/i18n";
 
 interface FolderColorFieldProps {

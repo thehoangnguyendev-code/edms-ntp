@@ -1,8 +1,8 @@
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { RevisionRowMenu } from "../RevisionRowMenu";
-import type { Revision } from "../types";
+import { RevisionRowMenu } from "@/features/documents/document-revisions/views/RevisionRowMenu";
+import type { Revision } from "@/features/documents/document-revisions/views/revisionViews.types";
 
 const position = { top: 0, left: 0 };
 const revision = (overrides: Partial<Revision>) => ({ id: "rev-1", status: "Pending Review", statusCode: "PENDING_REVIEW", ...overrides }) as Revision;

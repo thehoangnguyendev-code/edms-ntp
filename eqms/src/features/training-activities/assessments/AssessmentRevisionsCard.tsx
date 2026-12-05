@@ -1,8 +1,8 @@
 import { useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge/Badge";
-import { trainingAssessmentsApi, type TrainingAssessmentRevision } from "@/services/api/trainingActivities";
-import { RevisionLink, RevisionsCard } from "../shared/RevisionsCard";
-import { when } from "../shared/trainingLabels";
+import { trainingAssessmentsApi, type TrainingAssessmentRevision } from "@/api/trainingActivities";
+import { RevisionLink, RevisionsCard } from "@/features/training-activities/shared/RevisionsCard";
+import { when } from "@/utils/labels/trainingLabels";
 import { ASSESSMENT_STATUS_COLOR, ASSESSMENT_STATUS_LABEL } from "./TrainingAssessmentListView";
 import { tr } from "@/i18n";
 

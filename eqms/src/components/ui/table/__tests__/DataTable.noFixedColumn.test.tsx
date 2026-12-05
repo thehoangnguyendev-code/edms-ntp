@@ -3,11 +3,11 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { ToastProvider } from "@/components/ui/toast/Toast";
 
 const api = vi.hoisted(() => ({ get: vi.fn(), save: vi.fn(), reset: vi.fn() }));
-vi.mock("@/services/api/tablePreferences", () => ({ tablePreferencesApi: api }));
+vi.mock("@/api/tablePreferences", () => ({ tablePreferencesApi: api }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "u1" } }) }));
 
-import { DataTable, useCustomColumnLayout, type DataTableColumn } from "../DataTable";
-import { TableMarkup as T } from "../TablePrimitives";
+import { DataTable, useCustomColumnLayout, type DataTableColumn } from "@/components/ui/table/DataTable";
+import { TableMarkup as T } from "@/components/ui/table/tablePrimitives";
 
 type Row = { id: string; name: string; phone: string };
 const rows: Row[] = [{ id: "r1", name: "An", phone: "0901" }];

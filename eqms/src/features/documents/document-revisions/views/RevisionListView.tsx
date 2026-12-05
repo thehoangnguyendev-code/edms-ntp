@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { RevisionRowMenu, revisionMenuActions } from "./RevisionRowMenu";
 import { useRevisionRowActions } from "./useRevisionRowActions";
 import { useLocation } from "react-router-dom";
-import { ROUTES } from '@/app/routes.constants';
+import { ROUTES } from '@/config/routes';
 import {
   Download,
   FilePlusCorner,
@@ -11,18 +11,20 @@ import {
 } from "lucide-react";
 import { Button } from '@/components/ui/button/Button';
 import { Badge, type BadgeColor } from '@/components/ui/badge';
-import { DocumentFilters } from "@/features/documents/shared/components";
+import { DocumentFilters } from "@/features/documents/shared/components/DocumentFilters";
 import { cn } from '@/components/ui/utils';
 import { IconChalkboardTeacher, IconArrowBarToRight, IconShare2, IconArrowBadgeRight } from "@tabler/icons-react";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { TableExportModal } from "@/components/ui/modal/TableExportModal";
 import { revisionList } from "@/components/ui/breadcrumb/breadcrumbs.config";
 import { SectionLoading, FullPageLoading } from "@/components/ui/loading/Loading";
-import { usePortalDropdown, useNavigateWithLoading, useTableDragScroll } from "@/hooks";
-import { useRevisionServerTable } from "@/features/documents/hooks";
+import { usePortalDropdown } from "@/hooks/usePortalDropdown";
+import { useNavigateWithLoading } from "@/hooks/useNavigateWithLoading";
+import { useTableDragScroll } from "@/hooks/useTableDragScroll";
+import { useRevisionServerTable } from "@/features/documents/hooks/useRevisionServerTable";
 import { useAuth } from "@/contexts/AuthContext";
-import { RevisionTableView, TableColumn, useRevisionColumnLayout } from "@/features/documents/shared/components";
-import { documentApi } from "@/services/api/documents";
+import { RevisionTableView, TableColumn, useRevisionColumnLayout } from "@/features/documents/shared/components/RevisionTableView";
+import { documentApi } from "@/api/documents";
 import { ESignatureModal } from "@/components/ui/esign-modal/ESignatureModal";
 import { AlertModal } from "@/components/ui/modal/AlertModal";
 import { useToast } from "@/components/ui/toast";
@@ -33,7 +35,7 @@ import {
   buildRevisionWorkspaceSourceState,
 } from "@/features/documents/shared/navigationContext";
 
-import type { Revision } from "./types";
+import type { Revision } from "@/features/documents/document-revisions/views/revisionViews.types";
 import { mapStatusToStatusType } from "@/utils/status";
 import { tr } from "@/i18n";
 

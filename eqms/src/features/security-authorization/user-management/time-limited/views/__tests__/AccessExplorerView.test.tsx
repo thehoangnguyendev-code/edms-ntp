@@ -3,13 +3,13 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ list: vi.fn(), holders: vi.fn(), modules: vi.fn() }));
-vi.mock("@/services/api", () => ({ settingsApi: { listAccessExplorerPermissions: mocks.list, getAccessExplorerHolders: mocks.holders, getAccessExplorerModules: mocks.modules } }));
-vi.mock("@/hooks", async (importOriginal) => ({ ...(await importOriginal<object>()), useDebounce: (v: unknown) => v }));
+vi.mock("@/api/settings", () => ({ settingsApi: { listAccessExplorerPermissions: mocks.list, getAccessExplorerHolders: mocks.holders, getAccessExplorerModules: mocks.modules } }));
+vi.mock("@/hooks/useDebounce", async (importOriginal) => ({ ...(await importOriginal<object>()), useDebounce: (v: unknown) => v  }));
 
 import { BreadcrumbProvider } from "@/contexts/BreadcrumbContext";
 import { ToastProvider } from "@/components/ui/toast/Toast";
-import { AccessExplorerView } from "../AccessExplorerView";
-import { AccessExplorerDetailView } from "../AccessExplorerDetailView";
+import { AccessExplorerView } from "@/features/security-authorization/user-management/time-limited/views/AccessExplorerView";
+import { AccessExplorerDetailView } from "@/features/security-authorization/user-management/time-limited/views/AccessExplorerDetailView";
 
 const verify = { code: "training.paper.verify", name: "Verify Paper Training", moduleKey: "training", category: "Paper", description: "Second-person check of a transcription", permissionSetCount: 2, accessProfileCount: 4, holderCount: 3, activeHolderCount: 2 };
 const orphan = { code: "reports.run.create", name: "Create Report Run", moduleKey: "reports", category: "Run", description: null, permissionSetCount: 0, accessProfileCount: 0, holderCount: 0, activeHolderCount: 0 };

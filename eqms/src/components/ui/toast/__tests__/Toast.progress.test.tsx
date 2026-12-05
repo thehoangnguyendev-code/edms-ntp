@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { ToastProvider, useToast } from '../Toast';
+import { ToastProvider, useToast } from '@/components/ui/toast/Toast';
 
 const Trigger = () => {
   const { showToast } = useToast();

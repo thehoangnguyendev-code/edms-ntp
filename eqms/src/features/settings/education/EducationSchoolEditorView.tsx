@@ -1,4 +1,4 @@
-import { navigateBack } from "@/app/navigation/backNavigation";
+import { navigateBack } from "@/lib/navigation/backNavigation";
 import React from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Landmark, School } from "lucide-react";
@@ -9,14 +9,14 @@ import { Select } from "@/components/ui/select/Select";
 import { Checkbox } from "@/components/ui/checkbox/Checkbox";
 import { SectionLoading } from "@/components/ui/loading/Loading";
 import { educationSchoolEditor } from "@/components/ui/breadcrumb/breadcrumbs.config";
-import { educationApi } from "@/services/api";
-import type { SchoolPayload } from "./types";
+import { educationApi } from "@/api/education";
+import type { SchoolPayload } from "@/types/education.types";
 import { useLeaveGuard } from "@/hooks/useLeaveGuard";
 import { useFormDirty } from "@/hooks/useFormDirty";
 import { useToast } from "@/components/ui/toast";
-import { extractApiMessage } from "../shared/utils";
-import type { SchoolItem, SchoolOwnership, SchoolType } from "./types";
-import { SCHOOL_OWNERSHIP_OPTIONS, SCHOOL_TYPE_OPTIONS } from "./types";
+import { extractApiMessage } from "@/features/settings/shared/utils";
+import type { SchoolItem, SchoolOwnership, SchoolType } from "@/types/education.types";
+import { SCHOOL_OWNERSHIP_OPTIONS, SCHOOL_TYPE_OPTIONS } from "@/types/education.types";
 import { tr, getCatalogLanguage } from "@/i18n";
 
 type SchoolEditorData = Pick<SchoolPayload, "name" | "abbreviation" | "type" | "ownership" | "isActive" | "governingBody" | "countryOfOriginName">;

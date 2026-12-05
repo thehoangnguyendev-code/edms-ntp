@@ -3,7 +3,7 @@ import React, { useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { User as UserIcon, Briefcase, GraduationCap, ShieldCheck, AlertTriangle, Camera, ChevronDown, SquareX, RotateCcw, LockOpen } from "lucide-react";
 import { IconBan, IconBrandTelegram, IconLayoutGrid, IconMailUp, IconRestore } from "@tabler/icons-react";
-import { ROUTES } from "@/app/routes.constants";
+import { ROUTES } from "@/config/routes";
 import { Button } from "@/components/ui/button/Button";
 import { cn } from "@/components/ui/utils";
 import { PageHeader } from "@/components/ui/page/PageHeader";
@@ -12,41 +12,40 @@ import { Avatar } from "@/components/ui/avatar";
 import { PortalDropdownMenu } from "@/components/ui/dropdown";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { useToast } from "@/components/ui/toast";
-import { usePortalDropdown } from "@/hooks";
+import { usePortalDropdown } from "@/hooks/usePortalDropdown";
 import { userProfile as userProfileBreadcrumb } from "@/components/ui/breadcrumb/breadcrumbs.config";
 import { FullPageLoading } from "@/components/ui/loading/Loading";
 import { AlertModal } from "@/components/ui/modal/AlertModal";
-import { ResetPasswordModal } from "../components/ResetPasswordModal";
-import { ResetMfaModal } from "../components/ResetMfaModal";
-import { passwordUserTokens } from "../components/passwordUserTokens";
-import { UnlockAccountModal } from "../components/UnlockAccountModal";
-import { UserProfileSummary } from "../components/UserProfileSummary";
-import { AUDIT_PROFILE_TAB, ProfileTabLayout, profileTabItems } from "../components/ProfileTabLayout";
+import { ResetPasswordModal } from "@/features/security-authorization/user-management/profile/components/ResetPasswordModal";
+import { ResetMfaModal } from "@/features/security-authorization/user-management/profile/components/ResetMfaModal";
+import { passwordUserTokens } from "@/features/security-authorization/user-management/profile/components/passwordUserTokens";
+import { UnlockAccountModal } from "@/features/security-authorization/user-management/profile/components/UnlockAccountModal";
+import { UserProfileSummary } from "@/features/security-authorization/user-management/profile/components/UserProfileSummary";
+import { AUDIT_PROFILE_TAB, ProfileTabLayout, profileTabItems } from "@/features/security-authorization/user-management/profile/components/ProfileTabLayout";
 import { usePermissions } from "@/hooks/usePermissions";
-import { AuditTrailView } from "@/features/audit-trail/AuditTrailView";
-import type { ProfileTabId } from "../components/ProfileTabLayout";
-import { SuspendModal } from "../components/SuspendModal";
-import { TerminateModal } from "../components/TerminateModal";
-import { PersonalTab } from "../tabs/PersonalTab";
-import { EmploymentTab } from "../tabs/EmploymentTab";
-import { QualificationsTab } from "../tabs/QualificationsTab";
-import { AccountStatusTab } from "../tabs/AccountStatusTab";
-import { SecurityAuthorizationTab } from "../tabs/SecurityAuthorizationTab";
-import { USER_MANAGEMENT_ROUTES } from "../../constants";
-import type { User } from "../../types";
+import type { ProfileTabId } from "@/features/security-authorization/user-management/profile/components/ProfileTabLayout";
+import { SuspendModal } from "@/features/security-authorization/user-management/profile/components/SuspendModal";
+import { TerminateModal } from "@/features/security-authorization/user-management/profile/components/TerminateModal";
+import { PersonalTab } from "@/features/security-authorization/user-management/profile/tabs/PersonalTab";
+import { EmploymentTab } from "@/features/security-authorization/user-management/profile/tabs/EmploymentTab";
+import { QualificationsTab } from "@/features/security-authorization/user-management/profile/tabs/QualificationsTab";
+import { AccountStatusTab } from "@/features/security-authorization/user-management/profile/tabs/AccountStatusTab";
+import { SecurityAuthorizationTab } from "@/features/security-authorization/user-management/profile/tabs/SecurityAuthorizationTab";
+import type { User } from "@/types/userManagement.types";
 import { formatDate } from "@/utils/format";
-import { useUserProfile } from "../hooks/useUserProfile";
-import { navigateBack } from "@/app/navigation/backNavigation";
-import { settingsApi } from "@/services/api/settings";
-import type { UserActionCapabilitiesResponse } from "@/services/api/settings";
-import { subscribeNotificationRealtime } from "@/features/notifications/notificationRealtime";
-import { AvatarCropModal } from "@/features/settings/user-profile/AvatarCropModal";
+import { useUserProfile } from "@/features/security-authorization/user-management/profile/hooks/useUserProfile";
+import { navigateBack } from "@/lib/navigation/backNavigation";
+import { settingsApi } from "@/api/settings";
+import type { UserActionCapabilitiesResponse } from "@/api/settings";
+import { subscribeNotificationRealtime } from "@/lib/realtime/notificationRealtime";
+import { AvatarCropModal } from "@/components/ui/avatar/AvatarCropModal";
 import { isAvatarFileWithinLimit, isSupportedAvatarFile } from "@/utils/avatar";
 import { tr } from "@/i18n";
 
 type MainTab = ProfileTabId;
 
-export const UserProfileView: React.FC = () => {
+/** `renderAuditTrail` draws the Audit Trail tab; src/app passes the Audit Trail screen in so this feature does not import it. */
+export const UserProfileView: React.FC<{ renderAuditTrail?: (userId: string) => React.ReactNode }> = ({ renderAuditTrail }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { userId } = useParams<{ userId: string }>();
@@ -118,7 +117,7 @@ export const UserProfileView: React.FC = () => {
 
   const handleBack = () => {
     setIsNavigating(true);
-    setTimeout(() => navigateBack(navigate, location.state, USER_MANAGEMENT_ROUTES.LIST), 600);
+    setTimeout(() => navigateBack(navigate, location.state, ROUTES.SETTINGS.USERS), 600);
   };
 
   const handleConfirmSuspend = async (reason: string, suspendedUntil: string, signatureToken: string, suspensionKind?: "LONG_LEAVE" | "OTHER") => {
@@ -308,7 +307,7 @@ export const UserProfileView: React.FC = () => {
         onTabChange={setActiveTab}
         panelBadge={isEditingProfile ? <Badge color="emerald" size="sm">{tr("Editing")}</Badge> : undefined}
       >
-          {activeTab === "audit" && canSeeAudit && <AuditTrailView userId={user.id} />}
+          {activeTab === "audit" && canSeeAudit && renderAuditTrail?.(user.id)}
           {activeTab === "personal" && (
             <PersonalTab
               user={user}

@@ -2,7 +2,7 @@ import React from "react";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { Badge } from "@/components/ui/badge/Badge";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
-import type { WorkflowActionPolicyPreviewResponse } from "../types";
+import type { WorkflowActionPolicyPreviewResponse } from "@/features/security-authorization/lifecycle-policies/lifecyclePolicies.types";
 import { IconCheck } from "@tabler/icons-react";
 import { tr, trFormat } from "@/i18n";
 

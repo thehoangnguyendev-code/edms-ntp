@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Drawer, type DrawerHandle } from '../Drawer';
+import { Drawer, type DrawerHandle } from '@/components/ui/drawer/Drawer';
 
 // The drawer leaves with a 0.35 to 0.5 second animation driven by the browser's frame clock; on a busy machine (the whole suite running in parallel) that can outlast the default 1 second of waitFor.
 const EXIT_WAIT = { timeout: 4000 }; // below the 5 second limit of a test

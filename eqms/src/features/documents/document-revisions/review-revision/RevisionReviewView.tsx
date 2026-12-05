@@ -8,35 +8,30 @@ import { ESignatureModal } from "@/components/ui/esign-modal/ESignatureModal";
 import { AlertModal } from "@/components/ui/modal/AlertModal";
 import { FullPageLoading } from "@/components/ui/loading/Loading";
 import { revisionReview } from "@/components/ui/breadcrumb/breadcrumbs.config";
-import { OriginalDocumentTab } from "@/features/documents/document-revisions/workspace-tabs";
-import {
-  DocumentWorkflowLayout,
-  workflowTabsFor,
-} from "@/features/documents/shared/layouts";
-import {
-  GeneralInformationTab,
-  DocumentTab,
-  SignaturesTab,
-  AuditTrailTab,
-  WorkingNotesTab,
-  InfoFromDocumentTab,
-  RevisionWorkspaceReviewersTab,
-  RevisionWorkspaceApproversTab,
-  TrainingInformationTab,
-} from "@/features/documents/document-revisions/workspace-tabs";
+import { OriginalDocumentTab } from "@/features/documents/document-revisions/workspace-tabs/OriginalDocumentTab";
+import { DocumentWorkflowLayout, workflowTabsFor } from "@/features/documents/shared/layouts/DocumentWorkflowLayout";
+import { GeneralInformationTab } from "@/features/documents/document-revisions/workspace-tabs/GeneralInformationTab";
+import { DocumentTab } from "@/features/documents/document-revisions/detail-revision/tabs/DocumentTab";
+import { SignatureFields as SignaturesTab } from "@/components/signatures/SignatureFields";
+import { AuditTrailTab } from "@/components/audit-trail/AuditTrailTab";
+import { WorkingNotesTab } from "@/features/documents/document-revisions/shared/components/WorkingNotesTab";
+import { InfoFromDocumentTab } from "@/features/documents/document-revisions/shared/components/InfoFromDocumentTab";
+import { RevisionWorkspaceReviewersTab } from "@/features/documents/document-revisions/workspace-tabs/RevisionWorkspaceReviewersTab";
+import { RevisionWorkspaceApproversTab } from "@/features/documents/document-revisions/workspace-tabs/RevisionWorkspaceApproversTab";
+import { TrainingInformationTab } from "@/features/documents/document-revisions/shared/components/TrainingInformationTab";
 
-import { documentApi } from "@/services/api/documents";
-import { auditTrailApi } from "@/services/api/auditTrail";
-import type { RevisionDetailResponse, RevisionReviewCommentItem } from "@/features/documents/document-revisions/detail-revision/types";
+import { documentApi } from "@/api/documents";
+import { auditTrailApi } from "@/api/auditTrail";
+import type { RevisionDetailResponse, RevisionReviewCommentItem } from "@/features/documents/document-revisions/detail-revision/detailRevision.types";
 import { buildRevisionSignatureRecords, type SignatureTabRecord } from "@/features/documents/document-revisions/shared/signatureRecords";
 import { useToast } from "@/components/ui/toast";
 import { hasWorkingNotesEditAccess } from "@/features/documents/document-revisions/shared/workingNotesPermissions";
-import { useRevisionActionCapabilities } from "@/hooks/useRevisionActionCapabilities";
-import { useEntityChanged } from "@/features/realtime/useEntityChanged";
+import { useRevisionActionCapabilities } from "@/features/documents/hooks/useRevisionActionCapabilities";
+import { useEntityChanged } from "@/hooks/useEntityChanged";
 import { useOnlyOfficeReviewLink } from "@/features/documents/hooks/useOnlyOfficeReviewLink";
 import { buildRevisionDetailSnapshotState, isRevisionDetailSnapshotPreload, refreshDetailAfterSnapshot, isSnapshotGenerating, pollSnapshotInBackground } from "@/features/documents/shared/detailSnapshotHelpers";
 import { buildRevisionDetailNavigationState } from "@/features/documents/shared/navigationContext";
-import { ROUTES } from "@/app/routes.constants";
+import { ROUTES } from "@/config/routes";
 import { isLiveViewStage } from "@/features/documents/shared/liveDocumentView";
 import type { RevisionWorkspaceState } from "@/features/documents/shared/navigationContext";
 import {

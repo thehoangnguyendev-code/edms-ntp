@@ -11,8 +11,8 @@ import { tr } from "@/i18n";
 import {
   trainingError,
   type TrainingFormFormat,
-} from "@/services/api/trainingActivities";
-import { saveBlob } from "./trainingLabels";
+} from "@/api/trainingActivities";
+import { saveBlob } from "@/utils/labels/trainingLabels";
 
 /**
  * The Export button of a form of the company: one button that opens the choice of PDF File or Word File. The file is written by the server in the Word template that Training Administration

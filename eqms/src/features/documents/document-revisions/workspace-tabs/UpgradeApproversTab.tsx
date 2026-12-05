@@ -1,6 +1,6 @@
 import React from "react";
 import { ApproversTab } from "./subtabs/ApproversTab";
-import type { Approver } from "@/features/documents/types";
+import type { Approver } from "@/features/documents/types/document.types";
 
 interface UpgradeApproversTabProps {
   approvers: Approver[];

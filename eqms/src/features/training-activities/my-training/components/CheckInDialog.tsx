@@ -7,7 +7,7 @@ import { OtpInput } from "@/components/ui/otp-input/OtpInput";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { ESignatureModal } from "@/components/ui/esign-modal";
 import { useToast } from "@/components/ui/toast/Toast";
-import { trainingCheckInApi, trainingError } from "@/services/api/trainingActivities";
+import { trainingCheckInApi, trainingError } from "@/api/trainingActivities";
 import { tr } from "@/i18n";
 
 /** The six digits in what a QR code holds: the whole address of the check-in page, or the digits alone. */

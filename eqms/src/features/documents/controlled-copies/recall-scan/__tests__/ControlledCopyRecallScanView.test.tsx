@@ -1,7 +1,7 @@
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import type { RecallBatch, RecallItem } from "@/services/api/controlledCopyRecallBatches";
+import type { RecallBatch, RecallItem } from "@/features/documents/api/controlledCopyRecallBatches";
 
 const mocks = vi.hoisted(() => ({
   permissions: new Set<string>(["documents.controlled_copy.recall"]),
@@ -27,11 +27,30 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/hooks/usePermissions", () => ({
   usePermissions: () => ({ hasPermission: (code: string) => mocks.permissions.has(code) }),
 }));
-vi.mock("@/hooks", () => ({
+vi.mock("@/hooks/useNavigateWithLoading", async (importOriginal) => {
+  const all: any = await ((() => ({
   useNavigateWithLoading: () => ({ navigateTo: mocks.navigateTo }),
   useDebounce: (value: unknown) => value,
   useTableDragScroll: () => ({ scrollerRef: { current: null }, isDragging: false, dragEvents: {} }),
-}));
+})) as (...args: any[]) => any)(importOriginal);
+  return { useNavigateWithLoading: all.useNavigateWithLoading };
+});
+vi.mock("@/hooks/useDebounce", async (importOriginal) => {
+  const all: any = await ((() => ({
+  useNavigateWithLoading: () => ({ navigateTo: mocks.navigateTo }),
+  useDebounce: (value: unknown) => value,
+  useTableDragScroll: () => ({ scrollerRef: { current: null }, isDragging: false, dragEvents: {} }),
+})) as (...args: any[]) => any)(importOriginal);
+  return { useDebounce: all.useDebounce };
+});
+vi.mock("@/hooks/useTableDragScroll", async (importOriginal) => {
+  const all: any = await ((() => ({
+  useNavigateWithLoading: () => ({ navigateTo: mocks.navigateTo }),
+  useDebounce: (value: unknown) => value,
+  useTableDragScroll: () => ({ scrollerRef: { current: null }, isDragging: false, dragEvents: {} }),
+})) as (...args: any[]) => any)(importOriginal);
+  return { useTableDragScroll: all.useTableDragScroll };
+});
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => ({ showToast: mocks.showToast }) }));
 vi.mock("@/components/ui/page/PageHeader", () => ({
   PageHeader: ({ title, actions }: { title: string; actions?: React.ReactNode }) => (
@@ -69,12 +88,12 @@ vi.mock("@/features/documents/shared/components/ScanPreviewModal", () => ({
     </div>
   ),
 }));
-vi.mock("@/services/api/controlledCopyRecallBatches", async () => {
-  const actual = await vi.importActual<typeof import("@/services/api/controlledCopyRecallBatches")>("@/services/api/controlledCopyRecallBatches");
+vi.mock("@/features/documents/api/controlledCopyRecallBatches", async () => {
+  const actual = await vi.importActual<typeof import("@/features/documents/api/controlledCopyRecallBatches")>("@/features/documents/api/controlledCopyRecallBatches");
   return { ...actual, controlledCopyRecallApi: mocks.api };
 });
 
-import { ControlledCopyRecallScanView } from "../ControlledCopyRecallScanView";
+import { ControlledCopyRecallScanView } from "@/features/documents/controlled-copies/recall-scan/ControlledCopyRecallScanView";
 
 const item = (overrides: Partial<RecallItem>): RecallItem => ({
   id: "i1",

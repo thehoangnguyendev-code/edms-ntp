@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
-import { sessionStarted, type TrainingActivityDetail, type TrainingCapabilities } from "@/services/api/trainingActivities";
-import { TrainingCheckInBlock } from "../TrainingCheckInBlock";
-import { TrainingRollCallBlock } from "../TrainingRollCallBlock";
+import { sessionStarted, type TrainingActivityDetail, type TrainingCapabilities } from "@/api/trainingActivities";
+import { TrainingCheckInBlock } from "@/features/training-activities/activities/components/TrainingCheckInBlock";
+import { TrainingRollCallBlock } from "@/features/training-activities/activities/components/TrainingRollCallBlock";
 
 /**
  * Step 2 of the session workspace: the self check-in with the quick roll-call in one panel (on the left of the list on a desktop, above it on a phone), and the list of people with their attendance.

@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ catalog: vi.fn(), paged: vi.fn() }));
 
-vi.mock("@/services/api/settings", () => ({
+vi.mock("@/api/settings", () => ({
   settingsApi: { getPermissionCatalog: mocks.catalog, getPermissionCatalogPaged: mocks.paged },
 }));
 vi.mock("@/components/ui/table/useTableColumnPreferences", async () => {
@@ -14,7 +14,7 @@ vi.mock("@/components/ui/table/useTableColumnPreferences", async () => {
 
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
-import { PermissionCatalogTab } from "../PermissionCatalogTab";
+import { PermissionCatalogTab } from "@/features/security-authorization/permission-sets/PermissionCatalogTab";
 
 beforeEach(() => {
   vi.clearAllMocks();

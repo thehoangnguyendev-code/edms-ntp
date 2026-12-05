@@ -3,11 +3,11 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/components/ui/toast/Toast";
 import { BreadcrumbProvider } from "@/contexts/BreadcrumbContext";
-import { AnnouncementsView } from "../AnnouncementsView";
-import type { Announcement } from "../types";
+import { AnnouncementsView } from "@/features/settings/announcements/AnnouncementsView";
+import type { Announcement } from "@/types/announcements.types";
 
 const api = vi.hoisted(() => ({ list: vi.fn(), setEnabled: vi.fn(), remove: vi.fn() }));
-vi.mock("@/services/api/announcements", () => ({ announcementApi: api }));
+vi.mock("@/api/announcements", () => ({ announcementApi: api }));
 vi.mock("@/hooks/usePermissions", () => ({ usePermissions: () => ({ hasAnyPermission: () => true }) }));
 vi.mock("@/components/branding/BrandLogo", () => ({ useBranding: () => ({ compactDesktopFilters: false }) }));
 vi.mock("@/components/ui/table/useTableColumnPreferences", async () => {

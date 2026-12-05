@@ -1,10 +1,10 @@
-import { navigateBack } from "@/app/navigation/backNavigation";
+import { navigateBack } from "@/lib/navigation/backNavigation";
 import { useViewState } from "@/hooks/useViewState";
-import { numberEntryApi } from "@/services/api/numberEntry";
+import { numberEntryApi } from "@/features/documents/api/numberEntry";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
-import { ROUTES } from "@/app/routes.constants";
+import { ROUTES } from "@/config/routes";
 import { Button } from "@/components/ui/button/Button";
 import { cn } from "@/components/ui/utils";
 import { WorkflowStepper } from "@/components/ui/workflow-stepper/WorkflowStepper";
@@ -15,43 +15,38 @@ import { FullPageLoading } from "@/components/ui/loading/Loading";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { ESignatureModal } from "@/components/ui/esign-modal/ESignatureModal";
 import { UploadRevisionModal } from "./UploadRevisionModal";
-import { formatDocumentTypeLookupLabel, matchesDocumentTypeLabel } from "@/features/documents/shared/documentTypeDisplay";
+import { formatDocumentTypeLookupLabel, matchesDocumentTypeLabel } from "@/utils/documents/documentTypeDisplay";
 import { useToast } from "@/components/ui/toast";
-import { useNavigateWithLoading } from "@/hooks";
+import { useNavigateWithLoading } from "@/hooks/useNavigateWithLoading";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useDocumentPermissions } from "@/features/documents/shared/useDocumentPermissions";
 import { useDocumentControlledCopies } from "@/features/documents/shared/useDocumentControlledCopies";
-import { documentApi } from "@/services/api/documents";
-import { dictionaryApi } from "@/services/api/dictionary";
-import { settingsApi } from "@/services/api/settings";
-import { securityApi, type ResourceCapabilities } from "@/services/api/security";
-import { auditTrailApi } from "@/services/api/auditTrail";
-import { distributionApi } from "@/services/api/distribution";
+import { documentApi } from "@/api/documents";
+import { dictionaryApi } from "@/api/dictionary";
+import { settingsApi } from "@/api/settings";
+import { securityApi, type ResourceCapabilities } from "@/api/security";
+import { auditTrailApi } from "@/api/auditTrail";
+import { distributionApi } from "@/features/documents/api/distribution";
 import { DistributionListTab } from "@/features/documents/shared/components/DistributionListTab";
 import { secureStorage } from "@/utils/security";
 import { collectExcludedWorkflowParticipantIds } from "@/features/documents/shared/workflowParticipantFilters";
-import {
-  GeneralTab,
-  SignaturesTab,
-  AuditTab,
-  DocumentTab,
-  type UploadedFile,
-  DocumentRevisionsTab,
-  ReviewersTab,
-  ApproversTab,
-  ControlledCopiesTab,
-  RelatedDocumentsTab,
-  CorrelatedDocumentsTab,
-  DocumentRelationships,
-  type ParentDocument,
-  type RelatedDocument,
-  type Revision,
-} from "@/features/documents/document-list/document-creation/new-tabs";
+import { GeneralTab } from "@/features/documents/document-list/document-creation/new-tabs/GeneralTab";
+import { SignatureFields as SignaturesTab } from "@/components/signatures/SignatureFields";
+import { AuditTrailTab as AuditTab } from "@/components/audit-trail/AuditTrailTab";
+import { DocumentTab, type UploadedFile } from "@/features/documents/document-list/document-creation/new-tabs/DocumentTab";
+import { DocumentRevisionsTab } from "@/features/documents/document-list/document-creation/new-tabs/subtabs/DocumentRevisionsTab";
+import { ReviewersTab } from "@/features/documents/document-list/document-creation/new-tabs/subtabs/ReviewersTab";
+import { ApproversTab } from "@/features/documents/document-list/document-creation/new-tabs/subtabs/ApproversTab";
+import { ControlledCopiesTab } from "@/features/documents/document-detail/tabs/subtabs/ControlledCopiesTab";
+import { RelatedDocumentsTab } from "@/features/documents/document-list/document-creation/new-tabs/subtabs/RelatedDocumentsTab";
+import { CorrelatedDocumentsTab } from "@/features/documents/document-list/document-creation/new-tabs/subtabs/CorrelatedDocumentsTab";
+import { DocumentRelationships } from "@/features/documents/document-list/document-creation/new-tabs/subtabs/components/DocumentRelationships";
+import { type ParentDocument, type RelatedDocument, type Revision } from "@/features/documents/document-list/document-creation/new-tabs/subtabs/subtabs.types";
 import type {
   DocumentDetailResponse,
-} from "@/features/documents/document-list/types";
-import type { DocumentStatus } from "@/features/documents/types";
+} from "@/features/documents/document-list/documentList.types";
+import type { DocumentStatus } from "@/types/document";
 import { stepLabels, useWorkflowSteps } from "@/features/documents/shared/useWorkflowSteps";
 import {
   mapRevisionSummaryFromApi,
@@ -139,8 +134,8 @@ type SubTabId =
   | "related"
   | "correlated";
 
-import type { Reviewer, Approver } from "@/features/documents/types";
-import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/TablePrimitives";
+import type { Reviewer, Approver } from "@/features/documents/types/document.types";
+import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { tr, getCatalogLanguage } from "@/i18n";
 
 type WorkflowUserOption = {
@@ -1249,13 +1244,13 @@ export const NewDocumentView: React.FC = () => {
         setBusinessUnitOptions(
           (businessUnits || [])
             .filter((item) => item.isActive)
-            .map((item) => ({ label: item.name, value: item.id }))
+            .map((item) => ({ raw: true, label: item.name, value: item.id }))
         );
         setDepartmentOptions(
           (departments || [])
             .filter((item) => item.isActive)
             .map((item) => ({
-              label: item.name,
+              raw: true, label: item.name,
               value: item.id,
               businessUnit: businessUnitIdByName.get(String(item.businessUnit).trim()) || String(item.businessUnit || ""),
             }))
@@ -1281,7 +1276,7 @@ export const NewDocumentView: React.FC = () => {
           (subTypes || [])
             .filter((item) => item.isActive)
             .map((item) => ({
-              label: item.name,
+              raw: true, label: item.name,
               value: item.name,
               documentTypeId: item.documentTypeId,
               documentType: item.documentType,
@@ -1368,7 +1363,7 @@ export const NewDocumentView: React.FC = () => {
       if (!normalizedDocumentType) return true;
       return String(item.documentTypeId) === normalizedDocumentType;
     });
-    const mapped = allowedOptions.map((item) => ({ label: item.label, value: item.value }));
+    const mapped = allowedOptions.map((item) => ({ raw: true, label: item.label, value: item.value }));
     const currentValue = String(formData.subType || "").trim();
     if (!currentValue || mapped.some((option) => option.value === currentValue || option.label === currentValue)) {
       return [{ label: tr("— No Sub-Type —"), value: "" }, ...mapped];

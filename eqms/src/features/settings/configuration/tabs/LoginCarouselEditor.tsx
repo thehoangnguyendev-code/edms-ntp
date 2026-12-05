@@ -6,12 +6,12 @@ import { IconAlertTriangle, IconChevronDown, IconTrash } from '@tabler/icons-rea
 import { EXPAND_CONTENT_MOTION, useExpandTransition } from '@/components/ui/table/expandMotion';
 import { Button } from '@/components/ui/button/Button';
 import { useToast } from '@/components/ui/toast/Toast';
-import { adminSlideVideo, LOGIN_CAROUSEL_LIMITS, LOGIN_CAROUSEL_TRANSITIONS, slideTexts, uploadSlideVideo, type LoginCarouselConfig, type LoginCarouselSlide, type LoginCarouselTransition, type LoginPanelSide, type LoginSplitFrame } from '@/services/api/branding';
+import { adminSlideVideo, LOGIN_CAROUSEL_LIMITS, LOGIN_CAROUSEL_TRANSITIONS, slideTexts, uploadSlideVideo, type LoginCarouselConfig, type LoginCarouselSlide, type LoginCarouselTransition, type LoginPanelSide, type LoginSplitFrame } from '@/api/branding';
 import { Select } from '@/components/ui/select/Select';
 import { Slider } from '@/components/ui/slider/Slider';
 import { TabNav } from '@/components/ui/tabs/TabNav';
 import { readSlideImage, readVideoFirstFrame, SLIDE_MAX_UPLOAD, SLIDE_VIDEO_EXTENSIONS, SLIDE_VIDEO_MAX_UPLOAD } from './readSlideImage';
-import { rememberSlideVideo } from '@/features/auth/components/LoginCarousel';
+import { rememberSlideVideo } from '@/components/auth/LoginCarousel';
 import { LoginScreenPreview } from './LoginScreenPreview';
 import { tr, trFormat, useLanguage } from "@/i18n";
 
@@ -85,7 +85,7 @@ const SlideRow: React.FC<SlideRowProps> = ({ id, index, count, slide, busy, coll
       className="rounded-xl border border-slate-200 bg-white px-3 py-2.5"
       aria-label={trFormat("Slide {number}", { number: index + 1 })}
     >
-      <div className="flex min-h-9 items-center justify-between gap-2">
+      <div className="flex min-h-9 flex-wrap items-center justify-between gap-2">
         <button
           type="button"
           aria-expanded={!collapsed}
@@ -111,6 +111,20 @@ const SlideRow: React.FC<SlideRowProps> = ({ id, index, count, slide, busy, coll
             </span>
           )}
         </button>
+        {!collapsed && (
+          <div className="order-last basis-full sm:order-none sm:mr-1 sm:basis-auto">
+            {/* the texts in the two languages of the application, one language at a time (as the wording of a notification); the sign-in screen shows the
+                language the person chose, and an empty one shows the other. A dot on a language says its title is still empty. */}
+            <TabNav
+              tabs={LANGUAGES.map((l) => ({ id: l.id, label: l.name, dot: missing.includes(l), dotLabel: tr("Not filled in yet") }))}
+              activeTab={language}
+              onChange={(next) => setLanguage(next as 'en' | 'vi')}
+              variant="pill"
+              ariaLabel={__ariaTrFormat("Language of the texts of slide {v1}", { v1: index + 1 })}
+              className="w-full sm:w-56"
+            />
+          </div>
+        )}
         <div className="flex shrink-0 items-center gap-1">
           {count > 1 && (
             <button
@@ -142,16 +156,6 @@ const SlideRow: React.FC<SlideRowProps> = ({ id, index, count, slide, busy, coll
                 )}
               </div>
               <div className="min-w-0 flex-1 space-y-2">
-                {/* the texts in the two languages of the application, one language at a time (as the wording of a notification); the sign-in screen shows the
-                    language the person chose, and an empty one shows the other. A dot on a language says its title is still empty. */}
-                <TabNav
-                  tabs={LANGUAGES.map((l) => ({ id: l.id, label: l.name, dot: missing.includes(l), dotLabel: tr("Not filled in yet") }))}
-                  activeTab={language}
-                  onChange={(next) => setLanguage(next as 'en' | 'vi')}
-                  variant="pill"
-                  ariaLabel={__ariaTrFormat("Language of the texts of slide {v1}", { v1: index + 1 })}
-                  className="w-56"
-                />
                 {(() => {
                   const suffix = language === 'vi' ? 'Vi' : '';
                   const key = (field: 'label' | 'title' | 'subtitle') => (suffix ? `${field}${suffix}` : field) as keyof LoginCarouselSlide;
@@ -161,17 +165,17 @@ const SlideRow: React.FC<SlideRowProps> = ({ id, index, count, slide, busy, coll
                   return (
                     <div key={language} className="space-y-2">
                       <div>
-                        <label htmlFor={fid('label')} className="mb-1 block text-xs font-medium text-slate-700">{tr("Label")}</label>
+                        <label htmlFor={fid('label')} className="block text-xs sm:text-sm font-medium text-slate-700 mb-1.5 capitalize">{tr("Label")}</label>
                         <input id={fid('label')} type="text" value={read('label')} maxLength={maxLabel} onChange={(e) => write('label', e.target.value, maxLabel)}
                           className={`${fieldClass} h-9`} placeholder={tr("For example: Document Control")} />
                       </div>
                       <div>
-                        <label htmlFor={fid('title')} className="mb-1 block text-xs font-medium text-slate-700">{tr("Title")}</label>
+                        <label htmlFor={fid('title')} className="block text-xs sm:text-sm font-medium text-slate-700 mb-1.5 capitalize">{tr("Title")}</label>
                         <input id={fid('title')} type="text" value={read('title')} maxLength={maxTitle} onChange={(e) => write('title', e.target.value, maxTitle)}
                           className={`${fieldClass} h-9`} placeholder={tr("Keep your quality processes under control.")} />
                       </div>
                       <div>
-                        <label htmlFor={fid('subtitle')} className="mb-1 block text-xs font-medium text-slate-700">{tr("Subtitle")}</label>
+                        <label htmlFor={fid('subtitle')} className="block text-xs sm:text-sm font-medium text-slate-700 mb-1.5 capitalize">{tr("Subtitle")}</label>
                         <textarea id={fid('subtitle')} value={read('subtitle')} maxLength={maxSubtitle} rows={3} onChange={(e) => write('subtitle', e.target.value, maxSubtitle)}
                           className={`${fieldClass} resize-none py-2`} placeholder={tr("One short sentence under the title.")} />
                         <p className="mt-0.5 text-right text-2xs tabular-nums text-slate-400">{read('label').length}/{maxLabel} · {read('title').length}/{maxTitle} · {read('subtitle').length}/{maxSubtitle}</p>

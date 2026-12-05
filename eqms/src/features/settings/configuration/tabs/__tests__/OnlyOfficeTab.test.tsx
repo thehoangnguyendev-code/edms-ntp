@@ -3,12 +3,12 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ test: vi.fn(), toast: vi.fn() }));
-vi.mock("@/services/api/settings", () => ({ settingsApi: { testOnlyOfficeConnection: mocks.test } }));
+vi.mock("@/api/settings", () => ({ settingsApi: { testOnlyOfficeConnection: mocks.test } }));
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => ({ showToast: mocks.toast }) }));
 
-import { OnlyOfficeTab, generateJwtSecret, hasUnsavedConnectionChange } from "../OnlyOfficeTab";
-import type { OnlyOfficeStorageConfig } from "../../types";
-import type { IntegrationChecksController } from "../../useIntegrationChecks";
+import { OnlyOfficeTab, generateJwtSecret, hasUnsavedConnectionChange } from "@/features/settings/configuration/tabs/OnlyOfficeTab";
+import type { OnlyOfficeStorageConfig } from "@/features/settings/configuration/configuration.types";
+import type { IntegrationChecksController } from "@/features/settings/configuration/useIntegrationChecks";
 
 const saved: OnlyOfficeStorageConfig = { enabled: true, documentServerUrl: "http://onlyoffice-documentserver", callbackBaseUrl: "http://backend:5000", jwtSecret: "", jwtSecretConfigured: true, jwtSecretMasked: "********", jwtSecretChangedAt: "2026-11-12T03:00:00Z" };
 const controller = (checks: IntegrationChecksController["checks"] = {}, reload = vi.fn()): IntegrationChecksController => ({ checks, loaded: true, reload });

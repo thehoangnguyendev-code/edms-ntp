@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { WorkPositionBadges } from "../RequiredPeopleDialog";
+import { WorkPositionBadges } from "@/components/training/RequiredPeopleDialog";
 
 const positions = (count: number, named: string[] = []) => [
   ...named.map((name) => ({ name, named: true })),

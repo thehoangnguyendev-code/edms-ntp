@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { TabNav } from "@/components/ui/tabs/TabNav";
 import { usePermissions } from "@/hooks/usePermissions";
-import { ROUTES } from "@/app/routes.constants";
+import { ROUTES } from "@/config/routes";
 import { reportBreadcrumbs } from "./reportBreadcrumbs";
 
 /** Who may see the registers that follow the reports (the same rule as the routes in QualityRoutes). */
