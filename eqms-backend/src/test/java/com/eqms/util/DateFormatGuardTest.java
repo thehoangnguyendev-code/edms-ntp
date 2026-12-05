@@ -34,7 +34,8 @@ class DateFormatGuardTest {
     /** Files that may read an ISO text or cut one (they parse a value, they do not show it). */
     private static final Set<String> MAY_CUT_ISO = Set.of(
             "DateTimeFormatUtils.java", "DocumentService.java", "RevisionService.java", "UncontrolledCopyService.java", "UserManagementService.java",
-            "DictionaryManagementService.java", "DictionaryQuerySupport.java", "TrainingMatrixCompletionService.java", "ControlledCopyService.java");
+            "DictionaryManagementService.java", "DictionaryQuerySupport.java", "TrainingMatrixCompletionService.java", "ControlledCopyService.java",
+            "DocumentControlInsights.java");  // reads the shown date back to the ISO value a list filter takes
 
     private static List<Path> sources() throws IOException {
         try (Stream<Path> walk = Files.walk(MAIN)) {

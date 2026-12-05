@@ -124,7 +124,7 @@ public final class AuditObjectRegistry {
         entry("Training Notifications", 'B', "TRAININGNOTIFICATIONS");
         entry("Training Properties", 'B', "TRAININGSETTINGS");
         entry("Training Record Exports", 'A', "TRAININGRECORDEXPORT", "TRAININGRECORDEXPORTBATCH");
-        entry("Training Records", 'A', "TRAININGCOMPLETION");
+        entry("Training Records", 'A', "TRAININGCOMPLETION", "TRAININGRECORD");
         entry("Training Requirements", 'A', "TRAININGREQUIREMENT");
         entry("Training Reviews", 'A', "TRAININGPERSONNELREVIEW");
         entry("Training Vendors", 'B', "TRAININGPROVIDER", "TRAININGVENDOR");
