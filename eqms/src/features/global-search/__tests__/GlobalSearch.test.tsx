@@ -7,7 +7,7 @@ const api = vi.hoisted(() => ({ globalSearch: vi.fn(), navigate: vi.fn() }));
 vi.mock('@/features/global-search/api/search', () => ({ searchApi: api }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
 const quick = vi.hoisted(() => ({ value: { attention: [] as unknown[], goTo: [] as unknown[] } }));
-vi.mock('@/features/global-search/useQuickPlaces', () => ({ useQuickPlaces: () => quick.value }));
+vi.mock('@/features/global-search/useQuickPlaces', () => ({ useQuickPlaces: () => quick.value, prefetchQuickPlaces: () => undefined }));
 vi.mock('react-router-dom', async (original) => ({ ...(await original<typeof import('react-router-dom')>()), useNavigate: () => api.navigate }));
 
 import { GlobalSearchButton } from '@/features/global-search/GlobalSearchButton';
@@ -19,6 +19,9 @@ const documents = {
   items: [{ id: 'd1', title: 'SOP.QA.0127', subtitle: 'Management of deviations', badge: 'Effective' }],
 };
 const users = { key: 'users', label: 'Users', total: 1, unavailable: false, items: [{ id: 'u9', title: 'Vũ Thị Giang', subtitle: 'E-009 · Quality Assurance', badge: 'Active' }] };
+
+/** The words typed are drawn in bold inside the text, so a result is found by its whole text, not by one text node. */
+const whole = (text: string) => (_content: string, el: Element | null) => !!el && el.textContent === text && !Array.from(el.children).some((child) => child.textContent === text);
 
 const openBox = () => {
   render(<MemoryRouter><GlobalSearchButton /></MemoryRouter>);
@@ -34,6 +37,44 @@ beforeEach(() => {
   api.globalSearch.mockResolvedValue(answer([documents, users]));
 });
 afterEach(cleanup);
+
+describe('Finishing what is typed', () => {
+  it('writes the words typed in bold inside the code and the name of a result', async () => {
+    const input = openBox();
+    fireEvent.change(input, { target: { value: 'sop' } });
+    await screen.findByText(whole('SOP.QA.0127'));
+    const marks = Array.from(document.querySelectorAll('mark')).map((mark) => mark.textContent);
+    expect(marks).toContain('SOP');
+  });
+
+  it('draws the rest of the first code that begins with the words in grey, and Tab accepts it', async () => {
+    api.globalSearch.mockResolvedValue(answer([{ key: 'documents', label: 'Documents', total: 1, unavailable: false, items: [{ id: 'd1', code: 'SOP.0037', title: 'Hoàng test', badge: 'Effective' }] }]));
+    const input = openBox();
+    fireEvent.change(input, { target: { value: 'SOP.00' } });
+    const ghost = await screen.findByTestId('search-completion');
+    expect(ghost.textContent).toBe('SOP.0037');
+    expect(ghost.querySelector('span:not(.invisible)')?.textContent).toBe('37');
+
+    input.setSelectionRange(6, 6);
+    fireEvent.keyDown(input, { key: 'Tab' });
+    expect(input.value).toBe('SOP.0037');
+    await waitFor(() => expect(screen.queryByTestId('search-completion')).toBeNull());
+  });
+
+  it('offers at once, before the server has answered, the results opened before that show the words', async () => {
+    window.localStorage.setItem('eqms:global-search:recent:u1', JSON.stringify([
+      { groupKey: 'documents', groupLabel: 'Documents', item: { id: 'd1', code: 'SOP.0037', title: 'Hoàng test' } },
+      { groupKey: 'documents', groupLabel: 'Documents', item: { id: 'd2', code: 'FORM.0005', title: 'Other form' } },
+    ]));
+    api.globalSearch.mockImplementation(() => new Promise(() => undefined));
+    const input = openBox();
+    fireEvent.change(input, { target: { value: 'sop' } });
+
+    expect(await screen.findByRole('group', { name: 'Recent' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /SOP\.0037/ })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /FORM\.0005/ })).toBeNull();
+  });
+});
 
 describe('The search box of the top bar', () => {
   it('opens from the magnifier and from Ctrl+K, and does not ask the server for less than two characters', async () => {
@@ -53,18 +94,18 @@ describe('The search box of the top bar', () => {
     fireEvent.change(input, { target: { value: 'sop' } });
     expect(api.globalSearch).not.toHaveBeenCalled();
 
-    expect(await screen.findByText('SOP.QA.0127')).toBeInTheDocument();
+    expect(await screen.findByText(whole('SOP.QA.0127'))).toBeInTheDocument();
     expect(api.globalSearch).toHaveBeenCalledTimes(1);
     expect(api.globalSearch).toHaveBeenCalledWith('sop', expect.any(AbortSignal));
     expect(screen.getByRole('group', { name: 'Documents' })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Users' })).toBeInTheDocument();
-    expect(screen.getByText('Vũ Thị Giang')).toBeInTheDocument();
+    expect(screen.getByText(whole('Vũ Thị Giang'))).toBeInTheDocument();
   });
 
   it('moves with the arrow keys and opens the chosen result with Enter, remembering it for the next time', async () => {
     const input = openBox();
     fireEvent.change(input, { target: { value: 'sop' } });
-    await screen.findByText('SOP.QA.0127');
+    await screen.findByText(whole('SOP.QA.0127'));
 
     fireEvent.keyDown(input, { key: 'ArrowDown' });
     fireEvent.keyDown(input, { key: 'Enter' });
@@ -76,7 +117,7 @@ describe('The search box of the top bar', () => {
   it('offers the results opened last when nothing is typed', async () => {
     window.localStorage.setItem('eqms:global-search:recent:u1', JSON.stringify([{ groupKey: 'documents', groupLabel: 'Documents', item: { id: 'd1', title: 'SOP.QA.0127', subtitle: 'Management of deviations' } }]));
     openBox();
-    expect(await screen.findByText('SOP.QA.0127')).toBeInTheDocument();
+    expect(await screen.findByText(whole('SOP.QA.0127'))).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Recent' })).toBeInTheDocument();
     expect(api.globalSearch).not.toHaveBeenCalled();
   });
@@ -90,7 +131,7 @@ describe('The search box of the top bar', () => {
     api.globalSearch.mockResolvedValue(answer([{ key: 'users', label: 'Users', total: 0, unavailable: true, items: [] }, documents]));
     fireEvent.change(input, { target: { value: 'sop' } });
     expect(await screen.findByText(/Users could not be searched/)).toBeInTheDocument();
-    expect(screen.getByText('SOP.QA.0127')).toBeInTheDocument();
+    expect(screen.getByText(whole('SOP.QA.0127'))).toBeInTheDocument();
   });
 
   it('closes with Escape', async () => {
@@ -128,7 +169,7 @@ describe('The search box of the top bar', () => {
     ] }]));
     const input = openBox();
     fireEvent.change(input, { target: { value: 'review' } });
-    await screen.findByText('Review requested');
+    await screen.findByText(whole('Review requested'));
     fireEvent.keyDown(input, { key: 'Enter' });
     expect(api.navigate).toHaveBeenCalledWith('/documents/revisions/review/r1');
   });
@@ -139,7 +180,7 @@ describe('The search box of the top bar', () => {
     ] }]));
     const input = openBox();
     fireEvent.change(input, { target: { value: 'odd' } });
-    await screen.findByText('Odd link');
+    await screen.findByText(whole('Odd link'));
     fireEvent.keyDown(input, { key: 'Enter' });
     expect(api.navigate).toHaveBeenCalledWith('/notifications');
   });
@@ -150,9 +191,9 @@ describe('The search box of the top bar', () => {
     ] }]));
     const input = openBox();
     fireEvent.change(input, { target: { value: 'trn/qa' } });
-    const code = await screen.findByText('TRN/QA/26-371');
+    const code = await screen.findByText(whole('TRN/QA/26-371'));
     expect(code.tagName).toBe('CODE');
-    expect(screen.getByText('E2E-TEST start by Next')).toBeInTheDocument();
+    expect(screen.getByText(whole('E2E-TEST start by Next'))).toBeInTheDocument();
   });
 
   it('keeps the colour of a status when the word is shown in Vietnamese', async () => {

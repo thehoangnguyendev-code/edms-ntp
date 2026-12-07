@@ -111,15 +111,19 @@ describe('Pinning the notification list to the side', () => {
     expect(await screen.findByRole('button', { name: 'Pin notifications to the side' })).toBeInTheDocument();
   });
 
-  it('does not open a second list from the bell while docked; it moves focus to the dock instead', async () => {
+  it('does not open a second list from the bell while docked; the bell hides the dock and shows it again with focus', async () => {
     window.localStorage.setItem('eqms:notification-dock:u1', 'pinned');
     render(<Layout />);
     const side = await screen.findByTestId('notification-dock');
     expect(bell()).toHaveAttribute('aria-pressed', 'true');
 
     fireEvent.click(bell());
-
     expect(screen.queryByRole('button', { name: 'Pin notifications to the side' })).toBeNull();
+    expect(side).toHaveAttribute('data-collapsed', 'true');
+    expect(bell()).toHaveAttribute('aria-pressed', 'false');
+
+    fireEvent.click(bell());
+    expect(side).toHaveAttribute('data-collapsed', 'false');
     await waitFor(() => expect(within(side).getByRole('heading', { name: 'Notifications' })).toHaveFocus());
   });
 

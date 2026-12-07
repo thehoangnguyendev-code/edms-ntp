@@ -16,9 +16,12 @@ import {
   GLOBAL_SEARCH_ICONS,
   MIN_GLOBAL_SEARCH_LENGTH,
   clearRecentSearches,
+  completionFor,
   globalSearchRoute,
+  matchRanges,
   readRecentSearches,
   rememberSearchResult,
+  showsAllWords,
   type RecentSearchItem,
 } from './globalSearchModel';
 import { useGlobalSearch } from './useGlobalSearch';
@@ -30,6 +33,23 @@ gsap.registerPlugin(ScrollToPlugin);
 
 /** The rows that arrive in one go are staggered; past this many the later ones would come after the person has started reading. */
 const MAX_ANIMATED_ROWS = 10;
+/** How many of the results opened before are offered, at once, to words that they show. */
+const RECENT_HITS_MAX = 3;
+
+/** The text with the parts that match the words typed in bold. */
+const Highlighted: React.FC<{ text: string; query: string }> = ({ text, query }) => {
+  const ranges = matchRanges(text, query);
+  if (ranges.length === 0) return <>{text}</>;
+  const parts: React.ReactNode[] = [];
+  let at = 0;
+  ranges.forEach(([start, end], i) => {
+    if (start > at) parts.push(text.slice(at, start));
+    parts.push(<mark key={i} className="bg-transparent font-bold text-emerald-700">{text.slice(start, end)}</mark>);
+    at = end;
+  });
+  if (at < text.length) parts.push(text.slice(at));
+  return <>{parts}</>;
+};
 
 interface Row {
   /** Which heading the row sits under. */
@@ -55,7 +75,7 @@ const rowElement = (id: string | undefined) => (id ? (document.getElementById(id
  * The search box in the middle of the screen. With nothing typed it offers what waits for the person, the results they opened last and a few pages;
  * from two characters on it shows what the server found, a few of each kind they may open. Arrow keys move, Enter opens, Esc closes.
  *
- * Motion (GSAP, off with "reduce motion"): the box rises out of a soft blur and settles, and leaves quicker; the rows that are new rise in one after the other;
+ * Motion (GSAP, off with "reduce motion"): the box rises and settles (no blur: a filter on a box this size is repainted on every frame, which is what made the first opening stutter), and leaves quicker; the rows that are new rise in one after the other;
  * the highlight is one block that slides from row to row while the list scrolls to it with the same ease.
  */
 export const GlobalSearchDialog: React.FC<{ isOpen: boolean; onClose: () => void }> = ({ isOpen, onClose }) => {
@@ -96,15 +116,27 @@ export const GlobalSearchDialog: React.FC<{ isOpen: boolean; onClose: () => void
 
   const rows = useMemo<Row[]>(() => {
     if (searching) {
-      return groups.flatMap((group) => group.items.map((item) => ({
-        sectionKey: group.key,
-        sectionLabel: tr(group.label),
-        groupKey: group.key,
-        groupLabel: tr(group.label),
-        item,
-        remember: true,
-        optionId: `${listId}-${group.key}-${item.id}`,
-      })));
+      // What the person opened before and that shows the words is offered at once, before the server has answered; the same record is not drawn twice.
+      const recentHits = recent
+        .filter((entry) => showsAllWords(query, entry.item.code, tr(entry.item.title), entry.item.subtitle))
+        .slice(0, RECENT_HITS_MAX);
+      const recentKeys = new Set(recentHits.map((entry) => `${entry.groupKey}${entry.item.id}`));
+      const recentRows: Row[] = recentHits.map((entry) => ({
+        sectionKey: 'recent', sectionLabel: tr('Recent'), groupKey: entry.groupKey, groupLabel: tr(entry.groupLabel), item: entry.item,
+        remember: true, optionId: `${listId}-recent-${entry.groupKey}-${entry.item.id}`,
+      }));
+      const found = groups.flatMap((group) => group.items
+        .filter((item) => !recentKeys.has(`${group.key}${item.id}`))
+        .map((item) => ({
+          sectionKey: group.key,
+          sectionLabel: tr(group.label),
+          groupKey: group.key,
+          groupLabel: tr(group.label),
+          item,
+          remember: true,
+          optionId: `${listId}-${group.key}-${item.id}`,
+        })));
+      return [...recentRows, ...found];
     }
     const recentRows: Row[] = recent.map((entry) => ({
       sectionKey: 'recent', sectionLabel: tr('Recent'), groupKey: entry.groupKey, groupLabel: tr(entry.groupLabel), item: entry.item,
@@ -119,7 +151,7 @@ export const GlobalSearchDialog: React.FC<{ isOpen: boolean; onClose: () => void
       item: { id: place.id, title: place.title }, path: place.path, remember: false, optionId: `${listId}-goto-${place.id}`,
     }));
     return [...attentionRows, ...recentRows, ...goToRows];
-  }, [searching, groups, recent, quick, listId, getCatalogLanguage()]);
+  }, [searching, query, groups, recent, quick, listId, getCatalogLanguage()]);
 
   useEffect(() => setActive(0), [rows.length, searching]);
 
@@ -141,6 +173,10 @@ export const GlobalSearchDialog: React.FC<{ isOpen: boolean; onClose: () => void
     } else if (event.key === 'ArrowUp') {
       event.preventDefault();
       if (rows.length > 0) setActive((index) => (index - 1 + rows.length) % rows.length);
+    } else if ((event.key === 'Tab' || event.key === 'ArrowRight') && completion && !event.nativeEvent.isComposing && !event.shiftKey
+      && event.target === inputRef.current && inputRef.current.selectionStart === query.length && inputRef.current.selectionEnd === query.length) {
+      event.preventDefault();
+      setQuery(query + completion);
     } else if (event.key === 'Enter' && rows[active]) {
       event.preventDefault();
       open(rows[active]);
@@ -210,7 +246,7 @@ export const GlobalSearchDialog: React.FC<{ isOpen: boolean; onClose: () => void
     if (isOpen) {
       timeline.current = gsap.timeline()
         .fromTo(backdrop, { opacity: 0 }, { opacity: 1, duration: 0.28, ease: 'power1.out' }, 0)
-        .fromTo(panel, { opacity: 0, y: -22, scale: 0.955, filter: 'blur(8px)' }, { opacity: 1, y: 0, scale: 1, filter: 'blur(0px)', duration: 0.42, ease: 'power3.out', clearProps: 'filter' }, 0.02);
+        .fromTo(panel, { opacity: 0, y: -22, scale: 0.955 }, { opacity: 1, y: 0, scale: 1, duration: 0.38, ease: 'power3.out' }, 0.02);
     } else {
       timeline.current = gsap.timeline({ onComplete: () => setPresent(false) })
         .to(panel, { opacity: 0, y: -12, scale: 0.975, duration: 0.2, ease: 'power2.in' }, 0)
@@ -229,6 +265,12 @@ export const GlobalSearchDialog: React.FC<{ isOpen: boolean; onClose: () => void
     if (elements.length === 0) return;
     gsap.fromTo(elements, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.32, ease: 'power2.out', stagger: { each: 0.03, amount: 0.24 }, clearProps: 'opacity,transform', delay: 0.1 });
   }, { dependencies: [rowSignature, isOpen], scope: rootRef });
+
+  // The rest of the first code or name that begins with what was typed, drawn in grey after the cursor; Tab (or the right arrow at the end) accepts it.
+  const completion = useMemo(
+    () => (searching ? completionFor(query, rows.map((row) => ({ code: row.item.code, title: tr(row.item.title) }))) : ''),
+    [searching, query, rows, getCatalogLanguage()],
+  );
 
   const unavailable = searching ? groups.filter((group) => group.unavailable) : [];
   const emptyAnswer = searching && answered && !loading && rows.length === 0 && unavailable.length === 0;
@@ -256,6 +298,7 @@ export const GlobalSearchDialog: React.FC<{ isOpen: boolean; onClose: () => void
       >
         <div className="relative flex shrink-0 items-center gap-3 border-b border-slate-200 px-4">
           <Search className="h-5 w-5 shrink-0 text-slate-400" />
+          <div className="relative min-w-0 flex-1">
           <input
             ref={inputRef}
             value={query}
@@ -270,8 +313,15 @@ export const GlobalSearchDialog: React.FC<{ isOpen: boolean; onClose: () => void
             autoComplete="off"
             spellCheck={false}
             maxLength={100}
-            className="h-14 min-w-0 flex-1 bg-transparent text-base text-slate-900 outline-none placeholder:text-slate-400"
+            className="relative h-14 w-full bg-transparent text-base text-slate-900 outline-none placeholder:text-slate-400"
           />
+          {completion && (
+            <div aria-hidden="true" data-testid="search-completion" className="pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre text-base">
+              <span className="invisible">{query}</span>
+              <span className="text-slate-400">{completion}</span>
+            </div>
+          )}
+          </div>
           {query && (
             <button type="button" onClick={() => { setQuery(''); inputRef.current?.focus(); }} className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600" aria-label={tr("Clear search")}>
               <X className="h-4 w-4" />
@@ -321,15 +371,15 @@ export const GlobalSearchDialog: React.FC<{ isOpen: boolean; onClose: () => void
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-2">
-                          {row.item.code && <code className="shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-xs font-semibold text-slate-800">{row.item.code}</code>}
-                          <span className="block min-w-0 truncate text-sm font-semibold text-slate-900">{tr(row.item.title)}</span>
+                          {row.item.code && <code className="shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-xs font-semibold text-slate-800">{searching ? <Highlighted text={row.item.code} query={query} /> : row.item.code}</code>}
+                          <span className="block min-w-0 truncate text-sm font-semibold text-slate-900">{searching ? <Highlighted text={tr(row.item.title)} query={query} /> : tr(row.item.title)}</span>
                         </span>
                         {subtitle.length > 0 && (
                           <span className="mt-0.5 block truncate text-xs text-slate-500">
                             {subtitle.map((part, step) => (
                               <React.Fragment key={step}>
                                 {step > 0 && <IconArrowNarrowRight aria-hidden="true" className="mx-1 inline-block h-3.5 w-3.5 align-[-2px] text-slate-400" />}
-                                {part}
+                                {searching ? <Highlighted text={part} query={query} /> : part}
                               </React.Fragment>
                             ))}
                           </span>
@@ -374,6 +424,7 @@ export const GlobalSearchDialog: React.FC<{ isOpen: boolean; onClose: () => void
         <div className="hidden shrink-0 items-center gap-4 border-t border-slate-100 bg-slate-50/70 px-4 py-2 text-2xs text-slate-500 md:flex">
           <span className="inline-flex items-center gap-1.5"><span className="inline-flex gap-0.5"><Kbd keys={['up']} size="sm" className="bg-slate-200/70" /><Kbd keys={['down']} size="sm" className="bg-slate-200/70" /></span>{tr("to move")}</span>
           <span className="inline-flex items-center gap-1.5"><Kbd keys={['enter']} size="sm" className="bg-slate-200/70" />{tr("to open")}</span>
+          {completion && <span className="inline-flex items-center gap-1.5"><Kbd keys={['tab']} size="sm" className="bg-slate-200/70" />{tr("to complete")}</span>}
           <span className="inline-flex items-center gap-1.5"><Kbd keys={['escape']} size="sm" className="bg-slate-200/70" />{tr("to close")}</span>
         </div>
       </div>

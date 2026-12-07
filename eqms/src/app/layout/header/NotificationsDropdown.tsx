@@ -237,7 +237,7 @@ export interface NotificationPanelProps {
   pin?: NotificationPinControl;
   /** The arrow of the phone screen. */
   onBack?: () => void;
-  /** Receives keyboard focus when the bell is pressed while the list is already docked. */
+  /** Receives keyboard focus when the bell brings the hidden docked list back. */
   headingRef?: React.Ref<HTMLHeadingElement>;
   /** Shown under the list, e.g. a "Show more" button. */
   listFooter?: React.ReactNode;
@@ -607,9 +607,9 @@ export const NotificationsDropdown: React.FC<NotificationsDropdownProps> = ({ is
         <Button
           variant="ghost"
           size="icon"
-          onClick={isDocked ? dock.requestFocus : onToggle}
+          onClick={isDocked ? dock.toggleCollapsed : onToggle}
           aria-label={isDocked ? tr('Notifications (pinned to the side)') : tr('Notifications')}
-          aria-pressed={isDocked ? true : undefined}
+          aria-pressed={isDocked ? !dock.collapsed : undefined}
           className="relative text-slate-600 hover:bg-transparent hover:text-emerald-600 transition-colors"
         >
           <span className="relative inline-flex items-center justify-center">

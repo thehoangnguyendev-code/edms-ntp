@@ -153,3 +153,69 @@ export const clearRecentSearches = (userId?: string | null): void => {
     // nothing to clear
   }
 };
+
+/** Without case and without Vietnamese marks, so "nguyen" finds "Nguyễn" (the server compares the same way). */
+const foldChar = (char: string): string => char.normalize('NFD').replace(/\p{M}+/gu, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+
+const wordsOf = (query: string): string[] => foldChar(query).split(/\s+/).filter(Boolean);
+
+/** True when every word typed is in the text (or in one of the texts). */
+export const showsAllWords = (query: string, ...texts: (string | null | undefined)[]): boolean => {
+  const words = wordsOf(query);
+  if (words.length === 0) return true;
+  const shown = [...texts.filter(Boolean).join(' ')].map(foldChar).join('');
+  return words.every((word) => shown.includes(word));
+};
+
+/** The parts of `text` that match the words typed, as [start, end) ranges of the text as it is written (marks and case do not matter). */
+export const matchRanges = (text: string, query: string): Array<[number, number]> => {
+  const words = wordsOf(query);
+  if (!text || words.length === 0) return [];
+  // fold character by character, remembering where each folded character came from
+  let folded = '';
+  const origin: number[] = [];
+  let index = 0;
+  for (const char of text) {
+    const piece = foldChar(char);
+    for (let i = 0; i < piece.length; i += 1) origin.push(index);
+    folded += piece;
+    index += char.length;
+  }
+  const ranges: Array<[number, number]> = [];
+  for (const word of words) {
+    let from = 0;
+    for (;;) {
+      const at = folded.indexOf(word, from);
+      if (at < 0) break;
+      const start = origin[at];
+      const last = origin[at + word.length - 1];
+      const end = last + (text.codePointAt(last)! > 0xffff ? 2 : 1);
+      ranges.push([start, end]);
+      from = at + word.length;
+    }
+  }
+  ranges.sort((a, b) => a[0] - b[0]);
+  const merged: Array<[number, number]> = [];
+  for (const range of ranges) {
+    const last = merged[merged.length - 1];
+    if (last && range[0] <= last[1]) last[1] = Math.max(last[1], range[1]);
+    else merged.push([range[0], range[1]]);
+  }
+  return merged;
+};
+
+/**
+ * What the box offers to finish the typing with: the first code or name (the code first) that begins with exactly what was typed. Returns only the rest, to be
+ * drawn after the typed text; the typed text itself is never changed until the person accepts.
+ */
+export const completionFor = (query: string, candidates: Array<{ code?: string | null; title: string }>): string => {
+  if (query.trim().length < MIN_GLOBAL_SEARCH_LENGTH) return '';
+  const typed = query.toLowerCase();
+  for (const pick of ['code', 'title'] as const) {
+    for (const candidate of candidates) {
+      const text = candidate[pick];
+      if (text && text.length > query.length && text.toLowerCase().startsWith(typed)) return text.slice(query.length);
+    }
+  }
+  return '';
+};

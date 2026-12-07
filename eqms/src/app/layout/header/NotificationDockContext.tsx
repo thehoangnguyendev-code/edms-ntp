@@ -22,9 +22,12 @@ export interface NotificationDockValue {
   docked: boolean;
   pin: () => void;
   unpin: () => void;
-  /** Bumped when the bell is pressed while docked, so the dock can take focus instead of opening a second list. */
+  /** The pinned list is slid out of sight by the bell and slid back by the bell. Kept for this session only, like the sidebar's fold. */
+  collapsed: boolean;
+  /** The bell while docked: hides the list, or shows it again and moves focus to it. */
+  toggleCollapsed: () => void;
+  /** Bumped when the list is shown again, so the dock can take focus. */
   focusRequest: number;
-  requestFocus: () => void;
 }
 
 const INERT: NotificationDockValue = {
@@ -33,8 +36,9 @@ const INERT: NotificationDockValue = {
   docked: false,
   pin: () => undefined,
   unpin: () => undefined,
+  collapsed: false,
+  toggleCollapsed: () => undefined,
   focusRequest: 0,
-  requestFocus: () => undefined,
 };
 
 const NotificationDockContext = createContext<NotificationDockValue>(INERT);
@@ -64,6 +68,7 @@ export const NotificationDockProvider: React.FC<{ userId?: string; children: Rea
   const [pinned, setPinned] = useState(() => readCache(userId));
   const [canDock, setCanDock] = useState(fits);
   const [focusRequest, setFocusRequest] = useState(0);
+  const [collapsed, setCollapsed] = useState(false);
   /** True once the user has pinned or unpinned in this session: a slow server answer must not undo that. */
   const chosenHere = useRef(false);
 
@@ -110,11 +115,14 @@ export const NotificationDockProvider: React.FC<{ userId?: string; children: Rea
 
   const pin = useCallback(() => choose(true), [choose]);
   const unpin = useCallback(() => choose(false), [choose]);
-  const requestFocus = useCallback(() => setFocusRequest((value) => value + 1), []);
+  const toggleCollapsed = useCallback(() => {
+    setCollapsed(!collapsed);
+    if (collapsed) setFocusRequest((value) => value + 1);
+  }, [collapsed]);
 
   const value = useMemo<NotificationDockValue>(
-    () => ({ pinned, canDock, docked: pinned && canDock, pin, unpin, focusRequest, requestFocus }),
-    [pinned, canDock, pin, unpin, focusRequest, requestFocus],
+    () => ({ pinned, canDock, docked: pinned && canDock, pin, unpin, collapsed, toggleCollapsed, focusRequest }),
+    [pinned, canDock, pin, unpin, collapsed, toggleCollapsed, focusRequest],
   );
 
   return <NotificationDockContext.Provider value={value}>{children}</NotificationDockContext.Provider>;

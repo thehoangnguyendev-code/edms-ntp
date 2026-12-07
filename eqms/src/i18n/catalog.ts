@@ -6970,6 +6970,7 @@ export const VI_LABELS: Record<string, string> = {
   "This action will be recorded in the Audit Trail.": "Hành động này sẽ được ghi vào Nhật ký kiểm toán.",
   "This change will take effect immediately.": "Thay đổi này có hiệu lực ngay.",
   "This does not change any document number already issued — only formats not yet in use for numbering.": "Việc này không thay đổi số tài liệu đã cấp — chỉ ảnh hưởng các định dạng chưa dùng để đánh số.",
+  "to complete": "để hoàn tất",
   "to close": "để đóng",
   "to fix": "để sửa",
   "to move": "để di chuyển",

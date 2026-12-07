@@ -8,6 +8,9 @@ import { FEED_MAX_ITEMS, FEED_PAGE_SIZE, NotificationPanel, NotificationShowMore
 import { tr } from "@/i18n";
 
 export const DOCK_WIDTH = 380;
+/** The sidebar's own easing and length (Sidebar.tsx), so the two edges of the page move alike. */
+const EDGE_EASE = [0.22, 1, 0.36, 1] as const;
+const EDGE_DURATION = 0.56;
 /** How many notifications the dock asks for first, and how many more each "Show more" adds. */
 export const DOCK_PAGE_SIZE = FEED_PAGE_SIZE;
 /** The server does not cap the page size, so the screen does: past this the Notification Center is the place to read. */
@@ -18,7 +21,7 @@ export const DOCK_MAX_ITEMS = FEED_MAX_ITEMS;
  * itself up to date from the same change events, and gives way to the dropdown again when the user unpins it.
  */
 export const NotificationDock: React.FC = () => {
-  const { docked, unpin, focusRequest } = useNotificationDock();
+  const { docked, unpin, collapsed, focusRequest } = useNotificationDock();
   const navigate = useNavigate();
   const reduceMotion = useReducedMotion();
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -29,45 +32,54 @@ export const NotificationDock: React.FC = () => {
 
   // Pressing the bell while the list is already at the side moves attention to it.
   useEffect(() => {
-    if (focusRequest > 0 && docked) headingRef.current?.focus();
+    if (focusRequest > 0 && docked) headingRef.current?.focus({ preventScroll: true });
   }, [focusRequest, docked]);
 
   const { notifications, counts, loaded, markAllAsRead, tab, setTab } = useNotificationFeed(docked, limit, refreshSignal);
   const total = countForTab(counts, tab);
+  // The width slides like the sidebar's; the fade is quicker, so the edge shadow of a closing list is gone before it has shrunk away.
+  const edgeTransition = reduceMotion
+    ? { duration: 0 }
+    : { width: { duration: EDGE_DURATION, ease: EDGE_EASE }, opacity: { duration: 0.32, ease: 'easeOut' as const } };
   const hasMore = loaded && notifications.length < total && limit < DOCK_MAX_ITEMS;
 
   return (
     <AnimatePresence initial={false}>
       {docked && (
-        <motion.aside
+        <motion.div
           key="notification-dock"
-          aria-label={tr("Pinned notifications")}
-          data-testid="notification-dock"
           initial={reduceMotion ? false : { width: 0, opacity: 0 }}
-          animate={{ width: DOCK_WIDTH, opacity: 1 }}
+          animate={{ width: collapsed ? 0 : DOCK_WIDTH, opacity: collapsed ? 0 : 1 }}
           exit={reduceMotion ? { opacity: 0 } : { width: 0, opacity: 0 }}
-          transition={{ duration: reduceMotion ? 0 : 0.3, ease: [0.2, 0.8, 0.3, 1] }}
-          className="relative z-10 h-full shrink-0 overflow-hidden border-l border-slate-300 bg-white shadow-[-12px_0_32px_-12px_rgba(15,23,42,0.3)]"
+          transition={edgeTransition}
+          className="relative z-10 h-full shrink-0 shadow-[-12px_0_32px_-12px_rgba(15,23,42,0.3)]"
         >
-          {/* The inner box keeps its width while the aside grows, so nothing re-wraps during the slide. */}
-          <div className="h-full" style={{ width: DOCK_WIDTH }}>
-            <NotificationPanel
-              variant="dock"
-              notifications={notifications}
-              counts={counts}
-              loaded={loaded}
-              tab={tab}
-              onTabChange={setTab}
-              onItemOpened={() => undefined}
-              onViewAll={() => navigate(ROUTES.NOTIFICATIONS)}
-              onOpenSettings={() => navigate(ROUTES.SETTINGS.CONFIGURATION_NOTIFICATIONS)}
-              onMarkAllRead={() => void markAllAsRead()}
-              pin={{ pinned: true, onToggle: unpin }}
-              headingRef={headingRef}
-              listFooter={hasMore ? <NotificationShowMore shown={notifications.length} total={total} onClick={() => setLimit((value) => Math.min(value + DOCK_PAGE_SIZE, DOCK_MAX_ITEMS))} /> : undefined}
-            />
-          </div>
-        </motion.aside>
+          <aside
+            aria-label={tr("Pinned notifications")}
+            data-testid="notification-dock"
+            data-collapsed={collapsed ? 'true' : 'false'}
+            className="relative h-full w-full overflow-hidden border-l border-slate-300 bg-white"
+          >
+            {/* The inner box keeps its width while the aside grows, so nothing re-wraps during the slide. */}
+            <div className="h-full" style={{ width: DOCK_WIDTH }} aria-hidden={collapsed || undefined} inert={collapsed}>
+              <NotificationPanel
+                variant="dock"
+                notifications={notifications}
+                counts={counts}
+                loaded={loaded}
+                tab={tab}
+                onTabChange={setTab}
+                onItemOpened={() => undefined}
+                onViewAll={() => navigate(ROUTES.NOTIFICATIONS)}
+                onOpenSettings={() => navigate(ROUTES.SETTINGS.CONFIGURATION_NOTIFICATIONS)}
+                onMarkAllRead={() => void markAllAsRead()}
+                pin={{ pinned: true, onToggle: unpin }}
+                headingRef={headingRef}
+                listFooter={hasMore ? <NotificationShowMore shown={notifications.length} total={total} onClick={() => setLimit((value) => Math.min(value + DOCK_PAGE_SIZE, DOCK_MAX_ITEMS))} /> : undefined}
+              />
+            </div>
+          </aside>
+        </motion.div>
       )}
     </AnimatePresence>
   );

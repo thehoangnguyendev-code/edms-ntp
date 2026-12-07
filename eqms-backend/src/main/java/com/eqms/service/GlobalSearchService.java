@@ -86,6 +86,7 @@ public class GlobalSearchService {
     /** The report template list accepts only its own page sizes (10, 20, 50, 100). */
     static final int TEMPLATE_CANDIDATES = 20;
     static final long GROUP_TIMEOUT_MS = 2500;
+    static final int SEARCH_THREADS = 16;
 
     private final NavigationService navigationService;
     private final CurrentUserService currentUserService;
@@ -156,14 +157,18 @@ public class GlobalSearchService {
         this.backupController = backupController;
         AtomicInteger number = new AtomicInteger();
         // Bounded on purpose: a burst of searches waits in a short queue and then is refused (the kind is shown as unavailable); it never starves the database pool.
-        this.executor = new DelegatingSecurityContextExecutorService(new ThreadPoolExecutor(
-                4, 8, 30, TimeUnit.SECONDS, new ArrayBlockingQueue<>(48),
+        // Core threads, not 4: a pool grows past its core only when the queue is full, so 4 threads ran the 23 kinds one wave after the other. The threads
+        // are given up after 30 seconds without work; the database pool (50) is far larger than this.
+        ThreadPoolExecutor pool = new ThreadPoolExecutor(
+                SEARCH_THREADS, SEARCH_THREADS, 30, TimeUnit.SECONDS, new ArrayBlockingQueue<>(64),
                 runnable -> {
                     Thread thread = new Thread(runnable, "global-search-" + number.incrementAndGet());
                     thread.setDaemon(true);
                     return thread;
                 },
-                new ThreadPoolExecutor.AbortPolicy()));
+                new ThreadPoolExecutor.AbortPolicy());
+        pool.allowCoreThreadTimeOut(true);
+        this.executor = new DelegatingSecurityContextExecutorService(pool);
     }
 
     @PreDestroy
@@ -193,10 +198,13 @@ public class GlobalSearchService {
         Set<String> permissions = permissionEvaluationService.getPermissionCodes(user);
         Set<String> reachablePages = new HashSet<>();
         Map<String, String> pagePaths = new HashMap<>();
-        collectMenu(navigationService.getNavigation(user, permissions), reachablePages, pagePaths);
+        // The menu is built once for the whole answer (it was built twice: once here and once again by the page search), and kept for a few seconds for the
+        // next key of the same person. It only decides which kinds are asked; each kind is still answered, and refused, by its own service.
+        List<NavigationItemResponse> menu = menuOf(user, permissions);
+        collectMenu(menu, reachablePages, pagePaths);
 
         List<Group> groups = new ArrayList<>();
-        List<Item> pages = navigationService.searchNavigation(query, user, permissions).stream()
+        List<Item> pages = MenuSearch.search(menu, query).stream()
                 .limit(PER_GROUP)
                 .map(page -> new Item(page.id(), null, page.label(), page.fullPath(), null, page.path()))
                 .toList();
@@ -279,6 +287,28 @@ public class GlobalSearchService {
                 new Source("degree-levels", "Degree Levels", "education-degree-levels", true, () -> degreeLevels(q)),
                 new Source("schools", "Schools", "education-schools", true, () -> schools(q)),
                 new Source("notifications", "Notifications", null, false, () -> notifications(q)));
+    }
+
+    /** How long the menu built for a person is reused by their next searches. */
+    static final long MENU_TTL_MS = 10_000;
+    private static final int MENU_CACHE_MAX = 200;
+    private record CachedMenu(int permissionsHash, long at, List<NavigationItemResponse> menu) {
+    }
+
+    private final Map<java.util.UUID, CachedMenu> menus = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private List<NavigationItemResponse> menuOf(UserAccount user, Set<String> permissions) {
+        long now = System.nanoTime() / 1_000_000;
+        CachedMenu hit = user.getId() == null ? null : menus.get(user.getId());
+        if (hit != null && hit.permissionsHash() == permissions.hashCode() && now - hit.at() < MENU_TTL_MS) {
+            return hit.menu();
+        }
+        List<NavigationItemResponse> built = navigationService.getNavigation(user, permissions);
+        if (user.getId() != null && built != null) {
+            if (menus.size() >= MENU_CACHE_MAX) menus.clear();
+            menus.put(user.getId(), new CachedMenu(permissions.hashCode(), now, built));
+        }
+        return built;
     }
 
     private static void collectMenu(List<NavigationItemResponse> items, Set<String> ids, Map<String, String> paths) {
@@ -495,7 +525,27 @@ public class GlobalSearchService {
     // ---- helpers
 
     private static Found found(List<Item> candidates, long total, String query) {
-        return new Found(rank(candidates, query), total);
+        List<Item> relevant = relevant(candidates, query);
+        // When the list gave every match there is nothing more behind the few shown, so the count is the count of the ones that really match.
+        long count = candidates.size() >= total ? relevant.size() : Math.max(total - (candidates.size() - relevant.size()), relevant.size());
+        return new Found(rank(relevant, query), count);
+    }
+
+    /**
+     * Only a record that shows the words is a result. The list screens also search what they do not show (a description, the modules of a permission set,
+     * a note), which is right for a filter but reads as an unrelated result in a search box that draws only the code, the name and one line under it.
+     * Every word typed must be in what is drawn, without case and without Vietnamese marks.
+     */
+    static List<Item> relevant(List<Item> items, String query) {
+        List<String> words = new ArrayList<>();
+        for (String word : com.eqms.util.SearchText.fold(query).trim().split("\\s+")) {
+            if (!word.isEmpty()) words.add(word);
+        }
+        if (words.isEmpty()) return items;
+        return items.stream().filter(item -> {
+            String shown = com.eqms.util.SearchText.fold(String.join(" ", Objects.toString(item.code(), ""), Objects.toString(item.title(), ""), Objects.toString(item.subtitle(), "")));
+            return words.stream().allMatch(shown::contains);
+        }).toList();
     }
 
     /** The code first: a record whose code equals the words comes before one whose code starts with them, then one that contains them, then the rest (stable inside each). */

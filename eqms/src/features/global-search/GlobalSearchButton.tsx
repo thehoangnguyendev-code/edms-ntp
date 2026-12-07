@@ -3,6 +3,7 @@ import { Search } from 'lucide-react';
 import { Button } from '@/components/ui/button/Button';
 import { isApplePlatform } from '@/components/ui/kbd';
 import { GlobalSearchDialog } from './GlobalSearchDialog';
+import { prefetchQuickPlaces } from './useQuickPlaces';
 import { tr, trFormat } from "@/i18n";
 
 /** The magnifier at the left of the bell. It opens the search box in the middle of the screen; Ctrl+K (Cmd+K) opens it from anywhere. */
@@ -14,6 +15,18 @@ export const GlobalSearchButton: React.FC = () => {
     setIsOpen(false);
     // Focus goes back to where the person was.
     window.setTimeout(() => buttonRef.current?.focus(), 0);
+  }, []);
+
+  // The list that the box opens with is asked for while the page is idle and again when the pointer or the keyboard reaches the magnifier, so the first
+  // opening already has it (before, it was drawn a moment after the box had appeared, in the middle of its own motion).
+  useEffect(() => {
+    const idle = window.requestIdleCallback
+      ? window.requestIdleCallback(() => prefetchQuickPlaces(), { timeout: 3000 })
+      : window.setTimeout(prefetchQuickPlaces, 1500);
+    return () => {
+      if (window.requestIdleCallback) window.cancelIdleCallback(idle);
+      else window.clearTimeout(idle);
+    };
   }, []);
 
   useEffect(() => {
@@ -34,6 +47,8 @@ export const GlobalSearchButton: React.FC = () => {
         variant="ghost"
         size="icon"
         onClick={() => setIsOpen(true)}
+        onPointerEnter={prefetchQuickPlaces}
+        onFocus={prefetchQuickPlaces}
         aria-label={tr("Search")}
         aria-haspopup="dialog"
         title={trFormat("Search ({shortcut})", { shortcut: isApplePlatform() ? '⌘K' : 'Ctrl+K' })}

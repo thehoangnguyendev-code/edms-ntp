@@ -64,7 +64,6 @@ class GlobalSearchServiceTest {
         PermissionEvaluationService evaluation = mock(PermissionEvaluationService.class);
         when(current.requireCurrentUser()).thenReturn(user);
         when(evaluation.getPermissionCodes(user)).thenReturn(Set.of("documents.module.view"));
-        when(navigation.searchNavigation(anyString(), any(UserAccount.class), any())).thenReturn(List.of());
         service = new GlobalSearchService(navigation, current, evaluation, documents, revisions, controlledCopies, uncontrolledCopies, users, training,
                 mock(com.eqms.service.training.TrainingRequirementService.class), mock(com.eqms.service.training.TrainingMatrixService.class),
                 mock(com.eqms.service.training.TrainingAssessmentLibraryService.class), mock(com.eqms.service.training.TrainingJobAssignmentService.class),
@@ -198,6 +197,23 @@ class GlobalSearchServiceTest {
                 new com.eqms.dto.search.GlobalSearchResponse.Item("4", "sop.0001", "equal, other case", null, null, null));
         List<String> order = GlobalSearchService.rank(candidates, " SOP.0001 ").stream().map(com.eqms.dto.search.GlobalSearchResponse.Item::id).toList();
         assertEquals(List.of("4", "3", "1", "2"), order);
+    }
+
+    @Test
+    void aRecordThatDoesNotShowTheWordsIsNotAResult_evenWhenItsListMatchedItOnAFieldThatIsNotDrawn() {
+        var shown = new com.eqms.dto.search.GlobalSearchResponse.Item("1", "PS_DOCUMENT_AUTHOR", "Document Author", null, "Active", null);
+        var viaDescription = new com.eqms.dto.search.GlobalSearchResponse.Item("2", "PS_OTHER", "Report Runner", "Training", "Active", null);
+        assertEquals(List.of("2"), GlobalSearchService.relevant(List.of(shown, viaDescription), "train").stream().map(com.eqms.dto.search.GlobalSearchResponse.Item::id).toList());
+        assertEquals(List.of(), GlobalSearchService.relevant(List.of(shown, viaDescription), "data"));
+    }
+
+    @Test
+    void everyWordMustBeShown_withoutCaseOrVietnameseMarks() {
+        var person = new com.eqms.dto.search.GlobalSearchResponse.Item("1", "EMP-7", "Nguyễn Văn A", "Quality Assurance", null, null);
+        assertEquals(1, GlobalSearchService.relevant(List.of(person), "nguyen quality").size());
+        assertEquals(1, GlobalSearchService.relevant(List.of(person), "  NGUYEN   van ").size());
+        assertEquals(0, GlobalSearchService.relevant(List.of(person), "nguyen production").size());
+        assertEquals(1, GlobalSearchService.relevant(List.of(person), " ").size());
     }
 
     @Test

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { searchApi, type GlobalSearchGroup } from '@/features/global-search/api/search';
-import { SEARCH_DEBOUNCE_MS } from '@/config/search';
+import { GLOBAL_SEARCH_DEBOUNCE_MS } from '@/config/search';
 import { useDebounce } from '@/hooks/useDebounce';
 import { MIN_GLOBAL_SEARCH_LENGTH } from './globalSearchModel';
 
@@ -23,7 +23,7 @@ export interface GlobalSearchState {
  */
 export function useGlobalSearch(query: string, enabled: boolean): GlobalSearchState {
   const words = query.trim();
-  const debounced = useDebounce(words, SEARCH_DEBOUNCE_MS);
+  const debounced = useDebounce(words, GLOBAL_SEARCH_DEBOUNCE_MS);
   const [state, setState] = useState<GlobalSearchState>({ groups: [], loading: false, answered: false, failed: false });
   const cache = useRef(new Map<string, { at: number; groups: GlobalSearchGroup[] }>());
 
