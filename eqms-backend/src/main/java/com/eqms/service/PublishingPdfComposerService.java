@@ -83,7 +83,7 @@ public class PublishingPdfComposerService {
         Path storedSource = requireSourcePath(revision);
         // Publishing, its preview and controlled copies are made only from the file recorded for this revision.
         if (!com.eqms.util.SourceChecksum.matches(revision.getSourceFileChecksum(), Files.readAllBytes(storedSource))) {
-            log.error("The stored source of revision {} does not match its recorded checksum", revision.getId());
+            com.eqms.util.SourceChecksum.recordRefusal(revision, Files.readAllBytes(storedSource));
             throw new com.eqms.exception.RevisionLifecycleConflictException("REVISION_FILE_INTEGRITY_MISMATCH",
                     "The stored file of revision " + revision.getRevisionNumber() + " does not match its recorded checksum. No PDF was made. Contact an administrator.");
         }

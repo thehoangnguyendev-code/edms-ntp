@@ -33,7 +33,7 @@ Each had no caller before the change.
 | `DocumentService.verifyRevisionChecksum` | checksum is checked at publishing; not established for every read of a source file | **kept** |
 
 ## Open
-- **PENDING_DECISION (QA):** must the SHA-256 of a revision source file be verified on every read? `verifyRevisionChecksum` is never called today.
+- Decided 2026-12-08 (DEC-DOC-2026-12-08-01): verify on every read. Done in a separate change; `verifyRevisionChecksum` is removed there.
 - Not exercised on screen after this change.
 - The tool also lists duplicates and "needs a look" candidates; none was changed.
 

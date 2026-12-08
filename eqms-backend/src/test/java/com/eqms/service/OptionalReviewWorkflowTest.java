@@ -197,7 +197,8 @@ class OptionalReviewWorkflowTest {
             revision.setDocument(document);
             revision.setReviewRequirement(ReviewRequirement.OPTIONAL);
             revision.setRevisionNumber("1.0.0");
-            revision.setSourceFileChecksum("unchanged-checksum");
+            String emptyFileChecksum = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"; // the source file made below is empty
+            revision.setSourceFileChecksum(emptyFileChecksum);
             // Submitting locks the source, so the source file must exist; no PREPARED signature is required any more.
             java.nio.file.Path sourceFile = java.nio.file.Files.createTempFile("submit-source-", ".docx");
             sourceFile.toFile().deleteOnExit();
@@ -235,10 +236,17 @@ class OptionalReviewWorkflowTest {
                     .check(any(), any(), any(), any()))
                     .thenReturn(mock(com.eqms.dto.security.WorkflowAuthorizationDecision.class));
             var request = new RevisionWorkflowActionRequest("Submit", "Ready", "test-signature-token");
+            // A source file that is not the one recorded for the revision stops the submit: nothing moves.
+            revision.setSourceFileChecksum("0".repeat(64));
+            var refused = org.junit.jupiter.api.Assertions.assertThrows(com.eqms.exception.RevisionLifecycleConflictException.class,
+                    () -> service.submitForReview(revision.getId(), request));
+            assertTrue(refused.getMessage().contains("does not match its recorded checksum"));
+            assertEquals("DRAFT", revision.getStatus().getCode());
+            revision.setSourceFileChecksum(emptyFileChecksum);
             var response = service.submitForReview(revision.getId(), request);
             assertEquals(target, revision.getStatus().getCode());
             assertEquals("OPTIONAL", response.reviewRequirement());
-            assertEquals("unchanged-checksum", revision.getSourceFileChecksum());
+            assertEquals(emptyFileChecksum, revision.getSourceFileChecksum());
             assertTrue(revision.isSourceLocked(), "Submit for Review locks the source");
             assertEquals("COMPLETED", revision.getEditingStatus());
             verify(signatures, never()).hasRevisionSignatureMeaning(any(DocumentRevisionRecord.class), eq("PREPARED"));

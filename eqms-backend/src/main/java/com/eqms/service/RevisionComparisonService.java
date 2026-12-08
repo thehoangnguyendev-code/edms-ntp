@@ -191,7 +191,7 @@ public class RevisionComparisonService {
         try {
             byte[] content = fileStorageService.readFile(revision.getFilePath());
             if (!com.eqms.util.SourceChecksum.matches(revision.getSourceFileChecksum(), content)) {
-                log.error("The stored file of revision {} does not match its recorded checksum", revision.getId());
+                com.eqms.util.SourceChecksum.recordRefusal(revision, content);
                 throw new com.eqms.exception.RevisionLifecycleConflictException("REVISION_FILE_INTEGRITY_MISMATCH",
                         "The stored file of revision " + revision.getRevisionNumber() + " does not match its recorded checksum. Contact an administrator.");
             }

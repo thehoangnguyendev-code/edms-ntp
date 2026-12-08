@@ -2871,6 +2871,7 @@ public class RevisionService implements DocumentTrainingCompletion {
                     "Cannot " + action.toLowerCase() + ": " + revisionLabel + " has no Word (.docx) file yet. "
                             + "Upload the file to this revision first (Edit Revision > Upload / Replace file), then try again.");
         }
+        com.eqms.util.SourceChecksum.require(revision, sourcePath);
     }
 
     /**
@@ -5063,7 +5064,7 @@ public class RevisionService implements DocumentTrainingCompletion {
             DocumentRevisionRecord target
     ) {
         try {
-            byte[] content = fileStorageService.readFile(source.getFilePath());
+            byte[] content = com.eqms.util.SourceChecksum.require(source, fileStorageService.readFile(source.getFilePath()));
             String previousFilePath = target.getFilePath();
             String previousPreviewPath = target.getPreviewFilePath();
             String fileName = buildRevisionSourceDisplayName(target, sanitizeFileName(source.getFileName()));
@@ -5500,7 +5501,7 @@ public class RevisionService implements DocumentTrainingCompletion {
 
     /** Reads the current source file bytes for a revision -- used to serve OnlyOffice's initial file fetch. */
     public byte[] readCurrentSourceFileBytes(DocumentRevisionRecord revision) throws IOException {
-        return fileStorageService.readFile(revision.getFilePath());
+        return com.eqms.util.SourceChecksum.require(revision, fileStorageService.readFile(revision.getFilePath()));
     }
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -5978,6 +5979,7 @@ public class RevisionService implements DocumentTrainingCompletion {
         if (sourcePath == null) {
             throw new IllegalArgumentException("Revision source file not found for review snapshot rendering");
         }
+        com.eqms.util.SourceChecksum.require(revision, sourcePath);
         String displayName = StringUtils.hasText(revision.getFileName())
                 ? revision.getFileName()
                 : sourcePath.getFileName().toString();
@@ -6157,6 +6159,7 @@ public class RevisionService implements DocumentTrainingCompletion {
             if (sourcePath == null || !Files.exists(sourcePath)) {
                 throw new RevisionUploadValidationException("REVISION_FILE_NOT_FOUND", "Template DOCX source file was not found.");
             }
+            com.eqms.util.SourceChecksum.require(source, sourcePath);
             String sourceName = StringUtils.hasText(source.getFileName()) ? source.getFileName() : sourcePath.getFileName().toString();
             preparedSourcePath = prepareTemplateSourceFile(source, target, sourcePath);
             RevisionUploadFileValidator.ValidatedRevisionFile validatedFile = revisionUploadFileValidator.validateStoredDocx(

@@ -4412,21 +4412,6 @@ public class DocumentService {
         return new DocumentFileResult(bytes, "preview.pdf", "application/pdf");
     }
 
-    private void verifyRevisionChecksum(byte[] bytes, DocumentRevisionRecord revision) throws IOException {
-        if (revision == null || !StringUtils.hasText(revision.getSourceFileChecksum()) || bytes == null) {
-            return;
-        }
-        try {
-            java.security.MessageDigest digest = java.security.MessageDigest.getInstance("SHA-256");
-            String actual = java.util.HexFormat.of().formatHex(digest.digest(bytes));
-            if (!revision.getSourceFileChecksum().trim().equalsIgnoreCase(actual)) {
-                throw new IOException("Data integrity breach detected for " + revision.getRevisionName());
-            }
-        } catch (java.security.NoSuchAlgorithmException ex) {
-            throw new IllegalStateException("SHA-256 is unavailable", ex);
-        }
-    }
-
     public record DocumentFileResult(
             byte[] bytes,
             String fileName,

@@ -4376,7 +4376,9 @@ public class ControlledCopyService {
         if (!StringUtils.hasText(previewPath)) {
             return null;
         }
-        return fileStorageService.readFile(previewPath);
+        byte[] bytes = fileStorageService.readFile(previewPath);
+        // the checksum is of the source file; a rendered preview has other content
+        return previewPath.equals(copy.getRevision().getFilePath()) ? com.eqms.util.SourceChecksum.require(copy.getRevision(), bytes) : bytes;
     }
 
     private void applyControlledCopyWatermark(BufferedImage image, ControlledCopyRecord copy, ControlledCopyPolicySetting policy) {
