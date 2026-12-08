@@ -23,7 +23,7 @@ vi.mock('@/api/documents', () => ({ documentApi: documents }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { firstName: 'Ada', lastName: 'Lovelace', username: 'ada' } }) }));
 vi.mock('@/features/documents/shared/useDocumentPermissions', () => ({ useDocumentPermissions: () => ({ canCreateDocumentShell: true }) }));
 
-import { UserDashboard } from '@/features/dashboard/user/UserDashboard';
+import { DashboardView } from '@/features/dashboard/DashboardView';
 
 // Field names mirror com.eqms.dto.dashboard.DashboardSummaryResponse.
 const summary: DashboardSummary = {
@@ -41,11 +41,11 @@ beforeEach(() => {
   documents.getDocumentsPage.mockResolvedValue({ data: [], pagination: { page: 1, limit: 1, total: 0, totalPages: 0 } });
 });
 
-describe('UserDashboard figures', () => {
+describe('DashboardView figures', () => {
   it('computes workflow shares from the open items the person may see', async () => {
     api.getSummary.mockResolvedValue(summary);
     api.getPendingWorkflowActions.mockResolvedValue([]);
-    renderInRouter(<UserDashboard />);
+    renderInRouter(<DashboardView />);
     // 40 of 75 open items; the server already counted them through the person's Revision list
     const review = (await screen.findByText('Review')).closest('li') as HTMLElement;
     expect(review).toHaveTextContent('40');
@@ -56,7 +56,7 @@ describe('UserDashboard figures', () => {
   it('no longer offers the cards taken off the library', async () => {
     api.getSummary.mockResolvedValue(summary);
     api.getPendingWorkflowActions.mockResolvedValue([]);
-    renderInRouter(<UserDashboard />);
+    renderInRouter(<DashboardView />);
     await screen.findByText('75 revisions in review, approval or training');
     for (const gone of ['Pending work', 'My pending actions', 'Pending review', 'Pending approval', 'Pending training', 'Effective documents', 'Document activity']) {
       expect(screen.queryByRole('region', { name: gone })).toBeNull();
@@ -68,7 +68,7 @@ describe('UserDashboard figures', () => {
   it('says the pipeline is unavailable instead of drawing zeros when the summary cannot be loaded', async () => {
     api.getSummary.mockRejectedValue(new Error('boom'));
     api.getPendingWorkflowActions.mockResolvedValue([]);
-    renderInRouter(<UserDashboard />);
+    renderInRouter(<DashboardView />);
     expect(await screen.findByText('Unavailable')).toBeInTheDocument();
     expect(screen.queryByRole('img', { name: /Review: 0/ })).toBeNull();
   });

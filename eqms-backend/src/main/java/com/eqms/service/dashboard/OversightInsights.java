@@ -36,6 +36,8 @@ public class OversightInsights implements DashboardInsightService.Source {
     static final int SCHEDULE_DAYS = 7;
     private static final int ROWS = 5;
     private static final List<String> AUDIT_VIEW = List.of("audit.view", "audittrail.module.view", "VIEW_AUDIT_TRAIL");
+    // DEC-DASH-2026-12-08-02: these two count the whole system, so seeing the Audit Trail is not enough for them
+    private static final String SYSTEM_WIDE = "dashboard.admin.view";
     private static final List<String> USER_VIEW = List.of("settings.user.view");
     /** The modules whose changes count as configuration and access changes. */
     private static final List<String> CONFIGURATION_MODULES = List.of(AuditMenuModule.SYSTEM_ADMINISTRATION, AuditMenuModule.SECURITY, AuditMenuModule.APPLICATION_SETTINGS);
@@ -55,9 +57,9 @@ public class OversightInsights implements DashboardInsightService.Source {
         return List.of(
                 new Card("report-schedules-upcoming", AuditMenuModule.REPORTS, List.of("reports.schedule.view", "report.module.view"), this::schedules),
                 new Card("report-templates-pending-approval", AuditMenuModule.REPORTS, List.of("reports.definition.approve"), this::templateApprovals),
-                new Card("audit-by-module", AuditMenuModule.AUDIT_TRAIL, AUDIT_VIEW, user -> auditByModule()),
+                new Card("audit-by-module", AuditMenuModule.AUDIT_TRAIL, AUDIT_VIEW, user -> auditByModule(), SYSTEM_WIDE),
                 new Card("audit-reviews-open", AuditMenuModule.AUDIT_TRAIL, List.of("audit.review.view"), user -> auditReviews()),
-                new Card("audit-configuration-changes", AuditMenuModule.AUDIT_TRAIL, AUDIT_VIEW, user -> configurationChanges()),
+                new Card("audit-configuration-changes", AuditMenuModule.AUDIT_TRAIL, AUDIT_VIEW, user -> configurationChanges(), SYSTEM_WIDE),
                 new Card("security-mfa-not-enabled", AuditMenuModule.SECURITY, USER_VIEW, user -> mfa()),
                 new Card("security-temporary-access-expiring", AuditMenuModule.SECURITY, USER_VIEW, user -> temporaryAccess()),
                 new Card("security-sod-violations", AuditMenuModule.SECURITY, List.of("security.sod.view", "security.sod.manage"), user -> sod()),

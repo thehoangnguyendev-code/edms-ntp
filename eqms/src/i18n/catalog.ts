@@ -12668,6 +12668,7 @@ export const VI_LABELS: Record<string, string> = {
   "My figures": "Số liệu của tôi",
   "Remove from the dashboard": "Bỏ khỏi bảng điều khiển",
   "On your dashboard": "Đã có trên bảng điều khiển",
+  "Admin Only": "Chỉ quản trị viên",
   "No preview": "Chưa có ảnh xem trước",
   "Your own figures: work, documents due for review, trainings and signatures.": "Số liệu của riêng bạn: việc, tài liệu đến hạn rà soát, đào tạo và chữ ký.",
   "Your trainings and reviews or approvals, the most urgent first.": "Đào tạo và việc rà soát, phê duyệt của bạn, việc gấp nhất trước.",

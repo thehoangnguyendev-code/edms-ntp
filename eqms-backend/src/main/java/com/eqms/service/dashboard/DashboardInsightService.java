@@ -23,8 +23,14 @@ import java.util.function.Function;
 @Service
 public class DashboardInsightService {
 
-    /** One card: its key, the module it is listed under (the menu name), the permissions that open it, and how it is counted. */
-    public record Card(String key, String module, List<String> anyOf, Function<UserAccount, DashboardInsightResponse> load) {
+    /**
+     * One card: its key, the module it is listed under (the menu name), the permissions that open it (one of them is enough), how it is counted, and a
+     * permission that is needed on top of those, or null.
+     */
+    public record Card(String key, String module, List<String> anyOf, Function<UserAccount, DashboardInsightResponse> load, String alsoRequires) {
+        public Card(String key, String module, List<String> anyOf, Function<UserAccount, DashboardInsightResponse> load) {
+            this(key, module, anyOf, load, null);
+        }
     }
 
     /** A module that contributes cards. */
@@ -67,7 +73,8 @@ public class DashboardInsightService {
     }
 
     private boolean allowed(UserAccount user, Card card) {
-        return permissions.hasAnyPermission(user, card.anyOf().toArray(String[]::new));
+        return permissions.hasAnyPermission(user, card.anyOf().toArray(String[]::new))
+                && (card.alsoRequires() == null || permissions.hasPermission(user, card.alsoRequires()));
     }
 
     /** A small builder so each card reads as what it counts. */

@@ -12,7 +12,7 @@ const statusColor = (row: RankedCount) => DOCUMENT_STATUS[row.key]?.color ?? DOC
  * Every Document by lifecycle status, as bars or a ring. The four listed statuses are always shown, even at zero;
  * documents in any other status are counted as "Other", so the rows add up to the total.
  */
-export const DocumentsByStatusPanel: React.FC<{ stats: DashboardResource<DashboardAdminStats>; className?: string }> = ({ stats, className }) => {
+export const DocumentsByStatusPanel: React.FC<{ stats: DashboardResource<DashboardAdminStats | null>; className?: string }> = ({ stats, className }) => {
   const resource = useMemo<DashboardResource<RankedCount[]>>(() => {
     const data = stats.data;
     return {

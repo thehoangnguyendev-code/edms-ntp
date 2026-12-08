@@ -67,6 +67,24 @@ class DashboardInsightServiceTest {
     }
 
     @Test
+    void aCardThatNeedsASecondPermissionIsNeitherListedNorCountedWithTheFirstAlone() {
+        DashboardInsightService.Source source = () -> List.of(new DashboardInsightService.Card("audit-by-module", "Audit Trail", List.of("audittrail.module.view"),
+                u -> { loads.incrementAndGet(); return DashboardInsightService.Insight.of("audit-by-module").value(1).build(); }, "dashboard.admin.view"));
+        DashboardInsightService service = new DashboardInsightService(List.of(source), permissions);
+        when(permissions.hasAnyPermission(eq(user), any(String[].class))).thenReturn(true);
+        assertThat(service.available(user)).isEmpty();
+        assertThatThrownBy(() -> service.load(user, "audit-by-module")).isInstanceOf(AccessDeniedException.class);
+        assertThat(loads.get()).isZero();
+
+        when(permissions.hasPermission(user, "dashboard.admin.view")).thenReturn(true);
+        assertThat(service.available(user)).containsExactly("audit-by-module");
+        assertThat(service.load(user, "audit-by-module").value()).isEqualTo(1L);
+
+        when(permissions.hasAnyPermission(eq(user), any(String[].class))).thenReturn(false);
+        assertThat(service.available(user)).as("the admin permission alone does not open the Audit Trail").isEmpty();
+    }
+
+    @Test
     void twoCardsWithTheSameKeyStopTheApplicationFromStarting() {
         DashboardInsightService.Source twice = () -> List.of(
                 new DashboardInsightService.Card("doc-review-due", "Document Control", List.of("a"), u -> null),

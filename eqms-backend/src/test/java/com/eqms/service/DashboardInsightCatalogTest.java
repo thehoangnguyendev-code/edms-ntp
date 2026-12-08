@@ -35,6 +35,9 @@ class DashboardInsightCatalogTest {
             assertThat(MENU_MODULES).as(card.key()).contains(card.module());
         }
         assertThat(cards).hasSize(32);
+        // DEC-DASH-2026-12-08-02: the two system-wide audit cards need the administrative permission on top
+        assertThat(cards.stream().filter(card -> "dashboard.admin.view".equals(card.alsoRequires())).map(DashboardInsightService.Card::key))
+                .containsExactlyInAnyOrder("audit-by-module", "audit-configuration-changes");
         // cards taken off the library (DEC-DASH-2026-12-03-02 amendment 10) stay allowed, so a layout saved with them can still be saved
         assertThat(UserUiPreferenceService.DASHBOARD_WIDGET_IDS).contains("report-top-types", "system-announcements-active", "system-maintenance-state",
                 "user-pending-review", "pending-work", "document-activity", "backup-failed", "backup-restore-rehearsal", "backup-size-trend", "notifications-unread");

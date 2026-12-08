@@ -65,9 +65,21 @@ export const DASHBOARD_WIDGETS: Array<[string, string, 'half' | 'full']> = [
 
 /** Cards that start in the widget library, not on the dashboard, for a person who has no saved layout. */
 export const LIBRARY_ONLY_WIDGETS: ReadonlySet<string> = new Set([
+  'active-sessions', 'users-by-status', 'compliance-queues', 'system-runtime', 'locked-accounts', 'electronic-signatures', 'audit-activity', 'documents-by-status',
   'notifications-recent', 'reports-recent-runs', 'reports-failed-runs', 'audit-recent-events',
   'notifications-delivery-failures', 'training-my-task-list', 'training-my-approval-list', 'training-my-records', 'training-activities-in-progress', 'training-activities-overdue', 'training-activities-awaiting-qa',
   'doc-review-due', 'doc-my-review-due', 'doc-stuck-revisions', 'doc-cycle-time', 'doc-new-effective', 'doc-controlled-copies', 'doc-uncontrolled-copies', 'doc-publishing-failures', 'training-compliance', 'training-gaps', 'training-sessions-upcoming', 'training-absent-makeup', 'training-failed-retraining', 'training-self-reading', 'training-pending-approval', 'training-matrix-gaps', 'training-certificates-expiring', 'report-schedules-upcoming', 'report-templates-pending-approval', 'audit-by-module', 'audit-reviews-open', 'audit-configuration-changes', 'security-mfa-not-enabled', 'security-temporary-access-expiring', 'security-sod-violations', 'security-inactive-accounts', 'security-no-access-profile', 'security-failed-logins-daily', 'system-storage-usage', 'system-integrations', 'system-notification-queue', 'knowledge-share-links',
+]);
+
+/**
+ * Cards that watch the system as a whole: marked "Admin Only" in the widget library. The label grants nothing; each card is offered, and its figures served,
+ * only to a holder of its own permission.
+ */
+export const ADMIN_ONLY_WIDGETS: ReadonlySet<string> = new Set([
+  'active-sessions', 'users-by-status', 'compliance-queues', 'system-runtime', 'locked-accounts', 'electronic-signatures', 'audit-activity', 'documents-by-status',
+  'audit-recent-events', 'audit-by-module', 'audit-reviews-open', 'audit-configuration-changes',
+  'security-mfa-not-enabled', 'security-temporary-access-expiring', 'security-sod-violations', 'security-inactive-accounts', 'security-no-access-profile', 'security-failed-logins-daily',
+  'system-storage-usage', 'system-integrations', 'system-notification-queue', 'notifications-delivery-failures', 'doc-publishing-failures', 'knowledge-share-links',
 ]);
 
 /** The modules a card belongs to, named as their menus are; the widget library lists a card under its module. */

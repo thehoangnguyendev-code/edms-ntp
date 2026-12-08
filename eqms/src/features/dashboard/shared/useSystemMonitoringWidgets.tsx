@@ -25,6 +25,7 @@ import {
   type DashboardResource,
 } from "@/features/dashboard/shared/useDashboardResource";
 import { displayTime } from "@/utils/format";
+import type { DashboardWidget } from "@/types/dashboard.types";
 
 const dash = "—";
 /** Server-sent event (sent only to users who may see this dashboard, no data in it): the figures moved on, read them again. */
@@ -232,12 +233,13 @@ const ComplianceCard: React.FC<{
  * (the event carries no figures) and the screen reads them through its own authorised call. They are also read again when the
  * stream reconnects and when the tab becomes visible; nothing is read while the tab is hidden. "Checked at" shows how fresh they are.
  */
-export function useSystemMonitoringWidgets() {
-  const monitoring: DashboardResource<DashboardSystemMonitoring> =
-    useDashboardResource(() => dashboardApi.getSystemMonitoring(), []);
+export function useSystemMonitoringWidgets(allowed: boolean): DashboardWidget[] {
+  const monitoring: DashboardResource<DashboardSystemMonitoring | null> =
+    useDashboardResource(async () => (allowed ? dashboardApi.getSystemMonitoring() : null), [allowed]);
   const { data, loading, error, reload } = monitoring;
 
   useEffect(() => {
+    if (!allowed) return;
     const readIfVisible = () => {
       if (document.visibilityState === "visible") reload();
     };
@@ -251,7 +253,7 @@ export function useSystemMonitoringWidgets() {
       unsubscribe();
       document.removeEventListener("visibilitychange", readIfVisible);
     };
-  }, [reload]);
+  }, [reload, allowed]);
 
   const users = useMemo<DashboardResource<RankedCount[]>>(
     () => ({
@@ -275,7 +277,8 @@ export function useSystemMonitoringWidgets() {
     0,
   );
 
-  return [
+  if (!allowed) return [];
+  const cards: DashboardWidget[] = [
     {
       id: "active-sessions",
       label: tr("Active sessions"),
@@ -381,19 +384,5 @@ export function useSystemMonitoringWidgets() {
       ),
     },
   ];
+  return cards.map((card) => ({ ...card, defaultVisible: false }));
 }
-
-/** Compatibility for callers that still render the monitoring section directly. */
-export const SystemMonitoringSection: React.FC = () => {
-  const widgets = useSystemMonitoringWidgets();
-  return (
-    <section
-      aria-label={tr("System monitoring")}
-      className="grid grid-cols-1 gap-4 lg:grid-cols-2"
-    >
-      {widgets.map((widget) => (
-        <React.Fragment key={widget.id}>{widget.content}</React.Fragment>
-      ))}
-    </section>
-  );
-};

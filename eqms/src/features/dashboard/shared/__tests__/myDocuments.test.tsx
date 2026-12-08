@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const documents = vi.hoisted(() => ({ getDocumentsPage: vi.fn() }));
 vi.mock('@/api/documents', () => ({ documentApi: documents }));
 
-import { loadMyDocumentsByStatus, MyDocumentsPanel } from '@/features/dashboard/user/MyDocumentsPanel';
+import { loadMyDocumentsByStatus, MyDocumentsPanel } from '@/features/dashboard/shared/MyDocumentsPanel';
 
 const page = (total: number) => ({ data: [], pagination: { page: 1, limit: 1, total, totalPages: total } });
 

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button/Button";
 import { FormModal } from "@/components/ui/modal";
 import { SearchInput } from "@/components/ui/form/SearchInput";
 import { cn } from "@/components/ui/utils";
-import { DASHBOARD_WIDGET_INFO, WIDGET_MODULES, type WidgetModule } from "@/components/dashboard/dashboardWidgetCatalog";
+import { ADMIN_ONLY_WIDGETS, DASHBOARD_WIDGET_INFO, WIDGET_MODULES, type WidgetModule } from "@/components/dashboard/dashboardWidgetCatalog";
 import type { DashboardWidgetSetting } from "@/components/dashboard/dashboardLayout";
 import { useLanguage } from "@/i18n";
 
@@ -63,7 +63,10 @@ function PreviewCard({ item, disabled, onAdd, onRemove }: {
         )}
       </div>
       <div className="flex-1 px-4 pt-3.5">
-        <h4 className="line-clamp-2 text-sm font-medium text-slate-900">{tLabel(item.label)}</h4>
+        <div className="flex items-start justify-between gap-2">
+          <h4 className="line-clamp-2 min-w-0 text-sm font-medium text-slate-900">{tLabel(item.label)}</h4>
+          {ADMIN_ONLY_WIDGETS.has(item.id) && <Badge color="amber" size="sm" className="shrink-0">{tLabel("Admin Only")}</Badge>}
+        </div>
         {info.description && <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-500">{tLabel(info.description)}</p>}
       </div>
       <div className="mt-3 flex min-h-[52px] items-center justify-between gap-2 border-t border-slate-100 px-4 py-2.5">

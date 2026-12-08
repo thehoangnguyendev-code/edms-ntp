@@ -1,5 +1,5 @@
 import { GitBranch } from 'lucide-react';
-import { MyDocumentsPanel } from '@/features/dashboard/user/MyDocumentsPanel';
+import { MyDocumentsPanel } from '@/features/dashboard/shared/MyDocumentsPanel';
 import { share } from '@/features/dashboard/shared/dashboardMetrics';
 import { Card } from '@/components/dashboard/dashboardUi';
 import { CardTop } from '@/components/dashboard/dashboardCards';
@@ -13,13 +13,12 @@ import { tr, trFormat } from "@/i18n";
  * filters of the Document and Revision lists, so every one belongs in every dashboard's library; `inLibraryOnly` keeps them off a
  * dashboard (an administrator's) until the person adds them.
  */
-export function userDashboardWidgets(summary: DashboardResource<DashboardSummary>, inLibraryOnly = false): DashboardWidget[] {
+export function userDashboardWidgets(summary: DashboardResource<DashboardSummary>): DashboardWidget[] {
   const s = summary.data;
   const openItems = s ? s.pendingReview + s.pendingApproval + s.pendingTraining : 0;
-  const defaultVisible = inLibraryOnly ? false : undefined;
 
   return [
-    { id: 'workflow-pipeline', label: tr('Workflow pipeline'), width: 'half', defaultVisible, content: <Card aria-label={tr("Workflow pipeline")}>
+    { id: 'workflow-pipeline', label: tr('Workflow pipeline'), width: 'half', content: <Card aria-label={tr("Workflow pipeline")}>
         <CardTop icon={GitBranch} title={tr("Workflow pipeline")} sub={s ? trFormat('{count} revisions in review, approval or training', { count: openItems.toLocaleString() }) : tr('Revisions waiting in each stage')} />
         {s ? (
           // the stages in the order a revision passes them, each with its share of the open ones
@@ -44,6 +43,6 @@ export function userDashboardWidgets(summary: DashboardResource<DashboardSummary
         )}
       </Card> },
 
-    { id: 'my-documents', label: tr('My documents'), width: 'half', defaultVisible, content: <MyDocumentsPanel /> },
+    { id: 'my-documents', label: tr('My documents'), width: 'half', content: <MyDocumentsPanel /> },
   ];
 }
