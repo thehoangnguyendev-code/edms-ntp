@@ -143,12 +143,14 @@ public class SystemAnnouncementService {
         Instant now = Instant.now();
         SystemAnnouncement announcement = requireCurrentVersion(id, version);
         String before = stateOf(announcement, now);
+        boolean wasEnabled = announcement.isEnabled();
         announcement.setEnabled(enabled);
         announcement.setUpdatedBy(actor.getFullName());
         SystemAnnouncement saved = repository.saveAndFlush(announcement);
         auditTrailService.logAs(actor, ENTITY_TYPE, saved.auditCode(), saved.getId(),
                 enabled ? "SYSTEM_ANNOUNCEMENT_ENABLED" : "SYSTEM_ANNOUNCEMENT_DISABLED",
-                before, stateOf(saved, now), enabled ? "Switched the announcement on" : "Switched the announcement off");
+                before, stateOf(saved, now), enabled ? "Switched the announcement on" : "Switched the announcement off",
+                List.of(com.eqms.util.AuditChanges.of("Enabled", wasEnabled ? "Yes" : "No", enabled ? "Yes" : "No")));
         return toResponse(saved, now);
     }
 

@@ -2749,7 +2749,10 @@ public class DocumentService {
 
             if (StringUtils.hasText(search)) {
                 String pattern = "%" + normalize(search) + "%";
-                predicates.add(cb.or(
+                predicates.add(com.eqms.util.SearchBreadth.shownOnly() ? cb.or(
+                        com.eqms.util.SearchText.like(cb, root.get("documentNumber"), pattern),
+                        com.eqms.util.SearchText.like(cb, root.get("documentName"), pattern)
+                ) : cb.or(
                         com.eqms.util.SearchText.like(cb, root.get("documentNumber"), pattern),
                         com.eqms.util.SearchText.like(cb, root.get("documentName"), pattern),
                         com.eqms.util.SearchText.like(cb, root.get("version"), pattern),

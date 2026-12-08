@@ -211,8 +211,9 @@ public class TrainingApprovalService {
                 UUID.randomUUID(), subject.objectType(), subject.id(), step.code(), newAssigneeId, actor.getId());
         store.event(subject.objectType(), subject.id(), "TRAINING_ACTIVITY".equals(subject.objectType()) ? subject.id() : null, "APPROVER_REASSIGNED",
                 Map.of("step", step.code(), "from", String.valueOf(row.get("assignee_user_id")), "to", newAssigneeId.toString(), "reason", reason.trim()), actor.getId());
-        audit.logAs(actor, subject.objectType(), subject.label(), subject.id(), "TRAINING_APPROVER_REASSIGNED", String.valueOf(row.get("assignee_user_id")), newAssigneeId.toString(), reason.trim(),
-                com.eqms.util.AuditChanges.reason("Reason", reason));
+        audit.logAs(actor, subject.objectType(), subject.label(), subject.id(), "TRAINING_APPROVER_REASSIGNED", null, null, reason.trim(),
+                com.eqms.util.AuditChanges.with("Reason", reason, com.eqms.util.AuditChanges.of("Approver (" + TrainingStore.words(step.code()) + ")",
+                        users.findById((UUID) row.get("assignee_user_id")).map(UserAccount::getFullName).orElse(null), next.getFullName())));
         notifier.send("TRAINING_STEP_ASSIGNED", next, actor, "Training: your action is needed",
                 actor.getFullName() + " handed over to you the task to " + TrainingNotifier.stepText(step.code()) + ": " + subject.label() + ".", subject.objectType(), subject.id(), null);
         users.findById((UUID) row.get("assignee_user_id")).ifPresent(previous -> notifier.send("TRAINING_STEP_REASSIGNED", previous, actor, "Training: task handed over",

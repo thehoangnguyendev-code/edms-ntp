@@ -265,7 +265,11 @@ public class TimeLimitedUserGrantService {
                     actor, "USER", target.getFullName(), target.getId(), "TIME_LIMITED_USER_GRANT_CREATED",
                     null, TimeLimitedUserGrant.STATUS_ACTIVE,
                     "Time-limited access window: " + grant.getStartAt() + " to " + grant.getEndAt(),
-                    List.of(), signature == null ? null : signature.getId()
+                    List.of(
+                            com.eqms.util.AuditChanges.of("Start", null, DateTimeFormatUtils.formatDateTime(grant.getStartAt())),
+                            com.eqms.util.AuditChanges.of("End", null, DateTimeFormatUtils.formatDateTime(grant.getEndAt())),
+                            com.eqms.util.AuditChanges.of("E-mail On Expiry", null, grant.isNotifyEmailOnExpiry() ? "Yes" : "No")),
+                    signature == null ? null : signature.getId()
             );
 
             // Applies immediately if "now" already falls outside the window (e.g. a future start
@@ -381,7 +385,12 @@ public class TimeLimitedUserGrantService {
                 TimeLimitedUserGrant.STATUS_ACTIVE, TimeLimitedUserGrant.STATUS_ACTIVE,
                 "Time-limited access window amended: " + previousStartAt + " to " + previousEndAt
                         + " → " + grant.getStartAt() + " to " + grant.getEndAt(),
-                List.of(), signature == null ? null : signature.getId()
+                List.of(
+                        com.eqms.util.AuditChanges.of("Start", DateTimeFormatUtils.formatDateTime(previousStartAt), DateTimeFormatUtils.formatDateTime(grant.getStartAt())),
+                        com.eqms.util.AuditChanges.of("End", DateTimeFormatUtils.formatDateTime(previousEndAt), DateTimeFormatUtils.formatDateTime(grant.getEndAt())),
+                        com.eqms.util.AuditChanges.of("E-mail On Expiry", previousNotifyOnExpiry ? "Yes" : "No", grant.isNotifyEmailOnExpiry() ? "Yes" : "No")
+                ).stream().filter(change -> !java.util.Objects.equals(change.oldValue(), change.newValue())).toList(),
+                signature == null ? null : signature.getId()
         );
 
         applyWindowState(grant, target);

@@ -28,20 +28,22 @@ public record DocumentTypeDictionaryRequest(
         /** A ticked box skips the stage for the documents of this type (null leaves it as it is; a new type skips nothing). */
         Boolean skipReview,
         Boolean skipApproval,
-        Boolean skipTraining
+        Boolean skipTraining,
+        /** A ticked box lets the documents of this type be used to make online records (null leaves it as it is). */
+        Boolean allowsOnlineRecords
 ) {
     /** Compatibility constructor for callers compiled before the stages could be skipped. */
     public DocumentTypeDictionaryRequest(String name, String shortCode, Integer currentSequence, String description, Boolean isActive, UUID nameFormatId, String iconLabel, String iconColor, Integer periodicReviewCycleMonths) {
-        this(name, shortCode, currentSequence, description, isActive, nameFormatId, iconLabel, iconColor, periodicReviewCycleMonths, null, null, null);
+        this(name, shortCode, currentSequence, description, isActive, nameFormatId, iconLabel, iconColor, periodicReviewCycleMonths, null, null, null, null);
     }
 
     /** Compatibility constructor for callers compiled before the icon existed. */
     public DocumentTypeDictionaryRequest(String name, String shortCode, Integer currentSequence, String description, Boolean isActive, UUID nameFormatId) {
-        this(name, shortCode, currentSequence, description, isActive, nameFormatId, null, null, null, null, null, null);
+        this(name, shortCode, currentSequence, description, isActive, nameFormatId, null, null, null, null, null, null, null);
     }
 
     /** Compatibility constructor for callers compiled before the review cycle existed. */
     public DocumentTypeDictionaryRequest(String name, String shortCode, Integer currentSequence, String description, Boolean isActive, UUID nameFormatId, String iconLabel, String iconColor) {
-        this(name, shortCode, currentSequence, description, isActive, nameFormatId, iconLabel, iconColor, null, null, null, null);
+        this(name, shortCode, currentSequence, description, isActive, nameFormatId, iconLabel, iconColor, null, null, null, null, null);
     }
 }

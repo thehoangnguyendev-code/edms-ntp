@@ -70,10 +70,20 @@ public class ReportScheduleAdministrationService {
         var next=CronExpression.parse(value.cronExpression()).next(java.time.ZonedDateTime.now(DateTimeFormatUtils.ZONE));if(next==null)throw new IllegalArgumentException("REPORT_SCHEDULE_INVALID");
         var recipients=value.recipientUserIds()==null?List.<UUID>of():value.recipientUserIds().stream().distinct().toList();if(recipients.size()>200)throw new IllegalArgumentException("REPORT_RECIPIENT_LIMIT");
         for(var recipient:recipients){if(recipient==null)throw new IllegalArgumentException("REPORT_RECIPIENT_INVALID");var user=users.findById(recipient).orElseThrow(()->new IllegalArgumentException("REPORT_RECIPIENT_INVALID"));if(user.getStatus()!=UserStatus.Active||(!permissions.hasPermission(user,"reports.artifact.download")&&!permissions.hasPermission(user,"report.module.export")))throw new SecurityException("REPORT_RECIPIENT_DENIED");}
+        var before=auditValues(id);
         jdbc.update("update report_schedules set name=?,cron_expression=?,requested_format=?,parameters=cast(? as jsonb),selected_fields=cast(? as jsonb),next_run_at=?,version=version+1,updated_at=now() where id=?",value.name().trim(),value.cronExpression(),value.format(),json.writeValueAsString(value.parameters()==null?Map.of():value.parameters()),snapshot.path("fields").toString(),java.sql.Timestamp.from(next.toInstant()),id);
         jdbc.update("delete from report_schedule_recipients where schedule_id=?",id);for(var recipient:recipients)jdbc.update("insert into report_schedule_recipients values(?,?)",id,recipient);
         audit.logAs(actor,"REPORT_SCHEDULE",row.get("schedule_number")!=null?row.get("schedule_number").toString():value.name(),id,"REPORT_SCHEDULE_UPDATED",null,null,request.reason().trim(),
-                com.eqms.util.AuditChanges.reason("Reason", request.reason()));
+                com.eqms.util.AuditChanges.with("Reason", request.reason(), com.eqms.util.AuditChanges.diff(before, auditValues(id)).toArray(com.eqms.dto.audittrail.AuditTrailChangeResponse[]::new)));
+    }
+
+    /** What an edit of a schedule can change, as shown: names of people, not ids. */
+    private Map<String,Object> auditValues(UUID id) throws Exception {
+        var values=new LinkedHashMap<String,Object>(jdbc.queryForMap("select name, cron_expression as schedule, requested_format as format, parameters::text as parameters, selected_fields::text as fields from report_schedules where id=?",id));
+        values.put("parameters",json.readValue(String.valueOf(values.get("parameters")),Object.class));
+        values.put("fields",json.readValue(String.valueOf(values.get("fields")),Object.class));
+        values.put("recipients",jdbc.queryForList("select u.full_name from report_schedule_recipients r join app_users u on u.id=r.user_id where r.schedule_id=? order by u.full_name",String.class,id));
+        return values;
     }
     public record Update(int version,ReportPlatformService.ScheduleRequest value,String reason) {}
 }

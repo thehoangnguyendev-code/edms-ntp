@@ -177,7 +177,12 @@ public class TrainingActivityService {
             args.add(own == null ? new UUID(0, 0) : own);
             args.add(actor.getId());
         }
-        if (search != null && !search.isBlank()) {
+        if (search != null && !search.isBlank() && com.eqms.util.SearchBreadth.shownOnly()) {
+            // the search box shows the number, the topics (or the document number) and the department
+            String like = "%" + escapeLike(search.trim().toLowerCase(Locale.ROOT)) + "%";
+            where.append(" and (eqms_fold(t.training_number) like eqms_fold(?) escape '\\' or eqms_fold(training_activity_topics(t.id)) like eqms_fold(?) escape '\\' or eqms_fold(coalesce(t.document_number,'')) like eqms_fold(?) escape '\\' or eqms_fold(coalesce(d.name,'')) like eqms_fold(?) escape '\\')");
+            args.add(like); args.add(like); args.add(like); args.add(like);
+        } else if (search != null && !search.isBlank()) {
             String like = "%" + escapeLike(search.trim().toLowerCase(Locale.ROOT)) + "%";
             where.append(" and (eqms_fold(t.training_number) like eqms_fold(?) escape '\\' or eqms_fold(training_activity_topics(t.id)) like eqms_fold(?) escape '\\' or eqms_fold(coalesce(t.document_number,'')) like eqms_fold(?) escape '\\' or eqms_fold(coalesce(cu.full_name,'')) like eqms_fold(?) escape '\\' or eqms_fold(coalesce(d.name,'')) like eqms_fold(?) escape '\\' or exists (select 1 from training_sessions s left join app_users tu on tu.id = s.trainer_user_id left join training_session_topics st on st.session_id = s.id where s.activity_id = t.id and (eqms_fold(coalesce(st.topic_text,'')) like eqms_fold(?) escape '\\' or eqms_fold(coalesce(tu.full_name,'')) like eqms_fold(?) escape '\\' or eqms_fold(coalesce(s.external_trainer_name,'')) like eqms_fold(?) escape '\\')))");
             args.add(like); args.add(like); args.add(like); args.add(like); args.add(like); args.add(like); args.add(like); args.add(like);
@@ -835,6 +840,14 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private TrainingImpactService impactGate;
 
+    /** The e-mails to the people who prepare the training room (SOP.0003 5.3.6); absent in a unit test. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private TrainingVenueNotices venueNotices;
+
+    private void tellRoom(UserAccount actor, UUID activityId, boolean notifying) {
+        if (venueNotices != null) venueNotices.sync(actor, activityId, notifying);
+    }
+
     private List<String> notifyBlockers(UUID id, int people, boolean listDone) {
         List<String> out = new ArrayList<>();
         String impact = impactGate == null ? null : impactGate.notifyBlocker(id);
@@ -914,6 +927,15 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         return shadow.around(actor, TYPE, id, "UPDATE", true, () -> updateInner(actor, id, request));
     }
 
+    private static Map<String, String> activityValues(Object dueDate, Object remarks, Object unit, Object vendor) {
+        Map<String, String> values = new java.util.LinkedHashMap<>();
+        values.put("dueDate", dueDate == null ? null : dueDate.toString());
+        values.put("remarks", remarks == null ? null : remarks.toString());
+        values.put("trainingUnit", unit == null ? null : unit.toString());
+        values.put("vendorReference", vendor == null ? null : vendor.toString());
+        return values;
+    }
+
     private Map<String, Object> updateInner(UserAccount actor, UUID id, UpdateRequest request) {
         // who may do this (the permission to organize and the department of the activity) is decided by the Hybrid engine (TrainingShadow, TRAINING_ACTIVITY / TRAINING_PARTICIPANT)
         Map<String, Object> activity = lockedUnderEngine(id);
@@ -932,7 +954,9 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         String vendor = external && request.vendorRef() != null ? blankToNull(request.vendorRef()) : (String) activity.get("vendor_ref");
         if ((unit != null && unit.length() > 255) || (vendor != null && vendor.length() > 120)) throw new IllegalArgumentException("TRAINING_UNIT_REQUIRED");
         jdbc.update("update training_activities set due_date=?, remarks=?, training_unit_name=?, vendor_ref=?, version=version+1, updated_at=now() where id=?", request.dueDate(), request.remarks(), unit, vendor, id);
-        store.auditActivity(actor, activity, "TRAINING_ACTIVITY_UPDATED", null, null, "Due date, remarks or training unit changed");
+        store.auditActivity(actor, activity, "TRAINING_ACTIVITY_UPDATED", null, null, "Due date, remarks or training unit changed",
+                com.eqms.util.AuditChanges.diff(activityValues(activity.get("due_date"), activity.get("remarks"), activity.get("training_unit_name"), activity.get("vendor_ref")),
+                        activityValues(request.dueDate(), request.remarks(), unit, vendor)));
         return get(actor, id);
     }
 
@@ -1555,6 +1579,7 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         queueInvitations(actor, activity, jdbc.queryForList("select distinct person_user_id from training_participants where activity_id=? and person_user_id is not null", UUID.class, id));
         // the trainers are told now, when everything is decided and the people are told (DEC-TRAINING-2026-11-24-7); before this the organizer may tell them in person
         noticeTrainers(actor, activity);
+        tellRoom(actor, id, true);
         return get(actor, id);
     }
 
@@ -1797,10 +1822,11 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         }
     }
 
-    private byte[] attendanceListPdf(UserAccount actor, UUID id) {
+    /** The list APD.0117 as a PDF, with the name set for the form in Training Properties; null when it cannot be made. */
+    private Map<String, Object> attendanceListFile(UserAccount actor, UUID id) {
         if (attendanceLists == null) return null;
         try {
-            return (byte[]) attendanceLists.export(actor, id, "pdf").get("bytes");
+            return attendanceLists.export(actor, id, "pdf");
         } catch (RuntimeException failure) {
             return null;
         }
@@ -1848,17 +1874,18 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         for (UserAccount confirmer : approvals.eligibleUsers("ACTIVITY_COMPLETE", (UUID) activity.get("organizer_department_id"), keptApart(activity, "ACTIVITY_COMPLETE"))) toTell.putIfAbsent(confirmer.getId(), confirmer);
         if (!toTell.isEmpty()) {
             String trainingLabel = label(activity);
-            String fileName = String.valueOf(activity.get("training_number")).replace('/', '-') + "-APD.0117.pdf";
             // the PDF is made after the commit, on the background thread (see sendResultsToQa): the converter can be slower than the screen waits
             notifier.afterCommitInBackground(() -> {
-                byte[] pdf = attendanceListPdf(actor, id);
+                Map<String, Object> list = attendanceListFile(actor, id);
+                byte[] pdf = list == null ? null : (byte[]) list.get("bytes");
+                String fileName = list == null ? null : String.valueOf(list.get("name"));
                 for (UserAccount receiver : toTell.values()) {
                     if (receiver.getId().equals(actor.getId())) continue;
                     notifier.send("TRAINING_ATTENDANCE_SENT", receiver, actor, "Training: attendance list received",
                             actor.getFullName() + " sent the attendance list of " + trainingLabel + " to QA. "
                                     + (pdf != null ? "The list (APD.0117) is attached to the e-mail as a PDF. " : "")
                                     + "QA confirms the training next; Document Control completes the training of the revision after that.",
-                            "TRAINING_ACTIVITY", id, "attendance-sent:" + id + ":" + receiver.getId(), pdf == null ? null : fileName, pdf);
+                            "TRAINING_ACTIVITY", id, "attendance-sent:" + id + ":" + receiver.getId(), fileName, pdf);
                 }
             });
         }
@@ -1909,6 +1936,7 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
             mailSession("TRAINING_POSTPONED", actor, personId, "Training: the session was postponed", "Session " + session.get("session_no") + " of " + activity.get("training_number") + " moves from " + vars.get("oldDate") + " to " + vars.get("newDate")
                     + ". Reason: " + request.reason().trim(), (UUID) activity.get("id"), vars, listed.contains(personId));
         }
+        tellRoom(actor, (UUID) activity.get("id"), false);
         return get(actor, (UUID) activity.get("id"));
     }
 
@@ -2053,7 +2081,8 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         store.event(TrainingStore.OBJECT_ACTIVITY, activityId, activityId, "PARTICIPATION_SET",
                 Map.of("participant", String.valueOf(p.get("full_name")), "from", before, "to", request.role(), "reason", reason == null ? "" : reason), actor.getId());
         store.auditActivity(actor, activity, "TRAINING_PARTICIPATION_SET", before, request.role(), p.get("full_name") + (reason == null ? "" : ": " + reason),
-                com.eqms.util.AuditChanges.with("Reason", reason, com.eqms.util.AuditChanges.of("Participant",null,p.get("full_name")), com.eqms.util.AuditChanges.of("Role",before,request.role())));
+                com.eqms.util.AuditChanges.with("Reason", reason, com.eqms.util.AuditChanges.of("Participant",null,p.get("full_name")), com.eqms.util.AuditChanges.of("Role",before,request.role()),
+                        com.eqms.util.AuditChanges.of("Result", p.get("result"), result)));
         return get(actor, activityId);
     }
 
@@ -2298,9 +2327,9 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         // The list is made into a PDF after the commit, on the background thread: the converter can take tens of seconds (it may be starting), which is longer than the screen waits for the
         // signature, and the status of the activity must not stay locked for it. The list is made from the committed data; if it cannot be made the notice goes without it.
         notifier.afterCommitInBackground(() -> {
-            Map<String, Object> readingLists = reading ? selfReadingLists(actor, id) : null;
-            byte[] pdf = reading ? (readingLists == null ? null : (byte[]) readingLists.get("bytes")) : attendanceListPdf(actor, id);
-            String fileName = reading ? (readingLists == null ? null : String.valueOf(readingLists.get("name"))) : String.valueOf(activity.get("training_number")).replace('/', '-') + "-APD.0117.pdf";
+            Map<String, Object> list = reading ? selfReadingLists(actor, id) : attendanceListFile(actor, id);
+            byte[] pdf = list == null ? null : (byte[]) list.get("bytes");
+            String fileName = list == null ? null : String.valueOf(list.get("name"));
             String formCode = reading ? "APD.0108" : "APD.0117";
             for (UserAccount confirmer : toTell.values()) {
                 if (confirmer.getId().equals(actor.getId())) continue;
@@ -2308,7 +2337,7 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
                         (reading ? "The self-reading of " : "The attendance list and the results of ") + activity.get("training_number") + " (" + activity.get("training_topics") + ") " + (reading ? "is finished: the people signed in the system and the heads of the departments confirmed it. It was sent to QA by " : "were sent to QA by ") + actor.getFullName()
                                 + ". " + (pdf != null ? "The list (" + formCode + ")" + (reading ? "" : " with the results") + " is attached to the e-mail" + (pdf.length > 4 && pdf[0] == 'P' && pdf[1] == 'K' ? " (a ZIP with one list for each department). " : " as a PDF. ") : "")
                                 + "Please check them and confirm that the training is completed, with your signature.", "TRAINING_ACTIVITY", id, "qa-submitted:" + id + ":" + confirmer.getId() + ":" + stamp,
-                        pdf == null ? null : fileName, pdf);
+                        fileName, pdf);
             }
         });
     }
@@ -2481,6 +2510,7 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         // Every change of state is signed, the cancellation too (before the notice as well as after it).
         sign(actor, activity, "TRAINING_ACTIVITY_CANCELLED", request);
         store.cancel(activity, request.reason().trim(), actor);
+        tellRoom(actor, id, false);
         if (NOTIFIED_OR_LATER.contains(String.valueOf(activity.get("status")))) {
             tell("TRAINING_CANCELLED", actor, listedPeople(id), "Training: cancelled", "The training " + label(activity) + " was cancelled by " + actor.getFullName() + ". Reason: " + request.reason().trim(), id);
         }
@@ -2974,6 +3004,7 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         for (UUID personId : informed) {
             mailSession("TRAINING_SESSION_CANCELLED", actor, personId, "Training: " + no + " cancelled", no + " of " + activity.get("training_number") + " was cancelled. Reason: " + request.reason().trim(), activityId, vars, listedOnSession.contains(personId));
         }
+        tellRoom(actor, activityId, false);
         return get(actor, activityId);
     }
 

@@ -162,7 +162,7 @@ public class LifecycleStatePolicyService {
         auditTrailService.logAs(actor, AUDIT_ENTITY, policyName(policy), policy.getId(),
                 "CREATED", null, policy.isActive() ? "Active" : "Inactive",
                 withReason("Created lifecycle state policy " + policyName(policy), request.reason()),
-                List.of(), esig == null ? null : esig.getId());
+                com.eqms.util.AuditChanges.diff(null, toResponse(policy, statusLabelMap(), documentTypeNameMap())), esig == null ? null : esig.getId());
         return toResponse(policy, statusLabelMap(), documentTypeNameMap());
     }
 
@@ -236,7 +236,7 @@ public class LifecycleStatePolicyService {
         auditTrailService.logAs(actor, AUDIT_ENTITY, policyName(policy), policy.getId(),
                 "DELETED", policy.isActive() ? "Active" : "Inactive", null,
                 withReason("Deleted lifecycle state policy " + policyName(policy), sig.reason()),
-                List.of(), esig == null ? null : esig.getId());
+                com.eqms.util.AuditChanges.diff(toResponse(policy, statusLabelMap(), documentTypeNameMap()), null), esig == null ? null : esig.getId());
         policyRepository.delete(policy);
     }
 

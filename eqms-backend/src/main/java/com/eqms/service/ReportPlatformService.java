@@ -135,19 +135,20 @@ public class ReportPlatformService {
         Map<String,Object> after=configurationDetail(actor,code);
         jdbc.update("insert into report_definition_versions(definition_code,version,snapshot,reason,changed_by_user_id) values(?,?,cast(? as jsonb),?,?)",code,after.get("definitionVersion"),objectMapper.valueToTree(after).toString(),reason,actor.getId());
         auditTrail.logAs(actor, "REPORT_DEFINITION", code, UUID.nameUUIDFromBytes(code.getBytes(StandardCharsets.UTF_8)), "REPORT_CONFIGURATION_UPDATED", null, null, "Report definition configuration changed: " + reason,
-                com.eqms.util.AuditChanges.reason("Reason for Change", reason));
+                com.eqms.util.AuditChanges.with("Reason for Change", reason, com.eqms.util.AuditChanges.diff(before, after).toArray(com.eqms.dto.audittrail.AuditTrailChangeResponse[]::new)));
     }
     public void updateFields(UserAccount actor, String code, Map<String,Object> request) {
         requireVersionedTemplateEndpoint(code);
         require(actor,"reports.definition.manage");
         String reason=String.valueOf(request.getOrDefault("reason","")).trim(); if(reason.isEmpty()) throw new IllegalArgumentException("A reason is required for report field changes");
         Object raw=request.get("fields"); if (!(raw instanceof List<?> fields)) throw new IllegalArgumentException("fields is required");
+        Map<String,Object> before=configurationDetail(actor,code);
         for (Object item: fields) { if (!(item instanceof Map<?,?> map)) throw new IllegalArgumentException("Invalid field payload"); String field=String.valueOf(map.get("code")); Object rawOrder=map.get("order"); int order=rawOrder instanceof Number number ? number.intValue() : 0; boolean allowed=Boolean.TRUE.equals(map.get("allowed")); boolean required=Boolean.TRUE.equals(map.get("required")); boolean selected=required || Boolean.TRUE.equals(map.get("defaultSelected")); int updated=jdbc.update("update report_definition_fields set allowed=?, default_selected=?, required=?, display_order=? where definition_code=? and field_code=?",allowed,selected,required,order,code,field); if(updated!=1) throw new IllegalArgumentException("REPORT_FIELD_NOT_ALLOWED"); }
         jdbc.update("update report_definitions set definition_version=definition_version+1, updated_at=now() where code=?",code);
         Map<String,Object> after=configurationDetail(actor,code);
         jdbc.update("insert into report_definition_versions(definition_code,version,snapshot,reason,changed_by_user_id) values(?,?,cast(? as jsonb),?,?)",code,after.get("definitionVersion"),objectMapper.valueToTree(after).toString(),reason,actor.getId());
         auditTrail.logAs(actor, "REPORT_DEFINITION", code, UUID.nameUUIDFromBytes(code.getBytes(StandardCharsets.UTF_8)), "REPORT_FIELDS_UPDATED", null, null, "Report field defaults changed: " + reason,
-                com.eqms.util.AuditChanges.reason("Reason for Change", reason));
+                com.eqms.util.AuditChanges.with("Reason for Change", reason, com.eqms.util.AuditChanges.diff(before, after).toArray(com.eqms.dto.audittrail.AuditTrailChangeResponse[]::new)));
     }
     public List<Map<String,Object>> configurationHistory(UserAccount actor, String code) {
         templates.require(actor,"reports.definition.view");
@@ -283,8 +284,21 @@ public class ReportPlatformService {
         jdbc.update("insert into report_schedules(id,definition_code,creator_user_id,owner_user_id,name,cron_expression,requested_format,parameters,selected_fields,authorization_snapshot,next_run_at,schedule_number) values(?,?,?,?,?,?,?,cast(? as jsonb),cast(? as jsonb),cast(? as jsonb),?,?)", id, request.definitionCode(), actor.getId(), actor.getId(),request.name().trim(), request.cronExpression().trim(), format, safeJson(request.parameters()).toString(), accepted.path("fields").toString(), snapshot.toString(), java.sql.Timestamp.from(next), scheduleNumber);
         for (UUID recipient : recipients) jdbc.update("insert into report_schedule_recipients(schedule_id,user_id) values(?,?)", id, recipient);
         auditTrail.logAs(actor, "REPORT_SCHEDULE", scheduleNumber != null ? scheduleNumber : request.name().trim(), id, "REPORT_SCHEDULE_CREATED", null, "ACTIVE", "Scheduled report \"" + request.name().trim() + "\" created for " + request.definitionCode(),
-                java.util.List.of(com.eqms.util.AuditChanges.of("Name",null,request.name().trim()), com.eqms.util.AuditChanges.of("Report",null,request.definitionCode())));
+                com.eqms.util.AuditChanges.diff(null, createdScheduleValues(request, format, filters, recipients)));
         return id;
+    }
+
+    /** What a new schedule was set up with, under the names an edit of it uses (ReportScheduleAdministrationService.auditValues): people by name. */
+    private Map<String,Object> createdScheduleValues(ScheduleRequest request, String format, Map<String,Object> filters, List<UUID> recipients) {
+        Map<String,Object> values = new LinkedHashMap<>();
+        values.put("name", request.name().trim());
+        values.put("report", request.definitionCode());
+        values.put("schedule", request.cronExpression());
+        values.put("format", format);
+        values.put("parameters", filters);
+        values.put("fields", request.fields() == null ? List.of() : request.fields());
+        values.put("recipients", recipients.stream().map(id -> users.findById(id).map(UserAccount::getFullName).orElse(null)).filter(java.util.Objects::nonNull).sorted().toList());
+        return values;
     }
 
     /** What the audit trail names a schedule by: its number (its name for a schedule made before numbers existed); the identifier stays in its own column. */
@@ -364,7 +378,7 @@ public class ReportPlatformService {
         ((com.fasterxml.jackson.databind.node.ObjectNode)templateSnapshot).put("full", full);
         long totalRows = templates.render(actor, request.definitionCode(), templateSnapshot, 1, 1, false).total();
         if (totalRows > (full ? templates.maxRowsFull() : templates.maxRows())) throw new IllegalArgumentException("REPORT_ROW_LIMIT_EXCEEDED");
-        if (totalRows > templates.maxRows() && !Set.of("CSV", "XLSX").contains(request.format().toUpperCase(Locale.ROOT))) throw new IllegalArgumentException("REPORT_FORMAT_ROW_LIMIT_EXCEEDED");
+        if (totalRows > templates.maxRows() && !Set.of("CSV", "XLSX", "PDF").contains(request.format().toUpperCase(Locale.ROOT))) throw new IllegalArgumentException("REPORT_FORMAT_ROW_LIMIT_EXCEEDED");
         UUID id = UUID.randomUUID();
         JsonNode parameters = safeJson(request.parameters());
         JsonNode fields = templateSnapshot.path("fields");
@@ -468,6 +482,10 @@ public class ReportPlatformService {
         run.put("filterSummary", filterText);
         run.put("selectedFields", readJsonArray(run.get("selectedFields")));
         run.put("sortSpec", readJsonArray(run.get("sortSpec")));
+        Map<String,String> fieldNames;
+        try { fieldNames = templates.fieldNames(snapshot); }
+        catch (RuntimeException unknownType) { fieldNames = Map.of(); }
+        run.put("fieldNames", fieldNames);
         JsonNode definition = snapshot.path("definition");
         Map<String,Object> templateAtRun = new LinkedHashMap<>();
         templateAtRun.put("displayName", definition.hasNonNull("displayName") ? definition.get("displayName").asText() : null);
@@ -742,13 +760,17 @@ public class ReportPlatformService {
                 var metadata = templates.render(requester, run.get("definition_code").toString(), snapshot, 1, templates.maxRows(), true);
                 ((com.fasterxml.jackson.databind.node.ObjectNode)snapshot).put("asOfAt",metadata.asOfAt());
                 report = new RenderedReport(metadata.rows(), metadata.sourceIds());
-                // A file above the ordinary limit exists only as CSV or XLSX; a PDF or Word file of that size cannot be made safely.
-                if (metadata.rows().size() - 1 > templates.maxRows() && !Set.of("CSV", "XLSX").contains(format)) throw new IllegalArgumentException("REPORT_FORMAT_ROW_LIMIT_EXCEEDED");
+                // Above the ordinary limit a report exists as CSV, XLSX or several PDF parts in one ZIP (REPORT-PDF-PARTS-2026-12-07); any other file of that size cannot be made safely.
+                if (metadata.rows().size() - 1 > templates.maxRows() && !Set.of("CSV", "XLSX", "PDF").contains(format)) throw new IllegalArgumentException("REPORT_FORMAT_ROW_LIMIT_EXCEEDED");
             } else {
                 // Preserve authorization semantics of historic queued runs; new requests pin METADATA_V1.
                 report = renderRows(run.get("definition_code").toString(), requester, selected, templates.maxRows());
             }
             byte[] bytes;
+            // What the report is, its run and when it was made (DEC-UI-2026-12-07-12). The template number is written as it is (RPT.0008); the parts of a large PDF share the name.
+            String fileName=com.eqms.service.export.ExportFileNames.of(run.get("definition_code").toString(),snapshot.path("reportTitle").asText(snapshot.path("definition").path("displayName").asText()),runLabel(run.get("run_number")));
+            boolean inParts="PDF".equals(format)&&report.rows().size()-1>templates.maxRows();
+            if(inParts&&!snapshot.path("definition").hasNonNull("layout")) throw new IllegalArgumentException("REPORT_FORMAT_ROW_LIMIT_EXCEEDED");
             if(snapshot.path("definition").hasNonNull("layout")&&!"CSV".equals(format)) {
                 var layout=objectMapper.treeToValue(snapshot.path("definition").path("layout"),com.eqms.service.report.ReportLayout.class);
                 Map<String,String> presentation=new HashMap<>(Map.of("report.title",snapshot.path("reportTitle").asText(snapshot.path("definition").path("displayName").asText()),
@@ -763,7 +785,16 @@ public class ReportPlatformService {
                 ((com.fasterxml.jackson.databind.node.ObjectNode)snapshot).set("presentation",objectMapper.valueToTree(presentation));
                 var charts=com.eqms.service.report.ReportCharts.calculate(layout.effectiveCharts(),selected,report.rows());
                 ((com.fasterxml.jackson.databind.node.ObjectNode)snapshot).set("charts",objectMapper.valueToTree(charts));
-                bytes=words==null?com.eqms.service.report.ReportPresentationRenderer.render(format,report.rows(),layout,presentation,charts):words.render(format,report.rows(),layout,presentation,charts);
+                if(inParts) {
+                    bytes=com.eqms.service.report.ReportPdfParts.zip(report.rows(),templates.maxRows(),fileName,52_428_800,part->{
+                        Map<String,String> values=new HashMap<>(presentation);
+                        values.put("report.rowOffset",String.valueOf(part.rowOffset()));
+                        values.put("report.gmpNotice",part.statement()+" "+presentation.get("report.gmpNotice"));
+                        // The charts count the whole result, so they are shown once, in the first part.
+                        var partCharts=part.number()==1?charts:charts.subList(0,0);
+                        return words==null?com.eqms.service.report.ReportPresentationRenderer.render(format,part.rows(),layout,values,partCharts):words.render(format,part.rows(),layout,values,partCharts);
+                    });
+                } else bytes=words==null?com.eqms.service.report.ReportPresentationRenderer.render(format,report.rows(),layout,presentation,charts):words.render(format,report.rows(),layout,presentation,charts);
             } else bytes=render(format, report.rows());
             if (bytes.length > 52_428_800) throw new IllegalArgumentException("REPORT_ARTIFACT_LIMIT_EXCEEDED");
             // A newer revision may have become effective while this one was being rendered: nothing is stored then.
@@ -771,12 +802,12 @@ public class ReportPlatformService {
             runLease.requireOwned();
             String hash=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
             UUID artifactId=UUID.randomUUID(); String code=run.get("definition_code").toString().toLowerCase(Locale.ROOT);
-            String extension=format.toLowerCase(Locale.ROOT); String artifactKey=StoragePathBuilder.reportArtifact(code,java.time.Year.now().getValue(),java.time.LocalDate.now().getMonthValue(),runId,artifactId,extension);
-            // The name of the file carries the template number as it is written (RPT.0008); only the storage path is lower case (REPORT-FILE-NAME-2026-11-16).
-            String fileBase=run.get("definition_code").toString()+"-"+runLabel(run.get("run_number"))+"."+extension;
+            String extension=inParts?"zip":format.toLowerCase(Locale.ROOT); String mime=inParts?"application/zip":mimeFor(format); String artifactKey=StoragePathBuilder.reportArtifact(code,java.time.Year.now().getValue(),java.time.LocalDate.now().getMonthValue(),runId,artifactId,extension);
+            // Only the storage path is lower case (REPORT-FILE-NAME-2026-11-16).
+            String fileBase=fileName+"."+extension;
             int attempt = ((Number)run.get("attempt_count")).intValue();
             jdbc.update("insert into report_artifact_publication_journal(artifact_id,run_id,attempt_number,object_key,sha256) values(?,?,?,?,?)",artifactId,runId,attempt,artifactKey,hash);
-            FileStorageService.StorageWriteResult stored = fileStorage.storeReportArtifact(artifactKey, new java.io.ByteArrayInputStream(bytes), mimeFor(format));
+            FileStorageService.StorageWriteResult stored = fileStorage.storeReportArtifact(artifactKey, new java.io.ByteArrayInputStream(bytes), mime);
             if (!hash.equalsIgnoreCase(stored.checksum())) throw new IllegalStateException("REPORT_ARTIFACT_CHECKSUM_MISMATCH");
             if ("METADATA_V1".equals(snapshot.path("protocol").asText())) {
                 ((com.fasterxml.jackson.databind.node.ObjectNode) snapshot).set("sourceDocumentIds", objectMapper.valueToTree(report.sourceDocumentIds()));
@@ -785,7 +816,7 @@ public class ReportPlatformService {
             Instant expiresAt = resolveRetentionExpiry(String.valueOf(run.get("definition_code")));
             ((com.fasterxml.jackson.databind.node.ObjectNode)snapshot).set("sourceDocumentIds",objectMapper.valueToTree(report.sourceDocumentIds()));
             runLease.requireOwned();
-            publisher.publish(runId,attempt,artifactId,run.get("definition_code").toString(),snapshot,format,fileBase,stored,mimeFor(format),bytes.length,hash,expiresAt);
+            publisher.publish(runId,attempt,artifactId,run.get("definition_code").toString(),snapshot,format,fileBase,stored,mime,bytes.length,hash,expiresAt);
             // The report is complete: the working copies of it that were shown at the Output step are no longer needed (REPORT-OUTPUT-PREVIEW-2026-11-16).
             if (previewFiles != null) previewFiles.removeAfterRun(requester.getId(), run.get("definition_code").toString());
             if (delivery != null) delivery.notifyRecipientsOfCompletedRun(runId, fileBase, bytes);
@@ -983,9 +1014,11 @@ public class ReportPlatformService {
         Map<String,Object> row = jdbc.queryForMap("select coalesce(schedule_number, name) as name, owner_user_id from report_schedules where id=? for update", id);
         String previousOwner = String.valueOf(row.get("owner_user_id"));
         if (previousOwner.equals(ownerUserId.toString())) throw new IllegalArgumentException("REPORT_SCHEDULE_OWNER_UNCHANGED");
+        String previousOwnerName = row.get("owner_user_id") == null ? null
+                : users.findById(UUID.fromString(previousOwner)).map(UserAccount::getFullName).orElse(null);
         jdbc.update("update report_schedules set owner_user_id=?,updated_at=now() where id=?", ownerUserId, id);
-        auditTrail.logAs(actor, "REPORT_SCHEDULE", String.valueOf(row.get("name")), id, "REPORT_SCHEDULE_OWNER_CHANGED", previousOwner, ownerUserId.toString(), reason.trim(),
-                com.eqms.util.AuditChanges.reason("Reason", reason));
+        auditTrail.logAs(actor, "REPORT_SCHEDULE", String.valueOf(row.get("name")), id, "REPORT_SCHEDULE_OWNER_CHANGED", null, null, reason.trim(),
+                com.eqms.util.AuditChanges.with("Reason", reason, com.eqms.util.AuditChanges.of("Owner", previousOwnerName, owner.getFullName())));
     }
     private RenderedReport renderRows(String definition, UserAccount requester, List<String> requestedFields, int maxRows) {
         if (!"DOCUMENT_STATUS".equals(definition)) throw new IllegalArgumentException("No renderer registered for " + definition);

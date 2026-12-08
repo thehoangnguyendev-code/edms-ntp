@@ -171,6 +171,8 @@ public final class NotificationPlaceholderCatalog {
         one(TRAINING, "newTrainerName", "Trainer who takes the session over", "Le Van C");
         one(TRAINING, "reason", "Reason given by the person who made the change", "The room is not available");
         one(TRAINING, "changedBy", "Person who made the change", "Nguyen The Hoang");
+        one(TRAINING, "traineeCount", "Number of trainees of the session", "12");
+        one(TRAINING, "oldVenue", "Place the session was planned in before", "Meeting room 1");
 
         // Knowledge Base
         one(KNOWLEDGE, "knowledgeBase", "Knowledge Base", "Knowledge Base");

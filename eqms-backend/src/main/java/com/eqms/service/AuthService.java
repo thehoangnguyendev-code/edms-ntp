@@ -269,7 +269,8 @@ public class AuthService {
         return new MfaVerificationOutcome(buildAuthResponse(user, session), trustedDeviceToken);
     }
 
-    @Transactional
+    // noRollbackFor: ending a session that reached its maximum duration must stay although the refresh is refused.
+    @Transactional(noRollbackFor = UnauthorizedException.class)
     public AuthResponse refresh(RefreshRequest request, HttpServletRequest httpRequest) {
         String refreshToken = null;
         if (request != null && request.refreshToken() != null && !request.refreshToken().isBlank()) {
@@ -291,6 +292,14 @@ public class AuthService {
                 .orElseThrow(() -> new UnauthorizedException("Refresh token is invalid"));
         if (AuthSession.REVOKED_CONCURRENT_LIMIT.equals(session.getRevokedReason())) {
             throw new UnauthorizedException(ConcurrentSessionService.MESSAGE, ConcurrentSessionService.REVOKED_CODE);
+        }
+        if (AuthSession.REVOKED_MAX_LIFETIME.equals(session.getRevokedReason())) {
+            throw new UnauthorizedException(AuthSession.MAX_LIFETIME_MESSAGE, AuthSession.MAX_LIFETIME_CODE);
+        }
+        Instant checkedAt = Instant.now();
+        if (session.getRevokedAt() == null && session.hasReachedMaxLifetime(systemConfigurationService.getSessionMaxLifetimeHours(), checkedAt)) {
+            endAtMaxLifetime(session, checkedAt);
+            throw new UnauthorizedException(AuthSession.MAX_LIFETIME_MESSAGE, AuthSession.MAX_LIFETIME_CODE);
         }
         if (!session.isActive()) {
             throw new UnauthorizedException("Refresh token expired or revoked");
@@ -315,6 +324,19 @@ public class AuthService {
                 newRefreshToken,
                 accessTokenTtlMinutes * 60
         );
+    }
+
+    private void endAtMaxLifetime(AuthSession session, Instant now) {
+        if (sessionRepository.revokeIfOpen(session.getId(), now, AuthSession.REVOKED_MAX_LIFETIME) != 1) {
+            return;
+        }
+        String previousStatus = String.valueOf(session.getStatus());
+        session.setRevokedAt(now);
+        session.setRevokedReason(AuthSession.REVOKED_MAX_LIFETIME);
+        session.setStatus(AuthSession.SessionStatus.EXPIRED);
+        session.setCurrentSession(false);
+        trailService.logAs(session.getUser(), "SESSION", "Session", session.getId(), "SESSION_ENDED_MAX_LIFETIME",
+                previousStatus, "EXPIRED", "Session ended: maximum session duration reached");
     }
 
     @Transactional
@@ -368,7 +390,8 @@ public class AuthService {
     }
 
     /**
-     * Unlocks an idle-locked session. The password comes first; when the account uses a second factor (the same test as signing in), a correct password
+     * Unlocks an idle-locked session. The password comes first; when the account uses a second factor (the same test as signing in) and the
+     * administrator has not switched the code off for unlocking, a correct password
      * does not unlock: it returns a challenge that belongs to this session, and {@link #verifyReauthenticationMfa} unlocks it. A wrong password counts toward
      * the same account lockout as at sign-in, and every wrong entry is written to the Audit Trail.
      */
@@ -402,12 +425,15 @@ public class AuthService {
         }
 
         List<String> methods = availableMfaMethods(user);
-        if (!methods.isEmpty()) {
+        boolean codeSwitchedOff = !methods.isEmpty() && systemConfigurationService.isUnlockCodeSwitchedOff();
+        if (!methods.isEmpty() && !codeSwitchedOff) {
             auditService.log("session_reauth_password_verified", user, auditDetails("sessionId", session.getId(), "methods", methods), clientIp(httpRequest), userAgent(httpRequest));
             trailService.logSafely("SESSION", "Session", session.getId(), "SESSION_REAUTH_PASSWORD_VERIFIED", "LOCKED", "LOCKED", "Password verified; verification code required to unlock");
             return createLoginChallenge(user, methods, httpRequest, session.getId());
         }
-        return completeReauthentication(user, session, httpRequest, "Session re-authenticated successfully");
+        return completeReauthentication(user, session, httpRequest, codeSwitchedOff
+                ? "Session re-authenticated with password only: the verification code on unlock is switched off"
+                : "Session re-authenticated successfully");
     }
 
     /** The second step of unlocking: the code of the challenge that the correct password returned. */
@@ -662,6 +688,8 @@ public class AuthService {
     public AuthUserResponse updateNotificationSettings(UpdateNotificationSettingsRequest request) {
         UserAccount user = currentUserService.requireCurrentUser();
         boolean changed = false;
+        boolean emailBefore = user.isEmailNotificationsEnabled();
+        String preferencesBefore = user.getNotificationPreferences();
 
         if (request.emailNotificationsEnabled() != null) {
             boolean nextValue = request.emailNotificationsEnabled();
@@ -688,7 +716,11 @@ public class AuthService {
                     "UPDATE_NOTIFICATION_SETTINGS",
                     null,
                     null,
-                    "Notification settings updated"
+                    "Notification settings updated",
+                    java.util.stream.Stream.of(
+                            com.eqms.util.AuditChanges.of("E-mail Notifications", emailBefore ? "Yes" : "No", user.isEmailNotificationsEnabled() ? "Yes" : "No"),
+                            com.eqms.util.AuditChanges.of("Notification Preferences", preferencesBefore, user.getNotificationPreferences()))
+                            .filter(change -> !java.util.Objects.equals(change.oldValue(), change.newValue())).toList()
             );
         }
 
@@ -1000,7 +1032,8 @@ public class AuthService {
                     "UPDATE_MFA_SETTINGS",
                     null,
                     null,
-                    "MFA email fallback " + (request.mfaEmailFallbackEnabled() ? "enabled" : "disabled")
+                    "MFA email fallback " + (request.mfaEmailFallbackEnabled() ? "enabled" : "disabled"),
+                    java.util.List.of(com.eqms.util.AuditChanges.of("MFA E-mail Fallback", previous ? "Yes" : "No", request.mfaEmailFallbackEnabled() ? "Yes" : "No"))
             );
         }
         if (request.mfaRememberDeviceEnabled() != null) {
@@ -1025,7 +1058,8 @@ public class AuthService {
                     "UPDATE_MFA_SETTINGS",
                     null,
                     null,
-                    "Remember this device " + (enabled ? "enabled" : "disabled")
+                    "Remember this device " + (enabled ? "enabled" : "disabled"),
+                    java.util.List.of(com.eqms.util.AuditChanges.of("Remember Device", previous ? "Yes" : "No", enabled ? "Yes" : "No"))
             );
         }
     }
@@ -1445,7 +1479,6 @@ public class AuthService {
                 user.getSuspendedUntil() != null ? user.getSuspendedUntil().toString() : null,
                 user.getTerminationReason(),
                 user.getTerminationDate() != null ? user.getTerminationDate().toString() : null,
-                user.getHomePage(),
                 user.isMfaRequiredByAdmin()
         );
     }

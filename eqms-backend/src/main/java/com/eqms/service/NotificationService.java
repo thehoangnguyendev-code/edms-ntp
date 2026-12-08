@@ -556,7 +556,11 @@ public class NotificationService {
             }
             if (StringUtils.hasText(search)) {
                 String pattern = "%" + search.trim().toLowerCase(Locale.ROOT) + "%";
-                predicates.add(cb.or(
+                predicates.add(com.eqms.util.SearchBreadth.shownOnly() ? cb.or(
+                        com.eqms.util.SearchText.like(cb, root.get("title"), pattern),
+                        com.eqms.util.SearchText.like(cb, root.get("message"), pattern),
+                        com.eqms.util.SearchText.like(cb, root.get("relatedEntityNumber"), pattern)
+                ) : cb.or(
                         com.eqms.util.SearchText.like(cb, root.get("title"), pattern),
                         com.eqms.util.SearchText.like(cb, root.get("message"), pattern),
                         com.eqms.util.SearchText.like(cb, root.get("module"), pattern),

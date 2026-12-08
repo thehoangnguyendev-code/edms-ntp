@@ -123,6 +123,15 @@ class SignatureTokenConsumptionServiceTest {
     }
 
     @Test
+    void aDatabaseRuleBrokenByTheSignedChangeIsNotReportedAsAUsedSignature() {
+        org.mockito.Mockito.doThrow(new DataIntegrityViolationException("violates check constraint"))
+                .when(usedSignatureTokenRepository).flush();
+
+        assertThrows(DataIntegrityViolationException.class, () -> service.requireAndConsume("raw-jwt", user));
+        org.mockito.Mockito.verify(usedSignatureTokenRepository, org.mockito.Mockito.never()).saveAndFlush(any());
+    }
+
+    @Test
     void requireAndConsume_tokenBelongingToDifferentUser_isRejected() {
         UserAccount otherUser = new UserAccount();
         otherUser.setId(UUID.randomUUID());

@@ -400,7 +400,7 @@ public class AccessProfileService {
                 "ACCESS_PROFILE_CREATED", null, role.isActive() ? "Active" : "Inactive",
                 withReason("Created access profile " + safeCode(role)
                         + (summary.isEmpty() ? "" : " with " + String.join("; ", summary)), req.reason()),
-                List.of(), esig == null ? null : esig.getId());
+                com.eqms.util.AuditChanges.diff(null, toDetailResponse(role)), esig == null ? null : esig.getId());
         permissionEvaluationService.clearCache();
         return toDetailResponse(role);
     }
@@ -477,6 +477,7 @@ public class AccessProfileService {
             throw new IllegalStateException("Access profile is assigned to users and cannot be deleted");
         }
         requireProfileRemovalKeepsAdminCoverage(id);
+        var deletedView = toDetailResponse(role);
         // Clean up the role's auto-managed permission set (ROLE_<code>) alongside the role,
         // as long as no other profile happens to reference it.
         permSetRepo.findByCode(managedSetCode(role.getCode())).ifPresent(managed -> {
@@ -498,7 +499,7 @@ public class AccessProfileService {
                 "Deleted access profile " + safeCode(role), null);
         auditTrailService.logAs(actor, ENTITY_TYPE, role.getName(), role.getId(),
                 "ACCESS_PROFILE_DELETED", role.isActive() ? "Active" : "Inactive", null,
-                withReason("Deleted access profile " + safeCode(role), sig.reason()), List.of(), esig == null ? null : esig.getId());
+                withReason("Deleted access profile " + safeCode(role), sig.reason()), com.eqms.util.AuditChanges.diff(deletedView, null), esig == null ? null : esig.getId());
         // The entities loaded above still point at the role (a profile, its links, the permission checks): drop them from the session, then remove the role by its id
         // (the database removes whatever still refers to it, ON DELETE CASCADE).
         entityManager.flush();
@@ -544,7 +545,7 @@ public class AccessProfileService {
                 safeCode(src), "Duplicated access profile from " + safeCode(src));
         auditTrailService.logAs(actor, ENTITY_TYPE, copy.getName(), copy.getId(),
                 "ACCESS_PROFILE_DUPLICATED", null, copy.isActive() ? "Active" : "Inactive",
-                withReason("Duplicated access profile from " + safeCode(src), sig.reason()), List.of(), esig == null ? null : esig.getId());
+                withReason("Duplicated access profile from " + safeCode(src), sig.reason()), com.eqms.util.AuditChanges.diff(null, toDetailResponse(copy)), esig == null ? null : esig.getId());
         permissionEvaluationService.clearCache();
         return toDetailResponse(copy);
     }

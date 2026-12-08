@@ -139,6 +139,10 @@ public final class NotificationDefaultChannels {
             "training.session_cancelled",
             "training.trainer_assigned",
             "training.trainer_removed",
+            // owner decision 2026-12-06: the people who prepare the training room are told by e-mail only
+            "training.venue_requested",
+            "training.venue_changed",
+            "training.venue_released",
             // owner decision 2026-11-28: the Department Head is told by e-mail that a document waits for the assessment of its impact on the training matrix, and once more when the approved revision is blocked by it
             "training.impact_assessment_required",
             "training.impact_assessment_overdue",

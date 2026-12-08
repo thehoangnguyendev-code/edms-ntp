@@ -53,6 +53,15 @@ public class AuthTokenFilter extends OncePerRequestFilter {
         this.objectMapper = objectMapper;
     }
 
+    /** An Audit Trail entry written by the filter. A failure to write it never breaks the request, and is never silent. */
+    private void logSessionEvent(UserAccount actor, String name, java.util.UUID entityId, String action, String from, String to, String comment) {
+        try {
+            auditTrailService.logAs(actor, "SESSION", name, entityId, action, from, to, comment);
+        } catch (RuntimeException failure) {
+            org.slf4j.LoggerFactory.getLogger(AuthTokenFilter.class).error("The Audit Trail entry {} could not be written", action, failure);
+        }
+    }
+
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
@@ -91,6 +100,23 @@ public class AuthTokenFilter extends OncePerRequestFilter {
                             return;
                         }
 
+                        // The overall limit from the sign-in comes before the lock: a session that is too old cannot be unlocked either.
+                        Instant checkedAt = Instant.now();
+                        if (session.hasReachedMaxLifetime(systemConfigurationService.getSessionMaxLifetimeHours(), checkedAt)) {
+                            if (sessionRepository.revokeIfOpen(session.getId(), checkedAt, AuthSession.REVOKED_MAX_LIFETIME) == 1) {
+                                String previousStatus = String.valueOf(session.getStatus());
+                                session.setRevokedAt(checkedAt);
+                                session.setRevokedReason(AuthSession.REVOKED_MAX_LIFETIME);
+                                session.setStatus(AuthSession.SessionStatus.EXPIRED);
+                                session.setCurrentSession(false);
+                                sessionRepository.save(session);
+                                logSessionEvent(userRepository.findById(claims.principal().userId()).orElse(null), "Session", session.getId(),
+                                        "SESSION_ENDED_MAX_LIFETIME", previousStatus, "EXPIRED", "Session ended: maximum session duration reached");
+                            }
+                            writeSessionRevokedResponse(response, AuthSession.REVOKED_MAX_LIFETIME);
+                            return;
+                        }
+
                         if (session.getExpiresAt() != null && !session.getExpiresAt().isAfter(Instant.now())) {
                             session.setStatus(AuthSession.SessionStatus.EXPIRED);
                             sessionRepository.save(session);
@@ -122,15 +148,9 @@ public class AuthTokenFilter extends OncePerRequestFilter {
                                 session.setLockedAt(now);
                                 session.setCurrentSession(false);
                                 sessionRepository.save(session);
-                                auditTrailService.logSafely(
-                                        "SESSION",
-                                        "Session",
-                                        session.getId(),
-                                        "SESSION_LOCKED_IDLE_TIMEOUT",
-                                        null,
-                                        null,
-                                        "Session locked due to inactivity"
-                                );
+                                // Nobody is signed in yet at this point of the filter: the person of the session is named, or the entry would be refused and lost.
+                                logSessionEvent(userRepository.findById(claims.principal().userId()).orElse(null), "Session", session.getId(),
+                                        "SESSION_LOCKED_IDLE_TIMEOUT", "ACTIVE", "LOCKED", "Session locked due to inactivity");
                                 if (!isReauthenticateRequest) {
                                     writeSessionLockedResponse(response);
                                     return;
@@ -152,15 +172,10 @@ public class AuthTokenFilter extends OncePerRequestFilter {
                         // not be able to unlock its own idle-locked session either.
                         if (user == null || user.getStatus() != UserStatus.Active) {
                             writeAccountNotActiveResponse(response, user == null ? null : user.getStatus());
-                            auditTrailService.logSafely(
-                                    "SESSION",
-                                    user == null ? null : user.getFullName(),
-                                    user == null ? null : user.getId(),
-                                    "ACCESS_DENIED_INACTIVE_ACCOUNT",
-                                    null,
-                                    user == null ? null : user.getStatus().name(),
-                                    "Access denied: account status is not Active"
-                            );
+                            if (user != null) {
+                                logSessionEvent(user, user.getFullName(), user.getId(), "ACCESS_DENIED_INACTIVE_ACCOUNT", null, user.getStatus().name(),
+                                        "Access denied: account status is not Active");
+                            }
                             return;
                         }
 
@@ -273,10 +288,12 @@ public class AuthTokenFilter extends OncePerRequestFilter {
         response.setStatus(401);
         response.setContentType("application/json");
         boolean otherDevice = AuthSession.REVOKED_CONCURRENT_LIMIT.equals(revokedReason);
+        boolean tooOld = AuthSession.REVOKED_MAX_LIFETIME.equals(revokedReason);
         try {
             response.getWriter().write(objectMapper.writeValueAsString(Map.of(
-                    "code", otherDevice ? "SESSION_REVOKED_CONCURRENT_LIMIT" : "SESSION_REVOKED",
-                    "message", otherDevice
+                    "code", tooOld ? AuthSession.MAX_LIFETIME_CODE : otherDevice ? "SESSION_REVOKED_CONCURRENT_LIMIT" : "SESSION_REVOKED",
+                    "message", tooOld ? AuthSession.MAX_LIFETIME_MESSAGE
+                            : otherDevice
                             ? "This session has ended because the account was signed in on another device."
                             : "Your session has been signed out. Please sign in again."
             )));

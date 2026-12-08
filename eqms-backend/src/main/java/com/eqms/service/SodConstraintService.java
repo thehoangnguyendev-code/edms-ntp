@@ -147,6 +147,8 @@ public class SodConstraintService {
         run.setViolationCount(violations.size());
         run.setResults(objectMapper.valueToTree(violations));
         violationScanRepository.save(run);
+        auditTrailService.logAs(run.getScannedBy(), "SOD_CONSTRAINT", "Violation scan", run.getId(), "SOD_VIOLATION_SCAN_RECORDED", null, null,
+                "A scan for separation of duties violations was recorded", List.of(com.eqms.util.AuditChanges.of("Violations Found", null, violations.size())));
         return violations;
     }
 
@@ -480,7 +482,7 @@ public class SodConstraintService {
         auditTrailService.logAs(actor, "SOD_CONSTRAINT", c.getName(), c.getId(),
                 "CREATED", null, "Active",
                 withReason("Created SoD constraint: " + c.getPermissionCodeA() + " ⊕ " + c.getPermissionCodeB(), request.reason()),
-                List.of(), esig == null ? null : esig.getId());
+                com.eqms.util.AuditChanges.diff(null, toResponse(c)), esig == null ? null : esig.getId());
         return toResponse(c);
     }
 
@@ -588,7 +590,7 @@ public class SodConstraintService {
         auditTrailService.logAs(actor, "SOD_CONSTRAINT", c.getName(), c.getId(),
                 "DELETED", c.isActive() ? "Active" : "Inactive", null,
                 withReason("Deleted SoD constraint", sig.reason()),
-                List.of(), esig == null ? null : esig.getId());
+                com.eqms.util.AuditChanges.diff(toResponse(c), null), esig == null ? null : esig.getId());
         sodRepository.delete(c);
     }
 

@@ -215,19 +215,6 @@ class UserManagementServiceStatusTransitionTest {
     }
 
     @Test
-    void deleteUser_revokesAllSessions_andEvictsPermissionCache() {
-        AuthSession session = activeSession();
-        when(sessionRepository.findAllByUserIdAndRevokedAtIsNullOrderByCreatedAtDesc(userId))
-                .thenReturn(List.of(session));
-
-        userManagementService.deleteUser(userId, "sig-token", httpRequest());
-
-        assertNotNull(session.getRevokedAt());
-        verify(permissionEvaluationService).evictUserPermissionCache(userId);
-        verify(userRepository).delete(user);
-    }
-
-    @Test
     void suspendUser_writesAuditTrailWithOldAndNewStatus() {
         when(sessionRepository.findAllByUserIdAndRevokedAtIsNullOrderByCreatedAtDesc(userId))
                 .thenReturn(List.of());

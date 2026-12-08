@@ -405,7 +405,7 @@ class ReportTemplateDatabaseTest {
         jdbc.execute("drop trigger effective_saved_template on report_definitions");
         jdbc.execute("delete from report_template_revisions");
         var revisionPermissions = mock(EffectivePermissionService.class);
-        when(revisionPermissions.getEffectivePermissionCodes(any(UserAccount.class))).thenReturn(Set.of("reports.definition.view", "reports.definition.approve_gmp"));
+        when(revisionPermissions.getEffectivePermissionCodes(any(UserAccount.class))).thenReturn(Set.of("reports.definition.view", "reports.definition.approve"));
         revisionService = new ReportTemplateRevisionService(jdbc, json, revisionPermissions);
         service.configureRevisions(revisionService);
         revisionService.startFirst("QA_REGISTER", actor.getId(), "First revision");

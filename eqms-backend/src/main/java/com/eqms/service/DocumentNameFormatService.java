@@ -145,7 +145,8 @@ public class DocumentNameFormatService {
         component.setDisplayOrder(request.displayOrder() == null ? nextComponentDisplayOrder() : request.displayOrder());
         componentRepository.save(component);
         auditTrailService.log("DOCUMENT_COMPONENT", component.getName(), component.getId(), ACTION_COMPONENT_CREATED, null, null,
-                "Document Component created: " + component.getName() + " (Free Text: \"" + component.getFreeText() + "\")");
+                "Document Component created: " + component.getName() + " (Free Text: \"" + component.getFreeText() + "\")",
+                com.eqms.util.AuditChanges.diff(null, toComponentResponse(component)));
         return toComponentResponse(component);
     }
 
@@ -290,7 +291,8 @@ public class DocumentNameFormatService {
         applyComponents(format, request.components());
         formatRepository.save(format);
         auditTrailService.log("DOCUMENT_NAME_FORMAT", format.getName(), format.getId(), ACTION_FORMAT_CREATED, null, null,
-                "Document Name Format created: " + format.getName() + " (" + describeComponents(format) + ")");
+                "Document Name Format created: " + format.getName() + " (" + describeComponents(format) + ")",
+                com.eqms.util.AuditChanges.diff(null, toFormatResponse(format)));
         return toFormatResponse(format);
     }
 

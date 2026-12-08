@@ -279,4 +279,46 @@ class AuthServiceReauthenticationTest {
                 .isInstanceOf(UnauthorizedException.class).hasMessage("Session is not locked");
         verify(challengeRepository, never()).findByMfaTokenHash(anyString());
     }
+
+    @Test
+    void aRefreshAfterTheMaximumDurationEndsTheSessionAndIssuesNoToken() {
+        session.setStatus(AuthSession.SessionStatus.ACTIVE);
+        session.setCreatedAt(Instant.now().minusSeconds(13 * 3600));
+        session.setExpiresAt(Instant.now().plusSeconds(3600));
+        when(systemConfigurationService.getSessionMaxLifetimeHours()).thenReturn(12);
+        when(sessionRepository.findByRefreshTokenHash("h:old")).thenReturn(Optional.of(session));
+        when(sessionRepository.revokeIfOpen(eq(session.getId()), any(), eq(AuthSession.REVOKED_MAX_LIFETIME))).thenReturn(1);
+
+        assertThatThrownBy(() -> service.refresh(new com.eqms.dto.auth.RefreshRequest("old"), http))
+                .isInstanceOf(UnauthorizedException.class)
+                .hasMessage(AuthSession.MAX_LIFETIME_MESSAGE);
+
+        assertThat(session.getRevokedReason()).isEqualTo(AuthSession.REVOKED_MAX_LIFETIME);
+        verify(tokenService, never()).createAccessToken(any(), any());
+        verify(trailService).logAs(eq(user), eq("SESSION"), eq("Session"), eq(session.getId()), eq("SESSION_ENDED_MAX_LIFETIME"),
+                eq("ACTIVE"), eq("EXPIRED"), anyString());
+    }
+
+    @Test
+    void withTheCodeSwitchedOffThePasswordAloneUnlocksAndTheAuditTrailSaysSo() {
+        withEmailMfa();
+        when(systemConfigurationService.isUnlockCodeSwitchedOff()).thenReturn(true);
+
+        Object result = service.reauthenticate(new ReauthenticateRequest("right"), http);
+
+        assertThat(result).isInstanceOf(AuthResponse.class);
+        assertThat(session.getStatus()).isEqualTo(AuthSession.SessionStatus.ACTIVE);
+        verify(trailService).logSafely(eq("SESSION"), eq("Session"), eq(session.getId()), eq("SESSION_REAUTH_SUCCESS"), eq("LOCKED"), eq("ACTIVE"),
+                org.mockito.ArgumentMatchers.contains("password only"));
+    }
+
+    @Test
+    void withTheCodeSwitchedOffAWrongPasswordStillDoesNotUnlock() {
+        withEmailMfa();
+        when(systemConfigurationService.isUnlockCodeSwitchedOff()).thenReturn(true);
+
+        assertThatThrownBy(() -> service.reauthenticate(new ReauthenticateRequest("wrong"), http)).isInstanceOf(UnauthorizedException.class);
+
+        assertThat(session.getStatus()).isEqualTo(AuthSession.SessionStatus.LOCKED);
+    }
 }

@@ -83,6 +83,8 @@ public class SignatureTokenConsumptionService {
         if (singleUse && usedSignatureTokenRepository.existsById(tokenId)) {
             throw new UnauthorizedException("This electronic signature has already been used and cannot be reused");
         }
+        // What the signed action has already changed is written first: a database rule it breaks is then reported as that data error, and only a failing insert of the token means reuse.
+        usedSignatureTokenRepository.flush();
         try {
             usedSignatureTokenRepository.saveAndFlush(new UsedSignatureToken(tokenId, currentUser, Instant.now()));
         } catch (DataIntegrityViolationException alreadyUsed) {

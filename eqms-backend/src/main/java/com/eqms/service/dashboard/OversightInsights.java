@@ -54,7 +54,7 @@ public class OversightInsights implements DashboardInsightService.Source {
     public List<Card> cards() {
         return List.of(
                 new Card("report-schedules-upcoming", AuditMenuModule.REPORTS, List.of("reports.schedule.view", "report.module.view"), this::schedules),
-                new Card("report-templates-pending-approval", AuditMenuModule.REPORTS, List.of("reports.definition.approve", "reports.definition.approve_gmp"), this::templateApprovals),
+                new Card("report-templates-pending-approval", AuditMenuModule.REPORTS, List.of("reports.definition.approve"), this::templateApprovals),
                 new Card("audit-by-module", AuditMenuModule.AUDIT_TRAIL, AUDIT_VIEW, user -> auditByModule()),
                 new Card("audit-reviews-open", AuditMenuModule.AUDIT_TRAIL, List.of("audit.review.view"), user -> auditReviews()),
                 new Card("audit-configuration-changes", AuditMenuModule.AUDIT_TRAIL, AUDIT_VIEW, user -> configurationChanges()),
@@ -104,9 +104,7 @@ public class OversightInsights implements DashboardInsightService.Source {
 
     /** Templates and template revisions waiting for approval, of the kind the person may approve (GMP templates need the GMP approval permission). */
     DashboardInsightResponse templateApprovals(UserAccount user) {
-        boolean gmp = permissions.hasPermission(user, "reports.definition.approve_gmp");
-        boolean plain = permissions.hasPermission(user, "reports.definition.approve");
-        String kinds = gmp && plain ? "" : gmp ? " and coalesce(d.gmp_use, false)" : " and not coalesce(d.gmp_use, false)";
+        String kinds = ""; // one approval permission for every template (REPORT-PHASE2 A1)
         String pending = "select d.code, d.display_name, coalesce(rv.submitted_at, d.submitted_at) as submitted_at, rv.revision from report_definitions d "
                 + "left join report_template_revisions rv on rv.definition_code = d.code and rv.status = 'PENDING_APPROVAL' "
                 + "where d.deleted_at is null and (rv.id is not null or (d.approval_status = 'PENDING_APPROVAL' and not exists "

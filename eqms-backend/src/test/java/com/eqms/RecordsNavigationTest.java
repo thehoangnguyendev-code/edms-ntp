@@ -20,7 +20,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 /**
- * The sidebar takes its visibility decisions from the server, so the Document Control "Records" menu (the scan of every
+ * The sidebar takes its visibility decisions from the server, so the Document Control "Scanned Records" menu (the scan of every
  * returned paper copy) must be offered here: the front end alone cannot show a menu the server does not list.
  */
 @ExtendWith(MockitoExtension.class)
@@ -51,7 +51,7 @@ class RecordsNavigationTest {
 
         assertThat(childIds(docControl)).contains("records");
         NavigationItemResponse records = docControl.children().stream().filter(item -> "records".equals(item.id())).findFirst().orElseThrow();
-        assertThat(records.label()).isEqualTo("Records");
+        assertThat(records.label()).isEqualTo("Scanned Records");
         assertThat(records.path()).isEqualTo("/documents/records");
     }
 
@@ -65,5 +65,13 @@ class RecordsNavigationTest {
     @Test
     void the_records_permission_alone_does_not_open_the_document_control_module() {
         assertThat(docControl(Set.of("documents.form.view_executed_records"))).isEmpty();
+    }
+
+    @Test
+    void online_records_is_listed_for_a_holder_of_its_view_or_manage_permission_only() {
+        for (String code : List.of("documents.online_record.view", "documents.online_record.manage")) {
+            assertThat(childIds(docControl(Set.of("documents.module.view", code)).orElseThrow())).contains("online-records");
+        }
+        assertThat(childIds(docControl(Set.of("documents.module.view", "documents.document.view")).orElseThrow())).doesNotContain("online-records");
     }
 }

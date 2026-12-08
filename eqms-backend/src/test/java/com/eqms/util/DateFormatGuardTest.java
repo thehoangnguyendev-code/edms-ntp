@@ -54,8 +54,8 @@ class DateFormatGuardTest {
         for (Path p : sources()) {
             Matcher m = literal.matcher(read(p));
             while (m.find()) {
-                // Owner-requested filesystem name, not a displayed date (TABLE-EXPORT-XLSX-2026-11-14).
-                boolean exportFilename = p.getFileName().toString().equals("TableExcelExportService.java") && m.group(1).equals("ddMMyyyy_HHmm");
+                // Owner-requested filesystem name, not a displayed date (TABLE-EXPORT-XLSX-2026-11-14; compliance prints and reports, DEC-UI-2026-12-07-11 and -12).
+                boolean exportFilename = Set.of("TableExcelExportService.java", "ExportFileNames.java").contains(p.getFileName().toString()) && m.group(1).equals("ddMMyyyy_HHmm");
                 if (!ALLOWED_PATTERNS.contains(m.group(1)) && !exportFilename) found.add(p.getFileName() + ": ofPattern(\"" + m.group(1) + "\")");
             }
         }

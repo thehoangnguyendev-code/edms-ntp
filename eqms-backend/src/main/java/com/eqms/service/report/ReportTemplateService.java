@@ -479,6 +479,7 @@ public class ReportTemplateService {
         boolean material = create || !next.equals(previous);
         if (material) requireSignedChange(actor, request.signatureToken());
         if (revised) return saveRevision(actor, code, request, provider, displayName.trim(), gmp, material, next, previous, open, basePayload);
+        Map<String, Object> stored = create ? null : definition(code);
         if (create) {
             jdbc.update("""
                 insert into report_definitions(code,display_name,description,category,classification,active,source_code,allowed_formats,gmp_use,name_format_id,name_values,approval_status)
@@ -515,7 +516,8 @@ public class ReportTemplateService {
         jdbc.update("insert into report_definition_versions(definition_code,version,snapshot,reason,changed_by_user_id) values(?,?,cast(? as jsonb),?,?)", code, after.get("definitionVersion"), write(after), request.reason().trim(), actor.getId());
         if (revisions != null && !create) revisions.touchLive(code, actor.getId(), request.reason().trim());
         String auditReason = request.reason().trim() + (signature == null ? "" : " [signature " + signature.getSignatureId() + "]");
-        audit.logAs(actor, "REPORT_DEFINITION", code, UUID.nameUUIDFromBytes(code.getBytes(StandardCharsets.UTF_8)), create ? "REPORT_TEMPLATE_CREATED" : "REPORT_TEMPLATE_UPDATED", null, null, auditReason, com.eqms.util.AuditChanges.reason("Reason", auditReason));
+        audit.logAs(actor, "REPORT_DEFINITION", code, UUID.nameUUIDFromBytes(code.getBytes(StandardCharsets.UTF_8)), create ? "REPORT_TEMPLATE_CREATED" : "REPORT_TEMPLATE_UPDATED", null, null, auditReason,
+                com.eqms.util.AuditChanges.with("Reason", auditReason, com.eqms.util.AuditChanges.diff(stored, after).toArray(com.eqms.dto.audittrail.AuditTrailChangeResponse[]::new)));
         // The stepper goes with every answer the editor keeps; this answer carries no revision info, so it follows the approval status as the screen did.
         after.put("workflow", ReportRevisionWorkflow.ofTemplate(after.get("openRevision"), after.get("openRevisionStatus"), after.get("effectiveRevision"), after.get("approvalStatus")));
         return after;
@@ -578,9 +580,18 @@ public class ReportTemplateService {
         audit.logAs(actor, "REPORT_DEFINITION", code, UUID.nameUUIDFromBytes(code.getBytes(StandardCharsets.UTF_8)),
                 open == null ? "REPORT_TEMPLATE_REVISION_STARTED" : "REPORT_TEMPLATE_REVISION_UPDATED", null, "DRAFT",
                 "Revision " + (revision == null ? "" : revision.get("revision")) + ": " + reason + (signature == null ? "" : " [signature " + signature.getSignatureId() + "]"),
-                com.eqms.util.AuditChanges.with("Reason", reason, com.eqms.util.AuditChanges.of("Revision", null, revision == null ? null : revision.get("revision"))));
+                revisionChanges(reason, revision, basePayload, payload));
 
         return withRevisionInfo(overlay(definition(code), revisions.open(code)));
+    }
+
+    /** What this save changed in the revision being written, each with its old and new value, under the number of the revision. */
+    private static List<com.eqms.dto.audittrail.AuditTrailChangeResponse> revisionChanges(String reason, Map<String, Object> revision, Map<String, Object> before, Map<String, Object> after) {
+        var changes = new ArrayList<com.eqms.dto.audittrail.AuditTrailChangeResponse>();
+        changes.add(com.eqms.util.AuditChanges.of("Revision", null, revision == null ? null : revision.get("revision")));
+        changes.addAll(com.eqms.util.AuditChanges.diff(before, after));
+        changes.addAll(com.eqms.util.AuditChanges.reason("Reason", reason));
+        return changes;
     }
 
     /**
@@ -731,7 +742,8 @@ public class ReportTemplateService {
         if (Boolean.TRUE.equals(rows.getFirst().get("active")) == enabled) throw new ResponseStatusException(HttpStatus.CONFLICT, enabled ? "REPORT_TEMPLATE_ALREADY_ENABLED" : "REPORT_TEMPLATE_ALREADY_DISABLED");
         jdbc.update("update report_definitions set active=?,updated_at=now() where code=?", enabled, code);
         audit.logAs(actor, "REPORT_DEFINITION", code, UUID.nameUUIDFromBytes(code.getBytes(StandardCharsets.UTF_8)), enabled ? "REPORT_TEMPLATE_ENABLED" : "REPORT_TEMPLATE_DISABLED",
-                enabled ? "INACTIVE" : "ACTIVE", enabled ? "ACTIVE" : "INACTIVE", blank(reason) ? (enabled ? "Enabled" : "Disabled") : reason.trim(), com.eqms.util.AuditChanges.reason("Reason", reason));
+                enabled ? "INACTIVE" : "ACTIVE", enabled ? "ACTIVE" : "INACTIVE", blank(reason) ? (enabled ? "Enabled" : "Disabled") : reason.trim(),
+                com.eqms.util.AuditChanges.with("Reason", reason, com.eqms.util.AuditChanges.of("Status", enabled ? "Disabled" : "Enabled", enabled ? "Enabled" : "Disabled")));
         return withRevisionInfo(overlay(definition(code), revisions == null ? null : revisions.open(code)));
     }
 
@@ -963,12 +975,12 @@ public class ReportTemplateService {
         String reasonCode = decision.reasonCode();
         if ("SEPARATION_OF_DUTIES".equals(reasonCode)) return new ResponseStatusException(HttpStatus.CONFLICT, "REPORT_APPROVER_IS_AUTHOR");
         if ("MISSING_PERMISSION".equals(reasonCode)) {
-            return new SecurityException(PERMISSION_APPROVE_GMP.equals(decision.requiredPermission()) ? "REPORT_GMP_APPROVER_REQUIRED" : "REPORT_SCOPE_DENIED");
+            return new SecurityException("REPORT_SCOPE_DENIED");
         }
         if ("POLICY_NOT_CONFIGURED".equals(reasonCode)) {
             // the template is not pending (or the action is not configured): a person who holds neither approval permission is told they may not, as always
             var held = permissions.getEffectivePermissionCodes(actor);
-            if (!held.contains(PERMISSION_APPROVE) && !held.contains(PERMISSION_APPROVE_GMP)) return new SecurityException("REPORT_SCOPE_DENIED");
+            if (!held.contains(PERMISSION_APPROVE)) return new SecurityException("REPORT_SCOPE_DENIED");
             return new ResponseStatusException(HttpStatus.CONFLICT, "REPORT_TEMPLATE_NOT_PENDING");
         }
         return new SecurityException("REPORT_SCOPE_DENIED");
@@ -1049,15 +1061,17 @@ public class ReportTemplateService {
         var fields = fields(definition, criteria.fields());
         provider.query(actor, scopes(actor, code), criteria.filters() == null ? Map.of() : criteria.filters());
         validateFilters(definition,provider,criteria.filters()==null?Map.of():criteria.filters());
-        sort(provider, criteria.sortBy(), criteria.direction());
-        validateSortField(definition,criteria.sortBy()==null?provider.defaultSort():criteria.sortBy());
+        // No sort given (every scheduled run): the default column of the type, or the first column of the report when the template does not allow that one.
+        String sortBy = criteria.sortBy() != null ? criteria.sortBy() : allowedCodes(definition).contains(provider.defaultSort()) ? provider.defaultSort() : fields.getFirst();
+        sort(provider, sortBy, criteria.direction());
+        validateSortField(definition,sortBy);
         validateCharts(definition,fields);
         // Every report has the company appearance of Report Properties, pinned into the run with the charts of this template.
         definition = new LinkedHashMap<>(definition);
         definition.put("layout", composedLayout(definition.get("layout")));
         return json.valueToTree(Map.of("protocol", "METADATA_V1", "definition", definition, "fields", fields,
                 "filters", criteria.filters() == null ? Map.of() : criteria.filters(),
-                "sortBy", criteria.sortBy() == null ? provider.defaultSort() : criteria.sortBy(),
+                "sortBy", sortBy,
                 "direction", criteria.direction() == null ? "asc" : criteria.direction()));
     }
 
@@ -1087,7 +1101,7 @@ public class ReportTemplateService {
         jdbc.update("update report_definitions set deleted_at=now(),deleted_by_user_id=?,definition_version=definition_version+1,updated_at=now() where code=?",actor.getId(),code);
         var after=definition(code);
         jdbc.update("insert into report_definition_versions(definition_code,version,snapshot,reason,changed_by_user_id) values(?,?,cast(? as jsonb),?,?)",code,after.get("definitionVersion"),write(after),reason.trim(),actor.getId());
-        audit.logAs(actor,"REPORT_DEFINITION",code,UUID.nameUUIDFromBytes(code.getBytes(StandardCharsets.UTF_8)),"REPORT_TEMPLATE_DELETED",null,null,reason.trim(),com.eqms.util.AuditChanges.reason("Reason for Deleting", reason));
+        audit.logAs(actor,"REPORT_DEFINITION",code,UUID.nameUUIDFromBytes(code.getBytes(StandardCharsets.UTF_8)),"REPORT_TEMPLATE_DELETED",null,null,reason.trim(),com.eqms.util.AuditChanges.with("Reason for Deleting", reason, com.eqms.util.AuditChanges.of("Template Name", after.get("displayName"), null)));
     }
 
     @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
@@ -1134,6 +1148,9 @@ public class ReportTemplateService {
         }, args.toArray());
         return new MetadataRows(rows, ids, total, asOfAt);
     }
+
+    /** Column code to column name of the Report Type a run was made with, so a screen never shows a field code. */
+    public Map<String, String> fieldNames(JsonNode snapshot) { return provider(snapshot.path("definition").path("sourceCode").asText()).labels(); }
 
     /**
      * The filters of a run as a person reads them (REPORT-FILTER-LABELS-2026-11-15): the name of the filter and the label of each chosen value ("Author = Nguyen The Hoang; Status = Active"),
@@ -1284,7 +1301,6 @@ public class ReportTemplateService {
         return column + ("desc".equals(direction) ? " desc nulls last" : " asc nulls last");
     }
     static final String PERMISSION_APPROVE = "reports.definition.approve";
-    static final String PERMISSION_APPROVE_GMP = "reports.definition.approve_gmp";
 
     /**
      * REPORT-GMP-APPROVER-2026-11-13: a template for GMP decisions is reviewed (approved or returned) only by a person who holds the permission to approve a report for GMP use;
@@ -1297,7 +1313,7 @@ public class ReportTemplateService {
             var payload = revisions.payloadOf(openRevision);
             gmp = payload != null && Boolean.TRUE.equals(payload.get("gmpUse"));
         }
-        return gmp ? PERMISSION_APPROVE_GMP : PERMISSION_APPROVE;
+        return PERMISSION_APPROVE; // REPORT-PHASE2-2026-12-06 (A1): one approval permission for every template
     }
 
 

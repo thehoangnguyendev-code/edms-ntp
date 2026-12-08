@@ -515,7 +515,7 @@ public class TrainingAssessmentLibraryService {
                 id, code, request.name().trim(), request.kind(), request.durationMinutes(), restart(request.essayNumbering()) ? "RESTART" : "CONTINUE", actor.getId(), actor.getId());
         writeItems(id, items);
         audit.logAs(actor, TYPE, code + " 0.0.1", id, "TRAINING_ASSESSMENT_CREATED", null, "DRAFT", code + " 0.0.1: " + request.name().trim() + " (" + items.size() + " item(s))",
-                List.of(TrainingStore.change("Name", null, request.name().trim()), TrainingStore.change("Items", null, items.size())));
+                com.eqms.util.AuditChanges.diff(null, recorded(id)));
         return detail(actor, row(id));
     }
 
@@ -533,13 +533,21 @@ public class TrainingAssessmentLibraryService {
         checkHeader(request);
         if (!request.kind().equals(def.get("kind"))) throw new IllegalArgumentException("TRAINING_ASSESSMENT_ITEM_INVALID");
         List<Map<String, Object>> items = normalize(request.kind(), request.items());
+        Map<String, Object> before = detail(actor, row(id));
         jdbc.update("update training_assessment_defs set name = ?, duration_minutes = ?, essay_numbering = ?, updated_by = ?, updated_at = now(), version = version + 1 where id = ?",
                 request.name().trim(), request.durationMinutes(), restart(request.essayNumbering()) ? "RESTART" : "CONTINUE", actor.getId(), id);
         jdbc.update("delete from training_assessment_def_items where def_id = ?", id);
         writeItems(id, items);
         audit.logAs(actor, TYPE, def.get("code") + " " + def.get("revision_number"), id, "TRAINING_ASSESSMENT_UPDATED", "DRAFT", "DRAFT", def.get("code") + " " + def.get("revision_number") + ": " + items.size() + " item(s), total " + total(items) + " point(s)",
-                List.of(TrainingStore.change("Items", null, items.size()), TrainingStore.change("Total Points", null, total(items))));
+                com.eqms.util.AuditChanges.diff(before, detail(actor, row(id))));
         return detail(actor, row(id));
+    }
+
+    /** What a draft holds, for the Audit Trail entry of its creation or deletion: the header and the text of its questions. */
+    private Map<String, Object> recorded(UUID id) {
+        Map<String, Object> values = new LinkedHashMap<>(jdbc.queryForMap("select name, kind, duration_minutes, essay_numbering from training_assessment_defs where id = ?", id));
+        values.put("items", jdbc.queryForList("select prompt from training_assessment_def_items where def_id = ? order by item_no", String.class, id));
+        return values;
     }
 
     /** A draft that is not wanted any more. Approved versions are never deleted. */
@@ -554,9 +562,10 @@ public class TrainingAssessmentLibraryService {
         requireCanManage(actor, def);
         if (!"DRAFT".equals(def.get("status"))) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_ASSESSMENT_NOT_DRAFT");
         if (request == null || request.reason() == null || request.reason().isBlank()) throw new IllegalArgumentException("TRAINING_REASON_REQUIRED");
+        Map<String, Object> removed = recorded(id);
         jdbc.update("delete from training_assessment_defs where id = ?", id);
         audit.logAs(actor, TYPE, def.get("code") + " " + def.get("revision_number"), id, "TRAINING_ASSESSMENT_DELETED", "DRAFT", null, def.get("code") + " " + def.get("revision_number") + ": " + request.reason().trim(),
-                List.of(TrainingStore.change("Reason for Deleting", null, request.reason().trim())));
+                com.eqms.util.AuditChanges.with("Reason for Deleting", request.reason(), com.eqms.util.AuditChanges.diff(removed, null).toArray(com.eqms.dto.audittrail.AuditTrailChangeResponse[]::new)));
         return Map.of("deleted", true);
     }
 
@@ -744,7 +753,7 @@ public class TrainingAssessmentLibraryService {
                 def.get("id"), def.get("code"), def.get("version_no"), def.get("revision_number"), def.get("name"), def.get("kind"), checklist ? null : total(items), actor.getId(), activityId);
         store.auditActivity(actor, activity, "TRAINING_ASSESSMENT_CHOSEN", before, label, def.get("name") + ": " + items.size() + " item(s)" + (checklist ? ", no score" : ", total " + total(items) + " point(s)")
                 + ", written into the form APD.0009 as the exam file and the answer key",
-                java.util.List.of(com.eqms.util.AuditChanges.of("Items",null,items.size())));
+                java.util.List.of(com.eqms.util.AuditChanges.of("Assessment", before, label), com.eqms.util.AuditChanges.of("Items",null,items.size())));
     }
 
     /** Takes the choice off: the two files that were made from the assessment are marked removed (they stay on record); the organizer may then write or upload another. */
@@ -762,8 +771,10 @@ public class TrainingAssessmentLibraryService {
             if (had == null || had == 0) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_ASSESSMENT_NOT_CHOSEN");
             jdbc.update("update training_materials set removed_at = now(), removed_by = ?, remove_reason = ? where activity_id = ? and session_id = ? and purpose in ('EXAM', 'ANSWER_KEY') and removed_at is null",
                     actor.getId(), "The assessment of the library was taken off this session", activityId, sessionId);
+            List<String> chosen = jdbc.queryForList("select def_code || ' ' || coalesce(def_revision, '') from training_session_assessments where session_id = ?", String.class, sessionId);
             jdbc.update("delete from training_session_assessments where session_id = ?", sessionId);
-            store.auditActivity(actor, activity, "TRAINING_ASSESSMENT_REMOVED", null, null, "The exam file and the answer key of a session were removed");
+            store.auditActivity(actor, activity, "TRAINING_ASSESSMENT_REMOVED", null, null, "The exam file and the answer key of a session were removed",
+                    List.of(TrainingStore.change("Session Assessment", String.join(", ", chosen), null)));
             return;
         }
         if (activity.get("assessment_def_id") == null) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_ASSESSMENT_NOT_CHOSEN");
@@ -771,6 +782,7 @@ public class TrainingAssessmentLibraryService {
         jdbc.update("update training_materials set removed_at = now(), removed_by = ?, remove_reason = ? where activity_id = ? and purpose in ('EXAM', 'ANSWER_KEY') and removed_at is null",
                 actor.getId(), "The assessment " + label + " of the library was taken off", activityId);
         jdbc.update("update training_activities set assessment_def_id = null, assessment_def_code = null, assessment_def_version = null, assessment_def_revision = null, assessment_name = null, assessment_kind = null, assessment_max_score = null, assessment_chosen_by = null, assessment_chosen_at = null, version = version + 1, updated_at = now() where id = ?", activityId);
-        store.auditActivity(actor, activity, "TRAINING_ASSESSMENT_REMOVED", label, null, "The exam file and the answer key made from it were removed from the activity");
+        store.auditActivity(actor, activity, "TRAINING_ASSESSMENT_REMOVED", null, null, "The exam file and the answer key made from it were removed from the activity",
+                List.of(TrainingStore.change("Assessment", label, null)));
     }
 }

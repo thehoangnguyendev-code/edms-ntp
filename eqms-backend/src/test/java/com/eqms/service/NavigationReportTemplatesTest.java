@@ -55,7 +55,7 @@ class NavigationReportTemplatesTest {
 
     @Test
     void anApproverSeesPendingMyApprovalUnderTheRevisions() {
-        var menu = menuFor("report.module.view", "reports.definition.view", "reports.definition.approve_gmp");
+        var menu = menuFor("report.module.view", "reports.definition.view", "reports.definition.approve");
         var pending = find(menu, "report-template-revisions-pending");
         assertNotNull(pending);
         assertEquals("/report/template-revisions/pending-approval", pending.path());

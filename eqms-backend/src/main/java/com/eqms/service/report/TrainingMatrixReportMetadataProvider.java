@@ -19,12 +19,12 @@ public class TrainingMatrixReportMetadataProvider implements ReportMetadataProvi
         column("matrix", "Matrix", "m.code");
         column("department", "Department", "dep.name");
         column("versionNo", "Version", "v.version_no");
-        column("versionStatus", "Version Status", "initcap(lower(v.status))");
+        column("versionStatus", "Version Status", "initcap(replace(lower(v.status), '_', ' '))");
         column("rowNo", "Row", "r.row_no");
         column("requirement", "Required Training", "coalesce(d.document_number || ' ' || d.document_name, r.topic_text)");
         column("annual", "Annual", ReportQueryKit.yesNo("r.annual_required"));
         column("appliesTo", "Applies To", "case when r.all_employees then 'All employees' else (select count(*) || ' positions' from training_matrix_cells c where c.row_id=r.id) end");
-        group("Requirement", "rowGroup", "Group", "r.row_group");
+        group("Requirement", "rowGroup", "Group", "case r.row_group when 'FACTORY_GENERAL' then 'General training of the whole factory' when 'DEPARTMENT_GENERAL' then 'General training of the department' when 'SOP' then 'SOP of the Work Position' else r.row_group end");
         group("Requirement", "documentNumber", "Document Number", "d.document_number");
         group("Requirement", "topic", "Topic", "r.topic_text");
         group("Requirement", "positionCount", "Number of Positions", "(select count(*) from training_matrix_cells c where c.row_id=r.id)");

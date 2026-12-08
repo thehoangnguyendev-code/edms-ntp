@@ -32,7 +32,6 @@ public class CapabilityService {
                 hasAny(user,
                         "settings.user.create",
                         "settings.user.edit",
-                        "settings.user.delete",
                         "settings.user.reset_password",
                         "settings.user.reset_mfa",
                         "settings.user.force_logout"),

@@ -20,7 +20,8 @@ public record DocumentTypeDictionaryResponse(
         Integer periodicReviewCycleMonths,
         boolean skipReview,
         boolean skipApproval,
-        boolean skipTraining
+        boolean skipTraining,
+        boolean allowsOnlineRecords
 ) {
     /** Compatibility constructor for callers compiled against the original API shape. */
     public DocumentTypeDictionaryResponse(
@@ -33,6 +34,6 @@ public record DocumentTypeDictionaryResponse(
             String createdDate,
             String modifiedDate
     ) {
-        this(id, name, shortCode, currentSequence, description, isActive, createdDate, modifiedDate, null, null, null, null, null, null, null, false, false, false);
+        this(id, name, shortCode, currentSequence, description, isActive, createdDate, modifiedDate, null, null, null, null, null, null, null, false, false, false, false);
     }
 }

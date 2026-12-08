@@ -40,6 +40,7 @@ public final class AuditMenuModule {
             Map.entry("DOCUMENTREVISIONRECORD", DOCUMENT_CONTROL),
             Map.entry("PUBLISHEDPDF", DOCUMENT_CONTROL),
             Map.entry("EXECUTEDRECORD", DOCUMENT_CONTROL),
+            Map.entry("ONLINERECORD", DOCUMENT_CONTROL),
             Map.entry("EFORMEDITSESSION", DOCUMENT_CONTROL),
             Map.entry("FORMSETTINGS", DOCUMENT_CONTROL),
             Map.entry("OFFLINEMEDIA", DOCUMENT_CONTROL),

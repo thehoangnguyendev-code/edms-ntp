@@ -26,7 +26,7 @@ public final class AdministrativeOperationCatalog {
             // the backup monitoring settings and the report key; the screens that only show the reports stay open like other work
             Map.entry("com.eqms.controller.BackupMonitoringController", Set.of("settings", "updateSettings", "newKey", "revokeKey")),
             Map.entry("com.eqms.controller.SettingsUserController", Set.of(
-                    "createUser", "updateUser", "deleteUser", "suspendUser", "terminateUser",
+                    "createUser", "updateUser", "suspendUser", "terminateUser",
                     "reinstateUser", "resetPassword", "unlockUser", "forceLogout",
                     "createTimeLimitedGrants", "updateTimeLimitedGrant", "cancelTimeLimitedGrant",
                     "updateDocumentAdministration", "getSystemConfiguration",

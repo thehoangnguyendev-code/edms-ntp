@@ -70,6 +70,12 @@ public class DocumentType {
     @Column(name = "skip_training", nullable = false)
     private boolean skipTraining;
 
+    /** Whether the documents of this type may be used to make online records (DEC-DOC-2026-12-06-07). */
+    @Column(name = "allows_online_records", nullable = false)
+    private boolean allowsOnlineRecords;
+
+    public boolean isAllowsOnlineRecords() { return allowsOnlineRecords; }
+    public void setAllowsOnlineRecords(boolean allowsOnlineRecords) { this.allowsOnlineRecords = allowsOnlineRecords; }
     public boolean isSkipReview() { return skipReview; }
     public void setSkipReview(boolean skipReview) { this.skipReview = skipReview; }
     public boolean isSkipApproval() { return skipApproval; }

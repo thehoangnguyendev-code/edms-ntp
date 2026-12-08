@@ -102,7 +102,19 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, UUID>,
     java.util.List<String> findUsernamesByFullNameContaining(@Param("text") String text);
 
     @Query("select u from UserAccount u where lower(u.fullName) = lower(:fullName)")
-    Optional<UserAccount> findByFullNameIgnoreCase(@Param("fullName") String fullName);
+    java.util.List<UserAccount> findAllByFullNameIgnoreCase(@Param("fullName") String fullName);
+
+    /**
+     * A person looked up by name alone. A name is not an identity: when more than one account carries it the lookup is refused, never answered with one of them
+     * (a record must name the person who is meant). Callers should send the account id.
+     */
+    default Optional<UserAccount> findByFullNameIgnoreCase(String fullName) {
+        java.util.List<UserAccount> found = findAllByFullNameIgnoreCase(fullName);
+        if (found.size() > 1) {
+            throw new IllegalArgumentException("More than one user is named \"" + fullName + "\". Choose the person from the user list, not by name.");
+        }
+        return found.stream().findFirst();
+    }
 
     /** Employee-code-only projection for the New User Employee ID suggestion -- avoids pulling
      *  every enriched column {@link #findAll()}/getUsers() would, since only the code string is

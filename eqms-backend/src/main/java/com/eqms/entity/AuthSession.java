@@ -77,6 +77,16 @@ public class AuthSession {
     /** The same account signed in on another device and the limit of sessions per account left no room for this one. */
     public static final String REVOKED_CONCURRENT_LIMIT = "CONCURRENT_LIMIT";
 
+    /** The overall limit counted from the sign-in was reached (Security: sessionMaxLifetimeHours). */
+    public static final String REVOKED_MAX_LIFETIME = "MAX_LIFETIME";
+    public static final String MAX_LIFETIME_CODE = "SESSION_MAX_LIFETIME";
+    public static final String MAX_LIFETIME_MESSAGE = "Your session has reached its maximum duration. Please sign in again.";
+
+    /** Activity, a token refresh and an unlock never move {@code createdAt}, so none of them extends this limit. 0 = no limit. */
+    public boolean hasReachedMaxLifetime(int maxHours, Instant now) {
+        return maxHours > 0 && createdAt != null && !createdAt.plusSeconds(maxHours * 3600L).isAfter(now);
+    }
+
     @Column(name = "locked_at")
     private Instant lockedAt;
 

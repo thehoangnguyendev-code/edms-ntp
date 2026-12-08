@@ -62,7 +62,8 @@ public class ControlledCopyPlaceholderFieldService {
         applyRequest(field, request);
         ControlledCopyPlaceholderField saved = repository.save(field);
         auditTrailService.log("CONTROLLED_COPY_PLACEHOLDER_FIELD", saved.getLabel(), saved.getId(), "CONTROLLED_COPY_PLACEHOLDER_FIELD_CREATED", null, null,
-                "Controlled Copy placeholder field created: " + saved.getLabel() + " (" + saved.getFieldKey() + ")");
+                "Controlled Copy placeholder field created: " + saved.getLabel() + " (" + saved.getFieldKey() + ")",
+                com.eqms.util.AuditChanges.diff(null, toResponse(saved)));
         return toResponse(saved);
     }
 
@@ -73,7 +74,8 @@ public class ControlledCopyPlaceholderFieldService {
                 .orElseThrow(() -> new IllegalArgumentException("Placeholder field not found"));
         repository.delete(field);
         auditTrailService.log("CONTROLLED_COPY_PLACEHOLDER_FIELD", field.getLabel(), field.getId(), "CONTROLLED_COPY_PLACEHOLDER_FIELD_DELETED", null, null,
-                "Controlled Copy placeholder field deleted: " + field.getLabel() + " (" + field.getFieldKey() + ")");
+                "Controlled Copy placeholder field deleted: " + field.getLabel() + " (" + field.getFieldKey() + ")",
+                com.eqms.util.AuditChanges.diff(toResponse(field), null));
     }
 
     private void applyRequest(ControlledCopyPlaceholderField field, ControlledCopyPlaceholderFieldRequest request) {

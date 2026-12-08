@@ -153,7 +153,7 @@ public class ReportTypeService {
         jdbc.update("update report_types set enabled=?, version=version+1, updated_by=?, updated_at=now() where code=?", enabled, actor.getId(), code);
         audit.logAs(actor, "REPORT_TYPE", provider.name(), UUID.nameUUIDFromBytes(("REPORT_TYPE:" + code).getBytes(StandardCharsets.UTF_8)),
                 enabled ? "REPORT_TYPE_ENABLED" : "REPORT_TYPE_DISABLED", enabled ? "DISABLED" : "ENABLED", enabled ? "ENABLED" : "DISABLED", reason.trim(),
-                com.eqms.util.AuditChanges.reason("Reason", reason));
+                com.eqms.util.AuditChanges.with("Reason", reason, com.eqms.util.AuditChanges.of("Status", enabled ? "Disabled" : "Enabled", enabled ? "Enabled" : "Disabled")));
         return detail(actor, code);
     }
 

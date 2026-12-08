@@ -193,15 +193,15 @@ public final class WorkflowActionDefaultPolicyRegistry {
         m.put("APPROVE", new DefaultPolicy("APPROVE", "PENDING_APPROVAL", "reports.definition.approve", 100, true,
                 "A holder of the approval permission approves a template that is not for GMP decisions, unless they wrote or submitted the version.",
                 List.of(permission("reports.definition.approve"))));
-        m.put("APPROVE_GMP", new DefaultPolicy("APPROVE_GMP", "PENDING_APPROVAL", "reports.definition.approve_gmp", 100, true,
-                "A holder of the GMP approval permission approves a template for GMP decisions, unless they wrote or submitted the version.",
-                List.of(permission("reports.definition.approve_gmp"))));
+        m.put("APPROVE_GMP", new DefaultPolicy("APPROVE_GMP", "PENDING_APPROVAL", "reports.definition.approve", 100, true,
+                "A holder of the approval permission approves a template for GMP decisions, unless they wrote or submitted the version.",
+                List.of(permission("reports.definition.approve"))));
         m.put("REJECT", new DefaultPolicy("REJECT", "PENDING_APPROVAL", "reports.definition.approve", 100, true,
                 "A holder of the approval permission returns a template that is not for GMP decisions to Draft, unless they wrote or submitted the version.",
                 List.of(permission("reports.definition.approve"))));
-        m.put("REJECT_GMP", new DefaultPolicy("REJECT_GMP", "PENDING_APPROVAL", "reports.definition.approve_gmp", 100, true,
-                "A holder of the GMP approval permission returns a template for GMP decisions to Draft, unless they wrote or submitted the version.",
-                List.of(permission("reports.definition.approve_gmp"))));
+        m.put("REJECT_GMP", new DefaultPolicy("REJECT_GMP", "PENDING_APPROVAL", "reports.definition.approve", 100, true,
+                "A holder of the approval permission returns a template for GMP decisions to Draft, unless they wrote or submitted the version.",
+                List.of(permission("reports.definition.approve"))));
         m.put("SUBMIT", new DefaultPolicy("SUBMIT", "ANY", "reports.definition.manage", 100, true,
                 "A holder of the manage permission submits a draft template for approval.",
                 List.of(permission("reports.definition.manage"))));

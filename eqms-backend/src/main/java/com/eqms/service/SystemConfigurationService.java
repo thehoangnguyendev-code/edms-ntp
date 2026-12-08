@@ -254,6 +254,7 @@ public class SystemConfigurationService {
         validateTrainingMaterialsLayout(nextGeneral);
         validateAuditTabView(nextGeneral);
         validateNotificationInboxLayout(nextGeneral);
+        validateStatCardStyle(nextGeneral);
         validateLoginLayout(nextGeneral);
         validateLoginCarousel(nextGeneral);
         for (String slideVideo : loginCarouselVideoIds(nextGeneral)) {
@@ -487,7 +488,8 @@ public class SystemConfigurationService {
                 LoadingAppearancePolicy.publicStyle(appearance),
                 LoadingAppearancePolicy.publicColor(appearance),
                 loginPanelSide(appearance),
-                loginSplitFrame(appearance)
+                loginSplitFrame(appearance),
+                statCardStyle(appearance)
         );
     }
 
@@ -627,6 +629,23 @@ public class SystemConfigurationService {
         JsonNode layout = appearance == null ? null : appearance.get("notificationInboxLayout");
         if (layout != null && !layout.isNull() && (!layout.isTextual() || !NOTIFICATION_INBOX_LAYOUTS.contains(layout.asText()))) {
             throw new IllegalArgumentException("notificationInboxLayout must be one of " + NOTIFICATION_INBOX_LAYOUTS);
+        }
+    }
+
+    /** Machine values only; the admin UI owns the labels. Missing or unknown values fall back to the divided strip. */
+    static final java.util.Set<String> STAT_CARD_STYLES = java.util.Set.of("STRIP", "TINT");
+    static final String DEFAULT_STAT_CARD_STYLE = "STRIP";
+
+    String statCardStyle(JsonNode appearance) {
+        String value = appearance == null ? null : textValue(appearance, "statCardStyle");
+        return value != null && STAT_CARD_STYLES.contains(value) ? value : DEFAULT_STAT_CARD_STYLE;
+    }
+
+    static void validateStatCardStyle(JsonNode general) {
+        JsonNode appearance = general == null ? null : general.get("appearance");
+        JsonNode style = appearance == null ? null : appearance.get("statCardStyle");
+        if (style != null && !style.isNull() && (!style.isTextual() || !STAT_CARD_STYLES.contains(style.asText()))) {
+            throw new IllegalArgumentException("statCardStyle must be one of " + STAT_CARD_STYLES);
         }
     }
 
@@ -1665,6 +1684,8 @@ public class SystemConfigurationService {
               "preventPasswordReuse": true,
               "passwordHistoryCount": 5,
               "sessionTimeoutMinutes": 30,
+              "sessionMaxLifetimeHours": 12,
+              "requireMfaOnUnlock": true,
               "enable2FA": true,
               "enableAccountLockout": true,
               "maxLoginAttempts": 5,
@@ -2032,6 +2053,9 @@ public class SystemConfigurationService {
         requireIntInRange(securityConfig, "minUniqueChars", 0, 64, "Minimum Unique Characters");
         requireIntInRange(securityConfig, "maxRepeatedChars", 0, 10, "Maximum Repeated Characters");
         requireIntInRange(securityConfig, "inactiveAccountDays", 0, 3650, "Inactive Account Threshold");
+        requireIntInRange(securityConfig, "sessionMaxLifetimeHours", 0, 720, "Maximum Session Duration (Hours)");
+        JsonNode unlockCode = securityConfig.get("requireMfaOnUnlock");
+        if (unlockCode != null && !unlockCode.isBoolean()) throw new IllegalArgumentException("Verification code on unlock must be true or false");
         JsonNode passwordExpiryDaysNode = securityConfig.get("passwordExpiryDays");
         if (securityConfig.path("enablePasswordExpiry").asBoolean(false) || passwordExpiryDaysNode != null) {
             if (passwordExpiryDaysNode == null || passwordExpiryDaysNode.isNull()) {
@@ -2325,6 +2349,23 @@ public class SystemConfigurationService {
     public int getSessionTimeoutMinutes() {
         SystemConfiguration config = requireConfiguration();
         return isSessionTimeoutEnabled(config) ? getSessionTimeoutMinutes(config) : 0;
+    }
+
+    /** Hours after the sign-in at which a session ends, however active the person is. 0 switches the limit off; 12 when never set. */
+    public static final int DEFAULT_SESSION_MAX_LIFETIME_HOURS = 12;
+
+    public int getSessionMaxLifetimeHours() {
+        JsonNode security = requireConfiguration().getSecurityConfig();
+        JsonNode value = security == null ? null : security.get("sessionMaxLifetimeHours");
+        return value != null && value.isIntegralNumber() && value.canConvertToInt() && value.intValue() >= 0
+                ? value.intValue() : DEFAULT_SESSION_MAX_LIFETIME_HOURS;
+    }
+
+    /** True only when an administrator switched the verification code off for unlocking; missing or unreadable keeps the code. */
+    public boolean isUnlockCodeSwitchedOff() {
+        JsonNode security = requireConfiguration().getSecurityConfig();
+        JsonNode value = security == null ? null : security.get("requireMfaOnUnlock");
+        return value != null && value.isBoolean() && !value.booleanValue();
     }
 
     private static boolean isSessionTimeoutEnabled(SystemConfiguration config) {

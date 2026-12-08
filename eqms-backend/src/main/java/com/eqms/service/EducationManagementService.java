@@ -1,5 +1,6 @@
 package com.eqms.service;
 
+import com.eqms.util.AuditChanges;
 import com.eqms.auth.CurrentUserService;
 import com.eqms.dto.dictionary.EducationDegreeLevelDictionaryRequest;
 import com.eqms.dto.dictionary.EducationDegreeLevelDictionaryResponse;
@@ -123,7 +124,8 @@ public class EducationManagementService {
         applyDegreeLevel(level, request);
         educationDegreeLevelRepository.save(level);
         auditTrailService.log("DEGREE_LEVEL", level.getName(), level.getId(), ACTION_EDUCATION_DEGREE_LEVEL_CREATED, null, null,
-                DictionaryQuerySupport.buildCreateComment("Education Degree Level", level.getName()));
+                DictionaryQuerySupport.buildCreateComment("Education Degree Level", level.getName()),
+                AuditChanges.diff(null, toDegreeLevelResponse(level)));
         return toDegreeLevelResponse(level);
     }
 
@@ -132,10 +134,12 @@ public class EducationManagementService {
         requireManage(EDUCATION_DEGREE_LEVEL_MANAGE);
         EducationDegreeLevel level = requireDegreeLevel(id);
         String before = describeDegreeLevel(level);
+        var beforeView = toDegreeLevelResponse(level);
         validateUniqueDegreeLevel(id, request.name());
         applyDegreeLevel(level, request);
         auditTrailService.log("DEGREE_LEVEL", level.getName(), level.getId(), ACTION_EDUCATION_DEGREE_LEVEL_UPDATED, null, null,
-                DictionaryQuerySupport.buildUpdateComment("Education Degree Level", before, describeDegreeLevel(level)));
+                DictionaryQuerySupport.buildUpdateComment("Education Degree Level", before, describeDegreeLevel(level)),
+                AuditChanges.diff(beforeView, toDegreeLevelResponse(level)));
         return toDegreeLevelResponse(level);
     }
 
@@ -144,7 +148,8 @@ public class EducationManagementService {
         requireManage(EDUCATION_DEGREE_LEVEL_MANAGE);
         EducationDegreeLevel level = requireDegreeLevel(id);
         auditTrailService.log("DEGREE_LEVEL", level.getName(), level.getId(), ACTION_EDUCATION_DEGREE_LEVEL_DELETED, null, null,
-                DictionaryQuerySupport.buildDeleteComment("Education Degree Level", describeDegreeLevel(level)));
+                DictionaryQuerySupport.buildDeleteComment("Education Degree Level", describeDegreeLevel(level)),
+                AuditChanges.diff(toDegreeLevelResponse(level), null));
         educationDegreeLevelRepository.delete(level);
     }
 
@@ -204,7 +209,8 @@ public class EducationManagementService {
         applySchool(school, request);
         schoolRepository.save(school);
         auditTrailService.log("SCHOOL", school.getName(), school.getId(), ACTION_SCHOOL_CREATED, null, null,
-                DictionaryQuerySupport.buildCreateComment("School", school.getName()));
+                DictionaryQuerySupport.buildCreateComment("School", school.getName()),
+                AuditChanges.diff(null, toSchoolResponse(school)));
         return toSchoolResponse(school);
     }
 
@@ -213,10 +219,12 @@ public class EducationManagementService {
         requireManage(EDUCATION_SCHOOL_MANAGE);
         School school = requireSchool(id);
         String before = describeSchool(school);
+        var beforeView = toSchoolResponse(school);
         validateUniqueSchool(id, request.name());
         applySchool(school, request);
         auditTrailService.log("SCHOOL", school.getName(), school.getId(), ACTION_SCHOOL_UPDATED, null, null,
-                DictionaryQuerySupport.buildUpdateComment("School", before, describeSchool(school)));
+                DictionaryQuerySupport.buildUpdateComment("School", before, describeSchool(school)),
+                AuditChanges.diff(beforeView, toSchoolResponse(school)));
         return toSchoolResponse(school);
     }
 
@@ -225,7 +233,8 @@ public class EducationManagementService {
         requireManage(EDUCATION_SCHOOL_MANAGE);
         School school = requireSchool(id);
         auditTrailService.log("SCHOOL", school.getName(), school.getId(), ACTION_SCHOOL_DELETED, null, null,
-                DictionaryQuerySupport.buildDeleteComment("School", describeSchool(school)));
+                DictionaryQuerySupport.buildDeleteComment("School", describeSchool(school)),
+                AuditChanges.diff(toSchoolResponse(school), null));
         schoolRepository.delete(school);
     }
 

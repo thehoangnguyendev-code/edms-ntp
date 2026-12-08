@@ -29,11 +29,15 @@ public final class ReportPresentationRenderer {
     }
     /** The rows of a report with the column "No." in front: the header row gets the name, every other row its number, counted from 1 in the order of the report. */
     public static List<List<String>> withRowNumbers(List<List<String>> rows) {
+        return withRowNumbers(rows,0);
+    }
+    /** As above for one part of a report written in several files: its first row is number {@code offset} + 1 (REPORT-PDF-PARTS-2026-12-07). */
+    public static List<List<String>> withRowNumbers(List<List<String>> rows,int offset) {
         if(rows==null||rows.isEmpty())return rows;
         var numbered=new java.util.ArrayList<List<String>>(rows.size());
         for(int i=0;i<rows.size();i++) {
             var row=new java.util.ArrayList<String>(rows.get(i).size()+1);
-            row.add(i==0?"No.":String.valueOf(i));
+            row.add(i==0?"No.":String.valueOf(offset+i));
             row.addAll(rows.get(i));
             numbered.add(row);
         }
@@ -50,7 +54,7 @@ public final class ReportPresentationRenderer {
         layout.validated();
         values=withCompany(layout,values);
         // The number of each row is added here, after the charts have been counted from the columns that were chosen (REPORT-ROW-NUMBER-2026-11-16).
-        rows=withRowNumbers(rows);
+        rows=withRowNumbers(rows,Integer.parseInt(values.getOrDefault("report.rowOffset","0")));
         if("XLSX".equals(format)) return spreadsheet(rows,layout,values,charts);
         if(!"PDF".equals(format)) throw new IllegalArgumentException("REPORT_FORMAT_NOT_ALLOWED");
         for(String part:layout.effectiveWordComponents().keySet())if((!part.equals("cover")||layout.cover())&&!components.containsKey(part))throw new IllegalStateException("REPORT_WORD_RENDERER_REQUIRED");

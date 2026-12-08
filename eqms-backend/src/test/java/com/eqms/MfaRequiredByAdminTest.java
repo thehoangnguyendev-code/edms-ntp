@@ -110,7 +110,7 @@ class MfaRequiredByAdminTest {
         return new UpdateUserRequest(
                 null, null, null, null, null, null, null, null, null, null,
                 null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null,
                 mfaRequiredByAdmin
         );
     }

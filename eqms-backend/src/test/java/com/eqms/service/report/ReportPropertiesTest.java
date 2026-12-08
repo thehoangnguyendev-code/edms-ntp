@@ -70,7 +70,7 @@ class ReportPropertiesTest {
         service.update(manager, request);
         verify(jdbc).update(anyString(), eq("RPT"), eq(4), eq(10000), eq(100000), eq(200), eq(5), eq(366), any());
         verify(audit).logAs(any(), eq("REPORT_PROPERTIES"), anyString(), any(), eq("REPORT_PROPERTIES_UPDATED"), any(), any(),
-                eq("Most days a report of a log-like type may cover: 92 -> 366"));
+                eq("Most days a report of a log-like type may cover: 92 -> 366"), org.mockito.ArgumentMatchers.anyList());
         for (int invalid : new int[] {0, -1, ReportPropertiesService.MAX_MAX_RANGE_DAYS + 1}) {
             assertThat(org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
                     () -> service.update(manager, new ReportPropertiesService.PropertiesWrite(3, null, null, null, null, null, null, invalid))).getMessage())
@@ -83,7 +83,7 @@ class ReportPropertiesTest {
         service.update(actor("reports.properties.manage", "reports.properties.view"), write(3, "QA", 5, 20000, null, null));
         verify(jdbc).update(anyString(), eq("QA"), eq(5), eq(20000), eq(100000), eq(200), eq(5), eq(92), any());
         verify(audit).logAs(any(), eq("REPORT_PROPERTIES"), anyString(), any(), eq("REPORT_PROPERTIES_UPDATED"), any(), any(),
-                eq("Template number prefix: RPT -> QA; Digits of the serial number: 4 -> 5; Most rows in a report file: 10000 -> 20000"));
+                eq("Template number prefix: RPT -> QA; Digits of the serial number: 4 -> 5; Most rows in a report file: 10000 -> 20000"), org.mockito.ArgumentMatchers.anyList());
     }
 
     @Test
@@ -116,7 +116,7 @@ class ReportPropertiesTest {
         service.update(admin, new ReportPropertiesService.PropertiesWrite(3, null, null, null, null, null, 50000));
         verify(jdbc).update(anyString(), eq("RPT"), eq(4), eq(10000), eq(50000), eq(200), eq(5), eq(92), any());
         verify(audit).logAs(any(), eq("REPORT_PROPERTIES"), anyString(), any(), eq("REPORT_PROPERTIES_UPDATED"), any(), any(),
-                eq("Most rows in a report file run with Full: 100000 -> 50000"));
+                eq("Most rows in a report file run with Full: 100000 -> 50000"), org.mockito.ArgumentMatchers.anyList());
         // below its minimum, above what the report worker can hold, and lower than the ordinary limit are all refused
         for (int bad : new int[] {9999, 100001, 1_000_000}) {
             assertThatThrownBy(() -> service.update(admin, new ReportPropertiesService.PropertiesWrite(3, null, null, null, null, null, bad)))

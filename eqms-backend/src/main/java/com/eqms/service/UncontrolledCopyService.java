@@ -280,7 +280,12 @@ public class UncontrolledCopyService {
             }
             if (StringUtils.hasText(search)) {
                 String pattern = "%" + search.trim().toLowerCase(Locale.ROOT) + "%";
-                predicates.add(cb.or(
+                // no coalesce for the search box: the index is on the column itself, and a missing title matches nothing either way
+                predicates.add(com.eqms.util.SearchBreadth.shownOnly() ? cb.or(
+                        com.eqms.util.SearchText.like(cb, root.<String>get("uncontrolledCopyNumber"), pattern),
+                        com.eqms.util.SearchText.like(cb, root.<String>get("documentNumber"), pattern),
+                        com.eqms.util.SearchText.like(cb, root.<String>get("documentTitle"), pattern)
+                ) : cb.or(
                         com.eqms.util.SearchText.like(cb, root.<String>get("uncontrolledCopyNumber"), pattern),
                         com.eqms.util.SearchText.like(cb, root.<String>get("documentNumber"), pattern),
                         com.eqms.util.SearchText.like(cb, cb.coalesce(root.<String>get("documentTitle"), ""), pattern),
@@ -879,7 +884,7 @@ public class UncontrolledCopyService {
         }
         auditTrailService.logAs(currentUser, "UNCONTROLLED_COPY_ELIGIBILITY_RULE", ruleLabel(rule), rule.getId(), "CREATED",
                 null, rule.isAllowed() ? "Allowed" : "Blocked",
-                withReason("Created uncontrolled copy eligibility rule " + ruleLabel(rule), request.reason()), List.of(), null);
+                withReason("Created uncontrolled copy eligibility rule " + ruleLabel(rule), request.reason()), com.eqms.util.AuditChanges.diff(null, toRuleResponse(rule)), null);
         return toRuleResponse(rule);
     }
 
@@ -926,7 +931,7 @@ public class UncontrolledCopyService {
         UncontrolledCopyEligibilityRule rule = requireEligibilityRule(id);
         auditTrailService.logAs(currentUser, "UNCONTROLLED_COPY_ELIGIBILITY_RULE", ruleLabel(rule), rule.getId(), "DELETED",
                 rule.isAllowed() ? "Allowed" : "Blocked", null,
-                withReason("Deleted uncontrolled copy eligibility rule " + ruleLabel(rule), reason), List.of(), null);
+                withReason("Deleted uncontrolled copy eligibility rule " + ruleLabel(rule), reason), com.eqms.util.AuditChanges.diff(toRuleResponse(rule), null), null);
         eligibilityRuleRepository.delete(rule);
     }
 

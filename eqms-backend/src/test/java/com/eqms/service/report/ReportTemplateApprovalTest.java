@@ -131,13 +131,13 @@ class ReportTemplateApprovalTest {
     }
 
     @Test
-    void aGmpApproverApprovesATemplateForGmpDecisionsWithASignature() {
+    void theApproverApprovesATemplateForGmpDecisionsWithASignature() {
         pendingTemplate(true);
         var signature = mock(ElectronicSignature.class);
         when(signature.getSignatureId()).thenReturn("ESIG-43");
         when(signatures.record(any(), any(), any(), any(), any(), any(), any(), any(), any())).thenReturn(signature);
 
-        serviceFor("reports.definition.approve_gmp").approve(approver, CODE, 2, "Checked for GMP use", "tok");
+        serviceFor("reports.definition.approve").approve(approver, CODE, 2, "Checked for GMP use", "tok");
 
         verify(signatures).requireValidToken(approver, "tok");
         verify(jdbc).update(anyString(), eq(2), eq(approver.getId()), eq("ESIG-43"), eq(CODE));
@@ -146,7 +146,7 @@ class ReportTemplateApprovalTest {
     @Test
     void theReviewPermissionIsDecidedByTheTemplateNotByTheReviewer() {
         var any = serviceFor("reports.definition.approve");
-        assertThat(any.reviewPermissionFor(true, null)).isEqualTo("reports.definition.approve_gmp");
+        assertThat(any.reviewPermissionFor(true, null)).isEqualTo("reports.definition.approve");
         assertThat(any.reviewPermissionFor(false, null)).isEqualTo("reports.definition.approve");
     }
 
@@ -235,12 +235,12 @@ class ReportTemplateApprovalTest {
     }
 
     @Test
-    void engine_aMissingGmpPermissionIsAnsweredAsAlways() {
+    void engine_aMissingApprovalPermissionIsAnsweredAsAlways() {
         pendingSubmittedBy(UUID.randomUUID(), author);
-        withEngine("REPORT_TEMPLATE", AuthorizationDecision.deny("MISSING_PERMISSION", "reports.definition.approve_gmp", "PENDING_APPROVAL"));
+        withEngine("REPORT_TEMPLATE", AuthorizationDecision.deny("MISSING_PERMISSION", "reports.definition.approve", "PENDING_APPROVAL"));
 
         assertThatThrownBy(() -> service.approve(approver, CODE, 2, "Reviewed", "tok"))
-                .isInstanceOfSatisfying(SecurityException.class, e -> assertThat(e.getMessage()).isEqualTo("REPORT_GMP_APPROVER_REQUIRED"));
+                .isInstanceOfSatisfying(SecurityException.class, e -> assertThat(e.getMessage()).isEqualTo("REPORT_SCOPE_DENIED"));
     }
 
     @Test

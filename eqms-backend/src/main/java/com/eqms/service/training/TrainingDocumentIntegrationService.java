@@ -25,6 +25,10 @@ import java.util.UUID;
  */
 @Service
 public class TrainingDocumentIntegrationService implements TrainingRevisionHooks {
+    /** The people who prepare the training room are told when a training that held one is cancelled; absent in a unit test. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private TrainingVenueNotices venueNotices;
+
     public static final String MODE_INTEGRATED = "INTEGRATED";
     public static final String MODE_MANUAL = "MANUAL";
     /**
@@ -185,6 +189,7 @@ public class TrainingDocumentIntegrationService implements TrainingRevisionHooks
             // an activity that has not opened yet is cancelled (its number stays in the log as cancelled); one that opened is left: the training has begun
             if ("RESERVED".equals(status) || "PLANNED".equals(status)) {
                 store.cancel(activity, "No department of the Distribution List needs training", actor);
+                if (venueNotices != null) venueNotices.sync(actor, (UUID) activity.get("id"), false);
                 if (revisionId != null) jdbc.update("update document_revisions set training_activity_id = null, training_number = null, training_mode = null where id = ?", revisionId);
                 activityId = null;
             }
@@ -276,6 +281,7 @@ public class TrainingDocumentIntegrationService implements TrainingRevisionHooks
                         if ("RESERVED".equals(status)) openWhenGroupApproved(activity, revision.getId(), actor);
                     } else {
                         store.cancel(activity, "Revision " + toStatus.toLowerCase().replace('_', ' '), actor);
+                        if (venueNotices != null) venueNotices.sync(actor, (UUID) activity.get("id"), false);
                     }
                 }
             }
@@ -702,6 +708,7 @@ public class TrainingDocumentIntegrationService implements TrainingRevisionHooks
         // After the training has started the number cannot simply be cancelled by unticking a box.
         if (!"RESERVED".equals(status) && !"PLANNED".equals(status)) throw new IllegalStateException("TRAINING_ACTIVITY_IN_PROGRESS");
         store.cancel(activity, reason, actor);
+        if (venueNotices != null) venueNotices.sync(actor, (UUID) activity.get("id"), false);
     }
 
     private static LocalDate toDate(Object value) {

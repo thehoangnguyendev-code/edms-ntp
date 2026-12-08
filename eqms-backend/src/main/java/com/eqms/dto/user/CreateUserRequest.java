@@ -46,9 +46,6 @@ public record CreateUserRequest(
         String areaOfExpertise,
         String yearsOfExperience,
         String previousEmployer,
-        /** DASHBOARD (default when omitted) / NOTIFICATIONS / KNOWLEDGE -- landing page immediately
-         *  after login. Validated in UserManagementService against the 3 known codes. */
-        String homePage,
         /** Admin-mandated MFA requirement for this user, independent of the global "Enforce
          *  Two-Factor Authentication" setting and of the user's own self-service mfaEnabled
          *  toggle. Null/omitted means false (not required). */

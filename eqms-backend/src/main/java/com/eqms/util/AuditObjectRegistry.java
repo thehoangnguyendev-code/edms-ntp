@@ -93,8 +93,9 @@ public final class AuditObjectRegistry {
         entry("Prompt Specification (retired)", 'C', "PROMPTSPECIFICATION");
         entry("Publishing Templates", 'B', "PUBLISHINGTEMPLATE");
         entry("Publishing Templates", 'C', "PUBLISHINGPREVIEW", "STORAGEOBJECT");
-        entry("Records", 'A', "EXECUTEDRECORD");
-        entry("Records", 'C', "EFORMEDITSESSION");
+        entry("Scanned Records", 'A', "EXECUTEDRECORD");
+        entry("Online Records", 'A', "ONLINERECORD");
+        entry("Scanned Records", 'C', "EFORMEDITSESSION");
         entry("Report Appearance", 'B', "REPORTAPPEARANCE");
         entry("Report Name Formats", 'B', "REPORTNAMEFORMAT");
         entry("Report Properties", 'B', "REPORTPROPERTIES");

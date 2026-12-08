@@ -131,10 +131,13 @@ class AuthTokenFilterTest {
         stubParsedToken();
         session.setLastActivityAt(Instant.now().minusSeconds(7200));
         when(systemConfigurationService.getSessionTimeoutMinutes()).thenReturn(30);
+        var person = user(UserStatus.Active);
+        when(userRepository.findById(userId)).thenReturn(Optional.of(person));
         assertEquals(423, runFilter(requestWithBearerToken()).getStatus());
         assertEquals(AuthSession.SessionStatus.LOCKED, session.getStatus());
         verify(sessionRepository).save(session);
-        verify(auditTrailService).logSafely(eq("SESSION"), any(), eq(sessionId), eq("SESSION_LOCKED_IDLE_TIMEOUT"), any(), any(), any());
+        // the person of the session is named: nobody is signed in at this point, so an entry without an actor would be refused and lost
+        verify(auditTrailService).logAs(eq(person), eq("SESSION"), any(), eq(sessionId), eq("SESSION_LOCKED_IDLE_TIMEOUT"), eq("ACTIVE"), eq("LOCKED"), any());
     }
 
     @Test
@@ -159,7 +162,7 @@ class AuthTokenFilterTest {
         assertTrue(response.getContentAsString().contains("ACCOUNT_SUSPENDED"));
         assertNull(SecurityContextHolder.getContext().getAuthentication());
         verifyNoInteractions(permissionEvaluationService);
-        verify(auditTrailService).logSafely(eq("SESSION"), any(), eq(userId), eq("ACCESS_DENIED_INACTIVE_ACCOUNT"), any(), any(), any());
+        verify(auditTrailService).logAs(any(com.eqms.entity.UserAccount.class), eq("SESSION"), any(), eq(userId), eq("ACCESS_DENIED_INACTIVE_ACCOUNT"), any(), eq("Suspended"), any());
     }
 
     @Test
@@ -323,5 +326,53 @@ class AuthTokenFilterTest {
         // prefix check must match against "/api/auth/", not "/auth/".
         assertEquals(200, response.getStatus());
         verify(permissionEvaluationService, never()).hasPermission(any(), eq("security.maintenance.bypass"));
+    }
+
+    @Test
+    void aSessionOlderThanTheMaximumDurationIsEndedAlthoughThePersonIsActive() throws Exception {
+        stubParsedToken();
+        session.setCreatedAt(Instant.now().minusSeconds(13 * 3600));
+        when(systemConfigurationService.getSessionMaxLifetimeHours()).thenReturn(12);
+        when(sessionRepository.revokeIfOpen(eq(sessionId), any(), eq(AuthSession.REVOKED_MAX_LIFETIME))).thenReturn(1);
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user(UserStatus.Active)));
+
+        MockHttpServletResponse response = runFilter(requestWithBearerToken());
+
+        assertEquals(401, response.getStatus());
+        assertTrue(response.getContentAsString().contains("SESSION_MAX_LIFETIME"));
+        assertEquals(AuthSession.SessionStatus.EXPIRED, session.getStatus());
+        assertEquals(AuthSession.REVOKED_MAX_LIFETIME, session.getRevokedReason());
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
+        verify(auditTrailService).logAs(any(), eq("SESSION"), any(), eq(sessionId), eq("SESSION_ENDED_MAX_LIFETIME"), eq("ACTIVE"), eq("EXPIRED"), any());
+    }
+
+    @Test
+    void anOldLockedSessionCannotBeUnlocked() throws Exception {
+        AuthenticatedUser principal = new AuthenticatedUser(userId, sessionId, "jdoe", "DCO", Set.of());
+        when(tokenService.parseAccessTokenAllowExpired("faketoken"))
+                .thenReturn(Optional.of(new TokenService.ParsedAccessToken("access", principal)));
+        session.setStatus(AuthSession.SessionStatus.LOCKED);
+        session.setCreatedAt(Instant.now().minusSeconds(13 * 3600));
+        when(systemConfigurationService.getSessionMaxLifetimeHours()).thenReturn(12);
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/auth/reauthenticate");
+        request.addHeader("Authorization", "Bearer faketoken");
+
+        MockHttpServletResponse response = runFilter(request);
+
+        assertEquals(401, response.getStatus());
+        assertTrue(response.getContentAsString().contains("SESSION_MAX_LIFETIME"));
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
+    }
+
+    @Test
+    void aRequestThatArrivesAfterTheEndGetsTheSameAnswer() throws Exception {
+        stubParsedToken();
+        session.setRevokedAt(Instant.now());
+        session.setRevokedReason(AuthSession.REVOKED_MAX_LIFETIME);
+
+        MockHttpServletResponse response = runFilter(requestWithBearerToken());
+
+        assertTrue(response.getContentAsString().contains("SESSION_MAX_LIFETIME"));
+        verifyNoInteractions(auditTrailService);
     }
 }

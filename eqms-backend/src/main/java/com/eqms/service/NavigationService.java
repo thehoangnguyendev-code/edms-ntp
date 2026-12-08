@@ -35,6 +35,13 @@ public class NavigationService {
         this.systemConfigurationService = systemConfigurationService;
     }
 
+    private com.eqms.service.onlinerecord.OnlineRecordAccess onlineRecordAccess;
+
+    @Autowired(required = false)
+    void setOnlineRecordAccess(com.eqms.service.onlinerecord.OnlineRecordAccess onlineRecordAccess) {
+        this.onlineRecordAccess = onlineRecordAccess;
+    }
+
     @Autowired(required = false)
     void setDocumentControlMenuAccess(DocumentControlMenuAccess documentControlMenuAccess) {
         this.documentControlMenuAccess = documentControlMenuAccess;
@@ -122,9 +129,15 @@ public class NavigationService {
                 }
             }
 
+            // Online Records (DEC-DOC-2026-12-06-01): the living records made from Effective documents.
+            if (hasAnyPermission(normalizedPermissions, "documents.online_record.view", "documents.online_record.manage", "documents.online_record.update", "documents.online_record.approve")
+                    || user != null && onlineRecordAccess != null && onlineRecordAccess.isNamed(user.getId())) {
+                docChildren.add(new NavigationItemResponse("online-records", "Online Records", null, "/documents/online-records", false, null));
+            }
+
             // Records: the scan of every returned paper copy. The server shows each user only the records of copies they may see.
             if (hasPermission(normalizedPermissions, "documents.form.view_executed_records")) {
-                docChildren.add(new NavigationItemResponse("records", "Records", null, "/documents/records", false, null));
+                docChildren.add(new NavigationItemResponse("records", "Scanned Records", null, "/documents/records", false, null));
             }
 
             if (hasAnyPermission(normalizedPermissions, "documents.workflow_diagram.view", "documents.workflow_diagram.manage")) {
@@ -215,7 +228,7 @@ public class NavigationService {
                 List<NavigationItemResponse> templateChildren = new ArrayList<>();
                 templateChildren.add(new NavigationItemResponse("report-template-management", "Report Templates", null, "/report/template-management", false, null));
                 templateChildren.add(new NavigationItemResponse("report-template-revisions-all", "All Revisions", null, "/report/template-revisions", false, null));
-                if (hasAnyPermission(normalizedPermissions, "reports.definition.approve", "reports.definition.approve_gmp")) {
+                if (hasPermission(normalizedPermissions, "reports.definition.approve")) {
                     templateChildren.add(new NavigationItemResponse("report-template-revisions-pending", "Pending My Approval", null, "/report/template-revisions/pending-approval", false, null));
                 }
                 reportChildren.add(new NavigationItemResponse("report-template-group", "Template Management", null, null, false, templateChildren));

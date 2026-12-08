@@ -226,7 +226,6 @@ public class RevisionService implements DocumentTrainingCompletion {
     private final WorkflowParticipantEligibilityService workflowParticipantEligibilityService;
     private final SignatureTokenConsumptionService signatureTokenConsumptionService;
     private final WorkflowProgressService workflowProgressService;
-
     private final DocumentTypeRepository documentTypeRepository;
     private final DocumentSubTypeRepository documentSubTypeRepository;
     private final BusinessUnitRepository businessUnitRepository;
@@ -3812,7 +3811,13 @@ public class RevisionService implements DocumentTrainingCompletion {
             }
             if (StringUtils.hasText(search)) {
                 String pattern = "%" + normalize(search) + "%";
-                predicates.add(cb.or(
+                // the search box shows the revision name, or the document name when there is none
+                predicates.add(com.eqms.util.SearchBreadth.shownOnly() ? cb.or(
+                        com.eqms.util.SearchText.like(cb, root.get("documentNumber"), pattern),
+                        com.eqms.util.SearchText.like(cb, root.get("revisionName"), pattern),
+                        com.eqms.util.SearchText.like(cb, root.get("revisionNumber"), pattern),
+                        cb.and(cb.isNull(root.get("revisionName")), com.eqms.util.SearchText.like(cb, root.get("documentName"), pattern))
+                ) : cb.or(
                         com.eqms.util.SearchText.like(cb, root.get("documentNumber"), pattern),
                         com.eqms.util.SearchText.like(cb, root.get("documentName"), pattern),
                         com.eqms.util.SearchText.like(cb, root.get("revisionName"), pattern),

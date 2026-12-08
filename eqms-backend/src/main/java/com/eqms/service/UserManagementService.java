@@ -43,10 +43,10 @@ public class UserManagementService {
 
     private static final Logger log = LoggerFactory.getLogger(UserManagementService.class);
 
-    /** SUSPEND/TERMINATE/DELETE cannot target the caller's own account, and cannot be applied to
+    /** SUSPEND/TERMINATE cannot target the caller's own account, and cannot be applied to
      * the last remaining Active holder of {@code settings.user.edit} -- see
      * {@link #isSelfTargetingBlocked} / {@link #checkLastActiveAdminGuard}. */
-    private static final Set<String> SELF_TARGET_GUARDED_ACTIONS = Set.of("SUSPEND", "TERMINATE", "DELETE");
+    private static final Set<String> SELF_TARGET_GUARDED_ACTIONS = Set.of("SUSPEND", "TERMINATE");
 
     /** app_users.role_name is retired as an entitlement source (V280); every create/update sets it
      *  to this fixed marker instead of accepting caller-supplied free text. Preserved as a column
@@ -60,7 +60,6 @@ public class UserManagementService {
 
     private static final String ACTION_USER_CREATED = "USER_CREATED";
     private static final String ACTION_USER_UPDATED = "USER_UPDATED";
-    private static final String ACTION_USER_DELETED = "USER_DELETED";
     private static final String ACTION_USER_SUSPENDED = "USER_SUSPENDED";
     private static final String ACTION_USER_TERMINATED = "USER_TERMINATED";
     private static final String ACTION_USER_REINSTATED = "USER_REINSTATED";
@@ -569,8 +568,8 @@ public class UserManagementService {
                 ACTION_USER_CREATED,
                 null,
                 user.getStatus() != null ? user.getStatus().name() : "Active",
-                "Created user account: " + user.getUsername() + " (" + user.getEmployeeCode() + ")"
-        );
+                "Created user account: " + user.getUsername() + " (" + user.getEmployeeCode() + ")",
+                com.eqms.util.AuditChanges.diff(null, toResponse(user, false)));
 
         // The sign-in details are e-mailed to the person (owner request 2026-12-03), with the step "change it at the first sign-in" when Security requires it.
         // A mandatory e-mail-only event: the password is never kept as an in-app notification. The button opens the sign-in page.
@@ -604,7 +603,9 @@ public class UserManagementService {
         boolean wasMfaEnabled = user.isMfaEnabled();
 
         applyUpdate(user, request);
+        EducationResponse previousEducation = primaryEducation(user);
         syncPrimaryEducation(user, request.degree(), request.fieldOfStudy(), request.institution(), request.graduationYear(), request.gpa());
+        changes.addAll(com.eqms.util.AuditChanges.diff(previousEducation, primaryEducation(user)));
 
         // Admin turned the per-user MFA requirement OFF for someone who had already enrolled --
         // let them know they are no longer required to use MFA, so they don't assume it's still
@@ -704,8 +705,8 @@ public class UserManagementService {
     /**
      * SECURITY_AUTHORIZATION_HYBRID_REFACTOR_PLAN.md Phase 4 cutover rule 5 for USER (2026-08-11):
      * {@link com.eqms.service.authorization.AuthorizationEngineService} is now the sole decision
-     * authority for SUSPEND/TERMINATE/DELETE -- it folds together what used to be three separate
-     * checks (flat {@code settings.user.edit}/{@code settings.user.delete} permission at the
+     * authority for SUSPEND/TERMINATE -- it folds together what used to be three separate
+     * checks (flat {@code settings.user.edit} permission at the
      * controller, {@link #isSelfTargetingBlocked}, {@link #checkLastActiveAdminGuard}) into one
      * {@code authorize()} call, because {@link UserResourceAdapter} wires those same two guard
      * methods into {@code isWithinObjectScope}/{@code checkPrecondition} and the engine checks the
@@ -735,37 +736,10 @@ public class UserManagementService {
             case "LAST_ACTIVE_ADMIN_PROTECTED" -> throw new IllegalArgumentException(
                     "Cannot " + actionCode.toLowerCase(Locale.ROOT) + " the last active administrator account.");
             case "MISSING_PERMISSION" -> throw new org.springframework.security.access.AccessDeniedException(
-                    "Current user is not allowed to " + (actionCode.equals("DELETE") ? "delete" : "edit") + " user accounts");
+                    "Current user is not allowed to edit user accounts");
             default -> throw new org.springframework.security.access.AccessDeniedException(
                     "You are not authorized to perform this action.");
         }
-    }
-
-    @Transactional
-    public void deleteUser(UUID id, String signatureToken, HttpServletRequest httpRequest) {
-        UserAccount actor = currentUserService.requireCurrentUser();
-        UserAccount user = requireUser(id);
-        emergencyAccountChangeGuard.requireMayDeactivate(id);
-        requireValidActionSignature(actor, signatureToken);
-        requireUserActionAllowed(id, "DELETE");
-        auditService.log("user_deleted", user, auditDetails(
-                "employeeCode", user.getEmployeeCode(),
-                "username", user.getUsername()
-        ), clientIp(httpRequest), userAgent(httpRequest));
-
-        auditTrailService.log(
-                "USER",
-                user.getFullName(),
-                user.getId(),
-                ACTION_USER_DELETED,
-                user.getStatus() != null ? user.getStatus().name() : null,
-                null,
-                "Deleted user account: " + user.getUsername() + " (" + user.getEmployeeCode() + ")"
-        );
-
-        revokeAllSessions(user.getId());
-        permissionEvaluationService.evictUserPermissionCache(user.getId());
-        userRepository.delete(user);
     }
 
     @Transactional
@@ -1710,8 +1684,8 @@ public class UserManagementService {
                 ACTION_USER_EDUCATION_ADDED,
                 null,
                 null,
-                "Added academic qualification: " + request.degree() + " in " + request.fieldOfStudy() + " from " + request.institution()
-        );
+                "Added academic qualification: " + request.degree() + " in " + request.fieldOfStudy() + " from " + request.institution(),
+                com.eqms.util.AuditChanges.diff(null, toEducationResponse(education)));
 
         return toEducationResponse(education);
     }
@@ -1760,8 +1734,8 @@ public class UserManagementService {
                 ACTION_USER_EDUCATION_DELETED,
                 null,
                 null,
-                "Removed academic qualification: " + education.getDegree() + " in " + education.getFieldOfStudy() + " from " + education.getInstitution()
-        );
+                "Removed academic qualification: " + education.getDegree() + " in " + education.getFieldOfStudy() + " from " + education.getInstitution(),
+                com.eqms.util.AuditChanges.diff(toEducationResponse(education), null));
 
         educationRepository.delete(education);
     }
@@ -1788,8 +1762,8 @@ public class UserManagementService {
                 ACTION_USER_CERTIFICATION_ADDED,
                 null,
                 null,
-                "Added certification: " + request.name() + " issued by " + request.issuingOrg()
-        );
+                "Added certification: " + request.name() + " issued by " + request.issuingOrg(),
+                com.eqms.util.AuditChanges.diff(null, toCertificationResponse(cert)));
 
         return toCertificationResponse(cert);
     }
@@ -1833,6 +1807,7 @@ public class UserManagementService {
         UserAccount user = cert.getUser();
         String originalName = hasText(file.getOriginalFilename()) ? file.getOriginalFilename() : "certificate";
         scanCertificationFileOrThrow(file);
+        var beforeFile = toCertificationResponse(cert);
         try (var inputStream = file.getInputStream()) {
             FileStorageService.StorageWriteResult stored = fileStorageService.storeUserCertificationFile(userId, certificationId, originalName, inputStream);
             cert.setFileName(originalName);
@@ -1851,8 +1826,8 @@ public class UserManagementService {
                 ACTION_USER_CERTIFICATION_UPDATED,
                 null,
                 null,
-                "Attached file \"" + originalName + "\" to certification: " + cert.getName()
-        );
+                "Attached file \"" + originalName + "\" to certification: " + cert.getName(),
+                com.eqms.util.AuditChanges.diff(beforeFile, toCertificationResponse(cert)));
 
         return toCertificationResponse(cert);
     }
@@ -1912,8 +1887,8 @@ public class UserManagementService {
                 ACTION_USER_CERTIFICATION_DELETED,
                 null,
                 null,
-                "Removed certification: " + cert.getName() + " issued by " + cert.getIssuingOrg()
-        );
+                "Removed certification: " + cert.getName() + " issued by " + cert.getIssuingOrg(),
+                com.eqms.util.AuditChanges.diff(toCertificationResponse(cert), null));
 
         certificationRepository.delete(cert);
     }
@@ -2023,7 +1998,6 @@ public class UserManagementService {
                 DateTimeFormatUtils.formatDate(user.getSuspendedUntil()),
                 user.getTerminationReason(),
                 DateTimeFormatUtils.formatDate(user.getTerminationDate()),
-                user.getHomePage(),
                 user.isMfaRequiredByAdmin(),
                 capabilities,
                 daysWithoutSignIn(user),
@@ -2069,7 +2043,10 @@ public class UserManagementService {
             List<jakarta.persistence.criteria.Predicate> predicates = new ArrayList<>();
             if (search != null && !search.isBlank()) {
                 String q = "%" + search.trim().toLowerCase(Locale.ROOT) + "%";
-                predicates.add(cb.or(
+                predicates.add(com.eqms.util.SearchBreadth.shownOnly() ? cb.or(
+                        com.eqms.util.SearchText.like(cb, root.get("fullName"), q),
+                        com.eqms.util.SearchText.like(cb, root.get("employeeCode"), q)
+                ) : cb.or(
                         com.eqms.util.SearchText.like(cb, root.get("fullName"), q),
                         com.eqms.util.SearchText.like(cb, root.get("username"), q),
                         com.eqms.util.SearchText.like(cb, root.get("email"), q),
@@ -2344,10 +2321,6 @@ public class UserManagementService {
         user.setAreaOfExpertise(blankToNull(request.areaOfExpertise()));
         user.setYearsOfExperience(blankToNull(request.yearsOfExperience()));
         user.setPreviousEmployer(blankToNull(request.previousEmployer()));
-        String homePage = requireHomePageIfProvided(request.homePage());
-        if (homePage != null) {
-            user.setHomePage(homePage);
-        }
         user.setMfaRequiredByAdmin(Boolean.TRUE.equals(request.mfaRequiredByAdmin()));
     }
 
@@ -2384,10 +2357,6 @@ public class UserManagementService {
         if (request.yearsOfExperience() != null) user.setYearsOfExperience(blankToNull(request.yearsOfExperience()));
         if (request.previousEmployer() != null) user.setPreviousEmployer(blankToNull(request.previousEmployer()));
         if (request.avatar() != null) user.setAvatar(blankToNull(request.avatar()));
-        if (request.homePage() != null) {
-            String homePage = requireHomePageIfProvided(request.homePage());
-            if (homePage != null) user.setHomePage(homePage);
-        }
         if (request.mfaRequiredByAdmin() != null) {
             user.setMfaRequiredByAdmin(request.mfaRequiredByAdmin());
         }
@@ -2410,7 +2379,6 @@ public class UserManagementService {
         validateGenderIfProvided(request.gender());
         requireEmploymentType(request.employmentType());
         requireLanguageIfProvided(request.language());
-        requireHomePageIfProvided(request.homePage());
     }
 
     private void validateUpdateRequest(UserAccount current, UpdateUserRequest request) {
@@ -2458,9 +2426,6 @@ public class UserManagementService {
         }
         if (request.language() != null) {
             requireLanguageIfProvided(request.language());
-        }
-        if (request.homePage() != null) {
-            requireHomePageIfProvided(request.homePage());
         }
     }
 
@@ -2584,6 +2549,10 @@ public class UserManagementService {
         cert.setFileSize(request.fileSize());
         cert.setFileType(blankToNull(request.fileType()));
         cert.setFileUrl(blankToNull(request.fileUrl()));
+    }
+
+    private EducationResponse primaryEducation(UserAccount user) {
+        return educationRepository.findAllByUserIdOrderByCreatedAtDesc(user.getId()).stream().findFirst().map(this::toEducationResponse).orElse(null);
     }
 
     private void syncPrimaryEducation(UserAccount user, String degree, String fieldOfStudy, String institution, String graduationYear, String gpa) {
@@ -2816,21 +2785,6 @@ public class UserManagementService {
                 .filter(item -> item.equalsIgnoreCase(normalized))
                 .findFirst()
                 .orElse(normalized);
-    }
-
-    private static final List<String> ALLOWED_HOME_PAGES = List.of("DASHBOARD", "NOTIFICATIONS", "KNOWLEDGE");
-
-    /** Null/blank means "leave as default (create) / unchanged (update)" -- same optional-field
-     *  convention as every other field here. Returns the normalized uppercase code, or null. */
-    private String requireHomePageIfProvided(String value) {
-        if (value == null || value.isBlank()) {
-            return null;
-        }
-        String normalized = value.trim().toUpperCase(Locale.ROOT);
-        if (!ALLOWED_HOME_PAGES.contains(normalized)) {
-            throw new IllegalArgumentException("Invalid home page: " + value);
-        }
-        return normalized;
     }
 
     private String requireLanguageIfProvided(String value) {

@@ -63,8 +63,6 @@ public record UserManagementResponse(
         String suspendedUntil,
         String terminationReason,
         String terminationDate,
-        /** DASHBOARD / NOTIFICATIONS / KNOWLEDGE -- landing page immediately after login. */
-        String homePage,
         /** Admin-mandated per-user MFA requirement (see UserAccount#mfaRequiredByAdmin). */
         boolean mfaRequiredByAdmin,
         /** What the signed-in user may do with this account, for the row menu of the list. Sent with the list so the menu opens with its items already

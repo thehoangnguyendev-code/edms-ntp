@@ -143,6 +143,21 @@ class GlobalSearchServiceTest {
     }
 
     @Test
+    void theListsAreAskedToCompareTheShownColumnsOnly_andOnlyWhileTheSearchBoxAsks() {
+        AtomicReference<Boolean> narrow = new AtomicReference<>();
+        menuHas("doc-all");
+        when(documents.listDocuments(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(),
+                any(), any(), anyInt(), anyInt())).thenAnswer(call -> {
+            narrow.set(com.eqms.util.SearchBreadth.shownOnly());
+            return oneDocument();
+        });
+        service.search("SOP");
+        assertEquals(Boolean.TRUE, narrow.get());
+        // the thread that asked, like every list screen, searches as widely as before
+        assertTrue(!com.eqms.util.SearchBreadth.shownOnly());
+    }
+
+    @Test
     void aKindTheServiceRefusesIsLeftOutAndAKindThatFailsIsReportedAsUnavailable() {
         menuHas("doc-all", "rev-all");
         when(documents.listDocuments(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(),

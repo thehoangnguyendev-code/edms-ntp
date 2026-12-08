@@ -35,9 +35,6 @@ public record UpdateUserRequest(
         String previousEmployer,
         // Same defensive cap as UpdateProfileRequest.avatar -- see that record's comment.
         @Size(max = 2_000_000, message = "Avatar image is too large") String avatar,
-        /** DASHBOARD / NOTIFICATIONS / KNOWLEDGE -- null/omitted means "leave unchanged", same
-         *  partial-update convention as every other field here. */
-        String homePage,
         /** Admin-mandated MFA requirement for this user (see CreateUserRequest#mfaRequiredByAdmin).
          *  Null/omitted means "leave unchanged". */
         Boolean mfaRequiredByAdmin

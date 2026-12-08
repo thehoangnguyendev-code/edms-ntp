@@ -58,10 +58,21 @@ public class TrainingMatrixCompletionService {
         return department;
     }
 
-    /** The choice "All employees": the rows of the matrix for all employees of the department, with every active employee of the department, whether the person holds a Work Position or not. */
+    /**
+     * The choice "All" of the Work Position filter: every row of the effective matrix, with every active person the matrix asks at least one row of (the same people as the Summary). A row that is
+     * neither for all employees nor of a position the person holds is Not required for that person.
+     */
     public static final UUID ALL_EMPLOYEES = new UUID(0L, 1L);
 
-    /** The positions that have at least one row in the effective matrix of the department, and first the choice "All employees". */
+    /** Takes the department three times. */
+    private static final String EVERY_PERSON = """
+        u.status = 'Active' and exists (select 1 from training_effective_requirements r where r.department_id = ? and (
+              exists (select 1 from training_matrix_cells c join training_person_positions tp on tp.position_id = c.position_id where c.row_id = r.id and tp.person_user_id = u.id and tp.valid_to is null)
+           or ((r.all_employees or r.factory) and (lower(trim(u.department)) = lower(trim((select name from departments where id = ?)))
+                or exists (select 1 from training_person_positions tp join training_job_roles p on p.id = tp.position_id where tp.person_user_id = u.id and tp.valid_to is null and p.department_id = ?)))))
+        """;
+
+    /** The positions that have at least one row in the effective matrix of the department, and first the choice "All". */
     @Transactional(readOnly = true)
     public List<Map<String, Object>> positions(UserAccount actor, UUID departmentId) {
         UUID department = department(actor, departmentId);
@@ -69,9 +80,9 @@ public class TrainingMatrixCompletionService {
         Map<String, Object> all = new LinkedHashMap<>();
         all.put("id", ALL_EMPLOYEES);
         all.put("code", "ALL");
-        all.put("name", "All employees");
-        all.put("rowCount", jdbc.queryForObject("select count(*) from training_effective_requirements r where r.department_id = ? and r.all_employees", Integer.class, department));
-        all.put("peopleCount", jdbc.queryForObject("select count(*) from app_users u where u.status = 'Active' and lower(trim(u.department)) = lower(trim((select name from departments where id = ?)))", Integer.class, department));
+        all.put("name", "All Work Positions");
+        all.put("rowCount", jdbc.queryForObject("select count(*) from training_effective_requirements r where r.department_id = ?", Integer.class, department));
+        all.put("peopleCount", jdbc.queryForObject("select count(*) from app_users u where " + EVERY_PERSON, Integer.class, department, department, department));
         out.add(all);
         out.addAll(TrainingRows.camel(jdbc.queryForList("""
             select p.id, p.code, p.name, count(distinct r.id) as row_count,
@@ -102,13 +113,13 @@ public class TrainingMatrixCompletionService {
         out.put("generatedAt", java.time.OffsetDateTime.now().toString());
 
         List<Map<String, Object>> rows = jdbc.queryForList("""
-            select r.id as row_id, r.row_no, r.row_group, r.annual_required, d.document_number as code, coalesce(r.topic_text, d.document_name) as title,
+            select r.id as row_id, r.row_no, r.row_group, r.annual_required, r.all_employees, r.factory, d.document_number as code, coalesce(r.topic_text, d.document_name) as title,
                    r.topic_text as tname, d.document_number as dnum, d.id as doc_id,
                    (select dr.revision_number from document_revisions dr where dr.document_id = d.id and dr.status_code = 'EFFECTIVE' order by dr.effective_date desc nulls last limit 1) as eff_rev,
                    (select dr.requires_training from document_revisions dr where dr.document_id = d.id and dr.status_code = 'EFFECTIVE' order by dr.effective_date desc nulls last limit 1) as eff_requires
               from training_effective_requirements r left join training_matrix_cells c on c.row_id = r.id and c.position_id = ?
               left join documents d on d.id = r.document_id
-             where r.department_id = ? and (case when ?::boolean then r.all_employees else c.row_id is not null or r.factory end)
+             where r.department_id = ? and (?::boolean or c.row_id is not null or r.factory)
              order by case r.row_group when 'FACTORY_GENERAL' then 0 when 'DEPARTMENT_GENERAL' then 1 else 2 end, r.row_no
             """, positionId, department, ALL_EMPLOYEES.equals(positionId));
         if (rows.size() > MAX_ROWS) throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "TRAINING_MATRIX_TOO_LARGE");
@@ -117,12 +128,8 @@ public class TrainingMatrixCompletionService {
         String like = null;
         StringBuilder sql;
         if (ALL_EMPLOYEES.equals(positionId)) {
-            // every active employee of the department, with or without a Work Position
-            args.add(department);
-            sql = new StringBuilder("""
-                select u.id as pid, u.full_name, u.employee_code from app_users u
-                 where u.status = 'Active' and lower(trim(u.department)) = lower(trim((select name from departments where id = ?)))
-                """);
+            args.add(department); args.add(department); args.add(department);
+            sql = new StringBuilder("select u.id as pid, u.full_name, u.employee_code from app_users u where " + EVERY_PERSON);
         } else {
             args.add(positionId);
             sql = new StringBuilder("""
@@ -166,6 +173,20 @@ public class TrainingMatrixCompletionService {
             }
         }
 
+        // Under All, a row that is not for all employees counts only for those who hold a Work Position it is ticked for.
+        java.util.Set<String> ofPosition = new java.util.HashSet<>();
+        if (ALL_EMPLOYEES.equals(positionId) && !people.isEmpty() && !rows.isEmpty()) {
+            List<UUID> ids = people.stream().map(p -> (UUID) p.get("pid")).toList();
+            List<Object> cellArgs = new ArrayList<>(ids);
+            rows.forEach(r -> cellArgs.add(r.get("row_id")));
+            for (Map<String, Object> held : jdbc.queryForList("""
+                    select tp.person_user_id, c.row_id from training_person_positions tp join training_matrix_cells c on c.position_id = tp.position_id
+                     where tp.valid_to is null and tp.person_user_id in (%s) and c.row_id in (%s)
+                    """.formatted(String.join(",", java.util.Collections.nCopies(ids.size(), "?")), String.join(",", java.util.Collections.nCopies(rows.size(), "?"))), cellArgs.toArray())) {
+                ofPosition.add(held.get("person_user_id") + "|" + held.get("row_id"));
+            }
+        }
+
         // People with a training review still open (new employee, return after absence, transfer): the grid says so next to the name.
         Map<UUID, List<String>> reviews = new java.util.HashMap<>();
         if (!people.isEmpty()) {
@@ -185,9 +206,11 @@ public class TrainingMatrixCompletionService {
             boolean hasStatus = status == null || status.isBlank();
             boolean hasGap = false;
             for (Map<String, Object> row : rows) {
-                Map<String, Object> fact = facts.get(person.get("pid") + "|" + row.get("row_id"));
+                String pair = person.get("pid") + "|" + row.get("row_id");
+                boolean applies = !ALL_EMPLOYEES.equals(positionId) || Boolean.TRUE.equals(row.get("all_employees")) || Boolean.TRUE.equals(row.get("factory")) || ofPosition.contains(pair);
+                Map<String, Object> fact = applies ? facts.get(pair) : null;
                 LocalDate lastDone = fact == null || fact.get("last_done") == null ? null : ((Date) fact.get("last_done")).toLocalDate();
-                String state = state(fact == null ? "MISSING" : (String) fact.get("status"), fact != null && fact.get("activity_id") != null);
+                String state = !applies ? "NOT_REQUIRED" : state(fact == null ? "MISSING" : (String) fact.get("status"), fact != null && fact.get("activity_id") != null);
                 countInRow(rowSummary.get(String.valueOf(row.get("row_id"))), person, state);
                 if (!"NOT_REQUIRED".equals(state)) required++;
                 if ("QUALIFIED".equals(state)) done++;
@@ -272,7 +295,7 @@ public class TrainingMatrixCompletionService {
     }
 
     /**
-     * Everything behind one cell of the grid: the requirement, the state with the reason in words, the records of the person for it (voided ones marked) and the open trainings the person is on.
+     * Everything behind one cell of the grid: the requirement, the state with the facts that explain it, the records of the person for it (voided ones marked) and the open trainings the person is on.
      * It uses the same rules as the grid, so the two never disagree.
      */
     @Transactional(readOnly = true)
@@ -311,13 +334,6 @@ public class TrainingMatrixCompletionService {
         String state = state((String) standing.get("status"), !open.isEmpty());
         int periodMonths = ((Number) standing.get("period_months")).intValue();
         boolean annual = Boolean.TRUE.equals(row.get("annual_required"));
-        String why = switch (state) {
-            case "IN_PROGRESS" -> "A training on this requirement is open and the person is on its list.";
-            case "QUALIFIED" -> "Trained" + (lastRevision == null ? "" : " on revision " + lastRevision) + " on " + lastDone + (annual ? "; the annual training falls due on " + lastDone.plusMonths(periodMonths) + "." : ".");
-            case "UPDATE_NEEDED" -> "The last training was on revision " + lastRevision + ", but revision " + standing.get("required_revision") + " needs training.";
-            case "DUE" -> "The periodic training is due again: the last training was on " + lastDone + ", more than " + periodMonths + " months ago.";
-            default -> "There is no valid training record of this person for this requirement.";
-        };
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("person", TrainingRows.camel(person));
         Map<String, Object> req = new LinkedHashMap<>();
@@ -329,7 +345,9 @@ public class TrainingMatrixCompletionService {
         req.put("currentRevision", row.get("eff_rev"));
         out.put("requirement", req);
         out.put("state", state);
-        out.put("reason", why);
+        // The sentence that explains the state is written by the screen, in its language, from these facts.
+        out.put("requiredRevision", standing.get("required_revision"));
+        out.put("periodMonths", periodMonths);
         out.put("lastDoneOn", lastDone == null ? null : lastDone.toString());
         out.put("lastRevision", lastRevision);
         out.put("lastTrainingNumber", last == null ? null : last.get("trainingNumber"));

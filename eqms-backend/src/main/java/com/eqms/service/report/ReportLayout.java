@@ -63,7 +63,7 @@ public record ReportLayout(boolean cover, String coverTitle, String subtitle, bo
     public List<Chart> effectiveCharts() { return charts==null?List.of():charts; }
     public static ReportLayout defaults() {
         return new ReportLayout(false,"{{report.title}}","",true,true,"{{report.title}}",
-                "{{report.code}} · Rev {{template.version}}",true,false,"FOR PREVIEW ONLY",false,"TEST");
+                "{{report.code}} · Rev {{template.version}}",true,false,"",false,"");
     }
     public static final Set<String> TOKENS=Set.of("report.title","report.code","template.version","template.name","report.runId",
             "report.executor","report.generatedAt","report.asOfAt","page.number","page.total",

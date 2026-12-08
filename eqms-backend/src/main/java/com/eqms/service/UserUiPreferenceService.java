@@ -123,7 +123,8 @@ public class UserUiPreferenceService {
         "security-mfa-not-enabled", "security-temporary-access-expiring", "security-sod-violations", "security-inactive-accounts", "security-no-access-profile", "security-failed-logins-daily",
         "system-storage-usage", "system-announcements-active", "system-integrations", "system-notification-queue", "system-maintenance-state",
         // the two backup cards were removed (DEC-BACKUP-2026-12-04-01); a saved layout that still names them stays valid
-        "backup-restore-rehearsal", "backup-size-trend", "knowledge-share-links");
+        "backup-restore-rehearsal", "backup-size-trend", "knowledge-share-links",
+        "current-time", "month-calendar");
     /** Room for every card above once (the list of a layout never repeats an id). */
     private static final int MAX_DASHBOARD_WIDGETS = 120;
     /** A card's width in twelfths of a wide dashboard: 3, 4, 6, 8, 9 or 12 (the frontend's DASHBOARD_WIDTHS). */

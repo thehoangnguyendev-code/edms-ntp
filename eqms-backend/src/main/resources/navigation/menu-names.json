@@ -79,9 +79,13 @@
     "Distributed Copies",
     "Bản sao đã phân phối"
   ],
+  "online-records": [
+    "Online Records",
+    "Hồ sơ Trực tuyến"
+  ],
   "records": [
-    "Records",
-    "Hồ sơ"
+    "Scanned Records",
+    "Hồ sơ Bản quét"
   ],
   "doc-workflow": [
     "Workflow",

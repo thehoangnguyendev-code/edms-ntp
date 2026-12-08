@@ -182,8 +182,16 @@ public class ReportAppearanceService {
         if (renamed) parts.add("name");
         com.eqms.service.EntityChangeBroadcaster.changed("REPORT_APPEARANCE", id, null);
         audit.logAs(actor, "REPORT_APPEARANCE", name, id, "REPORT_APPEARANCE_UPDATED", null, null, "Report appearance: " + String.join(", ", parts) + " changed",
-                java.util.List.of(com.eqms.util.AuditChanges.of("Changed",null,String.join(", ", parts))));
+                appearanceChanges(String.valueOf(current.get("name")), before, name, after));
         return detail(id);
+    }
+
+    /** The name and every part of the appearance that differs, each with its old and new value. */
+    private static List<com.eqms.dto.audittrail.AuditTrailChangeResponse> appearanceChanges(String oldName, ReportLayout before, String newName, ReportLayout after) {
+        var changes = new ArrayList<com.eqms.dto.audittrail.AuditTrailChangeResponse>();
+        if (!oldName.equals(newName)) changes.add(com.eqms.util.AuditChanges.of("Name", oldName, newName));
+        changes.addAll(com.eqms.util.AuditChanges.diff(before, after));
+        return changes;
     }
 
     /** Makes this appearance the Active one and the present one Inactive, in one transaction. */
@@ -210,9 +218,13 @@ public class ReportAppearanceService {
         requireManage(actor);
         var row = jdbc.queryForList("select name, status from report_appearances where id=? for update", id).stream().findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "REPORT_APPEARANCE_NOT_FOUND"));
         if ("ACTIVE".equals(row.get("status"))) throw new ResponseStatusException(HttpStatus.CONFLICT, "REPORT_APPEARANCE_ACTIVE_CANNOT_BE_DELETED");
+        var removed = new ArrayList<com.eqms.dto.audittrail.AuditTrailChangeResponse>();
+        removed.add(com.eqms.util.AuditChanges.of("Name", row.get("name"), null));
+        jdbc.queryForList("select appearance::text from report_appearances where id=?", String.class, id).forEach(old -> removed.addAll(com.eqms.util.AuditChanges.diff(read(old), null)));
         jdbc.update("delete from report_appearances where id=?", id);
         com.eqms.service.EntityChangeBroadcaster.changed("REPORT_APPEARANCE", id, null);
-        audit.logAs(actor, "REPORT_APPEARANCE", String.valueOf(row.get("name")), id, "REPORT_APPEARANCE_DELETED", "INACTIVE", null, "Appearance deleted");
+        audit.logAs(actor, "REPORT_APPEARANCE", String.valueOf(row.get("name")), id, "REPORT_APPEARANCE_DELETED", "INACTIVE", null, "Appearance deleted",
+                removed);
     }
 
     // ---- helpers -----------------------------------------------------------------------------------------------------------------------------

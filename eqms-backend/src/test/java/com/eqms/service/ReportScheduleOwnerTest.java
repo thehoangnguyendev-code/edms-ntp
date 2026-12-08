@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -91,6 +92,6 @@ class ReportScheduleOwnerTest {
 
         verify(jdbc).update(eq("update report_schedules set owner_user_id=?,updated_at=now() where id=?"), eq(newOwner), eq(scheduleId));
         verify(audit).logAs(eq(actor), eq("REPORT_SCHEDULE"), eq("Monthly status"), eq(scheduleId), eq("REPORT_SCHEDULE_OWNER_CHANGED"),
-                eq(currentOwner.toString()), eq(newOwner.toString()), eq("Owner transferred to QA"), any());
+                isNull(), isNull(), eq("Owner transferred to QA"), any());
     }
 }

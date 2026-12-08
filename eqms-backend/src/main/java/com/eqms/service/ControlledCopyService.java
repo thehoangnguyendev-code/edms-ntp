@@ -1419,10 +1419,7 @@ public class ControlledCopyService {
             // to an internal user reference here.
             UserAccount recipientUser = isExternalDistribution(copy)
                     ? null
-                    : resolveOptionalUserReference(
-                    request == null ? null : request.distributedTo(),
-                    copy.getRecipientName()
-            );
+                    : distributionRecipient(copy, request == null ? null : request.distributedTo());
             if (recipientUser != null) {
                 copy.setRecipientUser(recipientUser);
                 copy.setRecipientName(recipientUser.getFullName());
@@ -1732,10 +1729,7 @@ public class ControlledCopyService {
         // e-mail), the copy would get silently hijacked to that internal user's identity/inbox.
         UserAccount recipientUser = isExternalDistribution(copy)
                 ? null
-                : resolveOptionalUserReference(
-                request == null ? null : request.distributedTo(),
-                copy.getRecipientName()
-        );
+                : distributionRecipient(copy, request == null ? null : request.distributedTo());
         if (recipientUser != null) {
             copy.setRecipientUser(recipientUser);
             copy.setRecipientName(recipientUser.getFullName());
@@ -2972,7 +2966,12 @@ public class ControlledCopyService {
 
             if (StringUtils.hasText(search)) {
                 String pattern = "%" + search.trim().toLowerCase(Locale.ROOT) + "%";
-                predicates.add(cb.or(
+                predicates.add(com.eqms.util.SearchBreadth.shownOnly() ? cb.or(
+                        com.eqms.util.SearchText.like(cb, root.get("controlledCopyNumber"), pattern),
+                        com.eqms.util.SearchText.like(cb, root.get("documentNumber"), pattern),
+                        com.eqms.util.SearchText.like(cb, root.get("documentTitle"), pattern),
+                        cb.and(cb.isNull(root.get("documentTitle")), com.eqms.util.SearchText.like(cb, documentJoin.get("documentName"), pattern))
+                ) : cb.or(
                         com.eqms.util.SearchText.like(cb, root.get("controlledCopyNumber"), pattern),
                         com.eqms.util.SearchText.like(cb, root.get("documentNumber"), pattern),
                         com.eqms.util.SearchText.like(cb, root.get("documentTitle"), pattern),
@@ -3952,6 +3951,19 @@ public class ControlledCopyService {
     private UserAccount resolveUserReference(String preferredId, String fallbackReference, UserAccount fallbackUser) {
         UserAccount resolved = resolveOptionalUserReference(preferredId, fallbackReference);
         return resolved == null ? fallbackUser : resolved;
+    }
+
+    /**
+     * The recipient of a copy being distributed. The request recorded the person by account, so unless the distributor names somebody else that account is kept: looking the
+     * person up again by full name fails, or picks the wrong one, when two accounts carry the same name.
+     */
+    private UserAccount distributionRecipient(ControlledCopyRecord copy, String distributedTo) {
+        // The screens send the recipient's own name back as "distributed to": that is the recorded recipient, not somebody else.
+        if (copy.getRecipientUser() != null && (!StringUtils.hasText(distributedTo)
+                || distributedTo.trim().equalsIgnoreCase(String.valueOf(copy.getRecipientName()).trim()))) {
+            return copy.getRecipientUser();
+        }
+        return resolveOptionalUserReference(distributedTo, copy.getRecipientName());
     }
 
     private UserAccount resolveOptionalUserReference(String preferredId, String fallbackReference) {

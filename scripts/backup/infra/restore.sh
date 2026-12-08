@@ -174,6 +174,16 @@ report_restore() { # $1 result, $2 note
 }
 
 
+# Reports EQMS received after the restore point are not in the restored database: put them back in the queue
+# (requeue_lost_reports in common.sh). Never changes the outcome of the restore; the list used is kept as evidence.
+requeue_reports() {
+  local list="$evidence_host/reports-known-after-restore.txt"
+  if pgq 'select source_report_id from backup_reports order by 1' > "$list"      && tool -v "$nas1:/nas1" -v "$here:/scripts:ro" -v "$evidence_host:/e:ro" "$tools" -c           'source /scripts/common.sh; requeue_lost_reports /e/reports-known-after-restore.txt' 2>&1 | tee -a "$evidence_host/restore.log" >&2; then
+    return 0
+  fi
+  log "WARNING: the reports could not be requeued. Move the files of NAS1/reports/sent back to NAS1/reports/pending by hand (EQMS ignores the ones it has)."
+}
+
 # =========================================== rehearsal ================================================================
 if [ "$mode" = rehearsal ]; then
   net="eqms-rehearsal-$ts"; pgc="eqms-rehearsal-pg-$ts"; mnc="eqms-rehearsal-minio-$ts"
@@ -268,6 +278,8 @@ if ! wait_recovered "$PG_CONTAINER"; then
   record FAILED "database recovery failed; previous database in $before"; exit 1
 fi
 docker logs --since 30m "$PG_CONTAINER" > "$evidence_host/postgres.log" 2>&1 || true
+# before the check: a restore that fails it has changed the database all the same
+requeue_reports
 
 if [ "$files_choice" != keep ]; then
   mbefore="${MINIO_VOLUME}_before_restore_$ts"

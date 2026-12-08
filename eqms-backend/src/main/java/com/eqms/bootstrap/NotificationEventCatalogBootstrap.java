@@ -408,10 +408,28 @@ public class NotificationEventCatalogBootstrap implements ApplicationRunner {
 
     /** The events whose module composes the title and the text and hands them over as they are. */
     /** The placeholders of the notices about a session of a training (owner decision 2026-11-24): the wording an administrator edits can use them. */
-    private static final String TRAINING_SESSION_VARS = ",sessionNo,sessionTopic,sessionDate,oldDate,newDate,venue,trainerName,previousTrainerName,newTrainerName,reason,changedBy";
+    private static final String TRAINING_SESSION_VARS = ",sessionNo,sessionTopic,sessionDate,oldDate,newDate,venue,trainerName,previousTrainerName,newTrainerName,reason,changedBy,traineeCount,oldVenue";
 
     /** The e-mail of the notices about a session: the whole information, for a person who is not in the system at that time. The in-app notice of these events is off by default. */
     private static final java.util.Map<String, String[]> TRAINING_SESSION_EMAIL = java.util.Map.of(
+            "training.venue_requested", new String[]{
+                    "[EQMS] Prepare the training room: {{trainingNumber}}, Session {{sessionNo}}",
+                    "<p>Dear {{recipientName}},</p>"
+                    + "<p>Session {{sessionNo}} of the training <b>{{trainingNumber}}</b> ({{sessionTopic}}) needs a room. Please prepare it.</p>"
+                    + "<p><b>Day:</b> {{sessionDate}}<br/><b>Place:</b> {{venue}}<br/><b>Trainees:</b> {{traineeCount}}<br/><b>Trainer:</b> {{trainerName}}</p>"
+                    + "<p>Sent when the training was notified by {{changedBy}}.</p>"},
+            "training.venue_changed", new String[]{
+                    "[EQMS] Training room booking changed: {{trainingNumber}}, Session {{sessionNo}}",
+                    "<p>Dear {{recipientName}},</p>"
+                    + "<p>Session {{sessionNo}} of the training <b>{{trainingNumber}}</b> ({{sessionTopic}}) has changed. This message replaces the one sent before.</p>"
+                    + "<p><b>Before:</b> {{oldDate}}, {{oldVenue}}<br/><b>Now:</b> {{sessionDate}}, {{venue}}<br/><b>Trainees:</b> {{traineeCount}}<br/><b>Trainer:</b> {{trainerName}}</p>"
+                    + "<p>Changed by {{changedBy}}.</p>"},
+            "training.venue_released", new String[]{
+                    "[EQMS] Training room no longer needed: {{trainingNumber}}, Session {{sessionNo}}",
+                    "<p>Dear {{recipientName}},</p>"
+                    + "<p>Session {{sessionNo}} of the training <b>{{trainingNumber}}</b> ({{sessionTopic}}) no longer needs the room.</p>"
+                    + "<p><b>Day:</b> {{oldDate}}<br/><b>Place:</b> {{venue}}</p>"
+                    + "<p>Changed by {{changedBy}}. Nothing needs to be prepared.</p>"},
             "training.postponed", new String[]{
                     "[EQMS] Training session postponed: {{trainingNumber}}, Session {{sessionNo}}",
                     "<p>Dear {{recipientName}},</p>"

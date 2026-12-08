@@ -1031,6 +1031,20 @@ public class EmailNotificationService {
 
     @Transactional
     public NotificationDeliveryFailure retryDeliveryFailure(UUID failureId) {
+        NotificationDeliveryFailureRepository tracked = deliveryFailureRepositoryProvider.getIfAvailable();
+        String statusBefore = tracked == null ? null : tracked.findById(failureId).map(NotificationDeliveryFailure::getStatus).orElse(null);
+        NotificationDeliveryFailure retried = resendDeliveryFailure(failureId);
+        AuditTrailService trail = auditTrailServiceProvider.getIfAvailable();
+        if (trail != null) {
+            trail.log("NOTIFICATION_POLICY", retried.getNotificationType(), retried.getId(), "NOTIFICATION_DELIVERY_RETRIED", statusBefore, retried.getStatus(),
+                    "A failed e-mail was sent again", java.util.List.of(
+                            com.eqms.util.AuditChanges.of("Status", statusBefore, retried.getStatus()),
+                            com.eqms.util.AuditChanges.of("Attempts", retried.getAttempts() - 1, retried.getAttempts())));
+        }
+        return retried;
+    }
+
+    private NotificationDeliveryFailure resendDeliveryFailure(UUID failureId) {
         NotificationDeliveryFailureRepository repository = deliveryFailureRepositoryProvider.getIfAvailable();
         if (repository == null) throw new IllegalStateException("Notification delivery tracking is unavailable");
         NotificationDeliveryFailure failure = repository.findById(failureId)

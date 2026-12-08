@@ -34,4 +34,22 @@ class SessionTimeoutConfigurationTest {
         var invalid = mapper.readTree("{\"sessionTimeoutEnabled\":\"false\",\"sessionTimeoutMinutes\":30}");
         assertThrows(IllegalArgumentException.class, () -> ReflectionTestUtils.invokeMethod(instance, "validateSecurityConfig", invalid));
     }
+    @Test void theMaximumDurationIsTwelveHoursWhenNeverSetAndZeroSwitchesItOff() throws Exception {
+        assertEquals(12, service("{}").getSessionMaxLifetimeHours());
+        assertEquals(0, service("{\"sessionMaxLifetimeHours\":0}").getSessionMaxLifetimeHours());
+        assertEquals(8, service("{\"sessionMaxLifetimeHours\":8}").getSessionMaxLifetimeHours());
+    }
+    @Test void rejectsAMaximumDurationOutOfRange() throws Exception {
+        var instance = service("{}");
+        for (String value : new String[] {"-1", "721", "1.5", "\"12\""}) {
+            var invalid = mapper.readTree("{\"sessionMaxLifetimeHours\":" + value + "}");
+            assertThrows(IllegalArgumentException.class, () -> ReflectionTestUtils.invokeMethod(instance, "validateSecurityConfig", invalid), value);
+        }
+    }
+    @Test void onlyAnExplicitFalseSwitchesTheUnlockCodeOff() throws Exception {
+        assertFalse(service("{}").isUnlockCodeSwitchedOff());
+        assertFalse(service("{\"requireMfaOnUnlock\":\"false\"}").isUnlockCodeSwitchedOff());
+        assertFalse(service("{\"requireMfaOnUnlock\":true}").isUnlockCodeSwitchedOff());
+        assertTrue(service("{\"requireMfaOnUnlock\":false}").isUnlockCodeSwitchedOff());
+    }
 }

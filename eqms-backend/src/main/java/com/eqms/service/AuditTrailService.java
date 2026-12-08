@@ -215,6 +215,9 @@ public class AuditTrailService {
     private final ObjectProvider<DocumentAuthorizationService> documentAuthorizationServiceProvider;
     @org.springframework.beans.factory.annotation.Autowired
     private ObjectProvider<com.eqms.service.training.TrainingAuditAccess> trainingAuditAccess;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private ObjectProvider<com.eqms.service.onlinerecord.OnlineRecordService> onlineRecordService;
     /** Resolved lazily: the Training impact service writes audit records itself. */
     @org.springframework.beans.factory.annotation.Autowired
     private ObjectProvider<com.eqms.service.training.TrainingImpactService> trainingImpactService;
@@ -399,7 +402,10 @@ public class AuditTrailService {
             }
 
             // 2. Module filter -- normalisation-tolerant (see buildModuleFilterPredicate)
-            Predicate modulePredicate = buildModuleFilterPredicate(builder, root, module);
+            // "menu:Document Control" selects what the Module column calls that; any other value names kinds of record
+            Predicate modulePredicate = module != null && module.startsWith(MENU_MODULE_PREFIX)
+                    ? menuModulePredicate(builder, root, module.substring(MENU_MODULE_PREFIX.length()))
+                    : buildModuleFilterPredicate(builder, root, module);
             if (modulePredicate != null) {
                 predicates.add(modulePredicate);
             }
@@ -793,6 +799,13 @@ public class AuditTrailService {
                 }
                 return;
             }
+            case "ONLINE RECORD" -> {
+                // The Audit Trail tab is part of Online Record Details: whoever may open the record may read it.
+                if (!onlineRecordService.getObject().canViewAudit(actor, entityId)) {
+                    throw new AccessDeniedException("Online record audit access denied");
+                }
+                return;
+            }
             case "BACKUP RESTORE" -> {
                 requireScreenPermission(actor, "Restore request", "backup.module.view");
                 return;
@@ -1105,7 +1118,7 @@ public class AuditTrailService {
             String toStatus,
             String comment
     ) {
-        persistWithoutAccount(externalIdentifier, "External recipient", entityType, entityName, entityId, actionType, fromStatus, toStatus, comment);
+        persistWithoutAccount(externalIdentifier, "External recipient", entityType, entityName, entityId, actionType, fromStatus, toStatus, comment, null);
     }
 
     /**
@@ -1114,11 +1127,18 @@ public class AuditTrailService {
      */
     @Transactional
     public void logSystem(String entityType, String entityName, UUID entityId, String actionType, String fromStatus, String toStatus, String comment) {
-        persistWithoutAccount("System", "System", entityType, entityName, entityId, actionType, fromStatus, toStatus, comment);
+        persistWithoutAccount("System", "System", entityType, entityName, entityId, actionType, fromStatus, toStatus, comment, null);
+    }
+
+    /** As {@link #logSystem}, with the old and new value of what the system changed. */
+    @Transactional
+    public void logSystem(String entityType, String entityName, UUID entityId, String actionType, String fromStatus, String toStatus, String comment,
+            List<AuditTrailChangeResponse> changes) {
+        persistWithoutAccount("System", "System", entityType, entityName, entityId, actionType, fromStatus, toStatus, comment, changes);
     }
 
     private void persistWithoutAccount(String externalIdentifier, String roleName, String entityType, String entityName, UUID entityId,
-            String actionType, String fromStatus, String toStatus, String comment) {
+            String actionType, String fromStatus, String toStatus, String comment, List<AuditTrailChangeResponse> changes) {
         comment = DateTimeFormatUtils.normalizeText(comment);
         RequestSnapshot requestSnapshot = resolveRequestSnapshot();
         AuditEntitySnapshot entitySnapshot = buildEntitySnapshot(entityType, entityId, entityName);
@@ -1152,7 +1172,7 @@ public class AuditTrailService {
         log.setDocumentNumber(clampColumn(entitySnapshot.documentNumber(), 80));
         log.setRevisionNumber(clampColumn(entitySnapshot.revisionNumber(), 40));
         log.setEntityStatus(clampColumn(entitySnapshot.entityStatus(), 80));
-        persistChanges(log, null, fromStatus, toStatus);
+        persistChanges(log, changes, fromStatus, toStatus);
         auditLogRepository.save(log);
     }
 
@@ -1262,12 +1282,23 @@ public class AuditTrailService {
 
     public void logSafely(String entityType, String entityName, UUID entityId, String actionType, String fromStatus, String toStatus, String comment) {
         try {
-            log(entityType, entityName, entityId, actionType, fromStatus, toStatus, comment);
+            // With nobody signed in (a background job) the entry is the system's: before, it was refused and so lost.
+            if (hasSignedInPrincipal()) log(entityType, entityName, entityId, actionType, fromStatus, toStatus, comment);
+            else logSystem(entityType, entityName, entityId, actionType, fromStatus, toStatus, comment);
         } catch (RuntimeException ex) {
             // Best-effort audit logging must not block the primary business transaction, but it must never be silent:
             // before this a failed write left the change with no record and no line in the log (API audit review 2026-11-21).
             org.slf4j.LoggerFactory.getLogger(AuditTrailService.class).error(
                     "A best-effort Audit Trail entry could not be written: {} {} {} ({})", entityType, actionType, entityName, ex.toString(), ex);
+        }
+    }
+
+    private boolean hasSignedInPrincipal() {
+        try {
+            currentUserService.requireAuthenticatedPrincipal();
+            return true;
+        } catch (RuntimeException nobody) {
+            return false;
         }
     }
 
@@ -1285,8 +1316,10 @@ public class AuditTrailService {
         // different). Otherwise a non-mutating action -- VIEW, LOGIN, DOWNLOAD, PREVIEW, a
         // metadata-only edit -- ended up with a fabricated "Obsoleted -> Obsoleted" /
         // "Not Specified -> Active" row that told an inspector nothing.
-        if (normalizedChanges.isEmpty() && isRealStatusTransition(fromStatus, toStatus)) {
-            normalizedChanges.add(new AuditTrailChangeResponse("Status", fromStatus, toStatus));
+        // A real transition is written also beside a reason or a note: before AUDIT-OLD-NEW-2026-12-07 such a list lost the old and the new status.
+        // Not when the list already holds an old value: the caller then says itself what changed (some pass a role or a date as the two statuses).
+        if (isRealStatusTransition(fromStatus, toStatus) && normalizedChanges.stream().noneMatch(change -> change != null && change.oldValue() != null)) {
+            normalizedChanges.add(0, new AuditTrailChangeResponse("Status", fromStatus, toStatus));
         }
         for (int i = 0; i < normalizedChanges.size(); i++) {
             AuditTrailChangeResponse change = normalizedChanges.get(i);
@@ -1346,7 +1379,7 @@ public class AuditTrailService {
             String dateFrom, String dateTo
     ) {
         List<String> filters = new ArrayList<>();
-        addExportFilter(filters, "module", module);
+        addExportFilter(filters, "module", module == null ? null : module.replaceFirst("^" + MENU_MODULE_PREFIX, ""));
         addExportFilter(filters, "action", action);
         addExportFilter(filters, "user", user);
         addExportFilter(filters, "severity", severity);
@@ -1638,6 +1671,15 @@ public class AuditTrailService {
     }
     private List<String> distinctEntityTypes() { loadDistinct(); return distinctEntityTypes; }
     private List<String> distinctActionTypes() { loadDistinct(); return distinctActionTypes; }
+
+    private static final String MENU_MODULE_PREFIX = "menu:";
+
+    /** The kinds of record the Module column shows under this menu name (AuditMenuModule). A name with no record selects nothing. */
+    private Predicate menuModulePredicate(jakarta.persistence.criteria.CriteriaBuilder builder, jakarta.persistence.criteria.Root<AuditLog> root, String menuModule) {
+        List<String> types = distinctEntityTypes().stream().filter(type -> com.eqms.util.AuditMenuModule.forEntityType(type).equals(menuModule)).toList();
+        Predicate named = types.isEmpty() ? builder.disjunction() : root.get("entityType").in(types);
+        return com.eqms.util.AuditMenuModule.OTHER.equals(menuModule) ? builder.or(named, builder.isNull(root.get("entityType"))) : named;
+    }
 
     private String buildDescription(AuditLog log, String action, String entityLabel, String changeSummary) {
         StringBuilder builder = new StringBuilder();
@@ -2460,7 +2502,14 @@ public class AuditTrailService {
                  "Add Education", "Update Education", "Add Certification", "Update Certification",
                  "Create Role", "Update Role", "Update Role Permissions",
                  "Update Document Administration",
-                 "Create Prompt Specification", "Queue Prompt Generation" -> "Medium";
+                 "Create Prompt Specification", "Queue Prompt Generation",
+                 "Online Record Created", "Online Record Submitted", "Online Record Approved", "Online Record Opened for Update", "Online Record Settings Updated", "Online Record Settings Applied",
+                 "Online Record Chain Setup Started", "Online Record Chain Configured", "Online Record Chain Activated", "Online Record Signed", "Online Record Pdf Exported" -> "Medium";
+            // a person replaced in a signature chain changes who answers for the record
+            case "Online Record Signer Replaced", "Online Record Updater Replaced" -> "High";
+            case "Online Record Handed Over" -> "Medium";
+            // a sent-back or discarded update, or a setup waiting that is thrown away, is a decision against what was done
+            case "Online Record Rejected", "Online Record Discarded", "Online Record Settings Discarded" -> "High";
             case "Login", "Logout", "Export", "Download", "Restore", "Unassign", "View", "Open", "Preview", "Open Preview", "View Page", "Close Preview", "Add Working Note", "Delete Working Note", "Download Evidence" -> "Low";
             default -> "Low";
         };

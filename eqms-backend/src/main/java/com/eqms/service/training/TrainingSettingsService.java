@@ -41,7 +41,16 @@ public class TrainingSettingsService {
                                 Integer resultsDueDays, String reason, String resultsDueDayType, Integer initialTrainingDays,
                                 Boolean warnScheduledAfterDue, Integer selfReadingReminderFirstDays, Integer selfReadingReminderSecondDays, Integer makeupReminderDays,
                                 Map<String, String> downloadFileNames, String trainingNumberEntryMode, UUID hrDepartmentId, UUID qaDepartmentId, Boolean unitDepartmentsSent,
-                                Integer recordPrintReminderMonth, Boolean recordEmailToHead) {
+                                Integer recordPrintReminderMonth, Boolean recordEmailToHead, List<UUID> venueContactUserIds) {
+        /** Without the people who prepare the training room (SOP.0003 5.3.6): they stay as they are. */
+        public SettingsWrite(Integer version, Integer passPercent, Integer documentTrainingDaysDefault, Integer annualRequirementDueMonth, Integer annualRequirementDueDay, Integer absenceRetrainMonths,
+                             Integer retentionYearsAfterLeaving, Integer reviewReadyReminderDays, Integer reviewOpenReminderDays, Integer resultsDueDays, String reason, String resultsDueDayType, Integer initialTrainingDays,
+                             Boolean warnScheduledAfterDue, Integer selfReadingReminderFirstDays, Integer selfReadingReminderSecondDays, Integer makeupReminderDays, Map<String, String> downloadFileNames,
+                             String trainingNumberEntryMode, UUID hrDepartmentId, UUID qaDepartmentId, Boolean unitDepartmentsSent, Integer recordPrintReminderMonth, Boolean recordEmailToHead) {
+            this(version, passPercent, documentTrainingDaysDefault, annualRequirementDueMonth, annualRequirementDueDay, absenceRetrainMonths, retentionYearsAfterLeaving, reviewReadyReminderDays,
+                    reviewOpenReminderDays, resultsDueDays, reason, resultsDueDayType, initialTrainingDays, warnScheduledAfterDue, selfReadingReminderFirstDays, selfReadingReminderSecondDays, makeupReminderDays,
+                    downloadFileNames, trainingNumberEntryMode, hrDepartmentId, qaDepartmentId, unitDepartmentsSent, recordPrintReminderMonth, recordEmailToHead, null);
+        }
         /** Without the two settings of the personal training record (SOP.0003 5.3.10): they stay as they are. */
         public SettingsWrite(Integer version, Integer passPercent, Integer documentTrainingDaysDefault, Integer annualRequirementDueMonth, Integer annualRequirementDueDay, Integer absenceRetrainMonths,
                              Integer retentionYearsAfterLeaving, Integer reviewReadyReminderDays, Integer reviewOpenReminderDays, Integer resultsDueDays, String reason, String resultsDueDayType, Integer initialTrainingDays,
@@ -194,6 +203,8 @@ public class TrainingSettingsService {
         result.put("qaDepartmentId", row.get("qa_department_id"));
         result.put("recordPrintReminderMonth", row.get("record_print_reminder_month"));
         result.put("recordEmailToHead", row.get("record_email_to_head"));
+        result.put("venueContacts", jdbc.queryForList("select u.id, u.full_name, u.employee_code from training_venue_contacts c join app_users u on u.id = c.user_id order by u.full_name").stream()
+                .map(r -> Map.of("id", String.valueOf(r.get("id")), "fullName", String.valueOf(r.get("full_name")), "employeeCode", r.get("employee_code") == null ? "" : String.valueOf(r.get("employee_code")))).toList());
         result.put("downloadFileNames", new TrainingFileNames(jdbc).describe());
         result.put("version", row.get("version"));
         result.put("updatedAt", row.get("updated_at"));
@@ -239,7 +250,7 @@ public class TrainingSettingsService {
         // The SOP keeps training records for at least ten years after the employee leaves: a shorter time is refused.
         if (retention < 10) throw new IllegalArgumentException("TRAINING_RETENTION_TOO_SHORT");
 
-        List<String> changes = new ArrayList<>();
+        List<com.eqms.dto.audittrail.AuditTrailChangeResponse> changes = new ArrayList<>();
         change(changes, "Pass mark (%)", current.get("pass_percent"), pass);
         change(changes, "Days to train on a new document", current.get("document_training_days_default"), days);
         change(changes, "Annual requirement due month", current.get("annual_requirement_due_month"), month);
@@ -289,7 +300,27 @@ public class TrainingSettingsService {
                 change(changes, "File name of " + key, before, after);
             }
         }
+        // the people who prepare the training room (SOP.0003 5.3.6): the whole list is sent; a person who is added must have an active account
+        List<UUID> venueContacts = null;
+        if (request.venueContactUserIds() != null) {
+            List<UUID> before = jdbc.queryForList("select user_id from training_venue_contacts", UUID.class);
+            List<UUID> wanted = request.venueContactUserIds().stream().filter(Objects::nonNull).distinct().toList();
+            if (wanted.size() > 20) throw new IllegalArgumentException("TRAINING_SETTINGS_INVALID");
+            if (!new java.util.HashSet<>(before).equals(new java.util.HashSet<>(wanted))) {
+                for (UUID person : wanted) {
+                    if (!before.contains(person) && Boolean.FALSE.equals(jdbc.queryForObject("select exists(select 1 from app_users where id = ? and status = 'Active')", Boolean.class, person))) {
+                        throw new IllegalArgumentException("TRAINING_SETTINGS_INVALID");
+                    }
+                }
+                change(changes, "People who prepare the training room", personNames(before), personNames(wanted));
+                venueContacts = wanted;
+            }
+        }
         if (changes.isEmpty()) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_SETTINGS_UNCHANGED");
+        if (venueContacts != null) {
+            jdbc.update("delete from training_venue_contacts");
+            for (UUID person : venueContacts) jdbc.update("insert into training_venue_contacts(user_id, added_by) values (?,?)", person, actor.getId());
+        }
 
         jdbc.update("""
             update training_settings set pass_percent=?, document_training_days_default=?, annual_requirement_due_month=?,
@@ -298,7 +329,8 @@ public class TrainingSettingsService {
             """, pass, days, month, day, absence, retention, readyDays, openDays, resultsDays, dayType, initialDays, warnAfterDue, readFirst, readSecond, makeupDays, entryMode, hrDepartment, qaDepartment, printMonth, emailToHead, TrainingFileNames.toJson(patterns), actor.getId());
         String reason = request.reason() == null ? "" : request.reason().trim();
         audit.logAs(actor, "TRAINING_SETTINGS", "TRAINING_SETTINGS", AUDIT_ID, "TRAINING_SETTINGS_UPDATED", null, null,
-                (reason.isEmpty() ? "" : reason + " | ") + String.join("; ", changes));
+                (reason.isEmpty() ? "" : reason + " | ") + changes.stream().map(c -> c.field() + ": " + c.oldValue() + " -> " + c.newValue()).collect(java.util.stream.Collectors.joining("; ")),
+                changes);
         return read();
     }
 
@@ -306,11 +338,16 @@ public class TrainingSettingsService {
         return id == null ? "none" : jdbc.queryForList("select name from departments where id = ?", String.class, id).stream().findFirst().orElse("unknown");
     }
 
+    private String personNames(List<UUID> ids) {
+        if (ids.isEmpty()) return "none";
+        return String.join(", ", ids.stream().map(id -> jdbc.queryForList("select full_name from app_users where id = ?", String.class, id).stream().findFirst().orElse("unknown")).sorted().toList());
+    }
+
     private static int pick(Integer requested, Map<String, Object> current, String column) {
         return requested == null ? ((Number) current.get(column)).intValue() : requested;
     }
 
-    private static void change(List<String> changes, String label, Object before, Object after) {
-        if (!Objects.equals(String.valueOf(before), String.valueOf(after))) changes.add(label + ": " + before + " -> " + after);
+    private static void change(List<com.eqms.dto.audittrail.AuditTrailChangeResponse> changes, String label, Object before, Object after) {
+        if (!Objects.equals(String.valueOf(before), String.valueOf(after))) changes.add(com.eqms.util.AuditChanges.of(label, String.valueOf(before), String.valueOf(after)));
     }
 }

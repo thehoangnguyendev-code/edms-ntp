@@ -44,7 +44,7 @@ class TrainingSettingsServiceTest {
         service.update(actor, request(1, null));
         verify(access).require(actor, "training.settings.manage");
         verify(audit).logAs(eq(actor), eq("TRAINING_SETTINGS"), eq("TRAINING_SETTINGS"), any(UUID.class),
-                eq("TRAINING_SETTINGS_UPDATED"), isNull(), isNull(), eq("Pass mark (%): 70 -> 80"));
+                eq("TRAINING_SETTINGS_UPDATED"), isNull(), isNull(), eq("Pass mark (%): 70 -> 80"), org.mockito.ArgumentMatchers.anyList());
     }
 
     private TrainingSettingsService.SettingsWrite onlyInitialDays(Integer days) {
@@ -56,7 +56,7 @@ class TrainingSettingsServiceTest {
         when(jdbc.queryForMap(anyString())).thenReturn(settings());
         service.update(actor, onlyInitialDays(120));
         verify(audit).logAs(eq(actor), eq("TRAINING_SETTINGS"), eq("TRAINING_SETTINGS"), any(UUID.class),
-                eq("TRAINING_SETTINGS_UPDATED"), isNull(), isNull(), eq("Days a person counts as a new employee: 90 -> 120"));
+                eq("TRAINING_SETTINGS_UPDATED"), isNull(), isNull(), eq("Days a person counts as a new employee: 90 -> 120"), org.mockito.ArgumentMatchers.anyList());
     }
 
     @Test void theDaysAPersonCountsAsANewEmployeeStayInTheLimitsOfTheColumn() {
@@ -88,7 +88,7 @@ class TrainingSettingsServiceTest {
         when(jdbc.queryForMap(anyString())).thenReturn(row);
         service.update(actor, records(3, false));
         verify(audit).logAs(eq(actor), eq("TRAINING_SETTINGS"), eq("TRAINING_SETTINGS"), any(UUID.class), eq("TRAINING_SETTINGS_UPDATED"), isNull(), isNull(),
-                eq("Month QA is reminded to print the personal training records: 1 -> 3; Send a changed personal training record to the head of the unit: on -> off"));
+                eq("Month QA is reminded to print the personal training records: 1 -> 3; Send a changed personal training record to the head of the unit: on -> off"), org.mockito.ArgumentMatchers.anyList());
     }
 
     @Test void theMonthOfThePrintReminderIsAMonth() {
@@ -118,7 +118,7 @@ class TrainingSettingsServiceTest {
         when(jdbc.queryForMap(anyString())).thenReturn(settings());
         service.update(actor, request(1, "Existing client reason"));
         verify(audit).logAs(eq(actor), eq("TRAINING_SETTINGS"), eq("TRAINING_SETTINGS"), any(UUID.class),
-                eq("TRAINING_SETTINGS_UPDATED"), isNull(), isNull(), eq("Existing client reason | Pass mark (%): 70 -> 80"));
+                eq("TRAINING_SETTINGS_UPDATED"), isNull(), isNull(), eq("Existing client reason | Pass mark (%): 70 -> 80"), org.mockito.ArgumentMatchers.anyList());
     }
 
     @Test void theTwoSelfReadingRemindersMustDifferAndFirstComesEarlier() {
@@ -148,7 +148,7 @@ class TrainingSettingsServiceTest {
         when(jdbc.queryForMap(anyString())).thenReturn(settings());
         service.update(actor, onlyEntryMode("MANUAL"));
         verify(audit).logAs(eq(actor), eq("TRAINING_SETTINGS"), eq("TRAINING_SETTINGS"), any(UUID.class),
-                eq("TRAINING_SETTINGS_UPDATED"), isNull(), isNull(), eq("How the Training Number is given: AUTO -> MANUAL"));
+                eq("TRAINING_SETTINGS_UPDATED"), isNull(), isNull(), eq("How the Training Number is given: AUTO -> MANUAL"), org.mockito.ArgumentMatchers.anyList());
     }
 
     @Test void anUnknownWayOfGivingTheTrainingNumberIsRefusedAndNothingIsWritten() {

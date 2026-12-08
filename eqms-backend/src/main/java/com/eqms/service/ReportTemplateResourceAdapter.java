@@ -23,7 +23,7 @@ import java.util.UUID;
  * on 2026-11-18 as they are today ({@code AUTHORIZATION_ACTION_CATALOG_REPORT_AS_IS_2026_11_18}). It mirrors what {@code ReportTemplateService.approve / reject} decide in code:
  * <ul>
  *   <li>state: the template (or its open revision, when a revision is effective) must be {@code PENDING_APPROVAL};</li>
- *   <li>permission: {@code reports.definition.approve_gmp} for a template that is, or whose revision under review makes it, a GMP template, otherwise
+ *   <li>permission: {@code reports.definition.approve} for every template (since V938 there is no separate GMP approval permission; the GMP variant of the actions asks for the same one),
  *       {@code reports.definition.approve} (the variant of the workflow is {@code GMP});</li>
  *   <li>a different person: the reviewer must be neither the author of the version under review nor the person who submitted it ({@code AUTHOR}, {@code SUBMITTER}).</li>
  * </ul>

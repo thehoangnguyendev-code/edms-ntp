@@ -73,6 +73,30 @@ send_pending_reports() {
   return 0
 }
 
+# After a production restore the database no longer holds the reports EQMS received after the restore point, while their
+# files are already in reports/sent and would never be sent again. Every sent report the restored database does not know
+# goes back to reports/pending. Comparing ids (not times) covers --time, --time end, a nightly backup and late senders.
+# EQMS answers "duplicate" to a report it already has, so sending one twice is harmless.
+# Argument: a file with one source_report_id per line, as the restored database holds them (empty = it holds none).
+requeue_lost_reports() {
+  local known="$1" f id n=0
+  [ -f "$known" ] || { log "no list of known reports ($known): nothing requeued"; return 1; }
+  mkdir -p "$NAS1/reports/pending"
+  declare -A have=()
+  while IFS= read -r id || [ -n "$id" ]; do
+    id="${id%$''}"
+    [ -n "$id" ] && have["$id"]=1
+  done < "$known"
+  for f in "$NAS1"/reports/sent/*.json; do
+    [ -e "$f" ] || continue
+    id="$(basename "$f" .json)"
+    [ -n "${have[$id]:-}" ] && continue
+    mv "$f" "$NAS1/reports/pending/"; n=$((n + 1))
+    log "report $id is not in the restored database: back to reports/pending"
+  done
+  log "$n report(s) requeued after the restore"
+}
+
 # Every file the database refers to in the object store: bucket|key|version|sha256 (references.sql, shared with
 # verify-restore.sh so both check the same list).
 references_sql() { cat /scripts/references.sql; }

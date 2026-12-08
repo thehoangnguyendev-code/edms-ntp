@@ -164,11 +164,13 @@ public class ReportPropertiesService {
         change(changes, "Most days a report of a log-like type may cover", current.get("max_range_days"), rangeDays);
         if (changes.isEmpty()) throw new ResponseStatusException(HttpStatus.CONFLICT, "REPORT_PROPERTIES_UNCHANGED");
 
+        var before = get(actor);
         jdbc.update("""
             update report_properties set template_number_prefix=?, template_number_digits=?, max_rows=?, max_rows_full=?, max_schedule_recipients=?,
               schedule_retry_minutes=?, max_range_days=?, version=version+1, updated_by=?, updated_at=now() where id=1
             """, prefix, digits, maxRows, maxRowsFull, recipients, retry, rangeDays, actor.getId());
-        audit.logAs(actor, "REPORT_PROPERTIES", "REPORT_PROPERTIES", AUDIT_ID, "REPORT_PROPERTIES_UPDATED", null, null, String.join("; ", changes));
+        audit.logAs(actor, "REPORT_PROPERTIES", "REPORT_PROPERTIES", AUDIT_ID, "REPORT_PROPERTIES_UPDATED", null, null, String.join("; ", changes),
+                com.eqms.util.AuditChanges.diff(before, get(actor)));
         return get(actor);
     }
 

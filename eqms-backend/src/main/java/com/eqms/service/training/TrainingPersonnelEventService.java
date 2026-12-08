@@ -163,16 +163,34 @@ public class TrainingPersonnelEventService implements com.eqms.service.UserLifec
     /** Runs an insert that returns the new rows, and tells the people who start the work about each one. */
     private int insert(String sql, Object... args) {
         List<Map<String, Object>> created = jdbc.queryForList(sql, args);
-        for (Map<String, Object> row : created) tellAbout((UUID) row.get("id"), false);
+        for (Map<String, Object> row : created) {
+            audit.logSystem("TRAINING_PERSONNEL_REVIEW", personCode(row.get("person_user_id")), (UUID) row.get("id"), "TRAINING_PERSONNEL_EVENT_CREATED", null, "OPEN",
+                    "Raised by the scan of personnel events", List.of(new AuditTrailChangeResponse("Alert", null, TrainingStore.words(String.valueOf(row.get("kind")))),
+                            new AuditTrailChangeResponse("Status", null, "Open")));
+            tellAbout((UUID) row.get("id"), false);
+        }
         return created.size();
     }
 
     /** An alert ends by itself when the work it asks for is done, or the person is no longer there. */
     private void closeDone() {
-        jdbc.update("update training_personnel_events e set status = 'HANDLED', closed_at = now(), closed_reason = 'The start date was entered' where e.status = 'OPEN' and e.kind = 'START_DATE_MISSING' and exists (select 1 from app_users u where u.id = e.person_user_id and u.start_date is not null)");
-        jdbc.update("update training_personnel_events e set status = 'HANDLED', closed_at = now(), closed_reason = 'A job assignment is in force since the change' where e.status = 'OPEN' and e.kind = 'POSITION_CHANGE' and exists (select 1 from training_job_assignments j where j.person_user_id = e.person_user_id and j.status = 'EFFECTIVE' and j.effective_at::date >= e.event_date)");
-        jdbc.update("update training_personnel_events e set status = 'HANDLED', closed_at = now(), closed_reason = 'A review of this kind was opened', review_id = r.id from training_personnel_reviews r where e.status = 'OPEN' and r.person_user_id = e.person_user_id and r.status <> 'CANCELLED' and r.created_at >= e.created_at - interval '1 day' and ((e.kind = 'NEW_HIRE' and r.kind = 'NEW_HIRE') or (e.kind = 'ABSENCE_RETURN' and r.kind = 'ABSENCE_RETURN') or (e.kind = 'DEPT_TRANSFER' and r.kind = 'DEPT_TRANSFER'))");
-        jdbc.update("update training_personnel_events e set status = 'DISMISSED', closed_at = now(), closed_reason = 'The account is no longer active' where e.status = 'OPEN' and exists (select 1 from app_users u where u.id = e.person_user_id and u.status <> 'Active')");
+        closeAndRecord("HANDLED", "update training_personnel_events e set status = 'HANDLED', closed_at = now(), closed_reason = 'The start date was entered' where e.status = 'OPEN' and e.kind = 'START_DATE_MISSING' and exists (select 1 from app_users u where u.id = e.person_user_id and u.start_date is not null) returning e.id, e.kind, e.closed_reason, e.person_user_id");
+        closeAndRecord("HANDLED", "update training_personnel_events e set status = 'HANDLED', closed_at = now(), closed_reason = 'A job assignment is in force since the change' where e.status = 'OPEN' and e.kind = 'POSITION_CHANGE' and exists (select 1 from training_job_assignments j where j.person_user_id = e.person_user_id and j.status = 'EFFECTIVE' and j.effective_at::date >= e.event_date) returning e.id, e.kind, e.closed_reason, e.person_user_id");
+        closeAndRecord("HANDLED", "update training_personnel_events e set status = 'HANDLED', closed_at = now(), closed_reason = 'A review of this kind was opened', review_id = r.id from training_personnel_reviews r where e.status = 'OPEN' and r.person_user_id = e.person_user_id and r.status <> 'CANCELLED' and r.created_at >= e.created_at - interval '1 day' and ((e.kind = 'NEW_HIRE' and r.kind = 'NEW_HIRE') or (e.kind = 'ABSENCE_RETURN' and r.kind = 'ABSENCE_RETURN') or (e.kind = 'DEPT_TRANSFER' and r.kind = 'DEPT_TRANSFER')) returning e.id, e.kind, e.closed_reason, e.person_user_id");
+        closeAndRecord("DISMISSED", "update training_personnel_events e set status = 'DISMISSED', closed_at = now(), closed_reason = 'The account is no longer active' where e.status = 'OPEN' and exists (select 1 from app_users u where u.id = e.person_user_id and u.status <> 'Active') returning e.id, e.kind, e.closed_reason, e.person_user_id");
+    }
+
+    /** Closes alerts and records each one in the Audit Trail as done by the system, with what the alert was. */
+    private void closeAndRecord(String status, String sql) {
+        for (Map<String, Object> row : jdbc.queryForList(sql)) {
+            audit.logSystem("TRAINING_PERSONNEL_REVIEW", personCode(row.get("person_user_id")), (UUID) row.get("id"), "TRAINING_PERSONNEL_EVENT_" + status, "OPEN", status, String.valueOf(row.get("closed_reason")),
+                    List.of(new AuditTrailChangeResponse("Alert", TrainingStore.words(String.valueOf(row.get("kind"))), status.equals("DISMISSED") ? "Dismissed" : "Handled")));
+        }
+    }
+
+    /** The employee code of the person of an alert, or the name when there is none: the Object Code of the entry. */
+    private String personCode(Object personId) {
+        return jdbc.queryForList("select coalesce(nullif(trim(employee_code), ''), full_name) from app_users where id = ?", String.class, personId).stream().findFirst().orElse(null);
     }
 
     /** An alert that stays open is told again after the days of Training Properties, to the same people and to Quality Assurance. */

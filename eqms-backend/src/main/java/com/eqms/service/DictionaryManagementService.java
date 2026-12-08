@@ -1,5 +1,6 @@
 package com.eqms.service;
 
+import com.eqms.util.AuditChanges;
 import com.eqms.auth.CurrentUserService;
 import com.eqms.entity.UserAccount;
 import com.eqms.dto.dictionary.BusinessUnitDictionaryRequest;
@@ -200,7 +201,8 @@ public class DictionaryManagementService {
         applyBusinessUnit(businessUnit, request);
         businessUnitRepository.save(businessUnit);
         auditTrailService.log("BUSINESS_UNIT", businessUnit.getName(), businessUnit.getId(), ACTION_BUSINESS_UNIT_CREATED, null, null,
-                buildCreateComment("Business Unit", businessUnit.getName(), businessUnit.getCode()));
+                buildCreateComment("Business Unit", businessUnit.getName(), businessUnit.getCode()),
+                AuditChanges.diff(null, toBusinessUnitResponse(businessUnit)));
         return toBusinessUnitResponse(businessUnit);
     }
 
@@ -209,10 +211,12 @@ public class DictionaryManagementService {
         requireManage(BUSINESS_UNIT_MANAGE);
         BusinessUnit businessUnit = requireBusinessUnit(id);
         String before = describeBusinessUnit(businessUnit);
+        var beforeView = toBusinessUnitResponse(businessUnit);
         validateUniqueBusinessUnit(id, request.name(), request.abbreviation());
         applyBusinessUnit(businessUnit, request);
         auditTrailService.log("BUSINESS_UNIT", businessUnit.getName(), businessUnit.getId(), ACTION_BUSINESS_UNIT_UPDATED, null, null,
-                buildUpdateComment("Business Unit", before, describeBusinessUnit(businessUnit)));
+                buildUpdateComment("Business Unit", before, describeBusinessUnit(businessUnit)),
+                AuditChanges.diff(beforeView, toBusinessUnitResponse(businessUnit)));
         return toBusinessUnitResponse(businessUnit);
     }
 
@@ -227,7 +231,8 @@ public class DictionaryManagementService {
             throw dictionaryInUse("Business Unit", businessUnit.getName());
         }
         auditTrailService.log("BUSINESS_UNIT", businessUnit.getName(), businessUnit.getId(), ACTION_BUSINESS_UNIT_DELETED, null, null,
-                buildDeleteComment("Business Unit", describeBusinessUnit(businessUnit)));
+                buildDeleteComment("Business Unit", describeBusinessUnit(businessUnit)),
+                AuditChanges.diff(toBusinessUnitResponse(businessUnit), null));
         businessUnitRepository.delete(businessUnit);
     }
 
@@ -271,7 +276,8 @@ public class DictionaryManagementService {
         applyDepartment(department, request, businessUnit);
         departmentRepository.save(department);
         auditTrailService.log("DEPARTMENT", department.getName(), department.getId(), ACTION_DEPARTMENT_CREATED, null, null,
-                buildCreateComment("Department", department.getName(), department.getCode(), department.getBusinessUnit().getName()));
+                buildCreateComment("Department", department.getName(), department.getCode(), department.getBusinessUnit().getName()),
+                AuditChanges.diff(null, toDepartmentResponse(department)));
         return toDepartmentResponse(department);
     }
 
@@ -280,11 +286,13 @@ public class DictionaryManagementService {
         requireManage(DEPARTMENT_MANAGE);
         Department department = requireDepartment(id);
         String before = describeDepartment(department);
+        var beforeView = toDepartmentResponse(department);
         BusinessUnit businessUnit = requireBusinessUnitByName(request.businessUnit());
         validateUniqueDepartment(id, request.name(), request.abbreviation());
         applyDepartment(department, request, businessUnit);
         auditTrailService.log("DEPARTMENT", department.getName(), department.getId(), ACTION_DEPARTMENT_UPDATED, null, null,
-                buildUpdateComment("Department", before, describeDepartment(department)));
+                buildUpdateComment("Department", before, describeDepartment(department)),
+                AuditChanges.diff(beforeView, toDepartmentResponse(department)));
         return toDepartmentResponse(department);
     }
 
@@ -299,7 +307,8 @@ public class DictionaryManagementService {
             throw dictionaryInUse("Department", department.getName());
         }
         auditTrailService.log("DEPARTMENT", department.getName(), department.getId(), ACTION_DEPARTMENT_DELETED, null, null,
-                buildDeleteComment("Department", describeDepartment(department)));
+                buildDeleteComment("Department", describeDepartment(department)),
+                AuditChanges.diff(toDepartmentResponse(department), null));
         departmentRepository.delete(department);
     }
 
@@ -343,7 +352,8 @@ public class DictionaryManagementService {
         applyPosition(position, request, businessUnit, department);
         positionRepository.save(position);
         auditTrailService.log("POSITION", position.getName(), position.getId(), ACTION_POSITION_CREATED, null, null,
-                buildCreateComment("Position", position.getName(), position.getCode(), position.getBusinessUnit().getName(), position.getDepartment().getName()));
+                buildCreateComment("Position", position.getName(), position.getCode(), position.getBusinessUnit().getName(), position.getDepartment().getName()),
+                AuditChanges.diff(null, toPositionResponse(position)));
         return toPositionResponse(position);
     }
 
@@ -352,13 +362,15 @@ public class DictionaryManagementService {
         requireManage(POSITION_MANAGE);
         Position position = requirePosition(id);
         String before = describePosition(position);
+        var beforeView = toPositionResponse(position);
         BusinessUnit businessUnit = requireBusinessUnitByName(request.businessUnit());
         Department department = requireDepartmentByName(request.department());
         validateDepartmentMatchesBusinessUnit(department, businessUnit);
         validateUniquePosition(id, request.name());
         applyPosition(position, request, businessUnit, department);
         auditTrailService.log("POSITION", position.getName(), position.getId(), ACTION_POSITION_UPDATED, null, null,
-                buildUpdateComment("Position", before, describePosition(position)));
+                buildUpdateComment("Position", before, describePosition(position)),
+                AuditChanges.diff(beforeView, toPositionResponse(position)));
         return toPositionResponse(position);
     }
 
@@ -367,7 +379,8 @@ public class DictionaryManagementService {
         requireManage(POSITION_MANAGE);
         Position position = requirePosition(id);
         auditTrailService.log("POSITION", position.getName(), position.getId(), ACTION_POSITION_DELETED, null, null,
-                buildDeleteComment("Position", describePosition(position)));
+                buildDeleteComment("Position", describePosition(position)),
+                AuditChanges.diff(toPositionResponse(position), null));
         positionRepository.delete(position);
     }
 
@@ -410,7 +423,8 @@ public class DictionaryManagementService {
         applyStorageLocation(storageLocation, request);
         storageLocationRepository.save(storageLocation);
         auditTrailService.log("STORAGE_LOCATION", storageLocation.getName(), storageLocation.getId(), ACTION_STORAGE_LOCATION_CREATED, null, null,
-                buildCreateComment("Storage Location", storageLocation.getName()));
+                buildCreateComment("Storage Location", storageLocation.getName()),
+                AuditChanges.diff(null, toStorageLocationResponse(storageLocation)));
         return toStorageLocationResponse(storageLocation);
     }
 
@@ -419,10 +433,12 @@ public class DictionaryManagementService {
         requireManage(STORAGE_LOCATION_MANAGE);
         StorageLocation storageLocation = requireStorageLocation(id);
         String before = describeStorageLocation(storageLocation);
+        var beforeView = toStorageLocationResponse(storageLocation);
         validateUniqueStorageLocation(id, request.name());
         applyStorageLocation(storageLocation, request);
         auditTrailService.log("STORAGE_LOCATION", storageLocation.getName(), storageLocation.getId(), ACTION_STORAGE_LOCATION_UPDATED, null, null,
-                buildUpdateComment("Storage Location", before, describeStorageLocation(storageLocation)));
+                buildUpdateComment("Storage Location", before, describeStorageLocation(storageLocation)),
+                AuditChanges.diff(beforeView, toStorageLocationResponse(storageLocation)));
         return toStorageLocationResponse(storageLocation);
     }
 
@@ -431,7 +447,8 @@ public class DictionaryManagementService {
         requireManage(STORAGE_LOCATION_MANAGE);
         StorageLocation storageLocation = requireStorageLocation(id);
         auditTrailService.log("STORAGE_LOCATION", storageLocation.getName(), storageLocation.getId(), ACTION_STORAGE_LOCATION_DELETED, null, null,
-                buildDeleteComment("Storage Location", describeStorageLocation(storageLocation)));
+                buildDeleteComment("Storage Location", describeStorageLocation(storageLocation)),
+                AuditChanges.diff(toStorageLocationResponse(storageLocation), null));
         storageLocationRepository.delete(storageLocation);
     }
 
@@ -486,7 +503,8 @@ public class DictionaryManagementService {
         applyRetentionPolicy(retentionPolicy, request);
         retentionPolicyRepository.save(retentionPolicy);
         auditTrailService.log("RETENTION_POLICY", retentionPolicy.getName(), retentionPolicy.getId(), ACTION_RETENTION_POLICY_CREATED, null, null,
-                buildCreateComment("Retention Policy", retentionPolicy.getName()));
+                buildCreateComment("Retention Policy", retentionPolicy.getName()),
+                AuditChanges.diff(null, toRetentionPolicyResponse(retentionPolicy)));
         return toRetentionPolicyResponse(retentionPolicy);
     }
 
@@ -495,10 +513,12 @@ public class DictionaryManagementService {
         requireManage(RETENTION_POLICY_MANAGE);
         RetentionPolicy retentionPolicy = requireRetentionPolicy(id);
         String before = describeRetentionPolicy(retentionPolicy);
+        var beforeView = toRetentionPolicyResponse(retentionPolicy);
         validateUniqueRetentionPolicy(id, request.name());
         applyRetentionPolicy(retentionPolicy, request);
         auditTrailService.log("RETENTION_POLICY", retentionPolicy.getName(), retentionPolicy.getId(), ACTION_RETENTION_POLICY_UPDATED, null, null,
-                buildUpdateComment("Retention Policy", before, describeRetentionPolicy(retentionPolicy)));
+                buildUpdateComment("Retention Policy", before, describeRetentionPolicy(retentionPolicy)),
+                AuditChanges.diff(beforeView, toRetentionPolicyResponse(retentionPolicy)));
         return toRetentionPolicyResponse(retentionPolicy);
     }
 
@@ -507,7 +527,8 @@ public class DictionaryManagementService {
         requireManage(RETENTION_POLICY_MANAGE);
         RetentionPolicy retentionPolicy = requireRetentionPolicy(id);
         auditTrailService.log("RETENTION_POLICY", retentionPolicy.getName(), retentionPolicy.getId(), ACTION_RETENTION_POLICY_DELETED, null, null,
-                buildDeleteComment("Retention Policy", describeRetentionPolicy(retentionPolicy)));
+                buildDeleteComment("Retention Policy", describeRetentionPolicy(retentionPolicy)),
+                AuditChanges.diff(toRetentionPolicyResponse(retentionPolicy), null));
         retentionPolicyRepository.delete(retentionPolicy);
     }
 

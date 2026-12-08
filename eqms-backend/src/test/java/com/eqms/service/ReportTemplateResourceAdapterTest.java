@@ -124,7 +124,7 @@ class ReportTemplateResourceAdapterTest {
     private static boolean expectedAllowed(Scenario s, boolean holdsApprove, boolean holdsApproveGmp, UUID actorId) {
         boolean gmp = s.liveGmp() || (s.throughRevision() && s.revisionMakesGmp());
         boolean pending = "PENDING_APPROVAL".equals(s.state());
-        boolean permission = gmp ? holdsApproveGmp : holdsApprove;
+        boolean permission = holdsApprove; // one approval permission since V938 (the GMP flag no longer changes it)
         boolean different = !actorId.equals(AUTHOR) && !actorId.equals(SUBMITTER);
         return pending && permission && different;
     }
@@ -157,7 +157,7 @@ class ReportTemplateResourceAdapterTest {
         UserAccount author = user(AUTHOR);
         assertThat(engine(new Scenario(false, "DRAFT", false, false), other, true, true).authorize(AuthorizationRequest.of(other, "REPORT_TEMPLATE", ID, "APPROVE")).reasonCode())
                 .isEqualTo("POLICY_NOT_CONFIGURED");
-        assertThat(engine(new Scenario(false, "PENDING_APPROVAL", true, false), other, true, false).authorize(AuthorizationRequest.of(other, "REPORT_TEMPLATE", ID, "APPROVE")).reasonCode())
+        assertThat(engine(new Scenario(false, "PENDING_APPROVAL", true, false), other, false, false).authorize(AuthorizationRequest.of(other, "REPORT_TEMPLATE", ID, "APPROVE")).reasonCode())
                 .isEqualTo("MISSING_PERMISSION");
         AuthorizationDecision byAuthor = engine(new Scenario(false, "PENDING_APPROVAL", false, false), author, true, true).authorize(AuthorizationRequest.of(author, "REPORT_TEMPLATE", ID, "APPROVE"));
         assertThat(byAuthor.reasonCode()).isEqualTo("SEPARATION_OF_DUTIES");
@@ -165,12 +165,12 @@ class ReportTemplateResourceAdapterTest {
     }
 
     @Test
-    void aGmpTemplateAsksForTheGmpPermission_andAnOrdinaryOneForTheOrdinaryPermission() {
+    void aGmpTemplateAndAnOrdinaryOneAskForTheSameApprovalPermission() {
         UserAccount other = user(OTHER);
         assertThat(engine(new Scenario(false, "PENDING_APPROVAL", true, false), other, true, false).authorize(AuthorizationRequest.of(other, "REPORT_TEMPLATE", ID, "APPROVE")).requiredPermission())
-                .isEqualTo("reports.definition.approve_gmp");
+                .isEqualTo("reports.definition.approve");
         assertThat(engine(new Scenario(true, "PENDING_APPROVAL", false, true), other, true, false).authorize(AuthorizationRequest.of(other, "REPORT_TEMPLATE", ID, "REJECT")).requiredPermission())
-                .as("a revision under review that makes the template GMP is reviewed as GMP").isEqualTo("reports.definition.approve_gmp");
+                .as("a revision under review that makes the template GMP is reviewed with the same single approval permission").isEqualTo("reports.definition.approve");
         assertThat(engine(new Scenario(false, "PENDING_APPROVAL", false, false), other, true, false).authorize(AuthorizationRequest.of(other, "REPORT_TEMPLATE", ID, "APPROVE")).requiredPermission())
                 .isEqualTo("reports.definition.approve");
     }
@@ -186,7 +186,7 @@ class ReportTemplateResourceAdapterTest {
 
     @Test
     void theMigrationsThatSeedThePoliciesSayWhatTheRegistryOfDefaultsSays() throws Exception {
-        String review = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/db/migration/V807__report_template_review_in_workflow_authorization.sql"));
+        String review = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/db/migration/V807__report_template_review_in_workflow_authorization.sql")) + java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/db/migration/V938__report_one_approval_permission_and_clean_appearance.sql"));
         String lifecycle = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/db/migration/V809__report_template_lifecycle_actions_in_workflow_authorization.sql"));
         assertThat(WorkflowActionDefaultPolicyRegistry.allReportTemplate()).hasSize(9);
         for (var d : WorkflowActionDefaultPolicyRegistry.allReportTemplate()) {

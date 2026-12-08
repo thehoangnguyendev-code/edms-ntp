@@ -28,3 +28,26 @@ RUN PAGE=/var/www/onlyoffice/documentserver/web-apps/apps/documenteditor/main/in
     && sed -i 's#</body>#<script src="eqms-scroll-bridge.js?v=1"></script></body>#' "$PAGE" \
     && grep -q 'eqms-scroll-bridge.js' "$PAGE" \
     && chown ds:ds "$(dirname "$PAGE")/eqms-scroll-bridge.js" "$PAGE"
+
+# EQMS signature boxes: a script that types one signature box at the cursor when the EQMS page asks (see eqms-insert-bridge.js). The connector of the Document Server is not in
+# this edition. The build fails if the editor page cannot be patched.
+COPY eqms-insert-bridge.js /var/www/onlyoffice/documentserver/web-apps/apps/documenteditor/main/eqms-insert-bridge.js
+RUN PAGE=/var/www/onlyoffice/documentserver/web-apps/apps/documenteditor/main/index.html \
+    && sed -i 's#</body>#<script src="eqms-insert-bridge.js?v=1"></script></body>#' "$PAGE" \
+    && grep -q 'eqms-insert-bridge.js' "$PAGE" \
+    && rm -f "$PAGE.gz" \
+    && chown ds:ds "$(dirname "$PAGE")/eqms-insert-bridge.js" "$PAGE"
+
+# EQMS idle lock: every editor page tells the page that embeds it that the person is working (see eqms-activity-bridge.js). The build fails if an editor page cannot be
+# patched or if there is none.
+COPY eqms-activity-bridge.js /var/www/onlyoffice/documentserver/web-apps/apps/eqms-activity-bridge.js
+RUN APPS=/var/www/onlyoffice/documentserver/web-apps/apps \
+    && PAGES=$(ls "$APPS"/*editor/*/index.html) \
+    && test -n "$PAGES" \
+    && for PAGE in $PAGES; do \
+         sed -i 's#</body>#<script src="../../eqms-activity-bridge.js?v=1"></script></body>#' "$PAGE" \
+         && grep -q 'eqms-activity-bridge.js' "$PAGE" \
+         && rm -f "$PAGE.gz" \
+         && chown ds:ds "$PAGE" || exit 1; \
+       done \
+    && chown ds:ds "$APPS/eqms-activity-bridge.js"

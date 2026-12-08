@@ -153,6 +153,52 @@ public class OnlyOfficeController {
         return ResponseEntity.ok(response);
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.eqms.service.onlinerecord.OnlineRecordService onlineRecords;
+
+    /** The document server's fetch of the working version of an online record. */
+    @GetMapping("/stored-file/online-record-edit/{id}")
+    public ResponseEntity<byte[]> onlineRecordEdit(@PathVariable UUID id, @RequestParam String token) throws Exception {
+        onlyOfficeDocumentEditService.verifyStoredFileToken("online-record-edit", id, token);
+        return ResponseEntity.ok().contentType(MediaType.APPLICATION_OCTET_STREAM).body(onlineRecords.bytesForOnlyOffice(id));
+    }
+
+    /** The document server's fetch of a version of an online record for the read-only viewer. */
+    @GetMapping("/stored-file/online-record/{id}")
+    public ResponseEntity<byte[]> onlineRecordView(@PathVariable UUID id, @RequestParam String token) throws Exception {
+        onlyOfficeDocumentEditService.verifyStoredFileToken("online-record", id, token);
+        return ResponseEntity.ok().contentType(MediaType.APPLICATION_OCTET_STREAM).body(onlineRecords.bytesForOnlyOffice(id));
+    }
+
+    /** The tracked-changes comparison of a version with the approved version before it. */
+    @GetMapping("/stored-file/online-record-compare/{id}")
+    public ResponseEntity<byte[]> onlineRecordCompare(@PathVariable UUID id, @RequestParam String token) throws Exception {
+        onlyOfficeDocumentEditService.verifyStoredFileToken("online-record-compare", id, token);
+        return ResponseEntity.ok().contentType(MediaType.APPLICATION_OCTET_STREAM).body(onlineRecords.comparisonBytes(id));
+    }
+
+    /** The save webhook of an online record. Same protocol as the revision callback: the body says {"error": 0} unless the save failed. */
+    @PostMapping("/online-record-callback/{id}")
+    public ResponseEntity<Map<String, Object>> onlineRecordCallback(@PathVariable UUID id, @RequestParam String token, @RequestBody JsonNode body) {
+        int errorCode = 0;
+        try {
+            onlyOfficeDocumentEditService.verifyStoredFileToken("online-record-edit", id, token);
+            int status = body.path("status").asInt(-1);
+            log.info("OnlyOffice callback for online record version {}: status={}", id, status);
+            if (status == OnlyOfficeDocumentEditService.STATUS_SAVE || status == OnlyOfficeDocumentEditService.STATUS_FORCE_SAVE) {
+                String fileUrl = body.path("url").asText(null);
+                if (fileUrl == null || fileUrl.isBlank()) throw new IllegalStateException("OnlyOffice callback did not include a file url");
+                onlineRecords.applySave(id, onlyOfficeDocumentEditService.downloadCallbackFile(fileUrl), status == OnlyOfficeDocumentEditService.STATUS_SAVE);
+            }
+        } catch (Exception ex) {
+            log.error("OnlyOffice save-callback failed for online record version {}: {}", id, ex.toString(), ex);
+            errorCode = 1;
+        }
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("error", errorCode);
+        return ResponseEntity.ok(response);
+    }
+
     /** OnlyOffice's initial fetch of the document to edit. */
     @GetMapping("/source-file/{revisionId}")
     public ResponseEntity<byte[]> sourceFile(@PathVariable UUID revisionId, @RequestParam String token) throws Exception {

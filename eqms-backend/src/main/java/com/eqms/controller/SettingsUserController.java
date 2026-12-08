@@ -128,17 +128,11 @@ public class SettingsUserController {
         return ResponseEntity.ok(service.updateUser(id, request, httpRequest));
     }
 
-    // DELETE/SUSPEND/TERMINATE deliberately have no requireUserDelete()/requireUserEdit() gate
+    // SUSPEND/TERMINATE deliberately have no requireUserEdit() gate
     // here (SECURITY_AUTHORIZATION_HYBRID_REFACTOR_PLAN.md Phase 4 cutover rule 5, 2026-08-11):
-    // UserManagementService#requireUserActionAllowed is now the sole decision point for these 3
+    // UserManagementService#requireUserActionAllowed is now the sole decision point for these 2
     // actions, via AuthorizationEngineService -- a flat permission check here would be a
     // duplicate, dead-if-agreeing / silently-overridden-if-not gate.
-
-    @DeleteMapping("/users/{id}")
-    public ResponseEntity<Void> deleteUser(@PathVariable UUID id, @RequestParam String signatureToken, HttpServletRequest httpRequest) {
-        service.deleteUser(id, signatureToken, httpRequest);
-        return ResponseEntity.noContent().build();
-    }
 
     @PostMapping("/users/{id}/suspend")
     public ResponseEntity<UserManagementResponse> suspendUser(@PathVariable UUID id, @Valid @RequestBody StatusActionRequest request, HttpServletRequest httpRequest) {

@@ -85,6 +85,64 @@ public class TrainingComplianceService {
             """, all, own == null ? new UUID(0, 0) : own, document, document, topic, topic));
     }
 
+    /** The choice "All departments" of the Summary, for a person who may see every department. */
+    public static final UUID ALL_DEPARTMENTS = new UUID(0L, 2L);
+
+    /** The department asked for, checked against what the person may see; {@link #ALL_DEPARTMENTS} only for a person who may see every department. */
+    private UUID scope(UserAccount actor, UUID departmentId) {
+        if (!ALL_DEPARTMENTS.equals(departmentId)) return department(actor, departmentId);
+        access.require(actor, "training.compliance.view");
+        if (!access.allDepartments(actor)) throw new SecurityException(TrainingAccess.DENIED);
+        return departmentId;
+    }
+
+    /** For every department the same coverage query runs once per department, so the totals are the sum of what each department shows. */
+    private static String coverageOf(boolean every) {
+        return every ? "(select dep.id as dep_id, dep.name as dep_name, y.* from departments dep cross join lateral (" + coverageSql("dep.id") + ") y) x" : "(" + BASE + ") x";
+    }
+
+    /** One line per Work Position (and per department when every department is counted); takes the department when one is. */
+    private static String positionsSql(boolean every) {
+        return "select x.position_id as id, " + (every ? "max(x.dep_name) as department_name, " : "") + "max(x.position_name) as name, count(distinct x.pid) as people, count(*) as required, "
+                + "count(*) filter (where x.status = 'OK') as ok, count(*) filter (where x.status = 'MISSING') as missing, count(*) filter (where x.status = 'UPDATE_NEEDED') as update_needed, count(*) filter (where x.status = 'DUE') as due, "
+                + "case when count(*) = 0 then null else round(count(*) filter (where x.status = 'OK') * 100.0 / count(*)) end as percent_trained from " + coverageOf(every)
+                + " where x.position_id is not null group by " + (every ? "x.dep_id, " : "") + "x.position_id";
+    }
+
+    /** The Work Position table of the Summary: searched, sorted and paged by the server; the lowest coverage first when no column is chosen. */
+    @Transactional(readOnly = true)
+    public Map<String, Object> summaryPositions(UserAccount actor, UUID departmentId, String search, String sortBy, String sortDirection, int page, int limit) {
+        boolean every = ALL_DEPARTMENTS.equals(departmentId);
+        UUID department = scope(actor, departmentId);
+        List<Object> args = new ArrayList<>();
+        if (!every) args.add(department);
+        String where = "";
+        if (search != null && !search.isBlank()) {
+            String like = like(search);
+            where = " where eqms_fold(p.name) like eqms_fold(?) escape '\\'" + (every ? " or eqms_fold(p.department_name) like eqms_fold(?) escape '\\'" : "");
+            args.add(like);
+            if (every) args.add(like);
+        }
+        String from = " from (" + positionsSql(every) + ") p" + where;
+        Long total = jdbc.queryForObject("select count(*)" + from, Long.class, args.toArray());
+        int safeLimit = Math.min(Math.max(limit, 1), 100), safePage = Math.max(page, 1);
+        Map<String, String> sortable = new LinkedHashMap<>(Map.of("name", "p.name", "people", "p.people", "missing", "p.missing", "updateNeeded", "p.update_needed", "due", "p.due", "percentTrained", "p.percent_trained"));
+        if (every) sortable.put("departmentName", "p.department_name");
+        args.add(safeLimit);
+        args.add((safePage - 1) * safeLimit);
+        List<Map<String, Object>> rows = jdbc.queryForList("select *" + from + TrainingRows.orderBy(sortBy, sortDirection, sortable, "p.percent_trained nulls last, p.name, p.id") + " limit ? offset ?", args.toArray());
+        long count = total == null ? 0 : total;
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("data", TrainingRows.camel(rows));
+        out.put("pagination", Map.of("page", safePage, "limit", safeLimit, "total", count, "totalPages", Math.max(1, (count + safeLimit - 1) / safeLimit)));
+        return out;
+    }
+
+    /** The search as a "contains" pattern in which the signs of a pattern are read as text. */
+    private static String like(String search) {
+        return "%" + search.trim().toLowerCase(Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+    }
+
     private UUID department(UserAccount actor, UUID departmentId) {
         access.require(actor, "training.compliance.view");
         UUID department = departmentId != null ? departmentId : access.departmentOf(actor);
@@ -151,30 +209,52 @@ public class TrainingComplianceService {
     }
 
     @Transactional(readOnly = true)
-    public Map<String, Object> summary(UserAccount actor, UUID departmentId) {
-        UUID department = department(actor, departmentId);
+    public Map<String, Object> summary(UserAccount actor, UUID departmentId) { return summary(actor, departmentId, null); }
+
+    /**
+     * The same figures while the Work Position table is searched: what is counted from the requirements (met, not trained, new revision, annual due, people, new employees) is then that of the
+     * Work Positions found, the sum of the lines of the table. What is not tied to a Work Position (reviews, trainings of the department, people without a position) stays that of the department.
+     */
+    @Transactional(readOnly = true)
+    public Map<String, Object> summary(UserAccount actor, UUID departmentId, String search) {
+        boolean every = ALL_DEPARTMENTS.equals(departmentId);
+        UUID department = scope(actor, departmentId);
+        String x = coverageOf(every);
+        Object[] one = every ? new Object[0] : new Object[]{department};
+        String found = x;
+        Object[] foundArgs = one;
+        if (search != null && !search.isBlank()) {
+            String like = like(search);
+            found = x + " where x.position_id is not null and (eqms_fold(x.position_name) like eqms_fold(?) escape '\\'" + (every ? " or eqms_fold(x.dep_name) like eqms_fold(?) escape '\\'" : "") + ")";
+            List<Object> args = new ArrayList<>(java.util.Arrays.asList(one));
+            args.add(like);
+            if (every) args.add(like);
+            foundArgs = args.toArray();
+        }
+        String inDepartment = every ? "exists (select 1 from departments z where lower(trim(z.name)) = lower(trim(u.department)))"
+                : "lower(trim(u.department)) = lower(trim((select name from departments where id = ?)))";
+        String organizer = every ? "true" : "organizer_department_id = ?";
         Map<String, Object> row = jdbc.queryForMap("select count(*) as required, count(*) filter (where x.status = 'OK') as ok, count(*) filter (where x.status = 'MISSING') as missing, "
-                + "count(*) filter (where x.status = 'UPDATE_NEEDED') as update_needed, count(*) filter (where x.status = 'DUE') as due, count(distinct x.pid) as people from (" + BASE + ") x", department);
+                + "count(*) filter (where x.status = 'UPDATE_NEEDED') as update_needed, count(*) filter (where x.status = 'DUE') as due, count(distinct x.pid) as people from " + found, foundArgs);
         Map<String, Object> out = new LinkedHashMap<>(TrainingRows.camel(row));
         long required = ((Number) row.get("required")).longValue();
         out.put("percentTrained", required == 0 ? null : Math.round(((Number) row.get("ok")).doubleValue() * 1000 / required) / 10.0);
-        out.put("hasEffectiveMatrix", jdbc.queryForObject("select count(*) from training_effective_requirements where department_id = ?", Integer.class, department) > 0);
+        out.put("hasEffectiveMatrix", jdbc.queryForObject("select count(*) from training_effective_requirements where " + (every ? "true" : "department_id = ?"), Integer.class, one) > 0);
         // people whose department is not one of the dictionary are in no list of a department: they are named so that User Management can correct them
         out.put("peopleWithoutDepartment", jdbc.queryForObject("select count(*) from app_users u where u.status = 'Active' and u.employee_code is not null and trim(u.employee_code) <> '' and not exists (select 1 from departments x where lower(trim(x.name)) = lower(trim(u.department)))", Integer.class));
-        Map<String, Object> fresh = jdbc.queryForMap("select count(distinct x.pid) filter (where x.is_new) as new_employees, count(distinct x.pid) filter (where x.is_new and x.status <> 'OK') as new_with_gaps from (" + BASE + ") x", department);
+        Map<String, Object> fresh = jdbc.queryForMap("select count(distinct x.pid) filter (where x.is_new) as new_employees, count(distinct x.pid) filter (where x.is_new and x.status <> 'OK') as new_with_gaps from " + found, foundArgs);
         out.put("newEmployees", fresh.get("new_employees"));
         out.put("newEmployeesWithGaps", fresh.get("new_with_gaps"));
-        out.put("peopleWithoutPosition", jdbc.queryForObject("select count(*) from app_users u where u.status = 'Active' and lower(trim(u.department)) = lower(trim((select name from departments where id = ?))) and not exists (select 1 from training_person_positions tp where tp.person_user_id = u.id and tp.valid_to is null)", Integer.class, department));
+        out.put("peopleWithoutPosition", jdbc.queryForObject("select count(*) from app_users u where u.status = 'Active' and " + inDepartment + " and not exists (select 1 from training_person_positions tp where tp.person_user_id = u.id and tp.valid_to is null)", Integer.class, one));
         out.put("generatedAt", java.time.OffsetDateTime.now().toString());
-        Map<String, Object> version = jdbc.queryForList("select v.version_no, v.effective_at from training_matrix_versions v join training_matrices m on m.id = v.matrix_id where m.department_id = ? and m.scope = 'DEPARTMENT' and v.status = 'EFFECTIVE'", department).stream().findFirst().orElse(null);
+        Map<String, Object> version = every ? null : jdbc.queryForList("select v.version_no, v.effective_at from training_matrix_versions v join training_matrices m on m.id = v.matrix_id where m.department_id = ? and m.scope = 'DEPARTMENT' and v.status = 'EFFECTIVE'", department).stream().findFirst().orElse(null);
         if (version != null) { out.put("matrixVersionNo", version.get("version_no")); out.put("matrixEffectiveAt", iso(version.get("effective_at"))); }
-        out.put("positions", TrainingRows.camel(jdbc.queryForList("select x.position_id as id, max(x.position_name) as name, count(distinct x.pid) as people, count(*) as required, count(*) filter (where x.status = 'OK') as ok, count(*) filter (where x.status = 'MISSING') as missing, count(*) filter (where x.status = 'UPDATE_NEEDED') as update_needed, count(*) filter (where x.status = 'DUE') as due, "
-                + "case when count(*) = 0 then null else round(count(*) filter (where x.status = 'OK') * 100.0 / count(*)) end as percent_trained from (" + BASE + ") x where x.position_id is not null group by x.position_id order by percent_trained nulls last, max(x.position_name)", department)));
-        out.put("openReviews", jdbc.queryForObject("select count(*) from training_personnel_reviews r join app_users u on u.id = r.person_user_id where r.status = 'OPEN' and lower(trim(u.department)) = lower(trim((select name from departments where id = ?)))", Integer.class, department));
-        out.put("overdueActivities", jdbc.queryForObject("select count(*) from training_activities where organizer_department_id = ? and due_date < current_date and status in ('PLANNED','PENDING_APPROVAL','NOTIFIED','IN_PROGRESS','PENDING_QA_CONFIRMATION')", Integer.class, department));
+        out.put("positions", TrainingRows.camel(jdbc.queryForList(positionsSql(every) + " order by percent_trained nulls last, name", one)));
+        out.put("openReviews", jdbc.queryForObject("select count(*) from training_personnel_reviews r join app_users u on u.id = r.person_user_id where r.status = 'OPEN' and " + inDepartment, Integer.class, one));
+        out.put("overdueActivities", jdbc.queryForObject("select count(*) from training_activities where " + organizer + " and due_date < current_date and status in ('PLANNED','PENDING_APPROVAL','NOTIFIED','IN_PROGRESS','PENDING_QA_CONFIRMATION')", Integer.class, one));
         // Lines of the approved requirements of the department moved later than the month after the approved one (SOP.0003 5.3.6): not blocked, shown here.
-        out.put("linesBeyondSopWindow", jdbc.queryForObject("select count(*) from training_requirement_lines l join training_requirements r on r.id = l.requirement_id where r.department_id = ? and r.status = 'APPROVED' and l.postponed_from is not null and l.planned_month > l.postponed_from + interval '1 month'", Integer.class, department));
-        out.put("dueSoonActivities", jdbc.queryForObject("select count(*) from training_activities where organizer_department_id = ? and due_date between current_date and current_date + 14 and status in ('PLANNED','PENDING_APPROVAL','NOTIFIED','IN_PROGRESS','PENDING_QA_CONFIRMATION')", Integer.class, department));
+        out.put("linesBeyondSopWindow", jdbc.queryForObject("select count(*) from training_requirement_lines l join training_requirements r on r.id = l.requirement_id where " + (every ? "true" : "r.department_id = ?") + " and r.status = 'APPROVED' and l.postponed_from is not null and l.planned_month > l.postponed_from + interval '1 month'", Integer.class, one));
+        out.put("dueSoonActivities", jdbc.queryForObject("select count(*) from training_activities where " + organizer + " and due_date between current_date and current_date + 14 and status in ('PLANNED','PENDING_APPROVAL','NOTIFIED','IN_PROGRESS','PENDING_QA_CONFIRMATION')", Integer.class, one));
         return out;
     }
 

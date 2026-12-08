@@ -76,7 +76,9 @@ public class TrainingStore {
 
     /** One Audit Trail entry about a training requirement (the requirement is the object; its number is the entity code). */
     public void auditRequirement(UserAccount actor, String requestNo, UUID requirementId, String action, String from, String to, String comment) {
-        audit.logAs(actor, "TRAINING_REQUIREMENT", requestNo, requirementId, action, from, to, comment);
+        // The one thing done through here moves a line to another month: the two values are months, not statuses.
+        audit.logAs(actor, "TRAINING_REQUIREMENT", requestNo, requirementId, action, null, null, comment,
+                java.util.List.of(change("Planned Month", com.eqms.util.DateTimeFormatUtils.displayMonth(from), com.eqms.util.DateTimeFormatUtils.displayMonth(to))));
     }
 
     /** An Audit Trail entry about an activity that the system made by itself (a background step with no signed-in person): the actor is "System". */

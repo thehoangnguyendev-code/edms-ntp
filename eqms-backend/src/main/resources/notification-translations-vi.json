@@ -2237,5 +2237,50 @@
   "english": "5da2bee1152623b8fa7bb7cf58ea311bc8ffcf85c21b9ca469732dc82f14a820",
   "title": "{{titleVi}}",
   "summary": "{{messageVi}}"
- }
+ },
+{
+ "eventCode": "training.venue_changed",
+ "channel": "EMAIL",
+ "english": "09013b09be05442416711a46ac97304df191954aaab6df8b19b1d238e15ea04a",
+ "subject": "[EQMS] Đổi lịch phòng đào tạo: {{trainingNumber}}, Buổi {{sessionNo}}",
+ "body": "<p>Kính gửi {{recipientName}},</p><p>Buổi {{sessionNo}} của khoá đào tạo <b>{{trainingNumber}}</b> ({{sessionTopic}}) đã thay đổi. Thư này thay cho thư đã gửi trước.</p><p><b>Trước đó:</b> {{oldDate}}, {{oldVenue}}<br/><b>Hiện nay:</b> {{sessionDate}}, {{venue}}<br/><b>Số học viên:</b> {{traineeCount}}<br/><b>Giảng viên:</b> {{trainerName}}</p><p>Người thay đổi: {{changedBy}}.</p>",
+ "actionLabel": "Mở trong EQMS"
+},
+{
+ "eventCode": "training.venue_changed",
+ "channel": "IN_APP",
+ "english": "5da2bee1152623b8fa7bb7cf58ea311bc8ffcf85c21b9ca469732dc82f14a820",
+ "title": "{{title}}",
+ "summary": "{{message}}"
+},
+{
+ "eventCode": "training.venue_released",
+ "channel": "EMAIL",
+ "english": "22e1ad44cb7032a263343f3c5c1e05304c6fb576da23a306bbc44422512e92e7",
+ "subject": "[EQMS] Không còn cần phòng đào tạo: {{trainingNumber}}, Buổi {{sessionNo}}",
+ "body": "<p>Kính gửi {{recipientName}},</p><p>Buổi {{sessionNo}} của khoá đào tạo <b>{{trainingNumber}}</b> ({{sessionTopic}}) không còn cần phòng.</p><p><b>Ngày:</b> {{oldDate}}<br/><b>Địa điểm:</b> {{venue}}</p><p>Người thay đổi: {{changedBy}}. Không cần chuẩn bị nữa.</p>",
+ "actionLabel": "Mở trong EQMS"
+},
+{
+ "eventCode": "training.venue_released",
+ "channel": "IN_APP",
+ "english": "5da2bee1152623b8fa7bb7cf58ea311bc8ffcf85c21b9ca469732dc82f14a820",
+ "title": "{{title}}",
+ "summary": "{{message}}"
+},
+{
+ "eventCode": "training.venue_requested",
+ "channel": "EMAIL",
+ "english": "d1e5bfeb30b95e981121c164d064ba7f86d2e6169e6b1fdf18ca3f6a9456e9c7",
+ "subject": "[EQMS] Chuẩn bị phòng đào tạo: {{trainingNumber}}, Buổi {{sessionNo}}",
+ "body": "<p>Kính gửi {{recipientName}},</p><p>Buổi {{sessionNo}} của khoá đào tạo <b>{{trainingNumber}}</b> ({{sessionTopic}}) cần phòng. Đề nghị chuẩn bị.</p><p><b>Ngày:</b> {{sessionDate}}<br/><b>Địa điểm:</b> {{venue}}<br/><b>Số học viên:</b> {{traineeCount}}<br/><b>Giảng viên:</b> {{trainerName}}</p><p>Gửi khi đào tạo được thông báo bởi {{changedBy}}.</p>",
+ "actionLabel": "Mở trong EQMS"
+},
+{
+ "eventCode": "training.venue_requested",
+ "channel": "IN_APP",
+ "english": "5da2bee1152623b8fa7bb7cf58ea311bc8ffcf85c21b9ca469732dc82f14a820",
+ "title": "{{title}}",
+ "summary": "{{message}}"
+}
 ]

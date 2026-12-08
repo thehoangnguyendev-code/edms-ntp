@@ -1,5 +1,6 @@
 package com.eqms.service;
 
+import com.eqms.util.AuditChanges;
 import com.eqms.auth.CurrentUserService;
 import com.eqms.dto.dictionary.DocumentSubTypeDictionaryRequest;
 import com.eqms.dto.dictionary.DocumentSubTypeDictionaryResponse;
@@ -151,7 +152,8 @@ public class DocumentTypeAdminService {
         applyDocumentType(documentType, request, true);
         documentTypeRepository.save(documentType);
         auditTrailService.log("DOCUMENT_TYPE", documentType.getName(), documentType.getId(), ACTION_DOCUMENT_TYPE_CREATED, null, null,
-                DictionaryQuerySupport.buildCreateComment("Document Type", documentType.getName(), documentType.getShortCode()));
+                DictionaryQuerySupport.buildCreateComment("Document Type", documentType.getName(), documentType.getShortCode()),
+                AuditChanges.diff(null, toDocumentTypeResponse(documentType)));
         return toDocumentTypeResponse(documentType);
     }
 
@@ -160,10 +162,12 @@ public class DocumentTypeAdminService {
         requireManage();
         DocumentType documentType = requireDocumentType(id);
         String before = describeDocumentType(documentType);
+        var beforeView = toDocumentTypeResponse(documentType);
         validateUniqueDocumentType(id, request.name(), request.shortCode());
         applyDocumentType(documentType, request, false);
         auditTrailService.log("DOCUMENT_TYPE", documentType.getName(), documentType.getId(), ACTION_DOCUMENT_TYPE_UPDATED, null, null,
-                DictionaryQuerySupport.buildUpdateComment("Document Type", before, describeDocumentType(documentType)));
+                DictionaryQuerySupport.buildUpdateComment("Document Type", before, describeDocumentType(documentType)),
+                AuditChanges.diff(beforeView, toDocumentTypeResponse(documentType)));
         return toDocumentTypeResponse(documentType);
     }
 
@@ -214,7 +218,8 @@ public class DocumentTypeAdminService {
         applyDocumentSubType(subType, request, documentType, true);
         documentSubTypeRepository.save(subType);
         auditTrailService.log("DOCUMENT_SUB_TYPE", subType.getName(), subType.getId(), ACTION_DOCUMENT_SUB_TYPE_CREATED, null, null,
-                DictionaryQuerySupport.buildCreateComment("Document Sub-Type", subType.getName(), documentType.getName()));
+                DictionaryQuerySupport.buildCreateComment("Document Sub-Type", subType.getName(), documentType.getName()),
+                AuditChanges.diff(null, toDocumentSubTypeResponse(subType)));
         return toDocumentSubTypeResponse(subType);
     }
 
@@ -223,6 +228,7 @@ public class DocumentTypeAdminService {
         requireManage();
         DocumentSubType subType = requireDocumentSubType(id);
         String before = describeDocumentSubType(subType);
+        var beforeView = toDocumentSubTypeResponse(subType);
         DocumentType documentType = requireDocumentTypeById(request.documentTypeId());
         validateUniqueDocumentSubType(id, documentType.getId(), request.name());
         // A Document keeps its Type and Sub-Type together; moving an in-use Sub-Type to another Document
@@ -237,7 +243,8 @@ public class DocumentTypeAdminService {
         // Documents keep a display copy of the name; keep it aligned so a renamed Sub-Type still resolves on edit.
         documentRecordRepository.updateSubTypeNameBySubTypeId(id, subType.getName());
         auditTrailService.log("DOCUMENT_SUB_TYPE", subType.getName(), subType.getId(), ACTION_DOCUMENT_SUB_TYPE_UPDATED, null, null,
-                DictionaryQuerySupport.buildUpdateComment("Document Sub-Type", before, describeDocumentSubType(subType)));
+                DictionaryQuerySupport.buildUpdateComment("Document Sub-Type", before, describeDocumentSubType(subType)),
+                AuditChanges.diff(beforeView, toDocumentSubTypeResponse(subType)));
         return toDocumentSubTypeResponse(subType);
     }
 
@@ -283,6 +290,7 @@ public class DocumentTypeAdminService {
         if (request.skipReview() != null) documentType.setSkipReview(request.skipReview());
         if (request.skipApproval() != null) documentType.setSkipApproval(request.skipApproval());
         if (request.skipTraining() != null) documentType.setSkipTraining(request.skipTraining());
+        if (request.allowsOnlineRecords() != null) documentType.setAllowsOnlineRecords(request.allowsOnlineRecords());
         if (request.nameFormatId() != null) {
             DocumentNameFormat format = documentNameFormatRepository.findById(request.nameFormatId())
                     .orElseThrow(() -> new EntityNotFoundException("Document name format not found"));
@@ -328,7 +336,8 @@ public class DocumentTypeAdminService {
                 documentType.getPeriodicReviewCycleMonths(),
                 documentType.isSkipReview(),
                 documentType.isSkipApproval(),
-                documentType.isSkipTraining()
+                documentType.isSkipTraining(),
+                documentType.isAllowsOnlineRecords()
         );
     }
 
@@ -445,7 +454,7 @@ public class DocumentTypeAdminService {
         if (documentType == null) {
             return null;
         }
-        String skipped = (documentType.isSkipReview() ? " skips Review" : "") + (documentType.isSkipApproval() ? " skips Approval" : "") + (documentType.isSkipTraining() ? " skips Training" : "");
+        String skipped = (documentType.isSkipReview() ? " skips Review" : "") + (documentType.isSkipApproval() ? " skips Approval" : "") + (documentType.isSkipTraining() ? " skips Training" : "") + (documentType.isAllowsOnlineRecords() ? " allows online records" : "");
         return documentType.getName() + " (" + DictionaryQuerySupport.safeText(documentType.getShortCode()) + ")" + (skipped.isEmpty() ? "" : " -" + skipped);
     }
 

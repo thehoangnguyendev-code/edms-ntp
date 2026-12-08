@@ -479,6 +479,7 @@ public class TrainingJobAssignmentService {
         requireStatus(j, "DRAFT");
         requireVersion(j, request == null ? null : request.version());
         validateDuties(request.duties());
+        Map<String, Object> before = get(actor, id);
         jdbc.update("update training_job_assignments set direct_superior_title=?, subordinate_titles=?, substitute_title=?, change_reason=?, jurisdiction=?, version=version+1, updated_at=now() where id=?",
                 blank(request.directSuperiorTitle()), blank(request.subordinateTitles()), blank(request.substituteTitle()), blank(request.changeReason()), blank(request.jurisdiction()), id);
         jdbc.update("delete from training_job_assignment_duties where assignment_id=?", id);
@@ -487,8 +488,9 @@ public class TrainingJobAssignmentService {
             jdbc.update("delete from training_job_required_items where assignment_id=?", id);
             writeRequired(id, request.requiredTopics(), request.requiredDocumentIds());
         }
-        audit.logAs(actor, TYPE, auditCode(id), id, "TRAINING_JOB_ASSIGNMENT_UPDATED", null, null, "Draft changed");
-        return get(actor, id);
+        Map<String, Object> after = get(actor, id);
+        audit.logAs(actor, TYPE, auditCode(id), id, "TRAINING_JOB_ASSIGNMENT_UPDATED", null, null, "Draft changed", com.eqms.util.AuditChanges.diff(before, after));
+        return after;
     }
 
     /** The assignment may go ahead before the training is complete only if someone designated approves an exception with a reason. */

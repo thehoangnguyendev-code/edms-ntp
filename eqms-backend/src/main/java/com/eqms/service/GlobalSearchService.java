@@ -220,7 +220,7 @@ public class GlobalSearchService {
             }
             asked.add(source);
             try {
-                futures.add(executor.submit(source.query()::get));
+                futures.add(executor.submit(() -> com.eqms.util.SearchBreadth.onShownColumns(source.query())));
             } catch (RejectedExecutionException busy) {
                 futures.add(null);
             }

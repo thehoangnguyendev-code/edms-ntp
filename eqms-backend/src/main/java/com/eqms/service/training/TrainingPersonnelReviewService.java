@@ -353,7 +353,7 @@ public class TrainingPersonnelReviewService {
                 request.status(), note, done ? actor.getId() : null, done, id, itemCode);
         String label = item.get("title") != null ? (String) item.get("title") : EARLIER_LABELS.getOrDefault(itemCode, itemCode);
         audit.logAs(actor, TYPE, auditCode(id), id, "TRAINING_PERSONNEL_REVIEW_ITEM", null, request.status(), label + (note == null ? "" : ". " + note),
-                noteChanges(TrainingStore.change(label + " › Status", null, TrainingStore.words(request.status())), note));
+                itemChanges(label, item, request.status(), note));
         sync(id);
         if (pending(id) == 0) tellCloser(actor, r);
         return get(actor, id);
@@ -383,7 +383,7 @@ public class TrainingPersonnelReviewService {
         String after = lineSignature(id);
         if (after.equals(before)) return shown;
         audit.logAs(actor, TYPE, auditCode(id), id, "TRAINING_PERSONNEL_REVIEW_CHECKLIST_UPDATED", null, null, "Checklist updated from the matrix and the checklist template",
-                List.of(TrainingStore.change("Checklist Lines", before.isEmpty() ? 0 : before.split("\n").length, after.isEmpty() ? 0 : after.split("\n").length)));
+                com.eqms.util.AuditChanges.diff(shown, get(actor, id)));
         return get(actor, id);
     }
 
@@ -395,10 +395,11 @@ public class TrainingPersonnelReviewService {
     public Map<String, Object> setJobRoles(UserAccount actor, UUID id, JobRolesRequest request) {
         manageOpen(actor, id);
         List<UUID> roles = request == null || request.jobRoleIds() == null ? List.of() : request.jobRoleIds();
+        List<String> previous = jdbc.queryForList("select jr.name from training_job_roles jr where jr.id in (select unnest(job_role_ids) from training_personnel_reviews where id = ?) order by jr.name", String.class, id);
         writeJobRoles(id, roles);
         List<String> names = jdbc.queryForList("select jr.name from training_job_roles jr where jr.id in (select unnest(job_role_ids) from training_personnel_reviews where id = ?) order by jr.name", String.class, id);
         audit.logAs(actor, TYPE, auditCode(id), id, "TRAINING_PERSONNEL_REVIEW_JOB_ROLES", null, null, names.isEmpty() ? "No Job Role" : String.join(", ", names),
-                List.of(TrainingStore.change("Job Roles", null, names.isEmpty() ? "none" : String.join(", ", names))));
+                List.of(TrainingStore.change("Job Roles", previous.isEmpty() ? "none" : String.join(", ", previous), names.isEmpty() ? "none" : String.join(", ", names))));
         sync(id);
         return get(actor, id);
     }
@@ -805,6 +806,15 @@ public class TrainingPersonnelReviewService {
     }
 
     /** The change of a review entry, and the note the person wrote when there is one. */
+    /** The status of a line before and after, and its note when that changed. */
+    private static List<com.eqms.dto.audittrail.AuditTrailChangeResponse> itemChanges(String label, Map<String, Object> before, String status, String note) {
+        String was = before.get("status") == null ? null : TrainingStore.words(String.valueOf(before.get("status")));
+        List<com.eqms.dto.audittrail.AuditTrailChangeResponse> changes = new java.util.ArrayList<>();
+        changes.add(TrainingStore.change(label + " › Status", was, TrainingStore.words(status)));
+        if (!java.util.Objects.equals(before.get("note"), note)) changes.add(TrainingStore.change("Note", before.get("note"), note));
+        return changes;
+    }
+
     private static List<com.eqms.dto.audittrail.AuditTrailChangeResponse> noteChanges(com.eqms.dto.audittrail.AuditTrailChangeResponse main, String note) {
         return note == null ? List.of(main) : List.of(main, TrainingStore.change("Note", null, note));
     }

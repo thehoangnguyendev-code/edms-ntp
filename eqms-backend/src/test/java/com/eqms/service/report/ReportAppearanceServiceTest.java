@@ -125,7 +125,7 @@ class ReportAppearanceServiceTest {
         verify(jdbc, never()).update(startsWith("delete"), any(Object[].class));
         service.delete(admin, other);
         verify(jdbc).update(startsWith("delete from report_appearances"), eq(other));
-        verify(audit).logAs(eq(admin), eq("REPORT_APPEARANCE"), eq("Draft"), eq(other), eq("REPORT_APPEARANCE_DELETED"), eq("INACTIVE"), isNull(), anyString());
+        verify(audit).logAs(eq(admin), eq("REPORT_APPEARANCE"), eq("Draft"), eq(other), eq("REPORT_APPEARANCE_DELETED"), eq("INACTIVE"), isNull(), anyString(), org.mockito.ArgumentMatchers.anyList());
     }
 
     @Test

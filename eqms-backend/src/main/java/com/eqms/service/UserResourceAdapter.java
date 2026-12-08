@@ -56,7 +56,6 @@ public class UserResourceAdapter implements ResourceAuthorizationAdapter {
             case "SUSPEND", "TERMINATE", "REINSTATE", "UNLOCK", "UPDATE" -> "settings.user.edit";
             case "RESET_PASSWORD" -> "settings.user.reset_password";
             case "FORCE_LOGOUT" -> "settings.user.force_logout";
-            case "DELETE" -> "settings.user.delete";
             case "VIEW" -> "settings.user.view";
             default -> null;
         };

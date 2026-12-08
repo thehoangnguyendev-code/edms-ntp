@@ -40,19 +40,22 @@ public class ControlledCopyBatchDiscrepancyScanner {
     private final ControlledCopyBatchStatusDiscrepancyRepository discrepancyRepository;
     private final ControlledCopyBatchStatusService controlledCopyBatchStatusService;
     private final DistributedSchedulerLockService schedulerLockService;
+    private final AuditTrailService auditTrailService;
 
     public ControlledCopyBatchDiscrepancyScanner(
             ControlledCopyDistributionBatchRepository batchRepository,
             ControlledCopyRepository controlledCopyRepository,
             ControlledCopyBatchStatusDiscrepancyRepository discrepancyRepository,
             ControlledCopyBatchStatusService controlledCopyBatchStatusService,
-            DistributedSchedulerLockService schedulerLockService
+            DistributedSchedulerLockService schedulerLockService,
+            AuditTrailService auditTrailService
     ) {
         this.batchRepository = batchRepository;
         this.controlledCopyRepository = controlledCopyRepository;
         this.discrepancyRepository = discrepancyRepository;
         this.controlledCopyBatchStatusService = controlledCopyBatchStatusService;
         this.schedulerLockService = schedulerLockService;
+        this.auditTrailService = auditTrailService;
     }
 
     @Scheduled(cron = "0 0 * * * *")
@@ -110,12 +113,21 @@ public class ControlledCopyBatchDiscrepancyScanner {
                 discrepancy.setResolvedAt(now);
                 discrepancy.setLastCheckedAt(now);
                 discrepancyRepository.save(discrepancy);
+                record(batch, "BATCH_STATUS_DISCREPANCY_RESOLVED", "OPEN", "RESOLVED", "The batch agrees with its copies again",
+                        discrepancy.getExpectedStatusCode(), discrepancy.getActualStatusCode(), null, null);
             });
             return false;
         }
 
         if (existingOpen.isPresent()) {
             ControlledCopyBatchStatusDiscrepancy discrepancy = existingOpen.get();
+            String expectedBefore = discrepancy.getExpectedStatusCode();
+            String actualBefore = discrepancy.getActualStatusCode();
+            // checked again every hour: only a mismatch that is not the same as before is a change
+            if (!java.util.Objects.equals(expectedBefore, expected) || !java.util.Objects.equals(actualBefore, actual)) {
+                record(batch, "BATCH_STATUS_DISCREPANCY_CHANGED", null, null, "The mismatch between the batch and its copies changed",
+                        expectedBefore, actualBefore, expected, actual);
+            }
             discrepancy.setActualStatusCode(actual);
             discrepancy.setExpectedStatusCode(expected);
             discrepancy.setLastCheckedAt(now);
@@ -130,8 +142,16 @@ public class ControlledCopyBatchDiscrepancyScanner {
             discrepancy.setDetectedAt(now);
             discrepancy.setLastCheckedAt(now);
             discrepancyRepository.save(discrepancy);
+            record(batch, "BATCH_STATUS_DISCREPANCY_DETECTED", null, "OPEN", "The status of the batch does not agree with its copies", null, null, expected, actual);
         }
         return true;
+    }
+
+    private void record(ControlledCopyDistributionBatch batch, String action, String from, String to, String comment,
+            String expectedBefore, String actualBefore, String expectedAfter, String actualAfter) {
+        auditTrailService.logSystem("CONTROLLED_COPY_DISTRIBUTION_BATCH", batch.getBatchNumber(), batch.getId(), action, from, to, comment, List.of(
+                com.eqms.util.AuditChanges.of("Expected Status", expectedBefore, expectedAfter),
+                com.eqms.util.AuditChanges.of("Actual Status", actualBefore, actualAfter)));
     }
 
     private String normalize(String value) {

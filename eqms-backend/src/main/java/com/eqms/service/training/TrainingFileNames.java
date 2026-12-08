@@ -110,7 +110,7 @@ public class TrainingFileNames {
     }
 
     /** Without accents, the characters a file system refuses and the blanks become "-"; a name never starts or ends with a separator. */
-    static String sanitize(String text) {
+    public static String sanitize(String text) {
         if (text == null) return "";
         String plain = Normalizer.normalize(text.replace('đ', 'd').replace('Đ', 'D'), Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
         return plain.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]+", "-").replaceAll("\\s+", "-").replaceAll("-{2,}", "-").replaceAll("^-+|-+$", "");

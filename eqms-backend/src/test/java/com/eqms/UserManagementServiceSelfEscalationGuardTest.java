@@ -147,16 +147,6 @@ class UserManagementServiceSelfEscalationGuardTest {
     }
 
     @Test
-    void deleteUser_engineDeniesOutOfScope_isBlocked() {
-        when(currentUserService.requireCurrentUser()).thenReturn(target);
-        stubValidSignatureFor(target);
-        stubEngineDecision(AuthorizationDecision.deny("OUT_OF_SCOPE"));
-
-        assertThrows(IllegalArgumentException.class, () -> userManagementService.deleteUser(targetId, "sig-token", httpRequest()));
-        verify(userRepository, never()).delete(any(UserAccount.class));
-    }
-
-    @Test
     void suspendUser_engineDeniesLastActiveAdmin_isBlockedWithLastAdminMessage() {
         when(currentUserService.requireCurrentUser()).thenReturn(otherAdmin);
         stubValidSignatureFor(otherAdmin);

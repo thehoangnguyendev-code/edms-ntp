@@ -91,4 +91,19 @@ public class SecurityChangeSignatureService {
                 entityType, entityId, entityName, actor, signatureToken,
                 meaning, reason, null, oldValue, newValue);
     }
+
+    /**
+     * The signature as a document shows it, in the one format of the E-Sign Configuration (name, what was done, date and time). When no signature record was made (e-signature not
+     * required) the same block is written from the signer, the meaning and the time.
+     */
+    public String renderBlock(ElectronicSignature signature, UserAccount signer, String meaning, java.time.Instant at) {
+        if (signature != null) return electronicSignatureService.renderSignatureBlock(signature);
+        ElectronicSignature plain = new ElectronicSignature();
+        plain.setStatus("SIGNED");
+        plain.setFullName(signer.getFullName());
+        plain.setMeaning(meaning);
+        plain.setSignedAt(at);
+        plain.setTimezone(com.eqms.util.DateTimeFormatUtils.ZONE_ID);
+        return electronicSignatureService.renderSignatureBlock(plain);
+    }
 }

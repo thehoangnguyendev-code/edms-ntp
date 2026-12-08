@@ -27,6 +27,7 @@ public final class PublicPaths {
             new Alias("/documents/controlled-copy", "/document-control/controlled-copy", false),
             new Alias("/documents/uncontrolled-copies", "/document-control/uncontrolled-copies", false),
             new Alias("/documents/records", "/document-control/records", false),
+            new Alias("/documents/online-records", "/document-control/online-records", false),
             new Alias("/documents/workflow", "/document-control/workflow", false),
             new Alias("/documents/templates", "/document-control/templates", false),
             new Alias("/documents/administration", "/system-administration/document-administration", false),

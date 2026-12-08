@@ -242,7 +242,7 @@ public class ReportTemplateRevisionService {
             String me = actor.getId().toString();
             // Waiting for approval, and the person may decide it: GMP approval for a GMP template, the ordinary approval for the others.
             where.append(" and r.status='PENDING_APPROVAL' and (((").append(GMP_SQL).append(") and ?) or (not (").append(GMP_SQL).append(") and ?))");
-            args.add(held.contains("reports.definition.approve_gmp"));
+            args.add(held.contains("reports.definition.approve")); // one approval permission (REPORT-PHASE2 A1)
             args.add(held.contains("reports.definition.approve"));
             // The author and the submitter of a revision do not decide it.
             where.append(" and coalesce(cast(r.last_changed_by_user_id as text),'') <> ? and coalesce(cast(r.submitted_by_user_id as text),'') <> ?");

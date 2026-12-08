@@ -168,8 +168,16 @@ public class TrainingVendorService {
         requireNameFree(name, id);
         jdbc.update("update training_approved_providers set name = ?, reference = ?, valid_until = ? where id = ?", name, blankToNull(request.reference()), request.validUntil(), id);
         audit.logAs(actor, TYPE, name, id, "TRAINING_VENDOR_UPDATED", "DRAFT", "DRAFT", blankToNull(request.reference()),
-                java.util.List.of(com.eqms.util.AuditChanges.of("Reference",null,blankToNull(request.reference()))));
+                com.eqms.util.AuditChanges.diff(vendorValues(v.get("name"), v.get("reference"), v.get("valid_until")), vendorValues(name, blankToNull(request.reference()), request.validUntil())));
         return get(actor, id);
+    }
+
+    private static Map<String, String> vendorValues(Object name, Object reference, Object validUntil) {
+        Map<String, String> values = new java.util.LinkedHashMap<>();
+        values.put("name", name == null ? null : String.valueOf(name));
+        values.put("reference", reference == null ? null : String.valueOf(reference));
+        values.put("validUntil", validUntil == null ? null : String.valueOf(validUntil));
+        return values;
     }
 
     /** Approves a Draft with the electronic signature of a person other than the one who wrote it. */

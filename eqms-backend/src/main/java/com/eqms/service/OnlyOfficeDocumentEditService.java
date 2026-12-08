@@ -410,6 +410,61 @@ public class OnlyOfficeDocumentEditService {
         return rootConfig;
     }
 
+    /**
+     * The editor of the working version of an online record (Word or Excel). The key belongs to the version, so a reopened editor continues the same session; download and print stay off:
+     * the record stays in the system.
+     */
+    public ObjectNode buildOnlineRecordEditConfig(UUID versionId, String documentKey, String fileName, UserAccount currentUser) {
+        OnlyOfficeConfigurationService.OnlyOfficeConfiguration config = configurationService.getEffectiveConfiguration();
+        if (!config.enabled() || !StringUtils.hasText(config.jwtSecret())) {
+            throw new IllegalStateException("OnlyOffice Document Server is not configured");
+        }
+        SecretKey secret = Keys.hmacShaKeyFor(config.jwtSecret().getBytes(StandardCharsets.UTF_8));
+        Instant now = Instant.now();
+        String accessToken = Jwts.builder().subject(currentUser.getId().toString()).claim("purpose", "online-record-edit").claim("file", versionId.toString())
+                .issuedAt(Date.from(now)).expiration(Date.from(now.plus(Duration.ofHours(14)))).signWith(secret).compact();
+        String extension = fileExtension(fileName);
+
+        ObjectNode documentNode = objectMapper.createObjectNode();
+        documentNode.put("fileType", extension);
+        documentNode.put("key", documentKey);
+        documentNode.put("title", fileName);
+        documentNode.put("url", config.callbackBaseUrl() + "/onlyoffice/stored-file/online-record-edit/" + versionId + "?token=" + accessToken);
+        ObjectNode permissions = objectMapper.createObjectNode();
+        permissions.put("edit", true);
+        permissions.put("comment", true);
+        permissions.put("download", false);
+        permissions.put("print", false);
+        documentNode.set("permissions", permissions);
+
+        ObjectNode editorConfigNode = objectMapper.createObjectNode();
+        editorConfigNode.put("mode", "edit");
+        editorConfigNode.put("callbackUrl", config.callbackBaseUrl() + "/onlyoffice/online-record-callback/" + versionId + "?token=" + accessToken);
+        ObjectNode user = objectMapper.createObjectNode();
+        user.put("id", currentUser.getId().toString());
+        user.put("name", currentUser.getFullName());
+        editorConfigNode.set("user", user);
+        ObjectNode customization = objectMapper.createObjectNode();
+        applyDefaultTheme(customization);
+        customization.put("forcesave", true);
+        editorConfigNode.set("customization", customization);
+
+        ObjectNode rootConfig = objectMapper.createObjectNode();
+        rootConfig.put("documentType", "xlsx".equals(extension) ? "cell" : "word");
+        rootConfig.set("document", documentNode);
+        rootConfig.set("editorConfig", editorConfigNode);
+        rootConfig.put("token", signConfig(rootConfig, config.jwtSecret()));
+        return rootConfig;
+    }
+
+    /** Asks the document server to save the open session with this key now; the codes are those of {@link #sendForceSave}. */
+    public int forceSaveByKey(String documentKey) {
+        ObjectNode body = objectMapper.createObjectNode();
+        body.put("c", "forcesave");
+        body.put("key", documentKey);
+        return sendCommand(body);
+    }
+
     /** Checks the token of an edit session of a training file and returns the person who opened it. */
     public UUID verifyTrainingEditToken(UUID sessionId, String token) {
         verifyStoredFileToken("training-edit", sessionId, token);

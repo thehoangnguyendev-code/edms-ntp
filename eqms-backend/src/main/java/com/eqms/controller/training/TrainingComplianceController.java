@@ -27,7 +27,14 @@ public class TrainingComplianceController {
     }
 
     @GetMapping("/summary")
-    public ResponseEntity<?> summary(@RequestParam(required = false) UUID departmentId) { return ResponseEntity.ok(compliance.summary(users.requireCurrentUser(), departmentId)); }
+    public ResponseEntity<?> summary(@RequestParam(required = false) UUID departmentId, @RequestParam(required = false) String search) { return ResponseEntity.ok(compliance.summary(users.requireCurrentUser(), departmentId, search)); }
+
+    @GetMapping("/summary/positions")
+    public ResponseEntity<?> summaryPositions(@RequestParam(required = false) UUID departmentId, @RequestParam(required = false) String search,
+                                              @RequestParam(required = false) String sortBy, @RequestParam(required = false) String sortDirection,
+                                              @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "10") int limit) {
+        return ResponseEntity.ok(compliance.summaryPositions(users.requireCurrentUser(), departmentId, search, sortBy, sortDirection, page, limit));
+    }
 
     @GetMapping("/coverage")
     public ResponseEntity<?> coverage(@RequestParam(required = false) UUID departmentId, @RequestParam(required = false) String status, @RequestParam(defaultValue = "false") boolean newOnly, @RequestParam(required = false) String search, @RequestParam(required = false) UUID rowId,

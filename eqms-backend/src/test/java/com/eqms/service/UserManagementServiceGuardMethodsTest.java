@@ -89,7 +89,6 @@ class UserManagementServiceGuardMethodsTest {
     void isSelfTargetingBlocked_guardedActionsOnly() {
         assertTrue(userManagementService.isSelfTargetingBlocked(targetId, targetId, "SUSPEND"));
         assertTrue(userManagementService.isSelfTargetingBlocked(targetId, targetId, "TERMINATE"));
-        assertTrue(userManagementService.isSelfTargetingBlocked(targetId, targetId, "DELETE"));
         assertFalse(userManagementService.isSelfTargetingBlocked(targetId, targetId, "UPDATE"));
         assertFalse(userManagementService.isSelfTargetingBlocked(targetId, otherAdminId, "SUSPEND"));
     }
@@ -146,7 +145,7 @@ class UserManagementServiceGuardMethodsTest {
                 null, null, null, null, null, null, null, null, null, null,
                 null, null, null, null, null, null, null, null, null, null,
                 null, null, null, null, null, null, null, null,
-                "data:image/png;base64," + "B".repeat(50_000), null, null);
+                "data:image/png;base64," + "B".repeat(50_000), null);
 
         List<AuditTrailChangeResponse> changes = (List<AuditTrailChangeResponse>)
                 ReflectionTestUtils.invokeMethod(userManagementService, "detectUserChanges", target, request);
@@ -166,7 +165,7 @@ class UserManagementServiceGuardMethodsTest {
         UpdateUserRequest request = new UpdateUserRequest(
                 null, null, null, null, null, null, null, null, null, null,
                 null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, same, null, null);
+                null, null, null, null, null, null, null, null, same, null);
 
         List<AuditTrailChangeResponse> changes = (List<AuditTrailChangeResponse>)
                 ReflectionTestUtils.invokeMethod(userManagementService, "detectUserChanges", target, request);

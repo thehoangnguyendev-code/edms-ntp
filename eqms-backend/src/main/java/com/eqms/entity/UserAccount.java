@@ -140,11 +140,6 @@ public class UserAccount {
     @Column(name = "notification_preferences", columnDefinition = "TEXT", nullable = false)
     private String notificationPreferences = "{}";
 
-    /** Where this user lands immediately after login: DASHBOARD (default), NOTIFICATIONS, or
-     *  KNOWLEDGE. Set by Settings > Users create/edit; see UserManagementService#applyCreateOrUpdate. */
-    @Column(name = "home_page", nullable = false, length = 40)
-    private String homePage = "DASHBOARD";
-
     @Column(name = "failed_login_count", nullable = false)
     private int failedLoginCount;
 
@@ -200,9 +195,6 @@ public class UserAccount {
         }
         if (notificationPreferences == null || notificationPreferences.isBlank()) {
             notificationPreferences = "{}";
-        }
-        if (homePage == null || homePage.isBlank()) {
-            homePage = "DASHBOARD";
         }
     }
 
@@ -481,14 +473,6 @@ public class UserAccount {
 
     public void setNotificationPreferences(String notificationPreferences) {
         this.notificationPreferences = notificationPreferences;
-    }
-
-    public String getHomePage() {
-        return homePage;
-    }
-
-    public void setHomePage(String homePage) {
-        this.homePage = homePage;
     }
 
     public int getFailedLoginCount() {

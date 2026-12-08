@@ -407,4 +407,15 @@ class SystemConfigurationServiceBrandingTest {
         org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () -> SystemConfigurationService.validateFooter(json.readTree("{\"systemFooterLeft\":5}")));
         org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () -> SystemConfigurationService.validateFooter(json.readTree("{\"footerShowOnDesktop\":\"yes\"}")));
     }
+
+    @org.junit.jupiter.api.Test
+    void statCardStyleIsStripUnlessTintWasChosen_andAnythingElseIsRefused() throws Exception {
+        assertEquals("STRIP", serviceWithGeneral("{}").getPublicBranding().statCardStyle());
+        assertEquals("TINT", serviceWithGeneral("{\"appearance\":{\"statCardStyle\":\"TINT\"}}").getPublicBranding().statCardStyle());
+        assertEquals("STRIP", serviceWithGeneral("{\"appearance\":{\"statCardStyle\":\"icon\"}}").getPublicBranding().statCardStyle());
+        var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        assertDoesNotThrow(() -> SystemConfigurationService.validateStatCardStyle(mapper.readTree("{\"appearance\":{\"statCardStyle\":\"TINT\"}}")));
+        var bad = mapper.readTree("{\"appearance\":{\"statCardStyle\":\"ACCENT\"}}");
+        assertThrows(IllegalArgumentException.class, () -> SystemConfigurationService.validateStatCardStyle(bad));
+    }
 }

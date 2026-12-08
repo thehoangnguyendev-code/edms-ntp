@@ -151,14 +151,8 @@ public class PublishingTemplateService {
         UserAccount currentUser = currentUserService.requireCurrentUser();
         PublishingTemplate template = requireTemplate(id);
         String nextStatus = normalizeTemplateStatus(request.status());
-        java.util.List<AuditTrailChangeResponse> changes = new java.util.ArrayList<>();
-        String beforeName = template.getTemplateName();
-        String beforeType = template.getDocumentType();
-        String beforeDescription = template.getDescription();
+        PublishingTemplateResponse beforeView = toResponse(template);
         String beforeStatus = template.getStatus();
-        String beforeMode = template.getPublishingMode();
-        String beforeCoverOrientation = template.getCoverOrientation();
-        String beforeBodyOrientation = template.getBodyOrientation();
         template.setTemplateName(validatedTemplateName(request, template.getId()));
         template.setDocumentType(normalizeOptional(request.documentType()));
         template.setDescription(normalizeOptional(request.description()));
@@ -174,13 +168,7 @@ public class PublishingTemplateService {
         template.setUpdatedBy(currentUser.getFullName());
         template.touch();
         templateRepository.save(template);
-        addChange(changes, "Template Name", beforeName, template.getTemplateName());
-        addChange(changes, "Document Type", beforeType, template.getDocumentType());
-        addChange(changes, "Description", beforeDescription, template.getDescription());
-        addChange(changes, "Status", beforeStatus, template.getStatus());
-        addChange(changes, "Publishing Mode", beforeMode, template.getPublishingMode());
-        addChange(changes, "Cover Orientation", beforeCoverOrientation, template.getCoverOrientation());
-        addChange(changes, "Body Orientation", beforeBodyOrientation, template.getBodyOrientation());
+        java.util.List<AuditTrailChangeResponse> changes = com.eqms.util.AuditChanges.diff(beforeView, toResponse(template));
         auditTrailService.logAs(currentUser, "PUBLISHING_TEMPLATE", template.getTemplateName(), template.getId(),
                 "PUBLISHING_TEMPLATE_UPDATED", beforeStatus, template.getStatus(),
                 "Saved Publishing Template: " + template.getTemplateName(), changes);

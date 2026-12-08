@@ -298,6 +298,7 @@ public class TrainingRequirementService {
         requireVersion(r, request == null ? null : request.version());
         if (request.lines() == null) throw new IllegalArgumentException("TRAINING_REQUIREMENT_LINES_REQUIRED");
         int year = ((Number) r.get("year")).intValue();
+        Map<String, Object> before = get(actor, id);
         jdbc.update("delete from training_requirement_lines where requirement_id=?", id);
         Set<String> seen = new LinkedHashSet<>();
         int no = 0;
@@ -313,7 +314,7 @@ public class TrainingRequirementService {
         if (request.dueBy() != null) jdbc.update("update training_requirements set due_by=? where id=?", request.dueBy(), id);
         jdbc.update("update training_requirements set version=version+1, updated_at=now() where id=?", id);
         audit.logAs(actor, TYPE, String.valueOf(r.get("request_no")), id, "TRAINING_REQUIREMENT_SAVED", null, null, no + " lines saved",
-                java.util.List.of(TrainingStore.change("Lines Saved", null, no)));
+                com.eqms.util.AuditChanges.diff(before, get(actor, id)));
         return get(actor, id);
     }
 
@@ -431,7 +432,7 @@ public class TrainingRequirementService {
         LocalDate original = current;
         jdbc.update("update training_requirement_lines set planned_month=?, postponed_from=?, postpone_reason=? where id=?", current.plusMonths(1), original, request.reason().trim(), lineId);
         audit.logAs(actor, TYPE, String.valueOf(r.get("request_no")), (UUID) r.get("id"), "TRAINING_REQUIREMENT_LINE_POSTPONED", current.toString(), current.plusMonths(1).toString(), request.reason().trim(),
-                java.util.List.of(TrainingStore.change("Reason for Postponing", null, request.reason().trim())));
+                java.util.List.of(TrainingStore.change("Planned Month", com.eqms.util.DateTimeFormatUtils.displayMonth(current), com.eqms.util.DateTimeFormatUtils.displayMonth(current.plusMonths(1))), TrainingStore.change("Reason for Postponing", null, request.reason().trim())));
         return get(actor, (UUID) r.get("id"));
     }
 

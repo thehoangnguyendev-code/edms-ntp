@@ -105,6 +105,19 @@ class DocumentReopenIntegrationTest {
         return null;
     }
 
+    /** A document whose revisions may all be Obsoleted: the lifecycle guard refuses it for a revision still in Review, Approval, Training or Publishing. */
+    private DocumentRecord documentWhoseRevisionsCanBeObsoleted() {
+        for (DocumentRecord document : documentRepository.findAll()) {
+            if (document.isTemplate() || document.getStatus() == null || !"ACTIVE".equals(document.getStatus().getCode())) continue;
+            var revisions = revisionRepository.findAllByDocument_IdOrderByCreatedAtDesc(document.getId());
+            if (!revisions.isEmpty() && revisions.stream().allMatch(r -> r.getStatus() != null && List.of("EFFECTIVE", "DRAFT", "OBSOLETED").contains(r.getStatus().getCode()))) {
+                return document;
+            }
+        }
+        assumeTrue(false, "Seed data needs a document whose revisions can all be Obsoleted");
+        return null;
+    }
+
     private DocumentRecord documentWithoutRevisions() {
         for (DocumentRecord document : documentRepository.findAll()) {
             if (document.getStatus() != null && "DRAFT".equals(document.getStatus().getCode()) && !revisionRepository.existsByDocument_Id(document.getId())) {
@@ -251,7 +264,7 @@ class DocumentReopenIntegrationTest {
 
     @Test
     void a_reopened_document_without_an_effective_revision_can_be_prepared_for_its_next_revision() {
-        DocumentRecord document = documentWithRevisions();
+        DocumentRecord document = documentWhoseRevisionsCanBeObsoleted();
         // As after an Obsolete: every revision closed, the document closed and then reopened.
         revisionRepository.findAllByDocument_IdOrderByCreatedAtDesc(document.getId()).forEach(revision -> {
             revision.setStatus(revisionStatusRepository.findById("OBSOLETED").orElseThrow());

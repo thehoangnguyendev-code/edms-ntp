@@ -157,7 +157,8 @@ public class ReportNameFormatService {
                 id, request.code(), request.name().trim(), request.separator(), blankToNull(request.description()), noneActive);
         writeParts(id, request.parts());
         audit.logAs(actor, "REPORT_NAME_FORMAT", request.code(), id, "REPORT_NAME_FORMAT_CREATED", null, noneActive ? "ACTIVE" : "INACTIVE", request.reason().trim(),
-                com.eqms.util.AuditChanges.with("Reason", request.reason(), com.eqms.util.AuditChanges.of("Code",null,request.code())));
+                com.eqms.util.AuditChanges.with("Reason", request.reason(),
+                        com.eqms.util.AuditChanges.diff(null, detail(actor, id)).toArray(com.eqms.dto.audittrail.AuditTrailChangeResponse[]::new)));
         return detail(actor, id);
     }
 
@@ -170,12 +171,14 @@ public class ReportNameFormatService {
         if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "REPORT_NAME_FORMAT_NOT_FOUND");
         if (!Objects.equals(((Number) rows.getFirst().get("version")).intValue(), request.version())) throw new ResponseStatusException(HttpStatus.CONFLICT, "REPORT_NAME_FORMAT_VERSION_CHANGED");
         if (!request.code().equals(rows.getFirst().get("code"))) throw new IllegalArgumentException("REPORT_NAME_FORMAT_CODE_IMMUTABLE");
+        var before = detail(actor, id);
         jdbc.update("update report_name_formats set name=?, separator=?, description=?, version=version+1, updated_at=now() where id=?",
                 request.name().trim(), request.separator(), blankToNull(request.description()), id);
         jdbc.update("delete from report_name_format_parts where format_id=?", id);
         writeParts(id, request.parts());
         audit.logAs(actor, "REPORT_NAME_FORMAT", request.code(), id, "REPORT_NAME_FORMAT_UPDATED", null, null, request.reason().trim(),
-                com.eqms.util.AuditChanges.reason("Reason", request.reason()));
+                com.eqms.util.AuditChanges.with("Reason", request.reason(),
+                        com.eqms.util.AuditChanges.diff(before, detail(actor, id)).toArray(com.eqms.dto.audittrail.AuditTrailChangeResponse[]::new)));
         return detail(actor, id);
     }
 

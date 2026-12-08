@@ -68,6 +68,8 @@ public record PublicBrandingResponse(
         /** Where the picture panel of the Split sign-in screen stands: RIGHT (the form on the left, as before) or LEFT (the two swapped). RIGHT when the administrator set nothing. */
         String loginPanelSide,
         /** How the Split sign-in screen fills the window: FULL (the whole window) or CARD (a rounded card on the page). FULL when the administrator set nothing. */
-        String loginSplitFrame
+        String loginSplitFrame,
+        /** How the stat cards of every screen are drawn: STRIP (one framed block) or TINT (cards coloured by what the figure means); STRIP when the administrator set nothing. */
+        String statCardStyle
 ) {
 }

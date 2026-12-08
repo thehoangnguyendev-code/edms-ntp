@@ -95,7 +95,7 @@ public class TrainingReminderScheduler {
         LocalDate previous = today.withDayOfMonth(1).minusMonths(1);
         List<Map<String, Object>> rows = jdbc.queryForList("""
             select l.id, l.requirement_id, l.planned_month, r.request_no, r.prepared_by, r.created_by, r.department_id,
-                   coalesce(l.topic_text, d.document_name) as title, a.id as activity_id, a.training_number, a.status as activity_status, a.created_by as organizer_id
+                   coalesce(l.topic_text, d.document_name) as title, a.id as activity_id, a.training_number, a.status as activity_status, a.created_by as organizer_id, a.due_date as activity_due
               from training_requirement_lines l join training_requirements r on r.id = l.requirement_id
               left join documents d on d.id = l.document_id left join training_activities a on a.id = l.activity_id
              where r.status = 'APPROVED' and l.postponed_from is null and l.planned_month = ? and (a.id is null or a.status <> 'COMPLETED')
@@ -108,9 +108,13 @@ public class TrainingReminderScheduler {
             if (moved == 0) continue;
             if (row.get("activity_id") != null && !"CANCELLED".equals(row.get("activity_status"))) {
                 LocalDate due = next.with(java.time.temporal.TemporalAdjusters.lastDayOfMonth());
-                jdbc.update("update training_activities set due_date = ?, version = version + 1, updated_at = now() where id = ? and (due_date is null or due_date < ?)", due, row.get("activity_id"), due);
+                if (jdbc.update("update training_activities set due_date = ?, version = version + 1, updated_at = now() where id = ? and (due_date is null or due_date < ?)", due, row.get("activity_id"), due) > 0) {
+                    audit.logSystem("TRAINING_ACTIVITY", String.valueOf(row.get("training_number")), (UUID) row.get("activity_id"), "TRAINING_DUE_DATE_MOVED", null, null, reason,
+                            List.of(com.eqms.util.AuditChanges.of("Due Date", row.get("activity_due"), due)));
+                }
             }
-            audit.logSystem("TRAINING_REQUIREMENT", String.valueOf(row.get("request_no")), (UUID) row.get("requirement_id"), "TRAINING_REQUIREMENT_LINE_POSTPONED", current.toString(), next.toString(), reason);
+            audit.logSystem("TRAINING_REQUIREMENT", String.valueOf(row.get("request_no")), (UUID) row.get("requirement_id"), "TRAINING_REQUIREMENT_LINE_POSTPONED", null, null, reason,
+                    List.of(com.eqms.util.AuditChanges.of("Planned Month", com.eqms.util.DateTimeFormatUtils.displayMonth(current), com.eqms.util.DateTimeFormatUtils.displayMonth(next))));
             java.util.Set<UUID> told = new java.util.LinkedHashSet<>();
             for (String column : List.of("prepared_by", "created_by", "organizer_id")) if (row.get(column) != null) told.add((UUID) row.get(column));
             if (row.get("department_id") != null) told.addAll(jdbc.queryForList("select department_head_id from departments where id = ? and department_head_id is not null", UUID.class, row.get("department_id")));
