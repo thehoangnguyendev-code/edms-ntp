@@ -47,6 +47,8 @@
 !/.claude/skills/vercel-composition-patterns/**
 !/.claude/skills/web-design-guidelines/
 !/.claude/skills/web-design-guidelines/**
+!/.claude/skills/dashboard-design/
+!/.claude/skills/dashboard-design/**
 /.vscode/
 
 # Build artifacts
