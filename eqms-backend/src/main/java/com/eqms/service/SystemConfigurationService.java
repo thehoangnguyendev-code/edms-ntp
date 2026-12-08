@@ -1235,12 +1235,24 @@ public class SystemConfigurationService {
 
     @Transactional(readOnly = true)
     public boolean isMaintenanceModeEnabled() {
-        JsonNode general = requireConfiguration().getGeneralConfig();
-        if (general == null) {
-            return false;
-        }
-        JsonNode value = general.get("maintenanceMode");
+        JsonNode value = repository.findMaintenanceModeJson(DEFAULT_CONFIG_KEY).map(this::readJson).orElseGet(() -> {
+            JsonNode general = requireConfiguration().getGeneralConfig(); // no row yet: it is created with the defaults
+            return general == null ? null : general.get("maintenanceMode");
+        });
         return value != null && !value.isNull() && value.asBoolean(false);
+    }
+
+    private JsonNode readJson(String json) {
+        try {
+            return objectMapper.readTree(json);
+        } catch (com.fasterxml.jackson.core.JsonProcessingException unreadable) {
+            throw new IllegalStateException("A stored setting is not readable JSON", unreadable);
+        }
+    }
+
+    /** The Security settings alone, read fresh each time: the checks of a signed-in request must not load the whole configuration row. */
+    private JsonNode securityOnly() {
+        return repository.findSecurityConfig(DEFAULT_CONFIG_KEY).orElseGet(() -> requireConfiguration().getSecurityConfig());
     }
 
     @Transactional(readOnly = true)
@@ -2336,7 +2348,8 @@ public class SystemConfigurationService {
     }
 
     public int getSessionTimeoutMinutes() {
-        SystemConfiguration config = requireConfiguration();
+        SystemConfiguration config = new SystemConfiguration(); // never saved: carries the Security settings to the two readers below
+        config.setSecurityConfig(securityOnly());
         return isSessionTimeoutEnabled(config) ? getSessionTimeoutMinutes(config) : 0;
     }
 
@@ -2344,7 +2357,7 @@ public class SystemConfigurationService {
     public static final int DEFAULT_SESSION_MAX_LIFETIME_HOURS = 12;
 
     public int getSessionMaxLifetimeHours() {
-        JsonNode security = requireConfiguration().getSecurityConfig();
+        JsonNode security = securityOnly();
         JsonNode value = security == null ? null : security.get("sessionMaxLifetimeHours");
         return value != null && value.isIntegralNumber() && value.canConvertToInt() && value.intValue() >= 0
                 ? value.intValue() : DEFAULT_SESSION_MAX_LIFETIME_HOURS;
@@ -2381,13 +2394,13 @@ public class SystemConfigurationService {
 
     @Transactional(readOnly = true)
     public boolean isPasswordExpiryEnabled() {
-        JsonNode security = requireConfiguration().getSecurityConfig();
+        JsonNode security = securityOnly();
         return security != null && security.path("enablePasswordExpiry").asBoolean(false);
     }
 
     @Transactional(readOnly = true)
     public int getPasswordExpiryDays() {
-        JsonNode security = requireConfiguration().getSecurityConfig();
+        JsonNode security = securityOnly();
         if (security == null) {
             return 90;
         }

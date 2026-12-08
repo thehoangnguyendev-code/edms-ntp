@@ -154,20 +154,24 @@ public class TrainingMatrixCompletionService {
             List<UUID> rowIds = rows.stream().map(r -> (UUID) r.get("row_id")).toList();
             String rowMarks = String.join(",", java.util.Collections.nCopies(rowIds.size(), "?"));
             List<Object> factArgs = new ArrayList<>(pids);
+            factArgs.addAll(pids);
             factArgs.addAll(rowIds);
+            // The open activities of these people are read once (materialized): looked up per cell, they were most of the time of the grid.
             String factSql = """
+                with open_topics as materialized (
+                  select p.person_user_id, a.id as activity_id, t.document_number, training_topic_key(t.topic_text) as topic_key
+                    from training_participants p join training_activities a on a.id = p.activity_id join training_session_topics t on t.session_id = p.session_id
+                   where p.person_user_id in (%s) and a.status in ('PLANNED','PENDING_APPROVAL','NOTIFIED','IN_PROGRESS','PENDING_QA_CONFIRMATION') and p.state <> 'ABSENT')
                 select pe.pid, ro.row_id, st.status, st.last_done, st.last_revision as last_rev, oa.activity_id
                   from (select u.id as pid from app_users u where u.id in (%s)) pe
                   cross join (select r.id as row_id, r.topic_text as tname, d.document_number as dnum, r.annual_required as annual from training_matrix_rows r
                                left join documents d on d.id = r.document_id
                                where r.id in (%s)) ro
                   cross join lateral training_requirement_state(pe.pid, ro.dnum, ro.tname, ro.annual) st
-                  left join lateral (select a.id as activity_id from training_participants p join training_activities a on a.id = p.activity_id
-                                      join training_session_topics st on st.session_id = p.session_id
-                                      where p.person_user_id = pe.pid and a.status in ('PLANNED','PENDING_APPROVAL','NOTIFIED','IN_PROGRESS','PENDING_QA_CONFIRMATION') and p.state <> 'ABSENT'
-                                        and ((ro.dnum is not null and st.document_number = ro.dnum) or (ro.tname is not null and training_topic_key(st.topic_text) = training_topic_key(ro.tname)))
+                  left join lateral (select o.activity_id from open_topics o
+                                      where o.person_user_id = pe.pid and ((ro.dnum is not null and o.document_number = ro.dnum) or (ro.tname is not null and o.topic_key = training_topic_key(ro.tname)))
                                       limit 1) oa on true
-                """.formatted(peopleMarks, rowMarks);
+                """.formatted(peopleMarks, peopleMarks, rowMarks);
             for (Map<String, Object> f : jdbc.queryForList(factSql, factArgs.toArray())) {
                 facts.put(f.get("pid") + "|" + f.get("row_id"), f);
             }
