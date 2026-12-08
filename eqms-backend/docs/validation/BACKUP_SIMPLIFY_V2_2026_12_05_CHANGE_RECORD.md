@@ -54,3 +54,19 @@ The suite ran before the last source change (`MaintenanceModeStatusController`, 
 
 ## Rollback
 Source: `source_before_removal.tar.gz`. Main database before V922: `pre_v922/eqms-database_before_V922.dump`; removed rows as CSV beside it; role definitions in `pre_v922/roles.sql` (passwords removed). Control database: `backup_control.dump` and `backup_control_roles.sql`. `pre_v922/env_before_cleanup.txt` holds secrets: the archive folder is git-ignored and must be access-controlled.
+
+## Fix 2026-12-05: reports lost by a production restore
+
+Defect (virtual test, evidence `evidence/backup_vtest_2026_12_05/`): reports EQMS received after the restore point were not in the restored
+database, and their files stayed in `reports/sent`, so they were never sent again.
+
+Change: `restore.sh production` asks the restored database which report ids it holds (`reports-known-after-restore.txt`, kept as evidence) and
+`requeue_lost_reports` (`common.sh`) moves every other sent report back to `reports/pending`. A failure only logs a warning.
+
+Tested: the function on its own (5 cases passed); `requeue_reports` as written in `restore.sh` against a throwaway PostgreSQL (table missing:
+warning, nothing moved; one of two known: the other requeued). End to end (06/12/2026, `evidence/backup_vtest2_2026_12_06/`): two production restores on a virtual stack with the real
+backend, `--time T` and nightly backup; the lost reports came back with their numbers. **Not tested:** a refused send after the restore, the real server.
+
+Limits: a requeued report gets a new received time and may get a different BKR number. If the report key was changed after the restore point,
+the restored database expects the old key and the reports wait in `pending` until the key is set again. Restore records and signatures made
+after the restore point are lost like any other data of that period.

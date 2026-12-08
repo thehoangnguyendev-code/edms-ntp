@@ -1,0 +1,127 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chuỗi chữ ký cho Hồ sơ Trực tuyến — demo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f9;font-family:Inter,system-ui,Segoe UI,sans-serif;color:#0f172a;font-size:14px}
+.top{position:sticky;top:0;z-index:5;background:#0f172a;color:#fff;display:flex;gap:6px;flex-wrap:wrap;padding:8px 12px;align-items:center}.top b{margin-right:8px}
+.nav{border:1px solid #334155;background:#1e293b;color:#e2e8f0;border-radius:8px;padding:5px 10px;font-size:12px;cursor:pointer}.nav.on{background:#059669;border-color:#059669;color:#fff}
+.wrap{max-width:1000px;margin:0 auto;padding:16px}.scr{display:none}.scr.on{display:block}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:12px}.pad{padding:16px}.row{display:flex;gap:12px;align-items:center}.col{display:flex;flex-direction:column;gap:12px}
+.muted{color:#64748b}.sm{font-size:12px}.b{font-weight:600}.lbl{font-size:12px;color:#475569;margin:0 0 6px}
+.tabs{display:flex;border-bottom:1px solid #e2e8f0;overflow-x:auto}.tab{padding:12px 16px;white-space:nowrap;color:#475569;font-weight:500}.tab.on{color:#047857;border-bottom:2px solid #059669}
+.badge{display:inline-flex;border-radius:999px;border:1px solid;padding:1px 9px;font-size:12px;font-weight:500;white-space:nowrap}
+.be{background:#ecfdf5;color:#047857;border-color:#a7f3d0}.bb{background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe}.ba{background:#fffbeb;color:#b45309;border-color:#fde68a}.br{background:#fef2f2;color:#b91c1c;border-color:#fecaca}.bs{background:#f8fafc;color:#475569;border-color:#e2e8f0}
+.btn{border:1px solid #059669;color:#047857;background:#fff;border-radius:8px;padding:6px 12px;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap}.btn.fill{background:#059669;color:#fff}.btn.red{border-color:#dc2626;color:#b91c1c}.btn[disabled]{opacity:.45;cursor:default}
+.in{border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;background:#fff;width:100%;font:inherit}.in.ro{background:#f8fafc;color:#475569}
+.box{background:#f1f5f9;border:1px solid #cbd5e1;border-radius:12px;padding:14px}.box h4{margin:0 0 2px}
+.cards{display:grid;gap:8px;grid-template-columns:repeat(4,1fr)}.rc{border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;background:#fff;position:relative}.rc.on{border:2px solid #10b981}.rc:after{content:"";position:absolute;right:8px;top:8px;width:14px;height:14px;border-radius:50%;border:2px solid #cbd5e1}.rc.on:after{border-color:#10b981;background:radial-gradient(#10b981 45%,#fff 50%)}
+.st{display:grid;grid-template-columns:28px 34px minmax(0,1.2fr) minmax(0,1.1fr) minmax(0,1.2fr) minmax(0,1fr) 28px;gap:8px;align-items:center;padding:8px;border:1px solid #e2e8f0;border-radius:8px;background:#fff}
+.st.h{border:0;background:none;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#64748b;padding:0 8px}.num{width:26px;height:26px;border-radius:50%;background:#ecfdf5;color:#047857;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:12px}
+.hint{border:1px solid #bfdbfe;background:#eff6ff;border-radius:8px;padding:8px 12px;color:#1e3a8a;font-size:13px}
+.stepper{display:grid;gap:10px;grid-template-columns:repeat(var(--n),1fr)}.step{border:1px solid #e2e8f0;border-radius:10px;padding:10px;background:#fff;position:relative}
+.step .dotc{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;margin-bottom:6px;background:#e2e8f0;color:#475569}
+.step.done{border-color:#a7f3d0;background:#f0fdf4}.step.done .dotc{background:#10b981;color:#fff}.step.now{border-color:#60a5fa;background:#eff6ff;box-shadow:0 0 0 2px #dbeafe}.step.now .dotc{background:#3b82f6;color:#fff}
+.sig{border-top:1px solid #e2e8f0;padding:8px 0;display:grid;grid-template-columns:150px 1fr 1fr 130px;gap:8px;font-size:13px}
+.page{background:#fff;border:1px solid #cbd5e1;box-shadow:0 1px 3px rgba(0,0,0,.08);padding:18px;font-family:Georgia,'Times New Roman',serif;font-size:11px;position:relative;overflow:hidden}
+.page h5{margin:0 0 6px;font-size:12px;text-align:center}.page table{border-collapse:collapse;width:100%;table-layout:fixed}.page{min-width:0}.page td,.page th{border:1px solid #111;padding:3px 5px;text-align:center;vertical-align:top;font-size:10px}
+.ap td{height:92px;vertical-align:middle}.ap th{height:34px}.stamp{border:1.5px solid #047857;color:#047857;border-radius:6px;padding:4px 5px;font:600 9px/1.25 Inter,system-ui,sans-serif;text-align:left;background:#f0fdf4}
+.stamp small{display:block;font-weight:400;color:#065f46}.empty{color:#94a3b8;font:italic 9px Inter,system-ui,sans-serif}
+.wm{position:absolute;right:-30px;top:40px;transform:rotate(-24deg);font:700 34px Inter,sans-serif;color:#e2e8f0}
+.modal{background:#fff;border:1px solid #e2e8f0;border-radius:14px;box-shadow:0 10px 30px rgba(15,23,42,.18);max-width:560px;margin:0 auto}.mh{padding:14px 16px;border-bottom:1px solid #e2e8f0;font-weight:600}.mb{padding:16px}.mf{padding:12px 16px;border-top:1px solid #e2e8f0;display:flex;gap:8px;justify-content:flex-end}
+ol.ops{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}.role{border-left:4px solid #10b981;padding-left:12px}.role.b2{border-color:#3b82f6}.role.b3{border-color:#f59e0b}.role.b4{border-color:#64748b}
+.note{font-size:12px;color:#475569;border-top:1px dashed #cbd5e1;margin-top:12px;padding-top:8px}
+@media(max-width:760px){.ap td,.ap th{padding:2px}.stamp{font-size:8px}.page{padding:10px}.wrap{padding:8px}.cards{grid-template-columns:1fr 1fr}.st{grid-template-columns:28px 1fr}.st.h{display:none}.st>*:nth-child(n+3){grid-column:1/-1}.stepper{grid-template-columns:1fr}.sig{grid-template-columns:1fr}.two{grid-template-columns:1fr!important}.pad{padding:12px}}
+</style></head><body>
+<div class="top"><b>Chuỗi chữ ký · demo</b>
+<button class="nav on" data-s="0">0 · Thao tác</button><button class="nav" data-s="1">1 · Thiết lập</button><button class="nav" data-s="2">2 · Gửi</button><button class="nav" data-s="3">3 · Chữ ký</button><button class="nav" data-s="4">4 · Ký</button><button class="nav" data-s="5">5 · In, PDF</button><button class="nav" data-s="6">6 · 3, 4, 5 ô</button></div>
+<div class="wrap">
+
+<section class="scr on" id="s0"><div class="card pad col">
+<div><div class="b" style="font-size:16px">Cách dùng, theo từng vai</div><div class="muted sm">Mẫu minh hoạ: APD.0021 Danh sách hệ thống máy tính hoá, 4 khung ký. APD khác có 3 hay 5 khung chỉ khác cấu hình.</div></div>
+<div class="role"><div class="b">QA khai báo (một lần, lúc soạn tài liệu)</div><ol class="ops"><li>Mở tài liệu nháp → tab <b>Cách sử dụng tài liệu</b> → chọn <b>Một hồ sơ duy nhất</b>.</li><li>Mục <b>Chuỗi chữ ký</b>: hệ thống đọc các khung ký trong file mẫu và đề xuất sẵn các bước (nhãn lấy từ khung). Sửa nhãn, thứ tự, thêm hoặc bớt bước.</li><li>Mỗi bước chọn <b>ai ký</b>: <i>Người cập nhật</i>, <i>Người cụ thể</i> hoặc <i>Chọn khi gửi</i>; chọn <b>ý nghĩa chữ ký</b> (Đã soạn, Đã xem xét, Đã phê duyệt…).</li><li>Xem trước khung ký in ra, bấm <b>Lưu</b> của màn hình. Có hiệu lực khi phiên bản tài liệu Hiệu lực.</li></ol></div>
+<div class="role b2"><div class="b">Người cập nhật (IT staff)</div><ol class="ops"><li>Menu <b>Hồ sơ Trực tuyến</b> → mở hồ sơ → <b>Mở để Cập nhật</b> (tab OnlyOffice mới), sửa danh sách.</li><li><b>Gửi phê duyệt</b>: xem bảng Thêm/Sửa/Xoá, nhập lý do cho mục sửa và xoá, nhập căn cứ, <b>chọn người cho các bước "chọn khi gửi"</b> (ví dụ trưởng bộ phận).</li><li>Ký điện tử bước 1 (Đã soạn). Hệ thống báo cho người ở bước 2.</li></ol></div>
+<div class="role b3"><div class="b">Từng người ký tiếp (trưởng bộ phận, QA Manager, QM)</div><ol class="ops"><li>Nhận thông báo, mở hồ sơ → tab <b>Chữ ký</b> (tự mở khi đến lượt).</li><li>Xem <b>thay đổi</b> và file có đánh dấu, rồi bấm <b>Xem xét/Phê duyệt</b> và ký điện tử, hoặc <b>Trả lại</b> kèm lý do.</li><li>Người chưa đến lượt hoặc không có quyền <b>không thấy nút ký</b>.</li></ol></div>
+<div class="role b4"><div class="b">Trường hợp đặc biệt</div><ol class="ops"><li><b>Trả lại</b> ở bất kỳ bước nào: cả chuỗi quay về người cập nhật; gửi lại thì ký lại từ đầu (nội dung đã đổi).</li><li>Người ký đã nghỉ hoặc vắng: QA có quyền Manage <b>thay người</b> ở bước đang chờ, có lý do và ghi Audit Trail.</li><li>Ký xong bước cuối → bản cập nhật <b>có hiệu lực</b>, bản trước chuyển "Đã được thay thế".</li></ol></div>
+<div class="role"><div class="b">In và PDF</div><ol class="ops"><li>Nút <b>Xuất PDF</b>: hệ thống điền chữ ký (tên, ngày giờ UTC+7, ý nghĩa, mã chữ ký) vào khung ký. Ô chưa ký để trống.</li><li><b>Tầng A:</b> thêm một bảng Approval ở cuối PDF theo đúng số ô đã khai báo, dùng được cho mọi APD. <b>Tầng B:</b> nếu mẫu có đánh dấu vị trí, chữ ký rơi đúng vào ô của mẫu.</li><li>Mỗi lần xuất ghi Audit Trail kèm checksum của PDF. Bản xem trên màn hình là cùng file, nên xem sao thì in vậy.</li></ol></div>
+<div class="note">Dữ liệu trong demo là dữ liệu giả. Các tên người: Nguyễn A (IT staff), Trần B (trưởng bộ phận), Lê C (QA Manager), Phạm D (QM).</div>
+</div></section>
+
+<section class="scr" id="s1"><div class="card"><div class="tabs"><div class="tab">Thông Tin Chung</div><div class="tab">Danh Sách Phân Phối</div><div class="tab on">Cách Sử Dụng Tài Liệu <span style="color:#f59e0b">●</span></div><div class="tab">Tài Liệu</div><div class="tab">Chữ Ký</div><div class="tab">Nhật Ký Kiểm Toán</div></div><div class="pad col">
+<div class="box"><h4>Cách sử dụng tài liệu</h4><div class="sm muted" style="margin-bottom:8px">Được sửa khi tài liệu chưa có phiên bản nào hoặc đang có phiên bản nháp. Lưu bằng nút Lưu của màn hình này.</div>
+<div class="cards"><div class="rc"><div class="b">Chỉ đọc</div><div class="sm muted">Như tài liệu thường.</div></div><div class="rc on"><div class="b">Một hồ sơ duy nhất</div><div class="sm muted">Một danh sách cập nhật liên tục.</div></div><div class="rc"><div class="b">Mỗi đối tượng một hồ sơ</div><div class="sm muted">Mỗi thiết bị một hồ sơ.</div></div><div class="rc"><div class="b">Mỗi lần một hồ sơ mới</div><div class="sm muted">Phiếu điền mới mỗi lần.</div></div></div>
+<div class="card pad col" style="margin-top:10px"><div class="row two" style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div><div class="lbl">Người cập nhật hồ sơ</div><div class="in">Nguyễn A (NTP.0104) ✕ &nbsp; Vũ K ✕</div></div><div><div class="lbl">Chữ ký của phiên bản nội dung</div><div class="in ro">Xem chuỗi chữ ký bên dưới</div></div></div></div></div>
+<div class="box"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><div><h4>Chuỗi chữ ký <span class="badge bs">4 bước</span></h4><div class="sm muted">Mỗi bước là một khung ký. Ký lần lượt từ trên xuống; mỗi bước một người khác nhau; không ai ký phần mình đã sửa.</div></div><button class="btn">+ Thêm bước</button></div>
+<div class="hint" style="margin:10px 0">Mẫu APD.0021 có <b>4 khung ký</b> được đánh dấu: IT staff · Head of relative dept · QA Manager · QM. Các bước bên dưới đã được lấy từ đó. <u>Đồng bộ lại</u></div>
+<div class="col" style="gap:6px"><div class="st h"><span></span><span>#</span><span>Nhãn trên khung ký</span><span>Ai ký</span><span>Người / vai</span><span>Ý nghĩa chữ ký</span><span></span></div>
+<div class="st"><span class="muted">⋮⋮</span><span class="num">1</span><div class="in">IT staff</div><div class="in">Người cập nhật ⌄</div><div class="in ro">Người nộp bản cập nhật</div><div class="in">Đã soạn ⌄</div><span class="muted">✕</span></div>
+<div class="st"><span class="muted">⋮⋮</span><span class="num">2</span><div class="in">Head of relative dept</div><div class="in">Chọn khi gửi ⌄</div><div class="in">Vai: Trưởng bộ phận ⌄</div><div class="in">Đã xem xét ⌄</div><span class="muted">✕</span></div>
+<div class="st"><span class="muted">⋮⋮</span><span class="num">3</span><div class="in">QA Manager</div><div class="in">Người cụ thể ⌄</div><div class="in">Lê C (QA Manager) ⌄</div><div class="in">Đã xem xét ⌄</div><span class="muted">✕</span></div>
+<div class="st"><span class="muted">⋮⋮</span><span class="num">4</span><div class="in">QM</div><div class="in">Người cụ thể ⌄</div><div class="in">Phạm D (QM) ⌄</div><div class="in">Đã phê duyệt ⌄</div><span class="muted">✕</span></div></div>
+<div class="row" style="margin-top:10px"><label class="row sm" style="gap:6px"><input type="checkbox"> Bước 2 và 3 ký song song (thứ tự tuỳ ý)</label></div>
+<div class="lbl" style="margin-top:12px">Xem trước khung ký khi in</div><div class="page" style="padding:10px"><div class="ap"><table><tr id="pv1"></tr><tr id="pv2"></tr></table></div></div>
+<div class="sm" style="margin-top:8px;color:#b45309">Nếu bạn đổi bước sau khi tài liệu đã Hiệu lực, thay đổi chờ hiệu lực ở phiên bản tiếp theo (như thiết lập "Cách sử dụng").</div></div>
+<div class="row"><button class="btn">Quay lại</button><button class="btn fill">Lưu</button></div>
+</div></div></section>
+
+<section class="scr" id="s2"><div class="modal"><div class="mh">Gửi phê duyệt</div><div class="mb col">
+<div class="b">Thêm 1, sửa 1, xoá 1 <span class="sm muted">(bấm để mở danh sách thay đổi)</span></div>
+<div><div class="lbl">Căn cứ *</div><div class="in">Biên bản rà soát danh mục RS-2026-12</div></div>
+<div class="box"><div class="b">Người ký các bước tiếp theo</div><div class="sm muted" style="margin-bottom:8px">Bạn ký bước 1. Chọn người cho bước cần chọn khi gửi.</div>
+<div class="col" style="gap:8px"><div class="row"><span class="num">2</span><div style="flex:1"><div class="lbl" style="margin:0">Head of relative dept · Đã xem xét *</div><div class="in">Trần B (Trưởng Cơ điện) ⌄</div></div></div>
+<div class="row"><span class="num">3</span><div style="flex:1"><div class="lbl" style="margin:0">QA Manager · Đã xem xét</div><div class="in ro">Lê C (cố định)</div></div></div>
+<div class="row"><span class="num">4</span><div style="flex:1"><div class="lbl" style="margin:0">QM · Đã phê duyệt</div><div class="in ro">Phạm D (cố định)</div></div></div></div></div>
+<div class="sm muted">Nếu chọn thiếu hoặc chọn trùng người, nút Tiếp tục sẽ khoá kèm lý do.</div></div><div class="mf"><button class="btn">Huỷ</button><button class="btn fill">Tiếp tục đến Ký</button></div></div></section>
+
+<section class="scr" id="s3"><div class="card"><div class="tabs"><div class="tab">Thông Tin Chung</div><div class="tab">Nội Dung</div><div class="tab">Lịch Sử Cập Nhật</div><div class="tab on">Chữ Ký <span class="badge bb" style="padding:0 6px">2/4</span></div><div class="tab">Nhật Ký Kiểm Toán</div></div><div class="pad col">
+<div class="row" style="flex-wrap:wrap;justify-content:space-between"><div><span class="b">Phiên bản 8</span> <span class="badge bb">Chờ phê duyệt</span> <span class="sm muted">gửi bởi Nguyễn A · 06/12/2026 09:21</span></div><div class="row sm"><span class="muted">Xem như:</span><select id="who" class="in" style="width:auto"><option value="c">Lê C (QA Manager, có quyền Approve)</option><option value="a">Nguyễn A (người cập nhật)</option><option value="v">Hoàng V (chỉ có quyền View)</option><option value="d">Phạm D (QM, chưa đến lượt)</option></select></div></div>
+<div class="stepper" id="stp" style="--n:4"></div>
+<div class="row" id="act" style="flex-wrap:wrap"></div>
+<div class="hint" id="why"></div>
+<div><div class="b" style="margin-bottom:6px">Chữ ký đã có</div><div class="sig muted sm"><b>Khung ký</b><b>Người ký</b><b>Ý nghĩa</b><b>Thời điểm</b></div><div id="sigs"></div></div>
+<div class="note">Mỗi chữ ký gắn với checksum của đúng phiên bản nội dung; thay đổi nội dung sau khi ký không thể xảy ra vì phiên bản đã khoá khi gửi.</div>
+</div></div></section>
+
+<section class="scr" id="s4"><div class="modal"><div class="mh">Ký điện tử · Xem xét · QA Manager</div><div class="mb col">
+<div class="box sm"><div><span class="muted">Hồ sơ</span> &nbsp; <b>APD.0021-R01 · Danh sách hệ thống máy tính hoá</b></div><div><span class="muted">Phiên bản</span> &nbsp; 8 · bước 3/4 · khung "QA Manager"</div><div><span class="muted">Ý nghĩa chữ ký</span> &nbsp; <b>Đã xem xét</b> (Reviewed)</div></div>
+<div><div class="lbl">Tên đăng nhập</div><div class="in ro">lec.qa</div></div><div><div class="lbl">Mật khẩu *</div><div class="in">••••••••••</div></div><div><div class="lbl">Lý do / ghi chú</div><div class="in">Đã đối chiếu từng thay đổi với báo cáo thẩm định</div></div>
+<div class="sm muted">Chữ ký điện tử có giá trị như chữ ký tay. Mỗi lần ký dùng một mã chỉ dùng một lần.</div></div><div class="mf"><button class="btn">Huỷ</button><button class="btn fill">Ký và Xem xét</button></div></div>
+<div class="note" style="text-align:center">Trả lại: cùng cửa sổ này, bắt buộc nhập lý do; cả chuỗi quay về người cập nhật.</div></section>
+
+<section class="scr" id="s5"><div class="col">
+<div class="row sm" style="gap:8px;flex-wrap:wrap"><b>Xuất PDF · APD.0021-R01 · phiên bản 7</b><span class="badge bs">Bản xuất, có dấu thời điểm in</span></div>
+<div class="two" style="display:grid;gap:14px;grid-template-columns:1fr 1fr"><div style="display:contents"><div><div class="lbl"><b>Tầng A</b> · bảng Approval do hệ thống thêm ở cuối PDF (dùng được với mọi APD)</div><div class="page"><div class="wm">UNCONTROLLED</div><h5>DANH SÁCH HỆ THỐNG MÁY TÍNH HOÁ</h5><table><tr><th>STT</th><th>Tên hệ thống</th><th>ID</th><th>GAMP</th></tr><tr><td>1</td><td>EQMS</td><td>CS-001</td><td>4</td></tr><tr><td>2</td><td>Phần mềm máy TOC</td><td>CS-002</td><td>3</td></tr></table><div style="margin-top:12px"><b>Approval</b> <span class="empty">(trang chữ ký do hệ thống tạo)</span></div><div class="ap" style="margin-top:4px"><table><tr id="a1"></tr><tr id="a2"></tr></table></div></div></div>
+<div><div class="lbl"><b>Tầng B</b> · chữ ký rơi đúng vào ô của mẫu (mẫu có đánh dấu vị trí ký)</div><div class="page"><div class="wm">UNCONTROLLED</div><h5>DANH SÁCH HỆ THỐNG MÁY TÍNH HOÁ</h5><table><tr><th>STT</th><th>Tên hệ thống</th><th>ID</th><th>GAMP</th></tr><tr><td>1</td><td>EQMS</td><td>CS-001</td><td>4</td></tr><tr><td>2</td><td>Phần mềm máy TOC</td><td>CS-002</td><td>3</td></tr></table><div style="margin-top:12px"><b>Approval:</b></div><div class="ap" style="margin-top:4px"><table><tr id="b1"></tr><tr id="b2"></tr></table></div><div class="empty" style="margin-top:6px">LỊCH SỬ SỬA ĐỔI … (phần còn lại của file giữ nguyên)</div></div></div></div></div>
+<div class="note">Mỗi khối chữ ký in: tên đã in, ý nghĩa, ngày giờ (UTC+7), mã chữ ký. Ô chưa ký để trống đúng như bản giấy. Mỗi lần xuất ghi Audit Trail kèm checksum của PDF; bản xem trên màn hình cũng là file đã điền chữ ký.</div></div></section>
+
+<section class="scr" id="s6"><div class="col"><div class="lbl">Cùng một cơ chế, số ô ký khác nhau, người ký khác nhau (chữ ký trong ảnh là dữ liệu giả)</div>
+<div class="card pad"><div class="b">APD.0007 · 3 ô</div><div class="page"><div class="ap"><table><tr id="c1"></tr><tr id="c2"></tr></table></div></div></div>
+<div class="card pad"><div class="b">APD.0021 · 4 ô</div><div class="page"><div class="ap"><table><tr id="d1"></tr><tr id="d2"></tr></table></div></div></div>
+<div class="card pad"><div class="b">APD.0035 · 5 ô, chưa ký xong</div><div class="page"><div class="ap"><table><tr id="e1"></tr><tr id="e2"></tr></table></div></div></div></div></section>
+
+</div>
+<script>
+const $=id=>document.getElementById(id);
+function show(n){document.querySelectorAll('.scr').forEach((e,i)=>e.classList.toggle('on',i==n));document.querySelectorAll('.nav').forEach((e,i)=>e.classList.toggle('on',i==n));history.replaceState(null,'','?s='+n)}
+document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>show(+b.dataset.s));
+function box(head,cells,labels,rowId,sig){ // head: labels; sig: signed? [{n,m,w}]
+ $(rowId+'1').innerHTML=labels.map(l=>`<th>${l[0]}<br><small>(sign &amp; date)</small></th>`).join('');
+ $(rowId+'2').innerHTML=labels.map((l,i)=>`<td>${sig[i]?`<div class="stamp">${sig[i].n}<small>${sig[i].m}</small><small>${sig[i].w}</small></div>`:'<span class="empty">chưa ký</span>'}</td>`).join('')}
+const L4=[['IT staff'],['Head of relative dept'],['QA Manager'],['QM']];
+const S=(n,m,w)=>({n,m,w});
+box(0,0,L4,'pv',[S('Nguyễn A','Đã soạn','06/12 09:21'),S('Trần B','Đã xem xét','06/12 10:02'),null,null]);
+box(0,0,L4,'a',[S('Nguyễn A','Đã soạn · e-sig #4821','06/12/2026 09:21'),S('Trần B','Đã xem xét · e-sig #4822','06/12/2026 10:02'),S('Lê C','Đã xem xét · e-sig #4823','06/12/2026 11:15'),S('Phạm D','Đã phê duyệt · e-sig #4824','06/12/2026 14:40')]);
+box(0,0,L4,'b',[S('Nguyễn A','Đã soạn · e-sig #4821','06/12/2026 09:21'),S('Trần B','Đã xem xét · e-sig #4822','06/12/2026 10:02'),S('Lê C','Đã xem xét · e-sig #4823','06/12/2026 11:15'),S('Phạm D','Đã phê duyệt · e-sig #4824','06/12/2026 14:40')]);
+box(0,0,[['Prepared by'],['Reviewed by'],['Approved by']],'c',[S('Nguyễn A','Đã soạn','05/12 08:00'),S('Lê C','Đã xem xét','05/12 09:30'),S('Phạm D','Đã phê duyệt','05/12 16:10')]);
+box(0,0,L4,'d',[S('Nguyễn A','Đã soạn','06/12 09:21'),S('Trần B','Đã xem xét','06/12 10:02'),S('Lê C','Đã xem xét','06/12 11:15'),S('Phạm D','Đã phê duyệt','06/12 14:40')]);
+box(0,0,[['Prepared by'],['Validation'],['Head of dept'],['QA Manager'],['QM']],'e',[S('Vũ K','Đã soạn','04/12 09:00'),S('Hà T','Đã xem xét','04/12 11:20'),S('Trần B','Đã xem xét','05/12 08:45'),null,null]);
+// screen 3: chain with who is looking
+const steps=[{l:'IT staff',n:'Nguyễn A',m:'Đã soạn',w:'06/12/2026 09:21',id:4821},{l:'Head of relative dept',n:'Trần B',m:'Đã xem xét',w:'06/12/2026 10:02',id:4822},{l:'QA Manager',n:'Lê C',m:'Đã xem xét'},{l:'QM',n:'Phạm D',m:'Đã phê duyệt'}];
+let at=2;const mine={c:2,d:3};
+function draw(){const who=$('who').value,n=steps.length;$('stp').style.setProperty('--n',n);
+ $('stp').innerHTML=steps.map((s,i)=>`<div class="step ${i<at?'done':i==at?'now':''}"><div class="dotc">${i<at?'✓':i+1}</div><div class="b">${s.l}</div><div class="sm">${s.n}</div><div class="sm muted">${i<at?s.m+' · '+s.w:i==at?'đến lượt · '+s.m:'chờ'}</div></div>`).join('');
+ $('sigs').innerHTML=steps.slice(0,at).map(s=>`<div class="sig"><span>${s.l}</span><span>${s.n}</span><span>${s.m}</span><span class="sm muted">${s.w}<br>e-sig #${s.id}</span></div>`).join('')||'<div class="muted sm">Chưa có chữ ký.</div>';
+ const can=who!='a'&&who!='v'&&mine[who]===at&&at<n;
+ $('act').innerHTML=at>=n?'<span class="badge be">Đã ký đủ · bản cập nhật có hiệu lực</span> <button class="btn" disabled>Xuất PDF</button>':can?`<button class="btn fill" id="go">${steps[at].m=='Đã phê duyệt'?'Phê duyệt':'Xem xét'} · ${steps[at].l}</button><button class="btn red" id="back">Trả lại</button>`:'<span class="sm muted">Không có nút ký cho bạn ở bước này.</span>';
+ $('why').textContent=at>=n?'Ký xong bước cuối: hệ thống chuyển phiên bản 7 thành "Đã được thay thế" và áp dụng phiên bản 8.':who=='v'?'Bạn chỉ có quyền View: thấy chữ ký và nội dung, không có nút nào để ký hay trả lại.':who=='a'?'Bạn là người cập nhật: đã ký bước 1 và không được ký các bước sau.':who=='d'?'Chưa đến lượt bạn: bước hiện tại là QA Manager (Lê C). Bạn sẽ nhận thông báo khi đến lượt.':`Đến lượt bạn: bước ${at+1}/${n}. Bạn không thể ký bước của người khác, và không được ký nếu bạn là người đã sửa.`;
+ const g=$('go');if(g)g.onclick=()=>{at++;draw()};const b=$('back');if(b)b.onclick=()=>{alert('Trả lại: nhập lý do, cả chuỗi quay về người cập nhật.')}}
+$('who').onchange=draw;draw();
+const q=new URLSearchParams(location.search).get('s');show(q?+q:0);
+</script></body></html>

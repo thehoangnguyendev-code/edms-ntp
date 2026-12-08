@@ -1,0 +1,30 @@
+[Thông tin báo cáo]
+Report | EQMS - P2 GMP sod violations |  |  | 
+Template | EQMS - P2 GMP sod violations |  |  | 
+Prepared by | Nguyen The Hoang |  |  | 
+Generated at | 07/12/2026 01:16:55 |  |  | 
+Data as of | 07/12/2026 01:16:55 |  |  | 
+Run number | RUN-001077 |  |  | 
+Lần chạy | RUN-001077 |  |  | 
+Tình trạng của tệp này | Data copy for analysis, not the controlled report. The controlled report is the file EQMS stored for this run. |  |  | 
+Tiêu đề | EQMS - P2 GMP sod violations |  |  | 
+Tiêu đề phụ | Quality Assurance | EQMS - P2 GMP sod violations |  |  | 
+Mẫu | RPT.0089 |  |  | 
+Phiên bản | 1.0.0 |  |  | 
+Người thực hiện | Nguyen The Hoang |  |  | 
+Thời điểm tạo (UTC+7) | 07/12/2026 01:16:55 |  |  | 
+[Báo cáo]
+No. | Thời điểm quét | Quy tắc | Mức độ | Quyền thứ nhất | Quyền thứ hai | Hồ sơ phân quyền giữ cả hai | Người giữ cả hai | Người quét | Số vi phạm tìm thấy trong lần quét | Căn cứ quy định
+1 | 29/09/2026 23:58:37 | Request vs Approve Uncontrolled Copy | Blocked | Request Uncontrolled Copy | documents.uncontrolled_copy.approve_request | 8 | 2 | Nguyen The Hoang | 3 | EU-GMP Chapter 4 §4.28 · EU-GMP Annex 11 §12.1 · 21 CFR Part 11 §11.10(g)
+2 | 29/09/2026 23:58:37 | Document Submitter versus Approver | Blocked | Submit Revision for Review | Approve Revision | 5 | 0 | Nguyen The Hoang | 3 | EU-GMP Chapter 4; 21 CFR 211.68(b)
+3 | 29/09/2026 23:58:37 | Document Reviewer versus Approver | Blocked | Review Revision | Approve Revision | 6 | 1 | Nguyen The Hoang | 3 | EU GMP Annex 11 12.1
+4 | 02/10/2026 16:00:35 | Document Reviewer versus Approver | Blocked | Review Revision | Approve Revision | 6 | 1 | Nguyen The Hoang | 3 | EU GMP Annex 11 12.1
+5 | 02/10/2026 16:00:35 | Document Submitter versus Approver | Blocked | Submit Revision for Review | Approve Revision | 5 | 0 | Nguyen The Hoang | 3 | EU-GMP Chapter 4; 21 CFR 211.68(b)
+6 | 02/10/2026 16:00:35 | Request vs Approve Uncontrolled Copy | Blocked | Request Uncontrolled Copy | documents.uncontrolled_copy.approve_request | 8 | 2 | Nguyen The Hoang | 3 | EU-GMP Chapter 4 §4.28 · EU-GMP Annex 11 §12.1 · 21 CFR Part 11 §11.10(g)
+7 | 10/10/2026 02:04:52 | Request vs Approve Uncontrolled Copy | Blocked | Request Uncontrolled Copy | documents.uncontrolled_copy.approve_request | 8 | 2 | Nguyen The Hoang | 3 | EU-GMP Chapter 4 §4.28 · EU-GMP Annex 11 §12.1 · 21 CFR Part 11 §11.10(g)
+8 | 10/10/2026 02:04:52 | Document Reviewer versus Approver | Blocked | Review Revision | Approve Revision | 6 | 1 | Nguyen The Hoang | 3 | EU GMP Annex 11 12.1
+9 | 10/10/2026 02:04:52 | Document Submitter versus Approver | Blocked | Submit Revision for Review | Approve Revision | 5 | 0 | Nguyen The Hoang | 3 | EU-GMP Chapter 4; 21 CFR 211.68(b)
+10 | 18/11/2026 20:27:26 | Assign Access Profiles vs Decide Access Review | Warning | Assign Access Profiles | Manage Access Reviews | 8 | 0 | Nguyen The Hoang | 10 | EU-GMP Annex 11 §12.3 · 21 CFR Part 11 §11.10(d), (g) · PIC/S PI 041 (periodic review of user access)
+11 | 18/11/2026 20:27:26 | Record vs Approve Training Assessment | Blocked | Record Training Assessments | Approve Training Assessments | 3 | 0 | Nguyen The Hoang | 10 | EU-GMP Chapter 2 (Personnel) · EU-GMP Annex 11 §12.1 · 21 CFR Part 11 §11.10(g)
+12 | 18/11/2026 20:27:26 | Manage vs Approve Training Matrix | Blocked | Manage Training Matrices | Approve Training Matrices | 3 | 0 | Nguyen The Hoang | 10 | EU-GMP Chapter 2 (Personnel) · EU-GMP Annex 11 §12.1 · 21 CFR Part 11 §11.10(g)
+13 | 18/11/2026 20:27:26 | Review vs Approve Training Content | Warning | Review Training Content | Approve Training Content | 3 | 0 | Nguyen The Hoang | 10 | EU-GMP Chapter 4 (Documentation) · EU-GMP Annex 11 §12.1

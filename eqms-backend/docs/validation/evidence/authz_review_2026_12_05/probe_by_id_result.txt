@@ -1,0 +1,23 @@
+/metadata/users/paged 200 fields: ['id', 'username', 'fullName', 'accessProfiles', 'department', 'businessUnit', 'position', 'employeeCode', 'email']
+/documents/knowledge-portal/sharing/users 200 fields: ['id', 'fullName', 'employeeCode', 'department']
+/system/dependencies 200 fields: ['code', 'name', 'status', 'impact', 'checkedAt']
+    [{"code": "CLAMAV", "name": "Virus scanner (ClamAV)", "status": "UP", "impact": "Files cannot be uploaded until it is back: nothing may be stored without a scan.", "checkedAt": "2026-12-05T15:23:44.796830273Z"}, {"code": "MINIO", "name": "Document storage (MinIO)", "status": "UP", "impact": "Documents, scans and records cannot be stored or opened.", "checkedAt": "2026-12-05T15:23:44.796830273Z"}, {"code": "ONLYOFFICE", "name": "Office document server (OnlyOffice)", "status": "UP", "impact": "Wor
+/auth/sessions 200 fields: ['sessionId', 'device', 'ipAddress', 'lastActivity', 'current']
+    distinct user ids: 1
+/documents/knowledge-portal/sharing/managed 200 fields: {'departmentIds': ['23111111-1111-1111-1111-111111111112', '23111111-1111-1111-1111-111111111113', '23111111-1111-1111-1111-111111111111'], 'businessUnitIds': ['6bef6278-c513-45e6-ae92-236cdf303ac5']}
+403 /documents/{} {"error":{"code":"FORBIDDEN","message":"Document access denied","details":[]}}
+403 /revisions/{} {"error":{"code":"FORBIDDEN","message":"Revision access denied","details":[]}}
+403 /controlled-copies/{} {"error":{"code":"FORBIDDEN","message":"Controlled copy access denied","details":[]}}
+403 /controlled-copies/{}/workflow {"error":{"code":"FORBIDDEN","message":"Controlled copy access denied","details":[]}}
+403 /uncontrolled-copies/{}/file {"error":{"code":"FORBIDDEN","message":"Uncontrolled copy file access denied","details":[]}}
+403 /uncontrolled-copies/{}/preview {"error":{"code":"FORBIDDEN","message":"Uncontrolled copy file access denied","details":[]}}
+403 /audit-trail/{} {"error":{"code":"FORBIDDEN","message":"Audit trail view permission required","details":[]}}
+403 /settings/users/{} {"error":{"code":"FORBIDDEN","message":"Current user is not allowed to view user accounts","details"
+403 /security/permission-sets/{} {"error":{"code":"FORBIDDEN","message":"Permission set view permission required","details":[]}}
+403 /security/permission-sets/{}/permissions {"error":{"code":"FORBIDDEN","message":"Permission set view permission required","details":[]}}
+403 /security/sod-constraints/{} {"error":{"code":"FORBIDDEN","message":"SoD view permission required","details":[]}}
+403 /security/workflow-roles/catalog/{} {"error":{"code":"FORBIDDEN","message":"Workflow authorization view permission required","details":[
+404 /security/lifecycle-state-policies/{} {"error":{"code":"NOT_FOUND","message":"Resource not found","details":[]}}
+403 /training/activities/{} {"error":{"code":"TRAINING_SCOPE_DENIED","message":"Current permissions or scope do not permit this 
+404 /training/records/{} {"error":{"code":"NOT_FOUND","message":"Resource not found","details":[]}}
+403 /security/access-profiles/{} {"error":{"code":"FORBIDDEN","message":"Access profile view permission required","details":[]}}

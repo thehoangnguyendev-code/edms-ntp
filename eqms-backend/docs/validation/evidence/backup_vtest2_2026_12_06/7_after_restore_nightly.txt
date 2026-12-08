@@ -1,0 +1,14 @@
+markers:
+ERROR:  relation "vt_marker" does not exist
+LINE 1: select label from vt_marker order by at
+                          ^
+reports in EQMS:
+BKR-2026-00001|DB|SUCCESS
+BKR-2026-00002|FILES|SUCCESS
+BKR-2026-00003|REPLICATE|SUCCESS
+BKR-2026-00004|REPLICATE|SUCCESS
+BKR-2026-00005|RESTORE|PASSED
+BKR-2026-00006|RESTORE|PASSED
+pending/sent:
+0
+6

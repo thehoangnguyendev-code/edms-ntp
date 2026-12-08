@@ -1,0 +1,4 @@
+TEST DATA FIX 2026-12-06: step2 chose the other account named 'Nguyen The Hoang' (NTP.0104) as maintainer; the maintainer row of the test document APD.2375 was set to admin by SQL (the setup is locked once Effective).
+
+CHAIN RUN 2026-12-06 (DEC-DOC-2026-12-06-06): document APD.2377 / record APD.2377-R01, real file docs/APD.0021.02 Computerised system list.docx. Scripts step22..step28 (+ chain_common.py), state chain_state.json, screens chain/screens, PDF chain/*.pdf.
+Accounts: admin (QM), dco.test1 (DCO, head of dept), approver.test1 (QA manager, later replaced by user.c.test), user.a.test (updater). DEVPW from the environment, never written.

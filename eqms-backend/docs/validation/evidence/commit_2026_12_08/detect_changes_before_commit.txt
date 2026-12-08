@@ -1,0 +1,34 @@
+Changes: 350 files, 737 symbols
+Affected processes: 82
+Risk level: critical
+
+Changed symbols:
+  Symbol doFilterInternal → eqms-backend/src/main/java/com/eqms/auth/AuthTokenFilter.java
+  Symbol writePasswordExpiredResponse → eqms-backend/src/main/java/com/eqms/auth/AuthTokenFilter.java
+  Symbol AuthTokenFilter → eqms-backend/src/main/java/com/eqms/auth/AuthTokenFilter.java
+  Symbol NotificationEventCatalogBootstrap → eqms-backend/src/main/java/com/eqms/bootstrap/NotificationEventCatalogBootstrap.java
+  Symbol TRAINING_SESSION_EMAIL → eqms-backend/src/main/java/com/eqms/bootstrap/NotificationEventCatalogBootstrap.java
+  Symbol PASS_THROUGH_VARS → eqms-backend/src/main/java/com/eqms/bootstrap/NotificationEventCatalogBootstrap.java
+  Symbol AUDIT_SUMMARY → eqms-backend/src/main/java/com/eqms/bootstrap/NotificationEventCatalogBootstrap.java
+  Symbol REPORT_TEMPLATE_REJECTED → eqms-backend/src/main/java/com/eqms/bootstrap/NotificationEventCatalogBootstrap.java
+  Symbol AUDIT_WORDING → eqms-backend/src/main/java/com/eqms/bootstrap/NotificationEventCatalogBootstrap.java
+  Symbol sourceFile → eqms-backend/src/main/java/com/eqms/controller/OnlyOfficeController.java
+  Symbol localFile → eqms-backend/src/main/java/com/eqms/controller/OnlyOfficeController.java
+  Symbol callback → eqms-backend/src/main/java/com/eqms/controller/OnlyOfficeController.java
+  Symbol OnlyOfficeController → eqms-backend/src/main/java/com/eqms/controller/OnlyOfficeController.java
+  Symbol SettingsUserController → eqms-backend/src/main/java/com/eqms/controller/SettingsUserController.java
+  Symbol coverage → eqms-backend/src/main/java/com/eqms/controller/training/TrainingComplianceController.java
+... and 722 more
+
+Affected execution flows:
+  • AppRoutes → CanBypassMaintenance (5 steps) — changed: resolveAuthenticatedLandingRouteForUser, AppRoutes, resolvePostAuthRoute
+  • AppRoutes → ClearReconnectTimer (5 steps) — changed: LoginView, AppRoutes
+  • AppRoutes → ApplyBrowserBranding (5 steps) — changed: LoginView, AppRoutes
+  • AppRoutes → WriteCachedBranding (5 steps) — changed: LoginView, AppRoutes
+  • AppRoutes → UseLanguage (5 steps) — changed: LoginView, AppRoutes
+  • AppRoutes → TranslateNode (5 steps) — changed: LoginView, AppRoutes
+  • UncontrolledCopyPolicyView → LoadingStyle (6 steps) — changed: UncontrolledCopyPolicyView, ESignatureModal
+  • UncontrolledCopyPolicyView → LoadingColor (6 steps) — changed: UncontrolledCopyPolicyView, ESignatureModal
+  • UncontrolledCopyPolicyView → Cn (5 steps) — changed: UncontrolledCopyPolicyView, ESignatureModal
+  • UncontrolledCopyPolicyView → UseLanguage (5 steps) — changed: UncontrolledCopyPolicyView, ESignatureModal
+... and 72 more

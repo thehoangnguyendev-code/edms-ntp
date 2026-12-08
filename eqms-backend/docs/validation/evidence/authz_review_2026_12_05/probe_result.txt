@@ -1,0 +1,310 @@
+200 | /announcements/active | AnnouncementController | 0 items
+403 | /audit-trail | AuditTrailController | {"error":{"code":"FORBIDDEN","message":"Audit trail view permission required","details":[]
+403 | /audit-trail/export | AuditTrailController | {"error":{"code":"FORBIDDEN","message":"Audit trail view permission required","details":[]
+403 | /audit-trail/reviews | AuditTrailReviewController | {"error":{"code":"FORBIDDEN","message":"Audit trail review view permission required","deta
+403 | /audit-trail/reviews/paged | AuditTrailReviewController | {"error":{"code":"FORBIDDEN","message":"Audit trail review view permission required","deta
+403 | /audit-trail/reviews/reviewers | AuditTrailReviewController | {"error":{"code":"FORBIDDEN","message":"Audit trail review management permission required"
+403 | /audit-trail/users | AuditTrailController | {"error":{"code":"FORBIDDEN","message":"Audit trail view permission required","details":[]
+200 | /auth/me | AuthController | object: id,employeeCode,fullName,username,email,phone
+200 | /auth/me/account-status | AuthController | object: passwordChangeReason,currentPasswordRequired,emailVerified,emailVerifiedAt,emailVerificationSentAt
+200 | /auth/me/localization-settings | AuthController | object: useSystemDefaults,language,dateTimeFormat,timeZone,numberFormat,fontFamily
+200 | /auth/password-policy | AuthController | object: passwordMinLength,requireUppercase,requireLowercase,requireNumbers,requireSpecialChars,minUniqueChars
+200 | /auth/sessions | AuthController | 43 items
+403 | /authorization/relation-definitions | AuthorizationController | {"error":{"code":"FORBIDDEN","message":"Workflow authorization view permission required","
+403 | /authorization/relation-definitions/paged | AuthorizationController | {"error":{"code":"FORBIDDEN","message":"Workflow authorization view permission required","
+400 | /authorization/resource-lookup | AuthorizationController | {"error":{"code":"BAD_REQUEST","message":"Missing required parameter 'resourceType'","deta
+403 | /authorization/separation-rules | SeparationRuleController | {"error":{"code":"FORBIDDEN","message":"Workflow authorization view permission required","
+403 | /backup-monitoring/overview | BackupMonitoringController | {"error":{"code":"FORBIDDEN","message":"Permission backup.module.view required","details":
+403 | /backup-monitoring/reports | BackupMonitoringController | {"error":{"code":"FORBIDDEN","message":"Permission backup.module.view required","details":
+403 | /backup-monitoring/restore-records | BackupMonitoringController | {"error":{"code":"FORBIDDEN","message":"Permission backup.module.view required","details":
+403 | /backup-monitoring/restore-records/candidates | BackupMonitoringController | {"error":{"code":"FORBIDDEN","message":"Permission backup.rehearsal.record required","deta
+403 | /backup-monitoring/settings | BackupMonitoringController | {"error":{"code":"FORBIDDEN","message":"Permission backup.admin.manage required","details"
+200 | /branding | PublicBrandingController | object: systemDisplayName,systemLogo,systemSidebarCollapsedLogo,showSidebarUserProfile,compactDesktopFilters,alternatingRecordColors
+200 | /branding/logo | PublicBrandingController | 80107 bytes image/png
+200 | /branding/pwa/manifest.webmanifest | PublicBrandingController | object: id,name,short_name,start_url,scope,display
+200 | /configurations/security | ConfigurationController | object: sessionTimeoutMinutes,sessionTimeoutEnabled
+200 | /controlled-copies | ControlledCopyController | 0 items of ?
+403 | /controlled-copies/batch-status-discrepancies | ControlledCopyController | {"error":{"code":"FORBIDDEN","message":"Current user cannot review controlled copy status 
+200 | /controlled-copies/batches | ControlledCopyController | 0 items of ?
+200 | /controlled-copies/export | ControlledCopyController | 3981 bytes application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+200 | /controlled-copies/filters | ControlledCopyController | object: statuses
+403 | /controlled-copies/recall-batches | ControlledCopyRecallBatchController | {"error":{"code":"FORBIDDEN","message":"Not permitted to recall controlled copies","detail
+400 | /controlled-copies/request-context | ControlledCopyController | {"error":{"code":"BAD_REQUEST","message":"Document identifier is required","details":[]}}
+403 | /dashboard/admin-stats | DashboardController | {"error":{"code":"FORBIDDEN","message":"Administrative dashboard permission required","det
+403 | /dashboard/effective-documents-by-type | DashboardController | {"error":{"code":"FORBIDDEN","message":"Dashboard view permission required","details":[]}}
+403 | /dashboard/insights | DashboardInsightController | {"error":{"code":"FORBIDDEN","message":"Dashboard view permission required","details":[]}}
+403 | /dashboard/insights/attention | DashboardInsightController | {"error":{"code":"FORBIDDEN","message":"Dashboard view permission required","details":[]}}
+403 | /dashboard/layout/default | DashboardRoleLayoutController | {"error":{"code":"FORBIDDEN","message":"Permission required","details":[]}}
+403 | /dashboard/layout/roles | DashboardRoleLayoutController | {"error":{"code":"FORBIDDEN","message":"Permission required","details":[]}}
+403 | /dashboard/layout/roles/options | DashboardRoleLayoutController | {"error":{"code":"FORBIDDEN","message":"Permission required","details":[]}}
+403 | /dashboard/my-tasks | DashboardController | {"error":{"code":"FORBIDDEN","message":"Dashboard view permission required","details":[]}}
+403 | /dashboard/recent-activity | DashboardController | {"error":{"code":"FORBIDDEN","message":"Administrative dashboard permission required","det
+403 | /dashboard/summary | DashboardController | {"error":{"code":"FORBIDDEN","message":"Dashboard view permission required","details":[]}}
+403 | /dashboard/system-monitoring | DashboardController | {"error":{"code":"FORBIDDEN","message":"Administrative dashboard permission required","det
+200 | /documents | DocumentController | 0 items of ?
+403 | /documents/administration/controlled-copies-policy | ControlledCopyPolicyController | {"error":{"code":"FORBIDDEN","message":"Access denied","details":[]}}
+403 | /documents/administration/controlled-copies-policy/dco-eligible-users | ControlledCopyPolicyController | {"error":{"code":"FORBIDDEN","message":"Access denied","details":[]}}
+403 | /documents/administration/controlled-copies-policy/expiry-limits | ControlledCopyExpiryLimitController | {"error":{"code":"FORBIDDEN","message":"Access denied","details":[]}}
+200 | /documents/administration/controlled-copies-policy/placeholder-fields | ControlledCopyPlaceholderFieldController | 0 items
+200 | /documents/administration/controlled-copies-policy/placeholder-fields/reserved-keys | ControlledCopyPlaceholderFieldController | 15 items
+200 | /documents/administration/document-components | DocumentNameFormatController | 14 items
+403 | /documents/administration/document-components/page | DocumentNameFormatController | {"error":{"code":"FORBIDDEN","message":"Document Name Formats view permission required","d
+200 | /documents/administration/document-name-formats | DocumentNameFormatController | 2 items
+403 | /documents/administration/document-name-formats/page | DocumentNameFormatController | {"error":{"code":"FORBIDDEN","message":"Document Name Formats view permission required","d
+200 | /documents/administration/document-sub-types | DocumentTypeAdminController | 24 items
+403 | /documents/administration/document-sub-types/page | DocumentTypeAdminController | {"error":{"code":"FORBIDDEN","message":"Document Types view permission required","details"
+200 | /documents/administration/document-types | DocumentTypeAdminController | 28 items
+403 | /documents/administration/document-types/page | DocumentTypeAdminController | {"error":{"code":"FORBIDDEN","message":"Document Types view permission required","details"
+403 | /documents/administration/publishing-templates | PublishingTemplateController | {"error":{"code":"FORBIDDEN","message":"Current user is not allowed to view publishing tem
+403 | /documents/administration/publishing-templates/placeholders | PublishingTemplateController | {"error":{"code":"FORBIDDEN","message":"Current user is not allowed to view publishing tem
+403 | /documents/administration/uncontrolled-copies-policy | UncontrolledCopyPolicyController | {"error":{"code":"FORBIDDEN","message":"Access denied","details":[]}}
+403 | /documents/administration/uncontrolled-copies-policy/eligibility-rules | UncontrolledCopyPolicyController | {"error":{"code":"FORBIDDEN","message":"Access denied","details":[]}}
+403 | /documents/administration/uncontrolled-copies-policy/eligibility-rules/page | UncontrolledCopyPolicyController | {"error":{"code":"FORBIDDEN","message":"Access denied","details":[]}}
+200 | /documents/export | DocumentController | 3989 bytes application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+200 | /documents/filter-authors | DocumentController | 30 items
+200 | /documents/filters | DocumentController | object: statuses,documentTypes,businessUnits,departments,authors
+403 | /documents/knowledge-base | DocumentController | {"error":{"code":"FORBIDDEN","message":"Knowledge Base access denied","details":[]}}
+403 | /documents/knowledge-base/departments | DocumentController | {"error":{"code":"FORBIDDEN","message":"Knowledge Base access denied","details":[]}}
+403 | /documents/knowledge-portal | KnowledgePortalController | {"error":{"code":"FORBIDDEN","message":"Knowledge Base access denied","details":[]}}
+400 | /documents/knowledge-portal/browse | KnowledgePortalController | {"error":{"code":"BAD_REQUEST","message":"Missing required parameter 'kb'","details":[]}}
+200 | /documents/knowledge-portal/default-determinator | KnowledgePortalController | object: field,label
+200 | /documents/knowledge-portal/document-type-icons | KnowledgePortalController | 28 items
+403 | /documents/knowledge-portal/documents | KnowledgePortalController | {"error":{"code":"FORBIDDEN","message":"Knowledge Base access denied","details":[]}}
+200 | /documents/knowledge-portal/folder-styles | KnowledgePortalController | 38 items
+400 | /documents/knowledge-portal/sharing/access | KnowledgeSharingController | {"error":{"code":"BAD_REQUEST","message":"Missing required parameter 'kind'","details":[]}
+400 | /documents/knowledge-portal/sharing/access/people | KnowledgeSharingController | {"error":{"code":"BAD_REQUEST","message":"Missing required parameter 'kind'","details":[]}
+400 | /documents/knowledge-portal/sharing/delegates | KnowledgeSharingController | {"error":{"code":"BAD_REQUEST","message":"Missing required parameter 'scopeKind'","details
+400 | /documents/knowledge-portal/sharing/folder | KnowledgeSharingController | {"error":{"code":"BAD_REQUEST","message":"Missing required parameter 'kb'","details":[]}}
+400 | /documents/knowledge-portal/sharing/links | KnowledgeSharingController | {"error":{"code":"BAD_REQUEST","message":"Missing required parameter 'kind'","details":[]}
+200 | /documents/knowledge-portal/sharing/managed | KnowledgeSharingController | object: departmentIds,businessUnitIds
+200 | /documents/knowledge-portal/sharing/options | KnowledgeSharingController | object: positions,departments
+200 | /documents/knowledge-portal/sharing/users | KnowledgeSharingController | 20 items
+200 | /documents/knowledge-portal/suggest | KnowledgePortalController | 0 items
+400 | /documents/legacy-import/check-document-number | DocumentController | {"error":{"code":"BAD_REQUEST","message":"Missing required parameter 'documentNumber'","de
+403 | /documents/number/check | DocumentController | {"error":{"code":"FORBIDDEN","message":"Current user is not allowed to perform this action
+403 | /documents/templates | DocumentController | {"error":{"code":"FORBIDDEN","message":"Current user is not allowed to use controlled docu
+200 | /documents/workflow-steps | DocumentController | object: revision,document,legacyImportSkippedSteps
+403 | /executed-records | ExecutedRecordController | {"error":{"code":"FORBIDDEN","message":"Not permitted to view Executed Records","details":
+200 | /health | HealthController | object: service,status,timestamp
+200 | /localization | PublicLocalizationController | object: language,dateTimeFormat,timeZone,numberFormat
+200 | /me/capabilities | CapabilityController | object: canViewDocuments,canCreateDocument,canEditDocumentMetadata,canSubmitRevision,canReviewRevision,canApproveRevision
+200 | /metadata/users | MetadataController | 736 items
+200 | /metadata/users/paged | MetadataController | 10 items of ?
+200 | /navigation | NavigationController | 1 items
+400 | /navigation/search | NavigationController | {"error":{"code":"BAD_REQUEST","message":"Missing required parameter 'q'","details":[]}}
+200 | /navigation/task-counts | NavigationController | object: counts,shared
+403 | /notification-administration | NotificationAdministrationController | {"error":{"code":"FORBIDDEN","message":"Current user is not allowed to view notifications"
+403 | /notification-administration/placeholders | NotificationAdministrationController | {"error":{"code":"FORBIDDEN","message":"Current user is not allowed to view notifications"
+403 | /notification-administration/recipient-rules | NotificationAdministrationController | {"error":{"code":"FORBIDDEN","message":"Current user is not allowed to view notifications"
+400 | /notification-administration/recipient-values | NotificationRecipientController | {"error":{"code":"BAD_REQUEST","message":"Missing required parameter 'type'","details":[]}
+403 | /notification-policies | NotificationPolicyController | {"error":{"code":"FORBIDDEN","message":"You do not have permission to perform this action.
+200 | /notifications | NotificationController | 10 items of ?
+403 | /notifications/delivery-failures | NotificationController | {"error":{"code":"FORBIDDEN","message":"You do not have permission to perform this action.
+403 | /notifications/delivery-failures/event-domains | NotificationController | {"error":{"code":"FORBIDDEN","message":"You do not have permission to perform this action.
+200 | /notifications/preferences | NotificationController | object: channels,modules
+200 | /notifications/summary | NotificationController | object: total,unread,personal,system,byType,byPriority
+200 | /notifications/unread-count | NotificationController | object: count
+403 | /object-numbering | ObjectNumberingController | {"error":{"code":"OBJECT_NUMBER_SCOPE_DENIED","message":"Current permissions do not permit
+400 | /onlyoffice/local-file | OnlyOfficeController | {"error":{"code":"BAD_REQUEST","message":"Missing required parameter 'token'","details":[]
+200 | /prompt-specs | PromptSpecificationController | 0 items
+403 | /reports/appearance | ReportAppearanceController | {"error":{"code":"REPORT_SCOPE_DENIED","message":"Current report permissions or metadata s
+403 | /reports/appearance/placeholders | ReportAppearanceController | {"error":{"code":"REPORT_SCOPE_DENIED","message":"Current report permissions or metadata s
+403 | /reports/catalog | ReportPlatformController | {"error":{"code":"REPORT_SCOPE_DENIED","message":"Current report permissions or metadata s
+403 | /reports/deliveries | ReportPlatformController | {"error":{"code":"REPORT_SCOPE_DENIED","message":"Current report permissions or metadata s
+403 | /reports/legal-holds | ReportPlatformController | {"error":{"code":"REPORT_SCOPE_DENIED","message":"Current report permissions or metadata s
+403 | /reports/name-formats | ReportNameFormatController | {"error":{"code":"REPORT_SCOPE_DENIED","message":"Current report permissions or metadata s
+403 | /reports/properties | ReportPropertiesController | {"error":{"code":"REPORT_SCOPE_DENIED","message":"Current report permissions or metadata s
+403 | /reports/runs | ReportPlatformController | {"error":{"code":"REPORT_SCOPE_DENIED","message":"Current report permissions or metadata s
+403 | /reports/schedules | ReportPlatformController | {"error":{"code":"REPORT_SCOPE_DENIED","message":"Current report permissions or metadata s
+400 | /reports/schedules/recipient-groups | ReportPlatformController | {"error":{"code":"BAD_REQUEST","message":"Missing required parameter 'by'","details":[]}}
+403 | /reports/schedules/recipient-people | ReportPlatformController | {"error":{"code":"REPORT_SCOPE_DENIED","message":"Current report permissions or metadata s
+403 | /reports/schedules/recipients | ReportPlatformController | {"error":{"code":"REPORT_SCOPE_DENIED","message":"Current report permissions or metadata s
+403 | /reports/schedules/search | ReportPlatformController | {"error":{"code":"REPORT_SCOPE_DENIED","message":"Current report permissions or metadata s
+403 | /reports/templates | ReportTemplateController | {"error":{"code":"REPORT_SCOPE_DENIED","message":"Current report permissions or metadata s
+403 | /reports/templates/configuration | ReportTemplateController | {"error":{"code":"REPORT_SCOPE_DENIED","message":"Current report permissions or metadata s
+403 | /reports/templates/revisions | ReportTemplateController | {"error":{"code":"REPORT_SCOPE_DENIED","message":"Current report permissions or metadata s
+403 | /reports/templates/roles | ReportTemplateController | {"error":{"code":"REPORT_SCOPE_DENIED","message":"Current report permissions or metadata s
+403 | /reports/templates/sources | ReportTemplateController | {"error":{"code":"REPORT_SCOPE_DENIED","message":"Current report permissions or metadata s
+200 | /reports/templates/workflow/new | ReportTemplateController | object: steps,currentStepIndex,skippedSteps,terminalProgressStep
+403 | /reports/types | ReportTypeController | {"error":{"code":"REPORT_SCOPE_DENIED","message":"Current report permissions or metadata s
+200 | /revisions | RevisionController | 0 items of ?
+200 | /revisions/export | RevisionController | 3939 bytes application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+200 | /revisions/filters | RevisionController | object: statuses,documentTypes,businessUnits,departments,authors
+200 | /revisions/onlyoffice-capacity | RevisionController | object: viewUsed,editLimit,editUsed,viewLimit
+200 | /revisions/pending-counts | RevisionController | object: pendingReview,pendingApproval
+400 | /revisions/workspaces | RevisionController | {"error":{"code":"BAD_REQUEST","message":"Missing required parameter 'sourceRevisionId'","
+400 | /search/global | GlobalSearchController | {"error":{"code":"BAD_REQUEST","message":"Missing required parameter 'q'","details":[]}}
+400 | /security/access-explorer/holders | AccessExplorerController | {"error":{"code":"BAD_REQUEST","message":"Missing required parameter 'code'","details":[]}
+403 | /security/access-explorer/modules | AccessExplorerController | {"error":{"code":"FORBIDDEN","message":"Access Explorer requires permission to view users 
+403 | /security/access-explorer/permissions | AccessExplorerController | {"error":{"code":"FORBIDDEN","message":"Access Explorer requires permission to view users 
+403 | /security/access-profiles | SecurityAccessProfileController | {"error":{"code":"FORBIDDEN","message":"Access profile view permission required","details"
+403 | /security/access-profiles/all | SecurityAccessProfileController | {"error":{"code":"FORBIDDEN","message":"Access profile view permission required","details"
+403 | /security/access-profiles/migration-report | SecurityAccessProfileController | {"error":{"code":"FORBIDDEN","message":"Access profile view permission required","details"
+403 | /security/access-reviews | AccessReviewController | {"error":{"code":"FORBIDDEN","message":"Access review view permission required","details":
+403 | /security/access-reviews/list-options | AccessReviewController | {"error":{"code":"FORBIDDEN","message":"Access review view permission required","details":
+403 | /security/access-reviews/paged | AccessReviewController | {"error":{"code":"FORBIDDEN","message":"Access review view permission required","details":
+403 | /security/access-reviews/reviewers | AccessReviewController | {"error":{"code":"FORBIDDEN","message":"Access review management permission required","det
+400 | /security/eligible-users | SecurityEligibleUsersController | {"error":{"code":"BAD_REQUEST","message":"Missing required parameter 'permissionCode'","de
+403 | /security/knowledge-shares | KnowledgeShareOversightController | {"error":{"code":"FORBIDDEN","message":"Access review view permission required","details":
+403 | /security/knowledge-shares/documents | KnowledgeShareOversightController | {"error":{"code":"FORBIDDEN","message":"Access review view permission required","details":
+400 | /security/knowledge-shares/explain | KnowledgeShareOversightController | {"error":{"code":"BAD_REQUEST","message":"Missing required parameter 'userId'","details":[
+403 | /security/knowledge-shares/links | KnowledgeShareOversightController | {"error":{"code":"FORBIDDEN","message":"Access review view permission required","details":
+403 | /security/knowledge-shares/users | KnowledgeShareOversightController | {"error":{"code":"FORBIDDEN","message":"Access review view permission required","details":
+403 | /security/permission-sets | SecurityPermissionSetController | {"error":{"code":"FORBIDDEN","message":"Permission set view permission required","details"
+403 | /security/permission-sets/list-options | SecurityPermissionSetController | {"error":{"code":"FORBIDDEN","message":"Permission set view permission required","details"
+403 | /security/permission-sets/paged | SecurityPermissionSetController | {"error":{"code":"FORBIDDEN","message":"Permission set view permission required","details"
+403 | /security/permissions/catalog | SecurityPermissionCatalogController | {"error":{"code":"FORBIDDEN","message":"Current user is not allowed to view the permission
+403 | /security/permissions/catalog/paged | SecurityPermissionCatalogController | {"error":{"code":"FORBIDDEN","message":"Current user is not allowed to view the permission
+403 | /security/sod-constraints | SodConstraintController | {"error":{"code":"FORBIDDEN","message":"SoD view permission required","details":[]}}
+200 | /security/sod-constraints/list-options | SodConstraintController | object: statuses,types,severities
+403 | /security/sod-constraints/paged | SodConstraintController | {"error":{"code":"FORBIDDEN","message":"SoD view permission required","details":[]}}
+400 | /security/sod-constraints/preview-impact | SodConstraintController | {"error":{"code":"BAD_REQUEST","message":"Missing required parameter 'codeA'","details":[]
+403 | /security/sod-constraints/violations | SodConstraintController | {"error":{"code":"FORBIDDEN","message":"SoD view permission required","details":[]}}
+403 | /security/sod-constraints/violations/history | SodConstraintController | {"error":{"code":"FORBIDDEN","message":"SoD view permission required","details":[]}}
+403 | /security/state-policies | LifecycleStatePolicyController | {"error":{"code":"FORBIDDEN","message":"Workflow authorization view permission required","
+403 | /security/state-policies/options | LifecycleStatePolicyController | {"error":{"code":"FORBIDDEN","message":"Workflow authorization view permission required","
+403 | /security/state-policies/paged | LifecycleStatePolicyController | {"error":{"code":"FORBIDDEN","message":"Workflow authorization view permission required","
+403 | /security/workflow-action-policies | WorkflowActionPolicyController | {"error":{"code":"FORBIDDEN","message":"You do not have permission to view workflow action
+400 | /security/workflow-action-policies/effective | WorkflowActionPolicyController | {"error":{"code":"BAD_REQUEST","message":"Missing required parameter 'moduleKey'","details
+403 | /security/workflow-action-policies/options | WorkflowActionPolicyController | {"error":{"code":"FORBIDDEN","message":"You do not have permission to view workflow action
+403 | /security/workflow-action-policies/paged | WorkflowActionPolicyController | {"error":{"code":"FORBIDDEN","message":"You do not have permission to view workflow action
+403 | /security/workflow-roles | WorkflowRoleController | {"error":{"code":"FORBIDDEN","message":"Workflow authorization view permission required","
+403 | /security/workflow-roles/catalog | WorkflowRoleController | {"error":{"code":"FORBIDDEN","message":"Workflow authorization view permission required","
+403 | /security/workflow-roles/catalog/options | WorkflowRoleController | {"error":{"code":"FORBIDDEN","message":"Workflow authorization view permission required","
+403 | /security/workflow-roles/paged | WorkflowRoleController | {"error":{"code":"FORBIDDEN","message":"Workflow authorization view permission required","
+403 | /settings/announcements | SettingsAnnouncementController | {"error":{"code":"FORBIDDEN","message":"Current user is not allowed to view system announc
+200 | /settings/business-units | SettingsUserController | 2 items
+200 | /settings/departments | SettingsUserController | 8 items
+200 | /settings/dictionaries/business-units | SettingsDictionaryController | 2 items
+403 | /settings/dictionaries/business-units/page | SettingsDictionaryController | {"error":{"code":"FORBIDDEN","message":"View permission required","details":[]}}
+200 | /settings/dictionaries/departments | SettingsDictionaryController | 8 items
+403 | /settings/dictionaries/departments/page | SettingsDictionaryController | {"error":{"code":"FORBIDDEN","message":"View permission required","details":[]}}
+200 | /settings/dictionaries/languages | SettingsDictionaryController | 4 items
+200 | /settings/dictionaries/positions | SettingsDictionaryController | 7 items
+403 | /settings/dictionaries/positions/page | SettingsDictionaryController | {"error":{"code":"FORBIDDEN","message":"View permission required","details":[]}}
+200 | /settings/dictionaries/retention-policies | SettingsDictionaryController | 5 items
+403 | /settings/dictionaries/retention-policies/page | SettingsDictionaryController | {"error":{"code":"FORBIDDEN","message":"View permission required","details":[]}}
+403 | /settings/dictionaries/storage-locations | SettingsDictionaryController | {"error":{"code":"FORBIDDEN","message":"View permission required","details":[]}}
+403 | /settings/dictionaries/storage-locations/page | SettingsDictionaryController | {"error":{"code":"FORBIDDEN","message":"View permission required","details":[]}}
+403 | /settings/document-administration | SettingsUserController | {"error":{"code":"FORBIDDEN","message":"Current user is not allowed to view document admin
+403 | /settings/education/degree-levels | SettingsEducationController | {"error":{"code":"FORBIDDEN","message":"View permission required","details":[]}}
+200 | /settings/education/degree-levels/lookup | SettingsEducationController | 8 items
+403 | /settings/education/degree-levels/page | SettingsEducationController | {"error":{"code":"FORBIDDEN","message":"View permission required","details":[]}}
+403 | /settings/education/schools | SettingsEducationController | {"error":{"code":"FORBIDDEN","message":"View permission required","details":[]}}
+403 | /settings/education/schools/filter-options | SettingsEducationController | {"error":{"code":"FORBIDDEN","message":"View permission required","details":[]}}
+200 | /settings/education/schools/lookup | SettingsEducationController | 378 items
+403 | /settings/education/schools/page | SettingsEducationController | {"error":{"code":"FORBIDDEN","message":"View permission required","details":[]}}
+403 | /settings/electronic-signature | ElectronicSignatureSettingsController | {"error":{"code":"FORBIDDEN","message":"Current user is not allowed to configure electroni
+403 | /settings/electronic-signature/display-style | ElectronicSignatureSettingsController | {"error":{"code":"FORBIDDEN","message":"Current user is not allowed to configure electroni
+403 | /settings/electronic-signature/meanings/page | ElectronicSignatureSettingsController | {"error":{"code":"FORBIDDEN","message":"Current user is not allowed to configure electroni
+403 | /settings/electronic-signature/pdf-preview | ElectronicSignatureSettingsController | {"error":{"code":"FORBIDDEN","message":"Current user is not allowed to configure electroni
+403 | /settings/email-design | EmailDesignController | {"error":{"code":"FORBIDDEN","message":"Current user is not allowed to view the email desi
+403 | /settings/email-templates | EmailTemplateController | {"error":{"code":"FORBIDDEN","message":"Current user is not allowed to view email template
+403 | /settings/email-templates/export | EmailTemplateController | {"error":{"code":"FORBIDDEN","message":"Current user is not allowed to view email template
+403 | /settings/email-templates/types | EmailTemplateController | {"error":{"code":"FORBIDDEN","message":"Current user is not allowed to view email template
+403 | /settings/in-app-design | InAppDesignController | {"error":{"code":"FORBIDDEN","message":"Current user is not allowed to view the in-app not
+403 | /settings/knowledge-components | KnowledgeComponentController | {"error":{"code":"FORBIDDEN","message":"Knowledge categories view permission required","de
+403 | /settings/knowledge-components/sources | KnowledgeComponentController | {"error":{"code":"FORBIDDEN","message":"Knowledge categories view permission required","de
+403 | /settings/knowledge-hierarchies | KnowledgeHierarchyController | {"error":{"code":"FORBIDDEN","message":"Knowledge categories view permission required","de
+403 | /settings/knowledge-hierarchies/fields | KnowledgeHierarchyController | {"error":{"code":"FORBIDDEN","message":"Knowledge categories view permission required","de
+403 | /settings/network-access | AdministrativeNetworkPolicyController | {"error":{"code":"FORBIDDEN","message":"Permission required","details":[]}}
+403 | /settings/network-access/emergency-users | AdministrativeNetworkPolicyController | {"error":{"code":"FORBIDDEN","message":"Permission required","details":[]}}
+403 | /settings/permissions/catalog | SettingsUserController | {"error":{"code":"FORBIDDEN","message":"Current user is not allowed to view access profile
+200 | /settings/positions | SettingsUserController | 7 items
+403 | /settings/report-configuration/definitions | ReportConfigurationController | {"error":{"code":"REPORT_SCOPE_DENIED","message":"Current report permissions or metadata s
+403 | /settings/storage-usage | StorageUsageController | {"error":{"code":"FORBIDDEN","message":"Permission required","details":[]}}
+403 | /settings/storage-usage/policy | StorageUsageController | {"error":{"code":"FORBIDDEN","message":"Permission required","details":[]}}
+403 | /settings/storage-usage/status | StorageUsageController | {"error":{"code":"FORBIDDEN","message":"Permission required","details":[]}}
+403 | /settings/system | SettingsUserController | {"error":{"code":"FORBIDDEN","message":"Current user is not allowed to view system configu
+403 | /settings/system/document-properties | SettingsUserController | {"error":{"code":"FORBIDDEN","message":"Current user is not allowed to view document prope
+403 | /settings/system/document-properties/duty-reminders | SettingsUserController | {"error":{"code":"FORBIDDEN","message":"Current user is not allowed to view document prope
+200 | /settings/system/documents | SettingsUserController | object: pdfPreview,allowDownload,maxFileSizeMB,enableWatermark,knowledgeVisibilityMode,periodicReviewReminders
+403 | /settings/system/info | SystemInfoController | {"error":{"code":"FORBIDDEN","message":"Settings configuration view permission required","
+403 | /settings/system/integrations/checks | SettingsUserController | {"error":{"code":"FORBIDDEN","message":"Current user is not allowed to view system configu
+403 | /settings/system/onlyoffice | SettingsUserController | {"error":{"code":"FORBIDDEN","message":"Current user is not allowed to view system configu
+403 | /settings/system/storage-path-preview | SettingsUserController | {"error":{"code":"FORBIDDEN","message":"Current user is not allowed to view system configu
+403 | /settings/users | SettingsUserController | {"error":{"code":"FORBIDDEN","message":"Current user is not allowed to view user accounts"
+403 | /settings/users/filters | SettingsUserController | {"error":{"code":"FORBIDDEN","message":"Current user is not allowed to view user accounts"
+403 | /settings/users/manager-options | SettingsUserController | {"error":{"code":"FORBIDDEN","message":"Current user is not allowed to view user accounts"
+403 | /settings/users/next-employee-code | SettingsUserController | {"error":{"code":"FORBIDDEN","message":"Current user is not allowed to view user accounts"
+403 | /settings/users/sessions | SettingsUserController | {"error":{"code":"FORBIDDEN","message":"Current user is not allowed to view user accounts"
+400 | /settings/users/suggest-username | SettingsUserController | {"error":{"code":"BAD_REQUEST","message":"Missing required parameter 'fullName'","details"
+403 | /settings/users/time-limited-grants | SettingsUserController | {"error":{"code":"FORBIDDEN","message":"Current user is not allowed to view user accounts"
+200 | /system/dependencies | DependencyHealthController | 4 items
+200 | /system/environment | SystemEnvironmentController | object: environment
+200 | /system/maintenance-status | MaintenanceModeStatusController | object: maintenanceMode
+403 | /training/activities | TrainingActivityController | {"error":{"code":"TRAINING_SCOPE_DENIED","message":"Current permissions or scope do not pe
+403 | /training/annex | TrainingAnnexController | {"error":{"code":"TRAINING_SCOPE_DENIED","message":"Current permissions or scope do not pe
+403 | /training/assessments | TrainingAssessmentLibraryController | {"error":{"code":"TRAINING_SCOPE_DENIED","message":"Current permissions or scope do not pe
+403 | /training/assessments/approved | TrainingAssessmentLibraryController | {"error":{"code":"TRAINING_SCOPE_DENIED","message":"Current permissions or scope do not pe
+403 | /training/assessments/editors | TrainingAssessmentLibraryController | {"error":{"code":"TRAINING_SCOPE_DENIED","message":"Current permissions or scope do not pe
+403 | /training/code-rules | TrainingCodeRuleController | {"error":{"code":"TRAINING_SCOPE_DENIED","message":"Current permissions or scope do not pe
+403 | /training/compliance/coverage | TrainingComplianceController | {"error":{"code":"TRAINING_SCOPE_DENIED","message":"Current permissions or scope do not pe
+403 | /training/compliance/coverage/print | TrainingComplianceController | {"error":{"code":"TRAINING_SCOPE_DENIED","message":"Current permissions or scope do not pe
+403 | /training/compliance/coverage/trainings | TrainingComplianceController | {"error":{"code":"TRAINING_SCOPE_DENIED","message":"Current permissions or scope do not pe
+400 | /training/compliance/matrix-completion | TrainingComplianceController | {"error":{"code":"BAD_REQUEST","message":"Missing required parameter 'positionId'","detail
+400 | /training/compliance/matrix-completion/cell | TrainingComplianceController | {"error":{"code":"BAD_REQUEST","message":"Missing required parameter 'personId'","details"
+400 | /training/compliance/matrix-completion/print | TrainingComplianceController | {"error":{"code":"BAD_REQUEST","message":"Missing required parameter 'positionId'","detail
+403 | /training/compliance/planned-trainings | TrainingComplianceController | {"error":{"code":"TRAINING_SCOPE_DENIED","message":"Current permissions or scope do not pe
+403 | /training/compliance/positions | TrainingComplianceController | {"error":{"code":"TRAINING_SCOPE_DENIED","message":"Current permissions or scope do not pe
+403 | /training/compliance/retention | TrainingFollowUpController | {"error":{"code":"TRAINING_SCOPE_DENIED","message":"Current permissions or scope do not pe
+403 | /training/compliance/summary | TrainingComplianceController | {"error":{"code":"TRAINING_SCOPE_DENIED","message":"Current permissions or scope do not pe
+403 | /training/compliance/summary/print | TrainingComplianceController | {"error":{"code":"TRAINING_SCOPE_DENIED","message":"Current permissions or scope do not pe
+403 | /training/compliance/suspensions | TrainingFollowUpController | {"error":{"code":"TRAINING_SCOPE_DENIED","message":"Current permissions or scope do not pe
+403 | /training/copy-distributions/mine | TrainingPreparationController | {"error":{"code":"TRAINING_SCOPE_DENIED","message":"Current permissions or scope do not pe
+403 | /training/document-impact-assessments | TrainingFollowUpController | {"error":{"code":"TRAINING_SCOPE_DENIED","message":"Current permissions or scope do not pe
+403 | /training/document-impact-assessments/summary | TrainingFollowUpController | {"error":{"code":"TRAINING_SCOPE_DENIED","message":"Current permissions or scope do not pe
+403 | /training/form-templates | TrainingFormTemplateController | {"error":{"code":"TRAINING_SCOPE_DENIED","message":"Current permissions or scope do not pe
+403 | /training/form-templates/current | TrainingFormTemplateController | {"error":{"code":"TRAINING_SCOPE_DENIED","message":"Current permissions or scope do not pe
+200 | /training/job-assignments | TrainingJobAssignmentController | 0 items of ?
+400 | /training/job-assignments/eligibility | TrainingJobAssignmentController | {"error":{"code":"BAD_REQUEST","message":"Missing required parameter 'person'","details":[
+403 | /training/job-roles | TrainingJobRoleController | {"error":{"code":"TRAINING_SCOPE_DENIED","message":"Current permissions or scope do not pe
+403 | /training/job-roles/options | TrainingJobRoleController | {"error":{"code":"TRAINING_SCOPE_DENIED","message":"Current permissions or scope do not pe
+403 | /training/legacy-evidence | TrainingLegacyEvidenceController | {"error":{"code":"TRAINING_SCOPE_DENIED","message":"Current permissions or scope do not pe
+400 | /training/legacy-evidence/number-info | TrainingLegacyEvidenceController | {"error":{"code":"BAD_REQUEST","message":"Missing required parameter 'number'","details":[
+403 | /training/mandatory-topics | TrainingMandatoryTopicController | {"error":{"code":"TRAINING_SCOPE_DENIED","message":"Current permissions or scope do not pe
+403 | /training/materials/library | TrainingFileController | {"error":{"code":"TRAINING_SCOPE_DENIED","message":"Current permissions or scope do not pe
+403 | /training/matrices | TrainingMatrixController | {"error":{"code":"TRAINING_SCOPE_DENIED","message":"Current permissions or scope do not pe
+200 | /training/me/approvals | TrainingActivityController | 0 items of ?
+200 | /training/me/counts | MyTrainingQueryController | object: signatures,total,tasks
+200 | /training/me/department | TrainingRecordController | object: id,name
+200 | /training/me/records | TrainingRecordController | 10 items of ?
+200 | /training/me/tasks | TrainingRecordController | 2 items of ?
+403 | /training/notifications/log | TrainingNotificationController | {"error":{"code":"TRAINING_SCOPE_DENIED","message":"Current permissions or scope do not pe
+403 | /training/number-allocation-log | TrainingRecordController | {"error":{"code":"TRAINING_SCOPE_DENIED","message":"Current permissions or scope do not pe
+200 | /training/numbers/check | TrainingNumberController | object: valid,code,message,number,expectedFormat,otherYear
+200 | /training/numbers/mode | TrainingNumberController | object: mode
+403 | /training/people | TrainingActivityController | {"error":{"code":"TRAINING_SCOPE_DENIED","message":"Current permissions or scope do not pe
+400 | /training/people/groups | TrainingActivityController | {"error":{"code":"BAD_REQUEST","message":"Missing required parameter 'by'","details":[]}}
+400 | /training/people/in-groups | TrainingActivityController | {"error":{"code":"BAD_REQUEST","message":"Missing required parameter 'by'","details":[]}}
+403 | /training/person-positions | TrainingMatrixController | {"error":{"code":"TRAINING_SCOPE_DENIED","message":"Current permissions or scope do not pe
+403 | /training/personnel-reviews | TrainingPersonnelReviewController | {"error":{"code":"TRAINING_SCOPE_DENIED","message":"Current permissions or scope do not pe
+403 | /training/personnel-reviews/closers | TrainingPersonnelReviewController | {"error":{"code":"TRAINING_SCOPE_DENIED","message":"Current permissions or scope do not pe
+400 | /training/personnel-reviews/eligible-closers | TrainingPersonnelReviewController | {"error":{"code":"BAD_REQUEST","message":"Missing required parameter 'personId'","details"
+400 | /training/personnel-reviews/plan | TrainingPersonnelReviewController | {"error":{"code":"BAD_REQUEST","message":"Missing required parameter 'personId'","details"
+403 | /training/positions | TrainingMatrixController | {"error":{"code":"TRAINING_SCOPE_DENIED","message":"Current permissions or scope do not pe
+403 | /training/positions/page | TrainingMatrixController | {"error":{"code":"TRAINING_SCOPE_DENIED","message":"Current permissions or scope do not pe
+403 | /training/proposal-people | TrainingPeopleChoiceController | {"error":{"code":"TRAINING_SCOPE_DENIED","message":"Current permissions or scope do not pe
+400 | /training/proposal-people/groups | TrainingPeopleChoiceController | {"error":{"code":"BAD_REQUEST","message":"Missing required parameter 'by'","details":[]}}
+400 | /training/proposal-people/in-groups | TrainingPeopleChoiceController | {"error":{"code":"BAD_REQUEST","message":"Missing required parameter 'by'","details":[]}}
+403 | /training/proposal-people/paged | TrainingPeopleChoiceController | {"error":{"code":"TRAINING_SCOPE_DENIED","message":"Current permissions or scope do not pe
+403 | /training/record-deliveries | TrainingRecordDeliveryController | {"error":{"code":"TRAINING_SCOPE_DENIED","message":"Current permissions or scope do not pe
+403 | /training/record-exports | TrainingRecordExportController | {"error":{"code":"TRAINING_SCOPE_DENIED","message":"Current permissions or scope do not pe
+403 | /training/record-exports/batches | TrainingRecordExportController | {"error":{"code":"TRAINING_SCOPE_DENIED","message":"Current permissions or scope do not pe
+400 | /training/record-exports/batches/eligible-approvers | TrainingRecordExportController | {"error":{"code":"BAD_REQUEST","message":"Missing required parameter 'departmentId'","deta
+400 | /training/record-exports/batches/preview | TrainingRecordExportController | {"error":{"code":"BAD_REQUEST","message":"Missing required parameter 'departmentId'","deta
+400 | /training/record-exports/eligible-approvers | TrainingRecordExportController | {"error":{"code":"BAD_REQUEST","message":"Missing required parameter 'personId'","details"
+403 | /training/records | TrainingRecordController | {"error":{"code":"TRAINING_SCOPE_DENIED","message":"Current permissions or scope do not pe
+403 | /training/requirements | TrainingRequirementController | {"error":{"code":"TRAINING_SCOPE_DENIED","message":"Current permissions or scope do not pe
+403 | /training/requirements/suggestions | TrainingRequirementController | {"error":{"code":"TRAINING_SCOPE_DENIED","message":"Current permissions or scope do not pe
+403 | /training/review-templates | TrainingReviewTemplateController | {"error":{"code":"TRAINING_SCOPE_DENIED","message":"Current permissions or scope do not pe
+403 | /training/settings | TrainingSettingsController | {"error":{"code":"TRAINING_SCOPE_DENIED","message":"Current permissions or scope do not pe
+403 | /training/settings/number-counters | TrainingSettingsController | {"error":{"code":"TRAINING_SCOPE_DENIED","message":"Current permissions or scope do not pe
+200 | /training/specimen-signatures | TrainingSpecimenController | 0 items of ?
+403 | /training/vendors | TrainingVendorController | {"error":{"code":"TRAINING_SCOPE_DENIED","message":"Current permissions or scope do not pe
+403 | /training/vendors/approvers | TrainingVendorController | {"error":{"code":"TRAINING_SCOPE_DENIED","message":"Current permissions or scope do not pe
+403 | /uncontrolled-copies | UncontrolledCopyController | {"error":{"code":"FORBIDDEN","message":"Uncontrolled copy access denied","details":[]}}
+200 | /uncontrolled-copies/filters | UncontrolledCopyController | object: statuses
+400 | /uncontrolled-copies/request-context | UncontrolledCopyController | {"error":{"code":"BAD_REQUEST","message":"Document identifier is required","details":[]}}
+400 | /workflow-diagrams | WorkflowDiagramController | {"error":{"code":"BAD_REQUEST","message":"Missing required parameter 'module'","details":[
+called 309 {200: 75, 403: 197, 400: 37}
