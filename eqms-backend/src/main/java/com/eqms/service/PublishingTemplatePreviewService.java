@@ -177,33 +177,6 @@ public class PublishingTemplatePreviewService {
         };
     }
 
-    private String resolveCachedPreviewPath(PublishingTemplate template, String componentType, String layout) {
-        if (template == null || !StringUtils.hasText(template.getTemplateName())) {
-            return null;
-        }
-        if (!List.of("cover", "header", "footer").contains(componentType)) {
-            return null;
-        }
-        return storagePathBuilder.publishingComponentPreviewTemplateV2(
-                null, template.getId(), template.getVersionNumber(), componentType, layout);
-    }
-
-    private void cachePreviewPdf(PublishingTemplate template, String componentType, String layout, byte[] pdfBytes) throws IOException {
-        if (pdfBytes == null || pdfBytes.length == 0) {
-            return;
-        }
-        if (template == null || !StringUtils.hasText(template.getTemplateName())) {
-            return;
-        }
-        if (!List.of("cover", "header", "footer").contains(componentType)) {
-            return;
-        }
-        try (java.io.InputStream input = new java.io.ByteArrayInputStream(pdfBytes)) {
-            fileStorageService.storePublishingTemplatePreviewAsset(
-                    template.getId(), template.getVersionNumber(), componentType, layout, input);
-        }
-    }
-
     private String resolveContentType(String fileName) {
         String lower = fileName == null ? "" : fileName.toLowerCase();
         if (lower.endsWith(".png")) {

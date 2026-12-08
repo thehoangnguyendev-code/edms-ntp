@@ -66,5 +66,3 @@ export const clearCachedLanguage = (userId?: string | null): void => {
     // nothing to clear
   }
 };
-
-export const defaultLanguage = (): ApplicationLanguage => DEFAULT_APPLICATION_LANGUAGE;

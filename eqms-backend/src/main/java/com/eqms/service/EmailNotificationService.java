@@ -1189,10 +1189,6 @@ public class EmailNotificationService {
         return "System";
     }
 
-    private String resolveModuleKey(String normalizedType) {
-        return NotificationPreferenceUtils.normalizeModuleKey(resolveModuleName(normalizedType));
-    }
-
     private String resolveScope(String normalizedType) {
         if (!StringUtils.hasText(normalizedType)) {
             return "personal";

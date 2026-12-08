@@ -85,12 +85,3 @@ export interface Notification {
 }
 
 export type NotificationFilterTab = 'all' | 'for-me' | 'system';
-
-export interface NotificationFilters {
-  search: string;
-  type: NotificationType | 'all';
-  module: string;
-  priority: NotificationPriority | 'all';
-  dateFrom: string;
-  dateTo: string;
-}

@@ -91,34 +91,3 @@ export const CardDescription: React.FC<CardProps> = ({ children, className }) =>
     </p>
   );
 };
-
-export const CardContent: React.FC<CardProps> = ({ children, className, padding = 'md' }) => {
-  const paddingClasses = {
-    none: '',
-    sm: 'pt-3 md:pt-4',
-    md: 'pt-4 md:pt-6',
-    lg: 'pt-6 md:pt-8',
-  };
-
-  return (
-    <div className={cn(paddingClasses[padding], className)}>
-      {children}
-    </div>
-  );
-};
-
-export const CardFooter: React.FC<CardProps> = ({ children, className }) => {
-  return (
-    <div
-      className={cn(
-        'flex items-center gap-2 md:gap-3',
-        'pt-4 md:pt-6 border-t border-slate-200',
-        // Responsive layout
-        'flex-col sm:flex-row',
-        className
-      )}
-    >
-      {children}
-    </div>
-  );
-};

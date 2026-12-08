@@ -47,13 +47,6 @@ export interface RelatedDocument extends DocumentSummary {
   relationshipType: 'reference' | 'supersedes' | 'child';
 }
 
-// Batch document for navigation
-export interface BatchDocument {
-  id: string;
-  name: string;
-  status: 'pending' | 'completed' | 'current';
-}
-
 // Controlled copy request
 export interface ControlledCopyRequest {
   documentId: string;

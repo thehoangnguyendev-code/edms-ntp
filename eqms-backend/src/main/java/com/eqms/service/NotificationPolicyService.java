@@ -662,11 +662,6 @@ public class NotificationPolicyService {
                 .orElseThrow(() -> new EntityNotFoundException("Notification policy not found for event: " + eventCode));
     }
 
-    private Set<String> normalizeChannels(String channels) {
-        if (!StringUtils.hasText(channels)) return Set.of();
-        return new LinkedHashSet<>(Arrays.stream(channels.split(",")).map(String::trim).map(s -> s.toUpperCase(Locale.ROOT)).toList());
-    }
-
     private Set<String> parseCsv(String csv) {
         if (!StringUtils.hasText(csv)) return Set.of();
         return new LinkedHashSet<>(Arrays.stream(csv.split(",")).map(String::trim).filter(StringUtils::hasText).toList());

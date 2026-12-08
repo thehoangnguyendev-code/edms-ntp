@@ -30,8 +30,6 @@ interface AvatarCropModalProps {
 
 const CANVAS_SIZE = 320;       // display canvas px
 const OUTPUT_SIZE = 256;       // exported image px
-const MIN_ZOOM = 0.8;
-const MAX_ZOOM = 4;
 const ZOOM_STEP = 0.1;
 
 // ---------------------------------------------------------------------------

@@ -15,62 +15,6 @@ try {
 }
 
 /**
- * XSS Protection - Sanitize HTML content
- */
-export const sanitizeHtml = (dirty: string): string => {
-  if (!DOMPurify) {
-    // Fallback: basic HTML escaping if DOMPurify not available
-    return dirty
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#x27;')
-      .replace(/\//g, '&#x2F;');
-  }
-  return DOMPurify.sanitize(dirty, {
-    ALLOWED_TAGS: ['b', 'i', 'em', 'strong', 'a', 'p', 'br', 'ul', 'ol', 'li'],
-    ALLOWED_ATTR: ['href', 'title', 'target'],
-  });
-};
-
-/**
- * Sanitize user input (strip HTML completely)
- */
-export const sanitizeInput = (input: string): string => {
-  if (!DOMPurify) {
-    return input
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#x27;')
-      .replace(/\//g, '&#x2F;');
-  }
-  return DOMPurify.sanitize(input, { ALLOWED_TAGS: [] });
-};
-
-/**
- * Validate password strength
- * Must contain: 8+ chars, uppercase, lowercase, number, special char
- */
-export const isStrongPassword = (password: string): boolean => {
-  const minLength = 8;
-  const hasUpperCase = /[A-Z]/.test(password);
-  const hasLowerCase = /[a-z]/.test(password);
-  const hasNumber = /\d/.test(password);
-  const hasSpecialChar = /[!@#$%^&*(),.?":{}|<>]/.test(password);
-
-  return (
-    password.length >= minLength &&
-    hasUpperCase &&
-    hasLowerCase &&
-    hasNumber &&
-    hasSpecialChar
-  );
-};
-
-/**
  * Simple encryption for sensitive data in localStorage
  * Uses base64 + XOR cipher (for basic obfuscation, not cryptographically secure)
  * For production, use Web Crypto API or backend encryption
@@ -197,36 +141,6 @@ export const secureStorage = {
 };
 
 /**
- * Content Security Policy helper
- */
-export const cspViolationHandler = (event: SecurityPolicyViolationEvent) => {
-  if (import.meta.env.DEV) {
-    console.error('CSP Violation:', {
-      blockedURI: event.blockedURI,
-      violatedDirective: event.violatedDirective,
-      originalPolicy: event.originalPolicy,
-    });
-  }
-
-  // Log to monitoring service in production
-  if (import.meta.env.PROD) {
-    // Send to analytics/monitoring
-    // analytics.track('csp_violation', { ... });
-  }
-};
-
-/**
- * Prevent clickjacking
- */
-export const preventClickjacking = (): void => {
-  if (window.self !== window.top) {
-    // Page is in an iframe
-    if (import.meta.env.DEV) console.warn('Clickjacking attempt detected - page loaded in iframe');
-    window.top!.location.href = window.self.location.href;
-  }
-};
-
-/**
  * CSRF Token management
  */
 export const csrfToken = {
@@ -247,44 +161,6 @@ export const csrfToken = {
     return stored === token;
   },
 };
-
-/**
- * Rate limiting helper (client-side)
- */
-export class RateLimiter {
-  private attempts: Map<string, number[]> = new Map();
-
-  constructor(
-    private maxAttempts: number = 5,
-    private windowMs: number = 60000 // 1 minute
-  ) {}
-
-  /**
-   * Check if action is allowed
-   */
-  isAllowed(key: string): boolean {
-    const now = Date.now();
-    const timestamps = this.attempts.get(key) || [];
-
-    // Remove old timestamps outside the window
-    const validTimestamps = timestamps.filter((ts) => now - ts < this.windowMs);
-
-    if (validTimestamps.length >= this.maxAttempts) {
-      return false;
-    }
-
-    validTimestamps.push(now);
-    this.attempts.set(key, validTimestamps);
-    return true;
-  }
-
-  /**
-   * Reset attempts for a key
-   */
-  reset(key: string): void {
-    this.attempts.delete(key);
-  }
-}
 
 /**
  * Input validation helpers
@@ -331,76 +207,6 @@ export const validators = {
     return filename.replace(/[^a-zA-Z0-9._-]/g, '_');
   },
 };
-
-/**
- * Session timeout manager
- */
-export class SessionManager {
-  private timeout: NodeJS.Timeout | null = null;
-  private warningTimeout: NodeJS.Timeout | null = null;
-
-  constructor(
-    private timeoutMinutes: number = 30,
-    private warningMinutes: number = 5,
-    private onTimeout: () => void,
-    private onWarning: () => void
-  ) {}
-
-  start(): void {
-    this.reset();
-    this.setupActivityListeners();
-  }
-
-  reset(): void {
-    // Clear existing timeouts
-    if (this.timeout) clearTimeout(this.timeout);
-    if (this.warningTimeout) clearTimeout(this.warningTimeout);
-
-    // Set warning timeout
-    const warningMs = (this.timeoutMinutes - this.warningMinutes) * 60 * 1000;
-    this.warningTimeout = setTimeout(() => {
-      this.onWarning();
-    }, warningMs);
-
-    // Set session timeout
-    const timeoutMs = this.timeoutMinutes * 60 * 1000;
-    this.timeout = setTimeout(() => {
-      this.onTimeout();
-    }, timeoutMs);
-  }
-
-  private activityHandler: (() => void) | null = null;
-
-  private setupActivityListeners(): void {
-    const events = ['mousedown', 'keydown', 'scroll', 'touchstart'];
-    // Throttle reset to avoid excessive timer recreation on rapid interactions
-    let lastReset = 0;
-    const THROTTLE_MS = 30_000; // Only reset once per 30 seconds
-    this.activityHandler = () => {
-      const now = Date.now();
-      if (now - lastReset > THROTTLE_MS) {
-        lastReset = now;
-        this.reset();
-      }
-    };
-    events.forEach((event) => {
-      document.addEventListener(event, this.activityHandler!, { passive: true });
-    });
-  }
-
-  stop(): void {
-    if (this.timeout) clearTimeout(this.timeout);
-    if (this.warningTimeout) clearTimeout(this.warningTimeout);
-    // Clean up event listeners
-    if (this.activityHandler) {
-      const events = ['mousedown', 'keydown', 'scroll', 'touchstart'];
-      events.forEach((event) => {
-        document.removeEventListener(event, this.activityHandler!);
-      });
-      this.activityHandler = null;
-    }
-  }
-}
 
 /**
  * A trace of what this browser did (a session that timed out, a refused copy...), written to the console of a development build only.

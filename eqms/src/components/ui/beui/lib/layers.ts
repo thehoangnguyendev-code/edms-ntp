@@ -59,12 +59,6 @@ export function inLayerAbove(layer: Layer, target: Node) {
   return stack.slice(index + 1).some((above) => above.contains(target));
 }
 
-/** Whether a focus trap is open on top of `layer`; stray focus is that one's to pull back. */
-export function trapAbove(layer: Layer) {
-  const index = stack.indexOf(layer);
-  return stack.slice(index + 1).some((above) => above.traps);
-}
-
 /**
  * Whether `target` belongs to any open layer other than `layer`. Pass
  * `traps: false` to count only dismissable overlays, not the traps under them.

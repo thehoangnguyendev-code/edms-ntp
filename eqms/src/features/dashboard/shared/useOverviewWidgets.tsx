@@ -226,9 +226,6 @@ const AttentionPanel: React.FC<{ attention: DashboardResource<DashboardAttention
 
 /* ------------------------------------------------------------------ the three cards */
 
-/** Ids of the three cards; they lead the dashboard by default, also for a person whose saved layout predates them. */
-export const OVERVIEW_WIDGET_IDS = ['overview-my-figures', 'overview-my-work', 'overview-attention'] as const;
-
 const MyFigures: React.FC<{ kpis: Kpi[]; failed: boolean; onRetry: () => void }> = ({ kpis, failed, onRetry }) => (
   <div className="min-w-0">
     {/* the columns follow the width of the card (full or half), not the screen */}

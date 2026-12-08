@@ -18,7 +18,6 @@ interface DocumentInformationTabProps {
   onNavigateToLinkedCopy?: (id: string) => void;
 }
 
-const yesNo = (value?: boolean | null) => (value ? "Yes" : "No");
 const displayText = (value?: string | number | null) => {
   if (value === null || value === undefined) return "-";
   const text = String(value).trim();

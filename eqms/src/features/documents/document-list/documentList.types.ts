@@ -183,33 +183,6 @@ export interface DocumentRevisionItem {
   canOpenAuthoringWorkspace?: boolean;
 }
 
-export interface DocumentAuditTrailChangeItem {
-  field: string;
-  oldValue: string;
-  newValue: string;
-}
-
-export interface DocumentAuditTrailUserItem {
-  id: string;
-  fullName: string;
-  employeeCode: string;
-  role: string;
-  position: string;
-  department: string;
-}
-
-export interface DocumentAuditTrailItem {
-  id: string;
-  timestamp: string;
-  user: DocumentAuditTrailUserItem;
-  action: string;
-  actionType: string;
-  changes?: DocumentAuditTrailChangeItem[];
-  reason?: string;
-  ipAddress?: string;
-  device?: string;
-}
-
 export interface KnowledgeBaseDocumentItem {
   id: string;
   documentNumber: string;

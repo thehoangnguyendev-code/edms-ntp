@@ -572,13 +572,6 @@ public class SettingsUserController {
         }
     }
 
-    private void requireAccessProfileAssign() {
-        var user = currentUserService.requireCurrentUser();
-        if (!permissionEvaluationService.hasPermission(user, "security.access_profiles.assign")) {
-            throw new org.springframework.security.access.AccessDeniedException("Current user is not allowed to assign access profiles");
-        }
-    }
-
     private void requireDocumentAdminView() {
         var user = currentUserService.requireCurrentUser();
         if (!permissionEvaluationService.hasPermission(user, "documents.admin.view")) {

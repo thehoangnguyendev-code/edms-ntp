@@ -2842,22 +2842,6 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         return store.activityForUpdate(id).orElseThrow(() -> new SecurityException(TrainingAccess.DENIED));
     }
 
-    private Map<String, Object> lockedForOrganizer(UserAccount actor, UUID id) {
-        Map<String, Object> activity = store.activityForUpdate(id).orElseThrow(() -> new SecurityException(TrainingAccess.DENIED));
-        requireOrganizer(actor, activity);
-        return activity;
-    }
-
-    private void requireOrganizer(UserAccount actor, Map<String, Object> activity) {
-        access.require(actor, "training.activity.organize");
-        access.requireScope(actor, (UUID) activity.get("organizer_department_id"));
-    }
-
-    private void requireConductor(UserAccount actor, Map<String, Object> activity) {
-        access.require(actor, "training.activity.conduct", "training.activity.organize");
-        access.requireScope(actor, (UUID) activity.get("organizer_department_id"));
-    }
-
     private static void requireVersion(Map<String, Object> activity, Integer version) {
         if (version == null || version.intValue() != ((Number) activity.get("version")).intValue()) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_ACTIVITY_VERSION_CHANGED");
     }

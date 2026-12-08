@@ -8,7 +8,6 @@ export * from './app';
 export * from './roles';
 
 export * from './document';
-import { User } from './user';
 
 // ============ Task Types ============
 export interface Task {
@@ -34,16 +33,6 @@ export type Priority = 'Critical' | 'High' | 'Medium' | 'Low';
 export type TaskStatus = 'Pending' | 'In-Progress' | 'Reviewing' | 'Completed';
 export type ModuleType = 'DMS' | 'Training' | 'Reports' | 'Audit Trail' | 'System';
 
-export interface TaskFilter {
-  module?: string;
-  priority?: string;
-  status?: string;
-  assignee?: string;
-  fromDate?: string;
-  toDate?: string;
-  search?: string;
-}
-
 export interface TimelineEvent {
   date: string;
   action: string;
@@ -56,12 +45,6 @@ export * from './user';
 export interface LoginCredentials {
   username: string;
   password: string;
-}
-
-export interface LoginResponse {
-  token: string;
-  user: User;
-  expiresIn: number;
 }
 
 // ============ Common Types ============
@@ -85,36 +68,11 @@ export interface PaginatedResponse<T> {
   };
 }
 
-export interface ApiError {
-  message: string;
-  code: string;
-  details?: any;
-}
-
 export interface SelectOption {
   label: string;
   value: string | number;
   icon?: React.ReactNode;
   disabled?: boolean;
-}
-
-// ============ Audit Trail Types ============
-export interface AuditLog {
-  id: string;
-  action: string;
-  entity: string;
-  entityId: string;
-  userId: string;
-  userName: string;
-  timestamp: string;
-  changes?: AuditChange[];
-  ipAddress?: string;
-}
-
-export interface AuditChange {
-  field: string;
-  oldValue: any;
-  newValue: any;
 }
 
 // ============ Notification Types ============

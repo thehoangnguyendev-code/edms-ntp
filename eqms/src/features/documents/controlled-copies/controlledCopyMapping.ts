@@ -247,25 +247,3 @@ export const normalizeControlledCopyBatchDetail = (
   mapped.status = normalizeControlledCopyStatusLabel(batch.status || mapped.status, batch.statusInfo || mapped.statusInfo) as any;
   return mapped;
 };
-
-export const mergeControlledCopyAuditTrailRows = (...collections: any[][]) => {
-  const merged = collections.flat().filter(Boolean);
-  const unique = new Map<string, any>();
-
-  merged.forEach((row) => {
-    const key = String(
-      row?.id ||
-        row?.auditId ||
-        `${row?.entityId || ""}-${row?.timestamp || ""}-${row?.action || ""}-${row?.comment || ""}`,
-    );
-    if (!unique.has(key)) {
-      unique.set(key, row);
-    }
-  });
-
-  return Array.from(unique.values()).sort((left, right) => {
-    const leftTime = left?.timestamp ? new Date(left.timestamp).getTime() : 0;
-    const rightTime = right?.timestamp ? new Date(right.timestamp).getTime() : 0;
-    return leftTime - rightTime;
-  });
-};

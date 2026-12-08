@@ -1728,38 +1728,6 @@ public class AuthService {
         }
     }
 
-    private Map<String, String> buildCommonEmailVariables(UserAccount user, Map<String, String> variables) {
-        Map<String, String> merged = new LinkedHashMap<>();
-        String fullName = user != null && user.getFullName() != null ? user.getFullName() : "";
-        String email = user != null && user.getEmail() != null ? user.getEmail() : "";
-        String currentDateTime = DateTimeFormatUtils.formatDateTime(Instant.now());
-        String currentDate = currentDateTime != null && currentDateTime.contains(" ") ? currentDateTime.split(" ", 2)[0] : currentDateTime;
-        String currentTime = currentDateTime != null && currentDateTime.contains(" ") ? currentDateTime.split(" ", 2)[1] : currentDateTime;
-        merged.put("userName", fullName);
-        merged.put("fullName", fullName);
-        merged.put("displayName", fullName);
-        merged.put("userEmail", email);
-        merged.put("username", user != null && user.getUsername() != null ? user.getUsername() : "");
-        merged.put("employeeCode", user != null && user.getEmployeeCode() != null ? user.getEmployeeCode() : "");
-        merged.put("userRole", user != null && user.getRoleName() != null ? user.getRoleName() : "");
-        merged.put("userDepartment", user != null && user.getDepartment() != null ? user.getDepartment() : "");
-        merged.put("userPosition", user != null && user.getPosition() != null ? user.getPosition() : "");
-        merged.put("businessUnit", user != null && user.getBusinessUnit() != null ? user.getBusinessUnit() : "");
-        merged.put("systemName", "EQMS");
-        merged.put("companyName", "EQMS");
-        merged.put("currentDate", currentDate != null ? currentDate : "");
-        merged.put("currentTime", currentTime != null ? currentTime : "");
-        merged.put("currentDateTime", currentDateTime != null ? currentDateTime : "");
-        if (variables != null) {
-            variables.forEach((key, value) -> {
-                if (key != null && !key.isBlank()) {
-                    merged.put(key, value);
-                }
-            });
-        }
-        return merged;
-    }
-
     private String clientIp(HttpServletRequest request) {
         if (request == null) {
             return null;

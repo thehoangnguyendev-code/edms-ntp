@@ -26,7 +26,6 @@ export const getNotificationTypeMeta = (type?: string | null) => {
 };
 
 export const getNotificationTypeLabel = (type?: string | null) => getNotificationTypeMeta(type).label;
-export const getNotificationTypeBadgeClassName = (type?: string | null) => getNotificationTypeMeta(type).badgeClassName;
 
 const NOTIFICATION_TYPE_ICONS: Record<NotificationType, LucideIcon> = {
   'review-request': MessageCircle,

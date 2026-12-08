@@ -130,12 +130,6 @@ const mapBatchToRow = (batch: ControlledCopyDistributionBatch): ControlledCopyRo
   };
 };
 
-const mapRecordToRow = (copy: ControlledCopy): ControlledCopyRow => ({
-  ...copy,
-  batchId: copy.distributionBatchId || undefined,
-  batchNumber: copy.distributionBatchNumber || undefined,
-});
-
 const getControlledCopiesRoute = (viewType: ViewType) => {
   switch (viewType) {
     case "ready":

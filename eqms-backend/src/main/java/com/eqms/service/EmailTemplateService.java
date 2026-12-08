@@ -690,14 +690,6 @@ public class EmailTemplateService {
         };
     }
 
-    private String normalizeTemplateType(String type) {
-        String normalized = EmailTemplateTypeUtils.normalize(type);
-        if (!EmailTemplateTypeUtils.isAllowed(normalized)) {
-            throw new IllegalArgumentException("Unsupported email template type: " + type);
-        }
-        return normalized;
-    }
-
     private static String escapeHtml(String value) {
         if (value == null) {
             return "";
@@ -707,10 +699,6 @@ public class EmailTemplateService {
                 .replace("<", "&lt;")
                 .replace(">", "&gt;")
                 .replace("\"", "&quot;");
-    }
-
-    private static String escapeHtmlAttr(String value) {
-        return escapeHtml(value).replace("'", "&#39;");
     }
 
     private static final java.util.regex.Pattern LINK_PLACEHOLDER = java.util.regex.Pattern.compile("href=([\"'])\\{\\{\\s*([A-Za-z0-9_]+(?:Url|Link))\\s*}}\\1");

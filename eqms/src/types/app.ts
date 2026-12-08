@@ -26,8 +26,3 @@ export interface BreadcrumbItem {
   label: string;
   id: string;
 }
-
-export interface AppState {
-  currentViewId: string;
-  breadcrumbs: BreadcrumbItem[];
-}

@@ -355,16 +355,6 @@ const normalizeUserSessionState = <T extends User>(user: T): T => ({
   online: normalizeInSession(user.online),
 });
 
-export interface GetRolesParams {
-  page?: number;
-  limit?: number;
-  search?: string;
-  type?: string;
-  status?: string;
-  sortBy?: string;
-  sortDirection?: "asc" | "desc";
-}
-
 export interface PermissionLifecycleUsage {
   objectType: string;
   objectTypeLabel: string;

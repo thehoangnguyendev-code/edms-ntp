@@ -25,13 +25,6 @@ interface ShareDialogProps {
 
 type TabId = "people" | "links" | "delegates";
 
-const KIND_WORD: Record<string, string> = {
-  BUSINESS_UNIT: "Business Unit folder",
-  DEPARTMENT: "Department folder",
-  DOCUMENT_TYPE: "Document Type folder",
-  DOCUMENT: "Document",
-};
-
 /**
  * Share a folder or a document of the Knowledge Base, Google Drive style. Three tabs: People (who has access, and adding people), Links (a link
  * with an expiry that can be revoked) and, for the Heads, Delegates (the people who may share for them). Only a Head of Unit, a Department Head,

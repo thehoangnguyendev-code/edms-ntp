@@ -45,7 +45,6 @@ const W_CODE = 120;
 const STICKY_NO = { left: 0 };
 const STICKY_CODE = { left: W_NO };
 const W_REMOVE = 40;
-const W_ANNUAL = 84;
 // The annual column stays at the right edge (left of the remove button while editing) so it is seen without scrolling to the end.
 const stickyAnnual = (editing: boolean) => ({ right: editing ? W_REMOVE : 0 });
 const STICKY_REMOVE = { right: 0 };

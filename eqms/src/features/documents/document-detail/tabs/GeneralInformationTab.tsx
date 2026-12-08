@@ -407,15 +407,3 @@ export const GeneralInformationTab: React.FC<GeneralInformationTabProps> = ({
     </div>
   );
 };
-
-const PopoverField = ({ label, value }: { label: string; value: string }) => (
-  <div className="grid grid-cols-[110px_1fr] items-center gap-3">
-    <label className="text-xs text-slate-500 text-right truncate" title={label}>{label}</label>
-    <input
-      type="text"
-      value={value}
-      readOnly
-      className={CONTROL_STATE_CLASSES.readonlyFieldCompact}
-    />
-  </div>
-);

@@ -129,12 +129,3 @@ export function useControlledCopyActionCapabilities(copyId?: string | null) {
 export function useControlledCopyBatchActionCapabilities(batchId?: string | null) {
   return useControlledCopyCapabilitiesInternal(batchId, "batch");
 }
-
-export function clearControlledCopyActionCapabilitiesCache(id?: string | null, kind: "copy" | "batch" = "copy") {
-  if (!id) return;
-  const cache = getCache(kind);
-  const requests = getRequests(kind);
-  const cacheKey = capabilityCacheKey(id);
-  cache.delete(cacheKey);
-  requests.delete(cacheKey);
-}

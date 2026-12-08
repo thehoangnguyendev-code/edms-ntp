@@ -1,14 +1,6 @@
 import { SITE_TIME_ZONE, readSystemLocalizationSettings } from '@/config/localization';
 import { tr, trPlural } from '@/i18n/catalog';
 
-/**
- * The display format of every date and time of the system, the same as the server writes (DateTimeFormatUtils): a date is dd/MM/yyyy and a date with a time is
- * dd/MM/yyyy HH:mm:ss (24 hours, with seconds, one space between them). It is not a setting of the system or of a user. Everything a person reads goes through this file;
- * ISO-8601 is only for what is sent to the server or read from it. `dateFormatGuard.test.ts` fails the build when other code formats a date for display.
- */
-export const DISPLAY_DATE_PATTERN = 'dd/MM/yyyy';
-export const DISPLAY_DATETIME_PATTERN = 'dd/MM/yyyy HH:mm:ss';
-
 const two = (n: number) => String(n).padStart(2, '0');
 
 /** Time of day as HH:mm:ss (24 hours). */
@@ -67,17 +59,6 @@ export function formatDate(date: string | Date): string {
   if (isNaN(dateObj.getTime())) return 'Invalid Date';
   const parts = getSystemDateParts(dateObj);
   return formatDateSegment(parts.day, parts.month, parts.year);
-}
-
-/**
- * Format date to dd/MM/yyyy string
- */
-export function formatDateISO(date: Date | string): string {
-  const dateObj = parseAnyDate(date);
-  const { day, month, year } = getSystemDateParts(dateObj);
-  const paddedDay = String(day).padStart(2, '0');
-  const paddedMonth = String(month).padStart(2, '0');
-  return `${paddedDay}/${paddedMonth}/${year}`;
 }
 
 /**
@@ -205,24 +186,6 @@ export function formatDateNumeric(dateInput: string | Date): string {
 }
 
 /**
- * Calculate days between two dates
- */
-export function daysBetween(date1: string | Date, date2: string | Date): number {
-  const d1 = parseAnyDate(date1);
-  const d2 = parseAnyDate(date2);
-  const diffTime = Math.abs(d2.getTime() - d1.getTime());
-  return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-}
-
-/**
- * Check if date is overdue
- */
-export function isOverdue(dueDate: string | Date): boolean {
-  const due = parseAnyDate(dueDate);
-  return due < new Date();
-}
-
-/**
  * Format file size
  */
 export function formatFileSize(bytes: number): string {
@@ -233,14 +196,6 @@ export function formatFileSize(bytes: number): string {
   const i = Math.floor(Math.log(bytes) / Math.log(k));
 
   return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-}
-
-/**
- * Truncate text with ellipsis
- */
-export function truncateText(text: string, maxLength: number): string {
-  if (text.length <= maxLength) return text;
-  return text.slice(0, maxLength) + '...';
 }
 
 /**
@@ -265,16 +220,6 @@ export function toTitleCase(text: string): string {
  */
 export function formatNumber(num: number): string {
   return new Intl.NumberFormat(readSystemLocalizationSettings().numberFormat || 'en-US').format(num);
-}
-
-/**
- * Format currency
- */
-export function formatCurrency(amount: number, currency: string = 'USD'): string {
-  return new Intl.NumberFormat(readSystemLocalizationSettings().numberFormat || 'en-US', {
-    style: 'currency',
-    currency,
-  }).format(amount);
 }
 
 /**

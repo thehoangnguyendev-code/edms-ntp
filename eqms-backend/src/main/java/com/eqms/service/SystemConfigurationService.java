@@ -2319,17 +2319,6 @@ public class SystemConfigurationService {
                 || normalized.contains("refresh");
     }
 
-    private String stringifyJson(JsonNode node) {
-        if (node == null || node.isNull()) {
-            return "";
-        }
-        try {
-            return objectMapper.writeValueAsString(node);
-        } catch (Exception ex) {
-            return node.toString();
-        }
-    }
-
     private String textValue(JsonNode node, String field) {
         JsonNode value = node == null ? null : node.get(field);
         return value == null || value.isNull() ? null : value.asText();

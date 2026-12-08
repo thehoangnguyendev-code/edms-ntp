@@ -37,8 +37,6 @@ const parseNotificationDate = (value?: string | null): Date | null => {
   return null;
 };
 
-const formatClockTime = (date: Date) => `${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
-
 const formatShortDate = (date: Date) => `${pad2(date.getDate())}/${pad2(date.getMonth() + 1)}`;
 
 export const formatNotificationDateTime = (value?: string | null): string => {
@@ -64,26 +62,6 @@ export const formatNotificationRelativeTime = (value?: string | null): string =>
   if (diffHours < 24) return trFormat('{count}h ago', { count: diffHours });
   if (diffDays < 7) return trFormat('{count}d ago', { count: diffDays });
   return formatShortDate(date);
-};
-
-export const formatNotificationRelativeTimeWithClock = (value?: string | null): string => {
-  const date = parseNotificationDate(value);
-  if (!date) {
-    return '';
-  }
-
-  const now = new Date();
-  const diffMs = now.getTime() - date.getTime();
-  const diffMins = Math.floor(diffMs / 60000);
-  const diffHours = Math.floor(diffMs / 3600000);
-  const diffDays = Math.floor(diffMs / 86400000);
-  const clock = formatClockTime(date);
-
-  if (diffMins < 1) return `${tr('Just now')} • ${clock}`;
-  if (diffMins < 60) return `${trFormat('{count}m ago', { count: diffMins })} • ${clock}`;
-  if (diffHours < 24) return `${trFormat('{count}h ago', { count: diffHours })} • ${clock}`;
-  if (diffDays < 7) return `${trFormat('{count}d ago', { count: diffDays })} • ${clock}`;
-  return `${formatShortDate(date)} • ${clock}`;
 };
 
 /** The day of a notification as dd/MM/yyyy (the day the person sees it on), or empty when the time cannot be read. */

@@ -19,13 +19,6 @@ export interface TableColumn {
   locked?: boolean;
 }
 
-interface MenuAction {
-  icon: React.ReactNode;
-  label: string;
-  onClick: () => void;
-  color?: string;
-}
-
 interface SortConfig {
   key: string;
   direction: "asc" | "desc";

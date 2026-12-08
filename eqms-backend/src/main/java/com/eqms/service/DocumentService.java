@@ -830,28 +830,6 @@ public class DocumentService {
         return auditTrailService.getByEntityForAuthorizedDocument("DOCUMENT", documentId);
     }
 
-    private DocumentAuditTrailResponse safeToAuditTrailResponse(AuditLog auditLog) {
-        try {
-            return toAuditTrailResponse(auditLog);
-        } catch (Exception ex) {
-            log.warn("Failed to map document audit trail record {}: {}", auditLog == null ? null : auditLog.getId(), ex.getMessage());
-            String actionType = auditLog == null || auditLog.getActionType() == null
-                    ? null
-                    : auditLog.getActionType().trim().toUpperCase(Locale.ROOT);
-            return new DocumentAuditTrailResponse(
-                    auditLog == null || auditLog.getId() == null ? null : auditLog.getId().toString(),
-                    auditLog == null || auditLog.getCreatedAt() == null ? null : DateTimeFormatUtils.formatDateTime(auditLog.getCreatedAt()),
-                    null,
-                    resolveAuditActionLabel(actionType),
-                    actionType,
-                    List.of(),
-                    auditLog == null ? null : auditLog.getComment(),
-                    auditLog == null ? null : auditLog.getIpAddress(),
-                    auditLog == null ? null : auditLog.getDeviceName()
-            );
-        }
-    }
-
     private List<SignatureResponse> buildDocumentSignatures(DocumentRecord document, DocumentRevisionRecord latestRevision) {
         if (document == null || document.getId() == null) {
             return List.of();
@@ -1664,16 +1642,6 @@ public class DocumentService {
                 .filter(StringUtils::hasText)
                 .toList();
         return names.isEmpty() ? "None" : String.join(", ", names);
-    }
-
-    private boolean isActiveWorkflowConfigurationUnchanged(
-            DocumentRecord document, DocumentActiveWorkflowConfigurationRequest request
-    ) {
-        if (request == null) return true;
-        return sameParticipantIds(document, "REVIEWER", request.reviewerUserIds())
-                && sameParticipantIds(document, "APPROVER", request.approverUserIds())
-                && sameRelationIds(document, "RELATED", request.relatedDocumentIds())
-                && sameRelationIds(document, "CORRELATED", request.correlatedDocumentIds());
     }
 
     private void requireNextRevisionConfigurationPermission(
@@ -3278,30 +3246,6 @@ public class DocumentService {
                 .orElseGet(() -> userAccountRepository.findByFullNameIgnoreCase(value).orElse(null));
     }
 
-    private DocumentRecord resolveDocumentRecord(String value) {
-        if (!StringUtils.hasText(value)) {
-            return null;
-        }
-        UUID parsed = tryParseUuid(value);
-        if (parsed != null) {
-            DocumentRecord document = documentRepository.findById(parsed).orElse(null);
-            if (document != null) {
-                return document;
-            }
-            return documentRevisionRepository.findById(parsed)
-                    .map(DocumentRevisionRecord::getDocument)
-                    .orElse(null);
-        }
-        return documentRepository.findByDocumentNumber(value)
-                .or(() -> {
-                    String parentDocumentNumber = resolveParentDocumentNumber(value);
-                    return StringUtils.hasText(parentDocumentNumber)
-                            ? documentRepository.findByDocumentNumber(parentDocumentNumber)
-                            : java.util.Optional.empty();
-                })
-                .orElse(null);
-    }
-
     private DocumentLookupResult resolveDocumentReference(String value) {
         if (!StringUtils.hasText(value)) {
             return null;
@@ -3753,43 +3697,6 @@ public class DocumentService {
                 .map(String::trim)
                 .distinct()
                 .toList();
-    }
-
-    private void saveRevisionAssignments(DocumentRevisionRecord revision, DocumentDraftCreateRequest request) {
-        revisionWorkflowParticipantRepository.deleteAllByRevision_Id(revision.getId());
-
-        List<String> coAuthorIds = request.coAuthorIds() == null ? List.of() : request.coAuthorIds();
-        List<String> reviewerUserIds = request.reviewerUserIds() == null ? List.of() : request.reviewerUserIds();
-        List<String> approverUserIds = request.approverUserIds() == null ? List.of() : request.approverUserIds();
-
-        validateSoD(revision.getAuthor(), coAuthorIds, reviewerUserIds, approverUserIds);
-
-        int sequence = 1;
-        for (String userId : coAuthorIds) {
-            UserAccount user = resolveUser(userId);
-            if (user == null) {
-                throw new IllegalArgumentException("Co-author not found");
-            }
-            saveRevisionParticipant(revision, user, "CO_AUTHOR", sequence++);
-        }
-
-        sequence = 1;
-        for (String userId : reviewerUserIds) {
-            UserAccount user = resolveUser(userId);
-            if (user == null) {
-                throw new IllegalArgumentException("Reviewer not found");
-            }
-            saveRevisionParticipant(revision, user, "REVIEWER", sequence++);
-        }
-
-        sequence = 1;
-        for (String userId : approverUserIds) {
-            UserAccount user = resolveUser(userId);
-            if (user == null) {
-                throw new IllegalArgumentException("Approver not found");
-            }
-            saveRevisionParticipant(revision, user, "APPROVER", sequence++);
-        }
     }
 
     private void saveRevisionParticipant(DocumentRevisionRecord revision, UserAccount user, String participantType, int sequenceOrder) {
@@ -4262,61 +4169,6 @@ public class DocumentService {
             }
         }
         return null;
-    }
-
-    private DocumentAuditTrailResponse toAuditTrailResponse(AuditLog auditLog) {
-        // Prefer the point-in-time snapshot stored on the row itself (audit fidelity: this must
-        // show the actor's attributes AS THEY WERE when they acted, not drift if their profile
-        // changes later) -- fall back to the live relation only for rows written before that
-        // snapshot existed.
-        UserAccount actedBy = auditLog.getActedBy();
-        DocumentAuditTrailUserResponse user = new DocumentAuditTrailUserResponse(
-                auditLog.getUserId() != null ? auditLog.getUserId().toString() : actedBy == null ? null : actedBy.getId().toString(),
-                firstNonBlank(auditLog.getUserFullName(), actedBy == null ? null : actedBy.getFullName()),
-                firstNonBlank(auditLog.getEmployeeCode(), actedBy == null ? null : actedBy.getEmployeeCode()),
-                firstNonBlank(auditLog.getRoleName(), actedBy == null ? null : actedBy.getRoleName()),
-                firstNonBlank(auditLog.getPositionName(), actedBy == null ? null : actedBy.getPosition()),
-                firstNonBlank(auditLog.getDepartmentName(), actedBy == null ? null : actedBy.getDepartment()),
-                auditLog.getAccessProfileNames() == null ? List.of() : List.of(auditLog.getAccessProfileNames())
-        );
-
-        String actionType = auditLog.getActionType() == null ? null : auditLog.getActionType().trim().toUpperCase(Locale.ROOT);
-        return new DocumentAuditTrailResponse(
-                auditLog.getId() == null ? null : auditLog.getId().toString(),
-                DateTimeFormatUtils.formatDateTime(auditLog.getCreatedAt()),
-                user,
-                resolveAuditActionLabel(actionType),
-                actionType,
-                List.of(),
-                auditLog.getComment(),
-                "",
-                ""
-        );
-    }
-
-    private String resolveAuditActionLabel(String actionType) {
-        if (!StringUtils.hasText(actionType)) {
-            return "Updated Document";
-        }
-        return switch (actionType) {
-            case "CREATE" -> "Created Draft";
-            case "UPDATE" -> "Updated Draft";
-            case "CREATE_DRAFT" -> "Created Draft";
-            case "UPDATE_DRAFT" -> "Updated Draft";
-            case "SUBMIT" -> "Submitted for Review";
-            case "SUBMIT_FOR_REVIEW" -> "Submitted for Review";
-            case "REVIEW_COMPLETE" -> "Reviewed Document";
-            case "REVIEW_REJECT" -> "Rejected Review";
-            case "APPROVE_COMPLETE" -> "Approved Document";
-            case "APPROVE_REJECT" -> "Rejected Document";
-            case "TRAINING_COMPLETE" -> "Completed Training";
-            case "PUBLISH" -> "Published Document";
-            case "CANCEL" -> "Closed - Cancelled Document";
-            case "OBSOLETE" -> "Obsoleted Document";
-            case "UPLOAD_FILE", "REVISION_SOURCE_FILE_UPLOADED" -> "Uploaded Revision File";
-            case "UPGRADE" -> "Upgraded Revision";
-            default -> "Updated Document";
-        };
     }
 
     private final java.util.Comparator<DocumentRevisionRecord> REVISION_COMPARATOR = (r1, r2) -> {

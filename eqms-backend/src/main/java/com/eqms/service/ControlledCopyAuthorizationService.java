@@ -984,10 +984,6 @@ public class ControlledCopyAuthorizationService {
         }
     }
 
-    private void requireStatusAllowedForDownload(ControlledCopyRecord copy) {
-        requireStatusAllowedForPreview(copy);
-    }
-
     private UserAccount requireCurrentUser() {
         return currentUserService.requireCurrentUser();
     }

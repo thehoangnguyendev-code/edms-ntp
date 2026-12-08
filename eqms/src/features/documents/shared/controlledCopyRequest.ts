@@ -5,23 +5,6 @@ type ControlledCopyStatusInfo = {
   label?: string | null;
 };
 
-type ControlledCopyRelation = {
-  id?: string | null;
-  documentNumber?: string | null;
-  documentName?: string | null;
-  created?: string | null;
-  openedBy?: string | null;
-  status?: string | null;
-  statusInfo?: ControlledCopyStatusInfo | null;
-  type?: string | null;
-  revisionNumber?: string | null;
-  department?: string | null;
-  author?: string | null;
-  effectiveDate?: string | null;
-  validUntil?: string | null;
-  reviewDate?: string | null;
-};
-
 type ControlledCopyRequestDocumentListItem = {
   id?: string | null;
   documentNumber?: string | null;

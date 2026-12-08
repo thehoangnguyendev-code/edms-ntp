@@ -2,7 +2,6 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 
 // Breakpoint constants for consistency
 const MOBILE_BREAKPOINT = 768; // Mobile phones
-const TABLET_BREAKPOINT = 1024; // Tablets/iPad
 const DESKTOP_BREAKPOINT = 1280; // Desktop
 
 // Debounce utility for resize events

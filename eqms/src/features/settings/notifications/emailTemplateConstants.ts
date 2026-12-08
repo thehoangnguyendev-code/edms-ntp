@@ -70,14 +70,6 @@ export const EMAIL_TEMPLATE_TYPES: Record<EmailTemplateType, { label: string; de
   }
 };
 
-export const getEmailTemplateTypeConfig = (type?: string | null) => {
-  const normalizedType = (type || "").trim() as EmailTemplateType;
-  return EMAIL_TEMPLATE_TYPES[normalizedType] ?? {
-    label: normalizedType ? normalizedType.replace(/-/g, " ") : "Unknown Template",
-    description: "Template type",
-  };
-};
-
 // Available Variables for Email Templates
 export const EMAIL_VARIABLES: EmailVariable[] = [
   // User Variables

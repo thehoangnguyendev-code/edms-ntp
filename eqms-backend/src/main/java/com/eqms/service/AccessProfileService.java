@@ -1225,11 +1225,6 @@ public class AccessProfileService {
         return org.springframework.util.StringUtils.hasText(reason) ? comment + " Reason: " + reason : comment;
     }
 
-    private String safePermissionSet(PermissionSet permissionSet) {
-        if (permissionSet == null) return "-";
-        return permissionSet.getCode() == null ? permissionSet.getName() : permissionSet.getCode();
-    }
-
     private String userLabel(UserAccount user) {
         if (user == null) return "-";
         String name = user.getFullName() != null ? user.getFullName() : user.getUsername();

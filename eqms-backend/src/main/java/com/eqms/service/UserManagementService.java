@@ -2174,10 +2174,6 @@ public class UserManagementService {
         };
     }
 
-    private boolean showTerminated(String status) {
-        return status != null && status.equalsIgnoreCase(UserStatus.Terminated.name());
-    }
-
     private void validateUniqueOnCreate(String employeeCode, String username, String email) {
         if (employeeCode != null && userRepository.findByEmployeeCode(employeeCode).isPresent()) {
             throw new IllegalArgumentException("Employee ID already exists");

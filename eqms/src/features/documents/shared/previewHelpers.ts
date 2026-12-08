@@ -73,16 +73,6 @@ export const buildDocumentPreviewFileName = (documentName?: string | null) => {
   return normalized ? `${normalized}.pdf` : "preview.pdf";
 };
 
-export const buildPreviewCacheBuster = (...parts: Array<string | number | boolean | null | undefined>) => {
-  const normalized = parts
-    .map((part) => String(part ?? "").trim())
-    .filter((part) => part.length > 0);
-  if (normalized.length === 0) {
-    return String(Date.now());
-  }
-  return normalized.join("::");
-};
-
 export const buildPreviewVersionCacheBuster = (previewVersionToken?: string | null) => {
   const normalized = String(previewVersionToken || "").trim();
   return normalized.length > 0 ? normalized : String(Date.now());

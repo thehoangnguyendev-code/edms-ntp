@@ -2664,100 +2664,6 @@ public class ControlledCopyService {
         return distinctValues.size() == 1 ? distinctValues.iterator().next() : "Multiple";
     }
 
-    private boolean matchesBatchSearch(ControlledCopyDistributionBatch batch, String search) {
-        if (!StringUtils.hasText(search) || batch == null) {
-            return true;
-        }
-        String pattern = search.trim().toLowerCase(Locale.ROOT);
-        return contains(batch.getBatchNumber(), pattern)
-                || contains(batch.getDocumentNumber(), pattern)
-                || contains(batch.getDocumentTitle(), pattern)
-                || contains(batch.getRevisionNumber(), pattern)
-                || contains(batch.getDistributionList(), pattern)
-                || contains(batch.getLocation(), pattern)
-                || contains(batch.getRequestedBy() == null ? null : batch.getRequestedBy().getFullName(), pattern)
-                || contains(batch.getDistributedBy() == null ? null : batch.getDistributedBy().getFullName(), pattern);
-    }
-
-    private boolean matchesBatchDocument(ControlledCopyDistributionBatch batch, String documentId) {
-        if (!StringUtils.hasText(documentId) || "All".equalsIgnoreCase(documentId) || batch == null) {
-            return true;
-        }
-        String trimmed = documentId.trim();
-        return trimmed.equalsIgnoreCase(batch.getDocumentNumber())
-                || (batch.getDocument() != null && batch.getDocument().getId() != null && trimmed.equalsIgnoreCase(batch.getDocument().getId().toString()))
-                || (batch.getRevision() != null && batch.getRevision().getDocument() != null && batch.getRevision().getDocument().getId() != null && trimmed.equalsIgnoreCase(batch.getRevision().getDocument().getId().toString()));
-    }
-
-    private boolean matchesBatchDateRange(ControlledCopyDistributionBatch batch, String createdFrom, String createdTo, String validFrom, String validTo, String expiryFrom, String expiryTo, String recallFrom, String recallTo) {
-        if (batch == null) {
-            return false;
-        }
-        boolean createdMatches = matchesInstantRange(batch.getRequestedAt(), createdFrom, createdTo);
-        boolean validMatches = matchesLocalDateRange(batch.getRevision() == null ? null : batch.getRevision().getValidUntil(), validFrom, validTo);
-        boolean expiryMatches = matchesInstantRange(batch.getExpiryDate(), expiryFrom, expiryTo);
-        boolean recallMatches = matchesInstantRange(batch.getRecallDate(), recallFrom, recallTo);
-        return createdMatches && validMatches && expiryMatches && recallMatches;
-    }
-
-    private boolean matchesInstantRange(Instant value, String from, String to) {
-        if (value == null) {
-            return !StringUtils.hasText(from) && !StringUtils.hasText(to);
-        }
-        if (StringUtils.hasText(from)) {
-            LocalDate fromDate = parseDate(from);
-            if (fromDate != null && value.isBefore(fromDate.atStartOfDay(SYSTEM_ZONE).toInstant())) {
-                return false;
-            }
-        }
-        if (StringUtils.hasText(to)) {
-            LocalDate toDate = parseDate(to);
-            if (toDate != null && !value.isBefore(toDate.plusDays(1).atStartOfDay(SYSTEM_ZONE).toInstant())) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    private boolean matchesLocalDateRange(LocalDate value, String from, String to) {
-        if (value == null) {
-            return !StringUtils.hasText(from) && !StringUtils.hasText(to);
-        }
-        if (StringUtils.hasText(from)) {
-            LocalDate fromDate = parseDate(from);
-            if (fromDate != null && value.isBefore(fromDate)) {
-                return false;
-            }
-        }
-        if (StringUtils.hasText(to)) {
-            LocalDate toDate = parseDate(to);
-            if (toDate != null && value.isAfter(toDate)) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    private Comparator<ControlledCopyDistributionBatch> resolveBatchComparator(String sortBy, String sortDirection) {
-        Comparator<ControlledCopyDistributionBatch> comparator = switch (Optional.ofNullable(sortBy).orElse("created").toLowerCase(Locale.ROOT)) {
-            case "controlledcopynumber", "batchnumber" -> Comparator.comparing(batch -> normalizeForSort(batch.getBatchNumber()));
-            case "documentnumber" -> Comparator.comparing(batch -> normalizeForSort(batch.getDocumentNumber()));
-            case "name", "documentname" -> Comparator.comparing(batch -> normalizeForSort(batch.getDocumentTitle()));
-            case "status" -> Comparator.comparing(batch -> normalizeForSort(batch.getStatusCode() == null ? batch.getStatus() : batch.getStatusCode()));
-            case "validuntil" -> Comparator.comparing(batch -> batch.getRevision() == null ? null : batch.getRevision().getValidUntil(), Comparator.nullsLast(Comparator.naturalOrder()));
-            case "document" -> Comparator.comparing(batch -> normalizeForSort(batch.getDocumentNumber()));
-            case "distributionlist" -> Comparator.comparing(batch -> normalizeForSort(batch.getDistributionList()));
-            case "openedby" -> Comparator.comparing(batch -> normalizeForSort(batch.getRequestedBy() == null ? null : batch.getRequestedBy().getFullName()));
-            case "revisionnumber", "version" -> Comparator.comparing(batch -> normalizeForSort(batch.getRevisionNumber()));
-            case "lastupdated", "lastupdatedat", "updated", "updatedat" -> Comparator.comparing(ControlledCopyDistributionBatch::getUpdatedAt, Comparator.nullsLast(Comparator.naturalOrder()));
-            default -> Comparator.comparing(ControlledCopyDistributionBatch::getRequestedAt, Comparator.nullsLast(Comparator.naturalOrder()));
-        };
-        if ("desc".equalsIgnoreCase(sortDirection)) {
-            comparator = comparator.reversed();
-        }
-        return comparator.thenComparing(ControlledCopyDistributionBatch::getRequestedAt, Comparator.nullsLast(Comparator.naturalOrder()));
-    }
-
     private boolean contains(String value, String pattern) {
         return com.eqms.util.SearchText.containsFolded(value, pattern);
     }
@@ -2808,24 +2714,11 @@ public class ControlledCopyService {
                 .orElseThrow(() -> new IllegalArgumentException("Controlled copies can only be requested for an effective revision"));
     }
 
-    private int normalizeCopyCount(ControlledCopyRequestCreateRequest request) {
-        int requested = Optional.ofNullable(request == null ? null : request.quantity())
-                .orElse(Optional.ofNullable(request == null ? null : request.copies()).orElse(1));
-        return Math.min(Math.max(requested, 1), 50);
-    }
-
     private String resolveDistributionScope(ControlledCopyRequestCreateRequest request, String distributionMode) {
         if (!"internal".equalsIgnoreCase(distributionMode) || request == null || request.locationIds() == null || request.locationIds().isEmpty()) {
             return null;
         }
         return request.distributionScope() != null ? request.distributionScope() : (request.locationIds().size() > 1 ? "multiple" : "single");
-    }
-
-    private String resolveLocationCode(ControlledCopyRequestCreateRequest request) {
-        if (request == null || request.locationIds() == null || request.locationIds().isEmpty()) {
-            return null;
-        }
-        return request.locationIds().get(0);
     }
 
     private String nextControlledCopyNumber(DocumentRevisionRecord revision, long sequence) {
@@ -2896,10 +2789,6 @@ public class ControlledCopyService {
         } catch (NumberFormatException ignored) {
             return 0L;
         }
-    }
-
-    private String normalizeCodeSegment(String value) {
-        return StringUtils.hasText(value) ? value.trim().replace('-', '.') : "";
     }
 
     private String normalizeControlledCopyBaseCode(String value) {
@@ -3037,30 +2926,6 @@ public class ControlledCopyService {
             Predicate recipient = cb.equal(root.get("recipientUser").get("id"), userId);
             return flowReader ? cb.or(recipient, documentAuthorizationService.copyFlowPredicate(currentUser, root, query, cb)) : recipient;
         };
-    }
-
-    private Comparator<ControlledCopyRecord> resolveComparator(String sortBy, String sortDirection) {
-        Comparator<ControlledCopyRecord> comparator = switch (Optional.ofNullable(sortBy).orElse("created").toLowerCase(Locale.ROOT)) {
-            case "controlledcopynumber" -> Comparator.comparing(copy -> normalizeForSort(copy.getControlledCopyNumber()));
-            case "documentnumber" -> Comparator.comparing(copy -> normalizeForSort(copy.getDocumentNumber()));
-            case "name", "documentname" -> Comparator.comparing(copy -> normalizeForSort(copy.getDocumentTitle()));
-            case "status" -> Comparator.comparing(copy -> normalizeForSort(copy.getStatusCode() == null ? copy.getStatus() : copy.getStatusCode()));
-            case "validuntil" -> Comparator.comparing(ControlledCopyRecord::getValidUntil, Comparator.nullsLast(Comparator.naturalOrder()));
-            case "document" -> Comparator.comparing(copy -> normalizeForSort(copy.getDocumentNumber()));
-            case "distributionlist" -> Comparator.comparing(copy -> normalizeForSort(copy.getDistributionList()));
-            case "openedby" -> Comparator.comparing(copy -> normalizeForSort(copy.getRequestedBy() == null ? null : copy.getRequestedBy().getFullName()));
-            case "revisionnumber", "version" -> Comparator.comparing(copy -> normalizeForSort(copy.getRevisionNumber()));
-            case "revisionname" -> Comparator.comparing(copy -> copy.getRevision() == null ? "" : normalizeForSort(copy.getRevision().getRevisionName()));
-            default -> Comparator.comparing(ControlledCopyRecord::getCreatedAt, Comparator.nullsLast(Comparator.naturalOrder()));
-        };
-        if ("desc".equalsIgnoreCase(sortDirection)) {
-            comparator = comparator.reversed();
-        }
-        return comparator.thenComparing(ControlledCopyRecord::getCreatedAt, Comparator.nullsLast(Comparator.naturalOrder()));
-    }
-
-    private String normalizeForSort(String value) {
-        return value == null ? "" : value.toLowerCase(Locale.ROOT);
     }
 
     private void setControlledCopyStatus(ControlledCopyRecord copy, String statusCode) {
@@ -3683,21 +3548,6 @@ public class ControlledCopyService {
         return tail.matches("\\d{1,3}") ? tail : display;
     }
 
-    private String trimCopySuffix(String value) {
-        if (!StringUtils.hasText(value)) {
-            return value;
-        }
-        String normalized = value.trim();
-        int lastDot = normalized.lastIndexOf('.');
-        if (lastDot > 0) {
-            String tail = normalized.substring(lastDot + 1);
-            if (tail.matches("\\d{3}")) {
-                return normalized.substring(0, lastDot);
-            }
-        }
-        return normalized;
-    }
-
     private String buildDocumentDisplayName(String documentNumber, String documentTitle) {
         String safeNumber = StringUtils.hasText(documentNumber) ? documentNumber.trim() : "";
         String safeTitle = StringUtils.hasText(documentTitle) ? documentTitle.trim() : "";
@@ -4290,33 +4140,6 @@ public class ControlledCopyService {
             }
         }
         return resolveOptionalUserReference(null, fallbackReference);
-    }
-
-    private boolean matchesBusinessUnit(UserAccount user, BusinessUnit businessUnit) {
-        if (user == null || businessUnit == null) {
-            return false;
-        }
-        String userUnit = normalize(user.getBusinessUnit());
-        return StringUtils.hasText(userUnit)
-                && (userUnit.equalsIgnoreCase(normalize(businessUnit.getName()))
-                || userUnit.equalsIgnoreCase(normalize(businessUnit.getCode())));
-    }
-
-    private boolean matchesDepartment(UserAccount user, Department department) {
-        if (user == null || department == null) {
-            return false;
-        }
-        String userDepartment = normalize(user.getDepartment());
-        return StringUtils.hasText(userDepartment)
-                && (userDepartment.equalsIgnoreCase(normalize(department.getName()))
-                || userDepartment.equalsIgnoreCase(normalize(department.getCode())));
-    }
-
-    private String buildTargetLabel(String code, String name) {
-        if (StringUtils.hasText(code) && StringUtils.hasText(name)) {
-            return code.trim() + " - " + name.trim();
-        }
-        return firstNonBlank(code, name);
     }
 
     private String buildRecipientDisplayName(UserAccount user) {

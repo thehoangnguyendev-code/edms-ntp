@@ -55,11 +55,6 @@ export function ConfigTabs<T extends string>({ tabs, activeTab, onChange, change
   );
 }
 
-/** The tab named in the address, or the first tab when there is none or it is not one of the tabs. */
-export function tabFromParam<T extends string>(ids: ReadonlyArray<T>, value: string | null | undefined): T {
-  return (ids as ReadonlyArray<string>).includes(value ?? '') ? (value as T) : ids[0];
-}
-
 /** The tabs that hold a change that is not saved yet, found by comparing the draft with what was last saved, field by field. */
 export function changedTabs<T extends string>(
   draft: object | undefined | null,

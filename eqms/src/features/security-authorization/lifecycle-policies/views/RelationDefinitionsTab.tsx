@@ -88,10 +88,6 @@ const TABLE_COLS: { id: SortKey | "no" | "resolverConfig"; label: string; sortab
   { id: "updatedAt", label: "Updated", sortable: true },
 ];
 
-// Columns grow and shrink with the available viewport. The minimum table width only
-// preserves readable columns on narrow screens; useTableDragScroll handles the overflow.
-const TABLE_COLUMN_WIDTHS = ["4%", "26%", "13%", "15%", "25%", "7%", "10%"];
-
 const thBase =
   "sticky top-0 z-20 bg-slate-50 py-3 px-4 text-left text-2xs md:text-xs font-bold text-slate-500 uppercase tracking-wider border-b-2 border-slate-200 whitespace-nowrap transition-colors group";
 

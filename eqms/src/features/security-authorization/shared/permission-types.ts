@@ -95,18 +95,3 @@ export interface Role {
   modifiedDate: string;
   color: string; // Badge color
 }
-
-export interface AuditLog {
-  id: string;
-  roleId: string;
-  roleName: string;
-  action: "created" | "modified" | "deleted" | "permissions_changed";
-  changedBy: string;
-  changedDate: string;
-  changes: {
-    field: string;
-    oldValue: string | string[];
-    newValue: string | string[];
-  }[];
-  reason: string;
-}

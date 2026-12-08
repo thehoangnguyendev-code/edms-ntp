@@ -111,25 +111,6 @@ function usePickerContext(component: string) {
   return context;
 }
 
-/** Current color and a setter, for custom parts inside a ColorPicker. */
-export function useColorPicker() {
-  const { hex, rgba, hsva, alpha, disabled, update, commit } = usePickerContext("useColorPicker");
-  return {
-    hex,
-    rgba,
-    hsva,
-    alpha,
-    disabled,
-    /** Accepts any hex form. Invalid input is ignored. */
-    setColor: (value: string) => {
-      const parsed = parseHex(value);
-      if (!parsed) return;
-      update(rgbaToHsva(parsed, hsva));
-      commit();
-    },
-  };
-}
-
 export interface ColorPickerProps
   extends Omit<ComponentPropsWithRef<"fieldset">, "onChange" | "defaultValue"> {
   /** Controlled hex color (#rgb, #rrggbb or #rrggbbaa). */
@@ -632,26 +613,6 @@ export function ColorPickerHue({ label, ...props }: ColorPickerHueProps) {
 export interface ColorPickerAlphaProps extends Omit<ComponentPropsWithRef<"div">, "children"> {
   /** Accessible name for the opacity slider. Default: "Opacity" */
   label?: string;
-}
-
-/** Renders nothing when the picker has `alpha={false}`. */
-export function ColorPickerAlpha({ label, ...props }: ColorPickerAlphaProps) {
-  const { t, hsva, rgba, alpha, update } = usePickerContext("ColorPickerAlpha");
-  if (!alpha) return null;
-  const rgb = `${rgba.r} ${rgba.g} ${rgba.b}`;
-  const percent = Math.round(hsva.a * 100);
-  return (
-    <ChannelSlider
-      {...props}
-      value={hsva.a * 100}
-      max={100}
-      onValue={(next) => update({ ...hsva, a: Math.round(next) / 100 })}
-      label={label ?? t("opacity")}
-      valueText={t("opacityValue", { value: percent })}
-      background={`linear-gradient(to right, rgb(${rgb} / 0), rgb(${rgb})), ${CHECKERBOARD}`}
-      thumbColor={`rgb(${rgb} / ${hsva.a})`}
-    />
-  );
 }
 
 // ---------------------------------------------------------------------------

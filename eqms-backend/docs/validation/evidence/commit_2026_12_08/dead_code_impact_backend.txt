@@ -1,0 +1,62 @@
+LOW          saveRevisionAssignments                       DocumentService.java                               outside callers: -
+LOW          buildCommonEmailVariables                     AuthService.java                                   outside callers: -
+LOW          resolveDocumentRecord                         DocumentService.java                               outside callers: -
+LOW          safeToAuditTrailResponse                      DocumentService.java                               outside callers: -
+LOW          resolveBatchComparator                        ControlledCopyService.java                         outside callers: -
+LOW          resolveComparator                             ControlledCopyService.java                         outside callers: -
+not resolved DashboardPendingWorkflowActionResponse        DashboardPendingWorkflowActionResponse.java        outside callers: -
+LOW          cachePreviewPdf                               PublishingTemplatePreviewService.java              outside callers: -
+LOW          matchesDate                                   AuditTrailService.java                             outside callers: -
+LOW          comparatorFor                                 AuditTrailService.java                             outside callers: -
+LOW          matchesBatchSearch                            ControlledCopyService.java                         outside callers: -
+LOW          trimCopySuffix                                ControlledCopyService.java                         outside callers: -
+LOW          verifyRevisionChecksum                        DocumentService.java                               outside callers: -
+LOW          PasswordChangeReason                          PasswordChangeReason.java                          outside callers: -
+LOW          matchesUser                                   AuditTrailService.java                             outside callers: -
+LOW          matchesBatchDateRange                         ControlledCopyService.java                         outside callers: -
+LOW          resolveCachedPreviewPath                      PublishingTemplatePreviewService.java              outside callers: -
+LOW          stringifyJson                                 SystemConfigurationService.java                    outside callers: -
+not resolved ManagedPermissionsRequest                     ManagedPermissionsRequest.java                     outside callers: -
+LOW          ObjectAccessAction                            ObjectAccessAction.java                            outside callers: -
+LOW          matchesDocumentNumber                         AuditTrailService.java                             outside callers: -
+LOW          matchesStatus                                 AuditTrailService.java                             outside callers: -
+LOW          matchesBatchDocument                          ControlledCopyService.java                         outside callers: -
+LOW          matchesBusinessUnit                           ControlledCopyService.java                         outside callers: -
+LOW          matchesDepartment                             ControlledCopyService.java                         outside callers: -
+LOW          isActiveWorkflowConfigurationUnchanged        DocumentService.java                               outside callers: -
+LOW          applyExplicitFontFamily                       PublishingOpenXmlTemplateRenderService.java        outside callers: -
+not resolved PendingCountsResponse                         PendingCountsResponse.java                         outside callers: -
+not resolved RevisionSnapshotHistoryResponse               RevisionSnapshotHistoryResponse.java               outside callers: -
+not resolved RoleChangeImpactResponse                      RoleChangeImpactResponse.java                      outside callers: -
+not resolved RevisionSignatureResponse                     RevisionSignatureResponse.java                     outside callers: -
+LOW          normalizeTemplateType                         EmailTemplateService.java                          outside callers: -
+LOW          requireAccessProfileAssign                    SettingsUserController.java                        outside callers: -
+not resolved FolderBrowseResponse                          FolderBrowseResponse.java                          outside callers: -
+LOW          matchesModule                                 AuditTrailService.java                             outside callers: -
+LOW          matchesAction                                 AuditTrailService.java                             outside callers: -
+LOW          matchesSeverity                               AuditTrailService.java                             outside callers: -
+LOW          matchesIpAddress                              AuditTrailService.java                             outside callers: -
+LOW          matchesESignature                             AuditTrailService.java                             outside callers: -
+LOW          resolveLocationCode                           ControlledCopyService.java                         outside callers: -
+LOW          buildTargetLabel                              ControlledCopyService.java                         outside callers: -
+LOW          appendPlainText                               PublishingOpenXmlTemplateRenderService.java        outside callers: -
+LOW          hasBuiltInFallback                            WorkflowActionPolicyService.java                   outside callers: -
+LOW          normalizeCopyCount                            ControlledCopyService.java                         outside callers: -
+LOW          lockedForOrganizer                            TrainingActivityService.java                       outside callers: -
+LOW          safePermissionSet                             AccessProfileService.java                          outside callers: -
+LOW          normalizeChannels                             NotificationPolicyService.java                     outside callers: -
+LOW          normalizePreviewPlaceholderKey                PublishingOpenXmlTemplateRenderService.java        outside callers: -
+LOW          requireConductor                              TrainingActivityService.java                       outside callers: -
+LOW          requireStatusAllowedForDownload               ControlledCopyAuthorizationService.java            outside callers: -
+LOW          normalizeCodeSegment                          ControlledCopyService.java                         outside callers: -
+LOW          resolveModuleKey                              EmailNotificationService.java                      outside callers: -
+LOW          escapeHtmlAttr                                EmailTemplateService.java                          outside callers: -
+LOW          showTerminated                                UserManagementService.java                         outside callers: -
+LOW          toAuditTrailResponse                          DocumentService.java                               outside callers: -
+LOW          matchesInstantRange                           ControlledCopyService.java                         outside callers: -
+LOW          matchesLocalDateRange                         ControlledCopyService.java                         outside callers: -
+LOW          requireOrganizer                              TrainingActivityService.java                       outside callers: -
+LOW          safeLower                                     AuditTrailService.java                             outside callers: -
+LOW          normalizeForSort                              ControlledCopyService.java                         outside callers: -
+LOW          resolveAuditActionLabel                       DocumentService.java                               outside callers: -
+61 symbols; 0 with a caller outside the cut; 7 not resolved by GitNexus

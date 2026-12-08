@@ -121,10 +121,3 @@ export function useRevisionActionCapabilities(revisionId?: string | null) {
     refresh,
   };
 }
-
-export function clearRevisionActionCapabilitiesCache(revisionId?: string | null) {
-  if (!revisionId) return;
-  const cacheKey = revisionCapabilityCacheKey(revisionId);
-  cachedCapabilities.delete(cacheKey);
-  cachedRequests.delete(cacheKey);
-}

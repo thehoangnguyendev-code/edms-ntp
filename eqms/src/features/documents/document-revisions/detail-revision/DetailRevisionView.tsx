@@ -91,25 +91,6 @@ interface DetailRevisionViewProps {
 
 // Revision status workflow steps imported from shared statusMapping
 
-const formatSignatureAction = (actionType?: string | null) => {
-  const normalized = (actionType || "")
-    .replace(/[_\s-]+/g, " ")
-    .trim()
-    .toLowerCase();
-  if (!normalized) return "Action";
-  if (normalized.includes("create")) return "Created";
-  if (normalized.includes("upload")) return "Uploaded";
-  if (normalized.includes("submit")) return "Submitted";
-  if (normalized.includes("review")) return "Reviewed";
-  if (normalized.includes("approve")) return "Approved";
-  if (normalized.includes("publish")) return "Published";
-  if (normalized.includes("reject")) return "Rejected";
-  if (normalized.includes("obsolete")) return "Obsoleted";
-  if (normalized.includes("cancel")) return "Cancelled";
-  if (normalized.includes("train")) return "Completed Training";
-  return normalized.charAt(0).toUpperCase() + normalized.slice(1);
-};
-
 const formatAuditActionLabel = (actionType?: string | null) => {
   const normalized = (actionType || "")
     .replace(/[_\s-]+/g, " ")

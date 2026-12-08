@@ -642,13 +642,6 @@ public class PublishingOpenXmlTemplateRenderService {
         instruction.setSpace(SpaceAttribute.Space.PRESERVE);
     }
 
-    private void appendPlainText(XWPFParagraph paragraph, String text) {
-        if (text == null || text.isEmpty()) {
-            return;
-        }
-        paragraph.createRun().setText(text);
-    }
-
     private void appendStyledText(XWPFParagraph paragraph, String text, CTRPr style, boolean autoFitLongText, String transform, Double previewFontSize, boolean exactPreview, PublishingPlaceholderStyleConfig styleConfig) {
         if (text == null || text.isEmpty()) {
             return;
@@ -779,11 +772,6 @@ public class PublishingOpenXmlTemplateRenderService {
         return false;
     }
 
-    private String normalizePreviewPlaceholderKey(String previewPlaceholderKey) {
-        PublishingPlaceholderSyntax.PlaceholderToken token = PublishingPlaceholderSyntax.parse(previewPlaceholderKey);
-        return token == null ? null : token.key();
-    }
-
     private void applyExplicitFontSize(XWPFRun run, String transform) {
         if (run == null) {
             return;
@@ -791,16 +779,6 @@ public class PublishingOpenXmlTemplateRenderService {
         Double explicitFontSize = PublishingPlaceholderSyntax.extractFontSize(transform);
         if (explicitFontSize != null) {
             run.setFontSize(explicitFontSize);
-        }
-    }
-
-    private void applyExplicitFontFamily(XWPFRun run, String transform) {
-        if (run == null) {
-            return;
-        }
-        String explicitFontFamily = PublishingPlaceholderSyntax.extractFontFamily(transform);
-        if (StringUtils.hasText(explicitFontFamily)) {
-            run.setFontFamily(explicitFontFamily);
         }
     }
 

@@ -915,13 +915,6 @@ public class WorkflowActionPolicyService {
         }
     }
 
-    private boolean hasBuiltInFallback(String workflowKey, String actionCode) {
-        // Built-in fallback in RevisionWorkflowAuthorizationService covers all actions in
-        // resolveRequiredPermissionFallback(). If a policy is deactivated but no DB policy
-        // remains, the runtime falls through to the fallback — which is always present.
-        return workflowRegistryService.hasRuntimeFallback(workflowKey, actionCode);
-    }
-
     private void buildActors(WorkflowActionPolicy policy,
                              List<WorkflowActionPolicyActorRequest> actorRequests,
                              UserAccount actor) {

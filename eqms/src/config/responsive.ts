@@ -49,5 +49,3 @@ export const LAYOUT_SIZES = {
   contentPaddingTablet: 24,
   contentPaddingDesktop: 32,
 } as const;
-
-export type Breakpoint = keyof typeof BREAKPOINTS;

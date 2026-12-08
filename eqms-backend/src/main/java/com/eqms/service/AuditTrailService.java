@@ -2532,94 +2532,11 @@ public class AuditTrailService {
                 ));
     }
 
-    private boolean matchesModule(AuditLog record, String module) {
-        if (!StringUtils.hasText(module) || "All".equalsIgnoreCase(module)) {
-            return true;
-        }
-        return mapModule(record.getEntityType()).equalsIgnoreCase(module);
-    }
-
-    private boolean matchesAction(AuditLog record, String action) {
-        if (!StringUtils.hasText(action) || "All".equalsIgnoreCase(action)) {
-            return true;
-        }
-        return mapAction(record.getActionType()).equalsIgnoreCase(action);
-    }
-
     private static java.util.UUID accountIdOf(String user) {
         if (user == null || !user.matches("(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")) {
             return null;
         }
         return java.util.UUID.fromString(user);
-    }
-
-    private boolean matchesUser(AuditLog record, String user) {
-        if (!StringUtils.hasText(user)) {
-            return true;
-        }
-        if (record.getActedBy() == null) {
-            return false;
-        }
-        String value = user.toLowerCase(Locale.ROOT);
-        return contains(record.getActedBy().getFullName(), value)
-                || contains(record.getActedBy().getUsername(), value)
-                || contains(record.getActedBy().getEmployeeCode(), value);
-    }
-
-    private boolean matchesSeverity(AuditLog record, String severity) {
-        if (!StringUtils.hasText(severity) || "All".equalsIgnoreCase(severity)) {
-            return true;
-        }
-        return severityFor(mapAction(record.getActionType())).equalsIgnoreCase(severity);
-    }
-
-    private boolean matchesDocumentNumber(AuditLog record, String documentNumber) {
-        if (!StringUtils.hasText(documentNumber)) {
-            return true;
-        }
-        String value = documentNumber.toLowerCase(Locale.ROOT);
-        return contains(record.getEntityName(), value)
-                || contains(record.getEntityId() == null ? null : record.getEntityId().toString(), value)
-                || contains(record.getComment(), value);
-    }
-
-    private boolean matchesStatus(AuditLog record, String status) {
-        if (!StringUtils.hasText(status)) {
-            return true;
-        }
-        String value = status.toLowerCase(Locale.ROOT);
-        return contains(record.getFromStatus(), value)
-                || contains(record.getToStatus(), value)
-                || contains(record.getComment(), value);
-    }
-
-    private boolean matchesIpAddress(AuditLog record, String ipAddress) {
-        if (!StringUtils.hasText(ipAddress)) {
-            return true;
-        }
-        return contains(record.getIpAddress(), ipAddress.toLowerCase(Locale.ROOT));
-    }
-
-    private boolean matchesESignature(AuditLog record, Boolean eSignatureOnly) {
-        if (eSignatureOnly == null || !eSignatureOnly) {
-            return true;
-        }
-        return record.getSignatureId() != null;
-    }
-
-    private boolean matchesDate(AuditLog record, String dateFrom, String dateTo) {
-        if (record.getCreatedAt() == null) {
-            return true;
-        }
-        Instant createdAt = record.getCreatedAt();
-        AuditTrailDateRange resolvedDateRange = resolveAuditTrailDateRange(dateFrom, dateTo);
-        if (resolvedDateRange.from() != null && createdAt.isBefore(resolvedDateRange.from())) {
-            return false;
-        }
-        if (resolvedDateRange.to() != null && createdAt.isAfter(resolvedDateRange.to())) {
-            return false;
-        }
-        return true;
     }
 
     private AuditTrailDateRange resolveAuditTrailDateRange(String dateFrom, String dateTo) {
@@ -2670,25 +2587,6 @@ public class AuditTrailService {
             return "\"\"";
         }
         return "\"" + value.replace("\"", "\"\"") + "\"";
-    }
-
-    private Comparator<AuditLog> comparatorFor(String sortBy) {
-        String key = StringUtils.hasText(sortBy) ? sortBy.trim().toLowerCase(Locale.ROOT) : "timestamp";
-        return switch (key) {
-            case "user", "fullname" -> Comparator.comparing(
-                    log -> log.getActedBy() == null ? "" : safeLower(log.getActedBy().getFullName()),
-                    String::compareTo
-            );
-            case "module" -> Comparator.comparing(log -> safeLower(mapModule(log.getEntityType())));
-            case "action" -> Comparator.comparing(log -> safeLower(mapAction(log.getActionType())));
-            case "entityid" -> Comparator.comparing(log -> safeLower(log.getEntityId() == null ? null : log.getEntityId().toString()));
-            case "description" -> Comparator.comparing(log -> safeLower(log.getComment()));
-            default -> Comparator.comparing(AuditLog::getCreatedAt, Comparator.nullsLast(Comparator.naturalOrder()));
-        };
-    }
-
-    private String safeLower(String value) {
-        return value == null ? "" : value.toLowerCase(Locale.ROOT);
     }
 
     private record AuditActorSnapshot(

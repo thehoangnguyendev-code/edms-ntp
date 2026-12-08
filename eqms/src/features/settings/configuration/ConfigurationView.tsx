@@ -37,26 +37,6 @@ const ImageWatermarkTab = lazy(() => import('./tabs/ImageWatermarkTab').then(m =
 
 const SECURITY_CONFIG_UPDATED_EVENT = "eqms:security-config-updated";
 
-const deepMerge = (target: any, source: any): any => {
-  if (!source) return target;
-  const result = { ...target };
-  Object.keys(source).forEach((key) => {
-    const targetValue = target[key];
-    const sourceValue = source[key];
-    if (sourceValue && typeof sourceValue === 'object' && !Array.isArray(sourceValue)) {
-      result[key] = deepMerge(
-        targetValue && typeof targetValue === 'object' && !Array.isArray(targetValue)
-          ? targetValue
-          : {},
-        sourceValue
-      );
-    } else {
-      result[key] = sourceValue;
-    }
-  });
-  return result;
-};
-
 /**
  * Configuration is a group of pages, one menu entry each. The page follows the address; the state is keyed by the page, so a page starts from the saved configuration
  * and leaving it with edits asks first (the sidebar reads the flag set below).

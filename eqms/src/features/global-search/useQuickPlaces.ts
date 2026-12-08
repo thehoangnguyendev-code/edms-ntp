@@ -69,12 +69,6 @@ export function prefetchQuickPlaces(): void {
   void load();
 }
 
-/** For the tests: forgets what was kept. */
-export function resetQuickPlacesCache(): void {
-  cached = null;
-  inFlight = null;
-}
-
 const placesOf = (raw: Raw | null): QuickPlaces => {
   if (!raw) return { attention: [], goTo: [] };
   const attention: QuickPlace[] = [];

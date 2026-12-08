@@ -4,16 +4,6 @@ import { ROUTES } from "@/config/routes";
 
 type NavigateFn = (path: string) => void;
 
-export const equipmentManagement = (navigate?: NavigateFn): BreadcrumbItem[] => [
-  dashboard(navigate),
-  { label: "Equipment Management", isActive: true },
-];
-
-export const changeControl = (navigate?: NavigateFn): BreadcrumbItem[] => [
-  dashboard(navigate),
-  { label: "Change Controls", isActive: true },
-];
-
 export const auditTrail = (navigate?: NavigateFn): BreadcrumbItem[] => [
   dashboard(navigate),
   { label: "Audit Trail", onClick: () => navigate?.(ROUTES.AUDIT_TRAIL) },
@@ -87,11 +77,6 @@ export const product = (navigate?: NavigateFn): BreadcrumbItem[] => [
 export const regulatory = (navigate?: NavigateFn): BreadcrumbItem[] => [
   dashboard(navigate),
   { label: "Regulatory Management", isActive: true },
-];
-
-export const riskManagement = (navigate?: NavigateFn): BreadcrumbItem[] => [
-  dashboard(navigate),
-  { label: "Risk Management", isActive: true },
 ];
 
 export const notifications = (navigate?: NavigateFn): BreadcrumbItem[] => [
