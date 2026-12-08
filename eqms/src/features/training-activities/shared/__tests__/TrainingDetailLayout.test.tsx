@@ -27,16 +27,16 @@ const renderLayout = (repeat: boolean) =>
   );
 
 describe("TrainingDetailLayout", () => {
-  it("repeats Back and every footer button in the header when asked, so they can be used without scrolling", () => {
+  it("repeats every footer button in the header when asked, so they can be used without scrolling (Back is in the header only)", () => {
     renderLayout(true);
-    expect(screen.getAllByRole("button", { name: "Back" })).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: "Back" })).toHaveLength(1);
     expect(screen.getAllByRole("button", { name: "Save draft" })).toHaveLength(2);
     expect(screen.getAllByRole("button", { name: "Send for review" })).toHaveLength(2);
   });
 
   it("keeps the header to Back alone by default, as the other training screens have it", () => {
     renderLayout(false);
-    expect(screen.getAllByRole("button", { name: "Back" })).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: "Back" })).toHaveLength(1);
     expect(screen.getAllByRole("button", { name: "Save draft" })).toHaveLength(1);
   });
 });

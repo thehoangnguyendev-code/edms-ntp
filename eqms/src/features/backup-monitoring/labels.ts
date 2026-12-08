@@ -17,11 +17,18 @@ const CHECK: Record<string, string> = {
   RECORD_AWAITING_DECISION: "Restore Record Awaiting Decision",
 };
 
+/** The tables whose row counts a restore check reports (verify-restore.sh), by the name of the screen that shows them. */
+const ROW_TABLE: Record<string, string> = {
+  documents: "Documents", document_revisions: "Document Revisions", controlled_copies: "Controlled Copies", audit_logs: "Audit Trail",
+  electronic_signatures: "Electronic Signatures", app_users: "Users",
+};
+
 const pick = (table: Record<string, string>, code?: string | null) => (code ? tr(table[code] ?? code) : "—");
 
 export const kindLabel = (code?: string | null) => pick(KIND, code);
 export const statusText = (code?: string | null) => pick(STATUS, code);
 export const modeLabel = (code?: string | null) => pick(MODE, code);
+export const rowTableLabel = (code: string) => pick(ROW_TABLE, code);
 export const checkLabel = (code?: string | null) => pick(CHECK, code);
 
 /** A local time the backup scripts write ("2026-12-04 21:13:43", already UTC+7) in the dd/MM/yyyy HH:mm:ss of every screen. */

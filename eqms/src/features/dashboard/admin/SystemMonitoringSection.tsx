@@ -1,5 +1,6 @@
 import { trFormat as __ariaTrFormat } from "@/i18n";
 import React, { useEffect, useMemo } from "react";
+import { Activity, ClipboardCheck, Lock, PenLine, Users } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { ROUTES } from "@/config/routes";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -17,7 +18,8 @@ import {
   type RankedCount,
 } from "@/features/dashboard/shared/dashboardMetrics";
 import { PanelError } from "@/components/dashboard/dashboardParts";
-import { Card, CardHeader, KpiStrip } from "@/components/dashboard/dashboardUi";
+import { Card } from "@/components/dashboard/dashboardUi";
+import { CardTop, StatTile } from "@/components/dashboard/dashboardCards";
 import {
   useDashboardResource,
   type DashboardResource,
@@ -70,11 +72,12 @@ const RuntimeCard: React.FC<{
     : 0;
   return (
     <Card aria-label={tr("System runtime")} className={className}>
-      <CardHeader
+      <CardTop
+        icon={Activity}
         title={tr("System runtime")}
-        subtitle={
+        sub={
           data
-            ? `Checked at ${formatChecked(data.generatedAt)}`
+            ? trFormat("Checked at {time}", { time: formatChecked(data.generatedAt) })
             : tr("Server and database")
         }
       />
@@ -107,7 +110,7 @@ const RuntimeCard: React.FC<{
               />
             </div>
           </div>
-          <dl className="grid grid-cols-1 gap-x-10 md:grid-cols-2">
+          <dl className="grid grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] gap-x-10">
             <Fact label={tr("Uptime")}>
               {formatUptime(data.runtime.uptimeMillis)}
             </Fact>
@@ -171,9 +174,10 @@ const ComplianceCard: React.FC<{
     : [];
   return (
     <Card aria-label={tr("Compliance queues")}>
-      <CardHeader
+      <CardTop
+        icon={ClipboardCheck}
         title={tr("Compliance queues")}
-        subtitle={tr("Reviews and discrepancies that are still open")}
+        hint={tr("Reviews and discrepancies that are still open")}
       />
       {error ? (
         <PanelError
@@ -278,18 +282,13 @@ export function useSystemMonitoringWidgets() {
       width: "half" as const,
       content: (
         <>
-          <KpiStrip
-            label={tr("Active sessions")}
-            className="!grid-cols-1"
-            cells={[
-              {
-                title: tr("Active sessions"),
-                accent: "#34d399",
-                value: data ? data.security.activeSessions : dash,
-                footValue: data ? data.security.lockedAccounts : dash,
-                footLabel: "Locked accounts",
-              },
-            ]}
+          <StatTile
+            standalone
+            icon={Users}
+            title={tr("Active sessions")}
+            value={data ? data.security.activeSessions : dash}
+            footValue={data ? data.security.lockedAccounts : dash}
+            footLabel="Locked accounts"
           />
           {error && !data && (
             <PanelError
@@ -320,6 +319,7 @@ export function useSystemMonitoringWidgets() {
           idPrefix="users-status"
           defaultView="bar"
           colorFor={userStatusColor}
+          translateNames
         />
       ),
     },
@@ -354,18 +354,14 @@ export function useSystemMonitoringWidgets() {
       label: tr("Locked accounts"),
       width: "half" as const,
       content: (
-        <KpiStrip
-          label={tr("Locked accounts")}
-          className="!grid-cols-1"
-          cells={[
-            {
-              title: tr("Locked accounts"),
-              accent: "#f59e0b",
-              value: data ? data.security.lockedAccounts : dash,
-              footValue: data ? data.security.activeSessions : dash,
-              footLabel: "Active sessions",
-            },
-          ]}
+        <StatTile
+          standalone
+          icon={Lock}
+          title={tr("Locked accounts")}
+          tone={data && data.security.lockedAccounts > 0 ? "warn" : undefined}
+          value={data ? data.security.lockedAccounts : dash}
+          footValue={data ? data.security.activeSessions : dash}
+          footLabel="Active sessions"
         />
       ),
     },
@@ -374,18 +370,13 @@ export function useSystemMonitoringWidgets() {
       label: tr("E-signatures (30 days)"),
       width: "half" as const,
       content: (
-        <KpiStrip
-          label={tr("E-signatures (30 days)")}
-          className="!grid-cols-1"
-          cells={[
-            {
-              title: tr("E-signatures (30 days)"),
-              accent: "#059669",
-              value: data ? data.security.electronicSignatures30d : dash,
-              footValue: data ? formatChecked(data.generatedAt) : dash,
-              footLabel: "Last checked",
-            },
-          ]}
+        <StatTile
+          standalone
+          icon={PenLine}
+          title={tr("E-signatures (30 days)")}
+          value={data ? data.security.electronicSignatures30d : dash}
+          footValue={data ? formatChecked(data.generatedAt) : dash}
+          footLabel="Last checked"
         />
       ),
     },

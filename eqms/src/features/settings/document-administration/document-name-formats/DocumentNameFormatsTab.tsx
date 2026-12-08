@@ -39,6 +39,7 @@ import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives
 import { useResetPageOnChange } from "@/hooks/useResetPageOnChange";
 import { tr } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 /**
  * List/filter table for Document Name Formats. New/Edit navigate to the dedicated
@@ -333,12 +334,12 @@ export const DocumentNameFormatsTab: React.FC = () => {
         description={
           <div className="space-y-3">
             <p>{tr("Are you sure you want to")} {selectedItem?.isActive ? tr("deactivate") : tr("activate")} <strong>{selectedItem?.name}</strong>?</p>
-            <div className="text-xs bg-amber-50 border border-amber-200 rounded-lg p-3">
+            <WarningBanner variant="warning">
               <p className="text-amber-800">
                 <AlertTriangle className="h-3.5 w-3.5 text-amber-600 inline shrink-0" />{" "}
                 <span className="font-semibold">{tr("Warning:")}</span> {tr("This does not change any document number already issued — only formats not yet in use for numbering.")}
               </p>
-            </div>
+            </WarningBanner>
           </div>
         }
         confirmText={selectedItem?.isActive ? tr("Deactivate") : "Activate"}

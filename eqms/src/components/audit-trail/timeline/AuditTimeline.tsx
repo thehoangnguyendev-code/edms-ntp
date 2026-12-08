@@ -89,7 +89,8 @@ function DetailLines({ text }: { text: string }) {
   return (
     <ul className="m-0 list-disc space-y-0.5 pl-4">
       {lines.map((line, index) => (
-        <li key={index}>{line}</li>
+        // an added or removed item of a list sits under its field, marked by its own sign instead of a dot
+        <li key={index} className={line.startsWith("+ ") ? "list-none text-emerald-700" : line.startsWith("− ") ? "list-none text-rose-700" : undefined}>{line}</li>
       ))}
     </ul>
   );

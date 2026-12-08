@@ -12,6 +12,7 @@ import type { User as AppUser } from "@/types/user";
 import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { removeRow } from "@/lib/rowRemoval";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 export interface Participant extends Pick<AppUser, "id" | "fullName" | "username" | "position" | "email" | "department"> {
     order?: number;
@@ -188,7 +189,7 @@ const UserSelectionModal: React.FC<{
         >
             <div className="space-y-4">
                 {requirementHint && (
-                    <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                    <WarningBanner variant="warning">
                         {requirementHint}
                         {belowMinimum && (
                             <span className="block mt-0.5 font-medium">
@@ -198,7 +199,7 @@ const UserSelectionModal: React.FC<{
                         {atMax && !belowMinimum && (
                             <span className="block mt-0.5 font-medium">{tr("Limit reached — remove a selection to change it.")}</span>
                         )}
-                    </div>
+                    </WarningBanner>
                 )}
                 <div className="relative">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />

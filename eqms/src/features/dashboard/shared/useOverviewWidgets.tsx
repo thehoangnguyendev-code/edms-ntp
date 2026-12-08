@@ -2,14 +2,14 @@ import { useMemo, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion, type Variants } from 'framer-motion';
 import {
-  BadgeAlert, BookOpenCheck, ChevronRight, CircleCheck, FileClock, FileWarning, Hourglass, MailWarning, PlugZap, RotateCcw,
-  ShieldAlert, TimerOff, TriangleAlert, UserX, type LucideIcon,
+  BadgeAlert, BookOpenCheck, ChevronRight, CircleCheck, FileClock, FileWarning, GraduationCap, Hourglass, ListTodo, MailWarning, PenLine, PlugZap,
+  RotateCcw, ShieldAlert, TimerOff, TriangleAlert, UserX, type LucideIcon,
 } from 'lucide-react';
 import { ROUTES } from '@/config/routes';
 import { Badge } from '@/components/ui/badge/Badge';
 import { statusColor } from '@/components/ui/badge/statusColors';
 import { Button } from '@/components/ui/button/Button';
-import { CountUp } from '@/components/ui/animated-card';
+import { CardTop, StatTile, type StatTileData } from '@/components/dashboard/dashboardCards';
 import { usePermissions } from '@/hooks/usePermissions';
 import { tr, trFormat } from '@/i18n';
 import { dashboardApi, type DashboardAttentionItem, type DashboardPendingWorkflowAction, type DashboardSummary } from '@/features/dashboard/api/dashboard';
@@ -56,30 +56,14 @@ function useMotion() {
 
 /* ------------------------------------------------------------------ building blocks */
 
-const Panel: React.FC<{ title: string; right?: ReactNode; children: ReactNode }> = ({ title, right, children }) => (
+const Panel: React.FC<{ title: string; icon: LucideIcon; right?: ReactNode; children: ReactNode }> = ({ title, icon, right, children }) => (
   <section aria-label={title} className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white">
-    <div className="flex min-h-[46px] items-center justify-between gap-3 px-4 pt-3.5">
-      <h2 className="truncate text-[15px] font-medium text-slate-900">{title}</h2>
-      {right && <div className="shrink-0">{right}</div>}
-    </div>
+    <CardTop title={title} icon={icon} right={right} />
     <div className="flex flex-1 flex-col pb-1">{children}</div>
   </section>
 );
 
-interface Kpi { id: string; title: string; value: number | null | undefined; accent: string; loading: boolean }
-
-const KpiCell: React.FC<{ kpi: Kpi }> = ({ kpi }) => (
-  <div className="flex min-w-0 flex-col border-b border-r border-slate-200 px-4 pb-3.5 pt-3.5">
-    <div className="flex items-center gap-2">
-      <span aria-hidden className="h-3.5 w-[3px] shrink-0 rounded-full" style={{ backgroundColor: kpi.accent }} />
-      <h3 className="truncate text-[13px] font-medium text-slate-800">{tr(kpi.title)}</h3>
-    </div>
-    <div className="mt-2.5 text-[28px] font-medium leading-none tracking-tight text-slate-900">
-      {kpi.loading ? <span aria-hidden className="block h-7 w-12 animate-pulse rounded-md bg-slate-100" />
-        : typeof kpi.value === 'number' ? <CountUp value={kpi.value} /> : <span className="tabular-nums">{dash}</span>}
-    </div>
-  </div>
-);
+type Kpi = StatTileData & { id: string };
 
 interface WorkRow { id: string; title: string; badge: ReactNode; rank: number; onOpen: () => void }
 
@@ -138,8 +122,8 @@ const MyWorkPanel: React.FC<{
   const openAll = () => navigate((actions.data?.length ?? 0) > 0 || !trainings ? ROUTES.DOCUMENTS.REVISIONS.ALL : ROUTES.TRAINING.MY_TASKS);
 
   return (
-    <Panel title={tr('Work waiting for me')}
-      right={<Button size="sm" variant="outline" onClick={openAll}>{tr('Open')}</Button>}>
+    <Panel title={tr('Work waiting for me')} icon={ListTodo}
+      right={<Button size="sm" variant="ghost" onClick={openAll}>{tr('Open')}</Button>}>
       {failed ? (
         <PanelError message={tr('Work waiting for me could not be loaded.')} onRetry={() => { actions.reload(); trainings?.reload(); }} />
       ) : loading ? (
@@ -206,12 +190,12 @@ const AttentionPanel: React.FC<{ attention: DashboardResource<DashboardAttention
   const { list, row, reduce } = useMotion();
   const items = attention.data ?? [];
   const groups = [
-    { id: 'CRITICAL', label: 'To act on', dot: 'bg-red-600', ping: 'bg-red-400', items: items.filter((item) => item.severity === 'CRITICAL') },
-    { id: 'WARNING', label: 'To watch', dot: 'bg-amber-500', ping: null, items: items.filter((item) => item.severity === 'WARNING') },
+    { id: 'CRITICAL', label: 'To act on', dot: 'bg-red-600', items: items.filter((item) => item.severity === 'CRITICAL') },
+    { id: 'WARNING', label: 'To watch', dot: 'bg-amber-500', items: items.filter((item) => item.severity === 'WARNING') },
   ].filter((group) => group.items.length > 0);
 
   return (
-    <Panel title={tr('Needs attention')}>
+    <Panel title={tr('Needs attention')} icon={TriangleAlert}>
       {attention.error ? (
         <PanelError message={tr('Needs attention could not be loaded.')} onRetry={attention.reload} />
       ) : attention.loading ? (
@@ -225,10 +209,7 @@ const AttentionPanel: React.FC<{ attention: DashboardResource<DashboardAttention
             {groups.map((group) => (
               <motion.div key={group.id} layout={!reduce} initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
                 <div className="sticky top-0 z-[1] flex items-center gap-2 border-b border-slate-100 bg-slate-50 px-4 py-2 text-xs font-medium text-slate-600">
-                  <span className="relative flex h-2 w-2" aria-hidden>
-                    {group.ping && <span className={cn('absolute inline-flex h-full w-full animate-ping rounded-full opacity-60 motion-reduce:hidden', group.ping)} />}
-                    <span className={cn('relative inline-flex h-2 w-2 rounded-full', group.dot)} />
-                  </span>
+                  <span aria-hidden className={cn('h-2 w-2 shrink-0 rounded-full', group.dot)} />
                   {tr(group.label)} · {group.items.length}
                 </div>
                 <motion.ul variants={list} initial="hidden" animate="shown" className="divide-y divide-slate-100">
@@ -250,11 +231,9 @@ export const OVERVIEW_WIDGET_IDS = ['overview-my-figures', 'overview-my-work', '
 
 const MyFigures: React.FC<{ kpis: Kpi[]; failed: boolean; onRetry: () => void }> = ({ kpis, failed, onRetry }) => (
   <div className="min-w-0">
-    {/* the columns follow the width of the card (full or half), not the screen; the hairlines of the last column and row are clipped */}
-    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white" aria-label={tr('My figures')}>
-      <div className="-mb-px -mr-px grid grid-cols-[repeat(auto-fit,minmax(13rem,1fr))]">
-        {kpis.map((kpi) => <KpiCell key={kpi.id} kpi={kpi} />)}
-      </div>
+    {/* the columns follow the width of the card (full or half), not the screen */}
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-4" aria-label={tr('My figures')} role="group">
+      {kpis.map(({ id, ...kpi }) => <StatTile key={id} {...kpi} />)}
     </div>
     {failed && (
       <p className="mt-2 flex items-center gap-2 text-xs text-slate-500">
@@ -278,11 +257,12 @@ export function useOverviewWidgets(summary: DashboardResource<DashboardSummary>)
   const attention = useDashboardResource(() => dashboardApi.getAttention(), []);
 
   const kpis: Kpi[] = [
-    { id: 'work', title: 'Work waiting for me', value: summary.data?.myPendingTasks, accent: '#ef4444', loading: summary.loading },
-    ...(documents ? [{ id: 'review', title: 'My documents due for review', value: myReview.data?.total ?? myReview.data?.value, accent: '#f59e0b', loading: myReview.loading }] : []),
+    { id: 'work', title: 'Work waiting for me', value: summary.data?.myPendingTasks, icon: ListTodo, loading: summary.loading },
+    ...(documents ? [{ id: 'review', title: 'My documents due for review', value: myReview.data?.total ?? myReview.data?.value, icon: FileClock,
+      tone: (myReview.data?.total ?? myReview.data?.value ?? 0) > 0 ? 'warn' as const : undefined, loading: myReview.loading }] : []),
     ...(training ? [
-      { id: 'training', title: 'My trainings', value: counts.data?.tasks, accent: '#10b981', loading: counts.loading },
-      { id: 'signatures', title: 'Signatures waiting for me', value: counts.data?.signatures, accent: '#10b981', loading: counts.loading },
+      { id: 'training', title: 'My trainings', value: counts.data?.tasks, icon: GraduationCap, loading: counts.loading },
+      { id: 'signatures', title: 'Signatures waiting for me', value: counts.data?.signatures, icon: PenLine, loading: counts.loading },
     ] : []),
   ];
   const kpiFailed = summary.error || myReview.error || counts.error;

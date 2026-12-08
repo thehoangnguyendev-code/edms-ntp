@@ -94,7 +94,7 @@ export function ReviewChecklistsView() {
       <PageHeader title={tr("Review Checklists")} breadcrumbItems={[...trainingAdministrationBase(navigate), { label: tr("Review Checklists"), isActive: true }]}
         actions={<Button size="sm" onClick={() => { setError(""); setDraft({ ...blank }); }}><IconPlus className="mr-2 h-4 w-4" />{tr("New Item")}</Button>} />
       <WarningBanner variant="info" description={tr("The training lines of a review come from the training matrix. The items below are the others: signatures, job assignment, hand over of records and the like. The items the SOP names are locked. A change applies to the reviews opened after it, and to an open review when it is opened.")} />
-      {error && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+      {error && <WarningBanner variant="error" role="alert">{error}</WarningBanner>}
       <ReportListToolbar searchPlaceholder={tr("Search item…")} search={table.searchQuery} onSearch={(v) => { table.setSearchQuery(v); table.setCurrentPage(1); }} filters={filters}
         hasActiveFilters={Boolean(kind || table.searchQuery)} onClear={() => { setKind(""); table.setSearchQuery(""); table.setCurrentPage(1); }} customControl={control}>
         <DataTable rows={table.items} getRowKey={(t) => t.id} isLoading={table.isLoading} columns={columns} columnLayout={layout} action={rowMenu.action}

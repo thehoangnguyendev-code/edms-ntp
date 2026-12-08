@@ -1,3 +1,4 @@
+import { OnlineRecordCreate } from "@/features/documents/online-records/OnlineRecordCreate";
 import { useViewState, useViewFilterChange } from "@/hooks/useViewState";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
@@ -1556,7 +1557,7 @@ export const DetailDocumentView: React.FC<DetailDocumentViewProps> = ({
     ...(document.isTemplate ? [] : [{ id: "distribution" as TabType, label: tr("Distribution List") }]),
     { id: "document" as TabType, label: "Document" },
     { id: "signatures" as TabType, label: tr("Signatures") },
-    ...(document.isTemplate ? [] : [{ id: "records" as TabType, label: "Records" }]),
+    ...(document.isTemplate ? [] : [{ id: "records" as TabType, label: "Scanned Records" }]),
     { id: "audit" as TabType, label: tr("Audit Trail") },
   ];
 
@@ -1824,7 +1825,6 @@ export const DetailDocumentView: React.FC<DetailDocumentViewProps> = ({
               >
                 {tr("Back")}
               </Button>
-              {periodicReviewAction}
             </div>
           }
         />
@@ -1835,7 +1835,7 @@ export const DetailDocumentView: React.FC<DetailDocumentViewProps> = ({
 
       {/* SOP.0001 5.3.6 / 5.3.5: a document whose review date has passed is shown as such; it is only a notice, nothing is blocked */}
       {(localStatus ?? document.status) === "Active" && !document.isTemplate && isPastDate(document.reviewDate) && (
-        <WarningBanner variant="warning" description={trFormat("Overdue for periodic review: the review date was {date}. The Document Control Officer is asked to record the review.", { date: document.reviewDate })} />
+        <WarningBanner variant="warning" description={trFormat("Overdue for periodic review: the review date was {date}. The Document Control Officer is asked to record the review.", { date: document.reviewDate ?? "" })} />
       )}
 
       {/* Tab Navigation */}
@@ -1966,14 +1966,6 @@ export const DetailDocumentView: React.FC<DetailDocumentViewProps> = ({
       </div>
       {/* Footer Actions: wraps onto a second line when the user holds many actions (e.g. upgrade mode) */}
       <div className="flex flex-wrap items-center gap-2 md:gap-3">
-        <Button
-          onClick={handleBack}
-          size="sm"
-          variant="outline-emerald"
-          className="whitespace-nowrap"
-        >
-          {tr("Back")}
-        </Button>
         {periodicReviewAction}
         {canConfigureNextRevision && !isEditModeActive && (
           <Button
@@ -2011,6 +2003,7 @@ export const DetailDocumentView: React.FC<DetailDocumentViewProps> = ({
             {tr("Reopen")}
           </Button>
         )}
+        {documentId && !document.isTemplate && <OnlineRecordCreate documentId={documentId} />}
         {canObsoleteCurrentDocument && (
           <Button
             size="sm"

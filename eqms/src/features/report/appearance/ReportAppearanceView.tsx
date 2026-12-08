@@ -19,6 +19,7 @@ import { reportAppearanceApi, type ReportAppearance } from "@/features/report/ap
 import { reportBreadcrumbs } from "@/features/report/shared/reportBreadcrumbs";
 import { ReportAppearanceEditor } from "./ReportAppearanceEditor";
 import { tr } from "@/i18n";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 const STANDARD = "__STANDARD__";
 
@@ -142,12 +143,12 @@ export const ReportAppearanceView: React.FC = () => {
       )}
 
       {!loading && error && (
-        <div className="flex flex-col items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-8 text-center">
+        <WarningBanner variant="warning" className="flex flex-col items-center gap-3 text-center">
           <p role="alert" className="text-sm font-medium text-amber-800">{error}</p>
           <Button size="sm" variant="outline" onClick={load}>
             {tr("Retry")}
           </Button>
-        </div>
+        </WarningBanner>
       )}
 
       {!loading && !error && value && (

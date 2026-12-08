@@ -13,6 +13,7 @@ import { Switch } from '@/components/ui/switch';
 import { AppShortcutSection } from './AppShortcutSection';
 import { AuditTabViewSection } from './AuditTabViewSection';
 import { NotificationInboxLayoutSection } from './NotificationInboxLayoutSection';
+import { StatCardStyleSection } from './StatCardStyleSection';
 import { ColorPickerInput } from '@/components/ui/color-picker/ColorPickerInput';
 import { DEFAULT_ALTERNATING_RECORD_COLOR } from '@/config/record-stripes';
 import { PageBackgroundEditor } from './PageBackgroundEditor';
@@ -438,6 +439,7 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({ config, onChange, onVali
                 </div>
               </div>
             </div>
+            <StatCardStyleSection config={config} onChange={(key, value) => handleAppearanceChange(key, value)} />
             <div className="border-t border-slate-200 pt-6">
               <h3 className="mb-3 text-sm font-semibold text-slate-900">{tr("Page Backgrounds")}</h3>
               <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">

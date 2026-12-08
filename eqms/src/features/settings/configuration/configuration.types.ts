@@ -81,6 +81,7 @@ export interface AppearanceSettings {
   auditTabView?: 'TABLE' | 'TIMELINE';
   /** How the Notifications page of every person is drawn: priority tabs or a timeline (TABS when nothing was set). */
   notificationInboxLayout?: 'TABS' | 'TIMELINE';
+  statCardStyle?: 'STRIP' | 'TINT';
   /** The look of the timeline: a rail with cards, a centre spine, a compact log (default) or a date gutter with a line that fills as the panel scrolls. */
   auditTabTimelineStyle?: 'RAIL' | 'CENTER' | 'COMPACT' | 'SCROLL_LIT';
   /** How the folders of the Knowledge Base are named: the full name (default) or its abbreviation. */
@@ -185,6 +186,10 @@ export interface SecurityConfig {
   passwordHistoryCount: number;
   sessionTimeoutMinutes: number;
   sessionTimeoutEnabled?: boolean;
+  /** Hours after the sign-in at which a session ends, however active the person is. 0 = no limit; 12 when not set. */
+  sessionMaxLifetimeHours?: number;
+  /** Unlocking a locked session also asks for the verification code of accounts that use one (true when not set). */
+  requireMfaOnUnlock?: boolean;
   enable2FA: boolean;
   forcePasswordChangeOnFirstLogin: boolean;
   enableAccountLockout: boolean;

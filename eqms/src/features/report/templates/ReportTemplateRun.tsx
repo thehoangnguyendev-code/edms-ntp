@@ -37,6 +37,7 @@ import { RealtimeReportPreview } from "@/features/report/shared/RealtimeReportPr
 import { ReportFilePreview } from "@/features/report/shared/ReportFilePreview";
 import { reportBreadcrumbs } from "@/features/report/shared/reportBreadcrumbs";
 import { tr, trFormat } from "@/i18n";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 const stages = ["Criteria", "Preview", "Output"];
 function isoDate(value: string): string {
@@ -255,11 +256,14 @@ export function ReportTemplateRun({
     setPreview(undefined);
     key.current = undefined;
   };
-  /** Back, the previous step and the button of this step: shown in the header and again at the bottom of the page. */
+  /** Back is in the header only. */
+  const backButton = (
+    <Button variant="outline-emerald" size="sm" disabled={busy} onClick={onBack}>
+      {tr("Back")}</Button>
+  );
+  /** The previous step and the button of this step: shown in the header and again at the bottom of the page. */
   const actionButtons = (
     <>
-      <Button variant="outline-emerald" size="sm" disabled={busy} onClick={onBack}>
-        {tr("Back")}</Button>
       {stage > 0 && (
         <Button variant="outline-emerald" size="sm" disabled={busy} onClick={() => setStage(stage - 1)}>
           {tr("Previous")}</Button>
@@ -299,7 +303,7 @@ export function ReportTemplateRun({
           label: tr("Report Library"),
           onClick: onBack,
         })}
-        actions={actionButtons}
+        actions={<>{backButton}{actionButtons}</>}
       />
       {/* The steps stand on their own above the form. */}
       <WorkflowStepper steps={stages.map((step) => tr(step))} currentStepIndex={stage} numbered />
@@ -485,9 +489,9 @@ export function ReportTemplateRun({
             <div className="space-y-4">
               {/* Only a result too large for one report file is said here: it is the reason Continue to Output is disabled. */}
               {tooLarge && (
-                <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700 sm:text-sm" role="alert">
+                <WarningBanner variant="error" role="alert">
                   {`This result has ${total.toLocaleString()} records, more than a ${full ? "Full " : ""}report file may hold (${limit.toLocaleString()}). ${full ? tr("Add a filter to narrow it.") : "Add a filter to narrow it, or choose Full (up to " + fullLimit.toLocaleString() + ")."} The server never silently truncates a report.`}
-                </p>
+                </WarningBanner>
               )}
               <PreviewResults
                 preview={preview}

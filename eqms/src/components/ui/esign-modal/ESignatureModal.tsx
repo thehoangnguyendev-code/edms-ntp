@@ -10,6 +10,7 @@ import { authApi } from "@/api/auth";
 import { electronicSignatureSettingsApi, type ElectronicSignatureMeaning } from "@/api/electronicSignatureSettings";
 import { tr } from "@/i18n";
 import { ModalExitMarker } from "@/components/ui/modal/ModalExit";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 export interface ESignatureModalProps {
   isOpen: boolean;
@@ -406,10 +407,10 @@ export const ESignatureModal: React.FC<ESignatureModalProps> = ({
                   </div>
 
                   {formError && (
-                    <div role="alert" className="flex items-start gap-1.5 text-xs text-red-600 font-medium bg-red-50 p-2 rounded-lg border border-red-100">
+                    <WarningBanner variant="error" role="alert" className="flex items-start gap-1.5">
                       <AlertCircle className="h-3.5 w-3.5 mt-px shrink-0" aria-hidden="true" />
                       <span>{formError}</span>
-                    </div>
+                    </WarningBanner>
                   )}
                 </div>
               </div>

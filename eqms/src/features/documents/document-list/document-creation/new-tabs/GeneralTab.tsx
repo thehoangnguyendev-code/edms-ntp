@@ -11,6 +11,7 @@ import { cn } from "@/components/ui/utils";
 import { CONTROL_STATE_CLASSES } from "@/components/ui/controlState";
 import { knowledgeApi } from "@/api/knowledge";
 import { tr, trFormat, getCatalogLanguage } from "@/i18n";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 type SelectOption = { label: string; value: string };
 type DepartmentOption = SelectOption & { businessUnit?: string };
@@ -264,7 +265,7 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
 
         {/* Suggested Document Code (if parent is selected) */}
         {suggestedDocumentCode && (
-          <div className="md:col-span-2 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+          <WarningBanner variant="info" className="md:col-span-2">
             <div className="flex items-center gap-2">
               <LinkIcon className="h-4 w-4 text-blue-600 flex-shrink-0" />
               <div className="flex-1">
@@ -276,7 +277,7 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({
                 </p>
               </div>
             </div>
-          </div>
+          </WarningBanner>
         )}
 
         {/* Author, Co-Author & Opened By - Same row with 2-1-1 ratio */}

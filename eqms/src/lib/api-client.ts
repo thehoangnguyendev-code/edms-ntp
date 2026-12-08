@@ -25,6 +25,12 @@ export const RATE_LIMITED_EVENT = "eqms:rate-limited";
 // Q7 — the login page reads this after a forced redirect to show WHY the session ended,
 // so a suspended/terminated account isn't confused with an ordinary expired session.
 export const ACCOUNT_NOTICE_STORAGE_KEY = "eqms:account_notice";
+/** The server ended the session because the overall limit counted from the sign-in was reached. */
+const SESSION_MAX_LIFETIME_CODE = "SESSION_MAX_LIFETIME";
+const SESSION_MAX_LIFETIME_NOTICE = {
+  title: "Session Ended",
+  message: "Your session has reached its maximum duration. Please sign in again.",
+};
 const ACCOUNT_NOT_ACTIVE_MESSAGES: Record<
   string,
   { title: string; message: string }
@@ -115,6 +121,26 @@ const getResponseErrorCode = (data: unknown): string | undefined => {
   const response = data as { code?: unknown; error?: { code?: unknown } };
   if (typeof response.error?.code === "string") return response.error.code;
   return typeof response.code === "string" ? response.code : undefined;
+};
+
+/** Clears this browser's sign-in and goes to the sign-in page. */
+const endSignedInState = () => {
+  authTokenStore.clear();
+  secureStorage.removeItem("authToken");
+  secureStorage.removeItem("refreshToken");
+  secureStorage.removeItem("user");
+  dispatchSessionEnded();
+  dispatchRouteRedirect(ROUTES.LOGIN, true);
+};
+
+/** No refresh can help, whichever request learned it (an unlock too): say why on the sign-in page. */
+const endForMaxLifetime = () => {
+  try {
+    sessionStorage.setItem(ACCOUNT_NOTICE_STORAGE_KEY, JSON.stringify(SESSION_MAX_LIFETIME_NOTICE));
+  } catch {
+    // the redirect still happens, only the reason is not shown
+  }
+  endSignedInState();
 };
 
 const inFlightGetRequests = new Map<string, Promise<AxiosResponse<unknown>>>();
@@ -414,6 +440,11 @@ apiClient.interceptors.response.use(
             requestUrl.includes("/auth/mfa/verify") ||
             requestUrl.includes("/auth/mfa/send-email-otp");
 
+          if (responseCode === SESSION_MAX_LIFETIME_CODE) {
+            endForMaxLifetime();
+            return Promise.reject(error);
+          }
+
           // The same account signed in on another device and this session was ended. Do not refresh or redirect:
           // a modal tells the person, then signs this browser out.
           if (responseCode === "SESSION_REVOKED_CONCURRENT_LIMIT") {
@@ -458,16 +489,15 @@ apiClient.interceptors.response.use(
                 dispatchSessionReplaced();
                 return Promise.reject(error);
               }
+              if (getResponseErrorCode(refreshData) === SESSION_MAX_LIFETIME_CODE) {
+                endForMaxLifetime();
+                return Promise.reject(error);
+              }
               // Otherwise continue to the login redirect below.
             }
           }
 
-          authTokenStore.clear();
-          secureStorage.removeItem("authToken");
-          secureStorage.removeItem("refreshToken");
-          secureStorage.removeItem("user");
-          dispatchSessionEnded();
-          dispatchRouteRedirect(ROUTES.LOGIN, true);
+          endSignedInState();
           break;
         }
         case 429: {

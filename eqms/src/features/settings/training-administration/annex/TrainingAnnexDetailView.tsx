@@ -32,6 +32,7 @@ import {
 import { TokenCheckBadge } from "./TokenCheckBadge";
 import { Collapsible } from "@/components/ui/collapsible";
 import { tr, trFormat } from "@/i18n";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 const STATUS_LABEL = { ENABLED: "Enabled", DISABLED: "Disabled" } as const;
 /** The code of the form as Document Control writes it: APD.0024 with the revision 2.0.0 is APD.0024.02. */
@@ -242,10 +243,10 @@ export function TrainingAnnexDetailView({ mode = "view" }: { mode?: "view" | "ed
                       ))}
                     </ol>
                     {selected.disableReason && (
-                      <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2">
+                      <WarningBanner variant="warning">
                         <p className="text-xs font-medium text-amber-800">{tr("Reason for disabling")}</p>
                         <p className="mt-0.5 text-sm text-amber-900">{selected.disableReason}</p>
-                      </div>
+                      </WarningBanner>
                     )}
                     {selected.remark && (
                       <div>
@@ -281,23 +282,23 @@ export function TrainingAnnexDetailView({ mode = "view" }: { mode?: "view" | "ed
           {selected && (
             <Fold title={tr("Check")} icon={<SearchCheck className="h-4 w-4" />} open={open.check} onToggle={() => toggle("check")}>
               {selected.tokenMode === "TOKENS" && problems.length === 0 && (
-                <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2">
+                <WarningBanner variant="success">
                   <p className="text-sm font-medium text-emerald-900">{tr("The file agrees with the form")}</p>
                   <p className="mt-0.5 text-xs text-emerald-800">{tr("All required tokens are present, none is unknown and every marker is closed. This version can be enabled from the list.")}</p>
-                </div>
+                </WarningBanner>
               )}
               {selected.tokenMode === "TOKENS" && problems.length > 0 && (
-                <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2">
+                <WarningBanner variant="error">
                   <p className="text-sm font-medium text-red-900">{problems.length} {problems.length === 1 ? "problem" : "problems"} {tr("to fix")}</p>
                   <p className="mt-0.5 text-xs text-red-800">{tr("This version cannot be enabled until these are fixed in the Word file. Upload the corrected file as a new version.")}</p>
                   <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-red-800">{problems.map((p) => <li key={p}>{p}</li>)}</ul>
-                </div>
+                </WarningBanner>
               )}
               {selected.tokenMode === "LEGACY" && (
-                <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2">
+                <WarningBanner variant="warning">
                   <p className="text-sm font-medium text-amber-900">{tr("Earlier template, tokens not checked")}</p>
                   <p className="mt-0.5 text-xs text-amber-800">{tr("The system finds each place by the words printed in the form, so a changed wording can leave a place empty. It keeps working. To get the check and the preview, download the starter file and upload a version written with tokens.")}</p>
-                </div>
+                </WarningBanner>
               )}
               {selected.tokenMode === "NOT_APPLICABLE" && <p className="text-sm text-slate-600">{tr("This form is built by the assessment builder. Its Word file has no tokens to check.")}</p>}
               {selected.checkedAt && <p className="mt-2 text-xs text-slate-500">{tr("Checked")} {when(selected.checkedAt)}</p>}

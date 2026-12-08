@@ -8,6 +8,7 @@ import { SectionLoading } from "@/components/ui/loading/Loading";
 import { reportBreadcrumbs } from "@/features/report/shared/reportBreadcrumbs";
 import { ReportTemplateRun } from "@/features/report/templates/ReportTemplateRun";
 import { reportTemplatesApi, reportError, type ReportTemplate } from "@/api/reportTemplates";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 /** Create a report from a template, on a page of its own (/report/templates/:code/run). The wizard itself is ReportTemplateRun. */
 export function ReportTemplateRunView() {
@@ -50,9 +51,9 @@ export function ReportTemplateRunView() {
         }
       />
       {error ? (
-        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        <WarningBanner variant="error" role="alert">
           {error}
-        </p>
+        </WarningBanner>
       ) : (
         <SectionLoading text="Loading report template…" />
       )}

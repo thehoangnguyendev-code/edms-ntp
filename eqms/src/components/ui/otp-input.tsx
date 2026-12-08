@@ -2,13 +2,14 @@
 
 /*
  * OTP Input from RareUI (https://www.rareui.com/components/otpinput), added with
- * `npx shadcn@latest add swamimalode07/rare-ui/otp-input`. The component is unchanged.
+ * `npx shadcn@latest add swamimalode07/rare-ui/otp-input`. One change: the name of each slot is read in the language of the screen.
  * `onComplete` fires when the last slot is filled: a sign-in screen must NOT check the code from it (the person presses the button).
  */
 
 import { useRef, useState, type ComponentProps } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/utils";
+import { trFormat } from "@/i18n";
 
 const PATTERNS = {
   numbers: /^[0-9]$/,
@@ -296,7 +297,7 @@ export function OtpInput({
               autoComplete={index === 0 ? "one-time-code" : "off"}
               autoFocus={autoFocus && index === 0}
               disabled={disabled}
-              aria-label={`${numeric ? "Digit" : "Character"} ${index + 1} of ${length}`}
+              aria-label={trFormat(numeric ? "Digit {index} of {total}" : "Character {index} of {total}", { index: index + 1, total: length })}
               className={cn(
                 SLOT_CLASS,
                 scale.box,

@@ -1,4 +1,4 @@
-import { useRef, useState, type RefObject } from "react";
+import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import { EXPAND_ROW_TRANSITION } from "@/components/ui/table/expandMotion";
 
@@ -108,4 +108,34 @@ export function useGroupMotion(scroller: RefObject<HTMLElement | null>) {
   };
 
   return { collapsed, closing, toggle };
+}
+
+/**
+ * Keeps what a matrix frame needs to know about itself (the head height and the shaded sides).
+ */
+export function useMatrixFrame(scrollerRef: RefObject<HTMLElement | null>) {
+  // The headings of the groups stick right under the head of the table. The head changes height (names that wrap differently, a font that arrives late, another set of
+  // columns), so it is measured after every drawing, when it is resized, and again while scrolling: a remembered height that is too large leaves a slit where rows show.
+  // One pixel less than measured, so that the heading always tucks under the head.
+  useLayoutEffect(() => {
+    const box = scrollerRef.current;
+    const head = box?.querySelector("thead");
+    if (!box || !head) return;
+    const measure = () => {
+      const top = `${Math.max(0, Math.floor(head.getBoundingClientRect().height) - 1)}px`;
+      if (box.style.getPropertyValue("--matrix-head") !== top) box.style.setProperty("--matrix-head", top);
+      // which sides have cells running under the pinned columns: only there is the shade of their edge shown (utilities.css)
+      box.toggleAttribute("data-under-left", box.scrollLeft > 1);
+      box.toggleAttribute("data-under-right", box.scrollLeft + box.clientWidth < box.scrollWidth - 1);
+      keepFrame(box);
+    };
+    measure();
+    box.addEventListener("scroll", measure, { passive: true });
+    void document.fonts?.ready.then(measure);
+    const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(measure);
+    observer?.observe(head);
+    // the head and the frame are watched, not the table: its height follows the filler that is set from here
+    observer?.observe(box);
+    return () => { box.removeEventListener("scroll", measure); observer?.disconnect(); };
+  });
 }

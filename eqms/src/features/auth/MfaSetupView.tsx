@@ -1,11 +1,11 @@
-import { trFormat as __ariaTrFormat } from "@/i18n";
 ﻿import React, { useEffect, useRef, useState } from "react";
 import { IconCopy, IconCheck, IconMailOpened, IconQrcode, IconRefresh, IconShieldCheck, IconRosetteDiscountCheck, IconDeviceMobile } from "@tabler/icons-react";
 import { Smartphone } from "lucide-react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { QRCodeSVG } from "qrcode.react";
 import { Button } from "@/components/ui/button/Button";
-import { FullPageLoading } from "@/components/ui/loading/Loading";
+import { ButtonLoading, FullPageLoading } from "@/components/ui/loading/Loading";
+import { OtpInput } from "@/components/ui/otp-input";
 import { cn } from "@/components/ui/utils";
 import { useAuthUi } from "./useAuthUi";
 import { AuthBackLink, AuthLayout } from "./components";
@@ -14,6 +14,7 @@ import { authApi } from "@/api/auth";
 import { useAuth } from "@/contexts/AuthContext";
 import { tr } from "@/i18n";
 import { authErrorEnglish, localizeAuthMessage } from "@/lib/auth/authErrors";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 type MfaMethod = "email" | "app";
 type SetupStep = "selection" | "config" | "success";
@@ -35,12 +36,13 @@ export const MfaSetupView: React.FC<MfaSetupViewProps> = ({
   const [method, setMethod] = useState<MfaMethod | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [setupData, setSetupData] = useState<{ secret: string; qrCodeUrl: string; method: string } | null>(null);
-  const [otp, setOtp] = useState<string[]>(new Array(6).fill(""));
+  const [otp, setOtp] = useState("");
+  const [isVerifying, setIsVerifying] = useState(false);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const prefersReducedMotion = useReducedMotion();
-  const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
+  const codeRef = useRef<HTMLDivElement>(null);
 
   // No address on the account: a dash, never a made-up address.
   const maskEmail = (emailStr?: string) => {
@@ -50,16 +52,18 @@ export const MfaSetupView: React.FC<MfaSetupViewProps> = ({
     return `${name[0]}***${name[name.length - 1]}@${domain}`;
   };
 
+  // the first box of the code: once the step has arrived on screen, and again when the boxes can be used (after loading or a refused code)
+  const focusCode = () => codeRef.current?.querySelector("input")?.focus();
   useEffect(() => {
-    if (step !== "config") return;
-    const timer = setTimeout(() => inputRefs.current[0]?.focus(), 250);
+    if (step !== "config" || isLoading) return;
+    const timer = setTimeout(focusCode, 250);
     return () => clearTimeout(timer);
-  }, [step]);
+  }, [step, isLoading]);
 
   const handleMethodSelect = async (selectedMethod: MfaMethod) => {
     setMethod(selectedMethod);
     setError("");
-    setOtp(new Array(6).fill(""));
+    setOtp("");
     setStep("config");
     setIsLoading(true);
     try {
@@ -73,40 +77,15 @@ export const MfaSetupView: React.FC<MfaSetupViewProps> = ({
     }
   };
 
-  const handleOtpChange = (index: number, value: string) => {
-    if (isNaN(Number(value)) && value !== "") return;
-    const next = [...otp];
-    next[index] = value.substring(value.length - 1);
-    setOtp(next);
-    setError("");
-    if (value && index < 5) inputRefs.current[index + 1]?.focus();
-  };
-
-  const handleKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Backspace" && !otp[index] && index > 0) {
-      inputRefs.current[index - 1]?.focus();
-    }
-  };
-
-  const handlePaste = (e: React.ClipboardEvent) => {
-    e.preventDefault();
-    const pastedData = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6).split("");
-    const next = [...otp];
-    pastedData.forEach((char, index) => {
-      next[index] = char;
-    });
-    setOtp(next);
-    inputRefs.current[Math.min(pastedData.length, 5)]?.focus();
-  };
-
   const verifySetup = async () => {
-    const code = otp.join("");
+    const code = otp;
     if (code.length < 6) {
       setError("Please enter the full 6-digit verification code.");
       return;
     }
 
     setIsLoading(true);
+    setIsVerifying(true);
     setError("");
     try {
       await authApi.enableMFA({ otp: code, method: method ?? "app" });
@@ -117,9 +96,9 @@ export const MfaSetupView: React.FC<MfaSetupViewProps> = ({
     } catch (err) {
       // a wrong code keeps the person on this screen (the server answers 400, not 401)
       setError(authErrorEnglish(err, "Invalid verification code. Please try again."));
-      setOtp(new Array(6).fill(""));
-      setTimeout(() => inputRefs.current[0]?.focus(), 0);
+      setOtp("");
     } finally {
+      setIsVerifying(false);
       setIsLoading(false);
     }
   };
@@ -202,6 +181,7 @@ export const MfaSetupView: React.FC<MfaSetupViewProps> = ({
       initial={prefersReducedMotion ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.96 }}
       animate={{ opacity: 1, scale: 1 }}
       exit={prefersReducedMotion ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 1.04 }}
+      onAnimationComplete={focusCode}
       className="space-y-4 sm:space-y-6"
     >
       <div className={cn(ui.headerArea, "mb-1 sm:mb-1")}>
@@ -231,11 +211,6 @@ export const MfaSetupView: React.FC<MfaSetupViewProps> = ({
                 {tr("Loading QR...")}
               </div>
             )}
-            <motion.div
-              className="absolute left-0 top-0 h-1 w-full bg-gradient-to-r from-transparent via-emerald-500/50 to-transparent"
-              animate={{ top: ["0%", "100%", "0%"], opacity: [0.4, 1, 0.4] }}
-              transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
-            />
           </div>
 
           <button
@@ -254,19 +229,10 @@ export const MfaSetupView: React.FC<MfaSetupViewProps> = ({
       ) : (
         <div className="flex flex-col items-center justify-center space-y-4 py-4">
           <div className="relative flex h-24 w-24 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 border border-emerald-100 shadow-inner">
-            <motion.div
-              animate={{ scale: [1, 1.05, 1] }}
-              transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-            >
-              <IconMailOpened size={44} stroke={1.5} />
-            </motion.div>
-            <motion.div
-              className="absolute -right-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500 text-white text-[10px] font-bold shadow-sm"
-              animate={{ y: [0, -3, 0] }}
-              transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
-            >
+            <IconMailOpened size={44} stroke={1.5} />
+            <div className="absolute -right-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500 text-white text-[10px] font-bold shadow-sm">
               OTP
-            </motion.div>
+            </div>
           </div>
           <div className="text-center max-w-xs">
             <p className="text-xs text-slate-500 leading-relaxed">
@@ -278,39 +244,27 @@ export const MfaSetupView: React.FC<MfaSetupViewProps> = ({
 
       <div className="space-y-3">
         {error && (
-          <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-700" role="alert">
+          <WarningBanner variant="error" role="alert">
             {localizeAuthMessage(error)}
-          </div>
+          </WarningBanner>
         )}
 
-        <motion.div className="grid grid-cols-6 gap-2 sm:gap-3" onPaste={handlePaste}>
-          {otp.map((digit, index) => (
-            <motion.input
-              key={index}
-              ref={(el) => {
-                inputRefs.current[index] = el;
-              }}
-              type="text"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={1}
-              value={digit}
-              onChange={(e) => handleOtpChange(index, e.target.value)}
-              onKeyDown={(e) => handleKeyDown(index, e)}
-              disabled={isLoading}
-              aria-label={__ariaTrFormat("Verification code digit {v1}", { v1: index + 1 })}
-              className={cn(
-                "otp-input h-16 w-full rounded-[12px] border text-center font-bold outline-none leading-normal transition-all",
-                "focus:ring-1 focus:ring-emerald-600",
-                digit ? "border-emerald-600 bg-emerald-50/20 text-emerald-900" : "border-slate-200 bg-white focus:border-emerald-600"
-              )}
-            />
-          ))}
-        </motion.div>
+        <div ref={codeRef} className="flex justify-center">
+          <OtpInput
+            length={6}
+            size="md"
+            value={otp}
+            onChange={(value) => { setOtp(value); setError(""); }}
+            status={error && !isLoading ? "error" : "idle"}
+            disabled={isLoading}
+            aria-label={tr("Verification code")}
+            slotClassName={`max-[399px]:size-10 ${ui.otpRing}`}
+          />
+        </div>
       </div>
 
-      <Button className={cn(ui.submitButton, "mt-4")} onClick={verifySetup} disabled={isLoading || otp.join("").length < 6}>
-        {tr("Verify & Finalize")}
+      <Button className={cn(ui.submitButton, "mt-4")} onClick={verifySetup} disabled={isLoading || otp.length < 6} aria-busy={isVerifying}>
+        {isVerifying ? <ButtonLoading text="Verifying..." light /> : tr("Verify & Finalize")}
       </Button>
 
       <div className="flex flex-col items-start gap-2 pt-0.5 sm:gap-3 sm:pt-1">
@@ -323,7 +277,7 @@ export const MfaSetupView: React.FC<MfaSetupViewProps> = ({
             disabled={isLoading}
             className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-emerald-700 hover:text-emerald-900"
           >
-            <IconRefresh size={16} /> {tr("Resend Code")}
+            <IconRefresh size={16} className={cn(isLoading && !isVerifying && "animate-spin")} /> {isLoading && !isVerifying ? tr("Sending code...") : tr("Resend Code")}
           </button>
         )}
 
@@ -357,7 +311,6 @@ export const MfaSetupView: React.FC<MfaSetupViewProps> = ({
       className="flex flex-col items-center space-y-8 py-4 text-center"
     >
       <div className="relative">
-        <div className="absolute inset-0 animate-ping rounded-full bg-emerald-400/20" />
         <div className="relative flex h-24 w-24 items-center justify-center rounded-full bg-emerald-500 text-white">
           <IconRosetteDiscountCheck  size={70} />
         </div>

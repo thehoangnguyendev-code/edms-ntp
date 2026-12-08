@@ -111,7 +111,7 @@ it("a new schedule opens on its own page, with a title, a full breadcrumb, and n
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   // Back and Save Changes are in the actions and again under the card, as on the other pages; the page has tabs.
   for (const save of screen.getAllByRole("button", { name: "Save" })) expect(save).toBeDisabled();
-  expect(screen.getAllByRole("button", { name: "Back" })).toHaveLength(2);
+  expect(screen.getAllByRole("button", { name: "Back" })).toHaveLength(1);
   for (const name of [/General Information/, /Criteria & Columns/, /Recipients/]) expect(screen.getByRole("tab", { name })).toBeInTheDocument();
   expect(screen.getByLabelText(/Schedule Name/)).toBeInTheDocument();
   fireEvent.click(screen.getAllByRole("button", { name: "Back" })[0]);
@@ -253,7 +253,7 @@ it("a person without the Audit Trail permission has no Audit Trail tab", async (
 it("the library page has Back and Create Report, and nothing of how the template is made: no revisions, no revision in progress, no Edit", async () => {
   renderAt("/report/templates/DOCUMENT_STATUS", <ReportTemplateDetailView />, "/report/templates/:code");
   expect(await screen.findByRole("heading", { name: "Report Details" })).toBeInTheDocument();
-  expect(screen.getAllByRole("button", { name: "Back" })).toHaveLength(2);
+  expect(screen.getAllByRole("button", { name: "Back" })).toHaveLength(1);
   expect(screen.getAllByRole("button", { name: "Create Report" })).toHaveLength(2);
   expect(screen.queryByRole("tab", { name: /Revisions/ })).not.toBeInTheDocument();
   expect(screen.queryByRole("textbox", { name: "Search revisions" })).not.toBeInTheDocument();
@@ -267,7 +267,7 @@ it("Report Templates has Revisions as a tab below the footer buttons, with one s
   expect(await screen.findByRole("heading", { name: "Report Template Details" })).toBeInTheDocument();
   const tabs = screen.getAllByRole("tab").map((tab) => tab.textContent ?? "");
   expect(tabs.filter((text) => /Revisions/.test(text))).toHaveLength(1);
-  expect(screen.getAllByRole("button", { name: "Back" })).toHaveLength(2);
+  expect(screen.getAllByRole("button", { name: "Back" })).toHaveLength(1);
   expect(await screen.findByRole("textbox", { name: "Search revisions" })).toBeInTheDocument();
   expect(screen.queryByText("Custom Column")).not.toBeInTheDocument();
   expect(screen.queryByText(/does not grant access to source-document content/)).not.toBeInTheDocument();

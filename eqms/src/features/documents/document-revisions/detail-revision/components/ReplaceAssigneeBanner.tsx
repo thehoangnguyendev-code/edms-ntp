@@ -10,6 +10,7 @@ import { documentApi } from "@/api/documents";
 import { securityApi } from "@/api/security";
 import type { RevisionPerson } from "@/features/documents/document-revisions/detail-revision/detailRevision.types";
 import { tr, trFormat } from "@/i18n";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 type ParticipantType = "REVIEWER" | "APPROVER";
 
@@ -114,9 +115,9 @@ export const ReplaceAssigneeBanner: React.FC<Props> = ({
     <>
       <div className="space-y-2">
         {unavailable.map((item) => (
-          <div
+          <WarningBanner variant="warning"
             key={`${item.type}-${item.person.id}`}
-            className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+            className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
           >
             <div className="flex items-start gap-2.5 text-xs sm:text-sm text-amber-800">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -128,7 +129,7 @@ export const ReplaceAssigneeBanner: React.FC<Props> = ({
             <Button size="sm" variant="outline-emerald" className="whitespace-nowrap" onClick={() => setTarget(item)}>
               {tr("Replace assignee")}
             </Button>
-          </div>
+          </WarningBanner>
         ))}
       </div>
 

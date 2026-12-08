@@ -41,6 +41,7 @@ import { subscribeNotificationRealtime } from "@/lib/realtime/notificationRealti
 import { AvatarCropModal } from "@/components/ui/avatar/AvatarCropModal";
 import { isAvatarFileWithinLimit, isSupportedAvatarFile } from "@/utils/avatar";
 import { tr } from "@/i18n";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 type MainTab = ProfileTabId;
 
@@ -152,7 +153,6 @@ export const UserProfileView: React.FC<{ renderAuditTrail?: (userId: string) => 
     personal: ["address", "dateOfBirth", "email", "employeeCode", "fullName", "gender", "idNumber", "language", "nationality", "phone", "username"],
     employment: ["businessUnit", "department", "employmentType", "managerName", "position", "startDate"],
     qualifications: ["areaOfExpertise", "previousEmployer", "professionalLevel", "yearsOfExperience"],
-    account: ["homePage"],
     security: ["mfaRequiredByAdmin"],
   };
   const tabs = [...profileTabItems((id) => (isEditingProfile && TAB_FIELDS[id] && changedFields(TAB_FIELDS[id]!) ? { dot: true, dotLabel: tr("Not saved yet") } : {})), ...(canSeeAudit ? [{ id: AUDIT_PROFILE_TAB.id, label: AUDIT_PROFILE_TAB.label, icon: AUDIT_PROFILE_TAB.icon }] : [])];
@@ -253,7 +253,7 @@ export const UserProfileView: React.FC<{ renderAuditTrail?: (userId: string) => 
       {/* Alert banners -- deliberately outside the hero identity card below, so a warning never
           shares a background with the avatar/name block it isn't about. */}
       {user.accountLocked && (
-        <div className="flex items-start justify-between gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs">
+        <WarningBanner variant="error" className="flex items-start justify-between gap-2.5">
           <div className="flex items-start gap-2.5">
             <AlertTriangle className="h-4 w-4 mt-0.5 flex-shrink-0 text-rose-600" />
             <div>
@@ -269,7 +269,7 @@ export const UserProfileView: React.FC<{ renderAuditTrail?: (userId: string) => 
               {tr("Unlock Account")}
             </Button>
           )}
-        </div>
+        </WarningBanner>
       )}
       {(user.status === "Suspended" || user.status === "Terminated") && (
         <div className={cn(
@@ -351,10 +351,6 @@ export const UserProfileView: React.FC<{ renderAuditTrail?: (userId: string) => 
           {activeTab === "account" && (
             <AccountStatusTab
               user={user}
-              draft={draft}
-              canEdit={canPerform("edit")}
-              isEditingProfile={isEditingProfile}
-              onDraftChange={updateField}
               canResetPassword={canPerform("resetPassword")}
               canSuspend={canPerform("suspend")}
               canTerminate={canPerform("terminate")}

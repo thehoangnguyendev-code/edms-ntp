@@ -7,6 +7,7 @@ import { getApiErrorMessage } from "@/utils/apiError";
 import { OnlyOfficeCapacityNotice } from "@/components/document-viewer/OnlyOfficeCapacityNotice";
 import { createScrollSync, type PaneIndex } from "./scrollSync";
 import { tr, trFormat } from "@/i18n";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 type SideBySide = Awaited<ReturnType<typeof documentApi.getRevisionSideBySideConfig>>;
 type PaneData = SideBySide["baseline"];
@@ -259,13 +260,13 @@ export const OnlyOfficeSideBySide = ({ revisionId, baselineId }: { revisionId: s
         )}
       </div>
       {stale && (
-        <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        <WarningBanner variant="warning" role="alert" className="flex flex-wrap items-center justify-between gap-2">
           {tr("The file under review was saved again. The right side shows the earlier save.")}
           <Button type="button" size="sm" variant="outline" className="gap-2" onClick={() => setAttempt((value) => value + 1)}>
             <RefreshCw className="h-4 w-4" />
             {tr("Reload comparison")}
           </Button>
-        </div>
+        </WarningBanner>
       )}
       <div className="grid min-h-0 flex-1 grid-cols-2 gap-2">
         <Pane data={data.baseline} onReady={readyLeft} onFailed={failed} />

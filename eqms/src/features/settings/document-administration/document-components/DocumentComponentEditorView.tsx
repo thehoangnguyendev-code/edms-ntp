@@ -19,6 +19,7 @@ import { extractApiMessage } from "@/utils/dictionaries";
 import { documentComponentCreate, documentComponentEdit } from "@/components/ui/breadcrumb/breadcrumbs.config";
 import type { DocumentComponentFormData, DocumentComponentItem } from "@/features/settings/document-administration/document-name-formats/documentNameFormat.types";
 import { tr } from "@/i18n";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 const labelClass = "text-xs sm:text-sm font-medium text-slate-700 mb-1.5 block";
 const inputClass =
@@ -163,10 +164,10 @@ export const DocumentComponentEditorView: React.FC = () => {
           <SectionLoading text="Loading document component..." />
         </div>
       ) : loadError ? (
-        <div className="flex flex-col items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-8 text-center">
+        <WarningBanner variant="warning" className="flex flex-col items-center gap-3 text-center">
           <p className="text-sm font-medium text-amber-800">{tr("Unable to load this document component.")}</p>
           <Button size="sm" variant="outline" onClick={goBack}>{tr("Back to list")}</Button>
-        </div>
+        </WarningBanner>
       ) : (
         <div className="flex-1 overflow-auto space-y-4 md:space-y-6 pb-6">
           {isSystemDefined && (
@@ -232,7 +233,7 @@ export const DocumentComponentEditorView: React.FC = () => {
             contentClassName="p-4 md:p-5"
           >
             {!isSystemDefined && (
-              <div className="rounded-lg border border-sky-200 bg-sky-50 p-3 mb-4 text-xs text-sky-900 space-y-2">
+              <WarningBanner variant="info" className="mb-4 space-y-2">
                 <p>
                   <span className="font-semibold">{tr("What it is:")}</span> {tr("a fixed string you choose now — not pulled from any document, user, or revision data. Every document created under a Format that includes this component gets the exact same text, in the exact position you place it.")}
                 </p>
@@ -247,7 +248,7 @@ export const DocumentComponentEditorView: React.FC = () => {
                   <code className="bg-white px-1 py-0.5 rounded border border-sky-200">URS-REV</code>
                   {tr(", and so on — never anything document-specific.")}
                 </p>
-              </div>
+              </WarningBanner>
             )}
 
             <label className={labelClass}>

@@ -21,6 +21,7 @@ import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useNotificationDock } from '@/app/layout/header/NotificationDockContext';
 import { useNotificationEntrance } from '@/app/layout/header/useNotificationEntrance';
 import { TabNav, type TabItem } from '@/components/ui/tabs';
+import { Tooltip } from '@/components/ui/tooltip/Tooltip';
 import { tr, trFormat, useLanguage } from "@/i18n";
 
 interface NotificationsDropdownProps {
@@ -281,21 +282,24 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
           <h3 ref={headingRef} tabIndex={-1} className="text-lg font-bold leading-tight tracking-tight text-slate-900 outline-none">{tr("Notifications")}</h3>
         </div>
         {pin && (
-          <button
-            type="button"
-            className={cn(iconButton, pin.pinned && 'text-emerald-600')}
-            onClick={pin.onToggle}
-            disabled={pin.disabled}
-            aria-pressed={pin.pinned}
-            aria-label={pinLabel}
-            title={pinLabel}
-          >
-            <PinIcon className="h-4 w-4" />
-          </button>
+          <Tooltip label={pinLabel} disabled={pin.disabled}>
+            <button
+              type="button"
+              className={cn(iconButton, pin.pinned && 'text-emerald-600')}
+              onClick={pin.onToggle}
+              disabled={pin.disabled}
+              aria-pressed={pin.pinned}
+              aria-label={pinLabel}
+            >
+              <PinIcon className="h-4 w-4" />
+            </button>
+          </Tooltip>
         )}
-        <button type="button" className={iconButton} onClick={onOpenSettings} title={tr("Notification settings")} aria-label={tr("Notification settings")}>
-          <IconSettings2 className="h-4 w-4" />
-        </button>
+        <Tooltip label={tr("Notification settings")}>
+          <button type="button" className={iconButton} onClick={onOpenSettings} aria-label={tr("Notification settings")}>
+            <IconSettings2 className="h-4 w-4" />
+          </button>
+        </Tooltip>
       </div>
 
       <div className="min-w-0 shrink-0 px-4 py-3">
@@ -524,7 +528,7 @@ const DesktopDropdown: React.FC<{
               onClose();
             },
             disabled: !canDock,
-            disabledReason: 'Pinning needs a wider window',
+            disabledReason: tr('Pinning needs a wider window'),
           }}
         />
       </motion.div>

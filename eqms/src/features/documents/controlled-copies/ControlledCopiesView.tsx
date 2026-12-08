@@ -1,8 +1,9 @@
+import { useUrlStateSync } from "@/hooks/useUrlStateSync";
 import { optionText } from "@/components/ui/select/Select";
 import { trFormat as __ariaTrFormat } from "@/i18n";
 import { downloadTableExport, type TableExportOptions } from '@/api/tableExport';
 import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
-import React, { useState, createRef, useRef, useEffect, useLayoutEffect, useMemo } from "react";
+import React, { useState, createRef, useRef, useEffect, useMemo } from "react";
 import { useEntityChanged } from "@/hooks/useEntityChanged";
 import { hasControlledCopyExpansion } from "@/features/documents/shared/rowExpansion";
 import { PortalDropdownMenu, DropdownMenuItem } from "@/components/ui/dropdown";
@@ -320,7 +321,8 @@ export const ControlledCopiesView: React.FC<ControlledCopiesViewProps> = ({ view
   const [selectedCopyForReissue, setSelectedCopyForReissue] = useState<ControlledCopyRow | null>(null);
   const debouncedSearchQuery = useDebounce(searchQuery, SEARCH_DEBOUNCE_MS);
 
-  useLayoutEffect(() => {
+
+  useUrlStateSync({ searchParams, setSearchParams, read: (searchParams) => {
     setSearchQuery(searchParams.get("search") ?? "");
     setStatusFilter(searchParams.get("status") ?? "All");
     setUsagePurposeFilter(usagePurposeFilterFromParam(searchParams.get("usagePurpose")));
@@ -335,10 +337,8 @@ export const ControlledCopiesView: React.FC<ControlledCopiesViewProps> = ({ view
     setCurrentPage(Math.max(1, Number(searchParams.get("page")) || 1));
     setItemsPerPage(Math.min(50, Math.max(1, Number(searchParams.get("limit")) || 10)));
     setSortConfig({ key: searchParams.get("sortBy") ?? "created", direction: searchParams.get("sortDirection") === "asc" ? "asc" : "desc" });
-  }, [searchParams]);
-
-  useEffect(() => {
-    if (searchQuery !== debouncedSearchQuery) return;
+  }, write: () => {
+    if (searchQuery !== debouncedSearchQuery) return null;
     const params = new URLSearchParams();
     if (debouncedSearchQuery.trim()) params.set("search", debouncedSearchQuery.trim());
     if (viewType === "all" && statusFilter !== "All") params.set("status", statusFilter);
@@ -355,8 +355,8 @@ export const ControlledCopiesView: React.FC<ControlledCopiesViewProps> = ({ view
     if (sortConfig.direction !== "desc") params.set("sortDirection", sortConfig.direction);
     if (currentPage > 1) params.set("page", String(currentPage));
     if (itemsPerPage !== 10) params.set("limit", String(itemsPerPage));
-    if (params.toString() !== searchParams.toString()) setSearchParams(params, { replace: true });
-  }, [searchQuery, debouncedSearchQuery, statusFilter, usagePurposeFilter, createdFromDate, createdToDate, validFromDate, validToDate, expiryFromDate, expiryToDate, recallFromDate, recallToDate, sortConfig, currentPage, itemsPerPage, viewType, searchParams, setSearchParams]);
+    return params;
+  } });
 
   useEffect(() => {
     let mounted = true;

@@ -12,6 +12,7 @@ import { errorMessage, refOf, useShareAction, type FooterAction } from "@/featur
 import { ShareScrollList } from "@/features/knowledge/explorer/ShareScrollList";
 import { tr, trFormat } from "@/i18n";
 import { statusColors } from "@/components/ui/badge/statusColors";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 interface ShareLinksTabProps {
   node: SharingNode;
@@ -99,7 +100,7 @@ export const ShareLinksTab: React.FC<ShareLinksTabProps> = ({ node, active, regi
         <Select label={tr("Expires after")} value={days} onChange={(v) => setDays(String(v))} options={expiryOptions} enableSearch={false} />
 
         {created && (
-          <div className="space-y-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3" role="status">
+          <WarningBanner variant="success" className="space-y-2" role="status">
             <p className="text-xs font-medium text-emerald-800">{tr("Link made. Copy it now: it is shown only once.")}</p>
             <div className="flex flex-col gap-2 sm:flex-row">
               <input
@@ -114,7 +115,7 @@ export const ShareLinksTab: React.FC<ShareLinksTabProps> = ({ node, active, regi
                 {copied ? "Copied" : "Copy link"}
               </Button>
             </div>
-          </div>
+          </WarningBanner>
         )}
       </section>
 

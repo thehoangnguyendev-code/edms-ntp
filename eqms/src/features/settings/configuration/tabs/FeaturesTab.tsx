@@ -5,8 +5,8 @@ import { Checkbox } from "@/components/ui/checkbox/Checkbox";
 import { Badge } from "@/components/ui/badge/Badge";
 import { cn } from "@/components/ui/utils";
 import type { FeatureFlag } from "@/features/settings/configuration/configuration.types";
-import { IconCheck, IconX } from "@tabler/icons-react";
 import { tr } from "@/i18n";
+import { StatGroup } from "@/components/ui/stat-card/StatCard";
 
 interface FeaturesTabProps {
   features: FeatureFlag[];
@@ -56,40 +56,14 @@ export const FeaturesTab: React.FC<FeaturesTabProps> = ({ features, onChange }) 
   return (
     <div className="p-4 md:p-5 space-y-4">
       {/* Stats Grid */}
-      <div data-configuration-lead className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-white border border-slate-200 rounded-xl p-4 md:p-5">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs font-medium text-slate-500 mb-1">{tr("Total Features")}</p>
-              <p className="text-2xl font-bold text-slate-900">{features.length}</p>
-            </div>
-            <div className="flex items-center justify-center h-10 w-10 rounded-lg bg-slate-100">
-              <ToggleLeft className="h-5 w-5 text-slate-500" />
-            </div>
-          </div>
-        </div>
-        <div className="bg-white border border-emerald-200 rounded-xl p-4 md:p-5">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs font-medium text-emerald-600 mb-1">{tr("Enabled / Active")}</p>
-              <p className="text-2xl font-bold text-emerald-800">{enabledCount}</p>
-            </div>
-            <div className="flex items-center justify-center h-10 w-10 rounded-lg bg-emerald-100">
-              <IconCheck className="h-5 w-5 text-emerald-600" />
-            </div>
-          </div>
-        </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-4 md:p-5">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-xs font-medium text-slate-500 mb-1">{tr("Disabled / Inactive")}</p>
-              <p className="text-2xl font-bold text-slate-700">{disabledCount}</p>
-            </div>
-            <div className="flex items-center justify-center h-10 w-10 rounded-lg bg-slate-100">
-              <IconX className="h-5 w-5 text-slate-400" />
-            </div>
-          </div>
-        </div>
+      <div data-configuration-lead>
+        <StatGroup
+          items={[
+            { label: tr("Total Features"), value: features.length },
+            { label: tr("Enabled / Active"), value: enabledCount, tone: "success" },
+            { label: tr("Disabled / Inactive"), value: disabledCount },
+          ]}
+        />
       </div>
 
       {/* Main Features List */}

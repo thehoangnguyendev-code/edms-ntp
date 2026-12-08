@@ -1,8 +1,6 @@
 import React from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
 import { CountUp } from '@/components/ui/animated-card';
 import { cn } from '@/components/ui/utils';
-import { LazyMount } from '@/components/dashboard/LazyMount';
 import { useLanguage } from '@/i18n';
 
 /**
@@ -81,102 +79,6 @@ export const KpiStrip: React.FC<{ cells: KpiCellData[]; label: string; /** Repla
     <section aria-label={tLabel(label)} className={cn('grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200 sm:grid-cols-2 xl:grid-cols-4', className)}>
       {cells.map((cell) => <KpiCell key={cell.title} {...cell} />)}
     </section>
-  );
-};
-
-export interface GrowthColumn {
-  title: string;
-  value: number;
-  chip?: string;
-  /** Text at the foot of the filled block. */
-  caption: string;
-  pattern: 'hatch' | 'solid' | 'lines';
-  /** Tint of the filled block. */
-  tint: string;
-}
-
-const BASE_PATTERN: Record<GrowthColumn['pattern'], string> = {
-  hatch: 'repeating-linear-gradient(-45deg, #047857 0 3px, #10b981 3px 6px)',
-  solid: 'linear-gradient(to right, #34d399, #6ee7b7)',
-  lines: 'repeating-linear-gradient(90deg, #cfd6e0 0 2px, #f1f4f8 2px 5px)',
-};
-
-const PLOT_HEIGHT = 168;
-/** The patterned strip at the foot of every block. */
-const BASE_HEIGHT = 22;
-/** A block this tall has room for its caption above the strip; a shorter one would cut the caption off, so it is written above the block. */
-const CAPTION_ROOM = BASE_HEIGHT + 40;
-const GROWTH_EASE = [0.2, 0.8, 0.3, 1] as const;
-
-const blockHeight = (value: number, max: number) =>
-  value > 0 ? Math.max(BASE_HEIGHT + 12, Math.round((value / max) * PLOT_HEIGHT)) : BASE_HEIGHT;
-
-/**
- * Three figures side by side; each filled block is as tall as its value relative to the largest. The columns rise one after
- * the other when they come into view, and a column lifts a little under the pointer.
- */
-export const GrowthColumns: React.FC<{ columns: GrowthColumn[] }> = ({ columns }) => {
-  const reduceMotion = useReducedMotion();
-  const max = Math.max(1, ...columns.map((column) => column.value));
-  return (
-    <LazyMount
-      className="min-h-[250px] px-4 pb-4 pt-3"
-      placeholder={<div className="grid h-[226px] grid-cols-3 gap-3" aria-hidden>{columns.map((column) => <div key={column.title} className="animate-pulse rounded-lg bg-slate-50" />)}</div>}
-    >
-      <div className="grid grid-cols-3 gap-3">
-        {columns.map((column, index) => {
-          const height = blockHeight(column.value, max);
-          const captionInside = height >= CAPTION_ROOM;
-          const rise = reduceMotion ? 0 : 0.15 + index * 0.12;
-          const caption = (
-            <motion.span
-              data-caption={captionInside ? 'inside' : 'above'}
-              initial={reduceMotion ? false : { opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.4, delay: reduceMotion ? 0 : 0.85 + index * 0.12 }}
-              className={cn('truncate text-sm text-slate-500', captionInside ? 'absolute bottom-[30px] left-3 right-2' : 'mb-1.5 block')}
-            >
-              {column.caption}
-            </motion.span>
-          );
-          return (
-            <motion.div
-              key={column.title}
-              className="min-w-0"
-              initial={reduceMotion ? false : { opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, delay: reduceMotion ? 0 : index * 0.1, ease: GROWTH_EASE }}
-            >
-              <h3 className="truncate text-sm font-medium text-slate-800">{column.title}</h3>
-              <div className="mt-2 flex items-baseline gap-1.5">
-                <span className="text-[30px] font-medium leading-none tracking-tight text-slate-900"><CountUp value={column.value} /></span>
-                {column.chip && <span className="truncate text-[10px] font-medium text-emerald-600">{column.chip}</span>}
-              </div>
-              <motion.div
-                role="img"
-                aria-label={`${column.title}: ${column.value}, ${column.caption}`}
-                className="mt-3 flex flex-col justify-end"
-                style={{ height: PLOT_HEIGHT }}
-                whileHover={reduceMotion ? undefined : { y: -3 }}
-                transition={{ type: 'spring', stiffness: 300, damping: 24 }}
-              >
-                {!captionInside && caption}
-                <motion.div
-                  className="relative w-full shrink-0 overflow-hidden rounded-t-[3px]"
-                  style={{ backgroundImage: column.value > 0 ? `linear-gradient(to bottom, transparent, ${column.tint})` : undefined }}
-                  initial={reduceMotion ? false : { height: BASE_HEIGHT }}
-                  animate={{ height }}
-                  transition={{ duration: 0.9, delay: rise, ease: GROWTH_EASE }}
-                >
-                  {captionInside && caption}
-                  <span aria-hidden className="absolute inset-x-0 bottom-0" style={{ height: BASE_HEIGHT, backgroundImage: BASE_PATTERN[column.pattern] }} />
-                </motion.div>
-              </motion.div>
-            </motion.div>
-          );
-        })}
-      </div>
-    </LazyMount>
   );
 };
 

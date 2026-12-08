@@ -67,6 +67,7 @@ import {
 import { subscribeNotificationRealtime } from "@/lib/realtime/notificationRealtime";
 import { isLiveViewStage } from "@/features/documents/shared/liveDocumentView";
 import { tr, trFormat } from "@/i18n";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 type TabType =
   | "general"
@@ -1757,12 +1758,12 @@ const RevisionCreateViewContent: React.FC = () => {
           }
         />
         {isRejectedRework && (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <WarningBanner variant="warning">
             <p className="font-semibold">{tr("Revision returned for rework")}</p>
             <p className="mt-1 text-amber-800">
               {tr("Review feedback is available in the Document tab. Update the source working copy, then select Submit for Review, which locks the revised source for the next review round.")}
             </p>
-          </div>
+          </WarningBanner>
         )}
       </div>
 
@@ -1773,9 +1774,9 @@ const RevisionCreateViewContent: React.FC = () => {
       />
 
       {!revisionDisplay?.id && (
-        <div className="rounded-xl border border-dashed border-emerald-200 bg-emerald-50/60 px-4 py-3 text-sm text-emerald-800">
+        <WarningBanner variant="success">
           {tr("Upload the revision file first to create the draft revision record. After that, you can save the draft and open the publishing workspace.")}
-        </div>
+        </WarningBanner>
       )}
 
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
@@ -1847,12 +1848,12 @@ const RevisionCreateViewContent: React.FC = () => {
           {activeTab === "document" && (
             <>
               {isEditable && reviewComments.length > 0 && (
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm mb-3 text-emerald-900">
+                <WarningBanner variant="success" className="mb-3">
                   <p className="font-semibold">{tr("Review feedback — Round")} {currentReviewRound}</p>
                   <p className="mt-1 text-emerald-800">
                     {tr("This view retains the revision PDF and all Reviewer/Approver comments while you update the source working copy.")}
                   </p>
-                </div>
+                </WarningBanner>
               )}
               <DocumentTab
                 // A replacement keeps the revision id, but must discard the old OnlyOffice session.
@@ -1889,14 +1890,6 @@ const RevisionCreateViewContent: React.FC = () => {
       </div>
 
       <div className="flex flex-wrap items-center justify-start gap-2">
-        <Button
-          onClick={handleBack}
-          size="sm"
-          variant="outline-emerald"
-          className="whitespace-nowrap"
-        >
-          {tr("Back")}
-        </Button>
         {!revisionDisplay?.id ? (
           <Button
             onClick={handleOpenUploadModal}

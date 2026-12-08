@@ -15,6 +15,7 @@ import { IntegrationSectionCard } from './IntegrationSectionCard';
 import { IntegrationStatusCard } from './IntegrationStatusCard';
 import { tr, trFormat } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 interface OnlyOfficeTabProps {
   onlyOfficeConfig: OnlyOfficeStorageConfig;
@@ -234,13 +235,13 @@ export const OnlyOfficeTab: React.FC<OnlyOfficeTabProps> = ({
         </div>
         {renderFieldError('jwtSecret')}
         {hasNewJwtSecret && (
-          <p className="mt-2 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+          <WarningBanner variant="warning" className="mt-2 flex items-start gap-2">
             <IconInfoCircle className="mt-0.5 h-4 w-4 shrink-0" />
             <span>
               {generatedSecret ? 'This new secret is shown here once: after Save it is hidden. ' : ''}
               {tr("Put the same value in the Document Server's JWT_SECRET before you press Save, or the editor cannot open documents.")}
             </span>
-          </p>
+          </WarningBanner>
         )}
       </div>
     </div>
@@ -288,10 +289,10 @@ export const OnlyOfficeTab: React.FC<OnlyOfficeTabProps> = ({
             </div>
             {secretCard}
             {unsaved && (
-              <p role="status" className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+              <WarningBanner variant="warning" role="status" className="flex items-start gap-2">
                 <IconInfoCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{tr("There are changes that are not saved yet.")} <strong>{tr("Test connection checks the saved settings")}</strong>{tr("; save first to test the new ones.")}</span>
-              </p>
+              </WarningBanner>
             )}
           </div>
         </Collapsible>

@@ -1,3 +1,4 @@
+import { useUrlStateSync } from "@/hooks/useUrlStateSync";
 import { optionText } from "@/components/ui/select/Select";
 import { trFormat as __ariaTrFormat } from "@/i18n";
 import React, { useCallback, useEffect, useState } from "react";
@@ -67,7 +68,8 @@ export const AccessExplorerView: React.FC = () => {
     return { key: SORT_KEYS.includes(sortKey as SortKey) ? (sortKey as SortKey) : "name", direction: searchParams.get("sortDir") === "desc" ? "desc" : "asc" };
   });
 
-  React.useLayoutEffect(() => {
+
+  useUrlStateSync({ searchParams, setSearchParams, read: (searchParams) => {
     setSearchQuery(searchParams.get("search") ?? "");
     setModuleFilter(searchParams.get("module") ?? "ALL");
     setHeldFilter(searchParams.get("held") ?? "all");
@@ -75,10 +77,8 @@ export const AccessExplorerView: React.FC = () => {
     setItemsPerPage(Math.max(1, Number(searchParams.get("limit")) || 10));
     const sortKey = searchParams.get("sortBy");
     setSortConfig({ key: SORT_KEYS.includes(sortKey as SortKey) ? (sortKey as SortKey) : "name", direction: searchParams.get("sortDir") === "desc" ? "desc" : "asc" });
-  }, [searchParams]);
-
-  useEffect(() => {
-    if (searchQuery !== debouncedSearch) return;
+  }, write: () => {
+    if (searchQuery !== debouncedSearch) return null;
     const params = new URLSearchParams();
     if (searchQuery) params.set("search", searchQuery);
     if (moduleFilter !== "ALL") params.set("module", moduleFilter);
@@ -87,8 +87,8 @@ export const AccessExplorerView: React.FC = () => {
     if (sortConfig.direction !== "asc") params.set("sortDir", sortConfig.direction);
     if (currentPage > 1) params.set("page", String(currentPage));
     if (itemsPerPage !== 10) params.set("limit", String(itemsPerPage));
-    if (params.toString() !== searchParams.toString()) setSearchParams(params, { replace: true });
-  }, [searchQuery, debouncedSearch, moduleFilter, heldFilter, sortConfig, currentPage, itemsPerPage, searchParams, setSearchParams]);
+    return params;
+  } });
 
   useEffect(() => {
     settingsApi.getAccessExplorerModules().then(setModules).catch(() => setModules([]));

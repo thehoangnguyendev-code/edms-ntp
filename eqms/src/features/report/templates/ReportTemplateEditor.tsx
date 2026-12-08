@@ -46,6 +46,7 @@ import {
   type ReportNameFormatListItem,
 } from "@/features/report/api/reportNameFormats";
 import { tr, trFormat } from "@/i18n";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 type RoleGrant = NonNullable<ReportTemplate["roleScopes"]>[number];
 const tabs = [
@@ -448,20 +449,20 @@ export function ReportTemplateEditor() {
         meaningCode="REPORT_DEFINITION_CHANGE"
       />
       {error && (
-        <p
+        <WarningBanner variant="error"
           role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+         
         >
           {error}
-        </p>
+        </WarningBanner>
       )}
       {notice && (
-        <p
+        <WarningBanner variant="success"
           role="status"
-          className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"
+         
         >
           {notice}
-        </p>
+        </WarningBanner>
       )}
       {loading ? (
         <p role="status" className="text-sm text-slate-500">
@@ -586,7 +587,7 @@ export function ReportTemplateEditor() {
                     {/* What the chosen Report Type reports on */}
                     {sources.find((item) => item.code === value.sourceCode)?.description && (
                       <p className="-mt-1.5 text-xs text-slate-500 md:col-span-2">
-                        {sources.find((item) => item.code === value.sourceCode)?.description}
+                        {tr(sources.find((item) => item.code === value.sourceCode)?.description ?? "")}
                       </p>
                     )}
 
@@ -829,8 +830,6 @@ export function ReportTemplateEditor() {
             )}
           </div>
           <div className="flex flex-wrap items-center gap-2 md:gap-3">
-            <Button variant="outline-emerald" size="sm" disabled={saving} onClick={parent.onClick}>
-              {tr("Back")}</Button>
             {actionButtons}
           </div>
           </>

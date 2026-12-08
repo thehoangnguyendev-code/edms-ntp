@@ -28,6 +28,7 @@ import { REVIEW_KIND_LABEL, REVIEW_STATUS_LABEL } from "@/utils/labels/personnel
 import { useTrainingBack } from "@/features/training-activities/shared/useTrainingBack";
 import { useTrainingRowMenu } from "@/components/training/useTrainingRowMenu";
 import { ClassDialog, JobRolesDialog, RetrainingDialog } from "@/features/training-activities/personnel-reviews/reviewDialogs";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 const ITEM_STATUS = { PENDING: "Pending", DONE: "Done", NOT_NEEDED: "Not needed" } as const;
 const ITEM_COLOR = { PENDING: "amber", DONE: "emerald", NOT_NEEDED: "slate" } as const;
@@ -149,9 +150,9 @@ export function PersonnelReviewDetailView() {
       <TrainingDetailLayout title={title} breadcrumbItems={crumbs} onBack={goBack} workflow={review.workflow}
         tabs={tabs} activeTab={tab} onTab={setTab} tabLayoutId="training-review-detail-tab" footer={footer} repeatFooterInHeader afterFooter={<TrainingPersonRelatedCard personId={review.personUserId} />}>
         {review.readyToClose && (
-          <p role="status" className="mb-3 rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-900">
+          <WarningBanner variant="info" role="status" className="mb-3">
             {tr("Every item is settled.")} {review.closerName ? trFormat("{name} must check the review and sign to close it.", { name: review.closerName }) : tr("A person who may close the review must check it and sign.")}
-          </p>
+          </WarningBanner>
         )}
         {tab === "overview" && (
           <ReadonlyGrid>

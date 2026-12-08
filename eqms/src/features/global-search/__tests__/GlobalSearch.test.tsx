@@ -30,6 +30,8 @@ const openBox = () => {
 };
 
 beforeEach(() => {
+  // The motion is switched off, as it is for a person who asked for less: the tests check what happens, not the 0.3 s it takes (the motion has its own test below).
+  window.matchMedia = ((query: string) => ({ matches: query.includes('prefers-reduced-motion'), media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false, onchange: null })) as unknown as typeof window.matchMedia;
   window.localStorage.clear();
   api.globalSearch.mockReset();
   api.navigate.mockReset();
@@ -235,5 +237,38 @@ describe('The search box of the top bar', () => {
     expect(screen.getByText('Effective')).toBeInTheDocument();
     expect(screen.queryByText('PENDING_QA_CONFIRMATION')).toBeNull();
     expect(screen.queryByText('DONE')).toBeNull();
+  });
+});
+
+describe('The motion of the box (switched on)', () => {
+  const withMotion = () => {
+    window.matchMedia = (() => ({ matches: false, media: '', addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false, onchange: null })) as unknown as typeof window.matchMedia;
+  };
+
+  it('flashes the chosen row first and opens it a moment later, once even when it is clicked twice', async () => {
+    withMotion();
+    const input = openBox();
+    fireEvent.change(input, { target: { value: 'sop' } });
+    const row = (await screen.findByText(whole('Vũ Thị Giang'))).closest('[role="option"]') as HTMLElement;
+
+    fireEvent.click(row);
+    fireEvent.click(row);
+    expect(api.navigate).not.toHaveBeenCalled();
+    await waitFor(() => expect(api.navigate).toHaveBeenCalledTimes(1));
+    expect(api.navigate).toHaveBeenCalledWith('/settings/users/profile/u9');
+  });
+
+  it('keeps the clear button in the page, hidden from the keyboard until something is typed', async () => {
+    withMotion();
+    const input = openBox();
+    const clear = screen.getByLabelText('Clear search');
+    expect(clear).toHaveAttribute('aria-hidden', 'true');
+    expect(clear).toHaveAttribute('tabindex', '-1');
+
+    fireEvent.change(input, { target: { value: 'sop' } });
+    expect(clear).not.toHaveAttribute('aria-hidden');
+    expect(clear).toHaveAttribute('tabindex', '0');
+    fireEvent.click(clear);
+    expect(input.value).toBe('');
   });
 });

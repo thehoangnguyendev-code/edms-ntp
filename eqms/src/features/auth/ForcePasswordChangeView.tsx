@@ -1,6 +1,6 @@
 ﻿import React, { useState, useCallback, useEffect } from "react";
 import { Eye, EyeOff, ShieldCheck, ShieldAlert } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { Button } from "@/components/ui/button/Button";
 import { FullPageLoading } from "@/components/ui/loading/Loading";
 import { cn } from "@/components/ui/utils";
@@ -15,6 +15,7 @@ import { evaluatePasswordPolicy, passwordReuseNote } from "@/utils/passwordPolic
 import { tr } from "@/i18n";
 import { authApi, type AccountStatus } from "@/api/auth";
 import { localizeAuthMessage } from "@/lib/auth/authErrors";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 // ============================================================================
 // CONSTANTS & CONFIGURATION
@@ -99,6 +100,7 @@ export const ForcePasswordChangeView: React.FC<ForcePasswordChangeViewProps> = (
   const [submitError, setSubmitError] = useState("");
   const [isCapsLockOn, setIsCapsLockOn] = useState(false);
   const [focusedField, setFocusedField] = useState<"new" | "confirm" | null>(null);
+  const reduceMotion = useReducedMotion();
 
   // The server says why the change is required and whether the current password is asked: only at the first sign-in of a new account
   // (DEC-SEC-2026-12-03-02), not after a reset or an unlock by the administrator, nor for an expired password. Until it answers, the field is shown.
@@ -174,7 +176,7 @@ export const ForcePasswordChangeView: React.FC<ForcePasswordChangeViewProps> = (
     if (!formData.newPassword) {
       newErrors.newPassword = ERROR_MESSAGES.NEW_PASSWORD_REQUIRED;
     } else if (formData.newPassword.length < passwordPolicy.passwordMinLength) {
-      newErrors.newPassword = `Password must be at least ${passwordPolicy.passwordMinLength} characters`;
+      newErrors.newPassword = `Password must be at least ${passwordPolicy.passwordMinLength} characters long`;
     } else if (!strength.isValid) {
       newErrors.newPassword = ERROR_MESSAGES.STRENGTH_REQUIREMENTS;
     }
@@ -269,7 +271,7 @@ export const ForcePasswordChangeView: React.FC<ForcePasswordChangeViewProps> = (
             </div>
 
             {submitError && (
-              <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4" role="alert">
+              <WarningBanner variant="error" className="mb-6" role="alert">
                 <div className="flex gap-3">
                   <ShieldAlert className="h-5 w-5 text-red-600" />
                   <div>
@@ -277,15 +279,15 @@ export const ForcePasswordChangeView: React.FC<ForcePasswordChangeViewProps> = (
                     <p className="mt-0.5 text-sm text-red-700">{localizeAuthMessage(submitError)}</p>
                   </div>
                 </div>
-              </div>
+              </WarningBanner>
             )}
 
             {/* `current-password` and `new-password` let Chrome offer to update the
                 saved credential after this form's existing server-side change succeeds. */}
             {isPasswordUpdated ? (
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800" role="status">
+              <WarningBanner variant="success" role="status">
                 {tr("Password updated successfully. Opening your workspace…")}
-              </div>
+              </WarningBanner>
             ) : (
             <form id="change-password-form" name="change-password-form" onSubmit={handleSubmit} className={ui.formStack} noValidate autoComplete="on">
               {/* This route is separate from login. Keep the account identifier in the form so
@@ -370,12 +372,7 @@ export const ForcePasswordChangeView: React.FC<ForcePasswordChangeViewProps> = (
                             : "#f1f5f9", // slate-100
                           scaleX: i < strength.score ? 1 : 0
                         }}
-                        transition={{ 
-                          type: "spring", 
-                          stiffness: 300, 
-                          damping: 25,
-                          delay: i * 0.05 
-                        }}
+                        transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 300, damping: 25, delay: i * 0.05 }}
                         className="h-full flex-1 origin-left"
                       />
                     ))}
@@ -419,9 +416,14 @@ export const ForcePasswordChangeView: React.FC<ForcePasswordChangeViewProps> = (
                   </div>
                 </div>
                 {formData.confirmPassword && formData.confirmPassword !== formData.newPassword && (
-                  <p className="mt-1.5 text-xs font-medium text-red-600 animate-in fade-in slide-in-from-top-1 duration-200">
+                  <motion.p
+                    initial={reduceMotion ? false : { opacity: 0, y: -4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.2, ease: "easeOut" }}
+                    className="mt-1.5 text-xs font-medium text-red-600"
+                  >
                     {tr("Passwords do not match yet")}
-                  </p>
+                  </motion.p>
                 )}
               </AuthField>
 

@@ -1,5 +1,6 @@
+import { useUrlStateSync } from "@/hooks/useUrlStateSync";
 import { downloadTableExport, type TableExportOptions } from '@/api/tableExport';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useEntityChanged } from "@/hooks/useEntityChanged";
 import { useSearchParams } from "react-router-dom";
 import { useDebounce } from "@/hooks/useDebounce";
@@ -106,35 +107,6 @@ export function useRevisionServerTable({ viewType, currentUser, waitingForMe }: 
   const debouncedSearch = useDebounce(searchQuery, SEARCH_DEBOUNCE_MS);
   const effectiveSearch = searchQuery.trim() === "" ? "" : debouncedSearch.trim();
 
-  // Browser Back/Forward changes the router query without remounting this
-  // route. Rehydrate every committed table control before fetch effects run.
-  useLayoutEffect(() => {
-    setSearchQuery(readString(searchParams, "search"));
-    setStatusFilter(
-      viewType === "pending-review" ? "PENDING_REVIEW" as DocumentStatus :
-      viewType === "pending-approval" ? "PENDING_APPROVAL" as DocumentStatus :
-      readString(searchParams, "status", "All") as DocumentStatus | "All",
-    );
-    setTypeFilter(readString(searchParams, "documentType", "All") as string);
-    setBusinessUnitFilter(readString(searchParams, "businessUnit", "All"));
-    setDepartmentFilter(readString(searchParams, "department", "All"));
-    setRelatedDocumentFilter(readString(searchParams, "relatedDocument", "All"));
-    setCorrelatedDocumentFilter(readString(searchParams, "correlatedDocument", "All"));
-    setTemplateFilter(readString(searchParams, "isTemplate", "All"));
-    setAuthorFilter(viewType === "owned-by-me" ? currentUser?.id ?? "All" : readString(searchParams, "authorId", "All"));
-    setCreatedFromDate(readString(searchParams, "createdFrom"));
-    setCreatedToDate(readString(searchParams, "createdTo"));
-    setEffectiveFromDate(readString(searchParams, "effectiveFrom"));
-    setEffectiveToDate(readString(searchParams, "effectiveTo"));
-    setValidFromDate(readString(searchParams, "validFrom"));
-    setValidToDate(readString(searchParams, "validTo"));
-    setCurrentPage(readNumber(searchParams, "page", 1));
-    setItemsPerPage(Math.min(readNumber(searchParams, "limit", 10), 50));
-    setSortConfig({
-      key: readString(searchParams, "sortBy", "created"),
-      direction: readString(searchParams, "sortDirection", "desc") === "asc" ? "asc" : "desc",
-    });
-  }, [searchParams, viewType, currentUser?.id]);
 
   useEffect(() => {
     if (viewType === "pending-review") {
@@ -248,9 +220,35 @@ export function useRevisionServerTable({ viewType, currentUser, waitingForMe }: 
     itemsPerPage,
   ]);
 
-  useEffect(() => {
+  useUrlStateSync({ searchParams, setSearchParams, read: (searchParams) => {
+    setSearchQuery(readString(searchParams, "search"));
+    setStatusFilter(
+      viewType === "pending-review" ? "PENDING_REVIEW" as DocumentStatus :
+      viewType === "pending-approval" ? "PENDING_APPROVAL" as DocumentStatus :
+      readString(searchParams, "status", "All") as DocumentStatus | "All",
+    );
+    setTypeFilter(readString(searchParams, "documentType", "All") as string);
+    setBusinessUnitFilter(readString(searchParams, "businessUnit", "All"));
+    setDepartmentFilter(readString(searchParams, "department", "All"));
+    setRelatedDocumentFilter(readString(searchParams, "relatedDocument", "All"));
+    setCorrelatedDocumentFilter(readString(searchParams, "correlatedDocument", "All"));
+    setTemplateFilter(readString(searchParams, "isTemplate", "All"));
+    setAuthorFilter(viewType === "owned-by-me" ? currentUser?.id ?? "All" : readString(searchParams, "authorId", "All"));
+    setCreatedFromDate(readString(searchParams, "createdFrom"));
+    setCreatedToDate(readString(searchParams, "createdTo"));
+    setEffectiveFromDate(readString(searchParams, "effectiveFrom"));
+    setEffectiveToDate(readString(searchParams, "effectiveTo"));
+    setValidFromDate(readString(searchParams, "validFrom"));
+    setValidToDate(readString(searchParams, "validTo"));
+    setCurrentPage(readNumber(searchParams, "page", 1));
+    setItemsPerPage(Math.min(readNumber(searchParams, "limit", 10), 50));
+    setSortConfig({
+      key: readString(searchParams, "sortBy", "created"),
+      direction: readString(searchParams, "sortDirection", "desc") === "asc" ? "asc" : "desc",
+    });
+  }, write: () => {
     // Do not let a stale debounced value overwrite a URL selected by Back/Forward.
-    if (searchQuery !== debouncedSearch) return;
+    if (searchQuery !== debouncedSearch) return null;
     const params = new URLSearchParams();
     params.set("scope", viewType);
 
@@ -273,41 +271,13 @@ export function useRevisionServerTable({ viewType, currentUser, waitingForMe }: 
     if (effectiveToDate) params.set("effectiveTo", effectiveToDate);
     if (validFromDate) params.set("validFrom", validFromDate);
     if (validToDate) params.set("validTo", validToDate);
-    if (sortConfig.key && sortConfig.key !== "revisionName") params.set("sortBy", sortConfig.key);
-    if (sortConfig.direction !== "asc") params.set("sortDirection", sortConfig.direction);
+    if (sortConfig.key && sortConfig.key !== "created") params.set("sortBy", sortConfig.key);
+    if (sortConfig.direction !== "desc") params.set("sortDirection", sortConfig.direction);
     if (currentPage > 1) params.set("page", String(currentPage));
     if (itemsPerPage !== 10) params.set("limit", String(Math.min(itemsPerPage, 50)));
 
-    const nextQuery = params.toString();
-    if (nextQuery !== searchParams.toString()) {
-      setSearchParams(params, { replace: true });
-    }
-  }, [
-    viewType,
-    searchQuery,
-    debouncedSearch,
-    effectiveSearch,
-    statusFilter,
-    typeFilter,
-    businessUnitFilter,
-    departmentFilter,
-    relatedDocumentFilter,
-    correlatedDocumentFilter,
-    templateFilter,
-    authorFilter,
-    createdFromDate,
-    createdToDate,
-    effectiveFromDate,
-    effectiveToDate,
-    validFromDate,
-    validToDate,
-    sortConfig.key,
-    sortConfig.direction,
-    currentPage,
-    itemsPerPage,
-    searchParams,
-    setSearchParams,
-  ]);
+    return params;
+  } });
 
   useEffect(() => {
     let cancelled = false;

@@ -41,6 +41,7 @@ import {
 import { reportError } from "@/api/reportTemplates";
 import { displayDateTime, formatFileSize } from "@/utils/format";
 import { tr, trFormat, getCatalogLanguage } from "@/i18n";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 const APPROVAL_LABEL: Record<string, string> = {
   APPROVED: "Approved",
@@ -176,6 +177,8 @@ export function ReportRunDetailView() {
     ? run.selectedFields
     : [];
   const sortSpec = Array.isArray(run?.sortSpec) ? run.sortSpec : [];
+  // The column names of the Report Type, as the report files print them.
+  const fieldName = (code: string) => run?.fieldNames?.[code] ?? code;
   const template = run?.templateAtRun;
   const artifactColumns: DataTableColumn<ReportArtifactSummary>[] = [
     { id: "format", header: tr("Output Format"), cell: (row) => row.format },
@@ -243,7 +246,7 @@ export function ReportRunDetailView() {
     {
       id: "channel",
       header: "Channel",
-      cell: (row) => (row.channel === "EMAIL" ? "E-mail" : "In app"),
+      cell: (row) => (row.channel === "EMAIL" ? tr("E-mail") : tr("In app")),
     },
     { id: "event", header: "Notice", cell: (row) => codeLabel(row.eventCode) },
     { id: "status", header: "Result", cell: (row) => codeLabel(row.status) },
@@ -292,13 +295,6 @@ export function ReportRunDetailView() {
             >
               {tr("Back")}
             </Button>
-            <Button
-              size="sm"
-              variant="outline-emerald"
-              onClick={() => setRefresh((n) => n + 1)}
-            >
-              {tr("Refresh")}
-            </Button>
             {run && ["FAILED", "RETRY_SCHEDULED"].includes(run.status) && (
               <Button
                 size="sm"
@@ -312,12 +308,12 @@ export function ReportRunDetailView() {
         }
       />
       {error && (
-        <p
+        <WarningBanner variant="error"
           role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+         
         >
           {error}
-        </p>
+        </WarningBanner>
       )}
       {!run ? (
         error ? null : (
@@ -360,8 +356,8 @@ export function ReportRunDetailView() {
                     label={tr("Request")}
                     value={
                       run.requestType === "SCHEDULED"
-                        ? "Scheduled"
-                        : "On Demand"
+                        ? tr("Scheduled")
+                        : tr("On Demand")
                     }
                   />
                   <ReadonlyField
@@ -378,7 +374,7 @@ export function ReportRunDetailView() {
                   />
                   <ReadonlyField
                     label={tr("Run Type")}
-                    value={run.fullRun ? tr("Full (no filter)") : "Filtered"}
+                    value={run.fullRun ? tr("Full (no filter)") : tr("Filtered")}
                   />
                   <ReadonlyField
                     label={tr("Failure Reason")}
@@ -415,7 +411,7 @@ export function ReportRunDetailView() {
                     label={tr("Approval At Run Time")}
                     value={
                       template?.approvalStatus
-                        ? (APPROVAL_LABEL[template.approvalStatus] ??
+                        ? tr(APPROVAL_LABEL[template.approvalStatus] ??
                           template.approvalStatus)
                         : tr("Not recorded")
                     }
@@ -447,7 +443,7 @@ export function ReportRunDetailView() {
                     label={tr("Name Rule")}
                     value={
                       template?.nameFormatId
-                        ? "Applied"
+                        ? tr("Applied")
                         : tr("No rule (typed name)")
                     }
                   />
@@ -456,9 +452,9 @@ export function ReportRunDetailView() {
                     value={
                       sortSpec.length
                         ? sortSpec
-                            .map((s) => `${s.field} ${s.direction}`)
+                            .map((s) => `${fieldName(s.field)} (${s.direction.toLowerCase() === "desc" ? tr("Descending") : tr("Ascending")})`)
                             .join(", ")
-                        : "Default"
+                        : tr("Default")
                     }
                   />
                   <div className="flex flex-col gap-1.5 md:col-span-2">
@@ -470,7 +466,7 @@ export function ReportRunDetailView() {
                     </label>
                     <textarea
                       id="report-run-fields"
-                      value={selectedFields.join(", ") || "—"}
+                      value={selectedFields.map(fieldName).join(", ") || "—"}
                       rows={2}
                       readOnly
                       className={CONTROL_STATE_CLASSES.readonlyTextarea}
@@ -485,7 +481,7 @@ export function ReportRunDetailView() {
                     </label>
                     <textarea
                       id="report-run-filters"
-                      value={run.filterSummary || "—"}
+                      value={run.filterSummary === "No filter" ? tr("No filter") : run.filterSummary || "—"}
                       rows={3}
                       readOnly
                       className={CONTROL_STATE_CLASSES.readonlyTextarea}
@@ -496,9 +492,9 @@ export function ReportRunDetailView() {
               {shownTab === "files" && (
                 <>
                   {run.artifacts.some((file) => file.format !== "PDF") && (
-                    <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-700 md:text-sm">
+                    <WarningBanner variant="warning" className="mb-3">
                       {tr("A CSV or XLSX file is a data copy for analysis. It can be edited after it is downloaded, so it is not the controlled report: the controlled report is the file stored here. To check that a file you hold is the one EQMS produced, use Verify File in the Action menu.")}
-                    </p>
+                    </WarningBanner>
                   )}
                   <DataTable
                     rows={run.artifacts}
@@ -565,13 +561,6 @@ export function ReportRunDetailView() {
             <Button
               size="sm"
               variant="outline-emerald"
-              onClick={() => navigateBack(navigate, null, "/report/history")}
-            >
-              {tr("Back")}
-            </Button>
-            <Button
-              size="sm"
-              variant="outline-emerald"
               onClick={() => setRefresh((n) => n + 1)}
             >
               {tr("Refresh")}
@@ -627,7 +616,7 @@ export function ReportRunDetailView() {
             setVerifyError("");
           }}
         />
-        {verifyError && <p role="alert" className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{verifyError}</p>}
+        {verifyError && <WarningBanner variant="error" role="alert" className="mt-3">{verifyError}</WarningBanner>}
         {verifyResult && (
           <div role="status" className={`mt-3 rounded-lg px-3 py-2 text-sm ${verifyResult.match ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"}`}>
             <p className="font-medium">

@@ -69,6 +69,7 @@ import { Shield } from "lucide-react";
 import { isLiveViewStage } from "@/features/documents/shared/liveDocumentView";
 import { subscribeNotificationRealtime } from "@/lib/realtime/notificationRealtime";
 import { tr, getCatalogLanguage } from "@/i18n";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 // --- Types ---
 type TabType =
@@ -984,9 +985,9 @@ export const DetailRevisionView: React.FC<DetailRevisionViewProps> = ({
         isLoadingDetail ||
         isCancelSubmitting) && <FullPageLoading text="Loading..." />}
       {detailError && !isLoadingDetail && (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <WarningBanner variant="error">
           {detailError}
-        </div>
+        </WarningBanner>
       )}
 
       {/* E-Signature Modal for Publish action */}
@@ -1346,14 +1347,6 @@ export const DetailRevisionView: React.FC<DetailRevisionViewProps> = ({
 
       {/* Button below the card — standalone */}
       <div className="flex items-center gap-2 md:gap-3 flex-wrap">
-        <Button
-          onClick={handleBack}
-          size="sm"
-          variant="outline-emerald"
-          className="whitespace-nowrap gap-2"
-        >
-          {tr("Back")}
-        </Button>
         {trainingActivityId && (
           <Button
             onClick={openTrainingDetails}

@@ -27,6 +27,7 @@ import { knowledgeSharesApi, type KnowledgeShareRow } from "@/features/security-
 import { formatDateTime } from "@/utils/format";
 import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr, trFormat } from "@/i18n";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 const EFFECT_OPTIONS: SelectOption[] = [
   { value: "ALL", label: "All" },
@@ -221,10 +222,10 @@ export const KnowledgeSharesPanel: React.FC = () => {
       {/* Filter Section -- laid out like User Management */}
       <div className="compact-filter-section px-4 pt-4 md:p-5 flex flex-col">
         <div className="px-1.5 -mx-1.5 pb-1.5 -mb-1.5">
-          <div className="mb-4 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2.5 text-xs text-sky-800">
+          <WarningBanner variant="info" className="mb-4">
             {tr("The Department Heads decide who sees the Effective documents of their Department in the Knowledge Base (right-click > Share in the Knowledge explorer). This list is for oversight: you can see every share and, if you hold the permission to manage object access rules, remove one on behalf of the Department Head. It matters only while Document Properties > Knowledge Base Visibility is")}{" "}
             <strong>{tr("Sharing")}</strong>.
-          </div>
+          </WarningBanner>
 
           {/* Mobile: search + filter drawer */}
           <div className="flex md:hidden flex-col gap-1.5 w-full mb-4">

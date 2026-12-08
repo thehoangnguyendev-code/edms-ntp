@@ -7,17 +7,12 @@ Reference: the approved eight-option preview under `%TEMP%/evon-design/training-
 
 - Retain the application's Inter typography, slate/emerald palette and existing
   Select, TabNav, FilterSearchInput, ClearFiltersButton and Custom Column controls.
-- M1: Department, Work Position and view switch share the top row on wide screens.
-  Search and conditional person filters follow. Keep the person-mode legend.
-- G1: compact inline totals, a Department/Search/Status/Employees grid, then training
-  chips with Clear Filters and Custom Column. Employee definitions are expandable.
-- Mobile uses one column and larger touch targets. Tablet uses two-column filters;
-  the Matrix row table scrolls horizontally rather than clipping its last columns.
-- ComplianceFilterFields owns presentation only. Existing tab handlers remain owners
-  of values, API queries, page resets and clearing behavior. Its search has no added
-  debounce, preserving the classic toolbar's immediate change callback and the
-  existing server-table debounce. No additional search timer is introduced.
-
+- Matrix Completion (replaces M1, 7 December 2026): the standard ReportListToolbar,
+  view switch beside Clear Filters; both views use CompletionMatrix, drawn like the
+  Training Matrix version grid, on every screen width (DEC-UI-2026-12-07-07).
+- G1 (filters replaced 7 December 2026): stat cards, then the standard ReportListToolbar:
+  Search first, at most three fields to a line; the required training is a Select (it was
+  a block of chips) and Clear Filters resets it with the others. Phone: filter drawer.
 ## Preserved invariants
 
 Both tabs' pre-render business logic is byte-equivalent to HEAD (excluding the

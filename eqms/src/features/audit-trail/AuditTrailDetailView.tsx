@@ -18,10 +18,11 @@ import { ROUTES } from "@/config/routes";
 import { formatWorkflowStatusLabel } from "@/components/audit-trail/utils/statusLabel";
 import type { AuditTrailDetailRecord, AuditTrailRecord } from "@/types/auditTrail.types";
 import { objectHistoryPath } from "./utils/objectHistory";
-import { CHANGE_KIND_LABEL, expandChange, formatAuditField, isBlank, isTechnicalField, type ChangeRow } from "./utils/changeRows";
+import { CHANGE_KIND_LABEL, expandChange, formatAuditField, isBlank, isTechnicalField, listItems, orderByDifference, splitItems, type ChangeRow } from "./utils/changeRows";
 import { TableMarkup } from "@/components/ui/table/tablePrimitives";
 import { Collapsible } from "@/components/ui/collapsible";
 import { tr, trFormat } from "@/i18n";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 /** One label and value of a card, in a <dl>: the label is muted, the value stands out. */
 const DetailItem: React.FC<{ label: string; value: React.ReactNode }> = ({ label, value }) => (
@@ -141,6 +142,32 @@ const ValueChip: React.FC<{ field: string | null | undefined; value?: string | n
       {formatAuditChangeValue(field, value)}
     </span>
   );
+
+/** A list value, one item per line; what was removed or added is marked and comes first. */
+const ValueList: React.FC<{ field: string; items: string[]; other: string[]; side: "before" | "after" }> = ({ field, items, other, side }) => (
+  <ul className="space-y-1 text-xs sm:text-sm">
+    {orderByDifference(items, other).map(({ item, differs }, index) => (
+      <li key={`${item}-${index}`} className={cn("flex gap-1.5 rounded px-2 py-0.5 [overflow-wrap:anywhere]",
+        !differs && "text-slate-600",
+        differs && side === "before" && "bg-rose-50 font-semibold text-rose-700",
+        differs && side === "after" && "bg-emerald-50 font-semibold text-emerald-700")}>
+        <span aria-hidden="true" className="w-2 shrink-0 text-center">{differs ? (side === "before" ? "−" : "+") : "·"}</span>
+        <span>{formatAuditChangeValue(field, item)}</span>
+      </li>
+    ))}
+  </ul>
+);
+
+/** The before or after cell of a change: a list is shown as a list, anything else as a chip. */
+const ChangeValue: React.FC<{ change: ChangeRow; side: "before" | "after" }> = ({ change, side }) => {
+  const mine = side === "before" ? change.oldValue : change.newValue;
+  const theirs = side === "before" ? change.newValue : change.oldValue;
+  const items = listItems(change.field, mine);
+  if (!items) return <ValueChip field={change.valueField} value={mine} side={side} />;
+  // the other side may hold a single item, which alone does not look like a list
+  const other = splitItems(theirs);
+  return <ValueList field={change.valueField} items={items} other={other} side={side} />;
+};
 
 const eventLabel = (record: AuditTrailRecord): string =>
   formatAuditActionLabel((record.actionType || record.action || "").toString());
@@ -320,10 +347,10 @@ export const AuditTrailDetailView: React.FC<{
       )}
 
       {detailError && !isLoadingDetail && (
-        <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        <WarningBanner variant="error" className="flex items-center gap-2">
           <AlertTriangle className="h-5 w-5 shrink-0 text-red-500" />
           <span>{detailError}</span>
-        </div>
+        </WarningBanner>
       )}
 
       {!isLoadingDetail && r && (
@@ -386,7 +413,7 @@ export const AuditTrailDetailView: React.FC<{
               <FormSection
                 title={tr("What changed")}
                 contentClassName="p-0"
-                headerRight={changeRows.length > 0 ? <span className="text-xs text-slate-400">{changeRows.length} {changeRows.length === 1 ? "field" : "fields"}</span> : undefined}
+                headerRight={changeRows.length > 0 ? <span className="text-xs text-slate-400">{changeRows.length} {tr(changeRows.length === 1 ? "field" : "fields")}</span> : undefined}
               >
                 {changeRows.length > 0 ? (
                   <div className="overflow-x-auto">
@@ -403,19 +430,19 @@ export const AuditTrailDetailView: React.FC<{
                       <TableMarkup.Body className="divide-y divide-slate-100 bg-white">
                         {changeRows.map((change, i) => (
                           <TableMarkup.Row key={`${change.field}-${i}`}>
-                            <TableMarkup.Cell className="px-3 py-3 text-xs font-semibold sm:px-4 text-slate-900 md:px-5 md:text-sm">
+                            <TableMarkup.Cell className="px-3 py-3 align-top text-xs font-semibold sm:px-4 text-slate-900 md:px-5 md:text-sm">
                               <span className="[overflow-wrap:anywhere]">{change.field}</span>
                               <span className={cn("ml-2 inline-block rounded px-1.5 py-0.5 align-middle text-2xs font-medium",
                                 change.kind === "set" && "bg-emerald-50 text-emerald-700",
                                 change.kind === "changed" && "bg-amber-50 text-amber-700",
                                 change.kind === "cleared" && "bg-rose-50 text-rose-700")}>
-                                {CHANGE_KIND_LABEL[change.kind]}
+                                {tr(CHANGE_KIND_LABEL[change.kind])}
                               </span>
                             </TableMarkup.Cell>
                             {hasBefore && (
-                              <TableMarkup.Cell className="px-3 py-3 sm:px-4"><ValueChip field={change.valueField} value={change.oldValue} side="before" /></TableMarkup.Cell>
+                              <TableMarkup.Cell className="px-3 py-3 align-top sm:px-4"><ChangeValue change={change} side="before" /></TableMarkup.Cell>
                             )}
-                            <TableMarkup.Cell className="px-3 py-3 sm:px-4 md:pr-5"><ValueChip field={change.valueField} value={change.newValue} side="after" /></TableMarkup.Cell>
+                            <TableMarkup.Cell className="px-3 py-3 align-top sm:px-4 md:pr-5"><ChangeValue change={change} side="after" /></TableMarkup.Cell>
                           </TableMarkup.Row>
                         ))}
                       </TableMarkup.Body>

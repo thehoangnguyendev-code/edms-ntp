@@ -62,7 +62,7 @@ export function buildAccountActions(input: AccountActionInput): AccountAction[] 
   if (input.canResetMfa) {
     actions.push({
       key: "resetMfa",
-      label: "Reset MFA",
+      label: tr("Reset MFA"),
       description: tr("The user lost the device of their authenticator. They are signed out and set up multi-factor authentication again at the next sign-in. Needs your electronic signature and a reason."),
       icon: <SmartphoneNfc className="h-4 w-4" />,
       onClick: () => input.onResetMfa?.(),
@@ -71,7 +71,7 @@ export function buildAccountActions(input: AccountActionInput): AccountAction[] 
   if (input.canSuspend && user.status === "Active") {
     actions.push({
       key: "suspend",
-      label: "Suspend",
+      label: tr("Suspend"),
       description: tr("Block sign-in until a date you choose. Needs your electronic signature and a reason."),
       icon: <PauseCircle className="h-4 w-4" />,
       onClick: () => input.onSuspend?.(),
@@ -80,7 +80,7 @@ export function buildAccountActions(input: AccountActionInput): AccountAction[] 
   if (input.canReinstate && user.status === "Suspended") {
     actions.push({
       key: "reinstate",
-      label: "Reinstate",
+      label: tr("Reinstate"),
       description: tr("Set the account back to Active so the user regains full access."),
       icon: <RotateCcw className="h-4 w-4" />,
       onClick: () => input.onReinstate?.(),
@@ -89,7 +89,7 @@ export function buildAccountActions(input: AccountActionInput): AccountAction[] 
   if (input.canTerminate) {
     actions.push({
       key: "terminate",
-      label: "Terminate",
+      label: tr("Terminate"),
       description: tr("Ends employment and closes the account. This cannot be undone. Needs your electronic signature."),
       icon: <IconUserX className="h-4 w-4" />,
       destructive: true,

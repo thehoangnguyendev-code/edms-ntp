@@ -14,8 +14,8 @@ it('expands old groups in place while preserving hidden state and explicit child
 
 it('has an independent catalogue that fits the server layout limit and retains unknown preferences', () => {
   // 65 before the eight cards of the former backup module were removed (DEC-BACKUP-2026-12-04-01)
-  expect(DASHBOARD_WIDGETS).toHaveLength(57);
-  expect(new Set(DASHBOARD_WIDGETS.map(([id]) => id)).size).toBe(57);
+  expect(DASHBOARD_WIDGETS).toHaveLength(59);
+  expect(new Set(DASHBOARD_WIDGETS.map(([id]) => id)).size).toBe(59);
   expect(DASHBOARD_WIDGETS.map(([id]) => id)).not.toContain('pending-work');
   const unknown = { id: 'future-module', visible: false, width: 'half' as const };
   expect(expandDashboardWidgets([unknown])).toEqual([unknown]);

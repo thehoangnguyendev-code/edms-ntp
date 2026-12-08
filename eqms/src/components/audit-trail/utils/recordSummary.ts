@@ -1,5 +1,15 @@
 import type { AuditTrailRecord } from "@/types/auditTrail.types";
 import { formatWorkflowStatusLabel } from "@/components/audit-trail/utils/statusLabel";
+import { listItems, splitItems } from "@/components/audit-trail/utils/listItems";
+
+/** A list that changed: the field, then one line for each item that was added (+) or removed (−). Null when the value is not a list, or only the order moved. */
+const listLines = (field: string, oldValue?: string | null, newValue?: string | null): string | null => {
+  if (!listItems(field, oldValue) && !listItems(field, newValue)) return null;
+  const before = splitItems(oldValue);
+  const after = splitItems(newValue);
+  const lines = [...after.filter((item) => !before.includes(item)).map((item) => `+ ${item}`), ...before.filter((item) => !after.includes(item)).map((item) => `− ${item}`)];
+  return lines.length ? [`${field}:`, ...lines].join("\n") : null;
+};
 
 /**
  * What changed in a record, one line for each field (shown with the line breaks kept): the fields with their old and new values (a status that did not move is left out; older rows kept a synthetic
@@ -16,6 +26,8 @@ export const buildChangeSummary = (record: AuditTrailRecord) => {
       })
       .map((change) => {
         const field = change.field || "Field";
+        const list = listLines(field, change.oldValue, change.newValue);
+        if (list) return list;
         const isStatusField = /status|state/i.test(field);
         const oldValue = isStatusField ? formatWorkflowStatusLabel(change.oldValue) : change.oldValue || "-";
         const newValue = isStatusField ? formatWorkflowStatusLabel(change.newValue) : change.newValue || "-";

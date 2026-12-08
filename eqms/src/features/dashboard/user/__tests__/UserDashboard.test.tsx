@@ -47,16 +47,17 @@ describe('UserDashboard figures', () => {
     api.getPendingWorkflowActions.mockResolvedValue([]);
     renderInRouter(<UserDashboard />);
     // 40 of 75 open items; the server already counted them through the person's Revision list
-    expect(await screen.findByRole('img', { name: 'Review: 40, Share of open items' })).toBeInTheDocument();
+    const review = (await screen.findByText('Review')).closest('li') as HTMLElement;
+    expect(review).toHaveTextContent('40');
+    expect(review).toHaveTextContent('53%');
     expect(screen.getByText('75 revisions in review, approval or training')).toBeInTheDocument();
-    expect(screen.getByText('53%')).toBeInTheDocument();
   });
 
   it('no longer offers the cards taken off the library', async () => {
     api.getSummary.mockResolvedValue(summary);
     api.getPendingWorkflowActions.mockResolvedValue([]);
     renderInRouter(<UserDashboard />);
-    await screen.findByRole('img', { name: 'Review: 40, Share of open items' });
+    await screen.findByText('75 revisions in review, approval or training');
     for (const gone of ['Pending work', 'My pending actions', 'Pending review', 'Pending approval', 'Pending training', 'Effective documents', 'Document activity']) {
       expect(screen.queryByRole('region', { name: gone })).toBeNull();
       expect(screen.queryByLabelText(gone)).toBeNull();

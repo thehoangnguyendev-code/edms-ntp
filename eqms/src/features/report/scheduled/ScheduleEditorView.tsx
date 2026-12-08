@@ -25,6 +25,7 @@ import {
 } from "@/api/reports";
 import { reportError, type ReportTemplate } from "@/api/reportTemplates";
 import { tr, getCatalogLanguage } from "@/i18n";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 const blank = (): ReportScheduleDetail => ({
   id: "",
@@ -114,11 +115,14 @@ export function ScheduleEditorView() {
     ],
     [template, draft, reason, loading, getCatalogLanguage()],
   );
+  // Back is in the header only
+  const backButton = (
+    <Button size="sm" variant="outline-emerald" disabled={saving} onClick={back} className="whitespace-nowrap touch-manipulation">
+      {tr("Back")}
+    </Button>
+  );
   const actions = (
     <>
-      <Button size="sm" variant="outline-emerald" disabled={saving} onClick={back} className="whitespace-nowrap touch-manipulation">
-        {tr("Back")}
-      </Button>
       {canManage && (
         <Button size="sm" variant="outline-emerald" loading={saving} disabled={!canSave} onClick={() => void save()} className="whitespace-nowrap touch-manipulation">
           {tr("Save")}
@@ -132,12 +136,12 @@ export function ScheduleEditorView() {
       <PageHeader
         title={title}
         breadcrumbItems={reportBreadcrumbs(go, title, false, { label: tr("Scheduled Reports"), onClick: back })}
-        actions={actions}
+        actions={<>{backButton}{actions}</>}
       />
       {error && (
-        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        <WarningBanner variant="error" role="alert">
           {error}
-        </p>
+        </WarningBanner>
       )}
       {loading ? (
         <SectionLoading text="Loading report schedule…" />

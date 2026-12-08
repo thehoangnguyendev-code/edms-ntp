@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect, useCallback, useRef } from "react"
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Search, CheckCheck, Trash2, MoreVertical, MoreHorizontal, Eye, Download, X, ListChecks, TriangleAlert, RefreshCw, Check } from "lucide-react";
 import { IconFilter2 } from "@tabler/icons-react";
+import { useUrlStateSync } from "@/hooks/useUrlStateSync";
 import { downloadTableExport, type TableExportOptions } from "@/api/tableExport";
 import { TableExportModal } from "@/components/ui/modal/TableExportModal";
 import { PageHeader } from "@/components/ui/page/PageHeader";
@@ -362,7 +363,7 @@ export const NotificationsView: React.FC = () => {
   const requestSeqRef = useRef(0);
   const currentPageRef = useRef(currentPage);
   const itemsPerPageRef = useRef(itemsPerPage);
-  React.useLayoutEffect(() => {
+  useUrlStateSync({ searchParams, setSearchParams, read: (searchParams) => {
     setActiveTab((searchParams.get("tab") as NotificationFilterTab) ?? "all");
     setSearch(searchParams.get("search") ?? "");
     setStatusFilter(searchParams.get("status") ?? "all");
@@ -372,8 +373,7 @@ export const NotificationsView: React.FC = () => {
     setDateTo(searchParams.get("dateTo") ?? "");
     setCurrentPage(Math.max(1, Number(searchParams.get("page")) || 1));
     setItemsPerPage(Number(searchParams.get("limit")) || 10);
-  }, [searchParams]);
-  useEffect(() => {
+  }, write: () => {
     const params = new URLSearchParams();
     if (activeTab !== "all") params.set("tab", activeTab);
     if (search.trim()) params.set("search", search.trim());
@@ -384,8 +384,8 @@ export const NotificationsView: React.FC = () => {
     if (dateTo) params.set("dateTo", dateTo);
     if (currentPage > 1) params.set("page", String(currentPage));
     if (itemsPerPage !== 10) params.set("limit", String(itemsPerPage));
-    if (params.toString() !== searchParams.toString()) setSearchParams(params, { replace: true });
-  }, [activeTab, search, statusFilter, module, priority, dateFrom, dateTo, currentPage, itemsPerPage, searchParams, setSearchParams]);
+    return params;
+  } });
   useEffect(() => { currentPageRef.current = currentPage; }, [currentPage]);
   useEffect(() => { itemsPerPageRef.current = itemsPerPage; }, [itemsPerPage]);
 

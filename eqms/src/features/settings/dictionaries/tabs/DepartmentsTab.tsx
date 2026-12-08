@@ -39,6 +39,7 @@ import { userOptionLabel } from "@/features/settings/dictionaries/userOptionLabe
 import { useResetPageOnChange } from "@/hooks/useResetPageOnChange";
 import { tr } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 export const DepartmentsTab = React.forwardRef<
   { openAddModal: () => void },
@@ -620,12 +621,12 @@ export const DepartmentsTab = React.forwardRef<
               {tr("Are you sure you want to delete")}{" "}
               <strong>{selectedItem?.name}</strong>?
             </p>
-            <div className="text-xs bg-amber-50 border border-amber-200 rounded-lg p-3">
+            <WarningBanner variant="warning">
               <p className="text-amber-800">
                 <AlertTriangle className="h-3.5 w-3.5 text-amber-600 inline shrink-0" />{" "}
                 <span className="font-semibold">{tr("Warning:")}</span> {tr("This action cannot be undone.")}
               </p>
-            </div>
+            </WarningBanner>
           </div>
         }
         confirmText="Delete"
@@ -650,12 +651,12 @@ export const DepartmentsTab = React.forwardRef<
               {selectedItem?.isActive ? tr("deactivate") : tr("activate")}{" "}
               <strong>{selectedItem?.name}</strong>?
             </p>
-            <div className="text-xs bg-amber-50 border border-amber-200 rounded-lg p-3">
+            <WarningBanner variant="warning">
               <p className="text-amber-800">
                 <AlertTriangle className="h-3.5 w-3.5 text-amber-600 inline shrink-0" />{" "}
                 <span className="font-semibold">{tr("Warning:")}</span> {tr("This change will take effect immediately.")}
               </p>
-            </div>
+            </WarningBanner>
           </div>
         }
         confirmText={selectedItem?.isActive ? tr("Deactivate") : "Activate"}

@@ -218,14 +218,6 @@ export const UncontrolledCopyDetailView: React.FC = () => {
       </div>
 
       <div className="flex flex-wrap items-center gap-2 md:gap-3">
-        <Button
-          onClick={handleBack}
-          size="sm"
-          variant="outline-emerald"
-          className="whitespace-nowrap"
-        >
-          {tr("Back")}
-        </Button>
         {caps.canPreview && (
           <Button
             size="sm"

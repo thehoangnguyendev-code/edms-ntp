@@ -16,6 +16,7 @@ import { formatDate, formatDateTime } from '@/utils/format';
 import type { StoragePolicyController, StoragePolicyValue } from '@/features/settings/configuration/useStoragePolicyDraft';
 import { dailySeries, forecastOf, growthByPart, growthOf, jumpsOf, measurementsToCsv, withinDays, type Forecast, type Jump, type UsageSnapshot } from './storageUsage';
 import { tr, trFormat } from "@/i18n";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 export { growthOf };
 
@@ -316,9 +317,9 @@ export function StorageUsagePanel({ policy }: { policy: StoragePolicyController 
 
   const notices = (
     <>
-      {status?.scanState?.lastResult === 'FAILED' && <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">{tr("The latest scan failed. Values below are from the last successful scan and may be out of date.")}</p>}
-      {status?.scanState?.stale && status.scanState.lastResult !== 'FAILED' && <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">{tr("No recent successful scan is available. Displayed values may be out of date.")}</p>}
-      {status?.warning === true && <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">{tr("The last successful measurement reached the configured warning threshold. Check its timestamp below.")}</p>}
+      {status?.scanState?.lastResult === 'FAILED' && <WarningBanner variant="warning" role="alert">{tr("The latest scan failed. Values below are from the last successful scan and may be out of date.")}</WarningBanner>}
+      {status?.scanState?.stale && status.scanState.lastResult !== 'FAILED' && <WarningBanner variant="warning" role="status">{tr("No recent successful scan is available. Displayed values may be out of date.")}</WarningBanner>}
+      {status?.warning === true && <WarningBanner variant="warning" role="status">{tr("The last successful measurement reached the configured warning threshold. Check its timestamp below.")}</WarningBanner>}
     </>
   );
 

@@ -18,7 +18,7 @@ const summary = (data: Partial<DashboardSummary> | null, error = false): Dashboa
 const Where = () => <p data-testid="where">{useLocation().pathname}</p>;
 const Cards = ({ s }: { s: DashboardResource<DashboardSummary> }) => <>{useOverviewWidgets(s).map((card) => <div key={card.id} data-card={card.id}>{card.content}</div>)}</>;
 const show = (s = summary({ myPendingTasks: 4 })) => render(<MemoryRouter><Cards s={s} /><Where /></MemoryRouter>);
-const isoInDays = (days: number) => { const d = new Date(); d.setDate(d.getDate() + days); return d.toISOString().slice(0, 10); };
+const isoInDays = (days: number) => { const d = new Date(); d.setDate(d.getDate() + days); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((part) => String(part).padStart(2, '0')).join('-'); };
 
 beforeEach(() => {
   Object.values(api).forEach((fn) => fn.mockReset());

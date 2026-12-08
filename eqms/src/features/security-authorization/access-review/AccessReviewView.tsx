@@ -1,3 +1,4 @@
+import { useUrlStateSync } from "@/hooks/useUrlStateSync";
 import { optionText } from "@/components/ui/select/Select";
 import { trFormat as __ariaTrFormat } from "@/i18n";
 import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
@@ -92,7 +93,8 @@ export const AccessReviewView: React.FC = () => {
   const [currentPage, setCurrentPage] = useState(() => Math.max(1, Number(searchParams.get("page")) || 1));
   const [itemsPerPage, setItemsPerPage] = useState(() => Math.max(1, Number(searchParams.get("limit")) || 10));
 
-  React.useLayoutEffect(() => {
+
+  useUrlStateSync({ searchParams, setSearchParams, read: (searchParams) => {
     setSearch(searchParams.get("search") ?? "");
     setStatusFilter(searchParams.get("status") ?? "ALL");
     setCreatedFrom(searchParams.get("createdFrom") ?? "");
@@ -103,10 +105,8 @@ export const AccessReviewView: React.FC = () => {
     setSortDir(searchParams.get("sortDir") === "asc" ? "asc" : "desc");
     setCurrentPage(Math.max(1, Number(searchParams.get("page")) || 1));
     setItemsPerPage(Math.max(1, Number(searchParams.get("limit")) || 10));
-  }, [searchParams]);
-
-  useEffect(() => {
-    if (search !== debouncedSearch) return;
+  }, write: () => {
+    if (search !== debouncedSearch) return null;
     const params = new URLSearchParams();
     if (search) params.set("search", search);
     if (statusFilter !== "ALL") params.set("status", statusFilter);
@@ -118,8 +118,8 @@ export const AccessReviewView: React.FC = () => {
     if (sortDir !== "desc") params.set("sortDir", sortDir);
     if (currentPage > 1) params.set("page", String(currentPage));
     if (itemsPerPage !== 10) params.set("limit", String(itemsPerPage));
-    if (params.toString() !== searchParams.toString()) setSearchParams(params, { replace: true });
-  }, [search, debouncedSearch, statusFilter, createdFrom, createdTo, updatedFrom, updatedTo, sortKey, sortDir, currentPage, itemsPerPage, searchParams, setSearchParams]);
+    return params;
+  } });
   const [statusValues, setStatusValues] = useState<AccessReviewListOption[]>([]);
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
   const [expandedFilterSections, setExpandedFilterSections] = useState<Set<string>>(

@@ -39,6 +39,7 @@ import { ColorPickerInput } from "@/components/ui/color-picker/ColorPickerInput"
 import { useResetPageOnChange } from "@/hooks/useResetPageOnChange";
 import { tr, trFormat } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 type ResultModalState = {
   isOpen: boolean;
@@ -60,6 +61,7 @@ type DocumentTypeFormData = {
   skipReview: boolean;
   skipApproval: boolean;
   skipTraining: boolean;
+  allowsOnlineRecords: boolean;
 };
 
 /**
@@ -176,6 +178,7 @@ export const DocumentTypesView: React.FC = () => {
         skipReview: Boolean(item.skipReview),
         skipApproval: Boolean(item.skipApproval),
         skipTraining: Boolean(item.skipTraining),
+        allowsOnlineRecords: Boolean(item.allowsOnlineRecords),
       });
       setShowToggleModal(false);
       reload();
@@ -493,12 +496,12 @@ export const DocumentTypesView: React.FC = () => {
               {tr("Are you sure you want to")} {selectedItem?.isActive ? tr("deactivate") : tr("activate")}{" "}
               <strong>{selectedItem?.name}</strong>?
             </p>
-            <div className="text-xs bg-amber-50 border border-amber-200 rounded-lg p-3">
+            <WarningBanner variant="warning">
               <p className="text-amber-800">
                 <AlertTriangle className="h-3.5 w-3.5 text-amber-600 inline shrink-0" />{" "}
                 <span className="font-semibold">{tr("Warning:")}</span> {tr("This change will take effect immediately.")}
               </p>
-            </div>
+            </WarningBanner>
           </div>
         }
         confirmText={selectedItem?.isActive ? tr("Deactivate") : "Activate"}
@@ -602,6 +605,7 @@ const DocumentTypeModal: React.FC<DocumentTypeModalProps> = ({ isOpen, onClose, 
     skipReview: Boolean(item?.skipReview),
     skipApproval: Boolean(item?.skipApproval),
     skipTraining: Boolean(item?.skipTraining),
+    allowsOnlineRecords: Boolean(item?.allowsOnlineRecords),
   });
   const [isSaving, setIsSaving] = useState(false);
   const [eligibleFormats, setEligibleFormats] = useState<DocumentNameFormatItem[]>([]);
@@ -637,6 +641,7 @@ const DocumentTypeModal: React.FC<DocumentTypeModalProps> = ({ isOpen, onClose, 
         skipReview: Boolean(item.skipReview),
         skipApproval: Boolean(item.skipApproval),
         skipTraining: Boolean(item.skipTraining),
+        allowsOnlineRecords: Boolean(item.allowsOnlineRecords),
       });
     } else {
       setFormData({
@@ -652,6 +657,7 @@ const DocumentTypeModal: React.FC<DocumentTypeModalProps> = ({ isOpen, onClose, 
         skipReview: false,
         skipApproval: false,
         skipTraining: false,
+        allowsOnlineRecords: false,
       });
     }
   }, [item, isOpen]);
@@ -780,6 +786,17 @@ const DocumentTypeModal: React.FC<DocumentTypeModalProps> = ({ isOpen, onClose, 
             checked={formData.skipTraining}
             onChange={(checked) => setFormData({ ...formData, skipTraining: checked })}
             label={tr("Skip Training (no Distribution List, no impact assessment, no Training Number)")}
+            disabled={isSaving}
+          />
+        </div>
+
+        <div className="space-y-2 rounded-lg border border-slate-200 p-3 md:col-span-2">
+          <p className="text-xs sm:text-sm font-medium text-slate-700">{tr("Online Records")}</p>
+          <Checkbox
+            id="allowsOnlineRecords doc-type"
+            checked={formData.allowsOnlineRecords}
+            onChange={(checked) => setFormData({ ...formData, allowsOnlineRecords: checked })}
+            label={tr("Allow online records (an Effective document of this type can be copied into a record that people fill in and sign)")}
             disabled={isSaving}
           />
         </div>

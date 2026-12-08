@@ -41,6 +41,7 @@ import { displayDateTime } from "@/utils/format";
 import { reportsApi } from "@/api/reports";
 import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { readableCode } from "@/utils/machineText";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 const LIFECYCLE_TEXT: Record<string, string> = { ACTIVE: "Active", INACTIVE: "Disabled", DRAFT: "Draft", PENDING_APPROVAL: "Pending Approval" };
 const defaults = { status: "", sourceCode: "", format: "", orientation: "", gmp: "" };
@@ -263,8 +264,8 @@ export function ReportTemplateCatalog({ inAdministration = false }: { inAdminist
       header: tr("Report Type"),
       sort: sortable("sourceCode"),
       cell: (row) =>
-        result?.sources?.find((source) => source.value === row.sourceCode)
-          ?.label ?? readableCode(row.sourceCode),
+        tr(result?.sources?.find((source) => source.value === row.sourceCode)
+          ?.label ?? readableCode(row.sourceCode)),
     },
     {
       id: "category",
@@ -379,9 +380,9 @@ export function ReportTemplateCatalog({ inAdministration = false }: { inAdminist
         }
       />
       {error && (
-        <div
+        <WarningBanner variant="error"
           role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+         
         >
           {error}
           <Button
@@ -390,7 +391,7 @@ export function ReportTemplateCatalog({ inAdministration = false }: { inAdminist
             onClick={() => setRefresh((value) => value + 1)}
           >
             {tr("Retry")}</Button>
-        </div>
+        </WarningBanner>
       )}
       <ReportListToolbar
             searchPlaceholder="Search report templates..."

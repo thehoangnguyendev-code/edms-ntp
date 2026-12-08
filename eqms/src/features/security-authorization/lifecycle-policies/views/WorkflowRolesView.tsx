@@ -1,3 +1,4 @@
+import { useUrlStateSync } from "@/hooks/useUrlStateSync";
 import { optionText } from "@/components/ui/select/Select";
 import { useViewState } from "@/hooks/useViewState";
 import { ClearFiltersButton, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
@@ -152,7 +153,8 @@ export const WorkflowRolesView = React.forwardRef<WorkflowRolesViewHandle>((_pro
   }>("WorkflowRolesView.sort", { field: "displayOrder", direction: "asc" });
   const debouncedSearch = useDebounce(search, SEARCH_DEBOUNCE_MS);
 
-  React.useLayoutEffect(() => {
+
+  useUrlStateSync({ searchParams, setSearchParams, read: (searchParams) => {
     const sortBy = searchParams.get("sortBy");
     const allowedSortFields: SortField[] = ["displayOrder", "code", "label", "moduleKey", "createdAt", "updatedAt"];
     setSearch(searchParams.get("search") ?? "");
@@ -165,10 +167,8 @@ export const WorkflowRolesView = React.forwardRef<WorkflowRolesViewHandle>((_pro
     setUpdatedTo(searchParams.get("updatedTo") ?? "");
     setSort({ field: allowedSortFields.includes(sortBy as SortField) ? sortBy as SortField : "displayOrder", direction: searchParams.get("sortDir") === "desc" ? "desc" : "asc" });
     setPagination((current) => ({ ...current, page: Math.max(1, Number(searchParams.get("page")) || 1), limit: Math.max(1, Number(searchParams.get("limit")) || 10) }));
-  }, [searchParams]);
-
-  useEffect(() => {
-    if (search !== debouncedSearch) return;
+  }, write: () => {
+    if (search !== debouncedSearch) return null;
     const params = new URLSearchParams();
     // this list is a tab of Workflow Authorization: the tab named in the address must survive the list's own parameters
     const tab = searchParams.get("tab");
@@ -185,8 +185,8 @@ export const WorkflowRolesView = React.forwardRef<WorkflowRolesViewHandle>((_pro
     if (sort.direction !== "asc") params.set("sortDir", sort.direction);
     if (pagination.page > 1) params.set("page", String(pagination.page));
     if (pagination.limit !== 10) params.set("limit", String(pagination.limit));
-    if (params.toString() !== searchParams.toString()) setSearchParams(params, { replace: true });
-  }, [search, debouncedSearch, moduleFilter, typeFilter, statusFilter, createdFrom, createdTo, updatedFrom, updatedTo, sort, pagination.page, pagination.limit, searchParams, setSearchParams]);
+    return params;
+  } });
 
   const moduleOptions: SelectOption[] = [
     { label: "All", value: "ALL" },

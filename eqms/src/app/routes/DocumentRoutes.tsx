@@ -36,6 +36,8 @@ const RequestControlledCopyView = lazy(() => import('@/features/documents/docume
 const UncontrolledCopiesView = lazy(() => import('@/features/documents/uncontrolled-copies/UncontrolledCopiesView').then(m => ({ default: m.UncontrolledCopiesView })));
 const UncontrolledCopyDetailView = lazy(() => import('@/features/documents/uncontrolled-copies/UncontrolledCopyDetailView').then(m => ({ default: m.UncontrolledCopyDetailView })));
 const UncontrolledCopyDownloadView = lazy(() => import('@/features/documents/uncontrolled-copies/UncontrolledCopyDownloadView').then(m => ({ default: m.UncontrolledCopyDownloadView })));
+const OnlineRecordsView = lazy(() => import('@/features/documents/online-records/OnlineRecordsView').then(m => ({ default: m.OnlineRecordsView })));
+const OnlineRecordDetailView = lazy(() => import('@/features/documents/online-records/OnlineRecordDetailView').then(m => ({ default: m.OnlineRecordDetailView })));
 const ExecutedRecordsView = lazy(() => import('@/features/documents/executed-records/ExecutedRecordsView').then(m => ({ default: m.ExecutedRecordsView })));
 
 // ==================== ROUTE WRAPPER ====================
@@ -240,6 +242,10 @@ export function documentRoutes(navigate: NavigateFunction) {
       </Route>
 
       {/* Records -- the scan of every returned paper copy (and older executed forms), each user seeing only the copies they may see */}
+      {/* Online records: the people named for a record open it without the list permission; the server decides on every record */}
+      <Route path="online-records" element={<Suspense fallback={<LoadingFallback />}><OnlineRecordsView /></Suspense>} />
+      <Route path="online-records/:recordId" element={<Suspense fallback={<LoadingFallback />}><OnlineRecordDetailView mode="view" /></Suspense>} />
+      <Route path="online-records/:recordId/work" element={<Suspense fallback={<LoadingFallback />}><OnlineRecordDetailView mode="work" /></Suspense>} />
       <Route path="records" element={<Suspense fallback={<LoadingFallback />}><ExecutedRecordsView /></Suspense>} />
     </Route>
   );

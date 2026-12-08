@@ -4,6 +4,7 @@ import { BrandLogo } from "@/components/branding/BrandLogo";
 import { AuthLanguageSwitch } from "@/components/auth/AuthLanguageSwitch";
 import { tr, useLanguage } from "@/i18n";
 import type { NoticeContent } from "@/features/legal/privacy/noticeContent";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 
 /** The text of the notice in the language of the screen; each language is its own file, loaded only when it is shown. */
@@ -173,13 +174,13 @@ export const DataPrivacyNoticeView: React.FC = () => {
                       </ul>
                     )}
                     {section.notice && (
-                      <div className="flex gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3.5 sm:p-4">
+                      <WarningBanner variant="warning" className="flex gap-3">
                         <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" aria-hidden="true" />
                         <div>
                           <p className="text-sm font-semibold text-amber-900">{section.notice.title}</p>
                           <p className="mt-1 text-sm leading-6 text-amber-900/80">{section.notice.description}</p>
                         </div>
-                      </div>
+                      </WarningBanner>
                     )}
                   </div>
                 </section>

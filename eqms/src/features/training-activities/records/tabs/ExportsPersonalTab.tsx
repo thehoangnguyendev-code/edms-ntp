@@ -18,7 +18,7 @@ import { usePortalDropdown } from "@/hooks/usePortalDropdown";
 import { useServerTable } from "@/hooks/useServerTable";
 import { ReportListToolbar, type ReportSelectFilter } from "@/components/table/ReportListToolbar";
 import { trainingActivitiesApi, trainingError, trainingExportsApi, type TrainingPerson, type TrainingRecordExport } from "@/api/trainingActivities";
-import { day, localized, when, statusChange } from "@/utils/labels/trainingLabels";
+import { day, localized, saveBlob, when, statusChange } from "@/utils/labels/trainingLabels";
 import { resettingDates, useDateRange, useDepartmentNameOptions } from "@/hooks/listFilters";
 import { tr } from "@/i18n";
 import { useWaitingForMe } from "@/hooks/useWaitingForMe";
@@ -111,13 +111,8 @@ export function ExportsPersonalTab({ creating, setCreating }: { creating: boolea
   };
   const download = async (row: TrainingRecordExport) => {
     try {
-      const blob = await trainingExportsApi.download(row.id);
-      const href = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = href;
-      link.download = `training-record-${row.employeeCode ?? row.fullName}.pdf`;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(href), 1000);
+      const file = await trainingExportsApi.download(row.id);
+      saveBlob(file, file.name);
     } catch (e) {
       showToast({ type: "error", title: tr("The file could not be downloaded"), message: trainingError(e) });
     }

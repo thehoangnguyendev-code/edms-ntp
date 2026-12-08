@@ -20,6 +20,7 @@ export const PATH_ALIASES: readonly PathAlias[] = [
   ["/documents/controlled-copy", "/document-control/controlled-copy"],
   ["/documents/uncontrolled-copies", "/document-control/uncontrolled-copies"],
   ["/documents/records", "/document-control/records"],
+  ["/documents/online-records", "/document-control/online-records"],
   ["/documents/workflow", "/document-control/workflow"],
   ["/documents/templates", "/document-control/templates"],
   ["/documents/administration", "/system-administration/document-administration"],

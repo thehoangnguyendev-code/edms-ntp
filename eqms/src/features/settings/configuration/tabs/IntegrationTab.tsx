@@ -15,6 +15,7 @@ import { StorageLayoutTable } from './StorageLayoutTable';
 import { StorageProviderCards } from './StorageProviderCards';
 import { buildNasUncPath, buildStorageTestPayload, canTestStorage, retentionYearsOf, storageSubject } from './storageIntegration';
 import { tr } from "@/i18n";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 type StoragePathPreview = Awaited<ReturnType<typeof settingsApi.getStoragePathPreview>>;
 type Storage = IntegrationConfig['storage'];
@@ -202,10 +203,10 @@ export const IntegrationTab: React.FC<IntegrationTabProps> = ({ config, onChange
   );
 
   const localNote = (
-    <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+    <WarningBanner variant="warning" className="flex items-start gap-2">
       <IconAlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
       <p>{tr("Files are written to a folder on the application server. That folder is not part of the backup, so a lost disk loses them. Use MinIO or a NAS for real records.")}</p>
-    </div>
+    </WarningBanner>
   );
 
   return (

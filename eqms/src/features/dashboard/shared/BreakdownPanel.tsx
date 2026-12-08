@@ -1,5 +1,5 @@
 import { tr as __ariaTr, trFormat as __ariaTrFormat } from "@/i18n";
-import { tr } from "@/i18n";
+import { tr, getCatalogLanguage } from "@/i18n";
 import React, { memo, useCallback, useMemo, useState } from 'react';
 import { BarChart3, PieChart as PieChartIcon } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion, type Variants } from 'framer-motion';
@@ -10,8 +10,10 @@ import { ActivityBarChart } from '@/features/dashboard/shared/ActivityBarChart';
 import { LazyMount } from '@/components/dashboard/LazyMount';
 import { groupTail, share, type RankedCount } from '@/features/dashboard/shared/dashboardMetrics';
 import { PanelError } from '@/components/dashboard/dashboardParts';
-import { Card, CardHeader } from '@/components/dashboard/dashboardUi';
+import { Card } from '@/components/dashboard/dashboardUi';
+import { CardTop } from '@/components/dashboard/dashboardCards';
 import type { DashboardResource } from '@/features/dashboard/shared/useDashboardResource';
+import styles from '@/features/dashboard/shared/BreakdownPanel.module.css';
 
 export type View = 'bar' | 'donut';
 
@@ -52,8 +54,6 @@ const MAX_SLICES = 8;
 const COLUMN_WIDTH = 64;
 const CHART_HEIGHT = 248;
 
-/** Both views, and every loading/empty/error state, share this height so switching never resizes the card. */
-const BODY_HEIGHT = 'h-[456px] sm:h-[280px]';
 
 export type ColorFor = (row: RankedCount, index: number) => string;
 
@@ -63,7 +63,7 @@ const paletteColor: ColorFor = (row, index) => (row.key === 'OTHER' ? OTHER_COLO
 const Legend = memo(function Legend({ rows, total, colorFor, active = null, onActive }: { rows: RankedCount[]; total: number; colorFor: ColorFor; active?: number | null; onActive?: (index: number | null) => void }) {
   const reduceMotion = useReducedMotion();
   return (
-    <ul className="max-h-[160px] space-y-0.5 overflow-y-auto custom-scrollbar sm:max-h-[248px]">
+    <ul className={`${styles.legend} space-y-0.5 overflow-y-auto custom-scrollbar`}>
       {rows.map((row, index) => (
         <motion.li
           key={row.key}
@@ -99,8 +99,8 @@ const Columns = memo(function Columns({ rows, total, valueLabel, colorFor }: { r
   const names = useMemo(() => new Map(rows.map((row) => [row.shortCode, row.name])), [rows]);
   const titleFor = useCallback((label: string) => names.get(label) ?? label, [names]);
   return (
-    <div className="grid h-full grid-cols-1 items-center gap-4 p-4 sm:grid-cols-[minmax(0,1fr)_minmax(200px,280px)]">
-      <div className="h-[200px] overflow-x-auto custom-scrollbar sm:h-full">
+    <div className={`${styles.split} ${styles.columns}`}>
+      <div className={`${styles.plot} overflow-x-auto custom-scrollbar`}>
         <div className="h-full" style={{ minWidth: rows.length * COLUMN_WIDTH + 60 }}>
           <ActivityBarChart data={data} color={BREAKDOWN_PALETTE[0]} colors={colors} valueLabel={valueLabel} titleFor={titleFor} height={CHART_HEIGHT} showValues />
         </div>
@@ -156,7 +156,7 @@ const Donut = memo(function Donut({ rows, total, centerCaption, colorFor }: { ro
   }, [slices]);
 
   return (
-    <div className="grid h-full grid-cols-1 items-center gap-4 p-4 sm:grid-cols-[200px_minmax(0,1fr)]">
+    <div className={`${styles.split} ${styles.donut}`}>
       <LazyMount className="relative mx-auto h-[200px] w-[200px]" placeholder={<div className="mx-auto h-full w-full animate-pulse rounded-full bg-slate-50" aria-hidden />}>
         <ChartCanvas config={config} ariaLabel={__ariaTrFormat("Share of each group: {v1}", { v1: slices.map((slice) => `${slice.name} ${slice.value}`).join(', ') })} />
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
@@ -196,6 +196,8 @@ export interface BreakdownPanelProps {
   idPrefix: string;
   /** The view shown first: 'bar' (tab 1) or 'donut' (tab 2). */
   defaultView?: View;
+  /** The row names are fixed words of the system (statuses), not names people typed: show them in the person's language. */
+  translateNames?: boolean;
   /** Overrides the shared palette, e.g. for statuses that carry a meaning. */
   colorFor?: ColorFor;
   className?: string;
@@ -206,7 +208,7 @@ export interface BreakdownPanelProps {
  * the columns show every row, the ring folds the smallest ones into "Other" so it stays readable.
  */
 export const BreakdownPanel: React.FC<BreakdownPanelProps> = ({
-  title, subtitle, idleSubtitle, resource, valueLabel, centerCaption, chartLabel, emptyLabel, errorMessage, idPrefix, defaultView = 'bar', colorFor = paletteColor, className,
+  title, subtitle, idleSubtitle, resource, valueLabel, centerCaption, chartLabel, emptyLabel, errorMessage, idPrefix, defaultView = 'bar', colorFor = paletteColor, className, translateNames,
 }) => {
   const [view, setView] = useState<View>(defaultView);
   const [direction, setDirection] = useState<1 | -1>(1);
@@ -216,16 +218,20 @@ export const BreakdownPanel: React.FC<BreakdownPanelProps> = ({
     setDirection(VIEW_ORDER.indexOf(next) >= VIEW_ORDER.indexOf(view) ? 1 : -1);
     setView(next as View);
   };
-  const rows = useMemo(() => [...(resource.data ?? [])].sort((a, b) => b.value - a.value || a.name.localeCompare(b.name)), [resource.data]);
+  const language = getCatalogLanguage();
+  const rows = useMemo(() => (resource.data ?? [])
+    .map((row) => (translateNames ? { ...row, name: tr(row.name), shortCode: tr(row.shortCode) } : row))
+    .sort((a, b) => b.value - a.value || a.name.localeCompare(b.name)), [resource.data, translateNames, language]);
   const total = rows.reduce((sum, row) => sum + row.value, 0);
   const ringRows = useMemo(() => groupTail(rows, MAX_SLICES), [rows]);
   const summary = rows.map((row) => `${row.name} ${row.value}`).join(', ');
 
   return (
-    <Card className={className} aria-label={title}>
-      <CardHeader
+    <Card className={`${styles.card} ${className ?? ''}`} aria-label={title}>
+      <CardTop
+        icon={PieChartIcon}
         title={title}
-        subtitle={resource.data ? subtitle(total, rows.length) : idleSubtitle}
+        sub={resource.data ? subtitle(total, rows.length) : idleSubtitle}
         right={
           <TabNav
             tabs={VIEWS}
@@ -239,7 +245,7 @@ export const BreakdownPanel: React.FC<BreakdownPanelProps> = ({
           />
         }
       />
-      <div id={`${idPrefix}-panel-${view}`} role="tabpanel" aria-labelledby={`${idPrefix}-tab-${view}`} className={`${BODY_HEIGHT} relative overflow-hidden`}>
+      <div id={`${idPrefix}-panel-${view}`} role="tabpanel" aria-labelledby={`${idPrefix}-tab-${view}`} className={`${styles.body} relative overflow-hidden`}>
         {resource.error ? (
           <div className="flex h-full items-center justify-center">
             <PanelError message={errorMessage} onRetry={resource.reload} />

@@ -733,7 +733,7 @@ export const DestroyControlledCopyView: React.FC = () => {
                 </div>
 
                 {/* Evidence Requirements */}
-                <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 md:p-5">
+                <WarningBanner variant="info">
                   <h4 className="text-sm font-semibold text-blue-900 mb-3 flex items-center gap-2">
                     {tr("Photo Requirements")}
                   </h4>
@@ -751,11 +751,11 @@ export const DestroyControlledCopyView: React.FC = () => {
                       <span>{tr("Photo taken immediately after destruction")}</span>
                     </li>
                   </ul>
-                </div>
+                </WarningBanner>
               </>
             ) : (
               /* Lost Case - No Evidence Required */
-              <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 md:p-5">
+              <WarningBanner variant="warning">
                 <h4 className="text-sm font-semibold text-amber-900 mb-3 flex items-center gap-2">
                   {tr("Lost Controlled Copy Report")}
                 </h4>
@@ -776,14 +776,14 @@ export const DestroyControlledCopyView: React.FC = () => {
                     <span>{tr("Investigation may be initiated per company policy")}</span>
                   </li>
                 </ul>
-              </div>
+              </WarningBanner>
             )}
           </div>
         </FormSection>
       </div>
 
       {/* Summary Block */}
-      <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 md:p-5">
+      <WarningBanner variant="success">
         <h3 className="text-sm font-semibold text-emerald-900 mb-3 flex items-center gap-2">
           {tr("Submission Summary")}
         </h3>
@@ -803,7 +803,7 @@ export const DestroyControlledCopyView: React.FC = () => {
             </li>
           )}
         </ul>
-      </div>
+      </WarningBanner>
 
       {/* Footer Actions */}
       <div className="flex items-center gap-3">

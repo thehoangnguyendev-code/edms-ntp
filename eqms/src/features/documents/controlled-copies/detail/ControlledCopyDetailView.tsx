@@ -737,7 +737,7 @@ export const ControlledCopyDetailView: React.FC<ControlledCopyDetailViewProps> =
     ...(evidenceRows.length > 0 || Boolean(controlledCopy.destructionType)
       ? [{ id: "evidence" as TabType, label: "Evidence" }]
       : []),
-    ...(hasScanRecord ? [{ id: "records" as TabType, label: "Records" }] : []),
+    ...(hasScanRecord ? [{ id: "records" as TabType, label: "Scanned Records" }] : []),
     { id: "signatures" as TabType, label: tr("Signatures") },
     { id: "audit" as TabType, label: tr("Audit Trail") },
   ];
@@ -1283,17 +1283,6 @@ export const ControlledCopyDetailView: React.FC<ControlledCopyDetailViewProps> =
 
       {/* Footer Action Buttons */}
       <div className="flex items-center gap-2 md:gap-3 flex-wrap">
-        <Button
-          onClick={() => {
-            setIsNavigating(true);
-            onBack();
-          }}
-          variant="outline-emerald"
-          size="sm"
-          className="whitespace-nowrap flex items-center gap-1.5 md:gap-2 touch-manipulation"
-        >
-          {tr("Back")}
-        </Button>
         {isBatchParent && !isCapabilityLoading && cancelDecision?.allowed && (
           <Button
             onClick={handleCancelDistribution}

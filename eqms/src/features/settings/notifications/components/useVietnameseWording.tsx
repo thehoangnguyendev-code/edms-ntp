@@ -9,6 +9,7 @@ import { notificationPolicyApi, type NotificationTranslation } from "@/api/notif
 import { tr, trFormat } from "@/i18n";
 import { TokenTextField } from "./TokenTextField";
 import { RichTextEditor } from "./RichTextEditor";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 type Field = "title" | "summary" | "subject" | "body" | "actionLabel";
 type Form = Record<Field, string>;
@@ -144,9 +145,9 @@ export function useVietnameseWording({ eventCode, channel, english, opened, read
     return (
       <div className="space-y-4">
         {info.translation?.outdated && (
-          <p role="status" className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <WarningBanner variant="warning" role="status">
             {tr("The English wording changed after this translation was saved. English is sent to everybody until you check the translation and save it again.")}
-          </p>
+          </WarningBanner>
         )}
         {!info.translation && (
           <p role="status" className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600">

@@ -7,6 +7,7 @@ import { trainingError, trainingPaperApi } from "@/api/trainingActivities";
 import { saveBlob } from "@/utils/labels/trainingLabels";
 import { displayDateTime } from "@/utils/format";
 import { tr } from "@/i18n";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 /**
  * The attendance list of the activity in the form APD.0117 (SOP.0003 5.3.4), filled in the Word template that Training Administration enabled. One button opens it in a window as the PDF is made
@@ -20,7 +21,6 @@ export function AttendanceListExport({ activityId, trainingNumber }: { activityI
   const [url, setUrl] = useState("");
   const [error, setError] = useState("");
   const [madeAt, setMadeAt] = useState("");
-  const name = (ext: string) => `${trainingNumber.replace(/\//g, "-")}-APD.0117.${ext}`;
 
   const load = useCallback(async () => {
     setBusy("load");
@@ -48,7 +48,8 @@ export function AttendanceListExport({ activityId, trainingNumber }: { activityI
   const download = async (format: "docx" | "pdf") => {
     setBusy(format);
     try {
-      saveBlob(await trainingPaperApi.attendanceList(activityId, format), name(format));
+      const file = await trainingPaperApi.attendanceList(activityId, format);
+      saveBlob(file, file.name);
     } catch (e) {
       showToast({ type: "error", title: tr("The attendance list was not exported"), message: trainingError(e) });
     } finally {
@@ -93,7 +94,7 @@ export function AttendanceListExport({ activityId, trainingNumber }: { activityI
           className="max-w-6xl backdrop-blur-none"
         >
           {error ? (
-            <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
+            <WarningBanner variant="error" role="alert">{error}</WarningBanner>
           ) : busy === "load" && !url ? (
             <p className="py-12 text-center text-sm text-slate-500">{tr("Making the attendance list...")}</p>
           ) : url ? (

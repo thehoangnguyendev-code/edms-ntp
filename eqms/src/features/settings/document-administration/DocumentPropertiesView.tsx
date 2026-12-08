@@ -384,12 +384,12 @@ export const DocumentPropertiesView: React.FC = () => {
       )}
 
       {!loading && error && (
-        <div className="flex flex-col items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-8 text-center">
+        <WarningBanner variant="warning" className="flex flex-col items-center gap-3 text-center">
           <p className="text-sm font-medium text-amber-800">{tr("Unable to load document properties.")}</p>
           <Button size="sm" variant="outline" onClick={load}>
             {tr("Retry")}
           </Button>
-        </div>
+        </WarningBanner>
       )}
 
       {!loading && !error && documents && (
@@ -696,7 +696,7 @@ export const DocumentPropertiesView: React.FC = () => {
                 </p>
               </Group>
             </div>
-            <div className="mt-4 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2.5 text-xs text-sky-800">
+            <WarningBanner variant="info" className="mt-4">
               {tr("Want to configure a rule that prevents duplicate Reviewers/Approvers (Segregation of Duties)? See at")}{" "}
               <button
                 type="button"
@@ -706,7 +706,7 @@ export const DocumentPropertiesView: React.FC = () => {
                 {tr("Security & Authorization > Segregation of Duties")}
               </button>
               .
-            </div>
+            </WarningBanner>
           </section>
 
           {/* Document Review: the reminders to the Author before the review date */}

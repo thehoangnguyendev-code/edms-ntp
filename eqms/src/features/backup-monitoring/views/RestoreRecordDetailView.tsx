@@ -15,7 +15,7 @@ import { backupMonitoringApi, type RestoreRecordDetail } from "@/api/backupMonit
 import { formatDateTime } from "@/utils/backupFormat";
 import { tr } from "@/i18n";
 import { MonitoringPage } from "@/features/backup-monitoring/components/MonitoringPage";
-import { errorOf, localStamp, modeLabel, restoredTo, statusText } from "@/features/backup-monitoring/labels";
+import { errorOf, localStamp, modeLabel, restoredTo, rowTableLabel, statusText } from "@/features/backup-monitoring/labels";
 
 type Decision = "APPROVED" | "REJECTED";
 const MEANING: Record<Decision, { code: string; name: string }> = {
@@ -133,7 +133,7 @@ export const RestoreRecordDetailView: React.FC = () => {
                 <Fact label="Rows">
                   {Object.entries(record.rowCounts).map(([table, n]) => (
                     <div key={table} className="font-normal">
-                      <span className="font-mono text-xs">{table}</span>: {Number(n).toLocaleString()}
+                      {rowTableLabel(table)}: {Number(n).toLocaleString()}
                     </div>
                   ))}
                 </Fact>

@@ -596,17 +596,20 @@ export const NotificationEventView: React.FC<{
         : ROUTES.SETTINGS.NOTIFICATIONS_EVENT_EMAIL(eventCode),
     );
 
+  // Back is in the header only
+  const backButton = (
+    <Button
+      size="sm"
+      variant="outline-emerald"
+      className="whitespace-nowrap"
+      onClick={() => navigateBack(go, null, backPath)}
+    >
+      {tr("Back")}
+    </Button>
+  );
   // the same buttons above and under the screen, so that they are at hand wherever the person is on a long page
   const actionButtons = (
     <>
-      <Button
-        size="sm"
-        variant="outline-emerald"
-        className="whitespace-nowrap"
-        onClick={() => navigateBack(go, null, backPath)}
-      >
-        {tr("Back")}
-      </Button>
       {!isEmail ? (
         <Button
           size="sm"
@@ -683,6 +686,7 @@ export const NotificationEventView: React.FC<{
         breadcrumbItems={breadcrumb(navigate, !canManage, channel)}
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            {backButton}
             {actionButtons}
           </div>
         }

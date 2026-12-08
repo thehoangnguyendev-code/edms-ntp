@@ -21,6 +21,7 @@ vi.mock("@/hooks/useNavigateWithLoading", () => ({
   useNavigateWithLoading: () => ({ navigateTo: vi.fn(), isNavigating: false }),
 }));
 
+vi.mock("@/features/documents/online-records/OnlineRecordCreate", () => ({ OnlineRecordCreate: () => null }));
 vi.mock("@/components/ui/toast", () => ({
   useToast: () => ({ showToast: vi.fn() }),
 }));

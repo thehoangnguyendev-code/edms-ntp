@@ -13,6 +13,7 @@ import {
   type SystemLocalizationSettings,
 } from '@/config/localization';
 import { LANGUAGE_OPTIONS, useLanguage, tr } from "@/i18n";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 interface LocalizationTabProps {
   onRegisterSaveHandler?: ((handler: (() => Promise<void>) | null) => void);
@@ -93,7 +94,7 @@ export const LocalizationTab: React.FC<LocalizationTabProps> = ({ onRegisterSave
       </div>
     </FormSection>
 
-    <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-900">{t('preferences.languageBanner', 'The interface language is saved for each account. You may customize regional formats; resetting restores the administrator values.')}</div>
+    <WarningBanner variant="success">{t('preferences.languageBanner', 'The interface language is saved for each account. You may customize regional formats; resetting restores the administrator values.')}</WarningBanner>
 
     <FormSection title={t('preferences.regional', 'Regional Format Preferences')} icon={<Globe className="h-4 w-4" />}>
       <div className="space-y-5">

@@ -56,7 +56,7 @@ export const GlobalSearchButton: React.FC = () => {
       >
         <Search className="h-5 w-5 md:h-6 md:w-6" />
       </Button>
-      <GlobalSearchDialog isOpen={isOpen} onClose={close} />
+      <GlobalSearchDialog isOpen={isOpen} onClose={close} originRef={buttonRef} />
     </>
   );
 };

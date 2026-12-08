@@ -38,6 +38,7 @@ import { useResetPageOnChange } from "@/hooks/useResetPageOnChange";
 import { readableCode } from "@/utils/machineText";
 import { tr } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 export const DocumentComponentsTab: React.FC = () => {
   const navigate = useNavigate();
@@ -246,12 +247,12 @@ export const DocumentComponentsTab: React.FC = () => {
         description={
           <div className="space-y-3">
             <p>{tr("Are you sure you want to")} {selectedItem?.isActive ? tr("deactivate") : tr("activate")} <strong>{selectedItem?.name}</strong>?</p>
-            <div className="text-xs bg-amber-50 border border-amber-200 rounded-lg p-3">
+            <WarningBanner variant="warning">
               <p className="text-amber-800">
                 <AlertTriangle className="h-3.5 w-3.5 text-amber-600 inline shrink-0" />{" "}
                 <span className="font-semibold">{tr("Warning:")}</span> {tr("Deactivating a component removes it from any Document Name Format that still references it the next time that format is edited.")}
               </p>
-            </div>
+            </WarningBanner>
           </div>
         }
         confirmText={selectedItem?.isActive ? tr("Deactivate") : "Activate"}

@@ -351,6 +351,8 @@ export interface TrainingFileNameForm { form: string; label: string; pattern: st
 export interface TrainingSettings {
   passPercent: number; documentTrainingDaysDefault: number; annualRequirementDueMonth: number; annualRequirementDueDay: number;
   absenceRetrainMonths: number; retentionYearsAfterLeaving: number; reviewReadyReminderDays: number; reviewOpenReminderDays: number; resultsDueDays: number; /** How the days to send the results to QA are counted (SOP.0003 5.3.7). */ resultsDueDayType: "WORKING_MON_FRI" | "WORKING_MON_SAT" | "CALENDAR"; /** The days after the start during which a person counts as a new employee in Training Compliance (SOP.0003 5.1, initial training). */ initialTrainingDays: number; /** Warn when a session is scheduled after the due date of its activity. */ warnScheduledAfterDue: boolean; /** Days before the due date of a self-reading when a person who has not signed is reminded (first, earlier; second, later). */ selfReadingReminderFirstDays: number; selfReadingReminderSecondDays: number; /** Days after the due date of a training before the organizer is reminded of a person still absent without a make-up training. */ makeupReminderDays: number; /** Who gives the Training Number: the system (AUTO) or the person creating the document (MANUAL). */ trainingNumberEntryMode: "AUTO" | "MANUAL"; /** The departments that stand for HR and QA in the initial training (SOP.0003 5.1). */ hrDepartmentId?: string | null; qaDepartmentId?: string | null; /** The month (1 to 12) QA is reminded to print the personal training records, and whether a changed record is e-mailed to the head of the unit (SOP.0003 5.3.10). */ recordPrintReminderMonth: number; recordEmailToHead: boolean; version: number; updatedAt?: string;
+  /** The people who prepare the training room and are told by e-mail (SOP.0003 5.3.6). */
+  venueContacts?: { id: string; fullName: string; employeeCode: string }[];
   /** The pattern of the name of the file downloaded for each form (Training Properties, File Names). */
   downloadFileNames: TrainingFileNameForm[];
 }
@@ -390,7 +392,7 @@ export const trainingSettingsApi = {
   get: async () => (await apiClient.get<TrainingSettings>("/training/settings")).data,
   numberCounters: async (params: { page: number; limit: number }) => (await apiClient.get<TrainingPage<TrainingNumberCounter>>("/training/settings/number-counters", { params })).data,
   raiseNumberCounter: async (body: { departmentId: string; year: number; lastSerial: number; reason: string }) => (await apiClient.post<TrainingPage<TrainingNumberCounter>>("/training/settings/number-counters/raise", body)).data,
-  update: async (body: Omit<Partial<TrainingSettings>, "downloadFileNames"> & { downloadFileNames?: Record<string, string>; unitDepartmentsSent?: boolean; version: number; reason?: string }) => (await apiClient.put<TrainingSettings>("/training/settings", body)).data,
+  update: async (body: Omit<Partial<TrainingSettings>, "downloadFileNames"> & { downloadFileNames?: Record<string, string>; unitDepartmentsSent?: boolean; venueContactUserIds?: string[]; version: number; reason?: string }) => (await apiClient.put<TrainingSettings>("/training/settings", body)).data,
 };
 
 /** The rule of the code of a Training Requirement, a Training Matrix or a Training Assessment (Training Administration, Code Rules). */
@@ -506,7 +508,7 @@ export interface TrainingComplianceSummary {
   /** The same figures for each Work Position of the matrix. */ positions?: TrainingComplianceSummaryPosition[];
   peopleWithoutPosition: number; /** People whose department is not one of the dictionary: they are in no list of a department. */ peopleWithoutDepartment?: number; overdueActivities: number; dueSoonActivities: number; linesBeyondSopWindow?: number; openReviews?: number; /** New employees, and those of them who still miss a training. */ newEmployees?: number; newEmployeesWithGaps?: number;
 }
-export interface TrainingComplianceSummaryPosition { id: string; name: string; people: number; required: number; ok: number; missing: number; updateNeeded: number; due: number; percentTrained: number | null }
+export interface TrainingComplianceSummaryPosition { id: string; /** Given when every department is counted. */ departmentName?: string; name: string; people: number; required: number; ok: number; missing: number; updateNeeded: number; due: number; percentTrained: number | null }
 export interface TrainingGapTraining { id: string; code?: string | null; title: string; people: number; missing: number; updateNeeded: number; due: number }
 export interface TrainingGapTrainings { data: TrainingGapTraining[]; matrixVersionNo?: number; matrixEffectiveAt?: string | null; generatedAt?: string }
 export interface TrainingGap { pid: string; fullName: string; avatar?: string | null; employeeCode?: string | null; positionName?: string | null; title: string; code?: string | null; annualRequired: boolean; lastDone?: string | null; status: "MISSING" | "UPDATE_NEEDED" | "DUE" | "OK"; lastRevision?: string | null; requiredRevision?: string | null; /** Started in the last days that Training Properties allows. */ isNew?: boolean; /** Holds no Work Position: only the rows for all employees apply. */ noRole?: boolean; allEmployees?: boolean; /** The Department that gives the training. */ unitName?: string | null; tname?: string | null; dnum?: string | null }
@@ -528,11 +530,18 @@ export const trainingCheckInApi = {
   checkIn: async (body: { code: string; signatureToken: string }) => (await apiClient.post<{ activityId: string; trainingNumber: string; sessionNo: number }>("/training/me/check-in", body)).data,
 };
 
+/** A downloaded file under the name the server gave it (for a form: the pattern set in Training Properties, with the copy number of a paper print). A screen never makes up its own. */
+function namedFile(response: { data: Blob; headers?: unknown }): File {
+  const disposition = String((response.headers as Record<string, unknown> | undefined)?.["content-disposition"] ?? "");
+  const name = /filename="?([^";]+)"?/i.exec(disposition)?.[1] ?? "download";
+  return new File([response.data], name, { type: response.data.type });
+}
+
 /** The forms of Training written in the Word template of the company (APD.0118, APD.0108, FRM.0044, APD.0024, FRM.0007), as Word or PDF. */
 export type TrainingFormFormat = "docx" | "pdf";
 async function trainingForm(path: string, format: TrainingFormFormat, params: Record<string, string | number | undefined> = {}) {
   try {
-    return (await apiClient.get<Blob>(path, { params: { ...params, format }, responseType: "blob" })).data;
+    return namedFile(await apiClient.get<Blob>(path, { params: { ...params, format }, responseType: "blob" }));
   } catch (e) {
     const response = (e as { response?: { data?: unknown } }).response;
     if (response?.data instanceof Blob) {
@@ -543,7 +552,7 @@ async function trainingForm(path: string, format: TrainingFormFormat, params: Re
 }
 async function trainingPaperForm(path: string, format: TrainingFormFormat, reason?: string, departmentId?: string) {
   try {
-    return (await apiClient.post<Blob>(path, { format, reason, departmentId }, { responseType: "blob" })).data;
+    return namedFile(await apiClient.post<Blob>(path, { format, reason, departmentId }, { responseType: "blob" }));
   } catch (e) {
     const response = (e as { response?: { data?: unknown } }).response;
     if (response?.data instanceof Blob) {
@@ -585,7 +594,7 @@ export const trainingPaperApi = {
   /** The attendance list of the activity in the form APD.0117, as Word or PDF. */
   attendanceList: async (activityId: string, format: "docx" | "pdf", preview = false) => {
     try {
-      return (await apiClient.get<Blob>(`/training/activities/${activityId}/attendance-list`, { params: { format, preview: preview || undefined }, responseType: "blob" })).data;
+      return namedFile(await apiClient.get<Blob>(`/training/activities/${activityId}/attendance-list`, { params: { format, preview: preview || undefined }, responseType: "blob" }));
     } catch (e) {
       const response = (e as { response?: { data?: unknown } }).response;
       if (response?.data instanceof Blob) {
@@ -613,7 +622,7 @@ export const trainingPaperApi = {
   setMode: async (sessionId: string, mode: string, reason?: string) => (await apiClient.post(`/training/sessions/${sessionId}/delivery-mode`, { mode, reason })).data,
   print: async (sessionId: string, reason?: string) => {
     try {
-      return (await apiClient.post<Blob>(`/training/sessions/${sessionId}/paper-pack`, { reason }, { responseType: "blob" })).data;
+      return namedFile(await apiClient.post<Blob>(`/training/sessions/${sessionId}/paper-pack`, { reason }, { responseType: "blob" }));
     } catch (e) {
       // With a blob response the error body is a blob too; read it so that the stable code reaches trainingError.
       const response = (e as { response?: { data?: unknown } }).response;
@@ -712,7 +721,7 @@ export const trainingBatchExportsApi = {
   create: async (body: { departmentId: string; year: number; reason: string; approverUserId: string; signatureToken: string }) => (await apiClient.post<TrainingExportBatch>("/training/record-exports/batches", body)).data,
   approve: async (id: string, signatureToken: string) => (await apiClient.post<TrainingExportBatch>(`/training/record-exports/batches/${id}/approve`, { signatureToken })).data,
   reject: async (id: string, reason: string) => (await apiClient.post<TrainingExportBatch>(`/training/record-exports/batches/${id}/reject`, { reason })).data,
-  download: async (id: string) => (await apiClient.get<Blob>(`/training/record-exports/batches/${id}/download`, { responseType: "blob" })).data,
+  download: async (id: string) => namedFile(await apiClient.get<Blob>(`/training/record-exports/batches/${id}/download`, { responseType: "blob" })),
 };
 
 export interface TrainingPersonnelReviewSummary {
@@ -909,47 +918,31 @@ export const trainingFollowUpApi = {
   submitRequiredPeople: async (lineId: string, signatureToken: string) => (await apiClient.post<TrainingRequiredList>(`/training/impact-lines/${lineId}/required-people/submit`, { signatureToken })).data,
 };
 
+/** A compliance print. A refusal comes back as a blob and is read so that its code can be shown. */
+async function printedFile(url: string, params: Record<string, string | number | boolean | undefined>) {
+  try {
+    return namedFile(await apiClient.get<Blob>(url, { params, responseType: "blob" }));
+  } catch (e) {
+    const response = (e as { response?: { data?: unknown } }).response;
+    if (response?.data instanceof Blob) {
+      try { response.data = JSON.parse(await response.data.text()); } catch { /* keep the original error */ }
+    }
+    throw e;
+  }
+}
+
 export const trainingComplianceApi = {
   /** The training activities planned for a training (a topic by its name, a document by its number), to add people to. */
   plannedTrainings: async (params: { topicName?: string; documentNumber?: string }) => (await apiClient.get<{ data: TrainingPlannedSession[] }>("/training/compliance/planned-trainings", { params })).data.data,
-  summary: async (departmentId?: string) => (await apiClient.get<TrainingComplianceSummary>("/training/compliance/summary", { params: { departmentId } })).data,
+  summary: async (departmentId?: string, search?: string) => (await apiClient.get<TrainingComplianceSummary>("/training/compliance/summary", { params: { departmentId, search } })).data,
+  summaryPositions: async (params: Record<string, string | number | boolean | undefined>) => (await apiClient.get<TrainingPage<TrainingComplianceSummaryPosition>>("/training/compliance/summary/positions", { params })).data,
   coverage: async (params: Record<string, string | number | undefined>) => (await apiClient.get<TrainingPage<TrainingGap>>("/training/compliance/coverage", { params })).data,
   gapTrainings: async (departmentId?: string) => (await apiClient.get<TrainingGapTrainings>("/training/compliance/coverage/trainings", { params: { departmentId } })).data,
   positions: async (departmentId?: string) => (await apiClient.get<CompletionPosition[]>("/training/compliance/positions", { params: { departmentId } })).data,
   cellDetail: async (params: { departmentId?: string; personId: string; rowId: string }) => (await apiClient.get<CompletionCellDetail>("/training/compliance/matrix-completion/cell", { params })).data,
-  printCompletion: async (params: Record<string, string | number | boolean | undefined>) => {
-    try {
-      return (await apiClient.get<Blob>("/training/compliance/matrix-completion/print", { params, responseType: "blob" })).data;
-    } catch (e) {
-      const response = (e as { response?: { data?: unknown } }).response;
-      if (response?.data instanceof Blob) {
-        try { response.data = JSON.parse(await response.data.text()); } catch { /* keep the original error */ }
-      }
-      throw e;
-    }
-  },
-  printSummary: async (params: Record<string, string | number | boolean | undefined>) => {
-    try {
-      return (await apiClient.get<Blob>("/training/compliance/summary/print", { params, responseType: "blob" })).data;
-    } catch (e) {
-      const response = (e as { response?: { data?: unknown } }).response;
-      if (response?.data instanceof Blob) {
-        try { response.data = JSON.parse(await response.data.text()); } catch { /* keep the original error */ }
-      }
-      throw e;
-    }
-  },
-  printGaps: async (params: Record<string, string | number | boolean | undefined>) => {
-    try {
-      return (await apiClient.get<Blob>("/training/compliance/coverage/print", { params, responseType: "blob" })).data;
-    } catch (e) {
-      const response = (e as { response?: { data?: unknown } }).response;
-      if (response?.data instanceof Blob) {
-        try { response.data = JSON.parse(await response.data.text()); } catch { /* keep the original error */ }
-      }
-      throw e;
-    }
-  },
+  printCompletion: (params: Record<string, string | number | boolean | undefined>) => printedFile("/training/compliance/matrix-completion/print", params),
+  printSummary: (params: Record<string, string | number | boolean | undefined>) => printedFile("/training/compliance/summary/print", params),
+  printGaps: (params: Record<string, string | number | boolean | undefined>) => printedFile("/training/compliance/coverage/print", params),
   matrixCompletion: async (params: Record<string, string | number | boolean | undefined>) => (await apiClient.get<MatrixCompletion>("/training/compliance/matrix-completion", { params })).data,
 };
 
@@ -959,7 +952,7 @@ export interface CompletionColumn { rowId: string; group: "FACTORY_GENERAL" | "D
 export interface CompletionCellDetail {
   person: { id: string; fullName: string; employeeCode?: string | null; department?: string | null; positions?: string | null };
   requirement: { code?: string | null; title: string; group: "FACTORY_GENERAL" | "DEPARTMENT_GENERAL" | "SOP"; annual: boolean; sop: boolean; currentRevision?: string | null };
-  state: CompletionState; reason: string; lastDoneOn?: string | null; lastRevision?: string | null; lastTrainingNumber?: string | null; lastActivityId?: string | null; nextDueOn?: string | null;
+  state: CompletionState; requiredRevision?: string | null; periodMonths: number; lastDoneOn?: string | null; lastRevision?: string | null; lastTrainingNumber?: string | null; lastActivityId?: string | null; nextDueOn?: string | null;
   records: { id: string; recordNo: number; trainingNumber: string; activityId?: string | null; completedOn: string; documentRevision?: string | null; method: string; result: string; voided: boolean; voidReason?: string | null }[];
   openTrainings: { id: string; trainingNumber: string; trainingTopics: string; status: string; dueDate?: string | null; scheduledOn?: string | null }[];
 }
@@ -1049,7 +1042,7 @@ export const trainingExportsApi = {
   create: async (body: { personUserId: string; reason: string; approverUserId: string; signatureToken: string }) => (await apiClient.post<TrainingRecordExport>("/training/record-exports", body)).data,
   approve: async (id: string, signatureToken: string) => (await apiClient.post<TrainingRecordExport>(`/training/record-exports/${id}/approve`, { signatureToken })).data,
   reject: async (id: string, reason: string) => (await apiClient.post<TrainingRecordExport>(`/training/record-exports/${id}/reject`, { reason })).data,
-  download: async (id: string) => (await apiClient.get<Blob>(`/training/record-exports/${id}/download`, { responseType: "blob" })).data,
+  download: async (id: string) => namedFile(await apiClient.get<Blob>(`/training/record-exports/${id}/download`, { responseType: "blob" })),
 };
 
 export interface TrainingRequirementSummary { id: string; requestNo: string; year: number; kind: "ANNUAL" | "SOP_PERIODIC"; status: "DRAFT" | "PENDING_REVIEW" | "PENDING_APPROVAL" | "APPROVED"; dueBy: string; departmentName: string; lineCount: number; createdAt: string; createdByName?: string | null; actions?: { edit: boolean; review: boolean; approve: boolean; track: boolean; print: boolean } }

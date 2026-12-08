@@ -4,6 +4,7 @@ import { FormModal } from "@/components/ui/modal/FormModal";
 import { IconAlertTriangle, IconCheck } from "@tabler/icons-react";
 import { tr } from "@/i18n";
 import { BATCH_ACTION_COPY, type BatchActionLabel } from "./batchActionCopy";
+import { StatGroup } from "@/components/ui/stat-card/StatCard";
 
 export interface DistributeBatchFailedItem {
   controlledCopyId: string;
@@ -76,24 +77,15 @@ export const DistributeBatchResultModal: React.FC<DistributeBatchResultModalProp
           </h3>
         </div>
 
-        <div className="grid grid-cols-4 gap-2.5 mb-4">
-          <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-center">
-            <p className="text-lg font-semibold text-slate-900 tabular-nums">{total}</p>
-            <p className="text-2xs text-slate-500 uppercase tracking-wider">{tr("Total")}</p>
-          </div>
-          <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-center">
-            <p className="text-lg font-semibold text-emerald-700 tabular-nums">{succeeded}</p>
-            <p className="text-2xs text-emerald-600 uppercase tracking-wider">{tr("Succeeded")}</p>
-          </div>
-          <div className={`rounded-lg border px-3 py-2.5 text-center ${hasErrors ? "border-red-200 bg-red-50" : "border-slate-200 bg-slate-50"}`}>
-            <p className={`text-lg font-semibold tabular-nums ${hasErrors ? "text-red-700" : "text-slate-400"}`}>{failed}</p>
-            <p className={`text-2xs uppercase tracking-wider ${hasErrors ? "text-red-600" : "text-slate-400"}`}>{tr("Failed")}</p>
-          </div>
-          <div className={`rounded-lg border px-3 py-2.5 text-center ${skipped > 0 ? "border-amber-200 bg-amber-50" : "border-slate-200 bg-slate-50"}`}>
-            <p className={`text-lg font-semibold tabular-nums ${skipped > 0 ? "text-amber-700" : "text-slate-400"}`}>{skipped}</p>
-            <p className={`text-2xs uppercase tracking-wider ${skipped > 0 ? "text-amber-600" : "text-slate-400"}`}>{tr("Skipped")}</p>
-          </div>
-        </div>
+        <StatGroup
+          className="mb-4 [&>li]:basis-20"
+          items={[
+            { label: tr("Total"), value: total },
+            { label: tr("Succeeded"), value: succeeded, tone: "success" },
+            { label: tr("Failed"), value: failed, tone: hasErrors ? "danger" : "neutral" },
+            { label: tr("Skipped"), value: skipped, tone: skipped > 0 ? "warning" : "neutral" },
+          ]}
+        />
 
         {skipped > 0 && (
           <p className="mb-4 text-xs sm:text-sm text-amber-700">

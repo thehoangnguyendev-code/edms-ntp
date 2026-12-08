@@ -2,7 +2,7 @@ import { useViewState } from "@/hooks/useViewState";
 import { tr as __ariaTr } from "@/i18n";
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { AppWindow, Coffee, Database, GitBranch, HardDrive, Layers, Route, Server, ShieldCheck, Zap } from "lucide-react";
+import { AppWindow, Coffee, Database, GitBranch, HardDrive, Layers, Route, Scale, Server, ShieldCheck, Stamp, Zap } from "lucide-react";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { Badge } from "@/components/ui/badge/Badge";
 import { TabNav, type TabItem } from "@/components/ui/tabs/TabNav";
@@ -27,6 +27,8 @@ import tomcatIcon from "@/assets/images/tech/tomcat.svg";
 import redisIcon from "@/assets/images/tech/redis.svg";
 import minioIcon from "@/assets/images/tech/minio.svg";
 import { tr, getCatalogLanguage } from "@/i18n";
+import { LicensesPanel } from "./LicensesPanel";
+import { CompliancePanel } from "./CompliancePanel";
 
 /* ------------------------------------------------------------------ */
 /*  Brand logo marks (inline SVG — crisp, offline, CSP-safe)          */
@@ -174,13 +176,15 @@ const formatBytes = (n: number) => {
 /*  View                                                              */
 /* ------------------------------------------------------------------ */
 
-type TabId = "application" | "server" | "database" | "stack" | "routing";
+type TabId = "application" | "server" | "database" | "stack" | "compliance" | "licenses" | "routing";
 
 const TABS: readonly TabItem[] = [
   { id: "application", get label() { return tr("Application"); }, icon: AppWindow },
   { id: "server", label: "Server", icon: Server },
   { id: "database", label: "Database", icon: Database },
   { id: "stack", get label() { return tr("Technology Stack"); }, icon: Layers },
+  { id: "compliance", get label() { return tr("Compliance"); }, icon: Stamp },
+  { id: "licenses", get label() { return tr("Licenses"); }, icon: Scale },
   { id: "routing", label: "Routing", icon: Route },
 ];
 
@@ -246,6 +250,8 @@ export const SystemInformationView: React.FC = () => {
         </>
       );
     }
+    if (tab === "compliance") return <CompliancePanel />;
+    if (tab === "licenses") return <LicensesPanel />;
     if (tab === "routing") {
       return (
         <FieldGrid>

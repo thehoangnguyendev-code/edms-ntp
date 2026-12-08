@@ -5,6 +5,10 @@
  * - Every row says what happened to the value: Set (was empty), Changed, Cleared (is empty now).
  */
 
+import { isBlank } from "@/components/audit-trail/utils/listItems";
+
+export { isBlank, listItems, orderByDifference, splitItems } from "@/components/audit-trail/utils/listItems";
+
 export interface RawChange {
   field?: string | null;
   oldValue?: string | null;
@@ -22,9 +26,6 @@ export interface ChangeRow {
   newValue: string | null;
   kind: ChangeKind;
 }
-
-/** A value that says nothing: empty, "-", "null", "Not specified". */
-export const isBlank = (value?: string | null): boolean => /^(|-|—|null|undefined|n\/a|not specified)$/i.test((value ?? "").trim());
 
 export const formatAuditField = (field?: string | null): string => {
   const raw = String(field || "").trim();

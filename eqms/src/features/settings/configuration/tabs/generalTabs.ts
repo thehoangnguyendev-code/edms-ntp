@@ -36,7 +36,7 @@ const FIELDS: Record<GeneralTabId, TabFields> = {
   'sign-in': { top: [], appearance: ['loginLayout', 'loginPanelSide', 'loginSplitFrame', 'loginCarousel', 'authBackground'] },
   appearance: {
     top: [],
-    appearance: ['showSidebarUserProfile', 'compactDesktopFilters', 'alternatingRecordColors', 'alternatingRecordColor', 'tableColumnDividers', 'menuTextColor', 'menuIconColor', 'mainBackground', 'knowledgeBackground'],
+    appearance: ['showSidebarUserProfile', 'compactDesktopFilters', 'alternatingRecordColors', 'alternatingRecordColor', 'tableColumnDividers', 'menuTextColor', 'menuIconColor', 'mainBackground', 'knowledgeBackground', 'statCardStyle'],
   },
   'module-display': {
     top: [],

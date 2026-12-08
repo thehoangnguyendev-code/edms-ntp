@@ -14,6 +14,7 @@ import { reportError } from "@/api/reportTemplates";
 import { reportPropertiesApi, type ReportProperties } from "@/features/report/api/reportProperties";
 import { reportBreadcrumbs } from "@/features/report/shared/reportBreadcrumbs";
 import { tr } from "@/i18n";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 /** Limits as the server applies them (ReportPropertiesService); the server checks them again. */
 const LIMITS = {
@@ -153,12 +154,12 @@ export const ReportPropertiesView: React.FC = () => {
       )}
 
       {!loading && error && (
-        <div className="flex flex-col items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-8 text-center">
+        <WarningBanner variant="warning" className="flex flex-col items-center gap-3 text-center">
           <p role="alert" className="text-sm font-medium text-amber-800">{error}</p>
           <Button size="sm" variant="outline" onClick={load}>
             {tr("Retry")}
           </Button>
-        </div>
+        </WarningBanner>
       )}
 
       {!loading && !error && properties && (
@@ -294,13 +295,13 @@ export const ReportPropertiesView: React.FC = () => {
                 />
               </Group>
             </div>
-            <div className="mt-4 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2.5 text-xs text-sky-800">
+            <WarningBanner variant="info" className="mt-4">
               {tr("Who may write, approve, upgrade or disable a report template, and who may run reports, is decided by permissions. Assign them to the Access Profiles that need them at")}{" "}
               <button type="button" onClick={() => go(ROUTES.SECURITY.ACCESS_PROFILES)} className="font-medium underline underline-offset-2 hover:text-sky-900">
                 {tr("Security & Authorization > Access Profiles")}
               </button>
               .
-            </div>
+            </WarningBanner>
           </FormSection>
         </div>
       )}

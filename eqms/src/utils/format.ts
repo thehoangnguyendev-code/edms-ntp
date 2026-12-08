@@ -294,6 +294,11 @@ export function getInitials(name: string): string {
     .slice(0, 2);
 }
 
+/** The short name of the weekday of a date with no time (a calendar heading). It is read at UTC so that the day does not move. */
+export function weekdayShortName(date: Date, language: string): string {
+  return new Intl.DateTimeFormat(language === 'vi' ? 'vi-VN' : 'en-GB', { weekday: 'short', timeZone: 'UTC' }).format(date);
+}
+
 /** A date for a person: dd/MM/yyyy, or "-" when there is none or it is not a date. The one function new code uses for a date. */
 export function displayDate(value: string | Date | null | undefined): string {
   return value ? formatDateLong(value) : '-';

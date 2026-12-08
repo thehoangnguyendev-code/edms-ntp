@@ -128,9 +128,6 @@ export interface AuthUser {
   terminationDate?: string;
   firstName?: string;
   lastName?: string;
-  /** DASHBOARD / NOTIFICATIONS / KNOWLEDGE -- landing page immediately after login, read by
-   *  AppRoutes.tsx's resolvePostAuthRoute straight off this login response. */
-  homePage?: string;
   educationList?: Array<{
     id: string;
     degree: string;

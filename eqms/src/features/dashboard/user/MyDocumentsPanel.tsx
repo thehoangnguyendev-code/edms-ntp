@@ -40,6 +40,7 @@ export const MyDocumentsPanel: React.FC<{ className?: string }> = ({ className }
       idPrefix="my-documents"
       defaultView="bar"
       colorFor={statusColor}
+      translateNames
     />
   );
 };

@@ -1,3 +1,4 @@
+import { tr, trFormat } from '@/i18n';
 import type { DashboardActivityPoint } from '@/features/dashboard/api/dashboard';
 
 /**
@@ -60,7 +61,7 @@ export function groupTail(rows: RankedCount[], limit: number): RankedCount[] {
   const sorted = [...rows].sort((a, b) => b.value - a.value);
   const head = sorted.slice(0, limit - 1);
   const rest = sorted.slice(limit - 1);
-  return [...head, { key: 'OTHER', name: `Other (${rest.length} types)`, shortCode: 'Other', value: rest.reduce((sum, row) => sum + row.value, 0) }];
+  return [...head, { key: 'OTHER', name: trFormat('Other ({count} types)', { count: rest.length }), shortCode: tr('Other'), value: rest.reduce((sum, row) => sum + row.value, 0) }];
 }
 
 /** "3d 4h", "5h 12m", "42m" or "<1m"; the two largest units only, so it stays readable on a card. */

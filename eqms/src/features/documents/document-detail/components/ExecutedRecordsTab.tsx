@@ -11,6 +11,7 @@ import { executedRecordApi, type ExecutedRecord } from "@/features/documents/api
 import { useEntityChanged } from "@/hooks/useEntityChanged";
 import { RecordScanPreview } from "@/features/documents/executed-records/RecordScanPreview";
 import { tr } from "@/i18n";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 type SortKey = "created" | "number" | "copy" | "recipient" | "filled" | "scan";
 
@@ -106,7 +107,7 @@ export const ExecutedRecordsTab: React.FC<{ formDocumentId?: string; controlledC
 
   return (
     <div className="space-y-4">
-      {error && <p className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs text-rose-700">{error}</p>}
+      {error && <WarningBanner variant="error">{error}</WarningBanner>}
 
       <div className="overflow-hidden">
         <DataTable

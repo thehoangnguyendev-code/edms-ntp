@@ -30,6 +30,7 @@ import { REVISION_STATUS, whenText } from "@/features/report/templates/ReportTem
 import { ReportRevisionStepper } from "@/features/report/shared/ReportRevisionStepper";
 import { ReadonlyField } from "@/features/report/shared/ReadonlyField";
 import { tr, getCatalogLanguage } from "@/i18n";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 type FieldRow = ReportTemplate["fields"][number];
 type ScopeRow = NonNullable<ReportTemplate["roleScopes"]>[number];
@@ -217,12 +218,12 @@ export function ReportTemplateRevisionView({
         }
       />
       {error && (
-        <p
+        <WarningBanner variant="error"
           role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+         
         >
           {error}
-        </p>
+        </WarningBanner>
       )}
       {!detail ? (
         error ? null : (
@@ -437,15 +438,6 @@ export function ReportTemplateRevisionView({
                 />
               )}
             </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 md:gap-3">
-            <Button
-              size="sm"
-              variant="outline-emerald"
-              className="whitespace-nowrap touch-manipulation"
-              onClick={() => navigateBack(navigate, location.state, templatePath)}
-            >
-              {tr("Back")}</Button>
           </div>
         </>
       )}

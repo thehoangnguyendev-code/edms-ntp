@@ -25,12 +25,18 @@ export function ReportArtifactPreview({ runId, artifactId, format, title, onClos
 function PdfArtifact({ runId, artifactId, title, onClose }: { runId: string; artifactId: string; title: string; onClose: () => void }) {
   const [url, setUrl] = useState("");
   const [error, setError] = useState("");
+  const [split, setSplit] = useState(false);
   useEffect(() => {
     let alive = true;
     let created = "";
     reportsApi
       .previewArtifact(runId, artifactId)
       .then((blob) => {
+        // A report too long for one PDF is a ZIP of PDF parts: there is nothing to show in the viewer.
+        if (blob.type.includes("zip")) {
+          if (alive) setSplit(true);
+          return;
+        }
         created = URL.createObjectURL(blob);
         if (alive) setUrl(created);
         else URL.revokeObjectURL(created);
@@ -45,7 +51,13 @@ function PdfArtifact({ runId, artifactId, title, onClose }: { runId: string; art
   if (url) return <PdfPreviewModal title={title} description={tr("Read-only preview")} fileUrl={url} onClose={onClose} showCancel={false} wide />;
   return (
     <FormModal isOpen onClose={onClose} onConfirm={onClose} title={title} confirmText={tr("Close")} cancelText={tr("Close")} showCancel={false} size="2xl" className="backdrop-blur-none !max-w-[96vw]">
-      {error ? <WarningBanner variant="error" description={error} /> : <SectionLoading text={tr("Opening the report…")} />}
+      {split ? (
+        <WarningBanner variant="info" description={tr("This report is split into several PDF files in one ZIP file. Download it to read the parts.")} />
+      ) : error ? (
+        <WarningBanner variant="error" description={error} />
+      ) : (
+        <SectionLoading text={tr("Opening the report…")} />
+      )}
     </FormModal>
   );
 }

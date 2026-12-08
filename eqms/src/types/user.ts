@@ -4,9 +4,6 @@ import type { UserRoleLabel } from './roles';
 export type UserStatus = "Active" | "Inactive" | "Pending" | "Suspended" | "Terminated";
 export type UserGender = "Male" | "Female" | "Other";
 export type EmploymentType = "Full-time" | "Part-time" | "Contract" | "Intern";
-/** Where this user lands immediately after login. Set by Admin on create/edit. */
-export type HomePage = "DASHBOARD" | "NOTIFICATIONS" | "KNOWLEDGE";
-
 export interface Certification {
   id: string;
   name: string;
@@ -111,8 +108,6 @@ export interface User {
   suspendedUntil?: string;
   terminationReason?: string;
   terminationDate?: string;
-  /** Where this user lands immediately after login. Defaults to DASHBOARD server-side. */
-  homePage?: HomePage;
 }
 
 /** Payload for creating a user. Access Profile IDs are the stable entitlement source -- one flat

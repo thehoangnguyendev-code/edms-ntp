@@ -11,6 +11,7 @@ import { ShareDelegatesTab } from "@/features/knowledge/explorer/ShareDelegatesT
 import { ShareLinksTab } from "@/features/knowledge/explorer/ShareLinksTab";
 import { SharePeopleTab } from "@/features/knowledge/explorer/SharePeopleTab";
 import { errorMessage, type FooterAction } from "@/features/knowledge/explorer/shareUi";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 /** What the Head right-clicked: a folder of the explorer (the server works out what it is) or one document. */
 export type ShareTarget =
@@ -124,10 +125,10 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({ target, onClose }) => 
       {loading && <SectionLoading text="Loading who has access..." />}
 
       {!loading && node && !node.shareable && (
-        <div className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-3 text-sm text-amber-800">
+        <WarningBanner variant="warning" className="flex items-start gap-3">
           <UserX className="mt-0.5 h-4 w-4 shrink-0" />
           <p>{node.reason ?? "This item cannot be shared."}</p>
-        </div>
+        </WarningBanner>
       )}
 
       {!loading && shareable && node && (

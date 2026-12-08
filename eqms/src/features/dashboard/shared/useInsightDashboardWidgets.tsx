@@ -1,5 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { ArrowUpRight, BookOpen, FileBarChart, FileText, GraduationCap, History, Server, ShieldCheck, type LucideIcon } from 'lucide-react';
 import { ROUTES } from '@/config/routes';
 import { Badge } from '@/components/ui/badge/Badge';
 import { statusColor } from '@/components/ui/badge/statusColors';
@@ -8,7 +9,8 @@ import { dashboardApi, type DashboardInsight, type DashboardInsightItem, type Da
 import { formatDate, formatDateTime, formatFileSize } from '@/utils/format';
 import { ActivityBarChart } from '@/features/dashboard/shared/ActivityBarChart';
 import { PanelError, RowsSkeleton } from '@/components/dashboard/dashboardParts';
-import { Card, CardHeader } from '@/components/dashboard/dashboardUi';
+import { Card } from '@/components/dashboard/dashboardUi';
+import { CardTop, STAT_TONE } from '@/components/dashboard/dashboardCards';
 import { useDashboardResource } from '@/features/dashboard/shared/useDashboardResource';
 import type { DashboardWidget } from '@/types/dashboard.types';
 import { tr, trFormat, getCatalogLanguage } from '@/i18n';
@@ -22,13 +24,12 @@ import { METHOD_LABEL } from '@/utils/labels/trainingLabels';
 
 const dash = '—';
 const GREEN = '#10b981';
-const AMBER = '#f59e0b';
-const RED = '#ef4444';
-const BLUE = '#3b82f6';
-const SLATE = '#94a3b8';
 
 type Tone = 'good' | 'warn' | 'bad' | 'info' | 'muted';
-const TONE: Record<Tone, string> = { good: GREEN, warn: AMBER, bad: RED, info: BLUE, muted: SLATE };
+/** Quiet until something is wrong: only a warning or a problem takes a colour. */
+const toneClass = (tone?: Tone) => (tone === 'warn' || tone === 'bad' ? STAT_TONE[tone] : 'text-slate-900');
+/** The icon of a card is the one of its module, read from the key. */
+const MODULE_ICON: Record<string, LucideIcon> = { doc: FileText, training: GraduationCap, report: FileBarChart, audit: History, security: ShieldCheck, system: Server, knowledge: BookOpen };
 
 interface Bucket { code: string; label: string; tone: Tone }
 interface Row { id: string; title: string; detail?: string | null; at?: string | null; badge?: ReactNode; onOpen?: () => void }
@@ -79,14 +80,16 @@ function InsightCard({ spec }: { spec: InsightSpec }) {
   const head = d && !notice ? spec.headline(d) : null;
   const buckets: Bucket[] = !d || !spec.buckets ? []
     : spec.buckets === 'dynamic'
-      ? d.items.filter(isBucket).map((item) => ({ code: item.code ?? '', label: spec.bucketLabels?.[item.code ?? ''] ?? item.code ?? '', tone: 'info' as Tone }))
+      ? d.items.filter((item) => isBucket(item) && item.code !== 'MEASURED_AT').map((item) => ({ code: item.code ?? '', label: spec.bucketLabels?.[item.code ?? ''] ?? item.code ?? '', tone: 'info' as Tone }))
       : spec.buckets;
   const rows = d && spec.row ? d.items.filter((item) => !isBucket(item)).map((item) => spec.row!(item, navigate)) : [];
 
   return (
     <Card aria-label={spec.title}>
-      <CardHeader title={spec.title}
-        right={spec.open && <Button size="sm" variant="outline" onClick={() => navigate(spec.open!)}>{tr('Open')}</Button>} />
+      <CardTop title={spec.title} icon={MODULE_ICON[spec.key.split('-')[0]] ?? FileText}
+        right={spec.open && (
+          <Button size="sm" variant="ghost" onClick={() => navigate(spec.open!)} className="gap-1">{tr('Open')}<ArrowUpRight aria-hidden className="h-3.5 w-3.5" /></Button>
+        )} />
       {insight.error ? (
         <PanelError message={trFormat('{title} could not be loaded.', { title: tr(spec.title) })} onRetry={insight.reload} />
       ) : !d ? (
@@ -96,27 +99,29 @@ function InsightCard({ spec }: { spec: InsightSpec }) {
       ) : (
         <div className="pb-2">
           {head && (
-            <div className="flex items-baseline gap-2 px-4 pt-3">
-              <span className="text-[28px] font-medium leading-none tracking-tight tabular-nums" style={{ color: head.tone ? TONE[head.tone] : undefined }}>
+            <div className="px-4">
+              <span className={`block text-[30px] font-semibold leading-9 tracking-[-.03em] tabular-nums ${toneClass(head.tone)}`}>
                 {typeof head.value === 'number' ? head.value.toLocaleString() : head.value ?? dash}
               </span>
-              <span className="truncate text-xs text-slate-500">{head.caption}</span>
+              <span className="block text-xs text-slate-500">{head.caption}</span>
             </div>
           )}
           {buckets.length > 0 && (
-            <dl className="mx-4 mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-slate-200 bg-slate-200 sm:grid-cols-3">
-              {buckets.map((bucket) => (
-                <div key={bucket.code} className="flex min-w-0 flex-col bg-white px-3 py-2">
-                  <dt className="flex min-w-0 items-center gap-1.5 text-xs text-slate-500">
-                    <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: TONE[bucket.tone] }} />
-                    <span className="truncate">{tr(bucket.label)}</span>
-                  </dt>
-                  <dd className="mt-0.5 text-sm font-medium tabular-nums text-slate-900">
-                    {spec.bucketValue ? spec.bucketValue(bucketCount(d, bucket.code)) : num(bucketCount(d, bucket.code))}
-                  </dd>
-                </div>
-              ))}
+            <div className="mt-3 overflow-hidden border-t border-slate-100">
+            <dl className="-mr-px grid grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))]">
+              {buckets.map((bucket) => {
+                const count = bucketCount(d, bucket.code);
+                return (
+                  <div key={bucket.code} className="flex min-w-0 flex-col justify-between gap-1 border-b border-r border-slate-100 px-4 py-2.5">
+                    <dt className="text-xs leading-4 text-slate-500">{tr(bucket.label)}</dt>
+                    <dd className={`text-lg font-medium leading-6 tabular-nums ${count > 0 ? toneClass(bucket.tone) : 'text-slate-400'}`}>
+                      {spec.bucketValue ? spec.bucketValue(count) : num(count)}
+                    </dd>
+                  </div>
+                );
+              })}
             </dl>
+            </div>
           )}
           {spec.series && (
             chart.length === 0
@@ -147,7 +152,7 @@ function InsightCard({ spec }: { spec: InsightSpec }) {
                   return (
                     <li key={row.id}>
                       {row.onOpen ? (
-                        <Button variant="ghost" fullWidth onClick={row.onOpen} className="h-auto items-start justify-start gap-3 rounded-none px-4 py-2.5 text-left font-normal">{body}</Button>
+                        <Button variant="ghost" fullWidth onClick={row.onOpen} className="!h-auto items-start justify-start gap-3 rounded-none px-4 py-2.5 text-left font-normal">{body}</Button>
                       ) : (
                         <div className="flex items-start gap-3 px-4 py-2.5">{body}</div>
                       )}
@@ -198,7 +203,8 @@ const SPECS: InsightSpec[] = [
   },
   {
     key: 'doc-cycle-time', title: 'Time to effective', width: 'full',
-    headline: (d) => ({ value: d.total ? d.value : null, caption: trFormat('days on average over {count} revisions, last 6 months', { count: num(d.total) }) }),
+    // the server rounds to whole days: 0 with revisions counted means less than a day, not "no time at all"
+    headline: (d) => ({ value: !d.total ? null : d.value === 0 ? '<1' : d.value, caption: trFormat('days on average over {count} revisions, last 6 months', { count: num(d.total) }) }),
     series: { valueLabel: 'Average days', monthly: true, value: (p) => p.average ?? 0 },
     empty: 'No revision became effective in the last 6 months.',
   },
@@ -353,13 +359,18 @@ const SPECS: InsightSpec[] = [
     key: 'system-storage-usage', title: 'File storage used', width: 'half',
     headline: (d) => ({ value: d.value == null ? null : formatFileSize(d.value), caption: trFormat('measured {when}', { when: whenText(d.items.find((i) => i.code === 'MEASURED_AT')?.at) ?? dash }) }),
     buckets: 'dynamic', bucketValue: (count) => formatFileSize(count),
+    bucketLabels: {
+      documents: 'Documents', 'controlled-copies': 'Controlled Copies', 'uncontrolled-copies': 'Uncontrolled Copies', forms: 'Forms',
+      reports: 'Reports', templates: 'Templates', training: 'Training', other: 'Other',
+    },
     notice: (d) => (hasBucket(d, 'NOT_MEASURED') ? tr('The file store has not been measured yet.') : null),
     open: ROUTES.SETTINGS.CONFIGURATION_INTEGRATIONS,
   },
   {
     key: 'system-integrations', title: 'Connected services', width: 'half',
     headline: (d) => ({ value: d.value, caption: trFormat('down, of {total} services', { total: num(d.total) }), tone: (d.value ?? 0) > 0 ? 'bad' : 'good' }),
-    row: (item) => ({ id: item.id ?? item.label ?? '', title: item.label ?? '', detail: item.detail, badge: <Badge color={item.code === 'UP' ? 'emerald' : 'red'} size="sm">{tr(item.code === 'UP' ? 'Running' : 'Not answering')}</Badge> }),
+    // the names and effects of the services are fixed words of the server
+    row: (item) => ({ id: item.id ?? item.label ?? '', title: tr(item.label ?? ''), detail: item.detail ? tr(item.detail) : null, badge: <Badge color={item.code === 'UP' ? 'emerald' : 'red'} size="sm">{tr(item.code === 'UP' ? 'Running' : 'Not answering')}</Badge> }),
     open: ROUTES.SETTINGS.SYSTEM_INFO,
   },
   {

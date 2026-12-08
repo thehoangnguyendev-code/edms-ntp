@@ -23,6 +23,7 @@ import { generalTabFromParam } from './tabs/generalTabs';
 import { securityTabFromParam } from './tabs/securityTabs';
 import { INTEGRATION_TAB_IDS, NOTIFICATION_TAB_IDS, PREVIEW_TAB_IDS, WATERMARK_TAB_IDS, pageTabFromParam } from './tabs/pageTabs';
 import { tr, trFormat } from "@/i18n";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 const IntegrationsTabs = lazy(() => import('./tabs/IntegrationsTabs').then(m => ({ default: m.IntegrationsTabs })));
 const GeneralTab = lazy(() => import('./tabs/GeneralTab').then(m => ({ default: m.GeneralTab })));
@@ -374,7 +375,7 @@ const ConfigurationPageBody: React.FC<{ page: ConfigurationPage }> = ({ page }) 
               {tr("You are about to save changes to System Configuration. This action will be recorded in the Audit Trail.")}
             </p>
             {pendingRetentionChange && (
-              <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-left">
+              <WarningBanner variant="warning" className="space-y-2 text-left">
                 <p className="text-sm font-medium text-amber-900">
                   {trFormat("Retention of stored records: {from} → {to}", { from: retentionLabel(pendingRetentionChange.from), to: retentionLabel(pendingRetentionChange.to) })}
                 </p>
@@ -387,7 +388,7 @@ const ConfigurationPageBody: React.FC<{ page: ConfigurationPage }> = ({ page }) 
                   checked={retentionAcknowledged}
                   onChange={setRetentionAcknowledged}
                 />
-              </div>
+              </WarningBanner>
             )}
             <p className="text-sm font-medium text-emerald-700">
               {tr("Please confirm to proceed.")}

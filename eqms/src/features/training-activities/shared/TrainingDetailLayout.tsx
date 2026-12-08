@@ -19,13 +19,13 @@ interface Props {
   activeTab: string;
   onTab: (id: string) => void;
   tabLayoutId: string;
-  /** Command buttons that sit after Back in the footer row. */
+  /** Command buttons in the footer row (Back is in the header only). */
   footer?: ReactNode;
   /** Buttons that sit beside Back at the top of the page, for the commands that are used often (they are also in the footer row when the page puts them there). */
   headerExtra?: ReactNode;
-  /** Show the same Back and command buttons beside the title too, so they can be used without scrolling to the foot of the page. */
+  /** Show the same command buttons beside the title too, so they can be used without scrolling to the foot of the page. */
   repeatFooterInHeader?: boolean;
-  /** A second card of tabs below the Back and command buttons, as in Document Details (the copies sent, for example). */
+  /** A second card of tabs below the command buttons, as in Document Details (the copies sent, for example). */
   afterFooter?: ReactNode;
   children: ReactNode;
 }
@@ -52,8 +52,7 @@ export function TrainingDetailLayout({ title, breadcrumbItems, onBack, workflow,
         <TabNav tabs={tabs} activeTab={activeTab} onChange={onTab} layoutId={tabLayoutId} />
         <div className="p-4 md:p-5">{children}</div>
       </div>
-      <div className="flex flex-wrap items-center gap-2 md:gap-3">
-        <Button onClick={onBack} size="sm" variant="outline-emerald" className="whitespace-nowrap">{tr("Back")}</Button>
+      <div className="flex flex-wrap items-center gap-2 md:gap-3 empty:hidden">
         {footer}
       </div>
       {afterFooter}

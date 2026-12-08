@@ -3,6 +3,7 @@ import { CONTROL_STATE_CLASSES } from "@/components/ui/controlState";
 import { formatDateTime } from "@/utils/format";
 import { closeReasonLabel, type UncontrolledCopy } from "@/features/documents/api/uncontrolledCopy";
 import { tr } from "@/i18n";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 const ReadOnlyField: React.FC<{
   label: string;
@@ -62,8 +63,8 @@ export const UncontrolledCopyInformationTab: React.FC<{
         value={copy.updatedAt ? formatDateTime(copy.updatedAt) : "-"}
       />
     </div>
-    <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+    <WarningBanner variant="warning" className="mt-4">
       {tr("Uncontrolled copies are issued for reference only. They are not tracked, reconciled or recalled after issue and may become out of date at any time.")}
-    </p>
+    </WarningBanner>
   </div>
 );

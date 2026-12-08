@@ -35,6 +35,7 @@ import {
   type ReportTemplate,
 } from "@/api/reportTemplates";
 import { tr, getCatalogLanguage } from "@/i18n";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 type FieldRow = ReportTemplate["fields"][number];
 type ScopeRow = NonNullable<ReportTemplate["roleScopes"]>[number];
@@ -271,12 +272,12 @@ export function ReportTemplateDetailView({
         }
       />
       {error && (
-        <p
+        <WarningBanner variant="error"
           role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+         
         >
           {error}
-        </p>
+        </WarningBanner>
       )}
       {!template ? (
         error ? null : (
@@ -475,13 +476,6 @@ export function ReportTemplateDetailView({
           </div>
           {/* Footer actions, then the sub-tab card, as in the Document details */}
           <div className="flex flex-wrap items-center gap-2 md:gap-3">
-            <Button
-              size="sm"
-              variant="outline-emerald"
-              className="whitespace-nowrap touch-manipulation"
-              onClick={() => navigateBack(navigate, location.state, inAdministration ? ROUTES.REPORT.TEMPLATE_MANAGEMENT : "/report/templates")}
-            >
-              {tr("Back")}</Button>
             {!inAdministration && can("createReport") && (
               <Button
                 size="sm"

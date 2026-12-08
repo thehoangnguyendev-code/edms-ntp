@@ -29,6 +29,7 @@ import { displayDateTime } from "@/utils/format";
 import { useResetPageOnChange } from "@/hooks/useResetPageOnChange";
 import { tr } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 type StatusFilter = "All" | "Active" | "Inactive";
 /** What the server calls each status filter. */
@@ -397,7 +398,7 @@ export const ReportNameFormatsTab: React.FC = () => {
         description={
           <div className="space-y-3">
             <p>{tr("Are you sure you want to")} {selectedItem?.active ? tr("deactivate") : tr("activate")} <strong>{selectedItem?.name}</strong>?</p>
-            <div className="text-xs bg-amber-50 border border-amber-200 rounded-lg p-3">
+            <WarningBanner variant="warning">
               <p className="text-amber-800">
                 <AlertTriangle className="h-3.5 w-3.5 text-amber-600 inline shrink-0" />{" "}
                 <span className="font-semibold">{tr("Warning:")}</span>{" "}
@@ -405,7 +406,7 @@ export const ReportNameFormatsTab: React.FC = () => {
                   ? tr("New report templates will have no name format and will be named by typing. Templates that already have a name keep it.")
                   : tr("Only one format is active at a time. This format will name every new report template, and the format that is active now will be deactivated. Templates that already have a name keep it.")}
               </p>
-            </div>
+            </WarningBanner>
             <div>
               <label className="text-xs sm:text-sm font-medium text-slate-700 mb-1.5 block capitalize">
                 {tr("Reason")} <span className="text-red-500">*</span>

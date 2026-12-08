@@ -1,3 +1,4 @@
+import { useUrlStateSync } from "@/hooks/useUrlStateSync";
 import { optionText } from "@/components/ui/select/Select";
 import { downloadTableExport, type TableExportOptions } from '@/api/tableExport';
 import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
@@ -209,7 +210,8 @@ export const AccessProfileListView: React.FC = () => {
     };
   });
 
-  React.useLayoutEffect(() => {
+
+  useUrlStateSync({ searchParams, setSearchParams, read: (searchParams) => {
     setSearchQuery(searchParams.get("search") ?? "");
     setTypeFilter(searchParams.get("type") ?? "ALL");
     setStatusFilter(searchParams.get("status") ?? "all");
@@ -225,10 +227,8 @@ export const AccessProfileListView: React.FC = () => {
       key: allowedSortKeys.includes(sortKey as SortKey) ? sortKey as SortKey : "name",
       direction: searchParams.get("sortDir") === "desc" ? "desc" : "asc",
     });
-  }, [searchParams]);
-
-  useEffect(() => {
-    if (searchQuery !== debouncedSearch) return;
+  }, write: () => {
+    if (searchQuery !== debouncedSearch) return null;
     const params = new URLSearchParams();
     if (searchQuery) params.set("search", searchQuery);
     if (typeFilter !== "ALL") params.set("type", typeFilter);
@@ -241,8 +241,8 @@ export const AccessProfileListView: React.FC = () => {
     if (sortConfig.direction !== "asc") params.set("sortDir", sortConfig.direction);
     if (currentPage > 1) params.set("page", String(currentPage));
     if (itemsPerPage !== 10) params.set("limit", String(itemsPerPage));
-    if (params.toString() !== searchParams.toString()) setSearchParams(params, { replace: true });
-  }, [searchQuery, debouncedSearch, typeFilter, statusFilter, createdFromDate, createdToDate, updatedFromDate, updatedToDate, sortConfig, currentPage, itemsPerPage, searchParams, setSearchParams]);
+    return params;
+  } });
   const [deleteModal, setDeleteModal] = useState<{ open: boolean; profile: AccessProfileResponse | null }>({ open: false, profile: null });
   const [duplicateModal, setDuplicateModal] = useState<{ open: boolean; profile: AccessProfileResponse | null }>({ open: false, profile: null });
   const [migrationHealth, setMigrationHealth] = useState<AccessProfileMigrationReport | null>(null);

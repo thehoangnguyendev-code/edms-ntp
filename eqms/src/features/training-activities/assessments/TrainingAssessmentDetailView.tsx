@@ -55,6 +55,7 @@ import {
   ASSESSMENT_STATUS_LABEL,
 } from "@/features/training-activities/assessments/TrainingAssessmentListView";
 import { tr, trFormat, trPlural } from "@/i18n";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 const LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H"];
 const QUESTION_KIND_LABEL: Record<string, string> = {
@@ -762,9 +763,9 @@ export function TrainingAssessmentDetailView({
         </FormField>
       )}
       {editable && itemIssues(d).length > 0 && (
-        <div
+        <WarningBanner variant="warning"
           role="status"
-          className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800"
+         
         >
           <p className="font-medium">{tr("Not complete")}</p>
           <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs">
@@ -772,7 +773,7 @@ export function TrainingAssessmentDetailView({
               <li key={issue}>{tr(issue)}</li>
             ))}
           </ul>
-        </div>
+        </WarningBanner>
       )}
       </div>
       </motion.div>
@@ -1010,13 +1011,13 @@ export function TrainingAssessmentDetailView({
         {tab === "overview" && (
           <div className="space-y-6">
             {!isNew && detail?.approveBlocker && (
-              <p
+              <WarningBanner variant="warning"
                 role="status"
-                className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800"
+               
               >
                 {tr("You cannot approve this test:")}{" "}
                 {trainingCodeText(detail.approveBlocker)}
-              </p>
+              </WarningBanner>
             )}
             {!isNew && detail && (
               <ReadonlyGrid>

@@ -9,9 +9,8 @@ vi.mock("@/utils/labels/trainingLabels", async (importOriginal) => ({ ...(await 
 afterEach(() => { cleanup(); saved.saveBlob.mockReset(); });
 
 describe("Download of the same form for several departments", () => {
-  it("saves one file for each department, named by it, and never a ZIP", async () => {
-    const blob = new Blob(["%PDF"]);
-    const parts = ["Quản lý chất lượng", "Sản xuất"].map((name) => ({ key: name, load: vi.fn().mockResolvedValue(blob), fileName: (format: string) => `APD.0108-${name}.${format}` }));
+  it("saves one file for each department under the name it came with, and never a ZIP", async () => {
+    const parts = ["Quản lý chất lượng", "Sản xuất"].map((name) => ({ key: name, load: vi.fn().mockResolvedValue(new File(["%PDF"], `APD.0108-${name}.pdf`)) }));
     render(<ToastProvider><FormDownloadButtons buttonText="Self-reading List" parts={parts} /></ToastProvider>);
     fireEvent.click(screen.getByRole("button", { name: /Self-reading List/ }));
     fireEvent.click(await screen.findByText("PDF File (.pdf)"));

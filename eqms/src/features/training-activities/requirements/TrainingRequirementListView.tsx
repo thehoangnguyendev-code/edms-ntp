@@ -181,7 +181,7 @@ export function TrainingRequirementListView() {
   const download = (r: TrainingRequirementSummary, format: TrainingFormFormat) =>
     trainingFormsApi
       .requirement(r.id, format)
-      .then((b) => saveBlob(b, `${r.requestNo.replace(/\//g, "-")}-APD.0118.${format}`))
+      .then((file) => saveBlob(file, file.name))
       .catch((e) =>
         showToast({
           type: "error",

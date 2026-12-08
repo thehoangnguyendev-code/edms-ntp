@@ -45,6 +45,7 @@ import { DataTable, type DataTableColumn } from "@/components/ui/table/DataTable
 import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr, trFormat } from "@/i18n";
 import { removeRow } from "@/lib/rowRemoval";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 type PolicyTabKey = "policy" | "markings";
 
@@ -597,9 +598,9 @@ export const UncontrolledCopyPolicyView: React.FC = () => {
               ) : undefined}
             >
               <div className="flex flex-col gap-4">
-                <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                <WarningBanner variant="warning">
                   {tr("Changes are drafts until you click Save.")} {ruleChanges.length > 0 && trFormat("{count} rule change(s) pending.", { count: ruleChanges.length })}
-                </p>
+                </WarningBanner>
                 {!rulesLoaded && !rulesLoading && (
                   <Button variant="outline" size="sm" className="self-start" onClick={() => void loadRules()}>{tr("Reload saved rules")}</Button>
                 )}

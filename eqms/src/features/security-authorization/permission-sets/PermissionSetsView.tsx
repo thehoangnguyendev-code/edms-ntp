@@ -1,3 +1,4 @@
+import { useUrlStateSync } from "@/hooks/useUrlStateSync";
 import { optionText } from "@/components/ui/select/Select";
 import { useViewState } from "@/hooks/useViewState";
 import { downloadTableExport, type TableExportOptions } from '@/api/tableExport';
@@ -91,7 +92,8 @@ export const PermissionSetsView: React.FC = () => {
   const [currentPage, setCurrentPage] = useState(() => Math.max(1, Number(searchParams.get("page")) || 1));
   const [itemsPerPage, setItemsPerPage] = useState(() => Math.max(1, Number(searchParams.get("limit")) || 10));
 
-  React.useLayoutEffect(() => {
+
+  useUrlStateSync({ searchParams, setSearchParams, read: (searchParams) => {
     setSearch(searchParams.get("search") ?? "");
     setStatusFilter(searchParams.get("status") ?? "ALL");
     setTypeFilter(searchParams.get("type") ?? "ALL");
@@ -105,10 +107,8 @@ export const PermissionSetsView: React.FC = () => {
     setSortDir(searchParams.get("sortDir") === "desc" ? "desc" : "asc");
     setCurrentPage(Math.max(1, Number(searchParams.get("page")) || 1));
     setItemsPerPage(Math.max(1, Number(searchParams.get("limit")) || 10));
-  }, [searchParams]);
-
-  useEffect(() => {
-    if (search !== debouncedSearch) return;
+  }, write: () => {
+    if (search !== debouncedSearch) return null;
     const params = new URLSearchParams();
     if (search) params.set("search", search);
     if (statusFilter !== "ALL") params.set("status", statusFilter);
@@ -123,8 +123,8 @@ export const PermissionSetsView: React.FC = () => {
     if (sortDir !== "asc") params.set("sortDir", sortDir);
     if (currentPage > 1) params.set("page", String(currentPage));
     if (itemsPerPage !== 10) params.set("limit", String(itemsPerPage));
-    if (params.toString() !== searchParams.toString()) setSearchParams(params, { replace: true });
-  }, [search, debouncedSearch, statusFilter, typeFilter, moduleFilter, categoryFilter, createdFrom, createdTo, updatedFrom, updatedTo, sortKey, sortDir, currentPage, itemsPerPage, searchParams, setSearchParams]);
+    return params;
+  } });
 
   // Dropdown values come from the server.
   const [listOptions, setListOptions] = useState<Record<string, string[]>>({});

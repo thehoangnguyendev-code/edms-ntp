@@ -31,27 +31,28 @@ describe("M1 / G1 preserve filter and authorization behavior", () => {
   it("keeps row mode's server parameters and only offers person filters in person mode", async () => {
     render(<MemoryRouter><ComplianceCompletionTab departmentId="qa" departmentFilter={department} /></MemoryRouter>);
     await waitFor(() => expect(api.matrixCompletion).toHaveBeenCalledWith(expect.objectContaining({ departmentId: "qa", positionId: "dco", columnLimit: 200, page: 1 })));
-    expect(screen.queryByRole("combobox", { name: "State" })).toBeNull();
-    fireEvent.click(screen.getByRole("tab", { name: /By person/i }));
-    expect(screen.getByRole("combobox", { name: "State" })).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: "State" })).toBeDisabled();
+    fireEvent.click(screen.getAllByRole("tab", { name: /By person/i })[0]);
+    expect(screen.getByRole("combobox", { name: "State" })).not.toBeDisabled();
     expect(screen.getByRole("combobox", { name: "Gap analysis" })).toBeTruthy();
-    await waitFor(() => expect(api.matrixCompletion).toHaveBeenLastCalledWith(expect.objectContaining({ columnLimit: 12, page: 1 })));
+    await waitFor(() => expect(api.matrixCompletion).toHaveBeenLastCalledWith(expect.objectContaining({ columnLimit: 200, page: 1 })));
   });
 
   it("clears the search while retaining the selected department and position", async () => {
     render(<MemoryRouter><ComplianceCompletionTab departmentId="qa" departmentFilter={department} /></MemoryRouter>);
     await waitFor(() => expect(api.matrixCompletion).toHaveBeenCalled());
-    fireEvent.change(screen.getByRole("textbox", { name: "Search" }), { target: { value: "Trainee" } });
+    fireEvent.change(screen.getAllByRole("textbox", { name: "Search" })[0], { target: { value: "Trainee" } });
     await waitFor(() => expect(api.matrixCompletion).toHaveBeenLastCalledWith(expect.objectContaining({ search: "Trainee", positionId: "dco" })));
     fireEvent.click(screen.getByRole("button", { name: "Clear Filters" }));
     await waitFor(() => expect(api.matrixCompletion).toHaveBeenLastCalledWith(expect.objectContaining({ search: undefined, departmentId: "qa", positionId: "dco" })));
     expect(department.onChange).not.toHaveBeenCalled();
   });
 
-  it("keeps training chips as server filters and does not offer selection without organize permission", async () => {
+  it("filters by the required training on the server and does not offer selection without organize permission", async () => {
     render(<MemoryRouter><ComplianceGapsTab departmentId="qa" departmentFilter={department} /></MemoryRouter>);
     await screen.findByText("Trainee One");
-    fireEvent.click(screen.getByRole("button", { name: /GMP basics\s*3/ }));
+    fireEvent.click(screen.getByRole("combobox", { name: "Required training" }));
+    fireEvent.click(screen.getByRole("option", { name: /GMP basics \(3\)/ }));
     await waitFor(() => expect(api.coverage).toHaveBeenLastCalledWith(expect.objectContaining({ departmentId: "qa", rowId: "gmp", page: 1 })));
     expect(screen.queryByRole("checkbox", { name: /Select the lines/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "Add to a Training" })).toBeNull();
@@ -64,7 +65,7 @@ describe("M1 / G1 preserve filter and authorization behavior", () => {
     fireEvent.click(screen.getByRole("option", { name: "New employees only" }));
     await waitFor(() => expect(api.coverage).toHaveBeenLastCalledWith(expect.objectContaining({ newOnly: true, rowId: "gmp" })));
     fireEvent.click(screen.getByRole("button", { name: "Clear Filters" }));
-    await waitFor(() => expect(api.coverage).toHaveBeenLastCalledWith(expect.objectContaining({ status: undefined, newOnly: undefined, rowId: "gmp", departmentId: "qa" })));
+    await waitFor(() => expect(api.coverage).toHaveBeenLastCalledWith(expect.objectContaining({ status: undefined, newOnly: undefined, rowId: undefined, departmentId: "qa" })));
   });
 
   it("keeps permitted record selection and the add-to-training action", async () => {
@@ -75,3 +76,27 @@ describe("M1 / G1 preserve filter and authorization behavior", () => {
     expect(screen.getByRole("button", { name: "Add to a Training" })).not.toBeDisabled();
   });
 });
+
+describe("a choice that mixes trainings", () => {
+  it("says why nobody can be added yet, and keeps one training in one click", async () => {
+    access.organize = true;
+    api.coverage.mockResolvedValue({ data: [
+      { pid: "p1", fullName: "Trainee One", title: "Fire safety", status: "MISSING", annualRequired: false },
+      { pid: "p2", fullName: "Trainee Two", title: "Laboratory practice", status: "MISSING", annualRequired: true },
+    ], pagination: { ...pagination, total: 2 } });
+    render(<MemoryRouter><ComplianceGapsTab departmentId="qa" departmentFilter={department} /></MemoryRouter>);
+    await screen.findByText("Trainee One");
+    fireEvent.click(screen.getByRole("checkbox", { name: /Select Trainee One/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /Select Trainee Two/ }));
+
+    expect(screen.getByRole("button", { name: "Add to a Training" })).toBeDisabled();
+    expect(screen.getByText(/of 2 different trainings/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Fire safety (1)" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Laboratory practice (1)" }));
+    expect(screen.getByRole("button", { name: "Add to a Training" })).not.toBeDisabled();
+    expect(screen.getByRole("checkbox", { name: /Select Trainee One/ })).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: /Select Trainee Two/ })).toBeChecked();
+  });
+});
+

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { setCatalogLanguage } from "@/i18n";
-import { errorOf, kindLabel, localStamp, modeLabel, restoredTo, statusText } from "@/features/backup-monitoring/labels";
+import { errorOf, kindLabel, localStamp, modeLabel, restoredTo, rowTableLabel, statusText } from "@/features/backup-monitoring/labels";
 
 const refusal = (data: unknown) => ({ response: { data } });
 
@@ -28,6 +28,15 @@ describe("backup monitoring labels", () => {
     setCatalogLanguage("vi");
     expect(statusText("PENDING_APPROVAL")).not.toBe("PENDING_APPROVAL");
     expect(modeLabel("REHEARSAL")).toBe("Diễn tập");
+  });
+
+  it("names the tables of the row counts by the screen that shows them, never by the table", () => {
+    expect(rowTableLabel("app_users")).toBe("Users");
+    expect(rowTableLabel("audit_logs")).toBe("Audit Trail");
+    expect(rowTableLabel("document_revisions")).toBe("Document Revisions");
+    setCatalogLanguage("vi");
+    expect(rowTableLabel("audit_logs")).toBe("Nhật ký Kiểm toán");
+    expect(rowTableLabel("controlled_copies")).toBe("Bản sao kiểm soát");
   });
 
   it("turns this module's refusal codes into sentences, whatever the shape of the error body", () => {

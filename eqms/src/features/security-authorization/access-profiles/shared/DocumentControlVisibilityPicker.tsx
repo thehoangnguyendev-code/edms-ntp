@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { VisibilityBox, DetailList } from "./VisibilityBox";
+import { VisibilityBox, DetailList } from "@/components/ui/radio/VisibilityBox";
 import { VisibilityOptions, type VisibilityOption } from "@/components/ui/radio/VisibilityOptions";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import {

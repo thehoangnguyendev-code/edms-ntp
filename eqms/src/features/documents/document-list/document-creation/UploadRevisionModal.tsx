@@ -10,6 +10,7 @@ import { CONTROL_STATE_CLASSES } from "@/components/ui/controlState";
 import { OnlyOfficeDocumentViewer } from "@/components/document-viewer/OnlyOfficeDocumentViewer";
 import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr, trFormat } from "@/i18n";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 interface UploadRevisionModalProps {
   isOpen: boolean;
@@ -275,9 +276,9 @@ export const UploadRevisionModal: React.FC<UploadRevisionModalProps> = ({
             />
           </div>
 
-          <p role="note" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs sm:text-sm text-amber-900">
+          <WarningBanner variant="warning" role="note">
             {tr("The file can be chosen only once. After this, the revision is changed by editing this file online; a new file cannot be uploaded.")}
-          </p>
+          </WarningBanner>
 
           {effective && (
             <div>

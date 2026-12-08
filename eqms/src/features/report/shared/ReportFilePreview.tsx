@@ -4,6 +4,7 @@ import { SectionLoading } from "@/components/ui/loading/Loading";
 import { OnlyOfficeDocumentViewer } from "@/components/document-viewer/OnlyOfficeDocumentViewer";
 import { reportTemplatesApi, reportError, type TemplateCriteria } from "@/api/reportTemplates";
 import { tr } from "@/i18n";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 /**
  * The CSV or XLSX file of the report, made as the report will be made and shown in the read-only OnlyOffice viewer (REPORT-OUTPUT-PREVIEW-2026-11-16). It is a working copy: the server
@@ -66,14 +67,14 @@ export function ReportFilePreview({
       </p>
       {busy && <SectionLoading text={tr("Making the preview file...")} />}
       {error && (
-        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+        <WarningBanner variant="error" role="alert">
           {error}
           <div className="mt-2">
             <Button size="sm" variant="outline" onClick={() => setRetry((n) => n + 1)}>
               {tr("Try again")}
             </Button>
           </div>
-        </div>
+        </WarningBanner>
       )}
       {file && !busy && !error && (
         <OnlyOfficeDocumentViewer key={file.id} revisionId={file.id} watchForChanges={false} height="60dvh" loadConfig={() => reportTemplatesApi.previewFileViewConfig(file.id)} />

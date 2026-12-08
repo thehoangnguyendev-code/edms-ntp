@@ -5,6 +5,7 @@ import { ColorPickerInput } from "@/components/ui/color-picker/ColorPickerInput"
 import { useToast } from "@/components/ui/toast/Toast";
 import type { GeneralConfig } from "@/features/settings/configuration/configuration.types";
 import { tr, trFormat } from "@/i18n";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 export const APP_ICON_MIN_SIDE = 512;
 export const APP_ICON_MAX_BYTES = 3 * 1024 * 1024;
@@ -265,8 +266,8 @@ export const AppShortcutSection: React.FC<AppShortcutSectionProps> = ({
               caption="Android"
             />
           </div>
-          <div
-            className="mt-3 flex gap-2.5 rounded-lg border border-sky-200 bg-sky-50 p-3 text-xs text-sky-900"
+          <WarningBanner variant="info"
+            className="mt-3 flex gap-2.5"
             role="note"
           >
             <div className="space-y-1">
@@ -274,7 +275,7 @@ export const AppShortcutSection: React.FC<AppShortcutSectionProps> = ({
                 {tr("A shortcut that is already on a phone is kept by the phone itself: Android refreshes it by itself the next time it checks (usually within a few days), while an iPhone keeps the old icon until the shortcut is removed and added again.")}
               </p>
             </div>
-          </div>
+          </WarningBanner>
         </div>
       </div>
     </div>

@@ -137,6 +137,7 @@ type SubTabId =
 import type { Reviewer, Approver } from "@/features/documents/types/document.types";
 import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { tr, getCatalogLanguage } from "@/i18n";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 type WorkflowUserOption = {
   id: string;
@@ -2199,57 +2200,20 @@ export const NewDocumentView: React.FC = () => {
       {/* Action Buttons - Outside tabs */}
       <div className="">
         <div className="flex flex-wrap items-center gap-3">
-            {/* Back to List button - shown when obsoleted */}
-            {documentStatusCode === "OBSOLETED" && (
-              <Button
-                onClick={handleBackToList}
-                variant="outline-emerald"
-                size="sm"
-                className="whitespace-nowrap"
-              >
-                {tr("Back to List")}
-              </Button>
-            )}
-
-            {/* Back / Cancel button depending on save state */}
+            {/* Back is in the header only; here stays the Cancel of a saved draft */}
             {documentStatusCode !== "OBSOLETED" &&
-      documentStatusCode !== "CLOSED_CANCELLED" && (
-                <>
-                  {isSaved && (
-                    <Button
-                      onClick={handleBackToList}
-                      variant="outline-emerald"
-                      size="sm"
-                      className="whitespace-nowrap"
-                    >
-                      {tr("Back")}
-                    </Button>
-                  )}
-                  {(!isSaved ||
-                    (canCancelDocument && documentStatusCode === "DRAFT" && revisions.length === 0)) && (
-                    <Button
-                      onClick={handleCancel}
-                      variant="outline-emerald"
-                      size="sm"
-                      className="whitespace-nowrap"
-                    >
-                      {isSaved ? "Cancel" : "Back"}
-                    </Button>
-                  )}
-                </>
+              documentStatusCode !== "CLOSED_CANCELLED" &&
+              isSaved &&
+              canCancelDocument && documentStatusCode === "DRAFT" && revisions.length === 0 && (
+                <Button
+                  onClick={handleCancel}
+                  variant="outline-emerald"
+                  size="sm"
+                  className="whitespace-nowrap"
+                >
+                  {"Cancel"}
+                </Button>
               )}
-
-            {/* Back to List button - shown when cancelled */}
-            {documentStatusCode === "CLOSED_CANCELLED" && (
-              <Button
-                onClick={handleBackToList}
-                variant="outline-emerald"
-                size="sm"
-                className="whitespace-nowrap"
-              >
-                {tr("Back to List")}
-              </Button>
-            )}
 
             {canAdministerDocumentWorkspace && documentStatusCode !== "CLOSED_CANCELLED" && !isSaved && (
               <Button
@@ -2528,11 +2492,11 @@ export const NewDocumentView: React.FC = () => {
         size="lg"
       >
         <div className="space-y-4">
-          <div className="text-xs bg-amber-50 border border-amber-200 rounded-lg p-3">
+          <WarningBanner variant="warning">
             <p className="text-amber-800">
               <span className="font-semibold">{tr("Note:")}</span> {tr("The document will be moved to")} <strong>{tr("Closed - Cancelled")}</strong> {tr("status.")}
             </p>
-          </div>
+          </WarningBanner>
 
           <div className="space-y-2">
             <label

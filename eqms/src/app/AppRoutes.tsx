@@ -36,6 +36,7 @@ import { securityRoutes } from './routes/SecurityRoutes';
 import { navigateBack } from '@/lib/navigation/backNavigation';
 import { ROUTE_REDIRECT_EVENT, type RouteRedirectDetail } from '@/lib/navigation/routeRedirect';
 import { SessionTimeoutGuard } from "@/features/auth/components/SessionTimeoutGuard";
+import { AuthRoutesFrame } from "@/features/auth/components/AuthRoutesFrame";
 import { authErrorEnglish } from '@/lib/auth/authErrors';
 
 // ==================== CORE VIEWS ====================
@@ -46,6 +47,7 @@ const ControlledCopyPreviewView = lazy(() => import('@/features/documents/contro
 const KnowledgeExplorerView = lazy(() => import('@/features/knowledge/explorer/KnowledgeExplorerView').then(m => ({ default: m.KnowledgeExplorerView })));
 const KnowledgeLinkView = lazy(() => import('@/features/knowledge/KnowledgeLinkView').then(m => ({ default: m.KnowledgeLinkView })));
 const KnowledgeDocumentPreviewView = lazy(() => import('@/features/knowledge/KnowledgeDocumentPreviewView').then(m => ({ default: m.KnowledgeDocumentPreviewView })));
+const OnlineRecordEditorPage = lazy(() => import('@/features/documents/online-records/OnlineRecordEditorPage').then(m => ({ default: m.OnlineRecordEditorPage })));
 const OnlyOfficeEditorView = lazy(() => import('@/features/documents/shared/pages/OnlyOfficeEditorView').then(m => ({ default: m.OnlyOfficeEditorView })));
 const NotificationsView = lazy(() => import('@/features/notifications/NotificationsView').then(m => ({ default: m.NotificationsView })));
 
@@ -54,19 +56,11 @@ const NotificationsView = lazy(() => import('@/features/notifications/Notificati
 export const AppRoutes: React.FC = () => {
   const MFA_CHALLENGE_STORAGE_KEY = 'pending_mfa_challenge';
 
-  // Admin-set per-user preference (Settings > Users > create/edit > Account & Access Control).
-  // Unrecognized/missing values fall back to Dashboard -- same as before this setting existed.
-  const HOME_PAGE_ROUTES: Record<string, string> = {
-    DASHBOARD: ROUTES.DASHBOARD,
-    NOTIFICATIONS: ROUTES.NOTIFICATIONS,
-    KNOWLEDGE: ROUTES.DOCUMENTS.KNOWLEDGE_EXPLORER,
-  };
-
-  const resolvePostAuthRoute = (permissions?: string[], maintenanceMode?: boolean, homePage?: string) => {
+  const resolvePostAuthRoute = (permissions?: string[], maintenanceMode?: boolean) => {
     if (maintenanceMode && !canBypassMaintenance(permissions)) {
       return ROUTES.MAINTENANCE;
     }
-    return HOME_PAGE_ROUTES[homePage ?? ""] ?? ROUTES.DASHBOARD;
+    return ROUTES.DASHBOARD;
   };
 
   const resolveAuthenticatedLandingRouteForUser = (
@@ -75,7 +69,6 @@ export const AppRoutes: React.FC = () => {
       mfaSetupRequired?: boolean;
       permissions?: string[];
       maintenanceMode?: boolean;
-      homePage?: string;
     } | null,
   ) => {
     if (candidateUser?.requirePasswordChange) {
@@ -84,7 +77,7 @@ export const AppRoutes: React.FC = () => {
     if (candidateUser?.mfaSetupRequired) {
       return ROUTES.MFA_SETUP;
     }
-    return resolvePostAuthRoute(candidateUser?.permissions, candidateUser?.maintenanceMode, candidateUser?.homePage);
+    return resolvePostAuthRoute(candidateUser?.permissions, candidateUser?.maintenanceMode);
   };
 
   const resolveAuthenticatedLandingRoute = () => resolveAuthenticatedLandingRouteForUser(user);
@@ -254,7 +247,7 @@ export const AppRoutes: React.FC = () => {
     await authApi.forgotPassword({ identifier, reason });
   };
 
-  // The sign-in screens animate out before the next one comes in (LoginSplitLayout): each auth address is its own key, every other page shares one,
+  // The sign-in screens share one key, so their frame stays (AuthRoutesFrame animates the screens inside it); every other page shares another,
   // so pages inside the app never remount. `custom` tells the leaving screen where it goes (back or forward, another sign-in screen or the app).
   const location = useLocation();
   const navigationType = useNavigationType();
@@ -263,19 +256,9 @@ export const AppRoutes: React.FC = () => {
     // the last boundary: a page that loads its code outside any boundary of its own shows the loading indicator instead of failing
     <Suspense fallback={<LoadingFallback />}>
     <AnimatePresence mode="wait" initial={false} custom={{ type: navigationType, toAuth: isAuthPath }}>
-    <Routes location={location} key={isAuthPath ? location.pathname : 'app'}>
+    <Routes location={location} key={isAuthPath ? 'auth' : 'app'}>
       {/* ==================== PUBLIC ROUTES ==================== */}
       <Route path="/" element={<Navigate to={ROUTES.LOGIN} replace />} />
-      <Route
-        path={ROUTES.LOGIN}
-        element={
-          isAuthenticated ? (
-            <Navigate to={resolveAuthenticatedLandingRoute()} replace />
-          ) : (
-            <LoginView onLogin={handleLogin} onForgotPassword={handleForgotPassword} />
-          )
-        }
-      />
       <Route path={ROUTES.MAINTENANCE} element={<MaintenanceModeView />} />
       {/* Public: the Data Privacy Notice can be read before signing in (link on the sign-in screen); its own page, outside MainLayout. */}
       <Route path={ROUTES.PRIVACY_NOTICE} element={<Suspense fallback={<LoadingFallback />}><DataPrivacyNoticeView /></Suspense>} />
@@ -331,6 +314,18 @@ export const AppRoutes: React.FC = () => {
           </ProtectedRoute>
         }
       />
+      {/* The editor of an online record, full page in a tab of its own; the server decides who may open it. */}
+      <Route
+        path="/documents/online-records/:recordId/work/file"
+        element={
+          <ProtectedRoute>
+            <SessionTimeoutGuard />
+            <Suspense fallback={<LoadingFallback />}>
+              <OnlineRecordEditorPage />
+            </Suspense>
+          </ProtectedRoute>
+        }
+      />
       {/* Authenticated but layout-less standalone page hosting the OnlyOffice editor, opened in a
           new browser tab by "Edit File Online"/"Open File to Comment" when OnlyOffice is the
           active provider — mirrors how Microsoft Graph's own Word Online flow opens a new tab. */}
@@ -347,88 +342,102 @@ export const AppRoutes: React.FC = () => {
       />
       {/* Authenticated but layout-less standalone preview page, opened in a new browser tab from
           the Edit History panel — intentionally outside MainLayout: no sidebar/header/footer. */}
-      <Route
-        path={ROUTES.TWO_FACTOR}
-        element={
-          !isChallengeHydrated ? (
-            <LoadingFallback />
-          ) : isAuthenticated ? (
-            <Navigate to={resolvePostAuthRoute(user?.permissions, user?.maintenanceMode, user?.homePage)} replace />
-          ) : pendingChallenge ? (
-            <TwoFactorView
-              onVerify={handleVerify2FA}
-              onResend={handleResend2FA}
-              onBackToLogin={handleBackToLogin}
-              username={pendingChallenge.username}
-              email={pendingChallenge.maskedEmail}
-              availableMethods={pendingChallenge.availableMethods}
-              rememberDeviceAllowed={pendingChallenge.rememberDeviceAllowed !== false}
-            />
-          ) : (
-            <Navigate to={ROUTES.LOGIN} replace />
-          )
-        }
-      />
-      <Route
-        path={ROUTES.FORGOT_PASSWORD}
-        element={
-          isAuthenticated ? (
-            <Navigate to={resolveAuthenticatedLandingRoute()} replace />
-          ) : (
-            <ForgotPasswordView onBackToLogin={handleBackToLogin} onRequestSubmit={handlePasswordResetRequest} />
-          )
-        }
-      />
       {/* the reset link of e-mails sent before DEC-SEC-2026-12-03-06 leads to the request page: nobody resets their own password */}
       <Route path={ROUTES.RESET_PASSWORD} element={<Navigate to={ROUTES.FORGOT_PASSWORD} replace />} />
-      <Route
-        path={ROUTES.FORCE_PASSWORD_CHANGE}
-        element={
-          <ForcePasswordChangeView
-            username={user?.fullName || user?.username || "User"}
-            loginIdentifier={user?.username || user?.email || ""}
-            passwordChangeReason={user?.passwordChangeReason}
-            onBackToLogin={handleBackToLogin}
-            onSubmit={async (data) => {
-              try {
-                await authApi.changePassword({
-                  currentPassword: data.currentPassword,
-                  newPassword: data.newPassword,
-                  confirmPassword: data.confirmPassword,
-                });
-                const refreshedUser = await authApi.getCurrentUser();
-                updateUser(refreshedUser);
-                // ForcePasswordChangeView removes its password form on this successful result;
-                // defer the SPA transition by one task so the browser can record the update.
-                window.setTimeout(() => {
-                  void navigateAfterStateFlush(resolveAuthenticatedLandingRouteForUser(refreshedUser));
-                }, 0);
-                return { success: true };
-              } catch (error) {
-                const message = authErrorEnglish(error, 'Unable to update password.');
-                return {
-                  success: false,
-                  error: message,
-                };
-              }
-            }}
-          />
-        }
-      />
-      <Route
-        path={ROUTES.MFA_SETUP}
-        element={
-          isAuthenticated ? (
-          <MfaSetupView
-              email={user?.email}
-              onBackToLogin={handleMfaSetupBackToLogin}
-              onComplete={() => navigateAfterStateFlush(resolvePostAuthRoute(user?.permissions, user?.maintenanceMode, user?.homePage))}
+
+      {/* ==================== SIGN-IN SCREENS (one frame, kept while they change) ==================== */}
+      <Route element={<AuthRoutesFrame navigationType={navigationType} />}>
+        <Route
+          path={ROUTES.LOGIN}
+          element={
+            isAuthenticated ? (
+              <Navigate to={resolveAuthenticatedLandingRoute()} replace />
+            ) : (
+              <LoginView onLogin={handleLogin} onForgotPassword={handleForgotPassword} />
+            )
+          }
+        />
+        <Route
+          path={ROUTES.TWO_FACTOR}
+          element={
+            !isChallengeHydrated ? (
+              <LoadingFallback />
+            ) : isAuthenticated ? (
+              <Navigate to={resolvePostAuthRoute(user?.permissions, user?.maintenanceMode)} replace />
+            ) : pendingChallenge ? (
+              <TwoFactorView
+                onVerify={handleVerify2FA}
+                onResend={handleResend2FA}
+                onBackToLogin={handleBackToLogin}
+                username={pendingChallenge.username}
+                email={pendingChallenge.maskedEmail}
+                availableMethods={pendingChallenge.availableMethods}
+                rememberDeviceAllowed={pendingChallenge.rememberDeviceAllowed !== false}
+              />
+            ) : (
+              <Navigate to={ROUTES.LOGIN} replace />
+            )
+          }
+        />
+        <Route
+          path={ROUTES.FORGOT_PASSWORD}
+          element={
+            isAuthenticated ? (
+              <Navigate to={resolveAuthenticatedLandingRoute()} replace />
+            ) : (
+              <ForgotPasswordView onBackToLogin={handleBackToLogin} onRequestSubmit={handlePasswordResetRequest} />
+            )
+          }
+        />
+        <Route
+          path={ROUTES.FORCE_PASSWORD_CHANGE}
+          element={
+            <ForcePasswordChangeView
+              username={user?.fullName || user?.username || "User"}
+              loginIdentifier={user?.username || user?.email || ""}
+              passwordChangeReason={user?.passwordChangeReason}
+              onBackToLogin={handleBackToLogin}
+              onSubmit={async (data) => {
+                try {
+                  await authApi.changePassword({
+                    currentPassword: data.currentPassword,
+                    newPassword: data.newPassword,
+                    confirmPassword: data.confirmPassword,
+                  });
+                  const refreshedUser = await authApi.getCurrentUser();
+                  updateUser(refreshedUser);
+                  // ForcePasswordChangeView removes its password form on this successful result;
+                  // defer the SPA transition by one task so the browser can record the update.
+                  window.setTimeout(() => {
+                    void navigateAfterStateFlush(resolveAuthenticatedLandingRouteForUser(refreshedUser));
+                  }, 0);
+                  return { success: true };
+                } catch (error) {
+                  const message = authErrorEnglish(error, 'Unable to update password.');
+                  return {
+                    success: false,
+                    error: message,
+                  };
+                }
+              }}
             />
-          ) : (
-            <Navigate to={ROUTES.LOGIN} replace />
-          )
-        }
-      />
+          }
+        />
+        <Route
+          path={ROUTES.MFA_SETUP}
+          element={
+            isAuthenticated ? (
+            <MfaSetupView
+                email={user?.email}
+                onBackToLogin={handleMfaSetupBackToLogin}
+                onComplete={() => navigateAfterStateFlush(resolvePostAuthRoute(user?.permissions, user?.maintenanceMode))}
+              />
+            ) : (
+              <Navigate to={ROUTES.LOGIN} replace />
+            )
+          }
+        />
+      </Route>
 
       {/* ==================== PROTECTED ROUTES (WITH LAYOUT) ==================== */}
       <Route path="/" element={<ProtectedRoute><MainLayout /></ProtectedRoute>}>

@@ -338,9 +338,29 @@ export const uncontrolledCopies = (
   },
 ];
 
+export const onlineRecords = (navigate?: NavigateFn): BreadcrumbItem[] => [
+  ...docControlBase(navigate),
+  { label: "Online Records", isActive: true },
+];
+
+// the last item is the title of the page ("<Function> Details"), never the code of the record
+export const onlineRecordDetail = (navigate?: NavigateFn): BreadcrumbItem[] => [
+  ...docControlBase(navigate),
+  { label: "Online Records", onClick: () => navigate?.(ROUTES.DOCUMENTS.ONLINE_RECORDS) },
+  { label: "Online Record Details", isActive: true },
+];
+
+// the screen where the record is worked on (updated, signed, set up): "Process <Function>"
+/** The work screen and the viewing screen are of one level: both sit under the list. */
+export const onlineRecordWork = (navigate?: NavigateFn): BreadcrumbItem[] => [
+  ...docControlBase(navigate),
+  { label: "Online Records", onClick: () => navigate?.(ROUTES.DOCUMENTS.ONLINE_RECORDS) },
+  { label: "Process Online Record", isActive: true },
+];
+
 export const executedRecords = (navigate?: NavigateFn): BreadcrumbItem[] => [
   ...docControlBase(navigate),
-  { label: "Records", isActive: true },
+  { label: "Scanned Records", isActive: true },
 ];
 
 export const uncontrolledCopyDetail = (

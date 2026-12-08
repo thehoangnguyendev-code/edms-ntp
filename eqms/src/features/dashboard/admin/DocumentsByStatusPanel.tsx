@@ -42,6 +42,7 @@ export const DocumentsByStatusPanel: React.FC<{ stats: DashboardResource<Dashboa
       idPrefix="documents-status"
       defaultView="bar"
       colorFor={statusColor}
+      translateNames
     />
   );
 };

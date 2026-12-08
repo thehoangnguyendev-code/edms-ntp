@@ -25,6 +25,7 @@ import { ROUTES } from "@/config/routes";
 import { navigateBack } from "@/lib/navigation/backNavigation";
 import { IconInfoCircle, IconSettingsAutomation } from "@tabler/icons-react";
 import { tr, trFormat, trPlural } from "@/i18n";
+import { StatGroup } from "@/components/ui/stat-card/StatCard";
 
 const labelClass = "text-xs sm:text-sm font-medium text-slate-700 mb-1.5 block";
 const inputClass =
@@ -418,12 +419,6 @@ export const SodConstraintFormView: React.FC = () => {
   );
 
   // Pick the pair, see who it touches, then decide the severity knowing the numbers
-  const statTile = (value: number, label: string) => (
-    <div className="rounded-xl border border-slate-200 bg-white p-4">
-      <p className="text-2xl font-semibold text-slate-900">{checkingImpact ? "…" : value}</p>
-      <p className="mt-0.5 text-xs text-slate-500">{label}</p>
-    </div>
-  );
   const body = (
     <div className="space-y-4 md:space-y-6">
       <FormSection title={tr("1. Pick The Two Permissions")} icon={<Ban className="h-4 w-4" />} contentClassName="space-y-4 p-4 md:p-5">
@@ -436,10 +431,13 @@ export const SodConstraintFormView: React.FC = () => {
       <FormSection title={tr("2. Who This Touches Today")} icon={<Users className="h-4 w-4" />} contentClassName="space-y-4 p-4 md:p-5">
         {pairChosen ? (
           <>
-            <div className="grid grid-cols-2 gap-3 md:gap-4">
-              {statTile(profileCount, tr("Access Profiles grant both"))}
-              {statTile(userCount, tr("Users hold both through combined profiles"))}
-            </div>
+            <StatGroup
+              loading={checkingImpact}
+              items={[
+                { label: tr("Access Profiles grant both"), value: profileCount },
+                { label: tr("Users hold both through combined profiles"), value: userCount },
+              ]}
+            />
             {impactBlock()}
           </>
         ) : (

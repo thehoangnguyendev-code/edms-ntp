@@ -31,6 +31,7 @@ import { displayDateTime } from "@/utils/format";
 import { useResetPageOnChange } from "@/hooks/useResetPageOnChange";
 import { tr } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 type StatusFilter = "All" | "Enabled" | "Disabled";
 const SERVER_STATUS: Record<StatusFilter, "ALL" | "ENABLED" | "DISABLED"> = { All: "ALL", Enabled: "ENABLED", Disabled: "DISABLED" };
@@ -137,10 +138,10 @@ export const ReportTypesView: React.FC = () => {
   const sortOf = (key: string) => ({ direction: sortConfig.key === key ? sortConfig.direction : undefined, onSort: () => handleSort(key) });
   const columns: DataTableColumn<ReportTypeListItem>[] = [
     { id: "no", header: "No.", label: "No.", headerClassName: TABLE_STYLES.headerCell35, cell: (_item, index) => (currentPage - 1) * itemsPerPage + index + 1 },
-    { id: "name", header: tr("Report Type Name"), label: tr("Report Type Name"), sort: sortOf("name"), cell: (item) => <span className="font-medium text-emerald-700 hover:underline">{item.name}</span> },
+    { id: "name", header: tr("Report Type Name"), label: tr("Report Type Name"), sort: sortOf("name"), cell: (item) => <span className="font-medium text-emerald-700 hover:underline">{tr(item.name)}</span> },
     { id: "code", header: tr("Report Type Code"), label: tr("Report Type Code"), sort: sortOf("code"), cell: (item) => <code className="bg-slate-100 px-1.5 py-0.5 rounded text-slate-700">{item.code}</code> },
     { id: "category", header: tr("Report Type Category"), label: tr("Report Type Category"), sort: sortOf("category"), cell: (item) => tr(item.category) },
-    { id: "description", header: "Description", label: "Description", cellClassName: "text-slate-600 max-w-md truncate", cell: (item) => item.description || "-" },
+    { id: "description", header: "Description", label: "Description", cellClassName: "text-slate-600 max-w-md truncate", cell: (item) => (item.description ? tr(item.description) : "-") },
     { id: "columns", header: tr("Number of Columns"), label: tr("Number of Columns"), sort: sortOf("columns"), cellClassName: "text-slate-600", cell: (item) => item.columnCount },
     { id: "templates", header: tr("Number of Templates"), label: tr("Number of Templates"), sort: sortOf("templates"), cellClassName: "text-slate-600", cell: (item) => item.templateCount },
     {
@@ -335,7 +336,7 @@ export const ReportTypesView: React.FC = () => {
         description={
           <div className="space-y-3">
             <p>{tr("Are you sure you want to")} {selectedItem?.enabled ? tr("disable") : tr("enable")} <strong>{selectedItem?.name}</strong>?</p>
-            <div className="text-xs bg-amber-50 border border-amber-200 rounded-lg p-3">
+            <WarningBanner variant="warning">
               <p className="text-amber-800">
                 <AlertTriangle className="h-3.5 w-3.5 text-amber-600 inline shrink-0" />{" "}
                 <span className="font-semibold">{tr("Warning:")}</span>{" "}
@@ -343,7 +344,7 @@ export const ReportTypesView: React.FC = () => {
                   ? tr("No new template or report can use this type. Reports already made are not affected; schedules of its templates are suspended.")
                   : tr("New templates and reports can use this type again.")}
               </p>
-            </div>
+            </WarningBanner>
             <div>
               <label className="text-xs sm:text-sm font-medium text-slate-700 mb-1.5 block capitalize">
                 {tr("Reason")} <span className="text-red-500">*</span>

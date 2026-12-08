@@ -56,6 +56,7 @@ import { useTrainingBack } from "@/features/training-activities/shared/useTraini
 
 import { TableMarkup } from "@/components/ui/table/tablePrimitives";
 import { tr, trFormat } from "@/i18n";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 type Dialog = "exception" | "cancel" | undefined;
 interface SignRequest {
@@ -355,8 +356,6 @@ export function TrainingJobDetailView() {
               key: job.id,
               load: (format, reason) =>
                 trainingFormsApi.jobAssignmentPaper(job.id, format, reason),
-              fileName: (format) =>
-                `APD.0024-${job.personName}-${job.issueNo}-paper.${format}`,
             },
           ]}
         />
@@ -365,9 +364,6 @@ export function TrainingJobDetailView() {
         <FormDownloadButtons
           label={tr("The job assignment")}
           load={(format) => trainingFormsApi.jobAssignment(job.id, format)}
-          fileName={(format) =>
-            `APD.0024-${job.personName}-${job.issueNo}.${format}`
-          }
         />
       )}
       {caps.cancel && (
@@ -563,9 +559,9 @@ export function TrainingJobDetailView() {
               </div>
             </TabBlock>
             {(eligibility?.openSuspensions ?? 0) > 0 && (
-              <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
+              <WarningBanner variant="error">
                 {tr("The work of this person is suspended after a failed assessment (")}{eligibility?.openSuspensions}{tr("). It is a flag only: the assignment is not blocked. See Training Compliance, Work suspensions.")}
-              </p>
+              </WarningBanner>
             )}
             {eligibility ? (
               <TabBlock

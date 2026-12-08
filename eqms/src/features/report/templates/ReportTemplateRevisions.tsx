@@ -8,6 +8,7 @@ import { usePortalDropdown } from "@/hooks/usePortalDropdown";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ROUTES } from "@/config/routes";
 import { Badge } from "@/components/ui/badge/Badge";
+import { statusColor } from "@/components/ui/badge/statusColors";
 import { FilterSearchInput } from "@/components/ui/filter/FilterSearchInput";
 import {
   DataTable,
@@ -26,16 +27,15 @@ import {
 import { displayDateTime } from "@/utils/format";
 import { reportRevisionLabel } from "@/utils/labels/reportLabels";
 import { comingFrom } from "@/features/report/shared/reportRevisionParent";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
-export const REVISION_STATUS: Record<
-  ReportRevisionStatus,
-  { label: string; color: "emerald" | "amber" | "slate" }
-> = {
-  EFFECTIVE: { label: "Effective", color: "emerald" },
-  PENDING_APPROVAL: { get label() { return tr("Pending Approval"); }, color: "amber" },
-  DRAFT: { label: "Draft", color: "slate" },
-  OBSOLETE: { label: "Obsoleted", color: "slate" },
-  DISCARDED: { label: "Discarded", color: "slate" },
+/** The words of a revision status; its colour comes from the shared table (statusColor, by the machine value). */
+export const REVISION_STATUS: Record<ReportRevisionStatus, { label: string }> = {
+  EFFECTIVE: { label: "Effective" },
+  PENDING_APPROVAL: { get label() { return tr("Pending Approval"); } },
+  DRAFT: { label: "Draft" },
+  OBSOLETE: { label: "Obsoleted" },
+  DISCARDED: { label: "Discarded" },
 };
 export const whenText = (value?: string | null) =>
   value ? displayDateTime(value) : "—";
@@ -114,7 +114,7 @@ export function ReportTemplateRevisions({
       header: "Status",
       sort: sortOf("status"),
       cell: (row) => (
-        <Badge color={REVISION_STATUS[row.status]?.color ?? "slate"} size="sm">
+        <Badge color={statusColor(row.status)} size="sm">
           {REVISION_STATUS[row.status]?.label ?? row.status}
         </Badge>
       ),
@@ -188,12 +188,12 @@ export function ReportTemplateRevisions({
         />
       </div>
       {error && (
-        <p
+        <WarningBanner variant="error"
           role="alert"
-          className="mb-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+          className="mb-3"
         >
           {error}
-        </p>
+        </WarningBanner>
       )}
       <PortalDropdownMenu isOpen={!!menuRow} onClose={menu.close} position={menu.position} minWidth={200}>
         {menuRow && (

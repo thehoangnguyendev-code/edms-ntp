@@ -519,9 +519,6 @@ export const RevisionApprovalView: React.FC<RevisionApprovalViewProps> = ({
                 }
                 footerActions={
                     <>
-                        <Button onClick={handleBack} variant="outline-emerald" size="sm" className="whitespace-nowrap">
-                            {tr("Back")}
-                        </Button>
                         {isSnapshotBlocking && (
                             <span className={`text-xs font-medium px-2 py-1 rounded-full whitespace-nowrap ${snapshotStatus === "GENERATING" ? "bg-amber-50 text-amber-700" : "bg-red-50 text-red-700"}`}>
                                 {snapshotStatus === "GENERATING" ? "⏳ Generating PDF snapshot…" : "⚠ Snapshot generation retrying automatically…"}

@@ -136,7 +136,7 @@ describe('AdminDashboardView system monitoring', () => {
     expect(within(screen.getByRole('region', { name: 'E-signatures (30 days)' })).getByLabelText('40')).toBeInTheDocument();
     expect(api.getSystemMonitoring).toHaveBeenCalledTimes(1);
     expect(document.querySelector('[data-dashboard-widget="system-monitoring"]')).toBeNull();
-    expect(document.querySelectorAll('[data-dashboard-widget]')).toHaveLength(12); // 21 before the 9 default cards taken off (DEC-DASH-2026-12-03-02 amendment 10)
+    expect(document.querySelectorAll('[data-dashboard-widget]')).toHaveLength(14); // 12 + the clock and the calendar; 21 before the 9 default cards taken off (DEC-DASH-2026-12-03-02 amendment 10)
   });
 
   it('lists every user status, largest first, with its share of all accounts', async () => {

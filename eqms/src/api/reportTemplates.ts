@@ -213,9 +213,9 @@ export const defaultReportLayout = (): ReportLayout => ({
   footer: "{{report.code}} · Rev {{template.version}}",
   pageNumbers: true,
   watermarkEnabled: false,
-  watermark: "FOR PREVIEW ONLY",
+  watermark: "",
   stampEnabled: false,
-  stamp: "TEST",
+  stamp: "",
 });
 export interface ReportTemplate extends ReportDefinition {
   createdAt?: string;
@@ -625,8 +625,6 @@ export function reportError(error: unknown): string {
     }
   )?.response;
   const wordMessage = response?.data?.error?.message ?? "";
-  if (response?.status === 403 && response?.data?.error?.code === "REPORT_GMP_APPROVER_REQUIRED")
-    return "This template is for GMP decisions. Only a person who may approve a report for GMP use can approve or return it.";
   if (response?.status === 400 && wordMessage.startsWith("REPORT_WORD_")) {
     if (wordMessage.startsWith("REPORT_WORD_TOKEN"))
       return "The Word template contains an unsupported or incomplete placeholder. Use the Report Placeholders catalog; page numbering is configured separately.";

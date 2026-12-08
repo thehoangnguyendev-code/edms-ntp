@@ -19,6 +19,7 @@ import { extractApiError } from "@/features/security-authorization/lifecycle-pol
 import type { WorkflowActionPolicy } from "@/features/security-authorization/lifecycle-policies/lifecyclePolicies.types";
 import { statusText } from "@/features/security-authorization/shared/humanizeCode";
 import { tr, trFormat } from "@/i18n";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 const VIEW_PERM = "security.workflow_authorization.view";
 const MANAGE_PERM = "security.workflow_authorization.manage";
@@ -141,9 +142,9 @@ export const WorkflowPolicyDuplicateView: React.FC = () => {
         }
       />
 
-      <div className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-2.5 text-xs text-blue-800">
+      <WarningBanner variant="info">
         {tr("The duplicated policy will be created as")} <b>{tr("inactive")}</b> {tr("so it can be reviewed and configured before enabling. Use \"Edit Policy\" afterwards to adjust its permission, actors, or scope.")}
-      </div>
+      </WarningBanner>
 
       <FormSection title={tr("Source Policy")} icon={<Copy className="h-4 w-4" />} description={tr("Read-only summary of the policy being duplicated.")} contentClassName="p-4 md:p-5">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { AnimatedCard, AnimatedStatCard, BarsVisual, CardVisual, DonutVisual, TrendVisual } from "..";
+import { AnimatedCard, BarsVisual, CardVisual, DonutVisual, TrendVisual } from "..";
 
 const inCard = (node: React.ReactNode) =>
   render(
@@ -38,10 +38,4 @@ describe("animated card visuals draw only the data they are given", () => {
     expect(screen.getByText("100%")).toBeInTheDocument();
   });
 
-  it("AnimatedStatCard exposes its ratio only when one is supplied", () => {
-    const { rerender } = render(<AnimatedStatCard icon={<span />} label="Effective" value="4" progress={37.6} />);
-    expect(screen.getByRole("img", { name: "Effective: 38%" })).toBeInTheDocument();
-    rerender(<AnimatedStatCard icon={<span />} label="Effective" value="4" />);
-    expect(screen.queryByRole("img")).toBeNull();
-  });
 });

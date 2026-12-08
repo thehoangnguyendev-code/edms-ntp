@@ -18,6 +18,7 @@ import { extractApiMessage } from "@/features/settings/shared/utils";
 import type { SchoolItem, SchoolOwnership, SchoolType } from "@/types/education.types";
 import { SCHOOL_OWNERSHIP_OPTIONS, SCHOOL_TYPE_OPTIONS } from "@/types/education.types";
 import { tr, getCatalogLanguage } from "@/i18n";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 type SchoolEditorData = Pick<SchoolPayload, "name" | "abbreviation" | "type" | "ownership" | "isActive" | "governingBody" | "countryOfOriginName">;
 
@@ -101,7 +102,7 @@ export const EducationSchoolEditorView: React.FC = () => {
       {loading ? (
         <div className="rounded-xl border border-slate-200 bg-white shadow-sm"><SectionLoading text="Loading school..." /></div>
       ) : loadError ? (
-        <div className="flex flex-col items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-8 text-center"><p className="text-sm font-medium text-amber-800">{loadError}</p><Button size="sm" variant="outline" onClick={goBack}>{tr("Back to Schools")}</Button></div>
+        <WarningBanner variant="warning" className="flex flex-col items-center gap-3 text-center"><p className="text-sm font-medium text-amber-800">{loadError}</p><Button size="sm" variant="outline" onClick={goBack}>{tr("Back to Schools")}</Button></WarningBanner>
       ) : (
         <div className="flex-1 overflow-auto pb-6"><div className="w-full space-y-4 md:space-y-6">
           <FormSection title={tr("School Information")} description={tr("Core information used to identify and classify the school.")} icon={<School className="h-4 w-4" />} contentClassName="p-4 md:p-5">

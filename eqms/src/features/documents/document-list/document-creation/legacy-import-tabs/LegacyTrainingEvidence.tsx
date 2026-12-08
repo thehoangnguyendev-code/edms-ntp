@@ -191,7 +191,7 @@ export function LegacyTrainingEvidence({
               />
               {showValidation && !value.scan && <p className="-mt-2 text-xs text-red-600">{tr("Attach the scan, or declare that the paper record is lost.")}</p>}
               {number && value.trainees.length > 0 && (
-                <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
+                <WarningBanner variant="success">
                   <p className="font-medium">{tr("Distribution List made from the paper record")}</p>
                   <p className="mt-1">
                     {Array.from(
@@ -199,7 +199,7 @@ export function LegacyTrainingEvidence({
                     ).map(([department, count]) => `${department} (${count})`).join(", ")}
                   </p>
                   <p className="mt-1 text-emerald-800">{tr("Each department of the people on the paper is put on the Distribution List of this revision, with its people as the list it sent. The department of the document is always on the list.")}</p>
-                </div>
+                </WarningBanner>
               )}
               {number ? (
                 <ProposedParticipantsField

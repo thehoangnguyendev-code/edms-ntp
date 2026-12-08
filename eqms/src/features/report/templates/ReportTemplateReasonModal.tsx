@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { FormField, Textarea } from "@/components/ui/form/responsiveForm";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { reportError } from "@/api/reportTemplates";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 /** A confirmation with a reason for an action on a template (Disable, Enable, Discard Revision). The server decides whether the action is allowed. */
 export function ReportTemplateReasonModal({
@@ -59,9 +60,9 @@ export function ReportTemplateReasonModal({
         <Textarea rows={3} maxLength={1000} value={reason} onChange={(event) => setReason(event.target.value)} />
       </FormField>
       {error && (
-        <p role="alert" className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+        <WarningBanner variant="error" role="alert" className="mt-3">
           {error}
-        </p>
+        </WarningBanner>
       )}
     </FormModal>
   );

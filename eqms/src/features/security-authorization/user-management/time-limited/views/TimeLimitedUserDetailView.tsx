@@ -17,6 +17,7 @@ import { extractApiMessage } from "@/utils/dictionaries";
 import type { TimeLimitedUserGrant } from "@/types/userManagement.types";
 import { tr } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 const WINDOW_STATE: Record<
   string,
@@ -80,7 +81,7 @@ export const TimeLimitedUserDetailView: React.FC = () => {
 
   if (!grant) {
     return (
-      <div className="flex min-h-64 flex-col items-center justify-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 text-center">
+      <WarningBanner variant="warning" className="flex min-h-64 flex-col items-center justify-center gap-3 text-center">
         <p className="text-sm font-medium text-amber-800">
           {error ?? "Time-limited access grant not found."}
         </p>
@@ -91,7 +92,7 @@ export const TimeLimitedUserDetailView: React.FC = () => {
         >
           {tr("Back to Time-Limited Users")}
         </Button>
-      </div>
+      </WarningBanner>
     );
   }
 

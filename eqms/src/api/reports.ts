@@ -116,6 +116,8 @@ export interface ReportRunDetail extends ReportRunSummary {
   requestedFormat: ReportFormat;
   parameters: Record<string, unknown>;
   selectedFields: string[];
+  /** Column code to column name, of the Report Type of the run. */
+  fieldNames?: Record<string, string>;
   sortSpec: Array<{ field: string; direction: "asc" | "desc" }>;
   authorizationSnapshot: Record<string, unknown>;
   attemptCount: number;

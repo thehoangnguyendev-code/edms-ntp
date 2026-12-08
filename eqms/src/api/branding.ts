@@ -107,6 +107,8 @@ export interface PublicBranding {
   auditTabView?: 'TABLE' | 'TIMELINE';
   /** How the Notifications page is drawn: TABS (priority tabs) or TIMELINE; TABS when the administrator set nothing. */
   notificationInboxLayout?: 'TABS' | 'TIMELINE';
+  /** How the stat cards of every screen are drawn. */
+  statCardStyle?: 'STRIP' | 'TINT';
   auditTabTimelineStyle?: 'RAIL' | 'CENTER' | 'COMPACT' | 'SCROLL_LIT';
   /** How the folders of the Knowledge Base are named: FULL (the name, default) or ABBREVIATION. Chosen by the administrator. */
   knowledgeFolderNames?: 'FULL' | 'ABBREVIATION';

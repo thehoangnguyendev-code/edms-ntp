@@ -99,6 +99,7 @@ export interface DocumentTypeItem {
   skipReview?: boolean;
   skipApproval?: boolean;
   skipTraining?: boolean;
+  allowsOnlineRecords?: boolean;
 }
 
 // Document Sub-Type 

@@ -583,9 +583,6 @@ export const RevisionReviewView: React.FC<RevisionReviewViewProps> = ({
         }
         footerActions={
           <>
-            <Button onClick={handleBack} variant="outline-emerald" size="sm" className="whitespace-nowrap">
-              {tr("Back")}
-            </Button>
             {canActOnReview && (
               <>
           <Button onClick={handleOpenWordReview} variant="outline-emerald" size="sm" loading={isOpeningWordReview} loadingText="Opening Word Online…" className="whitespace-nowrap">

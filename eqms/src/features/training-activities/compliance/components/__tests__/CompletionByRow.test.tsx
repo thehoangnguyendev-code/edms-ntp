@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { CompletionColumn, CompletionSummary } from "@/api/trainingActivities";
-import { CompletionByRow, CompletionSummaryStrip } from "@/features/training-activities/compliance/components/CompletionByRow";
+import { CompletionByRow } from "@/features/training-activities/compliance/components/CompletionByRow";
 
 afterEach(cleanup);
 
@@ -18,15 +18,15 @@ const summary: CompletionSummary = {
 };
 
 describe("CompletionByRow (APD.0011 layout)", () => {
-  it("lists the rows in their groups with the SOP number, title and Annual Yes/No", () => {
+  it("lists the rows in their groups with the SOP number and title, and marks the annual ones", () => {
     render(<CompletionByRow columns={columns} summary={summary} />);
 
     expect(screen.getAllByText("General training of the whole factory").length).toBeGreaterThan(0);
     expect(screen.getAllByText("SOP for each Work Position").length).toBeGreaterThan(0);
     expect(screen.getAllByText("GMP overview").length).toBeGreaterThan(0);
     expect(screen.getAllByText("SOP.0003").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Yes").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("No").length).toBeGreaterThan(0);
+    // only the row that is trained again every year carries the mark; there is no Annual column
+    expect(screen.getAllByText("Annual training")).toHaveLength(1);
   });
 
   it("shows how far the row is through, from the server counts, and says when everyone is done", () => {
@@ -45,13 +45,5 @@ describe("CompletionByRow (APD.0011 layout)", () => {
 
     expect(screen.getAllByText("Le Van Cuong").length).toBeGreaterThan(0);
     expect(screen.getAllByText("and 2 more").length).toBeGreaterThan(0);
-  });
-
-  it("totals the position: people, ready, with a gap and finished rows", () => {
-    render(<CompletionSummaryStrip summary={summary} columns={columns} />);
-
-    expect(screen.getByText("1 / 4")).toBeTruthy();
-    expect(screen.getByText("2")).toBeTruthy();
-    expect(screen.getByText("1 / 2")).toBeTruthy();
   });
 });

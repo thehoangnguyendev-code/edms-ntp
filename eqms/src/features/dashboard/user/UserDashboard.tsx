@@ -8,6 +8,7 @@ import { DashboardWidgets } from '@/features/dashboard/shared/DashboardWidgets';
 import { useModuleDashboardWidgets } from '@/features/dashboard/shared/useModuleDashboardWidgets';
 import { useInsightDashboardWidgets } from '@/features/dashboard/shared/useInsightDashboardWidgets';
 import { userDashboardWidgets } from '@/features/dashboard/shared/userDashboardWidgets';
+import { timeDashboardWidgets } from '@/features/dashboard/shared/timeDashboardWidgets';
 
 function greeting() {
   const hour = new Date().getHours();
@@ -28,6 +29,7 @@ export function UserDashboard() {
     <div className="w-full space-y-4">
       <DashboardWidgets title={`${greeting()}, ${fullName}`} widgets={[
       ...overviewWidgets,
+      ...timeDashboardWidgets(),
       ...userDashboardWidgets(summary),
       { id: 'effective-by-type', label: tr('Effective documents by type'), width: 'half', content: <EffectiveByTypePanel /> },
       ...moduleWidgets,

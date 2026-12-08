@@ -20,15 +20,13 @@ import { saveBlob } from "@/utils/labels/trainingLabels";
  */
 export function FormDownloadButtons({
   load,
-  fileName,
   parts,
   label,
   buttonText = tr("Export"),
 }: {
-  load?: (format: TrainingFormFormat) => Promise<Blob>;
-  fileName?: (format: TrainingFormFormat) => string;
-  /** Several files in one click (one for each department): each is saved as its own file, never in a ZIP. Used in place of `load` and `fileName`. */
-  parts?: { key: string; load: (format: TrainingFormFormat) => Promise<Blob>; fileName: (format: TrainingFormFormat) => string }[];
+  load?: (format: TrainingFormFormat) => Promise<File>;
+  /** Several files in one click (one for each department): each is saved as its own file, never in a ZIP. Used in place of `load`. */
+  parts?: { key: string; load: (format: TrainingFormFormat) => Promise<File> }[];
   label?: string;
   /** The text of the button, when several forms of the same kind are offered side by side (for example one list for each department). */
   buttonText?: string;
@@ -38,10 +36,11 @@ export function FormDownloadButtons({
   const [busy, setBusy] = useState<TrainingFormFormat | "">("");
   const download = async (format: TrainingFormFormat) => {
     setBusy(format);
-    const files = parts ?? (load && fileName ? [{ key: "one", load, fileName }] : []);
+    const files = parts ?? (load ? [{ key: "one", load }] : []);
     for (const file of files) {
       try {
-        saveBlob(await file.load(format), file.fileName(format));
+        const made = await file.load(format);
+        saveBlob(made, made.name);
       } catch (e) {
         showToast({
           type: "error",

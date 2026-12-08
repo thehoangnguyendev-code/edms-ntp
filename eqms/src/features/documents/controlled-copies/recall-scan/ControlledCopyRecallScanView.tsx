@@ -48,6 +48,7 @@ import { IconForms, IconTrash, IconX } from "@tabler/icons-react";
 import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr, trFormat, trPlural, getCatalogLanguage } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 const QR_LABEL: Record<RecallQrStatus, string> = {
   DECODED: "Code read",
@@ -722,9 +723,9 @@ export const ControlledCopyRecallScanView: React.FC = () => {
     return (
       <div className="space-y-4 md:space-y-6 w-full flex-1 flex flex-col">
         <PageHeader title={tr("Recall by Scan")} breadcrumbItems={recallScanBreadcrumbs(navigateTo)} />
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-6 text-sm text-amber-800">
+        <WarningBanner variant="warning">
           {tr("You are not allowed to recall controlled copies. Ask an administrator for the \"Recall Controlled Copy\" permission.")}
-        </div>
+        </WarningBanner>
       </div>
     );
   }
@@ -756,9 +757,9 @@ export const ControlledCopyRecallScanView: React.FC = () => {
       />
 
       {busy && !uploadProgress && (
-        <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800" role="status">
+        <WarningBanner variant="success" className="flex items-center gap-2" role="status">
           <Loader2 className="h-4 w-4 animate-spin" /> {busy}
-        </div>
+        </WarningBanner>
       )}
 
       {!batch && (
@@ -831,7 +832,7 @@ export const ControlledCopyRecallScanView: React.FC = () => {
           </div>
 
           {isDraft && readOnlyItems.length > 0 && (
-            <div className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-900" role="status">
+            <WarningBanner variant="info" role="status">
               <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                 <span>
                   {trFormat(readOnlyItems.length === 1
@@ -859,22 +860,22 @@ export const ControlledCopyRecallScanView: React.FC = () => {
                   </li>
                 ))}
               </ul>
-            </div>
+            </WarningBanner>
           )}
 
           {isDraft && attentionCount > 0 && (
-            <div className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900" role="alert">
+            <WarningBanner variant="warning" className="flex items-start gap-2" role="alert">
               <span>
                 {tr("Some scans cannot be recalled yet. Match them by copy number, or exclude them, then continue. A scan that is excluded stays uploaded but nothing happens to its copy.")}
               </span>
-            </div>
+            </WarningBanner>
           )}
 
           {isCommitted && (
-            <div className="flex items-start gap-2 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs text-emerald-900" role="status">
+            <WarningBanner variant="success" className="flex items-start gap-2" role="status">
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{tr("The recall is signed and final. Each scan is filed under Records, where it can be opened and previewed.")}</span>
-            </div>
+            </WarningBanner>
           )}
 
           <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">

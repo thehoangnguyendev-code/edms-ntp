@@ -4,8 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import { useSecurityESign } from "@/hooks/useSecurityESign";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
-import { ShieldCheck, Users, KeyRound } from "lucide-react";
-import { IconArrowsShuffle } from "@tabler/icons-react";
+import { ShieldCheck } from "lucide-react";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { Button } from "@/components/ui/button/Button";
 import { Badge } from "@/components/ui/badge/Badge";
@@ -34,6 +33,7 @@ import { moduleVisibilityBadges } from "@/features/security-authorization/access
 import { AccessProfilePermissionSetModal } from "./tabs/AccessProfilePermissionSetModal";
 import { accessProfileDetail as accessProfileDetailBreadcrumb } from "@/components/ui/breadcrumb/breadcrumbs/settings";
 import { tr, getCatalogLanguage } from "@/i18n";
+import { StatGroup } from "@/components/ui/stat-card/StatCard";
 
 type TabId = "general" | "permissions" | "permission-sets" | "workflow" | "users" | "audit";
 
@@ -315,12 +315,12 @@ export const AccessProfileDetailView: React.FC = () => {
     !isEditing ? undefined : reason(action);
 
   // Each figure is also the way to where it is managed: the tab that lists it.
-  const dashboardStats = useMemo<{ icon: React.ReactNode; value: number | "All"; label: string; tab: TabId }[]>(() => {
+  const dashboardStats = useMemo<{ value: number; label: string; tab: TabId }[]>(() => {
     if (!profile) return [];
     return [
-      { icon: <KeyRound className="h-4 w-4" />, value: profile.permissionSets.filter((set) => set.code !== `ROLE_${profile.code}`).length, label: tr("Permission Sets"), tab: "permission-sets" },
-      { icon: <IconArrowsShuffle className="h-4 w-4" />, value: profile.workflowRoles.length, label: tr("Workflow Eligibility"), tab: "workflow" },
-      { icon: <Users className="h-4 w-4" />, value: assignedUserIds.length, label: tr("Assigned Users"), tab: "users" },
+      { value: profile.permissionSets.filter((set) => set.code !== `ROLE_${profile.code}`).length, label: tr("Permission Sets"), tab: "permission-sets" },
+      { value: profile.workflowRoles.length, label: tr("Workflow Eligibility"), tab: "workflow" },
+      { value: assignedUserIds.length, label: tr("Assigned Users"), tab: "users" },
     ];
   }, [profile, assignedUserIds.length, getCatalogLanguage()]);
 
@@ -426,25 +426,11 @@ export const AccessProfileDetailView: React.FC = () => {
               {profile.description && <p className="mt-2 line-clamp-2 max-w-3xl text-sm leading-relaxed text-slate-600">{profile.description}</p>}
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-px border-t border-slate-200 bg-slate-200 lg:grid-cols-3">
-            {dashboardStats.map(({ icon, value, label, tab }, index) => (
-              <button
-                key={label}
-                type="button"
-                onClick={() => setActiveTab(tab)}
-                title={`Open ${TABS.find((item) => item.id === tab)?.label ?? label}`}
-                className={`group flex items-center gap-3 bg-white px-4 py-3 text-left${index === dashboardStats.length - 1 && dashboardStats.length % 2 === 1 ? " col-span-2 lg:col-span-1" : ""} transition-colors hover:bg-slate-50 focus:outline-none focus-visible:bg-slate-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500`}
-              >
-                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors ${value === 0 ? "bg-slate-100 text-slate-400" : "bg-emerald-50 text-emerald-600"}`}>
-                  {icon}
-                </span>
-                <span className="min-w-0">
-                  <span className={`block text-xl font-semibold leading-none tabular-nums ${value === 0 ? "text-slate-400" : "text-slate-900"}`}>{value}</span>
-                  <span className="mt-1 block text-xs leading-tight text-slate-500">{label}</span>
-                </span>
-              </button>
-            ))}
-          </div>
+          <StatGroup
+            size="sm"
+            className="rounded-none border-x-0 border-b-0 border-t data-[style=TINT]:p-3"
+            items={dashboardStats.map(({ value, label, tab }) => ({ label, value, onClick: () => setActiveTab(tab), actionLabel: `Open ${TABS.find((item) => item.id === tab)?.label ?? label}` }))}
+          />
         </section>
       )}
 

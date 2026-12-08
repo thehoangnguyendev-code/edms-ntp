@@ -11,9 +11,8 @@ afterEach(() => { cleanup(); saved.saveBlob.mockReset(); });
 const reasonError = { response: { data: { error: { code: "TRAINING_REASON_REQUIRED" } } } };
 
 describe("Paper print of a form for several departments", () => {
-  it("saves one file for each item, named as the item says, and never a ZIP", async () => {
-    const blob = new Blob(["%PDF"]);
-    const items = ["Quản lý chất lượng", "Sản xuất"].map((name) => ({ key: name, load: vi.fn().mockResolvedValue(blob), fileName: () => `TRN-1-${name}.pdf` }));
+  it("saves one file for each item under the name it came with, and never a ZIP", async () => {
+    const items = ["Quản lý chất lượng", "Sản xuất"].map((name) => ({ key: name, load: vi.fn().mockResolvedValue(new File(["%PDF"], `TRN-1-${name}.pdf`)) }));
     render(<ToastProvider><PaperPrintButton label="Print" items={items} /></ToastProvider>);
     fireEvent.click(screen.getByRole("button", { name: "Print" }));
     await waitFor(() => expect(saved.saveBlob).toHaveBeenCalledTimes(2));
@@ -21,9 +20,8 @@ describe("Paper print of a form for several departments", () => {
   });
 
   it("asks for the reason once and prints again only what needed it", async () => {
-    const blob = new Blob(["%PDF"]);
-    const first = { key: "a", load: vi.fn().mockResolvedValue(blob), fileName: () => "a.pdf" };
-    const second = { key: "b", load: vi.fn().mockRejectedValueOnce(reasonError).mockResolvedValue(blob), fileName: () => "b.pdf" };
+    const first = { key: "a", load: vi.fn().mockResolvedValue(new File(["%PDF"], "a.pdf")) };
+    const second = { key: "b", load: vi.fn().mockRejectedValueOnce(reasonError).mockResolvedValue(new File(["%PDF"], "b.pdf")) };
     render(<ToastProvider><PaperPrintButton label="Print" items={[first, second]} /></ToastProvider>);
     fireEvent.click(screen.getByRole("button", { name: "Print" }));
     await waitFor(() => expect(screen.getByText("Print another copy")).toBeTruthy());

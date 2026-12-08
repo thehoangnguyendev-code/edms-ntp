@@ -13,34 +13,26 @@ import { DataTable, useCustomColumnLayout, type DataTableColumn } from "@/compon
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { Info } from "lucide-react";
-import { ClearFiltersButton, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
-import { ComplianceFilterFields } from "@/features/training-activities/compliance/components/ComplianceFilterFields";
+import { hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
 import { usePrintAction, type RegisterPrint } from "@/features/training-activities/compliance/usePrintAction";
-import { TrainingChips } from "@/features/training-activities/compliance/components/TrainingChips";
 import { SectionLoading } from "@/components/ui/loading/Loading";
 import { useToast } from "@/components/ui/toast/Toast";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useServerTable } from "@/hooks/useServerTable";
-import type { ReportSelectFilter } from "@/components/table/ReportListToolbar";
+import { ReportListToolbar, type ReportSelectFilter } from "@/components/table/ReportListToolbar";
 import { trainingActivitiesApi, trainingComplianceApi, trainingError, type TrainingGap, type TrainingGapTrainings, type TrainingPlannedSession } from "@/api/trainingActivities";
 import { day, localized, saveBlob } from "@/utils/labels/trainingLabels";
 import { tr, trFormat } from "@/i18n";
 import { statusColors } from "@/components/ui/badge/statusColors";
 import type { BadgeColor } from "@/components/ui/badge/Badge";
+import { StatGroup } from "@/components/ui/stat-card/StatCard";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 const STATUS_LABEL: Record<string, string> = localized({ MISSING: "Not trained", UPDATE_NEEDED: "New revision not trained", DUE: "Annual training due", OK: "Trained" });
 const STATUS_COLOR = statusColors("MISSING", "UPDATE_NEEDED", "DUE", "OK") as Record<string, BadgeColor>;
-/** A compact total; values and severity still come from the existing server summary. */
-function GapStat({ value, label, tone }: { value: number; label: string; tone: "red" | "amber" | "slate" }) {
-  const color = { red: "text-red-700", amber: "text-amber-700", slate: "text-slate-900" }[tone];
-  return (
-    <div className="flex min-w-0 items-baseline gap-2">
-      <span className={`shrink-0 text-xl font-semibold tabular-nums ${color}`}>{value}</span>
-      <span className="text-xs text-slate-600">{label}</span>
-    </div>
-  );
-}
 const trainingKey =(g: TrainingGap) => `${g.code ?? ""}|${g.title}`;
+/** How many trainings of a mixed choice are offered to keep; "select all" can bring far more. */
+const KEEP_CHOICES = 5;
 const rowKey = (g: TrainingGap) => `${g.pid}|${trainingKey(g)}`;
 
 /**
@@ -60,9 +52,10 @@ export function ComplianceGapsTab({ departmentId, departmentFilter, registerPrin
   const [adding, setAdding] = useState(false);
   const [planned, setPlanned] = useState<TrainingPlannedSession[]>();
   const [busy, setBusy] = useState("");
-  // the required training chosen on the left ("" is all of them)
+  // the required training chosen in the filter ("" is all of them)
   const [rowId, setRowId] = useState("");
   const [trainings, setTrainings] = useState<TrainingGapTrainings>();
+  const [countingGaps, setCountingGaps] = useState(true);
 
   const fetcher = useCallback(
     (params: Record<string, string | number | boolean | undefined>) =>
@@ -76,19 +69,19 @@ export function ComplianceGapsTab({ departmentId, departmentFilter, registerPrin
   const table = useServerTable<TrainingGap>({ persistKey: "training.compliance.gaps", liveTypes: ["TRAINING"], fetcher, defaultSortBy: "status", extraParams: extra, initialItemsPerPage: 10, syncToUrl: false });
   useEffect(() => {
     setRowId("");
-    setTrainings(undefined);
-    trainingComplianceApi.gapTrainings(departmentId || undefined).then(setTrainings).catch((e) => setError(trainingError(e)));
+    // The figures of the department before stay until the new ones arrive.
+    setCountingGaps(true);
+    trainingComplianceApi.gapTrainings(departmentId || undefined).then(setTrainings).catch((e) => { setTrainings(undefined); setError(trainingError(e)); }).finally(() => setCountingGaps(false));
   }, [departmentId]);
   const print = async () => {
     try {
-      saveBlob(await trainingComplianceApi.printGaps({ departmentId: departmentId || undefined, status: status || undefined, newOnly: fresh === "yes" ? true : undefined, search: table.searchQuery || undefined, rowId: rowId || undefined }), "training-gap-list.pdf");
+      const file = await trainingComplianceApi.printGaps({ departmentId: departmentId || undefined, status: status || undefined, newOnly: fresh === "yes" ? true : undefined, search: table.searchQuery || undefined, rowId: rowId || undefined });
+      saveBlob(file, file.name);
     } catch (e) {
       setError(trainingError(e));
     }
   };
   usePrintAction(registerPrint, trainings?.matrixVersionNo != null, print);
-  const chooseTraining = (id: string) => { setRowId(id); table.setCurrentPage(1); };
-  const trainingNow = trainings?.data.find((t) => t.id === rowId);
   const totalMissing = (trainings?.data ?? []).reduce((sum, t) => sum + t.missing, 0);
   const totalUpdate = (trainings?.data ?? []).reduce((sum, t) => sum + (t.updateNeeded ?? 0), 0);
   const totalDue = (trainings?.data ?? []).reduce((sum, t) => sum + t.due, 0);
@@ -96,7 +89,14 @@ export function ComplianceGapsTab({ departmentId, departmentFilter, registerPrin
 
   // what is chosen: lines that miss the same training (a person is added to a session of one training)
   const chosen = Object.values(picked);
-  const sameTraining = chosen.length > 0 && chosen.every((g) => trainingKey(g) === trainingKey(chosen[0]));
+  // the trainings in what is chosen, the most chosen first: with more than one, the person is told which and can keep one
+  const chosenTrainings = [...chosen.reduce((all, g) => {
+    const key = trainingKey(g);
+    const found = all.get(key) ?? { key, name: `${g.code ? `${g.code} — ` : ""}${g.title}`, lines: 0 };
+    return all.set(key, { ...found, lines: found.lines + 1 });
+  }, new Map<string, { key: string; name: string; lines: number }>()).values()].sort((a, b) => b.lines - a.lines);
+  const sameTraining = chosenTrainings.length === 1;
+  const keepOnly = (key: string) => setPicked((old) => Object.fromEntries(Object.entries(old).filter(([, g]) => trainingKey(g) === key)));
   // The header box acts on every line that is not done and matches the search and the filters, on all the pages (the server pages the list): they are read when the box is ticked.
   const shown = table.items.filter((g) => g.status !== "OK");
   const matching = useAllMatching<TrainingGap>(`${table.searchQuery}|${table.sortConfig.key}|${table.sortConfig.direction}|${JSON.stringify(extra)}`, () => fetchAllPages(async (pageNo) => {
@@ -160,12 +160,15 @@ export function ComplianceGapsTab({ departmentId, departmentFilter, registerPrin
     },
     { id: "position", header: tr("Work Position"), sort: sorted("positionName"), cell: (g) => g.positionName ?? "—" },
     { id: "topic", header: tr("Required training"), sort: sorted("title"), cell: (g) => <div className="max-w-80 whitespace-normal">{g.code ? `${g.code} — ` : ""}{g.title}{g.allEmployees && <Badge color="slate" size="sm">{tr("All employees")}</Badge>}</div> },
-    { id: "annual", header: "Annual", sort: sorted("annualRequired"), cell: (g) => (g.annualRequired ? "Yes" : "No") },
+    { id: "annual", header: "Annual", sort: sorted("annualRequired"), cell: (g) => (g.annualRequired ? tr("Yes") : tr("No")) },
     { id: "last", header: tr("Last trained"), sort: sorted("lastDone"), cell: (g) => day(g.lastDone) },
     { id: "status", header: "Status", sort: sorted("status"), cell: (g) => <Badge color={STATUS_COLOR[g.status]}>{STATUS_LABEL[g.status]}</Badge> },
   ];
   const { layout, control } = useCustomColumnLayout("training.compliance.coverage", columns);
   const filters: ReportSelectFilter[] = [
+    departmentFilter,
+    // each choice says how many people miss it
+    { id: "training", label: tr("Required training"), value: rowId, options: [{ label: tr("All required trainings"), value: "" }, ...(trainings?.data ?? []).map((t) => ({ raw: true, label: `${t.code ? `${t.code} ` : ""}${t.title} (${t.people})`, value: t.id }))], onChange: (v) => { setRowId(v); table.setCurrentPage(1); } },
     { id: "status", label: "Status", value: status, options: [{ label: "All", value: "" }, ...Object.entries(STATUS_LABEL).map(([value, label]) => ({ label, value }))], onChange: (v) => { setStatus(v); table.setCurrentPage(1); } },
     { id: "new", label: "Employees", value: fresh, options: [{ label: "All", value: "" }, { label: tr("New employees only"), value: "yes" }], onChange: (v) => { setFresh(v); table.setCurrentPage(1); } },
   ];
@@ -179,39 +182,30 @@ export function ComplianceGapsTab({ departmentId, departmentFilter, registerPrin
     <div className="space-y-4">
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       {trainings && trainings.data.length > 0 && (
-        <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
-          <GapStat value={trainings.data.length} label={tr("Required training with a gap")} tone="slate" />
-          <GapStat value={totalMissing} label={tr("not trained")} tone={totalMissing > 0 ? "red" : "slate"} />
-          <GapStat value={totalUpdate} label={tr("new revision not trained")} tone={totalUpdate > 0 ? "amber" : "slate"} />
-          <GapStat value={totalDue} label={tr("annual training due")} tone={totalDue > 0 ? "amber" : "slate"} />
-        </div>
+        <StatGroup
+          size="sm"
+          loading={countingGaps}
+          items={[
+            { label: tr("Required training with a gap"), value: trainings.data.length },
+            { label: tr("not trained"), value: totalMissing, tone: totalMissing > 0 ? "danger" : "neutral" },
+            { label: tr("new revision not trained"), value: totalUpdate, tone: totalUpdate > 0 ? "warning" : "neutral" },
+            { label: tr("annual training due"), value: totalDue, tone: totalDue > 0 ? "warning" : "neutral" },
+          ]}
+        />
       )}
-      <ComplianceFilterFields
-        departmentFilter={departmentFilter}
+      <ReportListToolbar
+        framed={false}
+        flush
+        bare
         searchPlaceholder={tr("Search employee or training…")}
         search={table.searchQuery}
         onSearch={(v) => { table.setSearchQuery(v); table.setCurrentPage(1); }}
         filters={filters}
-      />
-      <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        {trainings && trainings.data.length > 0 && (
-          <div className="min-w-0 flex-1 [&_button]:min-h-11 md:[&_button]:min-h-0">
-            <TrainingChips
-              ariaLabel={tr("Required training with a gap")}
-              allLabel={tr("All required trainings")}
-              allCount={trainings.data.length}
-              selectedId={rowId}
-              onSelect={chooseTraining}
-              items={trainings.data.map((t) => ({ id: t.id, name: `${t.code ? `${t.code} ` : ""}${t.title}`, count: t.people, tone: t.missing > 0 ? "bad" : "warn" }))}
-            />
-          </div>
-        )}
-        <div className="flex shrink-0 items-center gap-2 sm:ml-auto [&_button]:min-h-11 md:[&_button]:min-h-9">
-          <ClearFiltersButton className="h-11 md:h-9" onClearSearch={() => table.setSearchQuery("")} onClear={() => { setStatus(""); setFresh(""); table.setSearchQuery(""); table.setCurrentPage(1); }}  disabled={!hasFilterValue(table.searchQuery, status, fresh)} />
-          {control}
-        </div>
-      </div>
-      {trainingNow && <p className="text-sm text-slate-500">{trFormat("{count} people have a gap", { count: trainingNow.people })}</p>}
+        hasActiveFilters={hasFilterValue(table.searchQuery, status, fresh, rowId)}
+        onClear={() => { setStatus(""); setFresh(""); setRowId(""); table.setSearchQuery(""); table.setCurrentPage(1); }}
+        customControl={control}
+      >
+      <div className="space-y-3">
       <Popover
         trigger={<><Info className="h-4 w-4 shrink-0" aria-hidden="true" />{tr("New employee")} / {tr("No Work Position")}</>}
         triggerClassName="min-h-11 gap-2 text-xs text-slate-600 md:min-h-9"
@@ -223,29 +217,48 @@ export function ComplianceGapsTab({ departmentId, departmentFilter, registerPrin
         </div>}
       />
       {canOrganize && chosen.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
-                <span>{trFormat("{count} lines chosen", { count: chosen.length })}{sameTraining ? "" : tr(". Choose people who miss the same training to add them to a training.")}</span>
-          <span className="flex gap-2">
-            <Button size="sm" variant="outline-emerald" onClick={() => setPicked({})}>{tr("Clear")}</Button>
-            <Button size="sm" disabled={!sameTraining} onClick={() => setAdding(true)}>{tr("Add to a Training")}</Button>
-          </span>
-        </div>
+        <WarningBanner variant={sameTraining ? "success" : "warning"} role="status">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="min-w-0 flex-1">
+              {trFormat("{count} lines chosen", { count: chosen.length })}
+              {sameTraining
+                ? `: ${chosenTrainings[0].name}`
+                : trFormat(", of {trainings} different trainings. A training session teaches one training, so people can only be added when all lines are of the same one.", { trainings: chosenTrainings.length })}
+            </span>
+            <span className="flex gap-2">
+              <Button size="sm" variant="outline-emerald" onClick={() => setPicked({})}>{tr("Clear selection")}</Button>
+              <Button size="sm" disabled={!sameTraining} onClick={() => setAdding(true)}>{tr("Add to a Training")}</Button>
+            </span>
+          </div>
+          {!sameTraining && (
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <span className="font-semibold">{tr("Keep only:")}</span>
+              {chosenTrainings.slice(0, KEEP_CHOICES).map((t) => (
+                <Button key={t.key} size="sm" variant="outline" onClick={() => keepOnly(t.key)}>{t.name} ({t.lines})</Button>
+              ))}
+              {chosenTrainings.length > KEEP_CHOICES && <span>{trFormat("and {count} more: use the Required training filter.", { count: chosenTrainings.length - KEEP_CHOICES })}</span>}
+            </div>
+          )}
+        </WarningBanner>
       )}
-        <DataTable
-          rows={table.items}
-          getRowKey={(g) => rowKey(g)}
-          isLoading={table.isLoading}
-
-          columns={columns}
-          columnLayout={layout}
-          selection={selection}
-          emptyState={<TableEmptyState title={tr("Nothing to show")} description={tr("The department needs an effective matrix; the rows for all employees apply to everyone, the others to the holders of a Work Position.")} />}
-          pagination={
-            table.totalItems > 0 ? (
-              <TablePagination currentPage={table.currentPage} totalPages={table.totalPages} totalItems={table.totalItems} itemsPerPage={table.itemsPerPage} onPageChange={table.setCurrentPage} onItemsPerPageChange={table.setItemsPerPage} />
-            ) : undefined
-          }
-        />
+        <div className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white">
+          <DataTable
+            rows={table.items}
+            getRowKey={(g) => rowKey(g)}
+            isLoading={table.isLoading}
+            columns={columns}
+            columnLayout={layout}
+            selection={selection}
+            emptyState={<TableEmptyState title={tr("Nothing to show")} description={tr("The department needs an effective matrix; the rows for all employees apply to everyone, the others to the holders of a Work Position.")} />}
+            pagination={
+              table.totalItems > 0 ? (
+                <TablePagination currentPage={table.currentPage} totalPages={table.totalPages} totalItems={table.totalItems} itemsPerPage={table.itemsPerPage} onPageChange={table.setCurrentPage} onItemsPerPageChange={table.setItemsPerPage} />
+              ) : undefined
+            }
+          />
+        </div>
+      </div>
+      </ReportListToolbar>
 
       <FormModal isOpen={adding} onClose={() => setAdding(false)} onConfirm={() => setAdding(false)} confirmText="Close" size="xl" title={chosen[0] ? `Add to a training: ${chosen[0].title}` : "Add to a training"}
         description={`${new Set(chosen.map((g) => g.pid)).size} people miss this training. Add them to a planned training (the list is not confirmed yet), or start a new training for them. Quality Assurance gives the training number of the initial and periodic training.`}>

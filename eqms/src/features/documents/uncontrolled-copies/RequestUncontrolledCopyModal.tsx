@@ -16,6 +16,7 @@ import {
 import { UncontrolledCopyMarkingPreview } from "@/components/marking/UncontrolledCopyMarkingPreview";
 import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr } from "@/i18n";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 /** The document part of the number of an Uncontrolled Copy, as the server writes it: cut at every dot, dash, underscore or space, an EXT part left out, joined with dots (SOP-0007 gives SOP.0007). */
 export const uncontrolledCopyBaseCode = (documentNumber?: string | null) => {
@@ -202,7 +203,7 @@ export const RequestUncontrolledCopyModal: React.FC<{
 
             {loadingContext && <SectionLoading minHeight="120px" text="Checking eligibility..." />}
             {contextError && (
-              <p className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs text-rose-700">{contextError}</p>
+              <WarningBanner variant="error">{contextError}</WarningBanner>
             )}
 
             {context && !loadingContext && (
@@ -233,10 +234,10 @@ export const RequestUncontrolledCopyModal: React.FC<{
                 </div>
 
                 {!context.canRequest && (
-                  <p className="flex items-start gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                  <WarningBanner variant="warning" className="flex items-start gap-1.5">
                     <AlertTriangle className="h-4 w-4 shrink-0" />
                     {context.message || "An uncontrolled copy cannot be requested for this document."}
-                  </p>
+                  </WarningBanner>
                 )}
 
                 {context.canRequest && (
@@ -296,9 +297,9 @@ export const RequestUncontrolledCopyModal: React.FC<{
                           onChange={setRecipientUser}
                           placeholder={tr("Myself (or select another system user)")}
                         />
-                        <p className="flex items-start gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-2xs sm:text-xs text-sky-800">
+                        <WarningBanner variant="info" className="flex items-start gap-1.5">
                           {tr("The external party does not get a download link. The internal user above downloads the watermarked copy after sign-in and hands it over outside the system. The external name is only printed on the copy and recorded in the audit trail.")}
-                        </p>
+                        </WarningBanner>
                       </>
                     )}
                   </>

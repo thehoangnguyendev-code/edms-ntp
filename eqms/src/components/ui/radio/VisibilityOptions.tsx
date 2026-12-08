@@ -37,7 +37,7 @@ export const VisibilityOptions: React.FC<{
   useRadioCardFrame(group, frame, value, options.length);
 
   return (
-    <div ref={group} data-radio-card-group="" role="radiogroup" aria-label={ariaLabel ? tLabel(ariaLabel) : undefined} className={cn("relative grid grid-cols-1", presentation === "settings" ? "gap-3 md:grid-cols-2" : "gap-2", presentation !== "settings" && (options.length === 2 ? "md:grid-cols-2" : "md:grid-cols-3"))}>
+    <div ref={group} data-radio-card-group="" role="radiogroup" aria-label={ariaLabel ? tLabel(ariaLabel) : undefined} className={cn("relative grid grid-cols-1", presentation === "settings" ? "gap-3 md:grid-cols-2" : "gap-2", presentation !== "settings" && (options.length === 2 ? "md:grid-cols-2" : options.length === 4 ? "md:grid-cols-2 xl:grid-cols-4" : "md:grid-cols-3"))}>
       {options.map((option) => {
         const checked = value === option.value;
         const off = disabled || option.disabled;

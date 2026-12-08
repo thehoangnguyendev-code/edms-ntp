@@ -24,6 +24,7 @@ import {
   type ReportNamePartType,
 } from "@/features/report/api/reportNameFormats";
 import { tr, trFormat } from "@/i18n";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 /** One part as the editor holds it. Fixed parts use fixedText; input parts use inputLabel, inputRule and maxLength. */
 interface PartDraft {
@@ -213,10 +214,10 @@ export function ReportNameFormatEditView() {
           <SectionLoading text="Loading report name format..." />
         </div>
       ) : loadError ? (
-        <div className="flex flex-col items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-8 text-center">
+        <WarningBanner variant="warning" className="flex flex-col items-center gap-3 text-center">
           <p role="alert" className="text-sm font-medium text-amber-800">{loadError}</p>
           <Button size="sm" variant="outline" onClick={goBack}>{tr("Back to list")}</Button>
-        </div>
+        </WarningBanner>
       ) : (
         <div className="flex-1 overflow-auto space-y-4 md:space-y-6 pb-6">
           <FormSection title={tr("General")} icon={<IconInfoCircle className="h-4 w-4" />} contentClassName="p-4 md:p-5">

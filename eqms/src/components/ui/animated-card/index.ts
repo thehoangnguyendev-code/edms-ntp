@@ -1,7 +1,6 @@
 export {
   AnimatedCard,
   AnimatedPanel,
-  AnimatedStatCard,
   CardBody,
   CardDescription,
   CardTitle,
@@ -16,7 +15,6 @@ export type {
   AnimatedCardTone,
   AnimatedCardToneName,
   AnimatedPanelProps,
-  AnimatedStatCardProps,
 } from "./AnimatedCard";
 export { TrendVisual } from "./TrendVisual";
 export type { TrendPoint, TrendVisualProps } from "./TrendVisual";

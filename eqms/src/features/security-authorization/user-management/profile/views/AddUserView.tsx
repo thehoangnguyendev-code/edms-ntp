@@ -104,7 +104,6 @@ export const AddUserView: React.FC = () => {
     status: "" as any,
     position: "",
     permissions: [],
-    homePage: "DASHBOARD",
     mfaRequiredByAdmin: false,
   });
  const [isUsernameEdited, setIsUsernameEdited] = useState(false);
@@ -755,8 +754,6 @@ export const AddUserView: React.FC = () => {
     statusOptions={[{ label: tr("Select Account Status"), value: "" }, ...lookupStatuses]}
     onStatusChange={(value) => { setNewUser({ ...newUser, status: value as any }); setFormErrors({ ...formErrors, status: "" }); }}
     statusError={formErrors.status}
-    homePage={newUser.homePage || "DASHBOARD"}
-    onHomePageChange={(value) => setNewUser({ ...newUser, homePage: value as any })}
    />
    )}
    {activeTab === "security" && (

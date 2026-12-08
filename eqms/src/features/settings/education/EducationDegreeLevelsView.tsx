@@ -38,6 +38,7 @@ import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives
 import { useResetPageOnChange } from "@/hooks/useResetPageOnChange";
 import { tr } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 /** Application Settings > Education > Degree Levels -- its own page, not part of "Dictionaries". */
 export const EducationDegreeLevelsView: React.FC = () => {
@@ -341,9 +342,9 @@ export const EducationDegreeLevelsView: React.FC = () => {
         description={
           <div className="space-y-3">
             <p>{tr("Are you sure you want to delete")} <strong>{selectedItem?.name}</strong>?</p>
-            <div className="text-xs bg-amber-50 border border-amber-200 rounded-lg p-3">
+            <WarningBanner variant="warning">
               <p className="text-amber-700"><AlertTriangle className="h-3.5 w-3.5 text-amber-600 inline shrink-0" /> <span className="font-semibold">{tr("Warning:")}</span> {tr("This action cannot be undone.")}</p>
-            </div>
+            </WarningBanner>
           </div>
         }
         confirmText="Delete" cancelText="Cancel" isLoading={isSubmitting} showCancel />

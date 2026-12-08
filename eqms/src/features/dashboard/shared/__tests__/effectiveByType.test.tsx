@@ -40,13 +40,15 @@ describe('EffectiveByTypePanel', () => {
   it('keeps the card the same height in both views and in every state', async () => {
     api.getEffectiveDocumentsByType.mockResolvedValue([type('SOP', 'Standard Operating Procedure', 12), type('WI', 'Work Instruction', 6)]);
     render(<EffectiveByTypePanel />);
-    expect(screen.getByRole('tabpanel').className).toContain('h-[280px]'); // while loading
+    // one class sets the height (BreakdownPanel.module.css), whatever the view or the state
+    const height = screen.getByRole('tabpanel').className; // while loading
+    expect(height).toContain('body');
     await screen.findByText('18 effective documents across 2 types');
-    expect(screen.getByRole('tabpanel').className).toContain('h-[280px]');
+    expect(screen.getByRole('tabpanel').className).toBe(height);
     fireEvent.click(screen.getByRole('tab', { name: /Donut/ }));
-    expect(screen.getByRole('tabpanel').className).toContain('h-[280px]');
+    expect(screen.getByRole('tabpanel').className).toBe(height);
     fireEvent.click(screen.getByRole('tab', { name: /Bar/ }));
-    expect(screen.getByRole('tabpanel').className).toContain('h-[280px]');
+    expect(screen.getByRole('tabpanel').className).toBe(height);
   });
 
   it('switches to the donut with a legend of counts and shares', async () => {

@@ -30,6 +30,7 @@ import { REQUIREMENT_STATUS_LABEL } from "@/features/training-activities/require
 import { useTrainingBack } from "@/features/training-activities/shared/useTrainingBack";
 import { tr, trFormat, getCatalogLanguage } from "@/i18n";
 import { removeRow } from "@/lib/rowRemoval";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 const LINE_LABEL: Record<string, string> = { PLANNED: "Planned", POSTPONED: "Postponed", IN_PROGRESS: "In Progress", DONE: "Done", OVERDUE: "Overdue" };
 const LINE_COLOR: Record<string, "blue" | "amber" | "emerald" | "red"> = { PLANNED: "blue", POSTPONED: "amber", IN_PROGRESS: "amber", DONE: "emerald", OVERDUE: "red" };
@@ -195,7 +196,7 @@ export function TrainingRequirementDetailView({ mode = "view" }: { mode?: Requir
       {caps.review && <Button size="sm" variant="default" className="whitespace-nowrap" onClick={() => setDialog("review")}>{tr("Review")}</Button>}
       {caps.approve && <Button size="sm" variant="default" className="whitespace-nowrap" onClick={() => setSign({ title: tr("Complete Approval of the Requirement"), message: "Requirement {number} was approved. Its lines can now be opened as trainings.", code: "TRAINING_REQUIREMENT_APPROVED", name: "Training Requirement Approved", changes: statusChange("Pending Approval", "Approved"), run: (t) => trainingRequirementsApi.approve(req.id, req.version, t) })}>{tr("Complete Approval")}</Button>}
       {req.status === "APPROVED" && (
-        <FormDownloadButtons label={tr("The requirement")} load={(format) => trainingFormsApi.requirement(req.id, format)} fileName={(format) => `${req.requestNo.replace(/\//g, "-")}-APD.0118.${format}`} />
+        <FormDownloadButtons label={tr("The requirement")} load={(format) => trainingFormsApi.requirement(req.id, format)} />
       )}
       {caps.reject && <Button size="sm" variant="destructive" className="whitespace-nowrap" onClick={() => setDialog("reject")}>{tr("Reject")}</Button>}
     </>
@@ -230,7 +231,7 @@ export function TrainingRequirementDetailView({ mode = "view" }: { mode?: Requir
           </ReadonlyGrid>
         )}
         {tab === "lines" && (req.missingMandatory?.length ?? 0) > 0 && !["APPROVED"].includes(req.status) && (
-          <p role="status" className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">{trFormat("The annual requirement should include: {list}. No line covers it yet. This is a reminder; it does not stop you.", { list: req.missingMandatory?.map((n) => tr(n)).join(", ") ?? "" })}</p>
+          <WarningBanner variant="warning" role="status" className="mb-3">{trFormat("The annual requirement should include: {list}. No line covers it yet. This is a reminder; it does not stop you.", { list: req.missingMandatory?.map((n) => tr(n)).join(", ") ?? "" })}</WarningBanner>
         )}
         {tab === "lines" && (caps.edit ? (
           <div className="space-y-3">
@@ -307,7 +308,7 @@ function NextPersonDialog({ requirementId, step, busy, onClose, onPick }: { requ
   return (
     <FormModal isOpen onClose={onClose} onConfirm={() => onPick(id)} title={review ? tr("Choose who reviews") : tr("Choose who approves")}
       description={review ? tr("The reviewer is not you. Only people the system found eligible are listed.") : tr("The approver is neither the preparer nor you.")} confirmText={tr("Continue to Signature")} isLoading={busy} confirmDisabled={!id} size="md">
-      {step === "REQUIREMENT_APPROVE" && id && !people.find((p) => p.id === id)?.role && <p role="status" className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">{tr("Usually the Quality Manager approves the training requirement. You can choose another person; the choice is recorded.")}</p>}
+      {step === "REQUIREMENT_APPROVE" && id && !people.find((p) => p.id === id)?.role && <WarningBanner variant="warning" role="status" className="mb-3">{tr("Usually the Quality Manager approves the training requirement. You can choose another person; the choice is recorded.")}</WarningBanner>}
       {loaded && people.length === 0 ? <p className="text-sm text-amber-700">{tr("No eligible person was found.")}</p> : <Select label={tr("Person")} value={id} onChange={setId} options={people.map((p) => ({ label: `${p.fullName}${p.position ? ` — ${p.position}` : ""}`, value: p.id }))} onSearch={search} placeholder={tr("Search by name")} />}
     </FormModal>
   );

@@ -202,10 +202,10 @@ export const UnlockAccountModal: React.FC<UnlockAccountModalProps> = ({
                                     </Button>
                                 </div>
                             </div>
-                            <div className="flex items-center gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">
+                            <WarningBanner variant="success" className="flex items-center gap-3">
                                 <Mail className="h-5 w-5 shrink-0" />
                                 <span>{trFormat("Notification email with the login link sent to {email}.", { email: userEmail || tr("the user") })}</span>
-                            </div>
+                            </WarningBanner>
                         </>
                     ) : (
                         <div className="flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600">

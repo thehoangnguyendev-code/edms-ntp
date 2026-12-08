@@ -108,6 +108,7 @@ type ApiDocumentType = {
   skipReview?: boolean;
   skipApproval?: boolean;
   skipTraining?: boolean;
+  allowsOnlineRecords?: boolean;
 };
 
 type ApiDocumentSubType = {
@@ -190,6 +191,7 @@ export type DictionaryDocumentTypePayload = {
   skipReview?: boolean;
   skipApproval?: boolean;
   skipTraining?: boolean;
+  allowsOnlineRecords?: boolean;
 };
 
 export type DictionaryDocumentSubTypePayload = {
@@ -274,6 +276,7 @@ const mapDocumentType = (item: ApiDocumentType): DocumentTypeItem => ({
   skipReview: Boolean(item.skipReview),
   skipApproval: Boolean(item.skipApproval),
   skipTraining: Boolean(item.skipTraining),
+  allowsOnlineRecords: Boolean(item.allowsOnlineRecords),
 });
 
 const mapDocumentSubType = (item: ApiDocumentSubType): DocumentSubTypeItem => ({

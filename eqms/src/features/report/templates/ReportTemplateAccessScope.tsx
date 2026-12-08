@@ -11,6 +11,7 @@ import { ReportListToolbar } from "@/components/table/ReportListToolbar";
 import { reportError, reportTemplatesApi, type MetadataScope, type ReportRolePage, type ReportRoleRow, type RoleGrant } from "@/api/reportTemplates";
 import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { removeRow } from "@/lib/rowRemoval";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 const SCOPES: { value: MetadataScope; label: string }[] = [
   { value: "PERSONAL", label: "Personal" },
@@ -130,11 +131,11 @@ export function ReportTemplateAccessScope({ assignments, editable, onChange, all
 
   return (
     <div className="space-y-4">
-      <div className="rounded-lg border border-blue-100 bg-blue-50 p-4 text-sm leading-relaxed text-blue-800">
+      <WarningBanner variant="info">
         {tr("Report metadata scope is independent of source-document access. An Access Profile without a scope has no access to this template. Scopes of the profiles a person holds are combined; the broadest applicable scope wins. Entire system includes metadata outside the user's department, but never file content.")}
-      </div>
+      </WarningBanner>
       {(result?.inactive ?? []).length > 0 && (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+        <WarningBanner variant="warning">
           <p className="font-medium">{tr("These Access Profiles are not active any more. Remove their scope before the template is saved.")}</p>
           <ul className="mt-2 space-y-1">
             {(result?.inactive ?? []).map((role) => (
@@ -149,12 +150,12 @@ export function ReportTemplateAccessScope({ assignments, editable, onChange, all
               </li>
             ))}
           </ul>
-        </div>
+        </WarningBanner>
       )}
       {error && (
-        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+        <WarningBanner variant="error" role="alert">
           {error}
-        </p>
+        </WarningBanner>
       )}
       <ReportListToolbar
         framed={false}

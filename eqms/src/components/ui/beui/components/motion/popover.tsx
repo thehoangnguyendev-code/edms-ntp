@@ -692,7 +692,7 @@ export function PopoverContent({ children, className, label }: PopoverContentPro
         </defs>
       </svg>
 
-      {/* Goo body: static trigger pill + morphing blob. */}
+      {/* Goo body: the morphing blob only. No still copy of the trigger: the layer's shadow drew it as a grey band under the trigger. */}
       <div
         aria-hidden
         className="pointer-events-none absolute z-[-1]"
@@ -705,16 +705,6 @@ export function PopoverContent({ children, className, label }: PopoverContentPro
           clipPath: triggerCutout(geo),
         }}
       >
-        <div
-          className="absolute bg-white"
-          style={{
-            left: geo.trigger.x,
-            top: geo.trigger.y,
-            width: geo.trigger.w,
-            height: geo.trigger.h,
-            borderRadius: geo.trigger.r,
-          }}
-        />
         <div
           ref={blobRef}
           className="absolute inset-0 bg-white"

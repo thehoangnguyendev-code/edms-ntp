@@ -20,8 +20,8 @@ beforeEach(() => Object.values(api).forEach((fn) => fn.mockReset()));
 
 // the step changes with an exit animation first, so the boxes appear a moment later
 const typeCode = async (code: string) => {
-  await screen.findByLabelText("Verification code digit 1", {}, { timeout: 3000 });
-  code.split("").forEach((digit, i) => fireEvent.change(screen.getByLabelText(`Verification code digit ${i + 1}`), { target: { value: digit } }));
+  await screen.findByLabelText("Digit 1 of 6", {}, { timeout: 3000 });
+  code.split("").forEach((digit, i) => fireEvent.change(screen.getByLabelText(`Digit ${i + 1} of 6`), { target: { value: digit } }));
 };
 
 describe("multi-factor setup (DEC-SEC-2026-12-03-04)", () => {
@@ -37,7 +37,7 @@ describe("multi-factor setup (DEC-SEC-2026-12-03-04)", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Invalid verification code");
     expect(screen.queryByText(/status code/)).toBeNull();
-    expect((screen.getByLabelText("Verification code digit 1") as HTMLInputElement).value).toBe("");
+    expect((screen.getByLabelText("Digit 1 of 6") as HTMLInputElement).value).toBe("");
     expect(screen.getByText("Verify Email")).toBeTruthy();
   });
 
@@ -54,5 +54,18 @@ describe("multi-factor setup (DEC-SEC-2026-12-03-04)", () => {
 
     expect(await screen.findByText("Account Secured")).toBeTruthy();
     expect(api.enableMFA).toHaveBeenCalledWith({ otp: "123456", method: "app" });
+  });
+
+  it("says that it is working while the code is being checked", async () => {
+    api.setupMFA.mockResolvedValue({ secret: "ABC", qrCodeUrl: "otpauth://totp/EQMS:dco.test1?secret=ABC", method: "app" });
+    api.enableMFA.mockReturnValue(new Promise(() => undefined));
+    render(<MemoryRouter><MfaSetupView email="dco.test1@example.local" /></MemoryRouter>);
+
+    fireEvent.click(screen.getByText("Authenticator App"));
+    await typeCode("123456");
+    fireEvent.click(screen.getByRole("button", { name: "Verify & Finalize" }));
+
+    expect(await screen.findByText("Verifying...")).toBeTruthy();
+    expect((screen.getByLabelText("Digit 1 of 6") as HTMLInputElement).disabled).toBe(true);
   });
 });

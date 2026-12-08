@@ -43,8 +43,8 @@ export function useTrainingPaper(activity: TrainingActivityDetail, onChanged: ()
   const print = async (session: TrainingSession, why?: string) => {
     setBusy(true);
     try {
-      const blob = await trainingPaperApi.print(session.id, why);
-      saveBlob(blob, `${activity.trainingNumber}-S${session.sessionNo}.pdf`);
+      const file = await trainingPaperApi.print(session.id, why);
+      saveBlob(file, file.name);
       setAsk(undefined);
       setReason("");
       load();

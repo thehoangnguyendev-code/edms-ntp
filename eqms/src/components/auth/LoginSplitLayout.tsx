@@ -184,6 +184,10 @@ export const SplitPanel: React.FC<{ carousel?: LoginCarouselConfig | null; headl
 
 /** Whether a Split screen was already shown in this tab: the first one plays the full entrance, the next ones (forgot password, code ...) only move the form. */
 let splitEntered = false;
+/** Set while the app is shown, so that the sign-in screen that follows it (sign-out, session ended) closes in from both sides. */
+let appWasShown = false;
+export const noteAppShown = () => { appWasShown = true; };
+const CLOSE_IN = { duration: 0.9, ease: [0.22, 1, 0.36, 1] as const };
 const EASE = [0.22, 1, 0.36, 1] as const;
 const EXIT_EASE = [0.4, 0, 1, 1] as const;
 /** Where a leaving sign-in screen goes (AnimatePresence custom, AppRoutes): back or forward, to another sign-in screen or into the app. */
@@ -203,7 +207,45 @@ interface LoginSplitLayoutProps {
   tagline?: string;
 }
 
-export const LoginSplitLayout: React.FC<LoginSplitLayoutProps> = ({ logo, children, footerLeft, footerRight, headline = SPLIT_HEADLINE, tagline = SPLIT_TAGLINE }) => {
+/** True only for the first Split screen shown in this tab. */
+function useFirstEntrance() {
+  const [first] = React.useState(() => !splitEntered);
+  React.useEffect(() => { splitEntered = true; }, []);
+  return first;
+}
+
+/** Set inside a frame that stays while the sign-in screens change (AuthRoutesFrame): a screen then draws only its form. */
+const SplitFrameContext = React.createContext<{ navigationType: string } | null>(null);
+
+/**
+ * The form of one screen. Moving between the sign-in screens keeps the frame and its panel still and slides only this: forward from the right,
+ * back (browser Back) from the left.
+ */
+const SplitForm: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const reduced = useReducedMotion();
+  const branding = useBranding();
+  const panelLeft = branding.loginPanelSide === 'LEFT';
+  const frame = SPLIT_FRAME[branding.loginSplitFrame === 'CARD' ? 'CARD' : 'FULL'];
+  const ownNavigationType = useNavigationType();
+  const navigationType = React.useContext(SplitFrameContext)?.navigationType ?? ownNavigationType;
+  const firstEntrance = useFirstEntrance();
+  const formFrom = (firstEntrance ? (panelLeft ? 1 : -1) * 40 : (navigationType === "POP" ? -1 : 1) * 28);
+  return (
+    <motion.div
+      data-auth-form
+      variants={FORM_VARIANTS}
+      exit={reduced ? undefined : "leave"}
+      initial={reduced ? false : { opacity: 0, x: formFrom }}
+      animate={{ opacity: 1, x: 0 }}
+      transition={{ duration: reduced ? 0 : firstEntrance ? 0.6 : 0.42, delay: reduced || !firstEntrance ? 0 : 0.12, ease: EASE }}
+      className={`mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-center ${frame.form}`}
+    >
+      {children}
+    </motion.div>
+  );
+};
+
+const SplitFrame: React.FC<LoginSplitLayoutProps> = ({ logo, children, footerLeft, footerRight, headline = SPLIT_HEADLINE, tagline = SPLIT_TAGLINE }) => {
   const reduced = useReducedMotion();
   const branding = useBranding();
   const carousel = branding.loginCarousel;
@@ -211,15 +253,14 @@ export const LoginSplitLayout: React.FC<LoginSplitLayoutProps> = ({ logo, childr
   const panelLeft = branding.loginPanelSide === 'LEFT';
   const frameName = branding.loginSplitFrame === 'CARD' ? 'CARD' : 'FULL';
   const frame = SPLIT_FRAME[frameName];
-  // Entrance: the first time, the picture panel comes in from its own edge and the form from the other side, a moment later. Moving between the
-  // sign-in screens keeps the panel still (and on the same slide) and slides only the form: forward from the right, back (browser Back) from the left.
-  const navigationType = useNavigationType();
-  const [firstEntrance] = React.useState(() => !splitEntered);
-  React.useEffect(() => { splitEntered = true; }, []);
-  const formFrom = (firstEntrance ? (panelLeft ? 1 : -1) * 40 : (navigationType === "POP" ? -1 : 1) * 28);
+  // Entrance: the first time, the picture panel comes in from its own edge and the form from the other side, a moment later (SplitForm).
+  const firstEntrance = useFirstEntrance();
+  const [fromApp] = React.useState(() => appWasShown);
+  React.useEffect(() => { appWasShown = false; }, []);
+  const closingIn = fromApp && !reduced;
   const panelFrom = (panelLeft ? -1 : 1) * 56;
   return (
-    <div className={frame.page} role="main" data-auth-layout data-login-layout="SPLIT" data-login-split-frame={frameName}>
+    <div className={`${frame.page} overflow-x-clip`} data-entering={closingIn ? "from-outside" : undefined} role="main" data-auth-layout data-login-layout="SPLIT" data-login-split-frame={frameName}>
       <motion.div
         data-auth-card
         initial={reduced || !firstEntrance ? false : { opacity: 0, y: frameName === "CARD" ? 16 : 0 }}
@@ -228,27 +269,22 @@ export const LoginSplitLayout: React.FC<LoginSplitLayoutProps> = ({ logo, childr
         className={frame.card}
       >
         <div className={frame.grid}>
-          <div className={`${SPLIT_UI.left} ${frame.left} relative [&_.auth-brand]:hidden`}>
+          <motion.div
+            className={`${SPLIT_UI.left} ${frame.left} relative [&_.auth-brand]:hidden`}
+            initial={closingIn ? { x: panelLeft ? "100%" : "-100%" } : false}
+            animate={{ x: 0 }}
+            transition={CLOSE_IN}
+          >
             <AuthLanguageSwitch className={`absolute right-6 top-8 z-20 sm:right-10 lg:right-[45px] ${frame.corner}`} />
             {/* The logo row is the layout's own on every screen (the screens on AuthLayout hide theirs, class auth-brand), so it stays still while the form moves.
                 mb-8 mirrors the mt-8 of the footer, so the form sits exactly in the middle. */}
             <div className="mb-8 flex items-center gap-3 text-slate-900">{logo ?? <BrandLogo className="h-8 w-auto object-contain sm:h-9" />}</div>
-            <motion.div
-              data-auth-form
-              variants={FORM_VARIANTS}
-              exit={reduced ? undefined : "leave"}
-              initial={reduced ? false : { opacity: 0, x: formFrom }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: reduced ? 0 : firstEntrance ? 0.6 : 0.42, delay: reduced || !firstEntrance ? 0 : 0.12, ease: EASE }}
-              className={`mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-center ${frame.form}`}
-            >
-              {children}
-            </motion.div>
+            {children}
             <div className={SPLIT_UI.footer}>
               <span className="flex flex-wrap items-center gap-x-3 gap-y-1"><span>{footerLeft}</span><a href={ROUTES.PRIVACY_NOTICE} target="_blank" rel="noopener noreferrer" className="font-medium text-emerald-800 underline-offset-2 hover:text-emerald-950 hover:underline focus:outline-none focus-visible:underline">{tr("Data Privacy Notice")}</a></span>
               {footerRight ? <span className="text-right">{footerRight}</span> : null}
             </div>
-          </div>
+          </motion.div>
 
           <div className={`relative hidden overflow-hidden lg:block ${frame.panel} ${panelLeft ? `lg:order-first ${frame.panelLeft}` : frame.panelRight}`} data-login-panel-side={panelLeft ? "LEFT" : "RIGHT"}>
             <motion.div
@@ -256,9 +292,9 @@ export const LoginSplitLayout: React.FC<LoginSplitLayoutProps> = ({ logo, childr
               // the panel stays for the next sign-in screen; into the app it leaves to its own edge with the form
               variants={{ leave: (to: Leaving) => (to?.toAuth === false ? { opacity: 0, x: panelFrom, transition: { duration: 0.3, ease: EXIT_EASE } } : { opacity: 1 }) }}
               exit={reduced ? undefined : "leave"}
-              initial={reduced || !firstEntrance ? false : { opacity: 0, x: panelFrom, scale: 0.985 }}
+              initial={closingIn ? { x: panelLeft ? "-104%" : "104%" } : reduced || !firstEntrance ? false : { opacity: 0, x: panelFrom, scale: 0.985 }}
               animate={{ opacity: 1, x: 0, scale: 1 }}
-              transition={{ duration: reduced ? 0 : 0.75, ease: EASE }}
+              transition={closingIn ? CLOSE_IN : { duration: reduced ? 0 : 0.75, ease: EASE }}
             >
               <SplitPanel carousel={carousel} headline={headline} tagline={tagline} rememberSlide />
             </motion.div>
@@ -267,4 +303,18 @@ export const LoginSplitLayout: React.FC<LoginSplitLayoutProps> = ({ logo, childr
       </motion.div>
     </div>
   );
+};
+
+/** The frame of the route above all sign-in screens: it stays mounted, so the slides go on while the forms change inside it. */
+export const PersistentSplitFrame: React.FC<LoginSplitLayoutProps & { navigationType: string }> = ({ navigationType, ...frame }) => (
+  <SplitFrameContext.Provider value={{ navigationType }}>
+    <SplitFrame {...frame} />
+  </SplitFrameContext.Provider>
+);
+
+/** One Split screen: its form, with the whole frame around it when no persistent frame holds it. */
+export const LoginSplitLayout: React.FC<LoginSplitLayoutProps> = ({ children, ...frame }) => {
+  const held = React.useContext(SplitFrameContext) !== null;
+  const form = <SplitForm>{children}</SplitForm>;
+  return held ? form : <SplitFrame {...frame}>{form}</SplitFrame>;
 };

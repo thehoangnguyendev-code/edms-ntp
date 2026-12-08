@@ -10,6 +10,7 @@ import { evaluatePasswordPolicy } from "@/utils/passwordPolicyRules";
 import { generatePolicyPassword } from "./generatePolicyPassword";
 import { cn } from "@/components/ui/utils";
 import { tr } from "@/i18n";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 interface ResetPasswordModalProps {
     isOpen: boolean;
@@ -205,7 +206,7 @@ export const ResetPasswordModal: React.FC<ResetPasswordModalProps> = ({ isOpen, 
                 </ul>
 
                 {policyNote && <p className="text-xs text-amber-700">{policyNote}</p>}
-                {serverError && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 sm:text-sm">{serverError}</p>}
+                {serverError && <WarningBanner variant="error" role="alert">{serverError}</WarningBanner>}
             </div>
         </FormModal>
     );

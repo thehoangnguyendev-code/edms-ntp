@@ -26,6 +26,29 @@ const renderView = () => render(<BreadcrumbProvider><MemoryRouter><SystemInforma
 beforeEach(() => api.get.mockReset());
 
 describe("SystemInformationView", () => {
+  it("lists what the system supports without claiming a certificate, even when the server information cannot be read", async () => {
+    api.get.mockRejectedValueOnce(new Error("down"));
+    renderView();
+    fireEvent.click(await screen.findByRole("tab", { name: "Compliance" }));
+
+    const panel = screen.getByRole("tabpanel");
+    for (const name of ["FDA 21 CFR Part 11", "EU GMP Annex 11", "ICH Q10"]) expect(screen.getByRole("region", { name })).toBeInTheDocument();
+    expect(panel).toHaveTextContent("This is not a certificate");
+    expect(panel).not.toHaveTextContent(/compliant|certified/i);
+  });
+
+  it("lists the licence of every third-party component, even when the server information cannot be read", async () => {
+    api.get.mockRejectedValueOnce(new Error("down"));
+    renderView();
+    fireEvent.click(await screen.findByRole("tab", { name: "Licenses" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Search components" }), { target: { value: "minio" } });
+
+    const panel = screen.getByRole("tabpanel");
+    expect(panel).toHaveTextContent("AGPL-3.0");
+    expect(panel).toHaveTextContent("io.minio:minio");
+    expect(panel).not.toHaveTextContent("PostgreSQL");
+  });
+
   it("summarises the versions from what the server reported, with no live gauge or running counter", async () => {
     api.get.mockResolvedValue(info);
     renderView();

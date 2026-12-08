@@ -112,7 +112,7 @@ import {
   STATUS_LABEL,
   day,
   trainingBreadcrumbs,
-  fileSafe, when, statusChange } from "@/utils/labels/trainingLabels";
+  when, statusChange } from "@/utils/labels/trainingLabels";
 import { useTrainingBack } from "@/features/training-activities/shared/useTrainingBack";
 import { tr, trFormat, getCatalogLanguage } from "@/i18n";
 
@@ -988,9 +988,9 @@ export function TrainingActivityDetailView({
   const paperBlocks = (
     <>
       {mode === "prepare" && (activity.capabilities.startBlockers ?? []).length > 0 && (
-        <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+        <WarningBanner variant="warning" role="status">
           {`${tr("Before the training can start")}: ${(activity.capabilities.startBlockers ?? []).map((b) => tr(trainingCodeText(b))).join(" ")}`}
-        </p>
+        </WarningBanner>
       )}
       <TrainingPrintedPacks
         activity={activity}
@@ -1210,14 +1210,14 @@ export function TrainingActivityDetailView({
         />
       )}
       {external && activity.vendorWarning && (
-        <p
+        <WarningBanner variant="warning"
           role="status"
-          className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800"
+         
         >
           {activity.vendorWarning === "VENDOR_NOT_NAMED" && "Name the training unit: it must be on the register of approved training vendors."}
           {activity.vendorWarning === "VENDOR_NOT_APPROVED" && `The training unit "${activity.trainingUnitName ?? ""}" is not on the register of approved training vendors. Approve it in Training Administration, Training Vendors, or check the name. The training is not blocked.`}
           {activity.vendorWarning === "VENDOR_APPROVAL_ENDED" && `The approval of the training unit "${activity.trainingUnitName ?? ""}" has ended. Renew it in Training Administration, Training Vendors. The training is not blocked.`}
-        </p>
+        </WarningBanner>
       )}
     </div>
     ) : null}
@@ -1961,7 +1961,7 @@ export function TrainingActivityDetailView({
           headerActions={(
             <>
               {!readingOnly && <AttendanceListExport activityId={activity.id} trainingNumber={activity.trainingNumber} />}
-              {/* APD.0108 is the record of the self-reading signed in the system (no paper print, no copy number): one list for each department of the session, each saved as its own file named by the department */}
+              {/* APD.0108 is the record of the self-reading signed in the system (no paper print, no copy number): one list for each department of the session, each saved as its own file under the name the server gives it */}
               {wsSession?.method === "SELF_READING" && sessionStarted(wsSession) && (
                 <FormDownloadButtons
                   label={tr("The self-reading list")}
@@ -1969,7 +1969,6 @@ export function TrainingActivityDetailView({
                   parts={((activity.selfReadingDepartments ?? []).length > 1 ? activity.selfReadingDepartments ?? [] : [undefined]).map((d) => ({
                     key: d?.departmentId || d?.departmentName || "",
                     load: (format) => trainingFormsApi.selfReading(wsSession.id, format, d?.departmentId || undefined, d?.departmentId ? undefined : d?.departmentName),
-                    fileName: (format) => `${activity.trainingNumber.replace(/\//g, "-")}-S${wsSession.sessionNo}-APD.0108${d ? `-${fileSafe(d.departmentName)}` : ""}.${format}`,
                   }))}
                 />
               )}
@@ -2780,11 +2779,11 @@ function PostponeDialog({
       <div className="grid gap-4">
         <TrainingDateField label={tr("New date")} value={date} onChange={setDate} />
         {afterDue && (
-          <div role="alert" className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+          <WarningBanner variant="warning" role="alert" className="space-y-2">
                 <p>{trFormat("The new date is after the Due Date ({date}). A training that cannot be completed in its month is conducted in the following month. If it comes from a training requirement, the line of the requirement moves to that month too; the month it was approved for stays on the line.", { date: day(dueDate) })}</p>
             <RadioGroup name="postpone-due" value={moveDue} onChange={(v) => setMoveDue(String(v))}
               options={[{ label: `Move the Due Date to ${day(newDue)}`, value: "MOVE" }, { label: `Keep the Due Date ${day(dueDate)} (the session is then after it)`, value: "KEEP" }]} />
-          </div>
+          </WarningBanner>
         )}
         <FormField label={tr("Reason")} required>
           <Textarea

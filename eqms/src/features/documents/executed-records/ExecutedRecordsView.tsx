@@ -46,8 +46,8 @@ const toIsoDate = (value: string) => {
   return parts ? `${parts[3]}-${parts[2]}-${parts[1]}` : value;
 };
 
-/** Global "Records" screen -- the scan of every returned paper copy (and older executed forms). The same data a
- *  document's own "Records" tab shows scoped to that one document (see ExecutedRecordsTab.tsx). Click a row to preview the scan.
+/** Global "Scanned Records" screen -- the scan of every returned paper copy (and older executed forms). The same data a
+ *  document's own "Scanned Records" tab shows scoped to that one document (see ExecutedRecordsTab.tsx). Click a row to preview the scan.
  *  Search, filters, sorting and paging all run on the server, which also shows each user only the records of copies they may see. */
 export const ExecutedRecordsView: React.FC = () => {
   const { navigateTo } = useNavigateWithLoading();
@@ -308,7 +308,7 @@ export const ExecutedRecordsView: React.FC = () => {
     <div className="flex flex-col h-full gap-4 md:gap-6">
       {isInitialLoading && <FullPageLoading text="Loading records..." />}
 
-      <PageHeader title={tr("Records")} breadcrumbItems={executedRecordsBreadcrumbs(navigateTo)} />
+      <PageHeader title={tr("Scanned Records")} breadcrumbItems={executedRecordsBreadcrumbs(navigateTo)} />
 
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm w-full overflow-hidden flex flex-col">
         <div className="p-4 md:p-5 flex-1 flex flex-col">
@@ -448,7 +448,7 @@ export const ExecutedRecordsView: React.FC = () => {
                 onRowClick={(r) => r.fileAvailable && setPreviewRecord(r)}
                 emptyState={
                   <TableEmptyState
-                    title={error ? tr("Unable to load records") : tr("No Records Found")}
+                    title={error ? tr("Unable to load records") : tr("No Scanned Records Found")}
                     description={error || "No scanned record matches your filters. A record appears here once a returned paper copy is recalled by scan."}
                   />
                 }

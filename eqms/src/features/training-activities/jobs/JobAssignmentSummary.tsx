@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button/Button";
 import { FormSection } from "@/components/ui/form/FormSection";
 import type { TrainingEligibility, TrainingPerson } from "@/api/trainingActivities";
 import { tr, trFormat } from "@/i18n";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 export type CheckState = "idle" | "loading" | "error" | "ready";
 
@@ -43,11 +44,11 @@ export function TrainingCheck({ state, check, onRetry }: { state: CheckState; ch
     );
   if (state === "error")
     return (
-      <div role="alert" className="flex flex-wrap items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+      <WarningBanner variant="error" role="alert" className="flex flex-wrap items-center gap-2">
         <CircleAlert className="h-4 w-4 shrink-0" />
         <span className="min-w-0 flex-1">{tr("The training check could not be made.")}</span>
         <Button size="sm" variant="outline" onClick={onRetry}>{tr("Try again")}</Button>
-      </div>
+      </WarningBanner>
     );
   if (state === "idle" || !check)
     return <p className="text-sm text-slate-500">{tr("Choose an employee and a Work Position to see the training check.")}</p>;

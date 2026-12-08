@@ -2,7 +2,7 @@ import { useViewState, useViewFilterChange } from "@/hooks/useViewState";
 import { downloadTableExport } from '@/api/tableExport';
 import { ClearFiltersButton, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
 import { ConfiguredDesktopFilters } from '@/components/ui/filter/ConfiguredDesktopFilters';
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   ChevronDown,
@@ -31,6 +31,7 @@ import { PortalDropdownMenu } from "@/components/ui/dropdown";
 import { IconFilter2, IconInfoCircle } from "@tabler/icons-react";
 import { PortalDropdownPosition, usePortalDropdown } from "@/hooks/usePortalDropdown";
 import { useDebounce } from "@/hooks/useDebounce";
+import { useUrlStateSync } from "@/hooks/useUrlStateSync";
 import { useTableDragScroll } from "@/hooks/useTableDragScroll";
 import { auditTrailApi } from "@/api/auditTrail";
 import { AuditTrailDetailView } from "./AuditTrailDetailView";
@@ -62,8 +63,16 @@ const ACTION_OPTIONS = [
   ...AUDIT_ACTION_VERBS.map((verb) => ({ label: verb, value: verb })),
 ];
 
+// the names of the Module column (AuditMenuModule on the server); the prefix tells the server to filter by them
+const MODULE_OPTIONS = [
+  { label: "All", value: "" },
+  ...["Document Control", "Training Management", "Reports", "Audit Trail", "Backup & Restore", "Security & Authorization",
+    "Application Settings", "System Administration", "Notifications", "Self-Service", "Other"].map((name) => ({ label: name, value: `menu:${name}` })),
+];
+
 import { hasESignature, mapModuleLabel, buildStatusChange, formatProgressDuration } from "@/components/audit-trail/utils/recordColumns";
 import { ROUTES } from "@/config/routes";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 interface DropdownMenuProps {
   record: AuditTrailRecord;
@@ -140,6 +149,7 @@ export const AuditTrailView: React.FC<{ userId?: string }> = ({ userId }) => {
   const [searchQuery, setSearchQuery] = useViewState(viewKey("searchQuery"), "");
   const debouncedSearchQuery = useDebounce(searchQuery, SEARCH_DEBOUNCE_MS);
   const [actionFilter, setActionFilter] = useViewState<string>(viewKey("actionFilter"), "All");
+  const [moduleFilter, setModuleFilter] = useViewState(viewKey("moduleFilter"), "");
   const [chosenUser, setUserFilter] = useViewState(viewKey("userFilter"), "");
   const userFilter = userId ?? chosenUser;
   /** One object whose whole history is shown (from the link on a record's detail); the code is the words the chip shows. */
@@ -170,15 +180,15 @@ export const AuditTrailView: React.FC<{ userId?: string }> = ({ userId }) => {
   const { scrollerRef, isDragging, dragEvents } = useTableDragScroll();
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
   const [expandedSections, setExpandedSections] = useState<Set<string>>(
-    new Set(["action", "user", "signature", "date"]),
+    new Set(["module", "action", "user", "signature", "date"]),
   );
 
-  useLayoutEffect(() => {
-    if (embedded) return;
+  useUrlStateSync({ searchParams, setSearchParams, enabled: !embedded, read: (searchParams) => {
     const defaults = getDefaultAuditTrailDateRange();
     setSearchQuery(searchParams.get("search") ?? "");
     setActionFilter(searchParams.get("action") ?? "All");
     setUserFilter(searchParams.get("user") ?? "");
+    setModuleFilter(searchParams.get("module") ?? "");
     const entityIdParam = searchParams.get("entityId");
     const entityCodeParam = searchParams.get("objectCode") ?? "";
     setEntityFilter((current) => (entityIdParam ? (current?.id === entityIdParam && current.code === entityCodeParam ? current : { id: entityIdParam, code: entityCodeParam }) : null));
@@ -191,14 +201,13 @@ export const AuditTrailView: React.FC<{ userId?: string }> = ({ userId }) => {
     const sortDirection = searchParams.get("sortDirection") === "asc" ? "asc" : "desc";
     // Keep the same object when nothing changed: a new one on every URL update looked like a new sort and sent the list back to page 1.
     setSortConfig((current) => (current.key === sortBy && current.direction === sortDirection ? current : { key: sortBy, direction: sortDirection }));
-  }, [searchParams]);
-
-  useEffect(() => {
-    if (embedded || searchQuery !== debouncedSearchQuery) return;
+  }, write: () => {
+    if (searchQuery !== debouncedSearchQuery) return null;
     const params = new URLSearchParams();
     if (debouncedSearchQuery.trim()) params.set("search", debouncedSearchQuery.trim());
     if (actionFilter !== "All") params.set("action", actionFilter);
     if (userFilter) params.set("user", userFilter);
+    if (moduleFilter) params.set("module", moduleFilter);
     if (entityFilter) {
       params.set("entityId", entityFilter.id);
       if (entityFilter.code) params.set("objectCode", entityFilter.code);
@@ -210,8 +219,8 @@ export const AuditTrailView: React.FC<{ userId?: string }> = ({ userId }) => {
     if (itemsPerPage !== 10) params.set("limit", String(itemsPerPage));
     if (sortConfig.key !== "timestamp") params.set("sortBy", sortConfig.key);
     if (sortConfig.direction !== "desc") params.set("sortDirection", sortConfig.direction);
-    if (params.toString() !== searchParams.toString()) setSearchParams(params, { replace: true });
-  }, [searchQuery, debouncedSearchQuery, actionFilter, userFilter, entityFilter, eSignatureFilter, dateFrom, dateTo, currentPage, itemsPerPage, sortConfig, searchParams, setSearchParams]);
+    return params;
+  } });
 
   const toggleSection = (section: string) => {
     setExpandedSections((prev) => {
@@ -229,6 +238,7 @@ export const AuditTrailView: React.FC<{ userId?: string }> = ({ userId }) => {
     setSearchQuery("");
     setActionFilter("All");
     setUserFilter("");
+    setModuleFilter("");
     setEntityFilter(null);
     setESignatureFilter("All");
     const defaults = getDefaultAuditTrailDateRange();
@@ -285,6 +295,7 @@ export const AuditTrailView: React.FC<{ userId?: string }> = ({ userId }) => {
     debouncedSearchQuery,
     actionFilter,
     userFilter,
+    moduleFilter,
     eSignatureFilter,
     dateFrom,
     dateTo,
@@ -311,6 +322,7 @@ export const AuditTrailView: React.FC<{ userId?: string }> = ({ userId }) => {
           searchQuery: debouncedSearchQuery,
           action: actionFilter as any,
           user: userFilter,
+          module: moduleFilter,
           entityId: entityFilter?.id,
           eSignatureOnly:
             eSignatureFilter === "All" ? undefined : eSignatureFilter === "Yes",
@@ -350,6 +362,7 @@ export const AuditTrailView: React.FC<{ userId?: string }> = ({ userId }) => {
     debouncedSearchQuery,
     actionFilter,
     userFilter,
+    moduleFilter,
     entityFilter,
     eSignatureFilter,
     dateFrom,
@@ -405,9 +418,9 @@ export const AuditTrailView: React.FC<{ userId?: string }> = ({ userId }) => {
       )}
 
       {loadError && !isLoading && (
-        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <WarningBanner variant="error">
           {loadError}
-        </div>
+        </WarningBanner>
       )}
 
       <div className="flex w-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
@@ -459,6 +472,13 @@ export const AuditTrailView: React.FC<{ userId?: string }> = ({ userId }) => {
     />
   }
   filters={[
+    {
+      id: "moduleFilter",
+      label: tr("Module"),
+      value: moduleFilter,
+      options: MODULE_OPTIONS,
+      onChange: (value) => setModuleFilter(String(value)),
+    },
     {
       id: "actionFilter",
       label: tr("Action Type"),
@@ -535,6 +555,16 @@ export const AuditTrailView: React.FC<{ userId?: string }> = ({ userId }) => {
 
             <div className="w-full">
               <Select
+                label={tr("Module")}
+                value={moduleFilter}
+                onChange={(value) => setModuleFilter(String(value))}
+                options={MODULE_OPTIONS}
+                placeholder={tr("All")}
+              />
+            </div>
+
+            <div className="w-full">
+              <Select
                 label={tr("Action Type")}
                 value={actionFilter}
                 onChange={(value) => setActionFilter(String(value))}
@@ -592,18 +622,18 @@ export const AuditTrailView: React.FC<{ userId?: string }> = ({ userId }) => {
             </div>
 
             <div className="flex items-end">
-              <ClearFiltersButton onClearSearch={() => setSearchQuery("")} onClear={handleClearFilters}  disabled={!hasFilterValue(searchQuery, actionFilter, chosenUser, entityFilter, eSignatureFilter, dateFrom === defaultDateRange.startDate ? "" : dateFrom, dateTo === defaultDateRange.endDate ? "" : dateTo)} />
+              <ClearFiltersButton onClearSearch={() => setSearchQuery("")} onClear={handleClearFilters}  disabled={!hasFilterValue(searchQuery, moduleFilter, actionFilter, chosenUser, entityFilter, eSignatureFilter, dateFrom === defaultDateRange.startDate ? "" : dateFrom, dateTo === defaultDateRange.endDate ? "" : dateTo)} />
             </div>
           </div>
 </ConfiguredDesktopFilters>
 
           {entityFilter && (
-            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs text-emerald-800 sm:text-sm">
+            <WarningBanner variant="success" className="flex flex-wrap items-center gap-2">
               <span>{tr("History of this object only")}{entityFilter.code ? <>: <span className="font-semibold">{entityFilter.code}</span></> : null}</span>
               <button type="button" onClick={() => { setEntityFilter(null); setCurrentPage(1); }} className="ml-auto font-semibold text-emerald-700 hover:underline">
                 {tr("Show all records")}
               </button>
-            </div>
+            </WarningBanner>
           )}
 
           <div className="relative flex flex-1 flex-col">
@@ -908,6 +938,7 @@ export const AuditTrailView: React.FC<{ userId?: string }> = ({ userId }) => {
             search: debouncedSearchQuery,
             action: actionFilter as any,
             user: userFilter,
+            module: moduleFilter,
             eSignatureOnly:
               eSignatureFilter === "All"
                 ? undefined
@@ -933,6 +964,26 @@ export const AuditTrailView: React.FC<{ userId?: string }> = ({ userId }) => {
         onClear={handleClearFilters}
         onApply={() => setIsFilterDrawerOpen(false)}
       >
+        <FilterAccordionItem
+          label={tr("Module")}
+          isExpanded={expandedSections.has("module")}
+          onToggle={() => toggleSection("module")}
+        >
+          <div className="grid grid-cols-1 gap-2 pt-1 pb-4 max-h-60 overflow-y-auto pr-1">
+            {MODULE_OPTIONS.map((opt) => (
+              <FilterOptionButton
+                key={opt.value}
+                label={opt.label}
+                isSelected={moduleFilter === opt.value}
+                onClick={() => {
+                  setModuleFilter(opt.value);
+                  setCurrentPage(1);
+                }}
+              />
+            ))}
+          </div>
+        </FilterAccordionItem>
+
         <FilterAccordionItem
           label={tr("Action Type")}
           isExpanded={expandedSections.has("action")}

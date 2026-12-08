@@ -1,4 +1,5 @@
 import React, { useState, useCallback } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { Button } from "@/components/ui/button/Button";
 import { ButtonLoading } from "@/components/ui/loading/Loading";
 import { cn } from "@/components/ui/utils";
@@ -9,6 +10,7 @@ import { useAuthUi } from "./useAuthUi";
 import { AuthBackLink, AuthField, AuthLayout, AuthTopBackButton } from "./components";
 import { tr } from "@/i18n";
 import { authErrorEnglish, localizeAuthMessage } from "@/lib/auth/authErrors";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 // ============================================================================
 // CONSTANTS & CONFIGURATION
@@ -101,6 +103,7 @@ export const ForgotPasswordView: React.FC<ForgotPasswordViewProps> = ({
   onRequestSubmit
 }) => {
   const ui = useAuthUi();
+  const reduceMotion = useReducedMotion();
   // ========================================================================
   // STATE
   // ========================================================================
@@ -184,7 +187,14 @@ export const ForgotPasswordView: React.FC<ForgotPasswordViewProps> = ({
           </div>
 
           {isSuccess ? (
-            <div className="space-y-6 sm:space-y-5" role="status" aria-live="polite">
+            <motion.div
+              initial={reduceMotion ? false : { opacity: 0, x: 16 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.2, ease: "easeOut" }}
+              className="space-y-6 sm:space-y-5"
+              role="status"
+              aria-live="polite"
+            >
               <div className={ui.headerArea}>
                 <div className={ui.headingBlock}>
                   <h1 className={ui.pageTitle}>{tr("Request Sent")}</h1>
@@ -203,7 +213,7 @@ export const ForgotPasswordView: React.FC<ForgotPasswordViewProps> = ({
 
                 <p className="text-xs text-slate-500">{tr("Click \"Back to Sign In\" to return to the login screen.")}</p>
               </div>
-            </div>
+            </motion.div>
           ) : (
             <>
               <div className={ui.headerArea}>
@@ -216,9 +226,9 @@ export const ForgotPasswordView: React.FC<ForgotPasswordViewProps> = ({
               </div>
 
               {submitError && (
-                <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700" role="alert">
+                <WarningBanner variant="error" role="alert">
                   {localizeAuthMessage(submitError)}
-                </div>
+                </WarningBanner>
               )}
 
               <form onSubmit={handleSubmit} className={ui.formStack} noValidate>

@@ -8,8 +8,8 @@ import { Textarea } from "@/components/training/trainingFields";
 import { saveBlob } from "@/utils/labels/trainingLabels";
 import { tr } from "@/i18n";
 
-/** One numbered paper print: what is asked from the server and the name of the file that is saved. */
-export type PaperPrintItem = { key: string; load: (format: TrainingFormFormat, reason?: string) => Promise<Blob>; fileName: (format: TrainingFormFormat) => string };
+/** One numbered paper print: what is asked from the server. The file comes with its name, which carries the number of the copy. */
+export type PaperPrintItem = { key: string; load: (format: TrainingFormFormat, reason?: string) => Promise<File> };
 
 const reasonRequired = (e: unknown) => {
   const code = (e as { response?: { data?: { error?: { code?: string; message?: string } } } }).response?.data?.error;
@@ -33,7 +33,8 @@ export function PaperPrintButton({ items, label = "Print for Signing" }: { items
     const failed: string[] = [];
     for (const item of list) {
       try {
-        saveBlob(await item.load("pdf", why), item.fileName("pdf"));
+        const made = await item.load("pdf", why);
+        saveBlob(made, made.name);
       } catch (e) {
         if (!why && reasonRequired(e)) needReason.push(item);
         else failed.push(trainingError(e));

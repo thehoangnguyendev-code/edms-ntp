@@ -25,6 +25,8 @@ import { LoadingFallback } from '@/app/routes/LoadingFallback';
 import { recordRoute } from '@/lib/navigation/routeTrail';
 import { recordViewLocation } from '@/lib/navigation/viewNavigation';
 import { subscribeNotificationRealtime } from '@/lib/realtime/notificationRealtime';
+import { ACTIVITY_EVENTS, latestActivity, listenForEditorActivity, shareActivity } from "@/lib/session/idleActivity";
+import { noteAppShown } from '@/components/auth/LoginSplitLayout';
 
 const MainLayoutContent: React.FC = () => {
   const navigate = useNavigate();
@@ -300,6 +302,7 @@ const MainLayoutContent: React.FC = () => {
     catch { return true; }
   });
   const lastActivityAtRef = useRef(Date.now());
+  useEffect(noteAppShown, []);
 
   useEffect(() => {
     const handleConfigUpdated = () => {
@@ -330,7 +333,7 @@ const MainLayoutContent: React.FC = () => {
       if (sessionLockedRef.current) {
         return;
       }
-      const elapsedMinutes = (Date.now() - lastActivityAtRef.current) / (1000 * 60);
+      const elapsedMinutes = (Date.now() - latestActivity(lastActivityAtRef.current)) / (1000 * 60);
       if (elapsedMinutes >= sessionTimeoutMinutes) {
         sessionLockedRef.current = true;
         window.dispatchEvent(new Event("eqms:session-locked"));
@@ -350,9 +353,9 @@ const MainLayoutContent: React.FC = () => {
     lastHeartbeatAtRef.current = Date.now();
     void sendHeartbeat(true);
 
-    const activityEvents = ['mousedown', 'keydown', 'scroll', 'touchstart', 'pointerdown', 'input', 'click'];
     const handleActivity = () => {
       lastActivityAtRef.current = Date.now();
+      shareActivity();
       void sendHeartbeat();
     };
     const handleVisibilityChange = () => {
@@ -373,17 +376,20 @@ const MainLayoutContent: React.FC = () => {
     window.addEventListener('eqms:session-locked', handleSessionLocked as EventListener);
     window.addEventListener('eqms:session-unlocked', handleSessionUnlocked as EventListener);
     document.addEventListener('visibilitychange', handleVisibilityChange);
-    activityEvents.forEach((event) => {
-      document.addEventListener(event, handleActivity, { passive: true });
+    // capture: scrolling and the wheel of an inner panel (a document being read) do not bubble up to the document
+    ACTIVITY_EVENTS.forEach((event) => {
+      document.addEventListener(event, handleActivity, { passive: true, capture: true });
     });
+    const stopEditorActivity = listenForEditorActivity(handleActivity);
 
     return () => {
       window.removeEventListener('eqms:session-locked', handleSessionLocked as EventListener);
       window.removeEventListener('eqms:session-unlocked', handleSessionUnlocked as EventListener);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
-      activityEvents.forEach((event) => {
-        document.removeEventListener(event, handleActivity);
+      ACTIVITY_EVENTS.forEach((event) => {
+        document.removeEventListener(event, handleActivity, { capture: true });
       });
+      stopEditorActivity();
     };
   }, [isAuthenticated, location.pathname, sendHeartbeat]);
 
@@ -393,7 +399,7 @@ const MainLayoutContent: React.FC = () => {
   }, [logout, navigate]);
 
   return (
-    <div className="fixed inset-0 flex h-full w-full font-sans text-slate-900 overflow-hidden bg-white">
+    <div data-app-shell className="fixed inset-0 flex h-full w-full font-sans text-slate-900 overflow-hidden bg-white">
       <NetworkStatusMonitor />
       <ServiceStatusMonitor />
 

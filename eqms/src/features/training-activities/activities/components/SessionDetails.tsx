@@ -11,6 +11,7 @@ import { DELIVERY_LABEL } from "@/features/training-activities/activities/compon
 import { tr } from "@/i18n";
 import { statusColors } from "@/components/ui/badge/statusColors";
 import type { BadgeColor } from "@/components/ui/badge/Badge";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 const STATUS_COLOR = statusColors("PLANNED", "POSTPONED", "CANCELLED") as Record<string, BadgeColor>;
 
@@ -65,7 +66,7 @@ export function SessionDetails({ sessions, external, trainerOf, trainerCheck, ac
               {check && <div className="md:col-span-2">{check}</div>}
               {index === 0 && dueDate ? dueDate : null}
               <ReadonlyField label={tr("Scheduled date")} value={day(s.scheduledOn)} hint={DATE_HINT.scheduled} />
-              {s.scheduledAfterDue && <p role="alert" className="md:col-span-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">{tr("This day is after the due date of the training.")}</p>}
+              {s.scheduledAfterDue && <WarningBanner variant="warning" role="alert" className="md:col-span-2">{tr("This day is after the due date of the training.")}</WarningBanner>}
               <ReadonlyField label={tr("Conducted on")} value={s.heldOn ? day(s.heldOn) : ""} hint={DATE_HINT.conducted} />
               {!several && (s.status === "POSTPONED" || s.status === "CANCELLED") && <ReadonlyField label={tr("Status")} value={s.status === "POSTPONED" ? tr("Postponed") : tr("Cancelled")} />}
               {showDelivery && <ReadonlyField label={tr("Delivery")} value={DELIVERY_LABEL[s.deliveryMode ?? "ELECTRONIC"]} />}

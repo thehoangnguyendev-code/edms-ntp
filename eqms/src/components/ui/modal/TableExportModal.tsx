@@ -5,6 +5,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { VisibilityOptions } from '@/components/ui/radio/VisibilityOptions';
 import { fetchTableExportColumns, type TableExportDataset, type TableExportFormat, type TableExportOptions } from '@/api/tableExport';
 import { tr, trFormat } from "@/i18n";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 export interface TableExportModalProps {
   isOpen: boolean;
@@ -116,7 +117,7 @@ export const TableExportModal: React.FC<TableExportModalProps> = ({ isOpen, onCl
             )}
           </div>
           {loading && <p className="py-6 text-center text-sm text-slate-500">{tr("Loading columns...")}</p>}
-          {loadError && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{tr("The columns could not be loaded. Close this window and try again.")}</p>}
+          {loadError && <WarningBanner variant="error" role="alert">{tr("The columns could not be loaded. Close this window and try again.")}</WarningBanner>}
           {!loading && !loadError && (
             <div className="overflow-hidden rounded-xl border border-slate-200">
               <div className="border-b border-slate-200 bg-slate-50 px-3 py-1.5">

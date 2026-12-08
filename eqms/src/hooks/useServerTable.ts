@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { useUrlStateSync } from "@/hooks/useUrlStateSync";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useToast } from "@/components/ui/toast";
 import { useAuth } from "@/contexts/AuthContext";
@@ -47,18 +48,13 @@ export function useServerTable<T>({ fetcher, defaultSortBy, defaultSortDirection
   const hasLoaded = useRef(false);
   const debouncedSearch = useDebounce(searchQuery, searchDelayMs);
   const extraParamsSignature = useMemo(() => JSON.stringify(extraParams), [extraParams]);
-  useLayoutEffect(() => {
-    if (!syncToUrl) return;
-    // An address without table state keeps what the screen holds when that state is saved for the tab (the Back button of a detail screen goes to the bare list address).
-    if (storageKey && !TABLE_PARAMS.some((name) => searchParams.has(name))) return;
+  useUrlStateSync({ searchParams, setSearchParams, enabled: syncToUrl, keys: TABLE_PARAMS, keepWhenBare: Boolean(storageKey), read: (searchParams) => {
     setSearchQuery(searchParams.get("search") ?? "");
     setCurrentPage(Math.max(1, Number(searchParams.get("page")) || 1));
     setItemsPerPage(Number(searchParams.get("limit")) || initialItemsPerPage);
     setSortConfig({ key: searchParams.get("sortBy") ?? defaultSortBy, direction: readDirection(searchParams.get("sortDirection"), defaultSortDirection) });
-  }, [searchParams, initialItemsPerPage, defaultSortBy, defaultSortDirection, syncToUrl]);
-  useEffect(() => {
-    if (!syncToUrl) return;
-    if (searchQuery !== debouncedSearch) return;
+  }, write: () => {
+    if (searchQuery !== debouncedSearch) return null;
     const params = new URLSearchParams();
     // Keep route-specific filters (for example Countries' region) intact while
     // this shared hook owns the common table parameters.
@@ -72,8 +68,8 @@ export function useServerTable<T>({ fetcher, defaultSortBy, defaultSortDirection
     if (itemsPerPage !== initialItemsPerPage) params.set("limit", String(itemsPerPage));
     if (sortConfig.key !== defaultSortBy) params.set("sortBy", sortConfig.key);
     if (sortConfig.direction !== defaultSortDirection) params.set("sortDirection", sortConfig.direction);
-    if (params.toString() !== searchParams.toString()) setSearchParams(params, { replace: true });
-  }, [searchQuery, debouncedSearch, currentPage, itemsPerPage, sortConfig, initialItemsPerPage, defaultSortBy, defaultSortDirection, searchParams, setSearchParams, syncToUrl]);
+    return params;
+  } });
   useEffect(() => {
     if (searchQuery !== debouncedSearch) return;
     writePersisted(storageKey, { search: debouncedSearch, page: currentPage, limit: itemsPerPage, sort: sortConfig } satisfies SavedTable);

@@ -13,6 +13,8 @@ import { FormSection } from "@/components/ui/form/FormSection";
 import { TabNav, type TabItem } from "@/components/ui/tabs/TabNav";
 import { Switch } from "@/components/ui/switch/Switch";
 import { Select } from "@/components/ui/select/Select";
+import { MultiSelect } from "@/components/ui/select/MultiSelect";
+import { metadataApi } from "@/api/metadata";
 import { AlertModal } from "@/components/ui/modal/AlertModal";
 import { useToast } from "@/components/ui/toast/Toast";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -20,6 +22,7 @@ import { trainingProperties } from "@/components/ui/breadcrumb/breadcrumbs/setti
 import { trainingError, trainingSettingsApi, type TrainingSettings } from "@/api/trainingActivities";
 import { tr } from "@/i18n";
 import { dictionaryApi } from "@/api/dictionary";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 /** Whole-number input that clamps to [min, max] and falls back when the field is emptied. */
 const NumberField: React.FC<{
@@ -103,7 +106,7 @@ export const TrainingPropertiesView: React.FC = () => {
   // The fields each tab holds, so a tab with a change that is not saved yet shows the amber dot (same as the Configuration pages).
   const TAB_FIELDS: Record<string, (keyof TrainingSettings)[]> = {
     assessment: ["passPercent", "resultsDueDays", "resultsDueDayType"],
-    documents: ["documentTrainingDaysDefault", "trainingNumberEntryMode", "hrDepartmentId", "qaDepartmentId", "warnScheduledAfterDue"],
+    documents: ["documentTrainingDaysDefault", "trainingNumberEntryMode", "hrDepartmentId", "qaDepartmentId", "warnScheduledAfterDue", "venueContacts"],
     annual: ["annualRequirementDueMonth", "annualRequirementDueDay", "absenceRetrainMonths", "initialTrainingDays"],
     reminders: ["selfReadingReminderFirstDays", "selfReadingReminderSecondDays", "makeupReminderDays", "reviewReadyReminderDays", "reviewOpenReminderDays"],
     files: ["downloadFileNames"],
@@ -156,6 +159,18 @@ export const TrainingPropertiesView: React.FC = () => {
     dictionaryApi.getDepartments().then((rows) => setDepartments(rows.filter((d) => d.isActive).map((d) => ({ id: d.id, name: d.name })))).catch(() => setDepartments([]));
   }, []);
 
+  // people found by the search of the room preparers: kept so that a chosen one has a name before the settings are saved
+  const found = React.useRef(new Map<string, { id: string; fullName: string; employeeCode: string }>());
+  const personOption = (p: { id: string; fullName: string; employeeCode: string }) => ({ value: p.id, label: p.employeeCode ? `${p.fullName} (${p.employeeCode})` : p.fullName });
+  const searchPeople = React.useCallback(async (search: string) => {
+    const page = await metadataApi.getUsersLookupPaged({ page: 1, limit: 20, search });
+    return page.data.map((u) => {
+      const person = { id: String(u.id), fullName: u.fullName, employeeCode: u.employeeCode ?? "" };
+      found.current.set(person.id, person);
+      return personOption(person);
+    });
+  }, []);
+
   const patch = (next: Partial<TrainingSettings>) =>
     setSettings((prev) => (prev ? { ...prev, ...next } : prev));
 
@@ -185,6 +200,7 @@ export const TrainingPropertiesView: React.FC = () => {
         unitDepartmentsSent: true,
         recordPrintReminderMonth: settings.recordPrintReminderMonth,
         recordEmailToHead: settings.recordEmailToHead,
+        venueContactUserIds: (settings.venueContacts ?? []).map((c) => c.id),
         // only the forms whose pattern was changed are sent; the default pattern is sent as empty (the default is then used)
         downloadFileNames: Object.fromEntries(settings.downloadFileNames.filter((f) => f.pattern !== original?.downloadFileNames.find((o) => o.form === f.form)?.pattern).map((f) => [f.form, f.pattern === f.defaultPattern ? "" : f.pattern])),
         version: settings.version,
@@ -300,6 +316,21 @@ export const TrainingPropertiesView: React.FC = () => {
               options={[{ value: "", label: tr("Not set") }, ...departments.map((d) => ({ value: d.id, raw: true, label: d.name }))]}
             />
             <p className="text-xs text-slate-500">{tr("The training unit of a topic is set in the Training Matrix. A new initial class gets one session for each unit, and the trainer is chosen from the department of the unit.")}</p>
+          </div>
+        </FormSection>
+        <FormSection title={tr("Training Room Preparation")} icon={<Send className="h-4 w-4" />} className="h-full">
+          <div className="space-y-3">
+            <MultiSelect
+              label={tr("People who prepare the training room")}
+              value={(settings.venueContacts ?? []).map((c) => c.id)}
+              disabled={!canManage}
+              placeholder={tr("Not set")}
+              searchPlaceholder={tr("Search a name or an employee code…")}
+              options={(settings.venueContacts ?? []).map(personOption)}
+              onSearch={searchPeople}
+              onChange={(values) => patch({ venueContacts: values.map(String).map((id) => settings.venueContacts?.find((c) => c.id === id) ?? found.current.get(id) ?? { id, fullName: id, employeeCode: "" }) })}
+            />
+            <p className="text-xs text-slate-500">{tr("They get an e-mail when a training with a session held on site is notified, and again when its day or place changes or the room is no longer needed. Nobody chosen: no e-mail is sent.")}</p>
           </div>
         </FormSection>
         <FormSection title={tr("Scheduling")} icon={<CalendarClock className="h-4 w-4" />} className="h-full">
@@ -546,12 +577,12 @@ export const TrainingPropertiesView: React.FC = () => {
               <SectionLoading text="Loading training properties..." />
             )}
             {!loading && error && (
-              <div className="flex flex-col items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-8 text-center">
+              <WarningBanner variant="warning" className="flex flex-col items-center gap-3 text-center">
                 <p className="text-sm font-medium text-amber-800">{tr("Unable to load training properties.")}</p>
                 <Button size="sm" variant="outline" onClick={load}>
                   {tr("Retry")}
                 </Button>
-              </div>
+              </WarningBanner>
             )}
             {!loading && !error && settings && (
               <div className="space-y-4">

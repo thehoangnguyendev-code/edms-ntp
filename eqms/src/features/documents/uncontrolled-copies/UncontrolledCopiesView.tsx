@@ -1,8 +1,8 @@
+import { useUrlStateSync } from "@/hooks/useUrlStateSync";
 import { ClearFiltersButton, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
 import React, {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useState,
 } from "react";
@@ -159,7 +159,8 @@ export const UncontrolledCopiesView: React.FC<{
       return next;
     });
 
-  useLayoutEffect(() => {
+
+  useUrlStateSync({ searchParams, setSearchParams, read: (searchParams) => {
     setSearchQuery(searchParams.get("search") ?? "");
     setStatusFilter(searchParams.get("status") ?? "ALL");
     setCreatedFrom(searchParams.get("createdFrom") ?? "");
@@ -177,10 +178,8 @@ export const UncontrolledCopiesView: React.FC<{
       direction: searchParams.get("sortDirection") === "asc" ? "asc" : "desc",
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchParams]);
-
-  useEffect(() => {
-    if (searchQuery !== debouncedSearch) return;
+  }, write: () => {
+    if (searchQuery !== debouncedSearch) return null;
     const params = new URLSearchParams();
     if (debouncedSearch.trim()) params.set("search", debouncedSearch.trim());
     if (viewType === "all" && statusFilter !== "ALL")
@@ -196,24 +195,9 @@ export const UncontrolledCopiesView: React.FC<{
       params.set("sortDirection", sortConfig.direction);
     if (currentPage > 1) params.set("page", String(currentPage));
     if (itemsPerPage !== 20) params.set("limit", String(itemsPerPage));
-    if (params.toString() !== searchParams.toString())
-      setSearchParams(params, { replace: true });
+    return params;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    searchQuery,
-    debouncedSearch,
-    statusFilter,
-    createdFrom,
-    createdTo,
-    validFrom,
-    validTo,
-    distributedFrom,
-    distributedTo,
-    sortConfig,
-    currentPage,
-    itemsPerPage,
-    viewType,
-  ]);
+  } });
 
   const handleSort = (key: UncontrolledCopySortKey) => {
     setSortConfig((prev) => ({

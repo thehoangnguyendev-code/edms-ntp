@@ -156,27 +156,24 @@ describe("CompletionHeatmap", () => {
   ];
   const people = [{ personId: "u1", fullName: "Nguyen Van An", employeeCode: "NTP.0005", done: 1, required: 2, eligibleForAssignment: false, cells: { r1: { status: "QUALIFIED" as const }, r2: { status: "REQUIRED" as const } } }];
 
-  it("shows the code over the title of each column, one coloured cell per state, and opens the cell that is pressed", () => {
+  it("lays the matrix rows against the people, in the groups of the matrix, and opens the cell that is pressed", () => {
     const onPick = vi.fn();
-    render(<CompletionHeatmap people={people} columns={columns} firstNo={21} onPick={onPick} />);
+    render(<CompletionHeatmap people={people} columns={columns} onPick={onPick} />);
 
-    expect(screen.getByText("GMP")).toBeTruthy();
-    expect(screen.getByText("Factory")).toBeTruthy();
-    expect(screen.getByText("Annual")).toBeTruthy();
-    expect(screen.getByText("21")).toBeTruthy();
+    expect(screen.getByText("Nguyen Van An")).toBeTruthy();
+    expect(screen.getByText("General training of the whole factory")).toBeTruthy();
+    expect(screen.getByText("SOP for each Work Position")).toBeTruthy();
+    expect(screen.getByText("GMP overview")).toBeTruthy();
+    expect(screen.getByText("1 / 2")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Required: Nguyen Van An, Training" }));
     expect(onPick).toHaveBeenCalledWith(people[0], columns[1], { status: "REQUIRED" });
     expect(screen.getByRole("button", { name: "Qualified: Nguyen Van An, GMP overview" })).toBeTruthy();
   });
 
-  it("draws only the people in view, however many are loaded, and asks for the next page when the list does not fill the box", async () => {
-    const many = Array.from({ length: 300 }, (_, i) => ({ personId: "u" + i, fullName: "Person " + i, employeeCode: "E" + i, done: 0, required: 2, eligibleForAssignment: false, cells: { r1: { status: "REQUIRED" as const }, r2: { status: "QUALIFIED" as const } } }));
+  it("asks for the next people when those loaded do not fill the frame", async () => {
     const onNearEnd = vi.fn();
-    render(<CompletionHeatmap people={many} columns={columns} firstNo={1} onPick={vi.fn()} onNearEnd={onNearEnd} />);
+    render(<CompletionHeatmap people={people} columns={columns} onPick={vi.fn()} onNearEnd={onNearEnd} />);
 
-    expect(screen.queryByText("Person 0")).toBeTruthy();
-    expect(screen.queryByText("Person 299")).toBeNull();
-    expect(document.querySelectorAll("tbody tr").length).toBeLessThan(40);
     await waitFor(() => expect(onNearEnd).toHaveBeenCalled());
   });
 });

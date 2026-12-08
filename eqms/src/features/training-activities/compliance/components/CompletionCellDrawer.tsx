@@ -14,13 +14,41 @@ const STATE_COLOR = statusColors("NOT_REQUIRED", "REQUIRED", "IN_PROGRESS", "QUA
 const GROUP_LABEL = { FACTORY_GENERAL: "General training of the whole factory", DEPARTMENT_GENERAL: "General training of the department", SOP: "SOP of the Work Position" } as const;
 const RESULT_LABEL: Record<string, string> = { PASSED: "Qualified", READ: "Read and understood", ATTENDED: "Attended", TRAINER: "Trainer" };
 
+const CARD = "divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white px-4";
+const LINK = "font-medium text-emerald-600 hover:underline";
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section>
+      <h3 className="mb-2 text-sm font-semibold text-slate-900">{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+/** One fact: the label on the left, the value on the right; on a phone the value goes under its label. */
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-0.5">
-      <dt className="text-xs font-medium text-slate-500">{label}</dt>
-      <dd className="text-sm text-slate-900">{children}</dd>
+    <div className="flex flex-col gap-1 py-2.5 sm:flex-row sm:gap-4">
+      <dt className="text-xs font-medium text-slate-500 sm:w-40 sm:shrink-0 sm:pt-0.5">{label}</dt>
+      <dd className="min-w-0 flex-1 break-words text-sm font-medium text-slate-900">{children}</dd>
     </div>
   );
+}
+
+/** Why the cell is in its state, from the facts the server returns. */
+function reasonOf(d: CompletionCellDetail): string {
+  const date = day(d.lastDoneOn);
+  switch (d.state) {
+    case "IN_PROGRESS": return tr("A training on this requirement is open and the person is on its list.");
+    case "QUALIFIED": {
+      const trained = d.lastRevision ? trFormat("Trained on revision {revision} on {date}.", { revision: d.lastRevision, date }) : trFormat("Trained on {date}.", { date });
+      return d.nextDueOn ? `${trained} ${trFormat("The annual training falls due on {date}.", { date: day(d.nextDueOn) })}` : trained;
+    }
+    case "UPDATE_NEEDED": return trFormat("The last training was on revision {last}, but revision {required} needs training.", { last: d.lastRevision ?? "—", required: d.requiredRevision ?? "—" });
+    case "DUE": return trFormat("The periodic training is due again: the last training was on {date}, more than {months} months ago.", { date, months: d.periodMonths });
+    default: return tr("There is no valid training record of this person for this requirement.");
+  }
 }
 
 /** Everything behind one cell of the matrix completion grid: the requirement, why the cell is in this state, the records of the person for it and the open trainings. */
@@ -47,66 +75,70 @@ export function CompletionCellDrawer({ departmentId, personId, rowId, onClose }:
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       {!detail && !error && <SectionLoading text="Loading…" />}
       {detail && (
-        <div className="space-y-6">
+        <div className="space-y-5">
           <section className="rounded-xl border border-slate-200 bg-white p-4">
-            <div className="flex items-center gap-2"><Badge color={STATE_COLOR[detail.state]}>{STATE_LABEL[detail.state]}</Badge></div>
-            <p className="mt-2 text-sm text-slate-700">{detail.reason}</p>
+            <Badge color={STATE_COLOR[detail.state]}>{STATE_LABEL[detail.state]}</Badge>
+            <p className="mt-2 text-sm text-slate-700">{reasonOf(detail)}</p>
           </section>
 
-          <section>
-            <h3 className="mb-2 text-sm font-semibold text-slate-900">{tr("Employee")}</h3>
-            <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <Fact label={tr("Name")}>{detail.person.fullName}{detail.person.employeeCode ? ` (${detail.person.employeeCode})` : ""}</Fact>
+          <Section title={tr("Employee")}>
+            <dl className={CARD}>
+              <Fact label={tr("Full Name")}>{detail.person.fullName}</Fact>
+              <Fact label={tr("Employee ID")}>{detail.person.employeeCode ?? "—"}</Fact>
               <Fact label={tr("Department")}>{detail.person.department ?? "—"}</Fact>
               <Fact label={tr("Work Positions")}>{detail.person.positions ?? "—"}</Fact>
             </dl>
-          </section>
+          </Section>
 
-          <section>
-            <h3 className="mb-2 text-sm font-semibold text-slate-900">{tr("Requirement")}</h3>
-            <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <Fact label={tr("Kind")}>{GROUP_LABEL[detail.requirement.group]}</Fact>
+          <Section title={tr("Requirement")}>
+            <dl className={CARD}>
+              <Fact label={tr("Kind")}>{tr(GROUP_LABEL[detail.requirement.group])}</Fact>
               <Fact label={detail.requirement.sop ? "SOP" : tr("Training Topic code")}>{detail.requirement.code ?? "—"}</Fact>
-              <Fact label={tr("Annual training")}>{detail.requirement.annual ? tr("Required every year") : tr("Not required")}</Fact>
               {detail.requirement.sop && <Fact label={tr("Revision in force")}>{detail.requirement.currentRevision ?? "—"}</Fact>}
-              <Fact label={tr("Last trained")}>{day(detail.lastDoneOn) || "—"}</Fact>
-              <Fact label={tr("Revision trained")}>{detail.lastRevision ?? "—"}</Fact>
-              <Fact label={tr("Training Number of the last training")}>
-                {detail.lastTrainingNumber ? (detail.lastActivityId ? <button type="button" className="font-medium text-emerald-600 hover:underline" onClick={() => open(detail.lastActivityId)}>{detail.lastTrainingNumber}</button> : detail.lastTrainingNumber) : "—"}
-              </Fact>
-              {detail.requirement.annual && <Fact label={tr("Next annual training due")}>{day(detail.nextDueOn) || "—"}</Fact>}
+              <Fact label={tr("Annual training")}>{detail.requirement.annual ? tr("Required every year") : tr("Not required")}</Fact>
             </dl>
-          </section>
+          </Section>
+
+          {detail.lastDoneOn && (
+            <Section title={tr("Last training")}>
+              <dl className={CARD}>
+                <Fact label={tr("Date")}>{day(detail.lastDoneOn)}</Fact>
+                <Fact label={tr("Training Number")}>
+                  {detail.lastTrainingNumber ? (detail.lastActivityId ? <button type="button" className={LINK} onClick={() => open(detail.lastActivityId)}>{detail.lastTrainingNumber}</button> : detail.lastTrainingNumber) : "—"}
+                </Fact>
+                {detail.requirement.sop && <Fact label={tr("Revision trained")}>{detail.lastRevision ?? "—"}</Fact>}
+                {detail.requirement.annual && <Fact label={tr("Next due date")}>{day(detail.nextDueOn) || "—"}</Fact>}
+              </dl>
+            </Section>
+          )}
 
           {detail.openTrainings.length > 0 && (
-            <section>
-              <h3 className="mb-2 text-sm font-semibold text-slate-900">{tr("Open trainings the employee is on")}</h3>
-              <ul className="space-y-2">
+            <Section title={tr("Open trainings the employee is on")}>
+              <ul className={CARD}>
                 {detail.openTrainings.map((a) => (
-                  <li key={a.id} className="rounded-lg border border-slate-200 bg-white p-3 text-sm">
+                  <li key={a.id} className="py-3 text-sm">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <button type="button" className="font-medium text-emerald-600 hover:underline" onClick={() => open(a.id)}>{a.trainingNumber}</button>
+                      <button type="button" className={LINK} onClick={() => open(a.id)}>{a.trainingNumber}</button>
                       <Badge color={STATUS_COLOR[a.status as keyof typeof STATUS_COLOR] ?? "slate"}>{STATUS_LABEL[a.status] ?? a.status}</Badge>
                     </div>
                     <div className="mt-1 text-slate-700">{a.trainingTopics}</div>
-                    <div className="mt-1 text-xs text-slate-500">{a.scheduledOn ? `Session on ${day(a.scheduledOn)}` : tr("No date yet")}{a.dueDate ? ` · due ${day(a.dueDate)}` : ""}</div>
+                    <div className="mt-1 text-xs text-slate-500">{a.scheduledOn ? trFormat("Session on {date}", { date: day(a.scheduledOn) }) : tr("No date yet")}{a.dueDate ? ` · ${trFormat("due {date}", { date: day(a.dueDate) })}` : ""}</div>
                   </li>
                 ))}
               </ul>
-            </section>
+            </Section>
           )}
 
-          <section>
-            <h3 className="mb-2 text-sm font-semibold text-slate-900">{trFormat("Training records for this requirement ({count})", { count: detail.records.length })}</h3>
+          <Section title={trFormat("Training records for this requirement ({count})", { count: detail.records.length })}>
             {detail.records.length === 0 ? (
-              <p className="text-sm text-slate-500">{tr("No record yet.")}</p>
+              <p className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-500">{tr("No record yet.")}</p>
             ) : (
-              <ul className="space-y-2">
+              <ul className={CARD}>
                 {detail.records.map((r) => (
-                  <li key={r.id} className={`rounded-lg border p-3 text-sm ${r.voided ? "border-slate-200 bg-slate-50 text-slate-500" : "border-slate-200 bg-white"}`}>
+                  <li key={r.id} className={`py-3 text-sm ${r.voided ? "text-slate-500" : ""}`}>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       {r.activityId ? <button type="button" className={`font-medium hover:underline ${r.voided ? "text-slate-500 line-through" : "text-emerald-600"}`} onClick={() => open(r.activityId)}>{r.trainingNumber}</button> : <span className="font-medium">{r.trainingNumber}</span>}
-                      <span className="text-xs">{r.voided ? <Badge color="red">{tr("Voided")}</Badge> : <Badge color="emerald">{RESULT_LABEL[r.result] ?? r.result}</Badge>}</span>
+                      {r.voided ? <Badge color="red">{tr("Voided")}</Badge> : <Badge color="emerald">{RESULT_LABEL[r.result] ?? r.result}</Badge>}
                     </div>
                     <div className="mt-1 text-xs text-slate-500">{day(r.completedOn)} · {METHOD_LABEL[r.method] ?? r.method}{r.documentRevision ? ` · ${tr("revision")} ${r.documentRevision}` : ""} · {tr("record")} {r.recordNo}</div>
                     {r.voided && r.voidReason && <div className="mt-1 text-xs">{tr("Voided:")} {r.voidReason}</div>}
@@ -114,7 +146,7 @@ export function CompletionCellDrawer({ departmentId, personId, rowId, onClose }:
                 ))}
               </ul>
             )}
-          </section>
+          </Section>
         </div>
       )}
     </Drawer>

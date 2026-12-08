@@ -19,7 +19,7 @@ const ALL_TABS = [
 
 const FIELDS: Record<SecurityTabId, ReadonlyArray<string>> = {
   'password-rules': ['passwordMinLength', 'requireUppercase', 'requireLowercase', 'requireSpecialChars', 'requireNumbers', 'disallowWhitespace', 'disallowSequentialChars', 'disallowCommonPasswords', 'disallowUserInfo', 'minUniqueChars', 'maxRepeatedChars', 'enablePasswordExpiry', 'passwordExpiryDays', 'preventPasswordReuse', 'passwordHistoryCount', 'forcePasswordChangeOnFirstLogin'],
-  'sessions-accounts': ['sessionTimeoutEnabled', 'sessionTimeoutMinutes', 'enable2FA', 'maxConcurrentSessions', 'enableAccountLockout', 'maxLoginAttempts', 'maxSignatureAttempts', 'inactiveAccountDays', 'mfaSetupCodeMinutes', 'mfaSetupMaxAttempts', 'mfaSetupCountsTowardLockout'],
+  'sessions-accounts': ['sessionTimeoutEnabled', 'sessionTimeoutMinutes', 'sessionMaxLifetimeHours', 'requireMfaOnUnlock', 'enable2FA', 'maxConcurrentSessions', 'enableAccountLockout', 'maxLoginAttempts', 'maxSignatureAttempts', 'inactiveAccountDays', 'mfaSetupCodeMinutes', 'mfaSetupMaxAttempts', 'mfaSetupCountsTowardLockout'],
   // the network policy is not part of the security configuration: the page tells whether it changed
   'network-access': [],
   history: [],
@@ -216,7 +216,7 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({ config, onChange, acti
           <div>
             <h3 className={headingClass}>{tr("Session Timeout")}</h3>
             <Checkbox id="sessionTimeoutEnabled" label={tr("Enable Session Timeout")} checked={config.sessionTimeoutEnabled ?? true} onChange={(checked) => handleChange('sessionTimeoutEnabled', checked)} />
-            <FieldHint indent>{tr("Locks idle sessions. The user unlocks with their password, and a verification code if they use one. Wrong entries count toward Account Lockout.")}</FieldHint>
+            <FieldHint indent>{tr("Locks idle sessions. The user unlocks with their password. Wrong entries count toward Account Lockout.")}</FieldHint>
             {(config.sessionTimeoutEnabled ?? true) && (
               <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div>
@@ -234,6 +234,28 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({ config, onChange, acti
                 </div>
               </div>
             )}
+            {(config.sessionTimeoutEnabled ?? true) && (
+              <div className="mt-4">
+                <Checkbox id="requireMfaOnUnlock" label={tr("Ask for the Verification Code When Unlocking")} checked={config.requireMfaOnUnlock ?? true} onChange={(checked) => handleChange('requireMfaOnUnlock', checked)} />
+                <FieldHint indent>{tr("For accounts that use two-factor authentication. When off, the password alone unlocks the session; signing in still asks for the code.")}</FieldHint>
+              </div>
+            )}
+          </div>
+
+          <div className={groupClass}>
+            <h3 className={headingClass}>{tr("Maximum Session Duration")}</h3>
+            <label className={labelClass} htmlFor="sessionMaxLifetimeHours">{tr("Maximum Session Duration (Hours)")}</label>
+            <input
+              id="sessionMaxLifetimeHours"
+              type="number"
+              value={config.sessionMaxLifetimeHours ?? 12}
+              onChange={(e) => handleIntegerChange('sessionMaxLifetimeHours', e.target.value, 0, 720)}
+              className={`${inputClass} md:w-1/2`}
+              min={0}
+              max={720}
+              step={1}
+            />
+            <FieldHint className="mt-1">{tr("Counted from the sign-in. When it is reached the session ends and the user signs in again, even while working; unlocking does not extend it. 0 means no limit.")}</FieldHint>
           </div>
 
           <div className={groupClass}>

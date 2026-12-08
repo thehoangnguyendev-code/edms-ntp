@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ROUTES } from "@/config/routes";
 import { Badge } from "@/components/ui/badge/Badge";
+import { statusColor } from "@/components/ui/badge/statusColors";
 import { flagColor } from "@/utils/status";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { SectionLoading } from "@/components/ui/loading/Loading";
@@ -24,6 +25,7 @@ import { comingFrom, reportRevisionParent } from "@/features/report/shared/repor
 import { reportRevisionLabel } from "@/utils/labels/reportLabels";
 import { REVISION_STATUS, whenText } from "./ReportTemplateRevisions";
 import { reportRevisionRowActions, type ReportRevisionRowAction } from "./reportRevisionRowActions";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 const defaults = { status: "", gmp: "", sourceCode: "" };
 type Filters = typeof defaults;
@@ -180,7 +182,7 @@ export function ReportTemplateRevisionsView({ pendingApproval = false }: { pendi
       header: "Status",
       sort: sortOf("status"),
       cell: (row) => (
-        <Badge color={REVISION_STATUS[row.status]?.color ?? "slate"} size="sm">
+        <Badge color={statusColor(row.status)} size="sm">
           {REVISION_STATUS[row.status]?.label ?? row.status}
         </Badge>
       ),
@@ -240,11 +242,11 @@ export function ReportTemplateRevisionsView({ pendingApproval = false }: { pendi
     <div className="flex h-full w-full min-w-0 flex-1 flex-col gap-4 md:gap-6">
       <PageHeader title={title} breadcrumbItems={reportBreadcrumbs(navigate, title)} />
       {error && (
-        <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        <WarningBanner variant="error" role="alert">
           {error}
           <Button variant="ghost" size="sm" onClick={() => setRefresh((value) => value + 1)}>
             {tr("Retry")}</Button>
-        </div>
+        </WarningBanner>
       )}
       <ReportListToolbar
         searchPlaceholder="Search by template, revision or person..."

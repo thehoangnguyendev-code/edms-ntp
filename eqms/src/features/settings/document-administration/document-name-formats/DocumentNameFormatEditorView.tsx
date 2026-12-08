@@ -19,6 +19,7 @@ import type { DocumentComponentItem, DocumentNameFormatItem } from "@/features/s
 import { IconInfoCircle } from "@tabler/icons-react";
 import { cn } from "@/components/ui/utils";
 import { tr } from "@/i18n";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 const labelClass = "text-xs sm:text-sm font-medium text-slate-700 mb-1.5 block";
 const inputClass =
@@ -279,10 +280,10 @@ export const DocumentNameFormatEditorView: React.FC = () => {
           <SectionLoading text="Loading document name format..." />
         </div>
       ) : loadError ? (
-        <div className="flex flex-col items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-8 text-center">
+        <WarningBanner variant="warning" className="flex flex-col items-center gap-3 text-center">
           <p className="text-sm font-medium text-amber-800">{tr("Unable to load this document name format.")}</p>
           <Button size="sm" variant="outline" onClick={goBack}>{tr("Back to list")}</Button>
-        </div>
+        </WarningBanner>
       ) : (
         <div className="flex-1 overflow-auto space-y-4 md:space-y-6 pb-6">
           <FormSection title={tr("General")} icon={<IconInfoCircle className="h-4 w-4" />} contentClassName="p-4 md:p-5">

@@ -53,6 +53,7 @@ import { MarkingPreviewPane } from "./MarkingPreviewPane";
 import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { tr, trFormat } from "@/i18n";
 import { removeRow } from "@/lib/rowRemoval";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 type PolicyTabKey = "policy" | "markings";
 
@@ -1087,9 +1088,9 @@ export const ControlledCopiesPolicyView: React.FC = () => {
                   >
                     <div className="space-y-2">
                       {dcoUsersLoaded && dcoUsers.length === 0 && (
-                        <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-2xs text-amber-800">
+                        <WarningBanner variant="warning">
                           {tr("No user currently holds the \"Receive Controlled Copies as DCO\" permission yet, so there is no one to select below. Grant it to at least one user via Access Profiles / Permission Sets, then come back and pick them here -- this switch can stay on in the meantime, but saving needs a recipient.")}
-                        </p>
+                        </WarningBanner>
                       )}
                       <Select
                         className="max-w-xl"
@@ -1109,9 +1110,9 @@ export const ControlledCopiesPolicyView: React.FC = () => {
                       />
                       {policy.delivery.dcoRecipientUserId &&
                         !policy.delivery.dcoRecipientEligible && (
-                          <p className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-2xs text-rose-700">
+                          <WarningBanner variant="error">
                             {tr("This user no longer holds the \"Receive Controlled Copies as DCO\" permission (revoked, or account inactive). Until fixed, distributions fall back to normal delivery and the issue is logged. Select a different eligible user, or re-grant the permission.")}
-                          </p>
+                          </WarningBanner>
                         )}
                     </div>
                   </AllowanceRow>
@@ -1648,9 +1649,9 @@ export const ControlledCopiesPolicyView: React.FC = () => {
             {selectedDurationUnit.example}
           </p>
           {isLaxerThanOverridden && overriddenLimit && (
-            <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-2xs text-amber-800">
+            <WarningBanner variant="warning">
               {trFormat("This rule is longer than the {which} rule it will override for this scope ({value} {unit}) — e-mail links here will stay valid longer than that policy intends. Confirm this relaxation is deliberate before saving.", { which: overriddenLimit.isSystem ? tr("Global Default") : overriddenLimit.documentTypeName || overriddenLimit.departmentName || tr("less specific"), value: overriddenLimit.durationValue, unit: overriddenLimit.durationUnit.toLowerCase() })}
-            </p>
+            </WarningBanner>
           )}
           <div className="flex items-center gap-3">
             <Checkbox

@@ -1,8 +1,6 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
-import { motion, useReducedMotion } from "framer-motion";
 import { cn } from "@/components/ui/utils";
-import { CountUp } from "./CountUp";
-import { DEFAULT_GRID, EASE, VisualBackdrop, VisualWash } from "@/components/ui/animated-card/visualParts";
+import { DEFAULT_GRID, VisualBackdrop, VisualWash } from "@/components/ui/animated-card/visualParts";
 
 /**
  * Animated card family (visual language from badtz-ui animated-card-1/2/3).
@@ -123,14 +121,13 @@ export const CardDescription: React.FC<React.HTMLAttributes<HTMLParagraphElement
 );
 
 /** Icon in a tone-coloured box that lifts slightly when the card is hovered. */
-export const ToneIcon: React.FC<{ icon: React.ReactNode; tone: AnimatedCardToneName; compact?: boolean; solid?: boolean; className?: string }> = ({
+export const ToneIcon: React.FC<{ icon: React.ReactNode; tone: AnimatedCardToneName; compact?: boolean; className?: string }> = ({
   icon,
   tone,
   compact,
-  solid,
   className,
 }) => {
-  const { main, secondary } = ANIMATED_CARD_TONES[tone];
+  const { main } = ANIMATED_CARD_TONES[tone];
   return (
     <span
       aria-hidden
@@ -139,11 +136,7 @@ export const ToneIcon: React.FC<{ icon: React.ReactNode; tone: AnimatedCardToneN
         compact ? "h-7 w-7" : "h-9 w-9",
         className,
       )}
-      style={
-        solid
-          ? { color: "white", backgroundImage: `linear-gradient(135deg, ${main}, ${secondary})`, borderColor: "transparent", boxShadow: `0 8px 16px -8px ${main}` }
-          : { color: main, backgroundColor: mix(main, 10, "white"), borderColor: mix(main, 22, "white") }
-      }
+      style={{ color: main, backgroundColor: mix(main, 10, "white"), borderColor: mix(main, 22, "white") }}
     >
       <span className={cn("inline-flex", compact ? "h-3.5 w-3.5" : "h-4 w-4")}>{icon}</span>
     </span>
@@ -196,62 +189,6 @@ export const AnimatedPanel: React.FC<AnimatedPanelProps> = ({
         </div>
       </header>
       <div className={cn("min-h-0 flex-1", bodyClassName ?? (compact ? "p-3 md:p-4" : "p-4 md:p-5"))}>{children}</div>
-    </AnimatedCard>
-  );
-};
-
-export interface AnimatedStatCardProps {
-  icon: React.ReactNode;
-  label: string;
-  /** Numbers count up to their exact value; pass a string for pre-formatted values. */
-  value: number | string;
-  detail?: React.ReactNode;
-  tone?: AnimatedCardToneName;
-  /** 0-100 share drawn as a thin bar; pass only a real ratio. */
-  progress?: number;
-  className?: string;
-}
-
-/**
- * KPI card in the animated-card layout: a stage (grid, glow, big value, icon) above a
- * titled body. On hover the value lifts, the icon tilts and a tone wash rises.
- */
-export const AnimatedStatCard: React.FC<AnimatedStatCardProps> = ({ icon, label, value, detail, tone = "emerald", progress, className }) => {
-  const { main, secondary } = ANIMATED_CARD_TONES[tone];
-  const reduceMotion = useReducedMotion();
-  const pct = progress === undefined ? undefined : Math.min(100, Math.max(0, Math.round(progress)));
-  return (
-    <AnimatedCard tone={tone} className={cn("flex flex-col hover:-translate-y-0.5", className)}>
-      <div className="relative h-[104px] shrink-0 overflow-hidden">
-        <VisualBackdrop color={main} gridColor={DEFAULT_GRID} />
-        <VisualWash color={main} />
-        <div className="absolute inset-0 z-[8] flex items-end justify-between p-4">
-          <p
-            className={cn(
-              "origin-bottom-left text-4xl font-bold leading-none tracking-tight text-slate-900 transition-transform duration-500 motion-reduce:transition-none group-hover/animated-card:-translate-y-1 group-hover/animated-card:scale-105",
-              EASE,
-            )}
-          >
-            {typeof value === "number" ? <CountUp value={value} /> : <span className="tabular-nums">{value}</span>}
-          </p>
-          <ToneIcon icon={icon} tone={tone} solid className={cn("self-start duration-500 group-hover/animated-card:-translate-y-1 group-hover/animated-card:rotate-6 group-hover/animated-card:scale-110", EASE)} />
-        </div>
-        {pct !== undefined && (
-          <div className="absolute inset-x-0 bottom-0 z-[9] h-1 bg-slate-100/80" role="img" aria-label={`${label}: ${pct}%`}>
-            <motion.div
-              className="h-full"
-              style={{ backgroundImage: `linear-gradient(to right, ${main}, ${secondary})` }}
-              initial={reduceMotion ? false : { width: 0 }}
-              animate={{ width: `${pct}%` }}
-              transition={{ duration: reduceMotion ? 0 : 0.9, ease: [0.2, 0.8, 0.3, 1], delay: 0.15 }}
-            />
-          </div>
-        )}
-      </div>
-      <div className="flex flex-1 flex-col space-y-1 border-t border-slate-200 px-4 py-3">
-        <h3 className="text-sm font-semibold leading-tight text-slate-900">{label}</h3>
-        {detail && <p className="text-xs text-slate-500">{detail}</p>}
-      </div>
     </AnimatedCard>
   );
 };

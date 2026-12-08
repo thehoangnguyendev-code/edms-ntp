@@ -1,5 +1,6 @@
+import { useUrlStateSync } from "@/hooks/useUrlStateSync";
 import { downloadTableExport, type TableExportOptions } from '@/api/tableExport';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useToast } from "@/components/ui/toast";
 import { settingsApi } from "@/api/settings";
@@ -184,30 +185,6 @@ export function useUserList() {
 
   const debouncedSearch = useDebounce(searchQuery, SEARCH_DEBOUNCE_MS);
 
-  // Query state can change without unmounting when the user presses Back or
-  // Forward. Rehydrate controls from it before the fetch effect is evaluated.
-  useLayoutEffect(() => {
-    setCurrentPage(urlState.currentPage);
-    setItemsPerPage(urlState.itemsPerPage);
-    setShowTerminated(urlState.includeTerminated);
-    setRoleFilter(urlState.role);
-    setPositionFilter(urlState.position);
-    setGenderFilter(urlState.gender);
-    setStatusFilter(urlState.status);
-    setOnlineFilter(urlState.online);
-    setBusinessUnitFilter(urlState.businessUnit);
-    setDepartmentFilter(urlState.department);
-    setSearchQueryState(urlState.search);
-    setDateFrom(urlState.dateFrom);
-    setDateTo(urlState.dateTo);
-    setLastUpdatedFrom(urlState.lastUpdatedFrom);
-    setLastUpdatedTo(urlState.lastUpdatedTo);
-    setSuspendFrom(urlState.suspendFrom);
-    setSuspendTo(urlState.suspendTo);
-    setTerminateFrom(urlState.terminateFrom);
-    setTerminateTo(urlState.terminateTo);
-    setSortConfig({ key: urlState.sortBy, direction: urlState.sortDirection });
-  }, [urlState]);
 
   const loadLookups = useCallback(async () => {
     try {
@@ -362,10 +339,31 @@ export function useUserList() {
     showTerminated,
   ]);
 
-  useEffect(() => {
-    if (searchParams.toString() === currentQueryString) return;
-    setSearchParams(currentQueryString, { replace: true });
-  }, [currentQueryString, searchParams, setSearchParams]);
+  useUrlStateSync({ searchParams, setSearchParams, read: (params) => {
+    const named = parseQueryState(params);
+    setCurrentPage(named.currentPage);
+    setItemsPerPage(named.itemsPerPage);
+    setShowTerminated(named.includeTerminated);
+    setRoleFilter(named.role);
+    setPositionFilter(named.position);
+    setGenderFilter(named.gender);
+    setStatusFilter(named.status);
+    setOnlineFilter(named.online);
+    setBusinessUnitFilter(named.businessUnit);
+    setDepartmentFilter(named.department);
+    setSearchQueryState(named.search);
+    setDateFrom(named.dateFrom);
+    setDateTo(named.dateTo);
+    setLastUpdatedFrom(named.lastUpdatedFrom);
+    setLastUpdatedTo(named.lastUpdatedTo);
+    setSuspendFrom(named.suspendFrom);
+    setSuspendTo(named.suspendTo);
+    setTerminateFrom(named.terminateFrom);
+    setTerminateTo(named.terminateTo);
+    setSortConfig({ key: named.sortBy, direction: named.sortDirection });
+  }, write: () => {
+    return new URLSearchParams(currentQueryString);
+  } });
 
   useEffect(() => {
     fetchUsers();

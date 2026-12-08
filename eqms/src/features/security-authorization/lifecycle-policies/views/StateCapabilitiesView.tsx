@@ -34,6 +34,7 @@ import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { statusText } from "@/features/security-authorization/shared/humanizeCode";
 import { tr } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 const BASE_PATH = `${ROUTES.SECURITY.WORKFLOW_AUTHORIZATION}/state-policies`;
 
@@ -312,10 +313,10 @@ export const StateCapabilitiesView: React.FC<{ embedded?: boolean }> = ({ embedd
         />
       )}
 
-      <div className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-2.5 text-xs text-blue-800">
+      <WarningBanner variant="info">
         {tr("State policies control who can")} <b>{tr("view, preview, or download")}</b> {tr("a revision at each lifecycle status — separate from workflow action policies which control transitions (submit/review/approve). System policies enforce strict participant visibility and can be deactivated but not deleted.")}
         <b> {tr("Document Control only:")}</b> {tr("these rules apply to revisions. Training, Reports and the other modules have no state capabilities — who can act there is set in Transition Policies and who sees records on the Access Profile.")}
-      </div>
+      </WarningBanner>
 
       <div className="w-full overflow-hidden flex flex-col">
         <div className="flex-1 flex flex-col">

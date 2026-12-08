@@ -15,6 +15,7 @@ import { reportTypesApi, type ReportTypeDetail } from "@/features/report/api/rep
 import { reportBreadcrumbs } from "@/features/report/shared/reportBreadcrumbs";
 import { tr, trFormat } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 type Column = ReportTypeDetail["columns"][number];
 type Filter = ReportTypeDetail["filters"][number];
@@ -80,10 +81,10 @@ export const ReportTypeDetailView: React.FC = () => {
         </div>
       )}
       {!loading && error && (
-        <div className="flex flex-col items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-8 text-center">
+        <WarningBanner variant="warning" className="flex flex-col items-center gap-3 text-center">
           <p role="alert" className="text-sm font-medium text-amber-800">{error}</p>
           <Button size="sm" variant="outline" onClick={load}>{tr("Retry")}</Button>
-        </div>
+        </WarningBanner>
       )}
       {!loading && !error && detail && (
         <>
@@ -94,7 +95,7 @@ export const ReportTypeDetailView: React.FC = () => {
           >
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
               <FormField label={tr("Report Type Name")}>
-                <ReadOnlyField value={detail.name} />
+                <ReadOnlyField value={tr(detail.name)} />
               </FormField>
               <FormField label={tr("Report Type Code")}>
                 <ReadOnlyField value={detail.code} className="font-mono text-xs" />
@@ -107,7 +108,7 @@ export const ReportTypeDetailView: React.FC = () => {
               </FormField>
               <div className="md:col-span-2 lg:col-span-4">
                 <FormField label={tr("Description")}>
-                  <p className="min-h-9 rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-sm font-medium text-slate-700">{detail.description || "—"}</p>
+                  <p className="min-h-9 rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 text-sm font-medium text-slate-700">{detail.description ? tr(detail.description) : "—"}</p>
                 </FormField>
               </div>
             </div>

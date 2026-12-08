@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { useUrlStateSync } from "@/hooks/useUrlStateSync";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useToast } from "@/components/ui/toast";
 import { useAuth } from "@/contexts/AuthContext";
@@ -80,24 +81,21 @@ export function useDictionaryServerTable<T>({
 
   const debouncedSearch = useDebounce(searchQuery, searchDelayMs);
   const extraParamsSignature = useMemo(() => JSON.stringify(extraParams ?? {}), [extraParams]);
-  useLayoutEffect(() => {
-    // An address without table state keeps what the screen holds when that state is saved for the tab (the Back button of a detail screen goes to the bare list address).
-    if (storageKey && !TABLE_PARAMS.some((name) => searchParams.has(name))) return;
+  useUrlStateSync({ searchParams, setSearchParams, keys: TABLE_PARAMS, keepWhenBare: Boolean(storageKey), read: (searchParams) => {
     setSearchQuery(searchParams.get("search") ?? "");
     setCurrentPage(Math.max(1, Number(searchParams.get("page")) || 1));
     setItemsPerPage(Number(searchParams.get("limit")) || initialItemsPerPage);
-    setSortConfig({ key: searchParams.get("sortBy") ?? defaultSortBy, direction: searchParams.get("sortDirection") === "desc" ? "desc" : defaultSortDirection });
-  }, [searchParams, initialItemsPerPage, defaultSortBy, defaultSortDirection]);
-  useEffect(() => {
-    if (searchQuery !== debouncedSearch) return;
+    setSortConfig({ key: searchParams.get("sortBy") ?? defaultSortBy, direction: searchParams.get("sortDirection") === "asc" ? "asc" : searchParams.get("sortDirection") === "desc" ? "desc" : defaultSortDirection });
+  }, write: () => {
+    if (searchQuery !== debouncedSearch) return null;
     const params = new URLSearchParams();
     if (debouncedSearch.trim()) params.set("search", debouncedSearch.trim());
     if (currentPage > 1) params.set("page", String(currentPage));
     if (itemsPerPage !== initialItemsPerPage) params.set("limit", String(itemsPerPage));
     if (sortConfig.key !== defaultSortBy) params.set("sortBy", sortConfig.key);
     if (sortConfig.direction !== defaultSortDirection) params.set("sortDirection", sortConfig.direction);
-    if (params.toString() !== searchParams.toString()) setSearchParams(params, { replace: true });
-  }, [searchQuery, debouncedSearch, currentPage, itemsPerPage, sortConfig, initialItemsPerPage, defaultSortBy, defaultSortDirection, searchParams, setSearchParams]);
+    return params;
+  } });
 
   useEffect(() => {
     if (searchQuery !== debouncedSearch) return;

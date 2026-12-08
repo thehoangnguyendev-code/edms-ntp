@@ -36,6 +36,7 @@ import { IconUsersGroup } from "@tabler/icons-react";
 import type { ControlledCopyRequestRouteState } from "@/features/documents/shared/controlledCopyRequest";
 import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { tr } from "@/i18n";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 // --- Types ---
 type DistributionScope = "business-unit" | "department" | "individual";
@@ -1113,7 +1114,7 @@ export const RequestControlledCopyView: React.FC = () => {
             </div>
           </div>
           {requestBlocked && !isLoadingContext && (
-            <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            <WarningBanner variant="warning" className="mt-4">
               <div className="flex items-start gap-2">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 <p>
@@ -1121,7 +1122,7 @@ export const RequestControlledCopyView: React.FC = () => {
                     "Request Controlled Copy is not available for this revision."}
                 </p>
               </div>
-            </div>
+            </WarningBanner>
           )}
         </FormSection>
 
@@ -1133,11 +1134,11 @@ export const RequestControlledCopyView: React.FC = () => {
           >
             <div className="space-y-5">
               {!canRequestForOthers && (
-                <div className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2.5 flex items-start gap-2">
+                <WarningBanner variant="success" className="flex items-start gap-2">
                   <p className="text-xs sm:text-sm text-emerald-800">
                     {tr("Self-service request: you are requesting")} <span className="font-semibold">{tr("1 copy for yourself")}</span>{tr(". Requesting on behalf of other recipients or external distribution requires the server-granted workspace-management capability.")}
                   </p>
-                </div>
+                </WarningBanner>
               )}
               {canRequestForOthers && (
                 <TabNav
@@ -1460,7 +1461,7 @@ export const RequestControlledCopyView: React.FC = () => {
         </div>
 
         {/* Summary Block */}
-        <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 md:p-5">
+        <WarningBanner variant="success">
           <h3 className="text-sm font-semibold text-emerald-900 mb-3 flex items-center gap-2">
             <FileText className="h-4 w-4" />
             {tr("Submission Summary")}
@@ -1492,7 +1493,7 @@ export const RequestControlledCopyView: React.FC = () => {
               </span>
             </li>
           </ul>
-        </div>
+        </WarningBanner>
       </form>
 
       {/* Footer Actions */}

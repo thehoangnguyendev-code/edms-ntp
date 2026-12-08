@@ -1,9 +1,10 @@
 import { useMemo } from 'react';
-import { Workflow } from 'lucide-react';
+import { History } from 'lucide-react';
 import { dashboardApi } from '@/features/dashboard/api/dashboard';
 import { ActivityBarChart } from '@/features/dashboard/shared/ActivityBarChart';
 import { fillAuditDays } from '@/features/dashboard/shared/dashboardMetrics';
-import { Card, CardHeader, PrimaryButton } from '@/components/dashboard/dashboardUi';
+import { Card } from '@/components/dashboard/dashboardUi';
+import { CardTop } from '@/components/dashboard/dashboardCards';
 import { DocumentsByStatusPanel } from '@/features/dashboard/admin/DocumentsByStatusPanel';
 import { useSystemMonitoringWidgets } from '@/features/dashboard/admin/SystemMonitoringSection';
 import { EffectiveByTypePanel } from '@/features/dashboard/shared/EffectiveByTypePanel';
@@ -13,6 +14,7 @@ import { DashboardWidgets } from '@/features/dashboard/shared/DashboardWidgets';
 import { useModuleDashboardWidgets } from '@/features/dashboard/shared/useModuleDashboardWidgets';
 import { useInsightDashboardWidgets } from '@/features/dashboard/shared/useInsightDashboardWidgets';
 import { userDashboardWidgets } from '@/features/dashboard/shared/userDashboardWidgets';
+import { timeDashboardWidgets } from '@/features/dashboard/shared/timeDashboardWidgets';
 import { tr, trFormat } from "@/i18n";
 
 export function AdminDashboardView() {
@@ -31,8 +33,9 @@ export function AdminDashboardView() {
     <div className="w-full space-y-4">
       <DashboardWidgets title={tr('Dashboard')} widgets={[
       ...overviewWidgets,
+      ...timeDashboardWidgets(),
       { id: 'audit-activity', label: tr('Audit activity'), width: 'half', content: <Card aria-label={tr("Audit activity")} className="flex flex-col justify-between">
-          <CardHeader title={tr("Audit activity")} subtitle={st ? trFormat("{count} events in the last 30 days, per UTC day", { count: st.auditEventsLast30Days.toLocaleString() }) : tr('Audit events per day')} />
+          <CardTop icon={History} title={tr("Audit activity")} sub={st ? trFormat("{count} events in the last 30 days, per UTC day", { count: st.auditEventsLast30Days.toLocaleString() }) : tr('Audit events per day')} />
           {st ? (
             auditSeries.some((point) => point.value > 0)
               ? <ActivityBarChart data={auditSeries} color="#10b981" valueLabel={tr("Audit events")} tickEvery={5} />

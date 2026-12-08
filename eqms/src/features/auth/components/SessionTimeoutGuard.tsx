@@ -5,6 +5,7 @@ import { settingsApi } from "@/api/settings";
 import { SECURITY_CONFIG_STORAGE_KEY } from "@/config/security";
 import { subscribeNotificationRealtime } from "@/lib/realtime/notificationRealtime";
 import { SessionTimeoutModal } from "./SessionTimeoutModal";
+import { ACTIVITY_EVENTS, latestActivity, listenForEditorActivity, shareActivity } from "@/lib/session/idleActivity";
 
 const HEARTBEAT_THROTTLE_MS = 30_000;
 
@@ -139,7 +140,7 @@ export const SessionTimeoutGuard: React.FC = () => {
       if (sessionLockedRef.current) {
         return;
       }
-      const elapsedMinutes = (Date.now() - lastActivityAtRef.current) / (1000 * 60);
+      const elapsedMinutes = (Date.now() - latestActivity(lastActivityAtRef.current)) / (1000 * 60);
       if (elapsedMinutes >= sessionTimeoutMinutes) {
         sessionLockedRef.current = true;
         window.dispatchEvent(new Event("eqms:session-locked"));
@@ -157,9 +158,9 @@ export const SessionTimeoutGuard: React.FC = () => {
     lastHeartbeatAtRef.current = Date.now();
     void sendHeartbeat(true);
 
-    const activityEvents = ["mousedown", "keydown", "scroll", "touchstart", "pointerdown", "input", "click"];
     const handleActivity = () => {
       lastActivityAtRef.current = Date.now();
+      shareActivity();
       void sendHeartbeat();
     };
     const handleVisibilityChange = () => {
@@ -180,17 +181,20 @@ export const SessionTimeoutGuard: React.FC = () => {
     window.addEventListener("eqms:session-locked", handleSessionLocked as EventListener);
     window.addEventListener("eqms:session-unlocked", handleSessionUnlocked as EventListener);
     document.addEventListener("visibilitychange", handleVisibilityChange);
-    activityEvents.forEach((event) => {
-      document.addEventListener(event, handleActivity, { passive: true });
+    // capture: scrolling and the wheel of an inner panel (a document being read) do not bubble up to the document
+    ACTIVITY_EVENTS.forEach((event) => {
+      document.addEventListener(event, handleActivity, { passive: true, capture: true });
     });
+    const stopEditorActivity = listenForEditorActivity(handleActivity);
 
     return () => {
       window.removeEventListener("eqms:session-locked", handleSessionLocked as EventListener);
       window.removeEventListener("eqms:session-unlocked", handleSessionUnlocked as EventListener);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
-      activityEvents.forEach((event) => {
-        document.removeEventListener(event, handleActivity);
+      ACTIVITY_EVENTS.forEach((event) => {
+        document.removeEventListener(event, handleActivity, { capture: true });
       });
+      stopEditorActivity();
     };
   }, [isAuthenticated, sendHeartbeat]);
 

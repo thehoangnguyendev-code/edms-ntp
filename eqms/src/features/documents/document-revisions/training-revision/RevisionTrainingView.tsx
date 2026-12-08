@@ -510,14 +510,6 @@ export const RevisionTrainingView: React.FC<RevisionTrainingViewProps> = ({
         }
         footerActions={
           <>
-            <Button
-              onClick={handleBack}
-              variant="outline-emerald"
-              size="sm"
-              className="whitespace-nowrap"
-            >
-              {tr("Back")}
-            </Button>
             {canEditTrainingDates && (
               <Button
                 onClick={handleCompleteTraining}

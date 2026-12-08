@@ -156,11 +156,6 @@ export function trainingBreadcrumbs(navigate: (path: string) => void, page: Trai
   ];
 }
 
-/** A name written in a file name exactly as it is, only without the characters that a file name cannot hold (the department "Quản lý chất lượng" stays so). */
-export function fileSafe(name: string) {
-  return name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "").replace(/\s+/g, " ").trim();
-}
-
 /** Hands a downloaded file to the browser. */
 export function saveBlob(blob: Blob, fileName: string) {
   const href = URL.createObjectURL(blob);

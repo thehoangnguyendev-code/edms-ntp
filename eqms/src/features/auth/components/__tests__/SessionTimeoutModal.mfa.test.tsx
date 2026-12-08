@@ -51,14 +51,14 @@ describe("unlocking a locked session", () => {
 
     typePassword("right");
 
-    const input = await screen.findByLabelText("Verification code");
+    const input = await screen.findByLabelText("Digit 1 of 6");
     expect(screen.getByTestId("reauth-code-step")).toBeTruthy();
     expect(unlocked).not.toHaveBeenCalled();
     expect(screen.queryByPlaceholderText("Enter your password")).toBeNull(); // the password is not kept on screen
 
     expect((screen.getByRole("button", { name: "Unlock" }) as HTMLButtonElement).disabled).toBe(true); // needs all six digits
     fireEvent.change(input, { target: { value: "12a34b56" } });
-    expect((input as HTMLInputElement).value).toBe("123456"); // digits only, six at most
+    expect([1, 2, 3, 4, 5, 6].map((n) => (screen.getByLabelText(`Digit ${n} of 6`) as HTMLInputElement).value).join("")).toBe("123456"); // digits only, six at most
     fireEvent.click(screen.getByRole("button", { name: "Unlock" }));
 
     await waitFor(() => expect(unlocked).toHaveBeenCalled());
@@ -74,12 +74,12 @@ describe("unlocking a locked session", () => {
     await locked();
     typePassword("right");
 
-    const input = await screen.findByLabelText("Verification code");
+    const input = await screen.findByLabelText("Digit 1 of 6");
     fireEvent.change(input, { target: { value: "000000" } });
     fireEvent.click(screen.getByRole("button", { name: "Unlock" }));
 
     expect(await screen.findByText(/Verification code is incorrect\. You have 2 login attempts remaining/)).toBeTruthy();
-    expect((screen.getByLabelText("Verification code") as HTMLInputElement).value).toBe("");
+    expect((screen.getByLabelText("Digit 1 of 6") as HTMLInputElement).value).toBe("");
     expect(unlocked).not.toHaveBeenCalled();
     window.removeEventListener("eqms:session-unlocked", unlocked);
   });
@@ -89,7 +89,7 @@ describe("unlocking a locked session", () => {
     await locked();
     typePassword("right");
 
-    await screen.findByLabelText("Verification code");
+    await screen.findByLabelText("Digit 1 of 6");
     await waitFor(() => expect(api.sendEmailOtp).toHaveBeenCalledWith({ mfaToken: "challenge" }));
     expect(await screen.findByText(/A code was sent to a\*\*\*n@eqms\.com/)).toBeTruthy();
     expect((screen.getByRole("button", { name: /Send again in/ }) as HTMLButtonElement).disabled).toBe(true);
@@ -101,7 +101,7 @@ describe("unlocking a locked session", () => {
     typePassword("right");
 
     fireEvent.click(await screen.findByRole("button", { name: "Authenticator app" }));
-    expect(await screen.findByLabelText("Verification code")).toBeTruthy();
+    expect(await screen.findByLabelText("Digit 1 of 6")).toBeTruthy();
     expect(api.sendEmailOtp).not.toHaveBeenCalled(); // nothing is emailed unless the person chose email
 
     fireEvent.click(screen.getByRole("button", { name: "Use another method" }));
@@ -124,7 +124,7 @@ describe("unlocking a locked session", () => {
     api.reauthenticate.mockResolvedValue(challenge(["app"]));
     await locked();
     typePassword("right");
-    await screen.findByLabelText("Verification code");
+    await screen.findByLabelText("Digit 1 of 6");
 
     fireEvent.click(screen.getByRole("button", { name: "Back to password" }));
 

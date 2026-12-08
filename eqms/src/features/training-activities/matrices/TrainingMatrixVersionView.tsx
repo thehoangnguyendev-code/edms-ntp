@@ -220,6 +220,13 @@ export function TrainingMatrixVersionView() {
     })),
   });
 
+  const addRowButtons = editing ? (
+    <>
+      <Button size="sm" variant="outline-emerald" onClick={() => setDialog("addTopic")}>{tr("Add Training Topic")}</Button>
+      <Button size="sm" variant="outline-emerald" onClick={() => setDialog("addDocument")}>{tr("Add SOP")}</Button>
+    </>
+  ) : undefined;
+
   const footer = (
     <>
       {editing && (
@@ -289,7 +296,6 @@ export function TrainingMatrixVersionView() {
         <FormDownloadButtons
           label={tr("The matrix")}
           load={(format) => trainingMatrixApi.exportForm(version.id, format)}
-          fileName={(format) => `${version.matrixCode}-v${version.versionNo}-APD.0011.${format}`}
         />
       )}
       {caps.upgrade && (
@@ -300,6 +306,12 @@ export function TrainingMatrixVersionView() {
           onClick={() => setDialog("upgrade")}
         >
           {tr("Upgrade Revision")}
+        </Button>
+      )}
+      {/* the same permission as the Work Positions screen it opens (menu, route and writes) */}
+      {hasPermission("training.admin.manage") && (
+        <Button size="sm" variant="outline-emerald" className="whitespace-nowrap" onClick={() => go(ROUTES.SETTINGS.TRAINING_ADMINISTRATION.JOB_ROLES)}>
+          {tr("Manage Work Positions")}
         </Button>
       )}
     </>
@@ -420,21 +432,12 @@ export function TrainingMatrixVersionView() {
         )}
         {tab === "matrix" && (
           <div className="space-y-4">
-            {(editing || hasPermission("training.admin.manage")) && (
-              <div className="flex flex-wrap justify-end gap-2">
-                {hasPermission("training.admin.manage") && (
-                  <Button size="sm" variant="outline-emerald" onClick={() => go(ROUTES.SETTINGS.TRAINING_ADMINISTRATION.JOB_ROLES)}>{tr("Manage Work Positions")}</Button>
-                )}
-                {editing && (
-                  <>
-                    <Button size="sm" variant="outline-emerald" onClick={() => setDialog("addTopic")}>{tr("Add Training Topic")}</Button>
-                    <Button size="sm" variant="outline-emerald" onClick={() => setDialog("addDocument")}>{tr("Add SOP")}</Button>
-                  </>
-                )}
-              </div>
+            {/* without a table (no Work Position, or no row yet) the commands that add a row stand on their own */}
+            {addRowButtons && (positions.length === 0 || (rows.length === 0 && !version.unitFilter)) && (
+              <div className="flex flex-wrap justify-end gap-2">{addRowButtons}</div>
             )}
             {version.scope === "FACTORY" && (
-              <p className="mx-4 mb-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-900">{tr("This is the factory-wide list: every row is required of every employee of every department, once a version is approved.")}</p>
+              <WarningBanner variant="info" className="mx-4 mb-3">{tr("This is the factory-wide list: every row is required of every employee of every department, once a version is approved.")}</WarningBanner>
             )}
             {positions.length === 0 ? (
               <p className="p-4 text-sm text-amber-700">
@@ -453,6 +456,7 @@ export function TrainingMatrixVersionView() {
                 </div>
               )}
               <TrainingMatrixGrid
+                actions={addRowButtons}
                 rows={rows}
                 positions={positions}
                 editing={editing}
@@ -791,7 +795,7 @@ function SubmitDialog({
       onConfirm={() => onSubmit(id)}
     >
       {stage === "approve" && id && !people.find((p) => p.id === id)?.role && (
-        <p role="status" className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">{tr("Usually the Head of the Quality Assurance department approves the matrix. You can choose another person; the choice is recorded.")}</p>
+        <WarningBanner variant="warning" role="status" className="mb-3">{tr("Usually the Head of the Quality Assurance department approves the matrix. You can choose another person; the choice is recorded.")}</WarningBanner>
       )}
       {loaded && people.length === 0 ? (
         <p className="text-sm text-amber-700">

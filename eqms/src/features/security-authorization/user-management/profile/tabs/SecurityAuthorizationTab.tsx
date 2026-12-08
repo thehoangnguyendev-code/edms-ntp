@@ -33,6 +33,7 @@ import { FilterSearchInput } from "@/components/ui/filter/FilterSearchInput";
 import { IconTile } from "@/components/ui/icon-tile";
 import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr, trPlural } from "@/i18n";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 /** One normalized table row, shared by both modes so the Access Profiles table renders
  *  identically in the Add New User flow and the Detail/Edit screen -- only the Action column's
@@ -156,13 +157,13 @@ const AccessProfilesSection: React.FC<AccessProfilesSectionProps> = ({
       {totalCount === 0 ? (
         <>
           {headerAction && <div className="mb-3 flex justify-end">{headerAction}</div>}
-          <div className="rounded-xl border border-amber-200 bg-amber-50/80 p-5 text-slate-800 flex items-start gap-3">
+          <WarningBanner variant="warning" className="flex items-start gap-3">
             <ShieldAlert className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" />
             <div>
               <h4 className="text-sm font-bold text-amber-900">{emptyStateTitle}</h4>
               <p className="mt-1 text-xs text-amber-800 leading-relaxed">{emptyStateDescription}</p>
             </div>
-          </div>
+          </WarningBanner>
         </>
       ) : (
         <>

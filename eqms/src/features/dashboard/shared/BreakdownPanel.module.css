@@ -1,0 +1,46 @@
+/* The two views follow the width of the card, not of the window: a card can be narrow on a wide screen (half width, pinned notifications). */
+.card {
+  container-type: inline-size;
+}
+
+.body {
+  height: 488px;
+}
+
+.split {
+  display: grid;
+  height: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+}
+
+/* as tall as the chart drawn in it, or its axis labels are cut off */
+.plot {
+  height: 248px;
+}
+
+.legend {
+  max-height: 190px;
+}
+
+@container (min-width: 640px) {
+  /* both views and every loading, empty and error state share one height, so switching never resizes the card */
+  .body {
+    height: 280px;
+  }
+
+  .columns {
+    grid-template-columns: minmax(0, 1fr) minmax(190px, 280px);
+  }
+
+  .donut {
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+
+  .legend {
+    max-height: 248px;
+  }
+}

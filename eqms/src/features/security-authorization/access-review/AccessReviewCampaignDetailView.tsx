@@ -48,6 +48,7 @@ import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives
 import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
+import { StatGroup } from "@/components/ui/stat-card/StatCard";
 
 const DECISIONS: {
   value: AccessReviewItem["decision"];
@@ -657,20 +658,14 @@ export const AccessReviewCampaignDetailView: React.FC = () => {
           const percent = campaign.totalItems > 0 ? Math.round((reviewed / campaign.totalItems) * 100) : 0;
           return (
             <div className="space-y-3">
-              <div className="grid grid-cols-3 gap-2 sm:gap-3 md:gap-4">
-                <div className="rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
-                  <p className="text-xl sm:text-2xl font-semibold text-slate-900">{campaign.totalItems}</p>
-                  <p className="mt-0.5 text-xs text-slate-500">{tr("Total Users")}</p>
-                </div>
-                <div className="rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
-                  <p className="text-xl sm:text-2xl font-semibold text-emerald-700">{reviewed}</p>
-                  <p className="mt-0.5 text-xs text-slate-500">{tr("Reviewed")}</p>
-                </div>
-                <div className="rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
-                  <p className={cn("text-xl sm:text-2xl font-semibold", campaign.pendingItems > 0 ? "text-amber-600" : "text-emerald-700")}>{campaign.pendingItems}</p>
-                  <p className="mt-0.5 text-xs text-slate-500">{tr("Pending")}</p>
-                </div>
-              </div>
+              <StatGroup
+                loading={loading}
+                items={[
+                  { label: tr("Total Users"), value: campaign.totalItems },
+                  { label: tr("Reviewed"), value: reviewed, tone: "success" },
+                  { label: tr("Pending"), value: campaign.pendingItems, tone: campaign.pendingItems > 0 ? "warning" : "success" },
+                ]}
+              />
               <div>
                 <div className="h-2 overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-label={tr("Review progress")}>
                   <div className="h-full rounded-full bg-emerald-500" style={{ width: `${percent}%` }} />

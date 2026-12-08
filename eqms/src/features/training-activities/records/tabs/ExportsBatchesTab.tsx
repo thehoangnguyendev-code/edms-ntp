@@ -118,7 +118,8 @@ export function ExportsBatchesTab({ creating, setCreating }: { creating: boolean
   };
   const download = async (row: TrainingExportBatch) => {
     try {
-      saveBlob(await trainingBatchExportsApi.download(row.id), `training-records-${row.year}.zip`);
+      const file = await trainingBatchExportsApi.download(row.id);
+      saveBlob(file, file.name);
     } catch (e) {
       showToast({ type: "error", title: tr("The file could not be downloaded"), message: trainingError(e) });
     }

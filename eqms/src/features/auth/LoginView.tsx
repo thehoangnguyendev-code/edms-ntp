@@ -8,6 +8,7 @@ import { BrandLogo, useBranding } from "@/components/branding/BrandLogo";
 import { DEFAULT_FOOTER_LEFT } from "@/api/branding";
 import { LoginSplitLayout, SPLIT_UI, SplitField } from "@/components/auth/LoginSplitLayout";
 import { captureLoginLogo, startLoginLogoTransition } from "@/components/branding/loginLogoTransition";
+import { captureSplitScreen, startSplitReveal, type SplitSnapshot } from "@/components/branding/loginSplitReveal";
 import { IconArrowBigUpFilled } from "@tabler/icons-react";
 import { AUTH_UI } from "./auth-ui";
 import { AuthField, AuthLayout } from "./components";
@@ -16,6 +17,7 @@ import { ACCOUNT_NOTICE_STORAGE_KEY } from "@/lib/api-client";
 import { useLanguage, tr } from "@/i18n";
 import { ROUTES } from "@/config/routes";
 import { authErrorEnglish, localizeAuthMessage } from "@/lib/auth/authErrors";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 
 // ============================================================================
@@ -185,8 +187,8 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onForgotPassword 
       try {
         const notice = JSON.parse(rawNotice) as { title?: string; message?: string };
         if (notice.message) {
-          setLoginErrorTitle(notice.title || t("auth.accessDenied", "Access Denied"));
-          setLoginErrorDescription(notice.message);
+          setLoginErrorTitle(notice.title ? tr(notice.title) : t("auth.accessDenied", "Access Denied"));
+          setLoginErrorDescription(tr(notice.message));
           setLoginErrorModalOpen(true);
         }
       } catch {
@@ -258,7 +260,10 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onForgotPassword 
 
       try {
         const logo = captureLoginLogo();
-        const result = await onLogin(formData.username, formData.password);
+        // taken a moment after the button shows it is working, while this screen is still the one on show
+        let split: SplitSnapshot | null = null;
+        const takeSplit = window.setTimeout(() => { split = captureSplitScreen(); }, 80);
+        const result = await onLogin(formData.username, formData.password).finally(() => window.clearTimeout(takeSplit));
         setIsLoading(false);
 
         if (result.success) {
@@ -266,7 +271,10 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onForgotPassword 
           // recognize a confirmed sign-in and offer to save the credential. MFA challenges
           // are intentionally excluded because the sign-in is not complete yet.
           if (result.passwordManagerEligible) {
-            startLoginLogoTransition(logo);
+            // the Split screen opens to both sides; the Classic one sends its logo to the sidebar
+            split ??= captureSplitScreen();
+            if (split) startSplitReveal(split);
+            else startLoginLogoTransition(logo);
             setIsSignInAccepted(true);
           }
           blurActiveInput();
@@ -321,9 +329,9 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onForgotPassword 
 
 
           {isSignInAccepted ? (
-            <div className="mt-10 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800" role="status">
+            <WarningBanner variant="success" className="mt-10" role="status">
               {t("auth.success", "Sign-in successful. Opening your workspace…")}
-            </div>
+            </WarningBanner>
           ) : (
             <form onSubmit={handleSubmit} className="mt-10" noValidate autoComplete="on">
               <div className="space-y-6">
@@ -415,9 +423,9 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onForgotPassword 
             {/* Keep semantic credential fields so the browser password manager can offer to
                 save/update credentials only after the existing login request succeeds. */}
             {isSignInAccepted ? (
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800" role="status">
+              <WarningBanner variant="success" role="status">
                 {t("auth.success", "Sign-in successful. Opening your workspace…")}
-              </div>
+              </WarningBanner>
             ) : (
             <form onSubmit={handleSubmit} className={AUTH_UI.formStack} noValidate autoComplete="on">
               <AuthField htmlFor="username" label={t("auth.emailOrUsername", "Email or Username")} error={errors.username}>

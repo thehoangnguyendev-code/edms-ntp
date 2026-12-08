@@ -4,6 +4,7 @@ import { SearchInput } from "@/components/ui/form/SearchInput";
 import { cn } from "@/components/ui/utils";
 import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr } from "@/i18n";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 export interface ScrollListPage<T> {
   items: T[];
@@ -137,10 +138,10 @@ export function ShareScrollList<T>({
       </div>
 
       {failed ? (
-        <div className="flex items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-3 py-3 text-xs text-red-700">
+        <WarningBanner variant="error" className="flex items-center justify-between gap-3">
           <span>{tr("Could not load the list.")}</span>
           <Button size="sm" variant="outline" onClick={() => settle(generation.current, query, total)}>{tr("Try again")}</Button>
-        </div>
+        </WarningBanner>
       ) : total === 0 ? (
         <p className="rounded-lg border border-dashed border-slate-300 px-3 py-3 text-xs text-slate-500">
           {query ? tr("Nobody matches your search.") : emptyText}

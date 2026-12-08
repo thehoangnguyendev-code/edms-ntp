@@ -10,6 +10,7 @@ import type { PrintAction } from "./usePrintAction";
 import { TabNav, type TabItem } from "@/components/ui/tabs/TabNav";
 import type { ReportSelectFilter } from "@/components/table/ReportListToolbar";
 import { dictionaryApi } from "@/api/dictionary";
+import { usePermissions } from "@/hooks/usePermissions";
 import { trainingBreadcrumbs, TRAINING_PAGES } from "@/utils/labels/trainingLabels";
 import { SectionLoading } from "@/components/ui/loading/Loading";
 import { departmentOptions, useOwnDepartment } from "@/features/training-activities/shared/useOwnDepartment";
@@ -27,6 +28,9 @@ const TABS: TabItem[] = [
   { id: "retention", get label() { return tr("Record Retention"); } },
 ];
 
+/** The choice "All departments" of the Summary (the server knows it by this id). */
+const ALL_DEPARTMENTS = "00000000-0000-0000-0000-000000000002";
+
 /** Who is trained on what the effective matrix requires, for one department. The department chosen is shared by the tabs; the print button of the header prints the tab that is open. */
 export function TrainingComplianceView() {
   const own = useOwnDepartment();
@@ -40,7 +44,13 @@ function TrainingCompliance({ ownDepartmentId }: { ownDepartmentId: string }) {
   const initialTab = searchParams.get("tab");
   const [tab, setTab] = useState(TABS.some((t) => t.id === initialTab) ? String(initialTab) : "summary");
   const [departments, setDepartments] = useState<{ label: string; value: string }[]>([]);
-  const [departmentId, setDepartmentId] = useViewState("TrainingCompliance.department", ownDepartmentId);
+  const [chosen, setDepartmentId] = useViewState("TrainingCompliance.department", ownDepartmentId);
+  const { hasPermission } = usePermissions();
+  const mayChooseAll = hasPermission("training.scope.all");
+  // Only the Summary counts every department together; the other tabs work on one department.
+  const departmentId = chosen === ALL_DEPARTMENTS ? ownDepartmentId : chosen;
+  const options = departmentOptions(departments, ownDepartmentId);
+  const summaryOptions = mayChooseAll ? [{ raw: true, label: tr("All departments"), value: ALL_DEPARTMENTS }, ...options] : options;
   // the print routine of the tab that is open (Summary, Matrix Completion, Gap List); the other tabs print nothing
   const [printer, setPrinter] = useState<PrintAction | null>(null);
 
@@ -58,7 +68,7 @@ function TrainingCompliance({ ownDepartmentId }: { ownDepartmentId: string }) {
     id: "department",
     label: "Department",
     value: departmentId,
-    options: departmentOptions(departments, ownDepartmentId),
+    options,
     onChange: setDepartmentId,
   };
 
@@ -78,7 +88,7 @@ function TrainingCompliance({ ownDepartmentId }: { ownDepartmentId: string }) {
         <TabNav tabs={TABS} activeTab={tab} onChange={changeTab} variant="underline" ariaLabel={__ariaTr("Training compliance")} tabIdPrefix="compliance-tab" panelIdPrefix="compliance-panel" />
         <div className="p-4 md:p-5">
           <div id={`compliance-panel-${tab}`} role="tabpanel" aria-labelledby={`compliance-tab-${tab}`} className="min-w-0">
-            {tab === "summary" && <ComplianceSummaryTab departmentId={departmentId} departments={departmentOptions(departments, ownDepartmentId)} onDepartment={setDepartmentId} registerPrint={setPrinter} />}
+            {tab === "summary" && <ComplianceSummaryTab departmentId={mayChooseAll ? chosen : departmentId} everyDepartment={mayChooseAll && chosen === ALL_DEPARTMENTS} departmentFilter={{ ...departmentFilter, value: mayChooseAll ? chosen : departmentId, options: summaryOptions }} registerPrint={setPrinter} />}
             {tab === "completion" && <ComplianceCompletionTab departmentId={departmentId} departmentFilter={departmentFilter} registerPrint={setPrinter} />}
             {tab === "gaps" && <ComplianceGapsTab departmentId={departmentId} departmentFilter={departmentFilter} registerPrint={setPrinter} />}
             {tab === "suspensions" && <ComplianceSuspensionsTab departmentId={departmentId} departmentFilter={departmentFilter} />}

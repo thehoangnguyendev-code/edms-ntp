@@ -2,15 +2,15 @@ import { tr } from "@/i18n";
 
 const ACTION_BADGE_CLASS_MAP: Array<{ actions: string[]; className: string }> = [
   {
-    actions: ["create", "submit", "publish", "publish to effective", "approve", "review", "login"],
+    actions: ["create", "submit", "publish", "publish to effective", "approve", "review", "login", "online record created", "online record submitted", "online record approved", "online record signed", "online record chain activated"],
     className: "bg-emerald-50 text-emerald-700 border-emerald-200",
   },
   {
-    actions: ["update", "view", "open", "preview", "open preview", "view page", "open edit online", "open publishing workspace", "generate publishing preview", "edit online synced back to minio", "edit online session closed", "placeholder style updated", "placeholder style copied to new version"],
+    actions: ["update", "view", "open", "preview", "open preview", "view page", "open edit online", "open publishing workspace", "generate publishing preview", "edit online synced back to minio", "edit online session closed", "placeholder style updated", "placeholder style copied to new version", "online record opened for update", "online record settings updated", "online record settings applied", "online record chain setup started", "online record chain configured", "online record pdf exported"],
     className: "bg-sky-50 text-sky-700 border-sky-200",
   },
   {
-    actions: ["delete", "reject", "failed login", "cancel", "destroy", "placeholder style deleted", "account locked"],
+    actions: ["delete", "reject", "failed login", "cancel", "destroy", "placeholder style deleted", "account locked", "online record rejected", "online record discarded", "online record settings discarded", "online record signer replaced"],
     className: "bg-rose-50 text-rose-700 border-rose-200",
   },
   {

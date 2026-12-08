@@ -5,6 +5,7 @@ import { Checkbox } from "@/components/ui/checkbox/Checkbox";
 import { FormField } from "@/components/ui/form/responsiveForm";
 import { SessionPanel, sessionFormFrom, type SessionDraft, type SessionFormValues } from "@/features/training-activities/activities/components/trainingActivityPlanning";
 import { tr, trFormat } from "@/i18n";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 /** A session the new one can be copied from. */
 export interface CopySource {
@@ -56,7 +57,7 @@ export function SessionFormModal({ title, external, sources, initialSource, docu
       size="3xl"
     >
       <div className="space-y-5">
-        {note && <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">{note}</p>}
+        {note && <WarningBanner variant="warning">{note}</WarningBanner>}
         {sources.length > 0 && (
           <div className="space-y-2">
             <FormField label={tr("Copy from")}>

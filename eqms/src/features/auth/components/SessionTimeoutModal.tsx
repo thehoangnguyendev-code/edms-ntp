@@ -1,7 +1,8 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, MotionConfig, useReducedMotion } from "framer-motion";
+import { OtpInput } from "@/components/ui/otp-input";
 import { Eye, EyeOff } from "lucide-react";
 import { IconArrowBigUpFilled } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button/Button";
@@ -14,8 +15,9 @@ import { authTokenStore } from "@/lib/authTokenStore";
 
 import { useAuth } from "@/contexts/AuthContext";
 import { SECURITY_CONFIG_STORAGE_KEY } from "@/config/security";
-import { tr, trPlural, getCatalogLanguage } from "@/i18n";
+import { tr, trPlural, getCatalogLanguage, trFormat } from "@/i18n";
 import { authErrorEnglish, localizeAuthMessage } from "@/lib/auth/authErrors";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 const SESSION_LOCKED_EVENT = "eqms:session-locked";
 const SESSION_UNLOCKED_EVENT = "eqms:session-unlocked";
@@ -29,6 +31,26 @@ const readTimeoutMinutes = (value: unknown) => {
     return minutes;
   }
   return DEFAULT_TIMEOUT_MINUTES;
+};
+
+/** Follows the height of what is inside, so a step of a different size does not make the dialog jump. */
+const SmoothHeight: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [element, setElement] = useState<HTMLDivElement | null>(null);
+  // "auto" until the browser can measure; where it cannot (no ResizeObserver) it simply stays "auto"
+  const [height, setHeight] = useState<number | "auto">("auto");
+  useEffect(() => {
+    if (!element || typeof ResizeObserver === "undefined") return undefined;
+    const observer = new ResizeObserver(() => setHeight(element.offsetHeight));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [element]);
+  const reduceMotion = useReducedMotion();
+  // the small margin and padding keep the focus rings from being cut off
+  return (
+    <motion.div className="-m-1 overflow-hidden" initial={false} animate={{ height }} transition={{ duration: reduceMotion ? 0 : 0.2, ease: "easeOut" }}>
+      <div ref={setElement} className="p-1">{children}</div>
+    </motion.div>
+  );
 };
 
 interface SessionTimeoutModalProps {
@@ -58,6 +80,12 @@ export const SessionTimeoutModal: React.FC<SessionTimeoutModalProps> = ({
   const [code, setCode] = useState("");
   const [emailSent, setEmailSent] = useState(false);
   const [resendIn, setResendIn] = useState(0);
+
+  const codeRef = useRef<HTMLDivElement>(null);
+  // a refused code is cleared: back to the first box once the boxes can be used again
+  useEffect(() => {
+    if (!isLoading && method && !code) codeRef.current?.querySelector("input")?.focus();
+  }, [isLoading]);
 
   const timeoutLabel = useMemo(() => trPlural(timeoutMinutes, "{count} minute", "{count} minutes"), [timeoutMinutes, getCatalogLanguage()]);
 
@@ -304,6 +332,7 @@ export const SessionTimeoutModal: React.FC<SessionTimeoutModalProps> = ({
   }
 
   const modalContent = (
+    <MotionConfig reducedMotion="user">
     <AnimatePresence>
       {isOpen && isAuthenticated && (
         <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 overflow-hidden">
@@ -338,11 +367,20 @@ export const SessionTimeoutModal: React.FC<SessionTimeoutModalProps> = ({
               </div>
 
               {error && (
-                <div className="mb-4 rounded-md bg-red-50 p-3 text-sm font-medium text-red-700">
+                <WarningBanner variant="error" className="mb-4">
                   {localizeAuthMessage(error)}
-                </div>
+                </WarningBanner>
               )}
 
+              <SmoothHeight>
+              <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={challenge ? (method ? "code" : "method") : "password"}
+                initial={{ opacity: 0, x: 12 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -12 }}
+                transition={{ duration: 0.15, ease: "easeOut" }}
+              >
               {challenge ? (
                 <div className="space-y-4" data-testid="reauth-code-step">
                   {!method ? (
@@ -350,40 +388,41 @@ export const SessionTimeoutModal: React.FC<SessionTimeoutModalProps> = ({
                       <p className="text-sm font-medium text-slate-700">{tr("Choose how to receive your verification code")}</p>
                       {challenge.availableMethods.map((option) => (
                         <Button key={option} type="button" variant="outline" className="w-full justify-start" onClick={() => chooseMethod(option, challenge.mfaToken)}>
-                          {option === "app" ? tr("Authenticator app") : `Email code${challenge.maskedEmail ? ` to ${challenge.maskedEmail}` : ""}`}
+                          {option === "app" ? tr("Authenticator app") : challenge.maskedEmail ? trFormat("Email code to {email}", { email: challenge.maskedEmail }) : tr("Email code")}
                         </Button>
                       ))}
                     </div>
                   ) : (
                     <div>
-                      <label htmlFor="reauth-code" className="mb-2 block text-sm font-medium text-slate-700 capitalize">
+                      <p className="mb-2 text-sm font-medium text-slate-700 capitalize">
                         {tr("Verification code")}
-                      </label>
-                      <input
-                        id="reauth-code"
-                        inputMode="numeric"
-                        autoComplete="one-time-code"
-                        maxLength={OTP_LENGTH}
-                        value={code}
-                        onChange={(e) => {
-                          setCode(e.target.value.replace(/\D/g, "").slice(0, OTP_LENGTH));
-                          setError("");
-                        }}
-                        className="w-full rounded-xl border border-slate-300 px-3 py-3 text-center text-lg tracking-[0.4em] outline-none transition-all focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
-                        placeholder="000000"
-                        autoFocus
-                      />
+                      </p>
+                      <div ref={codeRef} className="flex justify-center">
+                        <OtpInput
+                          length={OTP_LENGTH}
+                          size="md"
+                          value={code}
+                          onChange={(value) => { setCode(value); setError(""); }}
+                          status={error && !isLoading ? "error" : "idle"}
+                          disabled={isLoading}
+                          autoFocus
+                          aria-label={tr("Verification code")}
+                          slotClassName="max-[399px]:size-10 focus-visible:ring-emerald-600/60"
+                        />
+                      </div>
                       <p className="mt-1.5 text-xs text-slate-500">
                         {method === "app"
                           ? tr("Enter the 6-digit code from your authenticator app.")
                           : emailSent
-                            ? `A code was sent${challenge.maskedEmail ? ` to ${challenge.maskedEmail}` : ""}. It is valid for a few minutes.`
+                            ? challenge.maskedEmail
+                              ? trFormat("A code was sent to {email}. It is valid for a few minutes.", { email: challenge.maskedEmail })
+                              : tr("A code was sent. It is valid for a few minutes.")
                             : tr("Sending the code…")}
                       </p>
                       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs">
                         {method === "email" && (
                           <button type="button" className="font-medium text-emerald-700 disabled:text-slate-400" disabled={resendIn > 0} onClick={() => void sendEmailCode(challenge.mfaToken)}>
-                            {resendIn > 0 ? `Send again in ${resendIn}s` : tr("Send the code again")}
+                            {resendIn > 0 ? trFormat("Send again in {seconds}s", { seconds: resendIn }) : tr("Send the code again")}
                           </button>
                         )}
                         {challenge.availableMethods.length > 1 && (
@@ -400,7 +439,7 @@ export const SessionTimeoutModal: React.FC<SessionTimeoutModalProps> = ({
                       {tr("Sign Out")}
                     </Button>
                     <Button type="submit" variant="default" className="flex-1" disabled={isLoading || !method || code.length !== OTP_LENGTH}>
-                      {isLoading ? <ButtonLoading text="Verifying..." light /> : "Unlock"}
+                      {isLoading ? <ButtonLoading text="Verifying..." light /> : tr("Unlock")}
                     </Button>
                   </div>
                   <button type="button" className="w-full text-center text-xs font-medium text-slate-500 hover:text-slate-700" onClick={backToPassword} disabled={isLoading}>
@@ -462,16 +501,20 @@ export const SessionTimeoutModal: React.FC<SessionTimeoutModalProps> = ({
                     className="flex-1"
                     disabled={isLoading || !password.trim()}
                   >
-                    {isLoading ? <ButtonLoading text="Verifying..." light /> : "Unlock"}
+                    {isLoading ? <ButtonLoading text="Verifying..." light /> : tr("Unlock")}
                   </Button>
                 </div>
               </div>
               )}
+              </motion.div>
+              </AnimatePresence>
+              </SmoothHeight>
             </form>
           </motion.div>
         </div>
       )}
     </AnimatePresence>
+    </MotionConfig>
   );
 
   return (

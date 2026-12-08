@@ -10,6 +10,7 @@ import { FileIcon, useFolderColor, useFolderLabel } from "@/components/explorer/
 import { FOCUS_RING } from "@/features/knowledge/explorer/explorerStyles";
 import { pluralize, type ExplorerNav } from "@/components/explorer/explorerModel";
 import { useLanguage, tr } from "@/i18n";
+import { StatGroup, type StatItem } from "@/components/ui/stat-card/StatCard";
 
 interface ExplorerWidgetsProps {
   overview: KnowledgePortalOverview;
@@ -78,24 +79,6 @@ const RankedRows: React.FC<{ items: KnowledgePortalDocument[]; value: (d: Knowle
   );
 };
 
-interface StatCell { title: string; accent: string; value: number; note?: string }
-
-/** Three figures in one ruled row, also on a phone (they are short). The line under a figure appears only when it says something the figure does not. */
-const StatStrip: React.FC<{ label: string; cells: StatCell[] }> = ({ label, cells }) => (
-  <section aria-label={label} className="grid grid-cols-3 divide-x divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white">
-    {cells.map((cell) => (
-      <div key={cell.title} className="min-w-0 px-3 py-3 md:px-4">
-        <div className="flex items-center gap-2">
-          <span aria-hidden="true" className="h-3.5 w-[3px] shrink-0 rounded-full" style={{ backgroundColor: cell.accent }} />
-          <h3 className="text-xs font-medium leading-tight text-slate-700 sm:truncate md:text-[13px]" title={cell.title}>{cell.title}</h3>
-        </div>
-        <p className="mt-1.5 text-2xl font-medium leading-none tracking-tight tabular-nums text-slate-900 md:text-[28px]">{cell.value.toLocaleString()}</p>
-        {cell.note && <p className="mt-1.5 truncate text-xs text-slate-600" title={cell.note}>{cell.note}</p>}
-      </div>
-    ))}
-  </section>
-);
-
 /** One horizontal bar per Knowledge Base that holds documents, largest first; it opens the folder. The same figures as the folders show, readable at any width. */
 const KnowledgeBaseBars: React.FC<{ items: { key: string; label: string; count: number }[]; total: number; onOpen: (key: string, label: string) => void }> = ({ items, total, onOpen }) => {
   const reduceMotion = useReducedMotion();
@@ -143,14 +126,14 @@ export const ExplorerWidgets: React.FC<ExplorerWidgetsProps> = ({ overview, onSe
   const subscribed = overview.knowledgeBases.filter((kb) => kb.subscribed);
   const withContent = overview.knowledgeBases.filter((kb) => kb.documentCount > 0).length;
 
-  // The note under a figure says what the figure does not: it is left out when it would only repeat it.
-  const cells = useMemo<StatCell[]>(
+  // The hint under a figure says what the figure does not: it is left out when it would only repeat it.
+  const cells = useMemo<StatItem[]>(
     () => {
       const notSubscribed = overview.totalKnowledgeBases - subscribed.length;
       return [
-        { title: t("knowledge.knowledgeBases", "Knowledge Bases"), accent: "#10b981", value: overview.totalKnowledgeBases, note: withContent !== overview.totalKnowledgeBases ? `${withContent} ${t("knowledge.withDocuments", "with documents")}` : undefined },
-        { title: t("knowledge.documents", "Documents"), accent: "#3b82f6", value: overview.totalDocuments, note: overview.featured.length > 0 ? `${overview.featured.length} ${t("knowledge.featuredFoot", "featured")}` : undefined },
-        { title: t("knowledge.subscribed", "Subscribed"), accent: "#8b5cf6", value: subscribed.length, note: subscribed.length > 0 && notSubscribed > 0 ? `${notSubscribed} ${t("knowledge.notSubscribed", "not subscribed")}` : undefined },
+        { label: t("knowledge.knowledgeBases", "Knowledge Bases"), value: overview.totalKnowledgeBases.toLocaleString(), hint: withContent !== overview.totalKnowledgeBases ? `${withContent} ${t("knowledge.withDocuments", "with documents")}` : undefined },
+        { label: t("knowledge.documents", "Documents"), value: overview.totalDocuments.toLocaleString(), hint: overview.featured.length > 0 ? `${overview.featured.length} ${t("knowledge.featuredFoot", "featured")}` : undefined },
+        { label: t("knowledge.subscribed", "Subscribed"), value: subscribed.length.toLocaleString(), hint: subscribed.length > 0 && notSubscribed > 0 ? `${notSubscribed} ${t("knowledge.notSubscribed", "not subscribed")}` : undefined },
       ];
     },
     [overview, subscribed.length, withContent, t],
@@ -169,7 +152,7 @@ export const ExplorerWidgets: React.FC<ExplorerWidgetsProps> = ({ overview, onSe
   return (
     <div className="mb-5 grid grid-cols-1 gap-3 md:grid-cols-2">
       <Region label={t("knowledge.atAGlance", "At a glance")} index={0} className="md:col-span-2">
-        <StatStrip label={t("knowledge.knowledgeBaseTotals", "Knowledge Base totals")} cells={cells} />
+        <StatGroup className="[&>li]:basis-24" label={t("knowledge.knowledgeBaseTotals", "Knowledge Base totals")} items={cells} />
         {overview.selectedHierarchyName && (
           <p className="mt-2 truncate px-1 text-xs text-slate-500">{t("knowledge.hierarchy", "Hierarchy")}: <span className="font-medium text-slate-700">{overview.selectedHierarchyName}</span></p>
         )}

@@ -1,13 +1,13 @@
 import { TRAINING_UNITS, TRAINING_UNIT_LABEL, type TrainingUnit } from "@/features/training-activities/shared/trainingUnits";
 import { trFormat as __ariaTrFormat } from "@/i18n";
 import { getCatalogLanguage } from "@/i18n/catalog";
-import { keepFrame, useGroupMotion } from "@/features/training-activities/matrices/components/useGroupMotion";
+import { useGroupMotion, useMatrixFrame } from "@/features/training-activities/matrices/components/useGroupMotion";
 import { TableMarkup } from "@/components/ui/table/tablePrimitives";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { flagColor } from "@/utils/status";
 import { useTableDragScroll } from "@/hooks/useTableDragScroll";
-import { Fragment, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { Check, ChevronDown, MoreVertical, Search, X } from "lucide-react";
 import { IconBriefcase, IconCheck, IconShieldCheck, IconTrash, IconUsersGroup } from "@tabler/icons-react";
 import { PortalDropdownMenu, DropdownMenuItem } from "@/components/ui/dropdown";
@@ -23,7 +23,7 @@ type Change = { kind: "added" | "changed"; positions: Set<string>; annual: boole
 const keyOf = (r: TrainingMatrixRow) => (r.topicText ? `T${r.topicText.trim().replace(/\s+/g, " ").toLowerCase()}` : `D${r.documentId}`);
 
 /** The three groups of rows of APD.0011 (SOP.0003 5.3.1): the training of the whole factory, of the department, and the SOP for each Work Position. */
-const GROUPS: { id: TrainingMatrixRow["rowGroup"]; title: string; heading: string; bar: string; ink: string }[] = [
+export const GROUPS: { id: TrainingMatrixRow["rowGroup"]; title: string; heading: string; bar: string; ink: string }[] = [
   { id: "FACTORY_GENERAL", get title() { return tr("General training of the whole factory"); }, heading: "bg-emerald-50", bar: "bg-emerald-500", ink: "text-emerald-900" },
   { id: "DEPARTMENT_GENERAL", get title() { return tr("General training of the department"); }, heading: "bg-blue-50", bar: "bg-blue-500", ink: "text-blue-900" },
   { id: "SOP", get title() { return tr("SOP for each Work Position"); }, heading: "bg-violet-50", bar: "bg-violet-500", ink: "text-violet-900" },
@@ -57,9 +57,11 @@ const STICKY_TITLE = { left: W_NO + W_CODE };
  * heading, and "Annual training required (Yes / No)". Rows are in the three groups of SOP.0003 5.3.1. The first three columns and the headings stay in
  * view while the table scrolls; pointing at a cell lights its row and its position so that the crossing is easy to read.
  */
-export function TrainingMatrixGrid({ rows, positions: allPositions, editing, onToggle, onAnnual, onRemove, onAllEmployees, onUnit, lockedPositionIds, baseline, baselineNo, unitFilter }: {
+export function TrainingMatrixGrid({ rows, positions: allPositions, editing, onToggle, onAnnual, onRemove, onAllEmployees, onUnit, lockedPositionIds, baseline, baselineNo, unitFilter, actions }: {
   /** Training Unit filter applied by the server (a version that is read, never a DRAFT); shown with the other filters. */
   unitFilter?: { value: string; onChange: (value: string) => void };
+  /** Commands that add rows; they sit on the line right above the table. */
+  actions?: React.ReactNode;
   rows: TrainingMatrixRow[];
   positions: TrainingPosition[];
   editing: boolean;
@@ -83,30 +85,7 @@ export function TrainingMatrixGrid({ rows, positions: allPositions, editing, onT
   const [search, setSearch] = useState("");
   const [hotCol, setHotCol] = useState<string>();
   const { collapsed, closing, toggle: toggleGroup } = useGroupMotion(scrollerRef);
-  // The headings of the groups stick right under the head of the table. The head changes height (names that wrap differently, a font that arrives late, another set of
-  // columns), so it is measured after every drawing, when it is resized, and again while scrolling: a remembered height that is too large leaves a slit where rows show.
-  // One pixel less than measured, so that the heading always tucks under the head.
-  useLayoutEffect(() => {
-    const box = scrollerRef.current;
-    const head = box?.querySelector("thead");
-    if (!box || !head) return;
-    const measure = () => {
-      const top = `${Math.max(0, Math.floor(head.getBoundingClientRect().height) - 1)}px`;
-      if (box.style.getPropertyValue("--matrix-head") !== top) box.style.setProperty("--matrix-head", top);
-      // which sides have cells running under the pinned columns: only there is the shade of their edge shown (utilities.css)
-      box.toggleAttribute("data-under-left", box.scrollLeft > 1);
-      box.toggleAttribute("data-under-right", box.scrollLeft + box.clientWidth < box.scrollWidth - 1);
-      keepFrame(box);
-    };
-    measure();
-    box.addEventListener("scroll", measure, { passive: true });
-    void document.fonts?.ready.then(measure);
-    const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(measure);
-    observer?.observe(head);
-    // the head and the frame are watched, not the table: its height follows the filler that is set from here
-    observer?.observe(box);
-    return () => { box.removeEventListener("scroll", measure); observer?.disconnect(); };
-  });
+  useMatrixFrame(scrollerRef);
   const [onlyPosition, setOnlyPosition] = useState("");
   const [onlyAnnual, setOnlyAnnual] = useState("");
   // "Only the Work Positions with a requirement": on while a version is read, off while it is edited, until the person chooses.
@@ -231,7 +210,7 @@ export function TrainingMatrixGrid({ rows, positions: allPositions, editing, onT
       onClear={() => { setSearch(""); setOnlyPosition(""); setOnlyAnnual(""); setOnlyChanged(""); unitFilter?.onChange(""); }}
     >
     <div className="space-y-3">
-      <div className="flex flex-wrap items-start justify-between gap-2 text-xs text-slate-500">
+      <div className="flex flex-wrap items-end justify-between gap-2 text-xs text-slate-500">
         <div className="min-w-0 flex-1">
           {diff && (
             <>
@@ -240,10 +219,13 @@ export function TrainingMatrixGrid({ rows, positions: allPositions, editing, onT
             </>
           )}
         </div>
-        <label className="flex shrink-0 items-center gap-2 text-slate-700">
-          <Checkbox checked={requiredOnly} onChange={setRequiredChoice} />
-          {tr("Only Work Positions with a requirement")}
-        </label>
+        <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
+          <label className="flex shrink-0 items-center gap-2 text-slate-700">
+            <Checkbox checked={requiredOnly} onChange={setRequiredChoice} />
+            {tr("Only Work Positions with a requirement")}
+          </label>
+          {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+        </div>
       </div>
 
       <div ref={scrollerRef} {...dragEvents} className={`max-h-[70vh] overflow-auto rounded-xl border border-slate-200 bg-white shadow-sm [container-type:inline-size] ${isDragging ? "cursor-grabbing select-none" : "cursor-grab"}`} onMouseLeave={() => { dragEvents.onMouseLeave(); setHotCol(undefined); }}>
@@ -306,11 +288,11 @@ export function TrainingMatrixGrid({ rows, positions: allPositions, editing, onT
           </TableMarkup.Body>
           <TableMarkup.Foot className="sticky bottom-0 z-30">
             <TableMarkup.Row>
-              <TableMarkup.Cell colSpan={3} style={{ left: 0 }} className="md:sticky matrix-edge-left z-40 border-r border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600">{tr("Rows required of the Work Position")}</TableMarkup.Cell>
-              <TableMarkup.Cell aria-hidden="true" className="border-r border-slate-200 bg-slate-50" />
-              {positions.map((p) => <TableMarkup.Cell key={p.id} className={`border-r border-slate-200 py-2 text-center text-xs font-semibold tabular-nums text-slate-700 ${hotCol === p.id ? "bg-slate-200" : "bg-slate-50"}`}>{perPosition[p.id]}</TableMarkup.Cell>)}
-              <TableMarkup.Cell style={stickyAnnual(editing)} className="w-16 min-w-16 md:w-[84px] md:min-w-[84px] md:sticky md:shadow-[inset_1px_0_0_0_#e2e8f0] matrix-edge-right z-20 border-r border-slate-200 bg-slate-50 px-3 py-2 text-center text-xs font-semibold tabular-nums text-slate-600">{rows.filter((r) => r.annualRequired).length}</TableMarkup.Cell>
-              {editing && <TableMarkup.Cell style={STICKY_REMOVE} className="w-10 min-w-10 md:sticky md:shadow-[inset_1px_0_0_0_#e2e8f0] z-20 border-r border-slate-200 bg-slate-50" />}
+              <TableMarkup.Cell colSpan={3} style={{ left: 0 }} className="md:sticky matrix-edge-left z-40 shadow-[0_-1px_0_0_#e2e8f0] border-r border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600">{tr("Rows required of the Work Position")}</TableMarkup.Cell>
+              <TableMarkup.Cell aria-hidden="true" className="shadow-[0_-1px_0_0_#e2e8f0] border-r border-slate-200 bg-slate-50" />
+              {positions.map((p) => <TableMarkup.Cell key={p.id} className={`shadow-[0_-1px_0_0_#e2e8f0] border-r border-slate-200 py-2 text-center text-xs font-semibold tabular-nums text-slate-700 ${hotCol === p.id ? "bg-slate-200" : "bg-slate-50"}`}>{perPosition[p.id]}</TableMarkup.Cell>)}
+              <TableMarkup.Cell style={stickyAnnual(editing)} className="w-16 min-w-16 md:w-[84px] md:min-w-[84px] md:sticky shadow-[0_-1px_0_0_#e2e8f0] md:shadow-[inset_1px_0_0_0_#e2e8f0,0_-1px_0_0_#e2e8f0] matrix-edge-right z-20 border-r border-slate-200 bg-slate-50 px-3 py-2 text-center text-xs font-semibold tabular-nums text-slate-600">{rows.filter((r) => r.annualRequired).length}</TableMarkup.Cell>
+              {editing && <TableMarkup.Cell style={STICKY_REMOVE} className="w-10 min-w-10 md:sticky shadow-[0_-1px_0_0_#e2e8f0] md:shadow-[inset_1px_0_0_0_#e2e8f0,0_-1px_0_0_#e2e8f0] z-20 border-r border-slate-200 bg-slate-50" />}
             </TableMarkup.Row>
           </TableMarkup.Foot>
         </TableMarkup.Root>

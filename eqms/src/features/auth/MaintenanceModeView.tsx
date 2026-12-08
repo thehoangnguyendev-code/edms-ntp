@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { BrandLogo } from '@/components/branding/BrandLogo';
 import { ROUTES } from '@/config/routes';
 import { fetchMaintenanceStatus } from '@/components/maintenance/maintenanceStatus';
@@ -13,6 +13,7 @@ import { tr } from "@/i18n";
  */
 export const MaintenanceModeView: React.FC = () => {
   const navigate = useNavigate();
+  const reduceMotion = useReducedMotion();
   useEffect(() => {
     let alive = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -69,7 +70,7 @@ export const MaintenanceModeView: React.FC = () => {
           >
             {/* Left side (Blue Plug & Wire) */}
             <motion.g
-              animate={{ x: [0, 8, 0] }}
+              animate={reduceMotion ? undefined : { x: [0, 8, 0] }}
               transition={{
                 duration: 4,
                 repeat: Infinity,
@@ -108,7 +109,7 @@ export const MaintenanceModeView: React.FC = () => {
 
             {/* Right side (Green Socket & Wire) */}
             <motion.g
-              animate={{ x: [0, -8, 0] }}
+              animate={reduceMotion ? undefined : { x: [0, -8, 0] }}
               transition={{
                 duration: 4,
                 repeat: Infinity,

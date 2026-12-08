@@ -6,6 +6,7 @@ import { cn } from "@/components/ui/utils";
 import { resetViewportZoom, blurActiveInput } from "@/utils/viewport";
 import { BrandLogo } from "@/components/branding/BrandLogo";
 import { captureLoginLogo, startLoginLogoTransition } from "@/components/branding/loginLogoTransition";
+import { captureSplitScreen, startSplitReveal, type SplitSnapshot } from "@/components/branding/loginSplitReveal";
 import { IconMailOpened, IconQrcode, IconRefresh } from "@tabler/icons-react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { useAuthUi } from "./useAuthUi";
@@ -14,6 +15,7 @@ import { AlertModal } from "@/components/ui/modal/AlertModal";
 import { OtpInput } from "@/components/ui/otp-input";
 import { tr, trFormat } from "@/i18n";
 import { localizeAuthMessage } from "@/lib/auth/authErrors";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 // ============================================================================
 // CONSTANTS & CONFIGURATION
@@ -186,16 +188,20 @@ export const TwoFactorView: React.FC<TwoFactorViewProps> = ({
 
       // Submit the OTP to the backend for verification
       const logo = captureLoginLogo();
+      let split: SplitSnapshot | null = null;
+      const takeSplit = window.setTimeout(() => { split = captureSplitScreen(); }, 80);
       const result = await onVerify({
         code,
         method,
         rememberDevice,
-      });
+      }).finally(() => window.clearTimeout(takeSplit));
 
       setIsLoading(false);
 
       if (result.success) {
-        startLoginLogoTransition(logo);
+        split ??= captureSplitScreen();
+        if (split) startSplitReveal(split);
+        else startLoginLogoTransition(logo);
         setIsSuccess(true);
         blurActiveInput();
         resetViewportZoom();
@@ -325,9 +331,9 @@ export const TwoFactorView: React.FC<TwoFactorViewProps> = ({
                     </div>
 
                     {error && (
-                      <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-700" role="alert" aria-live="assertive">
+                      <WarningBanner variant="error" role="alert" aria-live="assertive">
                         {localizeAuthMessage(error)}
-                      </div>
+                      </WarningBanner>
                     )}
 
                     {/* The code is checked only when the person presses "Verify Account": the input has no onComplete on purpose. */}
@@ -378,7 +384,7 @@ export const TwoFactorView: React.FC<TwoFactorViewProps> = ({
                             className={cn(isSendingEmail ? "animate-spin opacity-80" : "opacity-100")}
                             style={isSendingEmail ? { animationDuration: "1s" } : {}}
                           />
-                          {isSendingEmail ? tr("Sending code...") : canResend ? tr("Resend Code") : `Resend in ${resendTimer}s`}
+                          {isSendingEmail ? tr("Sending code...") : canResend ? tr("Resend Code") : trFormat("Resend in {seconds}s", { seconds: resendTimer })}
                         </button>
                       )}
 

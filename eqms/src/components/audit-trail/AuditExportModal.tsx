@@ -30,6 +30,14 @@ export const AuditExportModal: React.FC<AuditExportModalProps> = ({ isOpen, onCl
     { format: "txt", label: tr("Export as TXT"), desc: tr("Plain text format"), icon: <FileType className={cn("h-4 w-4 flex-shrink-0", selectedFormat === "txt" ? "text-emerald-600" : "text-slate-500")} /> },
   ];
 
+  // What, which object and when it was exported, as the other exports name their files; the internal id is never part of it.
+  const exportName = (extension: ExportFormat) => {
+    const [date, time] = formatDateTime(new Date().toISOString()).split(" ");
+    const object = (record.objectCode || (record.module ? auditMenuModule(record) : ""))
+      .replace(/đ/g, "d").replace(/Đ/g, "D").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9.]+/g, "-").replace(/^-+|-+$/g, "");
+    return `${["Audit-Trail", object, date.replace(/\//g, ""), time.slice(0, 5).replace(":", "")].filter(Boolean).join("_")}.${extension}`;
+  };
+
   const doExport = async (format: ExportFormat) => {
     if (format === "pdf") {
       setIsExporting(true);
@@ -52,7 +60,7 @@ export const AuditExportModal: React.FC<AuditExportModalProps> = ({ isOpen, onCl
         ].join("\n");
         pdf.setFontSize(11);
         pdf.text(pdf.splitTextToSize(content, 180), 15, 18);
-        pdf.save(`audit-trail-${record.id}.pdf`);
+        pdf.save(exportName("pdf"));
       } catch (error) {
         showToast({
           type: "error",
@@ -70,7 +78,7 @@ export const AuditExportModal: React.FC<AuditExportModalProps> = ({ isOpen, onCl
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `audit-trail-${record.id}.json`;
+      link.download = exportName("json");
       link.click();
       URL.revokeObjectURL(url);
     } else if (format === "txt") {
@@ -93,7 +101,7 @@ ${record.metadata && Object.keys(record.metadata).length ? `\nMetadata:\n${Objec
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `audit-trail-${record.id}.txt`;
+      link.download = exportName("txt");
       link.click();
       URL.revokeObjectURL(url);
     }

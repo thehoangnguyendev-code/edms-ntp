@@ -53,7 +53,7 @@ const SECTION_FIELDS: Record<SectionKey, (keyof User)[]> = {
     "startDate",
     "managerName",
   ],
-  account: ["role", "status", "homePage"],
+  account: ["role", "status"],
   expertise: [
     "professionalLevel",
     "areaOfExpertise",

@@ -25,6 +25,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { useTrainingRowMenu } from "@/components/training/useTrainingRowMenu";
 import { STATUS_COLOR, STATUS_LABEL, statusChange, trainingBreadcrumbs, TRAINING_PAGES, when } from "@/utils/labels/trainingLabels";
 import { tr, trFormat } from "@/i18n";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 /** What is left to do on a line, in words; the server sends the machine value. */
 export const NEXT_ACTION_LABEL: Record<string, string> = {
@@ -254,9 +255,9 @@ function DocumentImpactAssessment({ ownDepartmentId, canSeeAll }: { ownDepartmen
                 : tr("This training was implemented before the training matrix was updated for the document.")}{" "}
               {tr("Assess the impact and update the matrix before the training is developed and implemented.")}
             </p>
-            <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900">
+            <WarningBanner variant="warning">
               {tr("This is a deviation from the SOP. Handle it under the deviation procedure of the company. Nothing is recorded on this screen, and the assessment can no longer be made here.")}
-            </p>
+            </WarningBanner>
           </div>
         )}
       </FormModal>

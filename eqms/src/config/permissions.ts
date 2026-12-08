@@ -692,14 +692,6 @@ const LEGACY_PERMISSION_CATALOG: PermissionDescriptor[] = [
     legacyCodes: ["EDIT_USERS"],
   },
   {
-    code: "settings.user.delete",
-    label: "Delete Users",
-    description: "Delete or retire user accounts where policy allows.",
-    module: "system-admin",
-    group: "user_management",
-    legacyCodes: ["DELETE_USERS"],
-  },
-  {
     code: "settings.user.reset_password",
     label: "Reset Passwords",
     description: "Reset other users' passwords.",
