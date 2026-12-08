@@ -29,7 +29,6 @@ export const ROUTES = {
 
   // Documents
   DOCUMENTS: {
-    WORKFLOW: '/documents/workflow',
     OWNED: '/documents/owned',
     ALL: '/documents/all',
     ONLINE_RECORDS: '/documents/online-records',
@@ -124,7 +123,6 @@ export const ROUTES = {
 
   // Training
   TRAINING: {
-    WORKFLOW: '/training-management/workflow',
     BASE: '/training-management',
     ACTIVITIES: '/training-management/activities',
     ACTIVITY_DETAIL: (activityId: string) => `/training-management/activities/${activityId}`,

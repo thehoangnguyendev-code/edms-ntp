@@ -262,12 +262,6 @@ const FOUNDATION_MODULES: NavItem[] = [
         path: ROUTES.DOCUMENTS.RECORDS,
         allowedPermissions: ["documents.form.view_executed_records"],
       },
-      {
-        id: "doc-workflow",
-        label: "Workflow",
-        path: ROUTES.DOCUMENTS.WORKFLOW,
-        allowedPermissions: ["documents.workflow_diagram.view", "documents.workflow_diagram.manage"],
-      },
     ],
   },
   {
@@ -423,12 +417,6 @@ const FOUNDATION_MODULES: NavItem[] = [
             allowedPermissions: ["training.activity.view"],
           },
         ],
-      },
-      {
-        id: "training-workflow",
-        label: "Workflow",
-        path: ROUTES.TRAINING.WORKFLOW,
-        allowedPermissions: ["training.workflow_diagram.view", "training.workflow_diagram.manage"],
       },
     ],
   },

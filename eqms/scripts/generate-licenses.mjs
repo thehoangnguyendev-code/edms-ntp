@@ -130,7 +130,7 @@ const platform = [
   item("MinIO", "RELEASE.2025-04-22", "AGPL-3.0"),
   item("MinIO Client", "backup job", "AGPL-3.0"),
   item("ONLYOFFICE Docs Community", "9.4.0", "AGPL-3.0"),
-  item("draw.io", "32.7.7", "Apache-2.0"),
+  item("draw.io plugin for ONLYOFFICE", "1.0.5", "AGPL-3.0 (draw.io: Apache-2.0)"),
   item("ClamAV", "1.5.3", "GPL-2.0"),
   item("nginx", "1.27", "BSD-2-Clause"),
   item("Eclipse Temurin (Java runtime)", "21", "GPL-2.0 WITH Classpath-exception-2.0"),

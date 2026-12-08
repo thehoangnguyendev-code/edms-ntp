@@ -3,10 +3,6 @@ import { Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { ROUTES } from '@/config/routes';
 import { LoadingFallback } from './LoadingFallback';
 import { ProtectedRoute } from '@/app/routes/ProtectedRoute';
-import { workflowPermissions } from '@/features/workflow-diagrams/workflowDiagramModel';
-
-const WorkflowDiagramsView = lazy(() => import('@/features/workflow-diagrams/WorkflowDiagramsView').then((m) => ({ default: m.WorkflowDiagramsView })));
-const WorkflowDiagramEditView = lazy(() => import('@/features/workflow-diagrams/WorkflowDiagramEditView').then((m) => ({ default: m.WorkflowDiagramEditView })));
 
 // ==================== LAZY LOADED ====================
 const TrainingActivityListView = lazy(() => import('@/features/training-activities/activities/TrainingActivityListView').then(m => ({ default: m.TrainingActivityListView })));
@@ -92,8 +88,6 @@ export function trainingRoutes() {
       <Route path="participations/:participantId" element={guardedTrainingElement("training.self.view", <TrainingMyParticipationView />)} />
       <Route path="participations/:participantId/test" element={guardedTrainingElement("training.self.view", <TrainingExamView />)} />
       <Route path="check-in" element={guardedTrainingElement("training.self.view", <MyTrainingView section="tasks" openCheckIn />)} />
-      <Route path="workflow" element={guardedTrainingElement(workflowPermissions("TRAINING"), <WorkflowDiagramsView key="TRAINING" module="TRAINING" />)} />
-      <Route path="workflow/:diagramId/edit" element={guardedTrainingElement("training.workflow_diagram.manage", <WorkflowDiagramEditView key="TRAINING" module="TRAINING" />)} />
       {/* earlier addresses (assessments, tests) lead to the Training Tests Library */}
       <Route path="assessments/*" element={<TestsLibraryRedirect />} />
       <Route path="tests/*" element={<TestsLibraryRedirect />} />

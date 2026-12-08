@@ -87,10 +87,6 @@
     "Scanned Records",
     "Hồ sơ Bản quét"
   ],
-  "doc-workflow": [
-    "Workflow",
-    "Quy trình"
-  ],
   "training-management": [
     "Training Management",
     "Quản lý Đào tạo"
@@ -170,10 +166,6 @@
   "training-legacy-evidence": [
     "Legacy Training Evidence",
     "Bằng chứng Đào tạo cũ"
-  ],
-  "training-workflow": [
-    "Workflow",
-    "Quy trình"
   ],
   "report": [
     "Reports",

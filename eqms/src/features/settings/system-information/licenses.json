@@ -5,7 +5,7 @@
 {"name":"MinIO","version":"RELEASE.2025-04-22","license":"AGPL-3.0"},
 {"name":"MinIO Client","version":"backup job","license":"AGPL-3.0"},
 {"name":"ONLYOFFICE Docs Community","version":"9.4.0","license":"AGPL-3.0"},
-{"name":"draw.io","version":"32.7.7","license":"Apache-2.0"},
+{"name":"draw.io plugin for ONLYOFFICE","version":"1.0.5","license":"AGPL-3.0 (draw.io: Apache-2.0)"},
 {"name":"ClamAV","version":"1.5.3","license":"GPL-2.0"},
 {"name":"nginx","version":"1.27","license":"BSD-2-Clause"},
 {"name":"Eclipse Temurin (Java runtime)","version":"21","license":"GPL-2.0 WITH Classpath-exception-2.0"},

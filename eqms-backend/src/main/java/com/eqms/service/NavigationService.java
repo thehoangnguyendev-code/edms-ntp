@@ -140,9 +140,6 @@ public class NavigationService {
                 docChildren.add(new NavigationItemResponse("records", "Scanned Records", null, "/documents/records", false, null));
             }
 
-            if (hasAnyPermission(normalizedPermissions, "documents.workflow_diagram.view", "documents.workflow_diagram.manage")) {
-                docChildren.add(new NavigationItemResponse("doc-workflow", "Workflow", null, "/documents/workflow", false, null));
-            }
 
             if (!docChildren.isEmpty()) {
                 menu.add(new NavigationItemResponse("doc-control", "Document Control", "IconFileDescription", null, false, docChildren));
@@ -205,9 +202,6 @@ public class NavigationService {
             }
             if (!records.isEmpty()) {
                 trainingChildren.add(new NavigationItemResponse("training-records-compliance", "Training Records & Compliance", null, null, false, records));
-            }
-            if (hasAnyPermission(normalizedPermissions, "training.workflow_diagram.view", "training.workflow_diagram.manage")) {
-                trainingChildren.add(new NavigationItemResponse("training-workflow", "Workflow", null, "/training-management/workflow", false, null));
             }
             if (!trainingChildren.isEmpty()) {
                 menu.add(new NavigationItemResponse("training-management", "Training Management", "GraduationCap", null, false, trainingChildren));
