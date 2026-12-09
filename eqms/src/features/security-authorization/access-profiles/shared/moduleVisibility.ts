@@ -10,6 +10,8 @@ export interface VisibilityLevelDef {
   description: string;
   /** The permissions that make this level (the base view permissions that open the pages are added too). Empty for the default level. */
   codes: readonly string[];
+  /** Older permissions that also make this level (the profile is shown at this level, but choosing the level does not add them). */
+  alsoCodes?: readonly string[];
 }
 
 export interface ModuleVisibilityDef {
@@ -35,7 +37,7 @@ export const TRAINING_VISIBILITY: ModuleVisibilityDef = {
   description: "A person with several profiles gets the highest level.",
   details: [
     { lead: "The department of the person:", text: "the default; it adds no permission. The trainings, matrices, records and people of the person's own Department." },
-    { lead: "All departments:", text: "adds the permission \"Access Training of All Departments\" (training.scope.all); the Training permissions then apply to every Department." },
+    { lead: "All departments:", text: "adds the permission \"View Training of All Departments\" (training.scope.view_all): the person reads every Department. A step still needs a name in the flow or the own Department." },
     { lead: "Several profiles:", text: "the highest level wins. A level that comes from a shared Permission Set is locked here: change it in the set." },
   ],
   levels: [
@@ -48,8 +50,9 @@ export const TRAINING_VISIBILITY: ModuleVisibilityDef = {
     {
       value: "ALL",
       label: "All departments",
-      description: "The Training permissions apply to the data of every Department (the permission \"Access Training of All Departments\").",
-      codes: ["training.scope.all"],
+      description: "The person reads the trainings, matrices, records and people of every Department (read-only: a step needs a name in the flow or the own Department).",
+      codes: ["training.scope.view_all"],
+      alsoCodes: ["training.scope.all"],
     },
   ],
   baseCodes: [],
@@ -89,14 +92,14 @@ export const MODULE_VISIBILITY: readonly ModuleVisibilityDef[] = [TRAINING_VISIB
 const normalise = (codes: Iterable<string>): Set<string> => new Set([...codes].map((code) => code.trim().toLowerCase()));
 
 /** Every permission that decides a level of the module. */
-export const levelCodesOf = (def: ModuleVisibilityDef): string[] => [...new Set(def.levels.flatMap((level) => level.codes))];
+export const levelCodesOf = (def: ModuleVisibilityDef): string[] => [...new Set(def.levels.flatMap((level) => [...level.codes, ...(level.alsoCodes ?? [])]))];
 
 /** The highest level whose permissions are all held; the default level (or null) when none is. */
 export const classifyModuleVisibility = (def: ModuleVisibilityDef, granted: Iterable<string>): string | null => {
   const held = normalise(granted);
   for (let i = def.levels.length - 1; i >= 0; i--) {
     const level = def.levels[i];
-    if (level.codes.length > 0 && level.codes.every((code) => held.has(code))) return level.value;
+    if (level.codes.length > 0 && (level.codes.every((code) => held.has(code)) || (level.alsoCodes ?? []).some((code) => held.has(code)))) return level.value;
   }
   return def.defaultLevel;
 };

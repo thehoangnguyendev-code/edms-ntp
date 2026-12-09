@@ -48,7 +48,7 @@ function TrainingCompliance({ ownDepartmentId }: { ownDepartmentId: string }) {
   const [departments, setDepartments] = useState<{ label: string; value: string }[]>([]);
   const [chosen, setDepartmentId] = useViewState("TrainingCompliance.department", ownDepartmentId);
   const { hasPermission } = usePermissions();
-  const mayChooseAll = hasPermission("training.scope.all");
+  const mayChooseAll = hasPermission("training.scope.all") || hasPermission("training.scope.view_all");
   // Only the Summary counts every department together; the other tabs work on one department.
   const departmentId = chosen === ALL_DEPARTMENTS ? ownDepartmentId : chosen;
   const options = departmentOptions(departments, ownDepartmentId);

@@ -92,7 +92,7 @@ public class TrainingMatrixService {
         access.require(actor, "training.matrix.view", "training.matrix.manage");
         List<Object> args = new ArrayList<>();
         StringBuilder where = new StringBuilder(" where 1=1");
-        if (!access.allDepartments(actor)) {
+        if (!access.readsAllDepartments(actor)) {
             where.append(" and m.department_id = ?");
             UUID own = access.departmentOf(actor);
             args.add(own == null ? new UUID(0, 0) : own);
@@ -135,7 +135,7 @@ public class TrainingMatrixService {
     public Map<String, Object> matrix(UserAccount actor, UUID matrixId) {
         Map<String, Object> m = matrixRow(matrixId);
         access.require(actor, "training.matrix.view", "training.matrix.manage");
-        access.requireScope(actor, (UUID) m.get("department_id"));
+        access.requireReadScope(actor, (UUID) m.get("department_id"));
         Map<String, Object> out = TrainingRows.camel(m);
         out.put("departmentName", jdbc.queryForObject("select name from departments where id=?", String.class, m.get("department_id")));
         out.put("scope", m.get("scope"));
@@ -150,7 +150,7 @@ public class TrainingMatrixService {
     public Map<String, Object> versionsPage(UserAccount actor, UUID matrixId, String search, String status, String sortBy, String sortDirection, int page, int limit) {
         Map<String, Object> m = matrixRow(matrixId);
         access.require(actor, "training.matrix.view", "training.matrix.manage");
-        access.requireScope(actor, (UUID) m.get("department_id"));
+        access.requireReadScope(actor, (UUID) m.get("department_id"));
         List<Object> args = new ArrayList<>();
         args.add(matrixId);
         StringBuilder where = new StringBuilder(" where v.matrix_id = ?");
@@ -634,7 +634,7 @@ public class TrainingMatrixService {
         StringBuilder where = new StringBuilder(" where u.status = 'Active'");
         List<Object> args = new ArrayList<>();
         // a person who is not allowed on all departments sees the people of their own department only
-        if (!access.allDepartments(actor)) {
+        if (!access.readsAllDepartments(actor)) {
             if (actor.getDepartment() == null || actor.getDepartment().isBlank()) where.append(" and false");
             else { where.append(" and lower(trim(u.department)) = lower(trim(?))"); args.add(actor.getDepartment()); }
         }
@@ -669,7 +669,7 @@ public class TrainingMatrixService {
     @Transactional(readOnly = true)
     public Map<String, Object> personPositionDetails(UserAccount actor, UUID personId, String search, int page, int limit) {
         access.require(actor, "training.admin.manage", "training.job_assignment.view", "training.job_assignment.manage", "training.matrix.view", "training.matrix.manage");
-        boolean all = access.allDepartments(actor);
+        boolean all = access.readsAllDepartments(actor);
         if (!all && (actor.getDepartment() == null || actor.getDepartment().isBlank())) throw new SecurityException(TrainingAccess.DENIED);
         String scope = all ? "" : " and lower(trim(u.department)) = lower(trim(?))";
         List<Object> scopeArgs = new ArrayList<>();

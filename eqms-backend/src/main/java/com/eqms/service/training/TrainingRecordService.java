@@ -89,7 +89,7 @@ public class TrainingRecordService {
         access.require(actor, "training.record.view");
         StringBuilder where = new StringBuilder(" where 1=1");
         List<Object> args = new ArrayList<>();
-        if (!access.allDepartments(actor)) {
+        if (!access.readsAllDepartments(actor)) {
             where.append(" and lower(trim(r.department)) = lower(trim(?))");
             args.add(actor.getDepartment() == null ? "" : actor.getDepartment());
         }

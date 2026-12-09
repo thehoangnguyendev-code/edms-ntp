@@ -95,7 +95,7 @@ public class TrainingRequirementService {
         access.require(actor, "training.requirement.view", "training.requirement.prepare");
         ListFilters extra = more == null ? ListFilters.NONE : more;
         TrainingListFilter filter = new TrainingListFilter();
-        if (!access.allDepartments(actor)) {
+        if (!access.readsAllDepartments(actor)) {
             UUID own = access.departmentOf(actor);
             filter.raw("r.department_id = ?", own == null ? new UUID(0, 0) : own);
         }

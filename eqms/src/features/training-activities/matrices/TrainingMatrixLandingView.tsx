@@ -16,7 +16,7 @@ import { tr } from "@/i18n";
 export function TrainingMatrixLandingView() {
   const navigate = useNavigate();
   const { hasPermission } = usePermissions();
-  const seesAll = hasPermission("training.scope.all");
+  const seesAll = hasPermission("training.scope.all") || hasPermission("training.scope.view_all");
   const [showList, setShowList] = useState(seesAll);
 
   useEffect(() => {

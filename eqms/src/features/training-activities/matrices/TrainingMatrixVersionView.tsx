@@ -71,7 +71,7 @@ export function TrainingMatrixVersionView() {
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState("");
   const { hasPermission } = usePermissions();
-  const goBack = useTrainingBack(hasPermission("training.scope.all") ? "/training-management/matrix" : "/training-management/my-training");
+  const goBack = useTrainingBack(hasPermission("training.scope.all") || hasPermission("training.scope.view_all") ? "/training-management/matrix" : "/training-management/my-training");
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = ["matrix", "general", "audit"].includes(searchParams.get("tab") ?? "") ? searchParams.get("tab")! : "matrix";
   const setTab = (id: string) => setSearchParams({ tab: id }, { replace: true });

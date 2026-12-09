@@ -21,6 +21,8 @@ public class TrainingAccess {
     public static final String DENIED = "TRAINING_SCOPE_DENIED";
     /** Lets a person act on the data of every department, not only the own one. */
     public static final String SCOPE_ALL = "training.scope.all";
+    /** Lets a person READ the data of every department; it never allows a step (THIET_KE_HAI_MUC_NHIN_THAY_2026_12_09). */
+    public static final String SCOPE_VIEW_ALL = "training.scope.view_all";
 
     private final EffectivePermissionService permissions;
     private final JdbcTemplate jdbc;
@@ -63,6 +65,23 @@ public class TrainingAccess {
 
     public boolean allDepartments(UserAccount user) {
         return codes(user).contains(SCOPE_ALL);
+    }
+
+    /** Reads every department: the permission to view all, or the older one that also allows acting. For lists, details and files; a step still uses {@link #inScope}. */
+    public boolean readsAllDepartments(UserAccount user) {
+        Set<String> held = codes(user);
+        return held.contains(SCOPE_VIEW_ALL) || held.contains(SCOPE_ALL);
+    }
+
+    /** The department is in what the person may read. */
+    public boolean inReadScope(UserAccount user, UUID departmentId) {
+        if (readsAllDepartments(user)) return true;
+        UUID own = departmentOf(user);
+        return own != null && own.equals(departmentId);
+    }
+
+    public void requireReadScope(UserAccount user, UUID departmentId) {
+        if (!inReadScope(user, departmentId)) throw new SecurityException(DENIED);
     }
 
     /** The department of the person (matched by name, as the user table keeps the department as text); null when it cannot be matched. */

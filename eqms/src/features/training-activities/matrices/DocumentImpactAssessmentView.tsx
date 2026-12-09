@@ -56,7 +56,7 @@ export function DocumentImpactAssessmentView() {
   const { hasPermission } = usePermissions();
   if (!own.loaded) return <SectionLoading text="Loading…" />;
   // "All departments" is offered only to a person who holds the all-department scope (the server refuses anybody else)
-  return <DocumentImpactAssessment ownDepartmentId={own.id} canSeeAll={hasPermission("training.scope.all")} />;
+  return <DocumentImpactAssessment ownDepartmentId={own.id} canSeeAll={hasPermission("training.scope.all") || hasPermission("training.scope.view_all")} />;
 }
 
 /** The value of the Department filter that lists every department (never a department id). */

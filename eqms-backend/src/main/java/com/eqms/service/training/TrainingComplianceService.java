@@ -71,7 +71,7 @@ public class TrainingComplianceService {
         if ((topicName == null || topicName.isBlank()) && (documentNumber == null || documentNumber.isBlank())) throw new IllegalArgumentException("TRAINING_TOPIC_REQUIRED");
         String topic = topicName == null || topicName.isBlank() ? null : topicName.trim();
         String document = documentNumber == null || documentNumber.isBlank() ? null : documentNumber.trim();
-        boolean all = access.allDepartments(actor);
+        boolean all = access.readsAllDepartments(actor);
         UUID own = all ? null : access.departmentOf(actor);
         return TrainingRows.camel(jdbc.queryForList("""
             select a.id as activity_id, a.training_number, training_activity_topics(a.id) as training_topics, a.kind, a.status, s.id as session_id, s.session_no, s.scheduled_on,
@@ -92,7 +92,7 @@ public class TrainingComplianceService {
     private UUID scope(UserAccount actor, UUID departmentId) {
         if (!ALL_DEPARTMENTS.equals(departmentId)) return department(actor, departmentId);
         access.require(actor, "training.compliance.view");
-        if (!access.allDepartments(actor)) throw new SecurityException(TrainingAccess.DENIED);
+        if (!access.readsAllDepartments(actor)) throw new SecurityException(TrainingAccess.DENIED);
         return departmentId;
     }
 
@@ -147,7 +147,7 @@ public class TrainingComplianceService {
         access.require(actor, "training.compliance.view");
         UUID department = departmentId != null ? departmentId : access.departmentOf(actor);
         if (department == null) throw new IllegalArgumentException("TRAINING_DEPARTMENT_REQUIRED");
-        access.requireScope(actor, department);
+        access.requireReadScope(actor, department);
         return department;
     }
 

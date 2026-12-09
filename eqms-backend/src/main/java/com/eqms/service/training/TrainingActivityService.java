@@ -170,11 +170,19 @@ public class TrainingActivityService {
         String direction = "asc".equalsIgnoreCase(sortDirection) ? "asc" : "desc";
         List<Object> args = new ArrayList<>();
         StringBuilder where = new StringBuilder(" where 1=1");
-        if (!access.allDepartments(actor)) {
+        if (!access.readsAllDepartments(actor)) {
             UUID own = access.departmentOf(actor);
             // Also the activities that have people of a department the person heads: they open them to confirm the self-reading of their own people (APD.0108).
-            where.append(" and (t.organizer_department_id = ? or exists (select 1 from training_participants hp join departments hd on lower(btrim(hd.name)) = lower(btrim(hp.department)) where hp.activity_id = t.id and hd.department_head_id = ?))");
+            where.append(" and (t.organizer_department_id = ? or exists (select 1 from training_participants hp join departments hd on lower(btrim(hd.name)) = lower(btrim(hp.department)) where hp.activity_id = t.id and hd.department_head_id = ?)"
+                    + " or exists (select 1 from training_sessions ns where ns.activity_id = t.id and ns.trainer_user_id = ?)"
+                    + " or exists (select 1 from training_activity_approvers na where na.activity_id = t.id and ? in (na.first_user_id, na.second_user_id))"
+                    + " or exists (select 1 from training_approval_assignments ng where ng.object_type = 'TRAINING_ACTIVITY' and ng.object_id = t.id and ng.assignee_user_id = ?)"
+                    + " or t.list_prepared_by = ?)");
             args.add(own == null ? new UUID(0, 0) : own);
+            args.add(actor.getId());
+            args.add(actor.getId());
+            args.add(actor.getId());
+            args.add(actor.getId());
             args.add(actor.getId());
         }
         if (search != null && !search.isBlank() && com.eqms.util.SearchBreadth.shownOnly()) {

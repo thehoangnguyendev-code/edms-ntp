@@ -4,19 +4,23 @@ import { REPORTS_VISIBILITY, TRAINING_VISIBILITY, applyModuleVisibility, classif
 const none = new Set<string>();
 
 describe("Training visibility (department / all departments)", () => {
-  it("is the department level by default, and all departments with training.scope.all", () => {
+  it("is the department level by default, and all departments with training.scope.view_all (or the older training.scope.all)", () => {
     expect(classifyModuleVisibility(TRAINING_VISIBILITY, [])).toBe("DEPARTMENT");
     expect(classifyModuleVisibility(TRAINING_VISIBILITY, ["training.module.view"])).toBe("DEPARTMENT");
     expect(classifyModuleVisibility(TRAINING_VISIBILITY, [" TRAINING.SCOPE.ALL "])).toBe("ALL");
+    expect(classifyModuleVisibility(TRAINING_VISIBILITY, ["training.scope.view_all"])).toBe("ALL");
   });
 
   it("choosing all departments adds the permission; choosing the department takes it off", () => {
     const all = applyModuleVisibility(TRAINING_VISIBILITY, new Set(["training.module.view"]), none, "ALL");
-    expect(all.has("training.scope.all")).toBe(true);
+    expect(all.has("training.scope.view_all")).toBe(true);
+    expect(all.has("training.scope.all")).toBe(false);
     expect(all.has("training.module.view")).toBe(true);
     const back = applyModuleVisibility(TRAINING_VISIBILITY, all, none, "DEPARTMENT");
-    expect(back.has("training.scope.all")).toBe(false);
+    expect(back.has("training.scope.view_all")).toBe(false);
     expect(back.has("training.module.view")).toBe(true);
+    // the older permission is taken off too, or the profile would stay at the higher level
+    expect(applyModuleVisibility(TRAINING_VISIBILITY, new Set(["training.scope.all"]), none, "DEPARTMENT").has("training.scope.all")).toBe(false);
   });
 
   it("never touches a permission that comes from a shared set", () => {

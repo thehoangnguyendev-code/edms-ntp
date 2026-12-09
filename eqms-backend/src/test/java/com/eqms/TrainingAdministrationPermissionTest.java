@@ -26,6 +26,7 @@ class TrainingAdministrationPermissionTest {
     @Test
     void v461Migration_backfilledTrainingAdminViewPermission_toEveryPermissionSetHoldingTrainingModuleView() {
         // The DEV test roles of the trainer and the trainee are meant to show what they cannot do: they do not get the administration (owner's decision of 2026-10-26).
+        // The basic profile given to every account (V959, PS_BASE) opens Training only for the person's own training, never the administration.
         List<UUID> roles = devTestRoleSets();
         List<UUID> trainingModuleViewSets = permissionSetsHolding("training.module.view").stream().filter(id -> !roles.contains(id)).toList();
         assertTrue(trainingModuleViewSets.size() > 0,
@@ -61,7 +62,7 @@ class TrainingAdministrationPermissionTest {
 
     @SuppressWarnings("unchecked")
     private List<UUID> devTestRoleSets() {
-        return entityManager.createNativeQuery("SELECT id FROM permission_sets WHERE name IN ('Training Trainer (DEV test)', 'Training Trainee (DEV test)')").getResultList();
+        return entityManager.createNativeQuery("SELECT id FROM permission_sets WHERE name IN ('Training Trainer (DEV test)', 'Training Trainee (DEV test)') OR code = 'PS_BASE'").getResultList();
     }
 
     @SuppressWarnings("unchecked")

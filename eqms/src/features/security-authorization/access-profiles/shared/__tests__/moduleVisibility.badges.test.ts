@@ -7,7 +7,7 @@ describe("moduleVisibilityBadges", () => {
   });
   it("shows Training by department until the all-departments permission is held", () => {
     expect(moduleVisibilityBadges(["training.record.view"])).toEqual([{ module: "Training Management", label: "My department", color: "blue" }]);
-    expect(moduleVisibilityBadges(["training.record.view", "training.scope.all"])[0]).toMatchObject({ label: "All departments", color: "emerald" });
+    expect(moduleVisibilityBadges(["training.record.view", "training.scope.view_all"])[0]).toMatchObject({ label: "All departments", color: "emerald" });
   });
   it("shows Reports by own or all runs, nothing without a level", () => {
     expect(moduleVisibilityBadges(["report.module.view"])).toEqual([]);
