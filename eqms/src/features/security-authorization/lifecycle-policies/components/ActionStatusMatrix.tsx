@@ -87,6 +87,9 @@ const prettify = (code: string) =>
  * New Document Master actions are ordinary workflow action policies. */
 type MatrixPolicy = WorkflowActionPolicy & { source?: "WORKFLOW" | "STATE" };
 
+/** Who a state-capability row lets in, as a person says it ("ANY" needs only the permission, so it has no label of its own). */
+const STATE_SCOPE_LABEL: Record<string, string> = { AUTHOR: "Author", PARTICIPANT: "Flow participant" };
+
 const SIMULATOR_PATH = "/security/authorization-diagnostics?tab=simulator";
 
 /** The relations a person must hold on the record, as named on the policy (the "must not hold" ones are listed apart). */
@@ -151,15 +154,15 @@ export const ActionStatusMatrix: React.FC = () => {
         const workflowRows: MatrixPolicy[] = workflowPolicies.map((p) => p.objectType === "CONTROLLED_COPY_BATCH"
           ? { ...p, objectType: "CONTROLLED_COPY", workflowKey: "CONTROLLED_COPY" }
           : p);
-        // Compatibility read for older Document Master lifecycle rows. New Master
-        // policies are returned in workflowRows and take the normal editor route.
+        // State capability rows (Document Master actions, and who may view or preview a Revision) are shown in the same matrix;
+        // they keep their own editor. New Master policies are returned in workflowRows and take the normal editor route.
         const documentRows: MatrixPolicy[] = statePolicies
-          .filter((sp) => sp.objectType === "DOCUMENT")
+          .filter((sp) => sp.objectType === "DOCUMENT" || sp.objectType === "DOCUMENT_REVISION")
           .map((sp) => ({
             id: sp.id,
             moduleKey: sp.moduleKey,
-            workflowKey: "DOCUMENT_LIFECYCLE",
-            objectType: "DOCUMENT",
+            workflowKey: sp.objectType === "DOCUMENT" ? "DOCUMENT_LIFECYCLE" : "REVISION_LIFECYCLE",
+            objectType: sp.objectType === "DOCUMENT" ? "DOCUMENT" : "REVISION",
             actionCode: sp.capabilityCode,
             fromStatus: sp.statusCode ?? "ANY",
             documentTypeId: sp.documentTypeId,
@@ -169,7 +172,7 @@ export const ActionStatusMatrix: React.FC = () => {
             active: sp.active,
             system: sp.system,
             description: sp.description,
-            actors: [{ actorType: sp.actorScope as never, actorTypeLabel: `Scope: ${prettify(sp.actorScope)}` }],
+            actors: sp.actorScope === "ANY" ? [] : [{ actorType: sp.actorScope as never, actorTypeLabel: STATE_SCOPE_LABEL[sp.actorScope] ? tr(STATE_SCOPE_LABEL[sp.actorScope]) : prettify(sp.actorScope) }],
             source: "STATE" as const,
           }));
         setPolicies([...workflowRows, ...documentRows].filter((policy) => STEPPER_OBJECT_TYPES.has(policy.objectType)));
@@ -345,7 +348,7 @@ export const ActionStatusMatrix: React.FC = () => {
               </TableMarkup.HeaderCell>
               {statuses.map((s, i) => (
                 <TableMarkup.HeaderCell key={s} className={`text-center px-3 py-3 text-2xs md:text-xs font-semibold text-slate-500 uppercase tracking-wider whitespace-nowrap ${i > 0 ? "border-l border-slate-100" : ""}`}>
-                  {tr(prettify(s))}
+                  {s === "ANY" ? tr("Any status") : tr(prettify(s))}
                 </TableMarkup.HeaderCell>
               ))}
             </TableMarkup.Row>
@@ -368,7 +371,8 @@ export const ActionStatusMatrix: React.FC = () => {
                   if (!top) return <TableMarkup.Cell key={status} className={`px-3 py-3 ${colBorder}`} />;
                   const hasOverride = cell.some((p) => p.documentTypeId);
                   const hasActivePolicy = cell.some((p) => p.active);
-                  const labels = cellLabels(top);
+                  const labels = [...new Set(cell.filter((p) => p.active && !p.documentTypeId).flatMap(cellLabels))];
+                  if (labels.length === 0) labels.push(...cellLabels(top));
                   const shown = labels.slice(0, 2);
                   const selected = detail?.action === action && detail?.status === status;
                   return (

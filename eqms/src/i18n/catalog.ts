@@ -8064,6 +8064,7 @@ export const VI_LABELS: Record<string, string> = {
   "Relation Definitions": "Định nghĩa quan hệ",
   "Who can do what, and when. Each box is a rule: its label says who, besides holding the permission, may start the action from that status (for example the named Reviewer). A blank cell means the action cannot start from that status. Click a box to see the permission, the relations and the exceptions, and to open the policy or test it in the Simulator. Only objects that show a status stepper on their screen are listed. Choose the module first, then the object type: each object type has its own statuses, so they are shown one at a time.": "Ai làm được gì, vào lúc nào. Mỗi ô là một luật: nhãn trong ô cho biết ngoài việc có quyền, ai được bắt đầu hành động từ trạng thái đó (ví dụ Người rà soát được chỉ định). Ô trống nghĩa là hành động không thể bắt đầu từ trạng thái đó. Bấm một ô để xem quyền, các quan hệ và ngoại lệ, rồi mở chính sách hoặc thử trong Trình mô phỏng. Chỉ liệt kê các đối tượng có thanh trạng thái trên màn hình của chúng. Chọn phân hệ trước, rồi loại đối tượng: mỗi loại có trạng thái riêng nên được hiển thị từng loại một.",
   "Permission only": "Chỉ cần quyền",
+  "Flow participant": "Người tham gia luồng",
   "A person who holds {permission}{who} can {action} while the record is {status}.": "Người có {permission}{who} có thể {action} khi hồ sơ ở trạng thái {status}.",
   "Needs": "Điều kiện",
   "And one of": "Và là một trong",

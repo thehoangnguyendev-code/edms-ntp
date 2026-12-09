@@ -21,7 +21,10 @@ vi.mock("@/features/security-authorization/api/workflowActionPolicy", () => ({
     ],
   },
 }));
-vi.mock("@/features/security-authorization/api/lifecycleStatePolicy", () => ({ lifecycleStatePolicyApi: { list: async () => [] } }));
+vi.mock("@/features/security-authorization/api/lifecycleStatePolicy", () => ({ lifecycleStatePolicyApi: { list: async () => [
+  { id: "s1", moduleKey: "documents", objectType: "DOCUMENT_REVISION", capabilityCode: "VIEW", statusCode: null, actorScope: "AUTHOR", requiredPermissionCode: "documents.revision.view", priority: 1, active: true, system: true },
+  { id: "s2", moduleKey: "documents", objectType: "DOCUMENT_REVISION", capabilityCode: "VIEW", statusCode: null, actorScope: "PARTICIPANT", requiredPermissionCode: "documents.revision.view", priority: 1, active: true, system: true },
+] } }));
 
 afterEach(() => { cleanup(); navigate.mockClear(); });
 
@@ -37,7 +40,7 @@ describe("Action matrix: who can do what, and when", () => {
   it("opens a drawer with the permission, the relation, the exception, and links to the policy and the Simulator", async () => {
     renderMatrix();
     await waitFor(() => expect(screen.getAllByText("Author").length).toBeGreaterThan(0));
-    fireEvent.click(screen.getByText("Author").closest("button")!);
+    fireEvent.click(within(screen.getByText("Submit Review").closest("tr")!).getByText("Author").closest("button")!);
     const drawer = await screen.findByRole("dialog");
     expect(within(drawer).getByText("documents.revision.submit")).toBeTruthy();
     fireEvent.click(within(drawer).getByRole("button", { name: /Open policy/ }));
@@ -53,5 +56,12 @@ describe("Action matrix: who can do what, and when", () => {
     const drawer = await screen.findByRole("dialog");
     expect(within(drawer).getByText("But not")).toBeTruthy();
     expect(within(drawer).getByText("Reviewer")).toBeTruthy();
+  });
+
+  it("shows who may view a Revision (the state-capability rows) in the same matrix, under 'Any status'", async () => {
+    renderMatrix();
+    await waitFor(() => expect(screen.getByText("Any status")).toBeTruthy());
+    expect(screen.getAllByText("Author").length).toBeGreaterThan(1);
+    expect(screen.getByText("Flow participant")).toBeTruthy();
   });
 });
