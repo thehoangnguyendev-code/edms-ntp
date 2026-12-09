@@ -4,6 +4,9 @@ import com.eqms.auth.ActuatorAccessFilter;
 import com.eqms.auth.AuthTokenFilter;
 import com.eqms.auth.RateLimitFilter;
 import com.eqms.auth.IdempotencyFilter;
+import com.eqms.auth.MetricsScrapeToken;
+import org.springframework.core.annotation.Order;
+import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import jakarta.servlet.DispatcherType;
@@ -43,6 +46,22 @@ public class SecurityConfig {
         FilterRegistrationBean<ActuatorAccessFilter> registration = new FilterRegistrationBean<>(actuatorAccessFilter);
         registration.setEnabled(false);
         return registration;
+    }
+
+    /**
+     * The one path the monitoring server reads. It has no user session, so it has its own chain: the scrape token and nothing else.
+     * Every other actuator path stays in the chain below (signed in, with the System Information permission).
+     */
+    @Bean
+    @Order(1)
+    SecurityFilterChain metricsScrapeFilterChain(HttpSecurity http, @Value("${app.metrics.scrape-token:}") String scrapeToken) throws Exception {
+        return http
+                .securityMatcher("/actuator/prometheus")
+                .csrf(csrf -> csrf.disable())
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth.anyRequest().access((authentication, context) ->
+                        new AuthorizationDecision(MetricsScrapeToken.matches(context.getRequest().getHeader("Authorization"), scrapeToken))))
+                .build();
     }
 
     @Bean

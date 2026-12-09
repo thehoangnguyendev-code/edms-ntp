@@ -1,0 +1,65 @@
+groups:
+  - name: eqms
+    rules:
+      - alert: EqmsBackendDown
+        expr: up{job="eqms-backend"} == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations: { summary: "Backend EQMS không trả lời (hoặc mã đọc số liệu sai)" }
+
+      - alert: EqmsServerErrors
+        expr: >
+          sum(rate(http_server_requests_seconds_count{status=~"5.."}[5m])) / sum(rate(http_server_requests_seconds_count[5m])) > 0.05
+          and sum(rate(http_server_requests_seconds_count{status=~"5.."}[5m])) > 0.05
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: "Hơn 5% yêu cầu bị lỗi máy chủ (5xx)" }
+
+      - alert: EqmsDatabaseConnectionsExhausted
+        expr: hikaricp_connections_pending > 0
+        for: 5m
+        labels: { severity: critical }
+        annotations: { summary: "Yêu cầu đang phải chờ kết nối database" }
+
+      - alert: EqmsDiskAlmostFull
+        expr: disk_free_bytes / disk_total_bytes < 0.15
+        for: 10m
+        labels: { severity: critical }
+        annotations: { summary: "Đĩa của backend còn dưới 15% dung lượng trống" }
+
+      - alert: EqmsMemoryHigh
+        expr: sum(jvm_memory_used_bytes{area="heap"}) / sum(jvm_memory_max_bytes{area="heap"}) > 0.9
+        for: 15m
+        labels: { severity: warning }
+        annotations: { summary: "Bộ nhớ heap của backend trên 90%" }
+
+      - alert: EqmsJobWaitingTooLong
+        expr: eqms_async_queue_oldest_seconds{queue=~"publishing|email|report"} > 900
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "Hàng đợi {{ $labels.queue }} có việc chờ hơn 15 phút" }
+
+      - alert: EqmsFileGenerationStuck
+        expr: eqms_async_queue_oldest_seconds{queue=~"review_snapshot|publishing_preview"} > 900
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "Tạo file {{ $labels.queue }} kẹt ở trạng thái đang tạo hơn 15 phút" }
+
+      - alert: EqmsEmailFailed
+        # "uncertain" e-mails stay in the table until someone looks at them: only new ones raise the alert
+        expr: eqms_async_queue_size{queue="email_failed"} > 0 or delta(eqms_async_queue_size{queue="email_uncertain"}[1h]) > 0
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "Có e-mail gửi lỗi hoặc không rõ kết quả ({{ $labels.queue }}: {{ $value }})" }
+
+      - alert: EqmsBackupAlertOpen
+        expr: eqms_async_queue_size{queue="backup_alerts"} > 0
+        for: 5m
+        labels: { severity: critical }
+        annotations: { summary: "Có {{ $value }} cảnh báo backup đang mở, xem Backup & Restore > Overview" }
+
+      - alert: EqmsMeasurementsUnavailable
+        expr: eqms_async_queue_sample_available == 0
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "Không đọc được số liệu hàng đợi từ database" }

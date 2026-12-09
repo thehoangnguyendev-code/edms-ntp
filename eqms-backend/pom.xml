@@ -78,6 +78,18 @@
 			<artifactId>spring-boot-starter-test</artifactId>
 			<scope>test</scope>
 		</dependency>
+		<!-- Throwaway PostgreSQL, Redis and MinIO for the Spring tests (see ThrowawayServicesContextCustomizerFactory). -->
+		<dependency>
+			<groupId>org.testcontainers</groupId>
+			<artifactId>postgresql</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<!-- /actuator/prometheus, read by the monitoring stack (deploy/monitoring). -->
+		<dependency>
+			<groupId>io.micrometer</groupId>
+			<artifactId>micrometer-registry-prometheus</artifactId>
+			<scope>runtime</scope>
+		</dependency>
 		<dependency>
 			<groupId>org.apache.pdfbox</groupId>
 			<artifactId>pdfbox</artifactId>
@@ -136,6 +148,37 @@
 			<version>8.5.17</version>
 		</dependency>
 	</dependencies>
+
+	<profiles>
+		<!-- Fail closed: unless a test database is named, the default address is unusable, so a Spring test whose throwaway
+		     database was not set up stops instead of reaching the database of a running environment. -->
+		<profile>
+			<id>test-database-guard</id>
+			<activation>
+				<property>
+					<name>!env.SPRING_DATASOURCE_URL</name>
+				</property>
+			</activation>
+			<build>
+				<plugins>
+					<plugin>
+						<groupId>org.apache.maven.plugins</groupId>
+						<artifactId>maven-surefire-plugin</artifactId>
+						<configuration>
+							<!-- These need the data of a used system and are left out on the empty throwaway database; naming a database
+							     (SPRING_DATASOURCE_URL, for example a copy of DEV) runs them too. -->
+							<!-- one order on every machine: some tests see the rows that earlier ones left in the shared database -->
+							<runOrder>alphabetical</runOrder>
+							<excludedGroups>needs-seeded-data</excludedGroups>
+							<systemPropertyVariables>
+								<spring.datasource.url>jdbc:postgresql://no-test-database.invalid:5432/none</spring.datasource.url>
+							</systemPropertyVariables>
+						</configuration>
+					</plugin>
+				</plugins>
+			</build>
+		</profile>
+	</profiles>
 
 	<build>
 		<plugins>

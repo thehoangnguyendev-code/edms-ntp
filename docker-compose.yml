@@ -307,6 +307,8 @@ services:
       APP_SECURITY_VIRUS_SCAN_ENABLED: ${APP_SECURITY_VIRUS_SCAN_ENABLED:-true}
       APP_SECURITY_VIRUS_SCAN_HOST: clamav
       APP_SECURITY_VIRUS_SCAN_PORT: 3310
+      # Lets the monitoring server read /api/actuator/prometheus (profile "monitoring"). Empty = the path is closed.
+      APP_METRICS_SCRAPE_TOKEN: ${METRICS_SCRAPE_TOKEN:-}
     ports:
       # Local operator/debug access only.  The GMP reverse proxy reaches this service on
       # Docker's internal network; publishing it on every host interface would bypass that
@@ -354,6 +356,68 @@ services:
       # HTTPS edge/proxy rather than a directly exposed Vite/Nginx application port.
       - "127.0.0.1:${FRONTEND_PORT:-3000}:3000"
 
+  # Monitoring and alerting (deploy/monitoring/README.md). Behind the "monitoring" profile: a plain `docker compose up` does not start it.
+  #   docker compose --profile monitoring up -d
+  prometheus:
+    <<: *default-resources
+    profiles: ["monitoring"]
+    image: prom/prometheus:v3.5.0
+    container_name: ${EQMS_CONTAINER_PREFIX:-eqms}-prometheus
+    restart: unless-stopped
+    logging: *default-logging
+    security_opt:
+      - no-new-privileges:true
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus", "--storage.tsdb.retention.time=30d", "--storage.tsdb.retention.size=2GB"]
+    secrets:
+      - metrics_scrape_token
+    volumes:
+      - ./deploy/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./deploy/monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - eqms_prometheus_data:/prometheus
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+
+  alertmanager:
+    <<: *default-resources
+    profiles: ["monitoring"]
+    image: prom/alertmanager:v0.28.1
+    container_name: ${EQMS_CONTAINER_PREFIX:-eqms}-alertmanager
+    restart: unless-stopped
+    logging: *default-logging
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - ./deploy/monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - eqms_alertmanager_data:/alertmanager
+    ports:
+      - "127.0.0.1:${ALERTMANAGER_PORT:-9093}:9093"
+
+  grafana:
+    <<: *default-resources
+    profiles: ["monitoring"]
+    image: grafana/grafana:12.1.1
+    container_name: ${EQMS_CONTAINER_PREFIX:-eqms}-grafana
+    restart: unless-stopped
+    logging: *default-logging
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_admin_password
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/eqms-overview.json
+    secrets:
+      - grafana_admin_password
+    volumes:
+      - ./deploy/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - eqms_grafana_data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3001}:3000"
+
   # MarkItDown: converts Word, Excel, PowerPoint, PDF and Outlook files to Markdown. A tool that is run on demand, not a service
   # that stays up: it is behind the "tools" profile, so a plain `docker compose up` does not start it.
   #   docker compose --profile tools run --rm markitdown report.docx -o report.md
@@ -391,3 +455,13 @@ volumes:
   eqms_onlyoffice_data:
   eqms_onlyoffice_logs:
   eqms_clamav_data:
+  eqms_prometheus_data:
+  eqms_alertmanager_data:
+  eqms_grafana_data:
+
+# Read from the environment file when the monitoring services start; starting them without these values fails.
+secrets:
+  metrics_scrape_token:
+    environment: METRICS_SCRAPE_TOKEN
+  grafana_admin_password:
+    environment: GRAFANA_ADMIN_PASSWORD

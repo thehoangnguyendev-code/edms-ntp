@@ -1,0 +1,18 @@
+# DEV: alerts go to Mailhog (http://localhost:8025). For TEST/PROD set the company SMTP server and the real recipients here.
+global:
+  smtp_smarthost: "mailhog:1025"
+  smtp_from: "eqms-monitoring@localhost"
+  smtp_require_tls: false
+
+route:
+  receiver: administrators
+  group_by: [alertname]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 12h
+
+receivers:
+  - name: administrators
+    email_configs:
+      - to: "eqms-admin@localhost"
+        send_resolved: true
