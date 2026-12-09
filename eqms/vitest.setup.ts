@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { beforeEach } from 'vitest';
+import { beforeEach, vi } from 'vitest';
 // from the dom package, not the react one: loading React here would come before the AnimationEvent shim some tests declare with vi.hoisted
 import { configure } from '@testing-library/dom';
 import { setCatalogLanguage } from './src/i18n/catalog';
@@ -30,3 +30,11 @@ globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
   if (url.includes('cdn.jsdelivr.net')) return Promise.reject(new TypeError('The icon CDN is not reached by the tests'));
   return realFetch ? realFetch(input, init) : Promise.reject(new TypeError('fetch is not available'));
 }) as typeof fetch;
+
+// A table asks the server for the saved column layout of the person. No server answers in a test, and the hook then tries again after a delay,
+// which could fire after the test environment was removed ("window is not defined" in CI). Every test gets "nothing saved" at once; a test that
+// checks saved layouts mocks the API itself.
+vi.mock('@/api/tablePreferences', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./src/api/tablePreferences')>();
+  return { ...actual, tablePreferencesApi: { ...actual.tablePreferencesApi, get: async () => [] } };
+});
