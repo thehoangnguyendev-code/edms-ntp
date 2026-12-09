@@ -1,0 +1,79 @@
+package com.eqms.service.assistant;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Component;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The action catalogue of the assistant (plan step 7): one entry for every action that the Workflow Authorization policies decide, read from the live
+ * policies every time, so it cannot drift from what the server enforces. An entry says which action, on which record, in which statuses, with which
+ * permission, and which relation to the record is needed or forbidden. Read only; it names no person.
+ */
+@Component
+public class AssistantCatalog {
+
+    public record Relation(String code, String name, boolean forbidden) {}
+
+    public record Entry(String moduleKey, String objectType, String actionCode, List<String> statuses, String permissionCode, String permissionName,
+                        String matchRule, List<Relation> relations) {
+        /** The words a question can match: the action, the record, the permission name. */
+        public String searchText() {
+            return (actionCode + " " + objectType + " " + moduleKey + " " + permissionCode + " " + (permissionName == null ? "" : permissionName)).replace('_', ' ').replace('.', ' ');
+        }
+    }
+
+    private final JdbcTemplate jdbc;
+
+    public AssistantCatalog(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    /** Active policies that apply to every document type, one entry per (record, action, permission); the statuses of the same rule are merged. */
+    public List<Entry> entries() {
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+            select p.id, p.module_key, p.object_type, p.action_code, p.from_status, p.required_permission_code, pm.name as permission_name, p.relation_match_rule,
+                   d.code as relation_code, d.display_name as relation_name, coalesce(r.forbidden, false) as forbidden
+            from workflow_action_policies p
+            left join permissions pm on pm.code = p.required_permission_code
+            left join workflow_action_policy_relations r on r.policy_id = p.id and r.active
+            left join authorization_relation_definitions d on d.id = r.relation_definition_id
+            where p.active and p.document_type_id is null
+            order by p.object_type, p.action_code, p.from_status
+            """);
+        Map<String, Entry> merged = new LinkedHashMap<>();
+        Map<String, List<Relation>> relationsOf = new LinkedHashMap<>();
+        Map<String, List<String>> statusesOf = new LinkedHashMap<>();
+        Map<String, Map<String, Object>> first = new LinkedHashMap<>();
+        for (Map<String, Object> row : rows) {
+            String key = row.get("object_type") + "|" + row.get("action_code") + "|" + row.get("required_permission_code");
+            first.putIfAbsent(key, row);
+            List<String> statuses = statusesOf.computeIfAbsent(key, k -> new ArrayList<>());
+            String status = String.valueOf(row.get("from_status"));
+            if (!statuses.contains(status)) statuses.add(status);
+            if (row.get("relation_code") != null) {
+                List<Relation> relations = relationsOf.computeIfAbsent(key, k -> new ArrayList<>());
+                Relation relation = new Relation(String.valueOf(row.get("relation_code")), String.valueOf(row.get("relation_name")), Boolean.TRUE.equals(row.get("forbidden")));
+                if (!relations.contains(relation)) relations.add(relation);
+            }
+        }
+        first.forEach((key, row) -> merged.put(key, new Entry(String.valueOf(row.get("module_key")), String.valueOf(row.get("object_type")), String.valueOf(row.get("action_code")),
+                List.copyOf(statusesOf.get(key)), String.valueOf(row.get("required_permission_code")), (String) row.get("permission_name"), String.valueOf(row.get("relation_match_rule")),
+                List.copyOf(relationsOf.getOrDefault(key, List.of())))));
+        return List.copyOf(merged.values());
+    }
+
+    /** The Access Profiles (active) whose permission sets grant the permission, by name. */
+    public List<String> profilesGranting(String permissionCode) {
+        return jdbc.queryForList("""
+            select distinct r.name from roles r
+            join access_profile_permission_sets a on a.access_profile_id = r.id
+            join permission_set_items i on i.permission_set_id = a.permission_set_id
+            join permissions p on p.id = i.permission_id
+            where p.code = ? and r.is_active order by r.name
+            """, String.class, permissionCode);
+    }
+}

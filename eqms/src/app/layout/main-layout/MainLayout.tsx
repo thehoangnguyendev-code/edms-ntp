@@ -9,6 +9,7 @@ import { NotificationDock } from '@/app/layout/header/NotificationDock';
 import { NetworkStatusMonitor } from '@/app/layout/NetworkStatusMonitor';
 import { ServiceStatusMonitor } from '@/app/layout/ServiceStatusMonitor';
 import { ScrollToTop } from '@/components/ui/scroll-to-top/ScrollToTop';
+import { AssistantPopup } from '@/features/assistant/AssistantPopup';
 import { useResponsiveSidebar } from '@/app/layout/main-layout/useResponsiveSidebar';
 import { useNavigation } from '@/app/layout/main-layout/useNavigation';
 import { useBreadcrumb } from '@/contexts/BreadcrumbContext';
@@ -478,6 +479,7 @@ const MainLayoutContent: React.FC = () => {
           isMobileMenuOpen={isMobileMenuOpen}
         />
       </div>
+      <AssistantPopup />
     </div>
   );
 };

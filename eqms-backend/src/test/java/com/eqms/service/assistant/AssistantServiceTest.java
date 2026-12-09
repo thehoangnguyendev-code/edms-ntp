@@ -1,0 +1,101 @@
+package com.eqms.service.assistant;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import com.eqms.entity.UserAccount;
+import com.eqms.service.PermissionEvaluationService;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.security.access.AccessDeniedException;
+
+class AssistantServiceTest {
+
+    private final AssistantCatalog catalog = mock(AssistantCatalog.class);
+    private final PermissionEvaluationService permissions = mock(PermissionEvaluationService.class);
+    private final AssistantService service = new AssistantService(catalog, permissions);
+    private UserAccount user;
+
+    private static AssistantCatalog.Entry entry(String object, String action, String permission, String name, AssistantCatalog.Relation... relations) {
+        return new AssistantCatalog.Entry("DOCUMENT_CONTROL", object, action, List.of("PENDING_APPROVAL"), permission, name, "ANY", List.of(relations));
+    }
+
+    @BeforeEach
+    void setUp() {
+        user = new UserAccount();
+        user.setId(UUID.randomUUID());
+        when(permissions.hasPermission(user, AssistantService.PERMISSION_USE)).thenReturn(true);
+        when(catalog.entries()).thenReturn(List.of(
+                entry("REVISION", "COMPLETE_APPROVAL", "documents.revision.approve", "Approve Revision",
+                        new AssistantCatalog.Relation("ASSIGNED_APPROVER", "Assigned approver", false), new AssistantCatalog.Relation("AUTHOR", "Author", true)),
+                entry("REVISION", "COMPLETE_REVIEW", "documents.revision.review", "Review Revision"),
+                entry("TRAINING_MATRIX_VERSION", "APPROVE", "training.matrix.approve", "Approve Training Matrix")));
+    }
+
+    @Test
+    void withoutThePermission_nothingIsAnswered() {
+        UserAccount other = new UserAccount();
+        other.setId(UUID.randomUUID());
+        assertThatThrownBy(() -> service.ask(other, "approve")).isInstanceOf(AccessDeniedException.class);
+        verify(catalog, never()).entries();
+    }
+
+    @Test
+    void aVietnameseQuestion_findsTheApproval_andSaysWhetherTheAskerHoldsIt() {
+        when(permissions.hasPermission(user, "documents.revision.approve")).thenReturn(false);
+        AssistantService.Answer answer = service.ask(user, "Tôi muốn phê duyệt tài liệu");
+        assertThat(answer.status()).isEqualTo("OK");
+        AssistantService.Item first = answer.items().getFirst();
+        assertThat(first.actionCode()).isEqualTo("COMPLETE_APPROVAL");
+        assertThat(first.held()).isFalse();
+        assertThat(first.requiredRelations()).containsExactly("Assigned approver");
+        assertThat(first.forbiddenRelations()).containsExactly("Author");
+    }
+
+    @Test
+    void profilesThatGiveThePermission_areNamedOnlyToSomeoneWhoMayOpenAccessProfiles() {
+        when(catalog.profilesGranting("documents.revision.approve")).thenReturn(List.of("Approver"));
+        assertThat(service.ask(user, "approve revision").items().getFirst().grantingProfiles()).isEmpty();
+        when(permissions.hasPermission(user, "security.access_profiles.view")).thenReturn(true);
+        assertThat(service.ask(user, "approve revision").items().getFirst().grantingProfiles()).containsExactly("Approver");
+    }
+
+    @Test
+    void aProfileIsNotListedWhenTheAskerAlreadyHoldsThePermission() {
+        when(permissions.hasPermission(user, "security.access_profiles.view")).thenReturn(true);
+        when(permissions.hasPermission(user, "documents.revision.approve")).thenReturn(true);
+        AssistantService.Item item = service.ask(user, "approve revision").items().getFirst();
+        assertThat(item.held()).isTrue();
+        assertThat(item.grantingProfiles()).isEmpty();
+        verify(catalog, never()).profilesGranting("documents.revision.approve");
+    }
+
+    @Test
+    void aQuestionAboutSomethingTheCatalogDoesNotKnow_saysSoInsteadOfGuessing() {
+        assertThat(service.ask(user, "bake a cake").status()).isEqualTo("NO_MATCH");
+        assertThat(service.ask(user, "bake a cake").items()).isEmpty();
+    }
+
+    @Test
+    void theSameQuestion_givesTheSameAnswer() {
+        assertThat(service.ask(user, "I want to approve")).isEqualTo(service.ask(user, "I want to approve"));
+    }
+
+    @Test
+    void emptyAndOverlongQuestions_areRefused() {
+        assertThatThrownBy(() -> service.ask(user, "  ")).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.ask(user, "a".repeat(AssistantService.MAX_QUESTION + 1))).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void foldingRemovesAccentsAndMapsVietnameseWords() {
+        assertThat(AssistantQuestion.fold("Phê duyệt Đào tạo")).isEqualTo("phe duyet dao tao");
+        assertThat(AssistantQuestion.words("rà soát tài liệu")).contains("review", "document", "revision");
+    }
+}
