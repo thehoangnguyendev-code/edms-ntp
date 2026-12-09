@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { gsap } from "@/lib/gsap";
 import { FavouriteStar } from "@/app/layout/sidebar/FavouriteStar";
@@ -14,7 +14,7 @@ afterEach(() => {
 });
 
 describe("favourite star", () => {
-  it("hops and sends out eight rays when it is pressed to add, then leaves no inline style", async () => {
+  it("hops and sends out eight rays when it is pressed to add, then leaves no inline style", () => {
     motion(false);
     const onToggle = vi.fn();
     const { container } = render(<FavouriteStar starred={false} onToggle={onToggle} {...props} />);
@@ -23,9 +23,12 @@ describe("favourite star", () => {
     fireEvent.click(screen.getByRole("button"));
 
     expect(onToggle).toHaveBeenCalledTimes(1);
-    await waitFor(() => expect(gsap.isTweening(icon(container))).toBe(true), { timeout: 1000 });
-    await waitFor(() => expect(rays(container).every((ray) => gsap.isTweening(ray))).toBe(true), { timeout: 1000 }); // the rays start a moment after the hop
-    await waitFor(() => expect(gsap.isTweening(icon(container))).toBe(false), { timeout: 4000 });
+    // the animation is looked up and run to its end instead of being watched: it lasts under a second and a busy machine can miss it
+    const hop = gsap.getTweensOf(icon(container));
+    expect(hop).toHaveLength(2); // up, then the landing
+    expect(rays(container).every((ray) => gsap.getTweensOf(ray).length === 1)).toBe(true);
+    hop[0].parent!.progress(1);
+    expect(gsap.isTweening(icon(container))).toBe(false);
     expect(Number(gsap.getProperty(icon(container), "scale"))).toBe(1);
     // the rays are hidden by their own class again (the test DOM has no stylesheet, so only the inline opacity is checked)
     expect(rays(container).every((ray) => ray.style.opacity === "")).toBe(true);
