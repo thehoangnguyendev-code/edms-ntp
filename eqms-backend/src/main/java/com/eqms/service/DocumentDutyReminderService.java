@@ -27,7 +27,7 @@ import java.util.Map;
  *   <li>EFFECTIVE_LIST (5.3.3): the list of Effective documents is exported from Reports once a year;</li>
  *   <li>CONTROLLED_COPY_LIST (5.3.4): the list of all controlled copies is exported from Reports every month.</li>
  * </ul>
- * The people told are the active holders of the Document Control workspace permission ({@code documents.workspace.manage}); for the two lists also those who may use the report type. A due day is
+ * The people told are the active holders of the Document Control workspace permission ({@code documents.workspace.operate}); for the two lists also those who may use the report type. A due day is
  * claimed in {@code document_duty_state} before the notice goes, so two servers or two passes never tell it twice; a server that was down catches up on the next pass. The system never sends a
  * notice for a duty the Admin switched off, and a review plan with nothing in it is not sent.
  */

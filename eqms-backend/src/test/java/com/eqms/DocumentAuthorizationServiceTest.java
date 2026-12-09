@@ -159,10 +159,10 @@ class DocumentAuthorizationServiceTest {
 
     @Test
     void canManageRevisionWorkspace_followsWorkspaceManage_notViewEverything() {
-        when(permissionEvaluationService.hasPermission(user, "documents.workspace.manage")).thenReturn(true);
+        when(permissionEvaluationService.hasPermission(user, "documents.workspace.operate")).thenReturn(true);
         lenient().when(permissionEvaluationService.hasPermission(user, "documents.document.view_all")).thenReturn(false);
         assertThat(service.canManageRevisionWorkspace(user)).isTrue();
-        when(permissionEvaluationService.hasPermission(user, "documents.workspace.manage")).thenReturn(false);
+        when(permissionEvaluationService.hasPermission(user, "documents.workspace.operate")).thenReturn(false);
         lenient().when(permissionEvaluationService.hasPermission(user, "documents.document.view_all")).thenReturn(true);
         assertThat(service.canManageRevisionWorkspace(user)).isFalse();
     }

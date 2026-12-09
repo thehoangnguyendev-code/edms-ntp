@@ -12,7 +12,7 @@ import java.util.Map;
  */
 public final class WorkflowActionDefaultPolicyRegistry {
 
-    private static final String DOCUMENT_WORKSPACE_MANAGE_PERMISSION = "documents.workspace.manage";
+    private static final String DOCUMENT_WORKSPACE_OPERATE_PERMISSION = "documents.workspace.operate";
 
     private static final Map<String, DefaultPolicy> DOCUMENT_DEFAULTS;
 
@@ -23,13 +23,13 @@ public final class WorkflowActionDefaultPolicyRegistry {
                 List.of(permission("documents.document.update_metadata")));
         addDocument(m, "CANCEL", "DRAFT", "documents.document.cancel",
                 "System default: a user granted document workspace management may cancel a Draft document.",
-                List.of(permission(DOCUMENT_WORKSPACE_MANAGE_PERMISSION)));
+                List.of(permission(DOCUMENT_WORKSPACE_OPERATE_PERMISSION)));
         addDocument(m, "REOPEN", "CLOSED_CANCELLED", "documents.document.reopen",
                 "System default: only a user explicitly granted document reopen may reopen a cancelled document.",
                 List.of(permission("documents.document.reopen")));
         addDocument(m, "OBSOLETE", "ACTIVE", "documents.document.obsolete",
                 "System default: a user granted document workspace management may obsolete an Active document.",
-                List.of(permission(DOCUMENT_WORKSPACE_MANAGE_PERMISSION)));
+                List.of(permission(DOCUMENT_WORKSPACE_OPERATE_PERMISSION)));
         DOCUMENT_DEFAULTS = Collections.unmodifiableMap(m);
     }
 
@@ -114,7 +114,7 @@ public final class WorkflowActionDefaultPolicyRegistry {
 
         // No required_permission_code: gated purely by holding any one of the three actor
         // permissions below (matches the live seeded policy, which already diverged from an
-        // earlier documents.workspace.manage-based default — this snapshot was out of sync with
+        // earlier documents.workspace.operate-based default — this snapshot was out of sync with
         // production until corrected here, the same class of drift T-P1-3 fixed for
         // SUBMIT_FOR_REVIEW/OPEN_PUBLISHING_WORKSPACE).
         addRev(m, "COMPLETE_TRAINING", "PENDING_TRAINING",
@@ -126,18 +126,18 @@ public final class WorkflowActionDefaultPolicyRegistry {
         addRev(m, "PUBLISH", "READY_FOR_PUBLISHING",
                 "documents.revision.publish",
                 "System default: a user granted document workspace management may publish.",
-                List.of(permission(DOCUMENT_WORKSPACE_MANAGE_PERMISSION)));
+                List.of(permission(DOCUMENT_WORKSPACE_OPERATE_PERMISSION)));
 
         m.put(cancelKey("DRAFT"), new DefaultPolicy(
                 "CANCEL", "DRAFT", "documents.revision.cancel", 100, true,
                 "System default: the revision Author, Co-author, or a user granted document workspace management may cancel a draft revision.",
                 List.of(actor(WorkflowActorType.AUTHOR), actor(WorkflowActorType.CO_AUTHOR),
-                        permission(DOCUMENT_WORKSPACE_MANAGE_PERMISSION))));
+                        permission(DOCUMENT_WORKSPACE_OPERATE_PERMISSION))));
 
         addRev(m, "UPGRADE_REVISION", "EFFECTIVE",
                 "documents.revision.upgrade",
                 "System default: the assigned Author or a user granted document workspace management may upgrade an effective revision.",
-                List.of(actor(WorkflowActorType.AUTHOR), permission(DOCUMENT_WORKSPACE_MANAGE_PERMISSION)));
+                List.of(actor(WorkflowActorType.AUTHOR), permission(DOCUMENT_WORKSPACE_OPERATE_PERMISSION)));
 
         REVISION_DEFAULTS = Collections.unmodifiableMap(m);
     }
@@ -149,10 +149,10 @@ public final class WorkflowActionDefaultPolicyRegistry {
 
     static {
         Map<String, DefaultPolicy> m = new java.util.LinkedHashMap<>();
-        List<DefaultActorEntry> dcoDa = List.of(permission(DOCUMENT_WORKSPACE_MANAGE_PERMISSION));
-        List<DefaultActorEntry> dcoDaOwner = List.of(permission(DOCUMENT_WORKSPACE_MANAGE_PERMISSION), actor(WorkflowActorType.OWNER));
+        List<DefaultActorEntry> dcoDa = List.of(permission(DOCUMENT_WORKSPACE_OPERATE_PERMISSION));
+        List<DefaultActorEntry> dcoDaOwner = List.of(permission(DOCUMENT_WORKSPACE_OPERATE_PERMISSION), actor(WorkflowActorType.OWNER));
         List<DefaultActorEntry> dcoDaViewerOwner = List.of(
-                permission(DOCUMENT_WORKSPACE_MANAGE_PERMISSION),
+                permission(DOCUMENT_WORKSPACE_OPERATE_PERMISSION),
                 actor(WorkflowActorType.RECIPIENT), actor(WorkflowActorType.OWNER));
 
         // A user who can view an Active document may request a copy for its

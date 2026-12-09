@@ -9,7 +9,7 @@ class WorkspaceManagedRevisionPolicyTest {
 
     @Test
     void updateDraftMetadataUsesDedicatedPermission() {
-        // No longer the catch-all documents.workspace.manage: split out so granting metadata
+        // No longer the catch-all documents.workspace.operate: split out so granting metadata
         // edit does not also grant submit/publish/training capabilities.
         var policy = WorkflowActionDefaultPolicyRegistry.get(
                 "DOCUMENT_REVISION", "UPDATE_DRAFT_METADATA", "DRAFT");
@@ -56,7 +56,7 @@ class WorkspaceManagedRevisionPolicyTest {
         assertThat(policy).isNotNull();
         // The Author submits by default (Complete Editing is retired). Deliberately NOT DCO/DOCUMENT_CONTROLLER: adding Document
         // Control back is business configuration in Workflow Authorization, never a hard-coded system default. The permission
-        // is its OWN dedicated one, not the catch-all documents.workspace.manage (V347).
+        // is its OWN dedicated one, not the catch-all documents.workspace.operate (V347).
         assertThat(policy.requiredPermissionCode()).isEqualTo("documents.revision.submit_review");
         assertThat(policy.actors()).singleElement().satisfies(actor -> {
             assertThat(actor.actorType()).isEqualTo(WorkflowActorType.AUTHOR);

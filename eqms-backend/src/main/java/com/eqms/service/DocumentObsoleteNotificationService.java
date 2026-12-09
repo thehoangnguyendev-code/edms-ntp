@@ -33,7 +33,7 @@ import java.util.Objects;
 public class DocumentObsoleteNotificationService {
 
     public static final String EVENT_CODE = "document.obsoleted";
-    private static final String DCO_PERMISSION_CODE = "documents.workspace.manage";
+    private static final String DCO_PERMISSION_CODE = "documents.workspace.operate";
 
     private final DocumentRecordRepository documentRepository;
     private final ControlledCopyRepository controlledCopyRepository;

@@ -203,10 +203,10 @@ class AuthorizationEngineServiceTest {
         fakeAdapter.matchedRelations = Set.of();
         AuthorizationRelationDefinition definition = relationDefinition(
                 "PERMISSION_DOCUMENTS_WORKSPACE_MANAGE", "PERMISSION_RESOLVER",
-                "permissionCode", "documents.workspace.manage");
+                "permissionCode", "documents.workspace.operate");
         when(relationDefinitionRepository.findByCodeAndResourceType("PERMISSION_DOCUMENTS_WORKSPACE_MANAGE", "REVISION"))
                 .thenReturn(Optional.of(definition));
-        when(permissionEvaluationService.hasPermission(activeUser, "documents.workspace.manage")).thenReturn(true);
+        when(permissionEvaluationService.hasPermission(activeUser, "documents.workspace.operate")).thenReturn(true);
 
         AuthorizationDecision d = service.authorize(request());
 
@@ -220,10 +220,10 @@ class AuthorizationEngineServiceTest {
         fakeAdapter.matchedRelations = Set.of();
         AuthorizationRelationDefinition definition = relationDefinition(
                 "PERMISSION_DOCUMENTS_WORKSPACE_MANAGE", "PERMISSION_RESOLVER",
-                "permissionCode", "documents.workspace.manage");
+                "permissionCode", "documents.workspace.operate");
         when(relationDefinitionRepository.findByCodeAndResourceType("PERMISSION_DOCUMENTS_WORKSPACE_MANAGE", "REVISION"))
                 .thenReturn(Optional.of(definition));
-        when(permissionEvaluationService.hasPermission(activeUser, "documents.workspace.manage")).thenReturn(false);
+        when(permissionEvaluationService.hasPermission(activeUser, "documents.workspace.operate")).thenReturn(false);
 
         AuthorizationDecision d = service.authorize(request());
 

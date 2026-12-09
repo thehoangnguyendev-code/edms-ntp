@@ -1568,7 +1568,7 @@ public class RevisionService implements DocumentTrainingCompletion {
         // in-flight Submit for Review) is a lost-update race on our own DB writes -- the same class
         // of issue already fixed for the Reviewer/Approver actions earlier this session.
         DocumentRevisionRecord revision = requireRevisionForUpdate(revisionId);
-        // documents.workspace.manage specifically (DCO), matching the SUBMIT_FOR_REVIEW
+        // documents.workspace.operate specifically (DCO), matching the SUBMIT_FOR_REVIEW
         // workflow_action_policy already used by the submitForReview capability flag â€” replaces
         // the old requireCanManageRevisionWorkspace (broader document-admin-view group) check,
         // which disagreed with what the FE "Submit for Review" button actually asked.
@@ -3406,7 +3406,7 @@ public class RevisionService implements DocumentTrainingCompletion {
     @Transactional
     public RevisionDetailResponse replaceWorkflowParticipant(UUID revisionId, ReplaceWorkflowParticipantRequest request) {
         UserAccount actor = currentUserService.requireCurrentUser();
-        if (!permissionEvaluationService.hasPermission(actor, "documents.workspace.manage")) {
+        if (!permissionEvaluationService.hasPermission(actor, "documents.workspace.operate")) {
             throw new AccessDeniedException("Only Document Control can replace a workflow participant");
         }
         if (request == null || request.fromUserId() == null || request.toUserId() == null
@@ -3603,7 +3603,7 @@ public class RevisionService implements DocumentTrainingCompletion {
         // that authorizes workspace actions.
         return userAccountRepository.findAllByStatus(UserStatus.Active)
                 .stream()
-                .filter(user -> permissionEvaluationService.hasPermission(user, "documents.workspace.manage"))
+                .filter(user -> permissionEvaluationService.hasPermission(user, "documents.workspace.operate"))
                 .distinct()
                 .toList();
     }
@@ -4862,7 +4862,7 @@ public class RevisionService implements DocumentTrainingCompletion {
     private void ensureNoWorkflowCoordinatorInRoles(List<String> userIds, String roleLabel) {
         for (String userId : userIds) {
             UserAccount candidate = resolveUser(userId);
-            if (candidate != null && permissionEvaluationService.hasPermission(candidate, "documents.workspace.manage")) {
+            if (candidate != null && permissionEvaluationService.hasPermission(candidate, "documents.workspace.operate")) {
                 throw new IllegalArgumentException(roleLabel + " cannot be a workflow coordinator on the same revision");
             }
         }

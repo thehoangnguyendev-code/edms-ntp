@@ -95,14 +95,14 @@ class EffectivePermissionServiceTest {
         RoleDefinition profile = activeProfile("DOC_GOVERNANCE");
         profile.setName("DCO");
         when(userAccessProfileRepository.findByUserId(userId)).thenReturn(List.of(assignment(profile)));
-        PermissionSet set = permissionSet("PS_DOC", true, "documents.workspace.manage");
+        PermissionSet set = permissionSet("PS_DOC", true, "documents.workspace.operate");
         when(accessProfilePermissionSetRepository.findByAccessProfileId(profile.getId()))
                 .thenReturn(List.of(link(profile, set)));
 
-        assertTrue(service.getEffectivePermissionCodes(user).contains("documents.workspace.manage"));
+        assertTrue(service.getEffectivePermissionCodes(user).contains("documents.workspace.operate"));
 
         profile.setName("Document Governance Officer");
-        assertTrue(service.getEffectivePermissionCodes(user).contains("documents.workspace.manage"));
+        assertTrue(service.getEffectivePermissionCodes(user).contains("documents.workspace.operate"));
     }
 
     @Test

@@ -547,6 +547,9 @@ public class SodConstraintService {
     private SodConstraintResponse updateSystemActiveFlag(UserAccount actor, SodConstraint c, SodConstraintRequest request) {
         String oldStatus = c.isActive() ? "Active" : "Inactive";
         String newStatus = request.active() ? "Active" : "Inactive";
+        if (c.isLocked() && !request.active()) {
+            throw new IllegalArgumentException("A locked SoD constraint is a GMP-critical control and cannot be deactivated");
+        }
         if (oldStatus.equals(newStatus)) {
             throw new IllegalArgumentException("System SoD constraints can only be activated or deactivated");
         }
@@ -658,7 +661,7 @@ public class SodConstraintService {
                 permNames.getOrDefault(c.getPermissionCodeA(), c.getPermissionCodeA()),
                 permNames.getOrDefault(c.getPermissionCodeB(), c.getPermissionCodeB()),
                 c.getSeverity(), c.getRegulationRef(),
-                c.isActive(), c.isSystem(),
+                c.isActive(), c.isSystem(), c.isLocked(),
                 c.getCreatedAt(), c.getUpdatedAt());
     }
 }

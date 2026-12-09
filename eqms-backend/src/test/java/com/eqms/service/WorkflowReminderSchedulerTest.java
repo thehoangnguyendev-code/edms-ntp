@@ -55,7 +55,7 @@ class WorkflowReminderSchedulerTest {
         assignee = user("reviewer");
         coordinator = user("dco");
         lenient().when(userRepository.findAllByStatus(UserStatus.Active)).thenReturn(List.of(assignee, coordinator));
-        lenient().when(permissionEvaluationService.hasPermission(coordinator, "documents.workspace.manage")).thenReturn(true);
+        lenient().when(permissionEvaluationService.hasPermission(coordinator, "documents.workspace.operate")).thenReturn(true);
 
         DocumentRevisionRecord revision = new DocumentRevisionRecord();
         revision.setId(UUID.randomUUID());

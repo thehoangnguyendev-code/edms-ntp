@@ -67,12 +67,12 @@ class WorkflowActionPolicyServiceTest {
         p.setObjectType("REVISION");
         p.setActionCode("SUBMIT_FOR_REVIEW");
         p.setFromStatus("DRAFT");
-        p.setRequiredPermissionCode("documents.workspace.manage");
+        p.setRequiredPermissionCode("documents.workspace.operate");
         p.setPriority(100);
         p.setActive(true);
         p.setSystem(true);
         p.setActors(new ArrayList<>(List.of(
-                actor(p, WorkflowActorType.PERMISSION, "documents.workspace.manage")
+                actor(p, WorkflowActorType.PERMISSION, "documents.workspace.operate")
         )));
         return p;
     }
@@ -168,9 +168,9 @@ class WorkflowActionPolicyServiceTest {
         WorkflowActionPolicyCreateRequest req = new WorkflowActionPolicyCreateRequest(
                 "DOCUMENT_CONTROL", "DOCUMENT_REVISION", "REVISION",
                 "SUBMIT_FOR_REVIEW", "DRAFT", null,
-                "documents.workspace.manage", 50, true,
+                "documents.workspace.operate", 50, true,
                 "Workspace managers may submit", List.of(
-                        new WorkflowActionPolicyActorRequest(WorkflowActorType.PERMISSION, "documents.workspace.manage")),
+                        new WorkflowActionPolicyActorRequest(WorkflowActorType.PERMISSION, "documents.workspace.operate")),
                 "Configure submission");
 
         WorkflowActionPolicyResponse resp = service.createPolicy(req, null);
@@ -192,9 +192,9 @@ class WorkflowActionPolicyServiceTest {
         WorkflowActionPolicyCreateRequest req = new WorkflowActionPolicyCreateRequest(
                 "DOCUMENT_CONTROL", "DOCUMENT_REVISION", "REVISION",
                 "SUBMIT_FOR_REVIEW", "DRAFT", docTypeId,
-                "documents.workspace.manage", 50, true,
+                "documents.workspace.operate", 50, true,
                 "SOP override", List.of(
-                        new WorkflowActionPolicyActorRequest(WorkflowActorType.PERMISSION, "documents.workspace.manage")),
+                        new WorkflowActionPolicyActorRequest(WorkflowActorType.PERMISSION, "documents.workspace.operate")),
                 null);
 
         WorkflowActionPolicyResponse resp = service.createPolicy(req, null);
@@ -209,8 +209,8 @@ class WorkflowActionPolicyServiceTest {
         WorkflowActionPolicyCreateRequest req = new WorkflowActionPolicyCreateRequest(
                 "DOCUMENT_CONTROL", "DOCUMENT_REVISION", "REVISION",
                 "SUBMIT_FOR_REVIEW", "DRAFT", null,
-                "documents.workspace.manage", 100, true, null,
-                List.of(new WorkflowActionPolicyActorRequest(WorkflowActorType.PERMISSION, "documents.workspace.manage")),
+                "documents.workspace.operate", 100, true, null,
+                List.of(new WorkflowActionPolicyActorRequest(WorkflowActorType.PERMISSION, "documents.workspace.operate")),
                 null);
 
         assertThatThrownBy(() -> service.createPolicy(req, null))
@@ -323,8 +323,8 @@ class WorkflowActionPolicyServiceTest {
         when(policyRepo.findById(policyId)).thenReturn(Optional.of(basePolicy));
 
         WorkflowActionPolicyRequest req = new WorkflowActionPolicyRequest(
-                "documents.workspace.manage", 50, true, "New desc", null,
-                List.of(new WorkflowActionPolicyActorRequest(WorkflowActorType.PERMISSION, "documents.workspace.manage")),
+                "documents.workspace.operate", 50, true, "New desc", null,
+                List.of(new WorkflowActionPolicyActorRequest(WorkflowActorType.PERMISSION, "documents.workspace.operate")),
                 null);
 
         WorkflowActionPolicyPreviewResponse preview = service.previewUpdate(policyId, req);
@@ -491,7 +491,7 @@ class WorkflowActionPolicyServiceTest {
         WorkflowActionPolicyResponse resp = service.resetToSystemDefault(policyId, null, null, null);
 
         // V347: SUBMIT_FOR_REVIEW has its own dedicated permission, split out of the former
-        // catch-all documents.workspace.manage.
+        // catch-all documents.workspace.operate.
         assertThat(resp.requiredPermissionCode()).isEqualTo("documents.revision.submit_review");
     }
 

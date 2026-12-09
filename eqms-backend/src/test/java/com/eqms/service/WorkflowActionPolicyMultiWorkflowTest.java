@@ -163,7 +163,7 @@ class WorkflowActionPolicyMultiWorkflowTest {
     void ccPolicy_validPreviewFileActors_allowed() {
         service.validateActors(
                 List.of(
-                        new WorkflowActionPolicyActorRequest(WorkflowActorType.PERMISSION, "documents.workspace.manage"),
+                        new WorkflowActionPolicyActorRequest(WorkflowActorType.PERMISSION, "documents.workspace.operate"),
                         new WorkflowActionPolicyActorRequest(WorkflowActorType.RECIPIENT, null),
                         new WorkflowActionPolicyActorRequest(WorkflowActorType.OWNER, null)),
                 "CONTROLLED_COPY", "PREVIEW_FILE", "documents.controlled_copy.view_file");
@@ -230,7 +230,7 @@ class WorkflowActionPolicyMultiWorkflowTest {
         assertThat(d.requiredPermissionCode()).isEqualTo("documents.revision.publish");
         assertThat(d.actors()).extracting(WorkflowActionDefaultPolicyRegistry.DefaultActorEntry::actorType)
                 .containsExactly(WorkflowActorType.PERMISSION);
-        assertThat(d.actors().get(0).actorCode()).isEqualTo("documents.workspace.manage");
+        assertThat(d.actors().get(0).actorCode()).isEqualTo("documents.workspace.operate");
     }
 
     @Test

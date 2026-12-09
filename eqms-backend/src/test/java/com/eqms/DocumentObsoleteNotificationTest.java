@@ -343,7 +343,7 @@ class DocumentObsoleteNotificationTest {
         DocumentRecord document = newActiveDocument("TCDOC062", author);
         newEffectiveRevision(document, author);
 
-        doReturn(true).when(permissionEvaluationService).hasPermission(argThat(u -> u != null && dco.getId().equals(u.getId())), eq("documents.workspace.manage"));
+        doReturn(true).when(permissionEvaluationService).hasPermission(argThat(u -> u != null && dco.getId().equals(u.getId())), eq("documents.workspace.operate"));
         Instant testStart = Instant.now();
 
         runAsActor(author, () -> documentService.obsoleteDocument(document.getId(), obsoleteRequest(author)));
@@ -421,7 +421,7 @@ class DocumentObsoleteNotificationTest {
         });
         assertNotNull(readyOnlyRecipient);
         readyOnlyRecipientId = readyOnlyRecipient.getId();
-        assertFalse(permissionEvaluationService.hasPermission(readyOnlyRecipient, "documents.workspace.manage"),
+        assertFalse(permissionEvaluationService.hasPermission(readyOnlyRecipient, "documents.workspace.operate"),
                 "The negative case must not independently qualify as a DCO notification recipient");
         DocumentRecord document = newActiveDocument("TCDOC064", author);
         DocumentRevisionRecord revision = newEffectiveRevision(document, author);

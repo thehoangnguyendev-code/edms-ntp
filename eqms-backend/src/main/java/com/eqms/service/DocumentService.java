@@ -3944,7 +3944,7 @@ public class DocumentService {
     private void ensureNoWorkflowCoordinatorInRoles(List<String> userIds, String roleLabel) {
         for (String userId : userIds) {
             UserAccount candidate = resolveUser(userId);
-            if (candidate != null && permissionEvaluationService.hasPermission(candidate, "documents.workspace.manage")) {
+            if (candidate != null && permissionEvaluationService.hasPermission(candidate, "documents.workspace.operate")) {
                 throw new IllegalArgumentException(roleLabel + " cannot be a workflow coordinator on the same revision");
             }
         }

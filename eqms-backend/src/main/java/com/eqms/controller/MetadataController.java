@@ -4,6 +4,8 @@ import com.eqms.entity.UserAccount;
 import com.eqms.entity.UserStatus;
 import com.eqms.repository.UserAccessProfileRepository;
 import com.eqms.repository.UserAccountRepository;
+import com.eqms.service.PermissionEvaluationService;
+import com.eqms.auth.CurrentUserService;
 import com.eqms.dto.user.PageResponse;
 import com.eqms.dto.user.PaginationResponse;
 import org.springframework.data.domain.PageRequest;
@@ -41,13 +43,24 @@ public class MetadataController {
 
     private final UserAccountRepository userAccountRepository;
     private final UserAccessProfileRepository userAccessProfileRepository;
+    private final CurrentUserService currentUserService;
+    private final PermissionEvaluationService permissionEvaluationService;
 
     public MetadataController(
             UserAccountRepository userAccountRepository,
-            UserAccessProfileRepository userAccessProfileRepository
+            UserAccessProfileRepository userAccessProfileRepository,
+            CurrentUserService currentUserService,
+            PermissionEvaluationService permissionEvaluationService
     ) {
         this.userAccountRepository = userAccountRepository;
         this.userAccessProfileRepository = userAccessProfileRepository;
+        this.currentUserService = currentUserService;
+        this.permissionEvaluationService = permissionEvaluationService;
+    }
+
+    /** The Access Profiles of other people are shown only to someone who may view Access Profiles; pickers do not need them. */
+    private boolean canSeeAccessProfiles() {
+        return permissionEvaluationService.hasPermission(currentUserService.requireCurrentUser(), "security.access_profiles.view");
     }
 
     public record AccessProfileLookupResponse(
@@ -79,6 +92,7 @@ public class MetadataController {
         String departmentFilter = StringUtils.hasText(department) ? department.trim().toLowerCase(Locale.ROOT) : null;
         String searchFilter = StringUtils.hasText(search) ? search.trim().toLowerCase(Locale.ROOT) : null;
 
+        boolean showProfiles = canSeeAccessProfiles();
         List<UserAccount> activeUsers = userAccountRepository.findAllByStatus(UserStatus.Active);
 
         List<UserLookupResponse> results = activeUsers.stream()
@@ -92,14 +106,14 @@ public class MetadataController {
                         user.getId().toString(),
                         user.getUsername(),
                         user.getFullName(),
-                        userAccessProfileRepository.findByUserId(user.getId()).stream()
+                        (!showProfiles ? List.<AccessProfileLookupResponse>of() : userAccessProfileRepository.findByUserId(user.getId()).stream()
                                 .filter(assignment -> assignment.getAccessProfile() != null)
                                 .map(assignment -> new AccessProfileLookupResponse(
                                         assignment.getAccessProfileId().toString(),
                                         assignment.getAccessProfile().getCode(),
                                         assignment.getAccessProfile().getName()))
                                 .sorted(Comparator.comparing(AccessProfileLookupResponse::name, String.CASE_INSENSITIVE_ORDER))
-                                .toList(),
+                                .toList()),
                         user.getDepartment(),
                         user.getBusinessUnit(),
                         user.getPosition(),
@@ -147,7 +161,7 @@ public class MetadataController {
                 PageRequest.of(safePage - 1, safeLimit, sort)
         );
         List<UUID> userIds = userPage.getContent().stream().map(UserAccount::getId).toList();
-        Map<UUID, List<AccessProfileLookupResponse>> profilesByUser = (userIds.isEmpty()
+        Map<UUID, List<AccessProfileLookupResponse>> profilesByUser = (userIds.isEmpty() || !canSeeAccessProfiles()
                 ? List.<com.eqms.entity.UserAccessProfile>of()
                 : userAccessProfileRepository.findByUserIdInOrderByAssignedAtAsc(userIds))
                 .stream()

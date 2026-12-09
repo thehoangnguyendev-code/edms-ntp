@@ -1,0 +1,34 @@
+Changes: 46 files, 94 symbols
+Affected processes: 122
+Risk level: critical
+
+Changed symbols:
+  Symbol MetadataController → eqms-backend/src/main/java/com/eqms/controller/MetadataController.java
+  Symbol MetadataController → eqms-backend/src/main/java/com/eqms/controller/MetadataController.java
+  Symbol PromptSpecificationController → eqms-backend/src/main/java/com/eqms/controller/PromptSpecificationController.java
+  Symbol PromptSpecificationController → eqms-backend/src/main/java/com/eqms/controller/PromptSpecificationController.java
+  Symbol SecurityEligibleUsersController → eqms-backend/src/main/java/com/eqms/controller/SecurityEligibleUsersController.java
+  Symbol SecurityEligibleUsersController → eqms-backend/src/main/java/com/eqms/controller/SecurityEligibleUsersController.java
+  Symbol recipientRules → eqms-backend/src/main/java/com/eqms/entity/NotificationPolicy.java
+  Symbol NotificationPolicy → eqms-backend/src/main/java/com/eqms/entity/NotificationPolicy.java
+  Symbol setUpdatedBy → eqms-backend/src/main/java/com/eqms/entity/SodConstraint.java
+  Symbol getCreatedAt → eqms-backend/src/main/java/com/eqms/entity/SodConstraint.java
+  Symbol createdBy → eqms-backend/src/main/java/com/eqms/entity/SodConstraint.java
+  Symbol updatedBy → eqms-backend/src/main/java/com/eqms/entity/SodConstraint.java
+  Symbol SodConstraint → eqms-backend/src/main/java/com/eqms/entity/SodConstraint.java
+  Symbol resolveDcoUsers → eqms-backend/src/main/java/com/eqms/service/ControlledCopyExpiryProcessingService.java
+  Symbol ControlledCopyExpiryProcessingService → eqms-backend/src/main/java/com/eqms/service/ControlledCopyExpiryProcessingService.java
+... and 79 more
+
+Affected execution flows:
+  • QualityRoutes → ReadCachedBranding (7 steps) — changed: SodConstraintResponse, SodConstraintResponse, SodConstraintResponse, SodConstraintResponse, SodConstraintResponse
+  • QualityRoutes → UnsubscribeRealtime (7 steps) — changed: SodConstraintResponse, SodConstraintResponse, SodConstraintResponse, SodConstraintResponse, SodConstraintResponse
+  • SettingsRoutes → ReadCachedBranding (6 steps) — changed: SodConstraintResponse, SodConstraintResponse, SodConstraintResponse, SodConstraintResponse
+  • SettingsRoutes → UnsubscribeRealtime (6 steps) — changed: SodConstraintResponse, SodConstraintResponse, SodConstraintResponse, SodConstraintResponse
+  • AppRoutes → ReadCachedBranding (6 steps) — changed: SodConstraintResponse, SodConstraintResponse, SodConstraintResponse, SodConstraintResponse
+  • AppRoutes → UnsubscribeRealtime (6 steps) — changed: SodConstraintResponse, SodConstraintResponse, SodConstraintResponse, SodConstraintResponse
+  • AppRoutes → LoadingStyle (6 steps) — changed: SodConstraintResponse, SodConstraintResponse
+  • DocumentRoutes → ReadCachedBranding (6 steps) — changed: SodConstraintResponse, SodConstraintResponse, SodConstraintResponse, SodConstraintResponse
+  • DocumentRoutes → UnsubscribeRealtime (6 steps) — changed: SodConstraintResponse, SodConstraintResponse, SodConstraintResponse, SodConstraintResponse
+  • AppRoutes → LoadingColor (5 steps) — changed: SodConstraintResponse, SodConstraintResponse
+... and 112 more

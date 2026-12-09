@@ -66,7 +66,7 @@ export const ReplaceAssigneeBanner: React.FC<Props> = ({
     return list;
   }, [approvers, normalizedStatus, reviewers]);
 
-  if (!hasPermissionAlias("documents.workspace.manage") || unavailable.length === 0) {
+  if (!hasPermissionAlias("documents.workspace.operate") || unavailable.length === 0) {
     return null;
   }
 

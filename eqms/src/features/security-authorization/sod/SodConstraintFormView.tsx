@@ -173,6 +173,7 @@ export const SodConstraintFormView: React.FC = () => {
   const leaveAfterSave = () => navigateBack(navigate, location.state, ROUTES.SECURITY.SOD);
 
   const isSystem = Boolean(initial?.system);
+  const isLocked = Boolean(initial?.locked);
 
   const errors = {
     codeA: codeA.trim() ? "" : tr("Select Permission A."),
@@ -333,7 +334,7 @@ export const SodConstraintFormView: React.FC = () => {
       {shown[field] && <p role="alert" className="mt-1.5 text-xs text-red-600">{shown[field]}</p>}
     </div>
   );
-  const activeField = <Checkbox checked={active} onChange={setActive} label={tr("Active")} />;
+  const activeField = <Checkbox checked={active} onChange={setActive} disabled={isLocked} label={tr("Active")} />;
   const profileCount = impact?.violatingAccessProfiles.length ?? 0;
   const userCount = impact?.violatingUserCombinations.length ?? 0;
   const severityCards = (
@@ -412,6 +413,9 @@ export const SodConstraintFormView: React.FC = () => {
       />
       {isSystem && (
         <WarningBanner variant="info">{tr("This is a system-defined constraint. Its definition cannot be modified or deleted; it can only be activated or deactivated.")}</WarningBanner>
+      )}
+      {isLocked && (
+        <WarningBanner variant="info">{tr("This is a locked, GMP-critical constraint. It cannot be switched off.")}</WarningBanner>
       )}
       {body}
       {leaveModal}

@@ -86,9 +86,9 @@ describe("applyVisibilityChoice", () => {
   });
 
   it("named in flow: removes every level permission and keeps the rest", () => {
-    const next = applyVisibilityChoice(new Set([...DOCUMENT_CONTROL_VIEW_ALL_CODES, DOCUMENT_CONTROL_VIEW_DEPARTMENT_CODE, "documents.workspace.manage"]), none, "NAMED_IN_FLOW");
+    const next = applyVisibilityChoice(new Set([...DOCUMENT_CONTROL_VIEW_ALL_CODES, DOCUMENT_CONTROL_VIEW_DEPARTMENT_CODE, "documents.workspace.operate"]), none, "NAMED_IN_FLOW");
     expect(classifyVisibility(next)).toBe("NAMED_IN_FLOW");
-    expect(next.has("documents.workspace.manage")).toBe(true);
+    expect(next.has("documents.workspace.operate")).toBe(true);
   });
 
   it("repairs an incomplete profile", () => {

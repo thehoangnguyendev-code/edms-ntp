@@ -15,6 +15,7 @@ public record SodConstraintResponse(
     String regulationRef,
     boolean active,
     boolean system,
+    boolean locked,
     Instant createdAt,
     Instant updatedAt
 ) {}

@@ -160,7 +160,7 @@ public class DocumentParticipantEligibilityService {
         // with the workflow authorization service and prevents stale pool rows
         // from affecting participant selection.
         return users.findAllByStatus(UserStatus.Active).stream()
-                .filter(user -> permissions.hasPermission(user, "documents.workspace.manage"))
+                .filter(user -> permissions.hasPermission(user, "documents.workspace.operate"))
                 .map(UserAccount::getId)
                 .filter(id -> id != null)
                 .collect(java.util.stream.Collectors.toSet());

@@ -118,6 +118,7 @@ export interface SodConstraintResponse {
   regulationRef: string | null;
   active: boolean;
   system: boolean;
+  locked: boolean;
   createdAt: string;
   updatedAt: string;
 }

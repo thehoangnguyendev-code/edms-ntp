@@ -115,7 +115,7 @@ class RevisionActionCapabilityServiceTest {
 
     private static String seededRequiredPermissionCode(RevisionWorkflowAction action) {
         return switch (action) {
-            // V347: split out of the former catch-all documents.workspace.manage.
+            // V347: split out of the former catch-all documents.workspace.operate.
             case UPDATE_DRAFT_METADATA -> "documents.revision.update_draft_metadata";
             case OPEN_PUBLISHING_WORKSPACE -> "documents.revision.open_publishing_workspace";
             case SUBMIT_FOR_REVIEW -> "documents.revision.submit_review";

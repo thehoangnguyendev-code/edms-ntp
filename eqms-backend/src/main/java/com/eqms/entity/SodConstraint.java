@@ -40,6 +40,10 @@ public class SodConstraint {
     @Column(name = "system", nullable = false)
     private boolean system = false;
 
+    /** A locked rule is a GMP-critical control: it cannot be switched off (owner decision D2, 2026-12-09). */
+    @Column(name = "locked", nullable = false)
+    private boolean locked = false;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "created_by")
     private UserAccount createdBy;
@@ -79,6 +83,8 @@ public class SodConstraint {
     public void setRegulationRef(String regulationRef) { this.regulationRef = regulationRef; }
     public boolean isActive() { return active; }
     public void setActive(boolean active) { this.active = active; }
+    public boolean isLocked() { return locked; }
+    public void setLocked(boolean locked) { this.locked = locked; }
     public boolean isSystem() { return system; }
     public void setSystem(boolean system) { this.system = system; }
     public UserAccount getCreatedBy() { return createdBy; }

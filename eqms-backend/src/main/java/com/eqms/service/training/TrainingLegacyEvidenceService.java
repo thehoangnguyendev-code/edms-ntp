@@ -141,7 +141,7 @@ public class TrainingLegacyEvidenceService {
     /** What the import form needs to know about a paper Training Number typed by the person: is it new, does it join an activity of another document, is there evidence already. */
     @Transactional(readOnly = true)
     public Map<String, Object> numberInfo(UserAccount actor, String number) {
-        access.require(actor, "documents.document.create", "documents.workspace.manage", "training.activity.view", "training.activity.organize");
+        access.require(actor, "documents.document.create", "documents.workspace.operate", "training.activity.view", "training.activity.organize");
         Map<String, Object> out = new LinkedHashMap<>();
         String typed = number == null ? "" : number.trim();
         out.put("number", typed);

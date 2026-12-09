@@ -225,7 +225,7 @@ public class DocumentAuthorizationService {
     }
 
     public boolean canManageDocumentWorkspace(UserAccount user) {
-        return permissionEvaluationService.hasPermission(user, "documents.workspace.manage");
+        return permissionEvaluationService.hasPermission(user, "documents.workspace.operate");
     }
 
     /** Changing the Distribution List of a document or revision: its own permission, given through the Access Profiles (no profile is named here). */
@@ -235,7 +235,7 @@ public class DocumentAuthorizationService {
 
     /** "documents.document.create" was previously only ever read by CapabilityService to decide
      * whether the FE shows the "+ Add Document" button -- the actual create-draft endpoint only
-     * checked the broader documents.workspace.manage (also used by canPublishRevision(), so it
+     * checked the broader documents.workspace.operate (also used by canPublishRevision(), so it
      * can't just be granted to document.create holders generally without also handing them
      * publish rights). An Access Profile granting only "Create a new document shell" therefore
      * showed the Add button but always 403'd on save. Scoped to draft creation only. */
@@ -592,7 +592,7 @@ public class DocumentAuthorizationService {
         boolean canEditOwnAuthorDraft = canUploadRevision(user, document)
                 && permissionEvaluationService.hasPermission(user, "documents.document.edit_metadata");
         boolean canManageAnyInitialDraft = permissionEvaluationService.hasAllPermissions(
-                user, "documents.document.edit_metadata", "documents.workspace.manage");
+                user, "documents.document.edit_metadata", "documents.workspace.operate");
         return canEditOwnAuthorDraft || canManageAnyInitialDraft;
     }
 
@@ -693,7 +693,7 @@ public class DocumentAuthorizationService {
         if (!"READY_FOR_PUBLISHING".equalsIgnoreCase(revisionStatus)) {
             return false;
         }
-        // documents.workspace.manage specifically (DCO), not the broader document-admin-view
+        // documents.workspace.operate specifically (DCO), not the broader document-admin-view
         // group canPublishRevision() checks — matches the workflow_action_policies row seeded
         // for OPEN_PUBLISHING_WORKSPACE and the explicit product decision that only DCO opens
         // this workspace.

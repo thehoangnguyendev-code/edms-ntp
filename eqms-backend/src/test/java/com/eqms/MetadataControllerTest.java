@@ -29,12 +29,15 @@ class MetadataControllerTest {
 
     @Mock UserAccountRepository userAccountRepository;
     @Mock UserAccessProfileRepository userAccessProfileRepository;
+    @Mock com.eqms.auth.CurrentUserService currentUserService;
+    @Mock com.eqms.service.PermissionEvaluationService permissionEvaluationService;
 
     private MetadataController controller;
 
     @BeforeEach
     void setUp() {
-        controller = new MetadataController(userAccountRepository, userAccessProfileRepository);
+        controller = new MetadataController(userAccountRepository, userAccessProfileRepository, currentUserService, permissionEvaluationService);
+        org.mockito.Mockito.lenient().when(permissionEvaluationService.hasPermission(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq("security.access_profiles.view"))).thenReturn(true);
     }
 
     @Test

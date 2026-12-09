@@ -396,7 +396,7 @@ public class RevisionActionCapabilityService {
      * that {@link RevisionWorkflowAuthorizationService#check} enforces, instead of a hardcoded
      * switch kept in sync by hand. That switch has drifted from the DB before — V159 seeded
      * SUBMIT_FOR_REVIEW with {@code documents.revision.submit_review}, and V290 changed the
-     * policy to {@code documents.workspace.manage} via a one-off UPDATE specifically because
+     * policy to {@code documents.workspace.operate} via a one-off UPDATE specifically because
      * this hardcoded copy needed to match. An admin can also repoint a policy's required
      * permission at runtime through the Workflow Authorization UI; the capability response must
      * reflect that immediately, not the value baked into this Java file at build time.

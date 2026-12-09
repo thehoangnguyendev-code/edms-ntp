@@ -36,7 +36,7 @@ class DocumentExpiryNotifierTest {
         UserAccount user = Mockito.mock(UserAccount.class);
         when(user.getId()).thenReturn(UUID.randomUUID());
         when(users.findAllByStatus(UserStatus.Active)).thenReturn(List.of(user));
-        when(permissions.hasPermission(user, "documents.workspace.manage")).thenReturn(true); // Document Control is told
+        when(permissions.hasPermission(user, "documents.workspace.operate")).thenReturn(true); // Document Control is told
         when(processing.copyHolders(documentId)).thenReturn(List.of());
     }
 

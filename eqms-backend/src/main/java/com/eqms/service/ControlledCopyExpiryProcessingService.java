@@ -187,7 +187,7 @@ public class ControlledCopyExpiryProcessingService {
         // tenant-configurable and must never be the source of access or notification eligibility.
         return userAccountRepository.findAllByStatus(UserStatus.Active).stream()
                 .filter(user -> user != null)
-                .filter(user -> permissionEvaluationService.hasPermission(user, "documents.workspace.manage"))
+                .filter(user -> permissionEvaluationService.hasPermission(user, "documents.workspace.operate"))
                 .toList();
     }
 

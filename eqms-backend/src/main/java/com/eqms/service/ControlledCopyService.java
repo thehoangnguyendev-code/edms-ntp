@@ -528,7 +528,7 @@ public class ControlledCopyService {
                 && currentEffectiveRevision.getId() != null
                 && hasRequestPermission;
         boolean canRequestForOthers = hasRequestPermission
-                && permissionEvaluationService.hasPermission(currentUser, "documents.workspace.manage");
+                && permissionEvaluationService.hasPermission(currentUser, "documents.workspace.operate");
         String message = canRequest
                 ? null
                 : "Request Controlled Copy requires permission and is available only when the document is Active and the latest revision is Effective.";
@@ -918,7 +918,7 @@ public class ControlledCopyService {
         if (externalMode && !policy.isAllowEmailDistribution()) {
             throw new AccessDeniedException("Email distribution is disabled by the Controlled Copies Policy.");
         }
-        boolean canRequestForOthers = permissionEvaluationService.hasPermission(currentUser, "documents.workspace.manage");
+        boolean canRequestForOthers = permissionEvaluationService.hasPermission(currentUser, "documents.workspace.operate");
         if (externalMode && !canRequestForOthers) {
             throw new AccessDeniedException("Only users with controlled-copy administration permission can request copies for external recipients.");
         }

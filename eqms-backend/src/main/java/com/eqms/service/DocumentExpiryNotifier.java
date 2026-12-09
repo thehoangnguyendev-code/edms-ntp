@@ -107,7 +107,7 @@ public class DocumentExpiryNotifier {
         documentRepository.findById(documentId).map(com.eqms.entity.DocumentRecord::getAuthor)
                 .filter(author -> author.getStatus() == UserStatus.Active).ifPresent(author -> people.put(author.getId(), author));
         userAccountRepository.findAllByStatus(UserStatus.Active).stream()
-                .filter(user -> user != null && permissionEvaluationService.hasPermission(user, "documents.workspace.manage"))
+                .filter(user -> user != null && permissionEvaluationService.hasPermission(user, "documents.workspace.operate"))
                 .forEach(user -> people.putIfAbsent(user.getId(), user));
         return new java.util.ArrayList<>(people.values());
     }

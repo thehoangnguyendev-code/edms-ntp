@@ -46,7 +46,7 @@ public class NotificationPolicy {
     @Column(name = "enabled_channels", nullable = false, length = 120)
     private String enabledChannels = "IN_APP";
 
-    /** JSON audience rules, e.g. [{"type":"PERMISSION","value":"documents.workspace.manage"},{"type":"OWNER"}]. */
+    /** JSON audience rules, e.g. [{"type":"PERMISSION","value":"documents.workspace.operate"},{"type":"OWNER"}]. */
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "recipient_rules", nullable = false, columnDefinition = "jsonb")
     private JsonNode recipientRules;

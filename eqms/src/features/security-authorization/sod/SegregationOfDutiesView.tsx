@@ -368,6 +368,7 @@ export const SegregationOfDutiesView: React.FC = () => {
                   {tr(c.severity === "BLOCK" ? "Blocking" : "Warning")}
           </Badge>
           {c.system && <Badge color="blue" size="xs">{tr("System")}</Badge>}
+          {c.locked && <Badge color="red" size="xs">{tr("Locked")}</Badge>}
         </div>
       ),
     },

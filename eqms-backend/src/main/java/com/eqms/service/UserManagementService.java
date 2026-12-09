@@ -157,7 +157,7 @@ public class UserManagementService {
             return;
         }
         List<UserAccount> coordinators = userRepository.findAllByStatus(UserStatus.Active).stream()
-                .filter(candidate -> permissionEvaluationService.hasPermission(candidate, "documents.workspace.manage"))
+                .filter(candidate -> permissionEvaluationService.hasPermission(candidate, "documents.workspace.operate"))
                 .toList();
         if (coordinators.isEmpty()) {
             return;

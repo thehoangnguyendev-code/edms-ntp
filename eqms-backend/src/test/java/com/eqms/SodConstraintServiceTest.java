@@ -126,6 +126,34 @@ class SodConstraintServiceTest {
         verifyNoInteractions(auditTrailService);
     }
 
+    @Test
+    void update_lockedConstraint_cannotBeSwitchedOff() {
+        manager();
+        SodConstraint c = systemConstraint(true);
+        c.setLocked(true);
+        when(sodRepository.findById(c.getId())).thenReturn(Optional.of(c));
+
+        assertThrows(IllegalArgumentException.class, () -> service.update(c.getId(), new SodConstraintRequest(
+                "Renamed", null, A, B, "BLOCK", null, false, "sig", "Pilot site allows self-approval")));
+        assertTrue(c.isActive());
+        verify(sodRepository, never()).save(any());
+        verifyNoInteractions(auditTrailService);
+    }
+
+    @Test
+    void update_lockedConstraint_thatIsAlreadyOff_canBeSwitchedBackOn() {
+        manager();
+        SodConstraint c = systemConstraint(false);
+        c.setLocked(true);
+        when(sodRepository.findById(c.getId())).thenReturn(Optional.of(c));
+
+        SodConstraintResponse response = service.update(c.getId(), new SodConstraintRequest(
+                "x", null, A, B, "BLOCK", null, true, "sig", "Restore the control"));
+
+        assertTrue(c.isActive());
+        assertTrue(response.locked());
+    }
+
     private UserAccount manager() {
         UserAccount admin = new UserAccount();
         admin.setId(UUID.randomUUID());

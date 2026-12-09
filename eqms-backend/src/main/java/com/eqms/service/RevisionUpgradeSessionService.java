@@ -65,7 +65,7 @@ public class RevisionUpgradeSessionService {
     /**
      * Same UPGRADE_REVISION policy check {@code RevisionService.upgradeDocumentRevision} enforces
      * (Author of the current Effective revision, or a user granted documents.revision.upgrade /
-     * documents.workspace.manage per workflow_action_policies) -- applied here too so that neither
+     * documents.workspace.operate per workflow_action_policies) -- applied here too so that neither
      * creating nor reading an Upgrade Session bypasses it. Only the Effective revision's own
      * Author/permission holder may create or read a session for it; an ordinary viewer with no
      * Upgrade Revision rights must not, even though the session payload contains Document detail.

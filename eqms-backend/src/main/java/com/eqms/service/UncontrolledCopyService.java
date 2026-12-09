@@ -108,7 +108,7 @@ public class UncontrolledCopyService {
     public static final String P_VIEW_FILE = "documents.uncontrolled_copy.view_file";
     public static final String P_PREVIEW_FILE = "documents.uncontrolled_copy.preview_file";
     public static final String P_DOWNLOAD_FILE = "documents.uncontrolled_copy.download_file";
-    private static final String P_REQUEST_FOR_OTHERS = "documents.workspace.manage";
+    private static final String P_REQUEST_FOR_OTHERS = "documents.workspace.operate";
 
     /** Outcome of one async e-mail delivery attempt; mirrors ControlledCopyFinalizationOutcome but kept separate on purpose. */
     public enum DeliveryOutcome { SUCCESS, FAILED, SKIPPED }

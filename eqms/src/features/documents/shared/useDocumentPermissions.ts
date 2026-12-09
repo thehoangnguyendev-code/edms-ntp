@@ -11,31 +11,26 @@ export const DOCUMENT_PERMISSION_CODES = {
   syncOnlyOffice: 'documents.revision.sync_onlyoffice',
   editFileOnline: 'documents.revision.edit_onlyoffice',
   submitRevision: 'documents.revision.submit_review',
-  // The REVISION/CANCEL row in workflow_action_policies requires documents.workspace.manage, not
-  // documents.revision.cancel (which exists in the permission catalog but nothing actually
-  // enforces) -- same class of drift as the OBSOLETE fix below. Verified against the live policy
-  // table, not guessed from the permission's name.
-  cancelRevision: 'documents.workspace.manage',
+  // The REVISION/CANCEL policy requires documents.revision.cancel (V951); the server also checks the
+  // operate relation. This key is only a display hint -- the server decides.
+  cancelRevision: 'documents.revision.cancel',
   completeReview: 'documents.revision.review',
   rejectReview: 'documents.revision.reject_review',
   rejectApproval: 'documents.revision.reject_approval',
   approveRevision: 'documents.revision.approve',
   manageTrainingPlan: 'documents.training.manage',
   completeTraining: 'documents.training.complete',
-  // Same drift: REVISION/PUBLISH requires documents.workspace.manage, not
-  // documents.revision.publish -- ticking only the latter showed the button but always 403'd.
-  publishRevision: 'documents.workspace.manage',
+  // REVISION/PUBLISH requires documents.revision.publish (V951); display hint only.
+  publishRevision: 'documents.revision.publish',
   openPublishingWorkspace: 'documents.revision.open_publishing_workspace',
   viewFinalPdfPreview: 'documents.document.preview_published',
-  // Matches the actual backend enforcement (requireCanManageDocumentWorkspace) and the
-  // workflow_action_policies row for DOCUMENT/OBSOLETE — not documents.document.obsolete,
-  // which the button previously read but the mutation never checked.
-  obsoleteDocument: 'documents.workspace.manage',
+  // DOCUMENT/OBSOLETE requires documents.document.obsolete (V951); display hint only.
+  obsoleteDocument: 'documents.document.obsolete',
   cancelDocument: 'documents.document.cancel',
   requestControlledCopy: 'documents.controlled_copy.request',
-  manageWorkspace: 'documents.workspace.manage',
+  manageWorkspace: 'documents.workspace.operate',
   // The DOCUMENT/UPDATE_METADATA workflow_action_policies row was split out of the catch-all
-  // documents.workspace.manage into its own permission (V347) so granting metadata edit no
+  // the retired catch-all workspace permission into its own permission (V347) so granting metadata edit no
   // longer implies Obsolete/Publish/etc. This key drives canAdministerDocumentWorkspace below.
   updateDocumentMetadata: 'documents.document.update_metadata',
   configureInitialDocumentWorkflow: 'documents.document.configure_initial_workflow',

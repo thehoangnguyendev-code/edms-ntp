@@ -20,7 +20,7 @@ class DocumentControlVisibilityTest {
     @Test
     void allThreeViewAllPermissionsMeanViewEverything() {
         assertThat(DocumentControlVisibility.classify(List.of(
-                "documents.document.view_all", "documents.controlled_copy.view_all", "documents.uncontrolled_copy.view_all", "documents.workspace.manage")))
+                "documents.document.view_all", "documents.controlled_copy.view_all", "documents.uncontrolled_copy.view_all", "documents.workspace.operate")))
                 .isEqualTo(DocumentControlVisibility.VIEW_EVERYTHING);
     }
 

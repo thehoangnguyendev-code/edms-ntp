@@ -94,7 +94,7 @@ public class WorkflowReminderScheduler {
             if (escalateAfter > 0 && days >= escalateAfter && participant.getEscalatedAt() == null) {
                 if (coordinators == null) {
                     coordinators = userRepository.findAllByStatus(UserStatus.Active).stream()
-                            .filter(u -> permissionEvaluationService.hasPermission(u, "documents.workspace.manage"))
+                            .filter(u -> permissionEvaluationService.hasPermission(u, "documents.workspace.operate"))
                             .toList();
                 }
                 if (!coordinators.isEmpty()) {

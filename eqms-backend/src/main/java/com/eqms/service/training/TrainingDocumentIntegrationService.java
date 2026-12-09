@@ -589,7 +589,7 @@ public class TrainingDocumentIntegrationService implements TrainingRevisionHooks
             List<Map<String, Object>> rows = jdbc.queryForList("select author_user_id, owner_user_id from documents where id=?", documentId);
             if (!rows.isEmpty()) {
                 allowed = actor.getId().equals(rows.getFirst().get("author_user_id")) || actor.getId().equals(rows.getFirst().get("owner_user_id"))
-                        || (permissions != null && permissions.hasPermission(actor, "documents.workspace.manage"));
+                        || (permissions != null && permissions.hasPermission(actor, "documents.workspace.operate"));
             }
         }
         if (!allowed) return new NumberState(true, false, "TRAINING_NUMBER_NOT_ALLOWED", "You are not allowed to change this Training Number.", department);

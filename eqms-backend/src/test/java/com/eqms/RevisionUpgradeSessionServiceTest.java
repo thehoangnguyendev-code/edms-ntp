@@ -39,7 +39,7 @@ import static org.mockito.Mockito.when;
  * Regression coverage for the permission gaps closed in RevisionUpgradeSessionService:
  * createSession()/getSession() must never hand back an Upgrade Session -- new or existing -- to a
  * user who is not the Effective revision's Author and does not hold documents.revision.upgrade /
- * documents.workspace.manage, and continueSession() must never complete without a reason for change.
+ * documents.workspace.operate, and continueSession() must never complete without a reason for change.
  */
 @ExtendWith(MockitoExtension.class)
 public class RevisionUpgradeSessionServiceTest {
