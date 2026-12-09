@@ -64,6 +64,8 @@ public class WorkflowActionPolicyService {
     private final WorkflowActionPolicyRelationRepository workflowActionPolicyRelationRepository;
     private final AuthorizationRelationDefinitionRepository authorizationRelationDefinitionRepository;
 
+    private final org.springframework.jdbc.core.JdbcTemplate jdbc;
+
     public WorkflowActionPolicyService(
             WorkflowActionPolicyRepository policyRepo,
             AuditTrailService auditTrailService,
@@ -74,8 +76,10 @@ public class WorkflowActionPolicyService {
             WorkflowRoleRepository workflowRoleRepository,
             WorkflowRegistryService workflowRegistryService,
             WorkflowActionPolicyRelationRepository workflowActionPolicyRelationRepository,
-            AuthorizationRelationDefinitionRepository authorizationRelationDefinitionRepository
+            AuthorizationRelationDefinitionRepository authorizationRelationDefinitionRepository,
+            org.springframework.jdbc.core.JdbcTemplate jdbc
     ) {
+        this.jdbc = jdbc;
         this.policyRepo = policyRepo;
         this.auditTrailService = auditTrailService;
         this.permissionRepository = permissionRepository;
@@ -583,9 +587,24 @@ public class WorkflowActionPolicyService {
         }
     }
 
+    /** Decision D2: a rule of the Separation Rules catalog marked locked stays forbidden on its policy, whichever screen edits the policy. */
+    private void refuseToUnlockLockedRules(UUID policyId, List<UUID> newForbiddenDefinitionIds) {
+        List<UUID> locked = jdbc.queryForList("""
+                select d.id from separation_rule_catalog c
+                  join workflow_action_policies p on p.module_key = c.module_key and p.workflow_key = c.workflow_key and p.object_type = c.object_type
+                       and p.action_code = c.action_code and p.from_status = c.from_status and p.document_type_id is null
+                  join authorization_relation_definitions d on d.resource_type = c.object_type and d.code = c.relation_code
+                 where c.locked and p.id = ?
+                """, UUID.class, policyId);
+        if (!locked.isEmpty() && (newForbiddenDefinitionIds == null || !newForbiddenDefinitionIds.containsAll(locked))) {
+            throw WorkflowPolicyException.validationError("This rule is locked and cannot be switched off");
+        }
+    }
+
     /** Removes the forbidden relations of the policy and sets the given ones, through the collection of the policy (see the note in the body). */
     private void replaceForbiddenRelations(WorkflowActionPolicy policy, List<UUID> relationDefinitionIds, UserAccount actor) {
         UUID id = policy.getId();
+        refuseToUnlockLockedRules(id, relationDefinitionIds);
         policy.setUpdatedBy(actor != null ? actor.getId() : null);
         policyRepo.save(policy);
 

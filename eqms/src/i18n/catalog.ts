@@ -7583,6 +7583,7 @@ export const VI_LABELS: Record<string, string> = {
   "The person who submitted the version under review for approval. Applies when the record is \"Pending Approval\".": "Người đã gửi phiên bản đang rà soát để phê duyệt. Áp dụng khi bản ghi ở trạng thái \"Chờ phê duyệt\".",
   "Applies when the record is \"{status}\".": "Áp dụng khi bản ghi ở trạng thái \"{status}\".",
   "Applies at any stage.": "Áp dụng ở mọi giai đoạn.",
+  "Locked: this rule protects a GMP approval and cannot be switched off.": "Đã khóa: quy tắc này bảo vệ việc phê duyệt GMP và không tắt được.",
   "This step's policy is switched off, so the rule has no effect for now.": "Chính sách của bước này đang tắt, nên quy tắc chưa có hiệu lực.",
   "Loading separation rules...": "Đang tải quy tắc tách biệt...",
   "The separation rules could not be loaded. You may not have permission to view them.": "Không thể tải quy tắc tách biệt. Bạn có thể không có quyền xem chúng.",

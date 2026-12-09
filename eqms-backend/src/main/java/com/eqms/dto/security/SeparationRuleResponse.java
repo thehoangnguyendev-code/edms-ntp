@@ -19,5 +19,6 @@ public record SeparationRuleResponse(
         String description,
         boolean enabled,
         UUID policyId,
-        boolean policyActive
+        boolean policyActive,
+        boolean locked
 ) {}

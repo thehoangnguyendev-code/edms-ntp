@@ -38,6 +38,7 @@ class WorkflowActionPolicyServiceTest {
     @Mock com.eqms.repository.WorkflowRoleRepository workflowRoleRepository;
     @Mock com.eqms.repository.WorkflowActionPolicyRelationRepository workflowActionPolicyRelationRepository;
     @Mock com.eqms.repository.AuthorizationRelationDefinitionRepository authorizationRelationDefinitionRepository;
+    @Mock org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     private WorkflowActionPolicyService service;
 
@@ -50,7 +51,7 @@ class WorkflowActionPolicyServiceTest {
                 policyRepo, auditTrailService, permissionRepository, documentTypeRepository,
                 roleDefinitionRepository, securityChangeSignatureService, workflowRoleRepository,
                 new WorkflowRegistryService(List.of(new DocumentsWorkflowDefinitionProvider())),
-                workflowActionPolicyRelationRepository, authorizationRelationDefinitionRepository);
+                workflowActionPolicyRelationRepository, authorizationRelationDefinitionRepository, jdbc);
         policyId = UUID.randomUUID();
         basePolicy = submitForReviewPolicy();
         lenient().doNothing().when(auditTrailService)
@@ -552,5 +553,15 @@ class WorkflowActionPolicyServiceTest {
                 .anyMatch(a -> "UPLOAD_SOURCE".equals(a.value())
                         && a.allowedActorTypes().contains("AUTHOR")
                         && !a.allowedActorTypes().contains("DCO"));
+    }
+
+    @Test
+    void aLockedForbiddenRelationCannotBeRemovedFromThePolicyEditor() {
+        UUID locked = UUID.randomUUID();
+        when(policyRepo.findById(policyId)).thenReturn(Optional.of(basePolicy));
+        when(jdbc.queryForList(anyString(), eq(UUID.class), any(Object[].class))).thenReturn(List.of(locked));
+        assertThatThrownBy(() -> service.setForbiddenRelations(policyId, List.of(), "token", "reason", new com.eqms.entity.UserAccount()))
+                .isInstanceOf(com.eqms.exception.WorkflowPolicyException.class);
+        verify(policyRepo, never()).saveAndFlush(any());
     }
 }

@@ -125,8 +125,8 @@ public final class WorkflowActionDefaultPolicyRegistry {
 
         addRev(m, "PUBLISH", "READY_FOR_PUBLISHING",
                 "documents.revision.publish",
-                "System default: a user granted document workspace management may publish.",
-                List.of(permission(DOCUMENT_WORKSPACE_OPERATE_PERMISSION)));
+                "System default: a user granted documents.revision.publish may publish.",
+                List.of());
 
         m.put(cancelKey("DRAFT"), new DefaultPolicy(
                 "CANCEL", "DRAFT", "documents.revision.cancel", 100, true,

@@ -56,7 +56,7 @@ export const SeparationRulesPanel: React.FC<{
                   <Checkbox
                     id={`separation-rule-${rule.id}`}
                     checked={!!draft[rule.id]}
-                    disabled={!isEditing || !canManage}
+                    disabled={!isEditing || !canManage || rule.locked}
                     onChange={(checked) => onToggle(rule.id, checked)}
                   />
                   <span className="min-w-0">
@@ -64,6 +64,7 @@ export const SeparationRulesPanel: React.FC<{
                     <span className="mt-0.5 block text-2xs sm:text-xs leading-5 text-slate-500">
                       {rule.description ? `${tr(rule.description)} ` : ""}
                       {rule.fromStatus && rule.fromStatus !== "ANY" ? trFormat("Applies when the record is \"{status}\".", { status: tr(statusText(rule.fromStatusLabel, rule.fromStatus)) }) : tr("Applies at any stage.")}
+                      {rule.locked ? ` ${tr("Locked: this rule protects a GMP approval and cannot be switched off.")}` : ""}
                       {!rule.policyActive ? ` ${tr("This step's policy is switched off, so the rule has no effect for now.")}` : ""}
                     </span>
                   </span>

@@ -228,9 +228,8 @@ class WorkflowActionPolicyMultiWorkflowTest {
         var d = WorkflowActionDefaultPolicyRegistry.get("DOCUMENT_REVISION", "PUBLISH", "READY_FOR_PUBLISHING");
         assertThat(d).isNotNull();
         assertThat(d.requiredPermissionCode()).isEqualTo("documents.revision.publish");
-        assertThat(d.actors()).extracting(WorkflowActionDefaultPolicyRegistry.DefaultActorEntry::actorType)
-                .containsExactly(WorkflowActorType.PERMISSION);
-        assertThat(d.actors().get(0).actorCode()).isEqualTo("documents.workspace.operate");
+        // V963: publishing needs documents.revision.publish alone, no relation
+        assertThat(d.actors()).isEmpty();
     }
 
     @Test

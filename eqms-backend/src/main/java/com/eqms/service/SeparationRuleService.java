@@ -37,11 +37,11 @@ public class SeparationRuleService {
     }
 
     /** One row of the catalog with the policy it applies to (null when the policy does not exist on this installation). */
-    private record Entry(UUID id, String moduleKey, String workflowKey, String objectType, String actionCode, String fromStatus, String relationCode, String description, UUID policyId, UUID relationDefinitionId, String relationLabel) {}
+    private record Entry(UUID id, String moduleKey, String workflowKey, String objectType, String actionCode, String fromStatus, String relationCode, String description, UUID policyId, UUID relationDefinitionId, String relationLabel, boolean locked) {}
 
     private List<Entry> entries() {
         return jdbc.query("""
-                select c.id, c.module_key, c.workflow_key, c.object_type, c.action_code, c.from_status, c.relation_code, c.description,
+                select c.id, c.module_key, c.workflow_key, c.object_type, c.action_code, c.from_status, c.relation_code, c.description, c.locked,
                        (select p.id from workflow_action_policies p
                          where p.module_key = c.module_key and p.workflow_key = c.workflow_key and p.object_type = c.object_type
                            and p.action_code = c.action_code and p.from_status = c.from_status and p.document_type_id is null limit 1) as policy_id,
@@ -52,7 +52,7 @@ public class SeparationRuleService {
                 """, (rs, i) -> new Entry(
                 rs.getObject("id", UUID.class), rs.getString("module_key"), rs.getString("workflow_key"), rs.getString("object_type"), rs.getString("action_code"),
                 rs.getString("from_status"), rs.getString("relation_code"), rs.getString("description"),
-                rs.getObject("policy_id", UUID.class), rs.getObject("definition_id", UUID.class), rs.getString("display_name")));
+                rs.getObject("policy_id", UUID.class), rs.getObject("definition_id", UUID.class), rs.getString("display_name"), rs.getBoolean("locked")));
     }
 
     @Transactional(readOnly = true)
@@ -80,7 +80,7 @@ public class SeparationRuleService {
                 if (!hay.contains(search.trim().toLowerCase(java.util.Locale.ROOT))) continue;
             }
             out.add(new SeparationRuleResponse(e.id(), p.moduleKey(), p.moduleLabel(), p.workflowKey(), p.workflowLabel(), p.objectType(), p.actionCode(), p.actionLabel(),
-                    p.fromStatus(), p.fromStatusLabel(), e.relationCode(), e.relationLabel(), e.description(), enabled, p.id(), p.active()));
+                    p.fromStatus(), p.fromStatusLabel(), e.relationCode(), e.relationLabel(), e.description(), enabled, p.id(), p.active(), e.locked()));
         }
         return out;
     }
@@ -105,6 +105,7 @@ public class SeparationRuleService {
             Entry entry = byId.get(change.id());
             if (entry == null) throw WorkflowPolicyException.notFound("Separation rule not found");
             if (entry.policyId() == null || entry.relationDefinitionId() == null) throw WorkflowPolicyException.notFound("The policy of this rule is not on this installation");
+            refuseIfLocked(entry, change.enabled());
             if (!forbiddenByPolicy.containsKey(entry.policyId())) {
                 jdbc.queryForList("select id from workflow_action_policies where id = ? for update", UUID.class, entry.policyId());
                 forbiddenByPolicy.put(entry.policyId(), new ArrayList<>(jdbc.queryForList(
@@ -124,6 +125,11 @@ public class SeparationRuleService {
         return list(actor, null, null, null).stream().filter(r -> ids.contains(r.id())).toList();
     }
 
+    /** A locked rule (decision D2) may be listed and kept ON, never switched OFF. */
+    private static void refuseIfLocked(Entry entry, boolean enabled) {
+        if (entry.locked() && !enabled) throw WorkflowPolicyException.validationError("This rule is locked and cannot be switched off");
+    }
+
     private void securityChangeSignatureServiceNoop() { /* nothing changed: nothing is signed */ }
 
     /** Switches one rule ON or OFF. The signature is checked and the change audited by the policy editor; the other rules of the same policy are kept as they are. */
@@ -133,6 +139,7 @@ public class SeparationRuleService {
         if (reason == null || reason.isBlank()) throw WorkflowPolicyException.validationError("A reason is required");
         Entry entry = entries().stream().filter(e -> e.id().equals(id)).findFirst().orElseThrow(() -> WorkflowPolicyException.notFound("Separation rule not found"));
         if (entry.policyId() == null || entry.relationDefinitionId() == null) throw WorkflowPolicyException.notFound("The policy of this rule is not on this installation");
+        refuseIfLocked(entry, enabled);
         // Lock the policy: two administrators switching two rules of the same policy must not overwrite each other.
         jdbc.queryForList("select id from workflow_action_policies where id = ? for update", UUID.class, entry.policyId());
         List<UUID> forbidden = new ArrayList<>(jdbc.queryForList(

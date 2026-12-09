@@ -138,6 +138,8 @@ export interface SeparationRule {
   enabled: boolean;
   policyId: string;
   policyActive: boolean;
+  /** A locked rule is shown ticked and cannot be unticked (decision D2). */
+  locked: boolean;
 }
 
 export const separationRulesApi = {
