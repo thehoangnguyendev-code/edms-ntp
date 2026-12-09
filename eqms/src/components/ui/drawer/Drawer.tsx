@@ -5,6 +5,7 @@ import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/components/ui/utils';
 import styles from './Drawer.module.css';
+import { useRevealFromTop } from './useRevealFromTop';
 import { useLanguage, tr } from "@/i18n";
 import { ModalExitMarker } from "@/components/ui/modal/ModalExit";
 
@@ -21,6 +22,12 @@ export interface DrawerProps {
   footer?: React.ReactNode;
   bodyClassName?: string;
   footerClassName?: string;
+  /** Only on small screens: from 768px up nothing is shown. */
+  mobileOnly?: boolean;
+  /** On small screens the sheet is as high as its content instead of nearly the whole screen. */
+  autoHeight?: boolean;
+  /** Accessible name when the shown title alone does not say what the drawer is. */
+  ariaLabel?: string;
   /** Runs after a user-requested exit; conditional-mount consumers can then unmount safely. */
   onClose: () => void;
   /** Runs after every exit, including when the parent sets open=false. */
@@ -29,7 +36,7 @@ export interface DrawerProps {
 }
 const overlays: HTMLElement[] = [];
 let originalOverflow = '';
-const DrawerContent: React.FC<Omit<DrawerProps, 'open' | 'onExited'>> = ({ title, subtitle, subtitlePlacement = 'above', icon, headerActions, description, footer, bodyClassName, footerClassName, onClose, children }) => {
+const DrawerContent: React.FC<Omit<DrawerProps, 'open' | 'onExited'>> = ({ title, subtitle, subtitlePlacement = 'above', icon, headerActions, description, footer, bodyClassName, footerClassName, mobileOnly, autoHeight, ariaLabel, onClose, children }) => {
   const { tLabel } = useLanguage();
   const displayTitle = tLabel(title);
   const displaySubtitle = typeof subtitle === 'string' ? tLabel(subtitle) : subtitle;
@@ -38,7 +45,10 @@ const DrawerContent: React.FC<Omit<DrawerProps, 'open' | 'onExited'>> = ({ title
   const close = useRef(onClose); close.current = onClose;
   const reduced = useReducedMotion();
   const [mobile, setMobile] = useState(() => window.innerWidth < 768);
-  const [height, setHeight] = useState(88);
+  const [dragged, setHeight] = useState<number | null>(null); // dvh while dragged or enlarged
+  const height = dragged ?? (autoHeight ? null : 88);
+  const body = useRef<HTMLDivElement>(null);
+  useRevealFromTop(body, !!reduced);
   const drag = useRef<{ y: number; height: number; current: number } | null>(null);
   useEffect(() => {
     const resize = () => setMobile(window.innerWidth < 768);
@@ -80,22 +90,22 @@ const DrawerContent: React.FC<Omit<DrawerProps, 'open' | 'onExited'>> = ({ title
   }, []);
   const easing = [0.32, 0.72, 0, 1] as const;
   const offset = mobile ? { y: '100%', x: 0 } : { x: 'calc(100% + 16px)', y: 0 };
-  return <div className="fixed inset-0 z-[60] overflow-hidden" data-drawer-overlay><ModalExitMarker />
+  return <div className={cn('fixed inset-0 z-[60] overflow-hidden', mobileOnly && 'md:hidden')} data-drawer-overlay><ModalExitMarker />
     <motion.div className="absolute inset-0 bg-slate-900/60" aria-hidden="true" onClick={onClose}
       initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: reduced ? 0 : 0.5 } }} exit={{ opacity: 0, transition: { duration: reduced ? 0 : 0.35 } }} />
-    <motion.div ref={panel} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}
+    <motion.div ref={panel} role="dialog" aria-modal="true" aria-label={ariaLabel} aria-labelledby={ariaLabel ? undefined : titleId} tabIndex={-1}
       className={cn('absolute flex min-h-0 flex-col overflow-hidden bg-white shadow-2xl outline-none',
         mobile ? 'inset-x-0 bottom-0 rounded-t-2xl' : 'bottom-4 right-4 top-4 w-[500px] max-w-[calc(100vw-32px)] rounded-2xl border border-slate-200',
-        mobile && height >= 98 && 'rounded-none')}
-      style={mobile ? { height: `${height}dvh`, paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingTop: height >= 98 ? 'env(safe-area-inset-top, 0px)' : undefined } : undefined}
+        mobile && (height ?? 0) >= 98 && 'rounded-none')}
+      style={mobile ? { height: height === null ? undefined : `${height}dvh`, maxHeight: autoHeight && dragged === null ? '85dvh' : '100dvh', paddingBottom: 'env(safe-area-inset-bottom, 0px)', paddingTop: (height ?? 0) >= 98 ? 'env(safe-area-inset-top, 0px)' : undefined } : undefined}
       initial={reduced ? { x: 0, y: 0 } : offset} animate={{ x: 0, y: 0, transition: { duration: reduced ? 0 : 0.5, ease: easing } }}
       exit={{ ...(reduced ? { x: 0, y: 0 } : offset), transition: { duration: reduced ? 0 : 0.35, ease: easing } }}>
-      {mobile && <button type="button" aria-label={tr("Resize drawer")} className="flex h-8 shrink-0 touch-none select-none items-center justify-center bg-white active:cursor-grabbing"
-        onPointerDown={event => { event.currentTarget.setPointerCapture(event.pointerId); drag.current = { y: event.clientY, height, current: height }; }}
+      {mobile && <button type="button" aria-label={tr("Resize drawer")} className="flex h-6 shrink-0 touch-none select-none items-center justify-center bg-white active:cursor-grabbing"
+        onPointerDown={event => { event.currentTarget.setPointerCapture(event.pointerId); const from = height ?? (panel.current!.offsetHeight / window.innerHeight) * 100; drag.current = { y: event.clientY, height: from, current: from }; }}
         onPointerMove={event => { if (!drag.current) return; const next = Math.max(0, Math.min(100, drag.current.height + (drag.current.y - event.clientY) / window.innerHeight * 100)); drag.current.current = next; setHeight(next); }}
-        onPointerUp={() => { if (!drag.current) return; const shouldClose = drag.current.current < 25; drag.current = null; if (shouldClose) onClose(); else setHeight(88); }}
-        onPointerCancel={() => { drag.current = null; setHeight(88); }}
-        onKeyDown={event => { if (event.key === 'ArrowUp' || event.key === 'ArrowDown') { event.preventDefault(); setHeight(event.key === 'ArrowUp' ? 100 : 88); } }}>
+        onPointerUp={() => { if (!drag.current) return; const shouldClose = drag.current.current < 25; drag.current = null; if (shouldClose) onClose(); else setHeight(null); }}
+        onPointerCancel={() => { drag.current = null; setHeight(null); }}
+        onKeyDown={event => { if (event.key === 'ArrowUp' || event.key === 'ArrowDown') { event.preventDefault(); setHeight(event.key === 'ArrowUp' ? 100 : null); } }}>
         <span className="h-1 w-12 rounded-full bg-slate-300" />
       </button>}
       <header className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-100 bg-white px-4 py-3">
@@ -110,7 +120,7 @@ const DrawerContent: React.FC<Omit<DrawerProps, 'open' | 'onExited'>> = ({ title
         </div>
         <Button variant="ghost" size="icon-sm" aria-label={tr("Close drawer")} onClick={onClose} className="shrink-0 text-slate-500"><X className="h-4 w-4" /></Button>
       </header>
-      <div className={cn(styles.body, 'min-h-0 flex-1 overflow-y-auto overscroll-contain bg-slate-50/30 p-4 md:p-5', bodyClassName)}>
+      <div ref={body} className={cn(styles.body, 'min-h-0 flex-1 overflow-y-auto overscroll-contain bg-slate-50/30 p-4 md:p-5', bodyClassName)}>
         {description && <p className="mb-4 break-words text-sm text-slate-500">{description}</p>}
         {children}
       </div>
@@ -118,7 +128,7 @@ const DrawerContent: React.FC<Omit<DrawerProps, 'open' | 'onExited'>> = ({ title
     </motion.div>
   </div>;
 };
-/** Training-style floating desktop panel / mobile bottom sheet. Filter drawers stay separate. */
+/** The one drawer of the application: floating panel on desktop, bottom sheet on small screens. */
 export const Drawer = forwardRef<DrawerHandle, DrawerProps>(({ open = true, onClose, onExited, ...props }, ref) => {
   const [closing, setClosing] = useState(false);
   const requested = useRef(false);

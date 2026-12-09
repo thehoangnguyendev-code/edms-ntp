@@ -1,10 +1,12 @@
 # Drawer
 
-Shared non-filter drawer based on the Training floating-panel design.
+The one drawer of the application, based on the Training floating-panel design.
 Import `Drawer`, `DrawerProps`, and `DrawerHandle` from `@/components/ui/drawer`.
 
 - Desktop (768px+): 500px floating panel, 16px viewport inset, rounded corners and shadow.
-- Mobile: 88dvh bottom sheet, safe-area padding, pointer drag handle and keyboard resizing.
+- Mobile: bottom sheet (88dvh, or as high as its content with `autoHeight`), safe-area padding, drag handle and keyboard resizing.
+- `mobileOnly` for panels that exist only below 768px; `ariaLabel` when the title alone is not enough as a name.
+- The body content appears from top to bottom, also data that arrives later, until the person clicks or types in it.
 - Common header, optional description/badge/icon, scrollable body and optional fixed footer.
 - Portal, Escape/backdrop dismissal, focus trap/restore, stacked scroll locks and reduced motion.
 
@@ -27,7 +29,5 @@ animates out first, then calls `onClose` once. An external `open=false` does not
 `onClose`; it calls `onExited` when the exit finishes. Use `onExited` when opening a
 second modal after closing the drawer.
 
-Consumers: VersionHistoryDrawer, LearningHistoryDrawer,
-CellDetailDrawer, HeaderActionDrawer, WorkflowRoleDrawer.
-FilterDrawer, inline mobile filter drawers, sidebar navigation and modal/dropdown
-components intentionally remain separate.
+`FilterDrawer` and the two Knowledge sheets are built on this component. Do not build another drawer or bottom sheet.
+The navigation sidebars, modals and dropdowns are separate components.
