@@ -22,8 +22,9 @@ vi.mock("@/features/security-authorization/api/workflowActionPolicy", () => ({
   },
 }));
 vi.mock("@/features/security-authorization/api/lifecycleStatePolicy", () => ({ lifecycleStatePolicyApi: { list: async () => [
-  { id: "s1", moduleKey: "documents", objectType: "DOCUMENT_REVISION", capabilityCode: "VIEW", statusCode: null, actorScope: "AUTHOR", requiredPermissionCode: "documents.revision.view", priority: 1, active: true, system: true },
-  { id: "s2", moduleKey: "documents", objectType: "DOCUMENT_REVISION", capabilityCode: "VIEW", statusCode: null, actorScope: "PARTICIPANT", requiredPermissionCode: "documents.revision.view", priority: 1, active: true, system: true },
+  { id: "s1", moduleKey: "documents", objectType: "DOCUMENT_REVISION", capabilityCode: "PREVIEW", statusCode: "PENDING_REVIEW", actorScope: "AUTHOR", requiredPermissionCode: "documents.revision.view", priority: 1, active: true, system: true },
+  { id: "s2", moduleKey: "documents", objectType: "DOCUMENT_REVISION", capabilityCode: "PREVIEW", statusCode: "PENDING_REVIEW", actorScope: "PARTICIPANT", requiredPermissionCode: "documents.revision.view", priority: 1, active: true, system: true },
+  { id: "s3", moduleKey: "documents", objectType: "DOCUMENT_REVISION", capabilityCode: "VIEW", statusCode: "EFFECTIVE", actorScope: "ANY", requiredPermissionCode: "documents.revision.view", priority: 1, active: true, system: true },
 ] } }));
 
 afterEach(() => { cleanup(); navigate.mockClear(); });
@@ -58,10 +59,10 @@ describe("Action matrix: who can do what, and when", () => {
     expect(within(drawer).getByText("Reviewer")).toBeTruthy();
   });
 
-  it("shows who may view a Revision (the state-capability rows) in the same matrix, under 'Any status'", async () => {
+  it("shows who may preview a Revision's review snapshot (state rows) in the same matrix, and leaves out VIEW rows that no check reads", async () => {
     renderMatrix();
-    await waitFor(() => expect(screen.getByText("Any status")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("Flow participant")).toBeTruthy());
     expect(screen.getAllByText("Author").length).toBeGreaterThan(1);
-    expect(screen.getByText("Flow participant")).toBeTruthy();
+    expect(screen.queryByText("View")).toBeNull();
   });
 });

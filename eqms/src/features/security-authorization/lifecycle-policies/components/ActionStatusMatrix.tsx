@@ -154,10 +154,11 @@ export const ActionStatusMatrix: React.FC = () => {
         const workflowRows: MatrixPolicy[] = workflowPolicies.map((p) => p.objectType === "CONTROLLED_COPY_BATCH"
           ? { ...p, objectType: "CONTROLLED_COPY", workflowKey: "CONTROLLED_COPY" }
           : p);
-        // State capability rows (Document Master actions, and who may view or preview a Revision) are shown in the same matrix;
+        // State capability rows (Document Master actions, and who may preview a Revision's review snapshot) are shown in the same matrix;
         // they keep their own editor. New Master policies are returned in workflowRows and take the normal editor route.
         const documentRows: MatrixPolicy[] = statePolicies
-          .filter((sp) => sp.objectType === "DOCUMENT" || sp.objectType === "DOCUMENT_REVISION")
+          // VIEW rows of a Revision are not read by any check (only PREVIEW is, for review snapshots), so they are not shown as if they granted anything
+          .filter((sp) => sp.objectType === "DOCUMENT" || (sp.objectType === "DOCUMENT_REVISION" && sp.capabilityCode !== "VIEW"))
           .map((sp) => ({
             id: sp.id,
             moduleKey: sp.moduleKey,
