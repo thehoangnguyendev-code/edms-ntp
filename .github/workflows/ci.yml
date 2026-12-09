@@ -1,7 +1,7 @@
 name: CI
 
 # Runs on every push to main and every pull request. It uses no secret and no data of any environment: the backend tests start their
-# own PostgreSQL, Redis and MinIO (Testcontainers) and remove them afterwards.
+# own PostgreSQL and Redis (Testcontainers), remove them afterwards, and run without object storage.
 
 on:
   push:
