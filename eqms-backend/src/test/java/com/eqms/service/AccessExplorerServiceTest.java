@@ -199,7 +199,7 @@ class AccessExplorerServiceTest {
         assertThat(service.listPermissions("paper reports", null, null, "code", "asc", 0, 10).content()).isEmpty();
         // a module is an exact key, not a word, and is reachable past the first page
         assertThat(codes(service.listPermissions("", " TRAINING ", null, "code", "asc", 0, 10))).containsExactly("training.paper.verify");
-        assertThat(service.modules()).containsExactly("audit", "reports", "training");
+        assertThat(service.modules()).containsExactly("audit-trail", "reports", "training");
     }
 
     @Test

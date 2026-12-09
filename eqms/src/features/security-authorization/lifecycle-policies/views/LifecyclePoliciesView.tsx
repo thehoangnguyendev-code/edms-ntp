@@ -22,8 +22,8 @@ const TAB_LABELS: Record<TabId, string> = {
 };
 
 const TABS: TabItem[] = [
+  // "transitions" is not a tab of its own any more: it is the list view of the Action Matrix tab (?tab=transitions still opens it)
   { id: "matrix", get label() { return TAB_LABELS.matrix; } },
-  { id: "transitions", get label() { return TAB_LABELS.transitions; } },
   { id: "roles", get label() { return TAB_LABELS.roles; } },
 ];
 
@@ -84,8 +84,14 @@ export const LifecyclePoliciesView: React.FC = () => {
         actions={pageActions}
       />
       <div className="bg-white rounded-xl border border-slate-200 overflow-hidden flex-1 flex flex-col">
-        <TabNav tabs={TABS} activeTab={activeTab} onChange={handleTabChange} variant="underline" />
+        <TabNav tabs={TABS} activeTab={activeTab === "transitions" ? "matrix" : activeTab} onChange={handleTabChange} variant="underline" />
         <div className="p-4 md:p-5 flex-1 flex flex-col">
+          {activeTab !== "roles" && (
+            <div className="mb-4 flex items-center gap-2" role="group" aria-label={tr("View")}>
+              <Button size="sm" variant={activeTab === "matrix" ? "outline-emerald" : "outline"} aria-pressed={activeTab === "matrix"} onClick={() => handleTabChange("matrix")}>{tr("Action Matrix")}</Button>
+              <Button size="sm" variant={activeTab === "transitions" ? "outline-emerald" : "outline"} aria-pressed={activeTab === "transitions"} onClick={() => handleTabChange("transitions")}>{tr("Policy list")}</Button>
+            </div>
+          )}
           {activeTab !== "matrix" && (
             <div className="mb-4">
               <WarningBanner

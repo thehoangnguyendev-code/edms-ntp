@@ -22,11 +22,20 @@ final class AssistantQuestion {
         put("soan", "submit upload author");
         put("trinh", "submit");
         put("xuat ban", "publish");
+        put("duyet", "approve approval");
+        put("noi dung", "content");
+        put("tai len", "upload");
+        put("file nguon", "source");
+        put("tep nguon", "source");
+        put("ho so truy cap", "access profiles");
+        put("ho so", "profile");
+        put("gan", "assign");
+        put("ma tran", "matrix");
         put("ban hanh", "publish");
         put("phat hanh", "publish");
         put("nguoi dung", "user");
         put("tai khoan", "user account");
-        put("ban nhap", "draft");
+        put("ban nhap", "draft revision");
         put("huy", "cancel");
         put("thu hoi", "recall");
         put("phan phoi", "distribute");
@@ -35,7 +44,7 @@ final class AssistantQuestion {
         put("dao tao", "training");
         put("bao cao", "report");
         put("mau", "template");
-        put("ma tran", "matrix");
+        
         put("ket qua", "assessment record");
         put("bai kiem tra", "assessment");
         put("hoan tat", "complete confirm");
@@ -67,6 +76,21 @@ final class AssistantQuestion {
     /** The words that name an action. A question that names one only gets entries whose action, permission code or permission name has it. */
     static final Set<String> VERBS = Set.of("create", "approve", "review", "submit", "publish", "cancel", "recall", "distribute", "obsolete", "expire", "download", "print",
             "reject", "confirm", "complete", "update", "delete", "view", "preview", "upload", "record", "assign", "attendance", "request");
+
+    private static final List<String> ALLOWED_PHRASES = List.of("lam duoc gi", "duoc lam gi", "co quyen gi", "quyen gi", "cho phep gi", "what can", "what does", "gives", "allows");
+    private static final List<String> WHY_PHRASES = List.of("vi sao", "tai sao", "sao khong", "why", "khong lam duoc", "khong duoc");
+
+    static boolean asksWhatIsAllowed(String folded) {
+        return ALLOWED_PHRASES.stream().anyMatch(folded::contains);
+    }
+
+    static boolean asksWhy(String folded) {
+        return WHY_PHRASES.stream().anyMatch(folded::contains);
+    }
+
+    static boolean asksAboutSelf(String folded) {
+        return (" " + folded + " ").contains(" toi ") || (" " + folded + " ").contains(" i ") || folded.contains("cua toi") || folded.contains("my ");
+    }
 
     private AssistantQuestion() {
     }

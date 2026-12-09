@@ -92,6 +92,22 @@ public class AssistantCatalog {
         return out;
     }
 
+    /** The active Access Profiles: name only (the permission codes of one are read with {@link #permissionCodesOfProfile}). */
+    public List<String> activeProfileNames() {
+        return jdbc.queryForList("select name from roles where is_active order by length(name) desc, name", String.class);
+    }
+
+    /** The permission codes that the permission sets of the named active Access Profile grant. */
+    public java.util.Set<String> permissionCodesOfProfile(String profileName) {
+        return new java.util.LinkedHashSet<>(jdbc.queryForList("""
+            select distinct p.code from roles r
+            join access_profile_permission_sets a on a.access_profile_id = r.id
+            join permission_set_items i on i.permission_set_id = a.permission_set_id
+            join permissions p on p.id = i.permission_id
+            where r.name = ? and r.is_active order by p.code
+            """, String.class, profileName));
+    }
+
     /** The Access Profiles (active) whose permission sets grant the permission, by name. */
     public List<String> profilesGranting(String permissionCode) {
         return jdbc.queryForList("""

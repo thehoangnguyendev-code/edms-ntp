@@ -19,7 +19,8 @@ class AssistantServiceTest {
 
     private final AssistantCatalog catalog = mock(AssistantCatalog.class);
     private final PermissionEvaluationService permissions = mock(PermissionEvaluationService.class);
-    private final AssistantService service = new AssistantService(catalog, permissions);
+    private final com.eqms.repository.UserAccountRepository users = mock(com.eqms.repository.UserAccountRepository.class);
+    private final AssistantService service = new AssistantService(catalog, permissions, users);
     private UserAccount user;
 
     private static AssistantCatalog.Entry entry(String object, String action, String permission, String name, AssistantCatalog.Relation... relations) {
@@ -133,5 +134,54 @@ class AssistantServiceTest {
                 new AssistantCatalog.Entry("DOCUMENTS", "DOCUMENT", "CREATE", List.of("ANY"), "documents.document.create", "Create Document Shell", "ANY", List.of(), true)));
         assertThat(service.ask(user, "tôi muốn ban hành tài liệu").items()).extracting(AssistantService.Item::actionCode).containsExactly("PUBLISH");
         assertThat(service.ask(user, "tôi muốn tạo người dùng").items()).extracting(AssistantService.Item::permissionCode).containsExactly("settings.user.create");
+    }
+
+    @Test
+    void whatAProfileGives_isShownOnlyToSomeoneWhoMayOpenAccessProfiles() {
+        when(catalog.activeProfileNames()).thenReturn(List.of("Approver"));
+        when(catalog.permissionCodesOfProfile("Approver")).thenReturn(java.util.Set.of("documents.revision.approve"));
+        assertThat(service.ask(user, "hồ sơ Approver làm được gì").status()).isEqualTo("NOT_ALLOWED");
+        when(permissions.hasPermission(user, "security.access_profiles.view")).thenReturn(true);
+        AssistantService.Answer answer = service.ask(user, "hồ sơ Approver làm được gì");
+        assertThat(answer.kind()).isEqualTo("PROFILE");
+        assertThat(answer.subject()).isEqualTo("Approver");
+        assertThat(answer.items()).extracting(AssistantService.Item::permissionCode).containsExactly("documents.revision.approve");
+    }
+
+    @Test
+    void whatAPersonMayDo_needsTheUserViewPermission_andWhatIMayDoNeedsNothing() {
+        UserAccount other = new UserAccount();
+        other.setId(UUID.randomUUID());
+        other.setUsername("approver.test1");
+        when(users.findByUsernameIgnoreCase("approver.test1")).thenReturn(java.util.Optional.of(other));
+        when(permissions.hasPermission(other, "documents.revision.approve")).thenReturn(true);
+        assertThat(service.ask(user, "approver.test1 làm được gì").status()).isEqualTo("NOT_ALLOWED");
+        when(permissions.hasPermission(user, "settings.user.view")).thenReturn(true);
+        AssistantService.Answer answer = service.ask(user, "approver.test1 làm được gì");
+        assertThat(answer.kind()).isEqualTo("PERSON");
+        assertThat(answer.items()).extracting(AssistantService.Item::permissionCode).containsExactly("documents.revision.approve");
+
+        when(permissions.hasPermission(user, "documents.revision.review")).thenReturn(true);
+        AssistantService.Answer mine = service.ask(user, "tôi làm được gì");
+        assertThat(mine.kind()).isEqualTo("PERSON");
+        assertThat(mine.items()).extracting(AssistantService.Item::permissionCode).containsExactly("documents.revision.review");
+    }
+
+    @Test
+    void aWhyQuestionIsMarkedSoTheScreenCanSayWhy() {
+        assertThat(service.ask(user, "vì sao tôi không phê duyệt được tài liệu").explain()).isTrue();
+        assertThat(service.ask(user, "tôi muốn phê duyệt tài liệu").explain()).isFalse();
+    }
+
+    @Test
+    void aUsernameWinsOverAProfileNameThatItContains() {
+        UserAccount other = new UserAccount();
+        other.setId(UUID.randomUUID());
+        other.setUsername("approver.test1");
+        when(users.findByUsernameIgnoreCase("approver.test1")).thenReturn(java.util.Optional.of(other));
+        when(catalog.activeProfileNames()).thenReturn(List.of("Approver"));
+        when(permissions.hasPermission(user, "settings.user.view")).thenReturn(true);
+        when(permissions.hasPermission(user, "security.access_profiles.view")).thenReturn(true);
+        assertThat(service.ask(user, "approver.test1 làm được gì").kind()).isEqualTo("PERSON");
     }
 }

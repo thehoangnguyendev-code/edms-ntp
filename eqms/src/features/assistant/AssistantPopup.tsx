@@ -10,7 +10,7 @@ type Turn = { question: string; answer?: AssistantAnswer; failed?: boolean };
 
 const prettify = (code: string) => code.toLowerCase().split("_").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 
-const AnswerItem: React.FC<{ item: AssistantItem }> = ({ item }) => {
+const AnswerItem: React.FC<{ item: AssistantItem; explain?: boolean }> = ({ item, explain }) => {
   const [details, setDetails] = useState(false);
   const when = item.statuses.length > 0 && !item.statuses.includes("ANY") ? item.statuses.map(prettify).join(", ") : null;
   return (
@@ -20,6 +20,11 @@ const AnswerItem: React.FC<{ item: AssistantItem }> = ({ item }) => {
         <Badge color={item.held ? "emerald" : "amber"} size="xs">{item.held ? tr("You hold it") : tr("You do not hold it")}</Badge>
       </p>
       <p>{tr("Permission")}: <b>{item.permissionName ?? item.permissionCode}</b></p>
+      {explain && (
+        <p className="font-medium text-slate-800">
+          {!item.held ? tr("You cannot do this because you do not hold this permission.") : item.requiredRelations.length > 0 ? tr("You hold the permission, but it works only on a record where you are named in the flow.") : tr("You hold the permission, so the permission is not what stops you; check the status of the record.")}
+        </p>
+      )}
       {when && <p>{tr("When the record is")}: {when}</p>}
       {item.requiredRelations.length > 0 && <p>{item.relationMatchRule === "ALL" ? tr("And all of") : tr("And one of")}: {item.requiredRelations.join(", ")}</p>}
       {item.forbiddenRelations.length > 0 && <p>{tr("But not")}: {item.forbiddenRelations.join(", ")}</p>}
@@ -30,12 +35,38 @@ const AnswerItem: React.FC<{ item: AssistantItem }> = ({ item }) => {
   );
 };
 
-const AnswerList: React.FC<{ items: AssistantItem[] }> = ({ items }) => {
+/** What an Access Profile gives, or what a person may do: one line per action, no detail card. */
+const AnswerSummary: React.FC<{ answer: AssistantAnswer }> = ({ answer }) => {
+  // one line per record: "Revision: Complete Approval, Reject Approval"
+  const groups = new Map<string, string[]>();
+  answer.items.forEach((item) => {
+    const list = groups.get(item.objectType) ?? [];
+    const action = prettify(item.actionCode);
+    if (!list.includes(action)) list.push(action);
+    groups.set(item.objectType, list);
+  });
+  return (
+    <div className="space-y-1.5 rounded-lg border border-slate-200 bg-white p-3 text-xs text-slate-700">
+      <p className="text-sm font-semibold text-slate-900">
+        {answer.kind === "PROFILE" ? tr("Access Profile") : tr("Person")}: {answer.subject}
+      </p>
+      {groups.size === 0 ? <p>{tr("No action in the catalogue is covered.")}</p> : (
+        <ul className="space-y-1">
+          {[...groups].map(([record, actions]) => (
+            <li key={record}><span className="font-medium text-slate-900">{prettify(record)}</span>: {actions.join(", ")}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+};
+
+const AnswerList: React.FC<{ items: AssistantItem[]; explain?: boolean }> = ({ items, explain }) => {
   const [all, setAll] = useState(false);
   const shown = all ? items : items.slice(0, 1);
   return (
     <>
-      {shown.map((item) => <AnswerItem key={`${item.objectType}|${item.actionCode}|${item.permissionCode}`} item={item} />)}
+      {shown.map((item) => <AnswerItem key={`${item.objectType}|${item.actionCode}|${item.permissionCode}`} item={item} explain={explain} />)}
       {!all && items.length > 1 && <button type="button" className="text-xs text-emerald-700 underline" onClick={() => setAll(true)}>{tr("Show other matches")} ({items.length - 1})</button>}
     </>
   );
@@ -85,7 +116,9 @@ export const AssistantPopup: React.FC = () => {
                 <p className="ml-8 rounded-lg bg-emerald-600 px-3 py-2 text-xs text-white">{turn.question}</p>
                 {turn.failed && <p className="text-xs text-red-600">{tr("The assistant could not answer. Try again.")}</p>}
                 {turn.answer?.status === "NO_MATCH" && <p className="text-xs text-slate-600">{tr("I have no information about this. Try other words, for example the action and the record.")}</p>}
-                {turn.answer && turn.answer.items.length > 0 && <AnswerList items={turn.answer.items} />}
+                {turn.answer?.status === "NOT_ALLOWED" && <p className="text-xs text-slate-600">{tr("You do not have permission to see this information.")}</p>}
+                {turn.answer?.status === "OK" && turn.answer.kind && turn.answer.kind !== "CATALOGUE" && <AnswerSummary answer={turn.answer} />}
+                {turn.answer?.status === "OK" && (!turn.answer.kind || turn.answer.kind === "CATALOGUE") && turn.answer.items.length > 0 && <AnswerList items={turn.answer.items} explain={turn.answer.explain} />}
               </div>
             ))}
             <div ref={end} />

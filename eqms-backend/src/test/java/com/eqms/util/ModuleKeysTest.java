@@ -14,6 +14,7 @@ class ModuleKeysTest {
         assertThat(ModuleKeys.same("security-authorization", "security")).isTrue();
         assertThat(ModuleKeys.same("DOCUMENT_CONTROL", "documents")).isTrue();
         assertThat(ModuleKeys.same("Backup & Restore", "BACKUP_RESTORE")).isTrue();
+        assertThat(ModuleKeys.same("audit", "audittrail")).isTrue();
         assertThat(ModuleKeys.same("training", "documents")).isFalse();
         // a sub-menu is part of the level-1 menu it is under
         assertThat(ModuleKeys.same("CONTROLLED_COPIES", "documents")).isTrue();

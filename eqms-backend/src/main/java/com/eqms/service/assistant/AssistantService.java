@@ -24,14 +24,21 @@ public class AssistantService {
     public record Item(String moduleKey, String objectType, String actionCode, List<String> statuses, String permissionCode, String permissionName, boolean held,
                        String relationMatchRule, List<String> requiredRelations, List<String> forbiddenRelations, List<String> grantingProfiles, String basis) {}
 
-    public record Answer(String status, List<Item> items) {}
+    /** kind: CATALOGUE (what is needed to do something), PROFILE (what an Access Profile gives), PERSON (what a person may do). explain: the question asked why something is not possible. */
+    public record Answer(String status, List<Item> items, String kind, String subject, boolean explain) {
+        public Answer(String status, List<Item> items) {
+            this(status, items, "CATALOGUE", null, false);
+        }
+    }
 
     private final AssistantCatalog catalog;
     private final PermissionEvaluationService permissions;
+    private final com.eqms.repository.UserAccountRepository users;
 
-    public AssistantService(AssistantCatalog catalog, PermissionEvaluationService permissions) {
+    public AssistantService(AssistantCatalog catalog, PermissionEvaluationService permissions, com.eqms.repository.UserAccountRepository users) {
         this.catalog = catalog;
         this.permissions = permissions;
+        this.users = users;
     }
 
     public Answer ask(UserAccount user, String question) {
@@ -40,6 +47,12 @@ public class AssistantService {
         }
         if (question == null || question.isBlank()) throw new IllegalArgumentException("ASSISTANT_QUESTION_REQUIRED");
         if (question.length() > MAX_QUESTION) throw new IllegalArgumentException("ASSISTANT_QUESTION_TOO_LONG");
+        String folded = AssistantQuestion.fold(question);
+        if (AssistantQuestion.asksWhatIsAllowed(folded)) {
+            Answer about = aboutProfileOrPerson(user, question, folded);
+            if (about != null) return about;
+        }
+        boolean explain = AssistantQuestion.asksWhy(folded);
         Set<String> words = AssistantQuestion.words(question);
         if (words.isEmpty()) return new Answer("NO_MATCH", List.of());
 
@@ -61,7 +74,9 @@ public class AssistantService {
                 if (verbs.stream().noneMatch(v -> matches(actionTokens, v))) continue;
             }
             int score = 0;
-            for (String word : words) if (matches(tokens, word)) score++;
+            for (String word : words) if (matches(tokens, word)) score += 2;
+            // the action code is the verb itself (PUBLISH for "publish") breaks a tie against an entry that only mentions the verb in a longer name
+            if (score > 0 && verbs.stream().anyMatch(v -> java.util.Arrays.asList(AssistantQuestion.fold(entry.actionCode()).split(" ")).contains(v))) score += 1;
             if (score > 0) scored.add(new Scored(entry, score));
         }
         // the entry that matches most of the question first; the same score keeps the catalogue order, so the answer is stable
@@ -79,7 +94,41 @@ public class AssistantService {
                     e.relations().stream().filter(AssistantCatalog.Relation::forbidden).map(AssistantCatalog.Relation::name).toList(),
                     profiles, e.permissionOnly() ? "Permission " + e.permissionCode() : "Workflow policy " + e.objectType() + " / " + e.actionCode()));
         }
-        return new Answer(items.isEmpty() ? "NO_MATCH" : "OK", List.copyOf(items));
+        return new Answer(items.isEmpty() ? "NO_MATCH" : "OK", List.copyOf(items), "CATALOGUE", null, explain);
+    }
+
+    static final int MAX_LISTED = 60;
+
+    /** "What does the profile X give" / "what can person Y do" / "what can I do": a profile or a person named in the question. Null when the question names neither. */
+    private Answer aboutProfileOrPerson(UserAccount asker, String question, String folded) {
+        UserAccount target = null;
+        for (String token : question.trim().split("[\\s,?!;:]+")) {
+            if (token.length() < 3 || token.length() > 100) continue;
+            target = users.findByUsernameIgnoreCase(token.replaceAll("[.]+$", "")).orElse(null);
+            if (target != null) break;
+        }
+        String profile = catalog.activeProfileNames().stream()
+                .filter(n -> { String f = AssistantQuestion.fold(n.replace("(standard profile)", "")); return f.length() >= 3 && (" " + folded + " ").contains(" " + f + " "); })
+                .findFirst().orElse(null);
+        if (target == null && profile != null) {
+            if (!permissions.hasPermission(asker, "security.access_profiles.view")) return new Answer("NOT_ALLOWED", List.of(), "PROFILE", profile, false);
+            Set<String> codes = catalog.permissionCodesOfProfile(profile);
+            return new Answer("OK", listed(catalog.entries().stream().filter(e -> codes.contains(e.permissionCode())).toList(), true), "PROFILE", profile, false);
+        }
+        boolean self = target == null && AssistantQuestion.asksAboutSelf(folded);
+        if (target == null && !self) return null;
+        if (target != null && !target.getId().equals(asker.getId()) && !permissions.hasPermission(asker, "settings.user.view")) {
+            return new Answer("NOT_ALLOWED", List.of(), "PERSON", target.getUsername(), false);
+        }
+        UserAccount subject = self ? asker : target;
+        return new Answer("OK", listed(catalog.entries().stream().filter(e -> permissions.hasPermission(subject, e.permissionCode())).toList(), true), "PERSON", subject.getUsername(), false);
+    }
+
+    private List<Item> listed(List<AssistantCatalog.Entry> entries, boolean held) {
+        return entries.stream().limit(MAX_LISTED).map(e -> new Item(e.moduleKey(), e.objectType(), e.actionCode(), e.statuses(), e.permissionCode(), e.permissionName(), held, e.matchRule(),
+                e.relations().stream().filter(r -> !r.forbidden()).map(AssistantCatalog.Relation::name).toList(),
+                e.relations().stream().filter(AssistantCatalog.Relation::forbidden).map(AssistantCatalog.Relation::name).toList(), List.of(),
+                e.permissionOnly() ? "Permission " + e.permissionCode() : "Workflow policy " + e.objectType() + " / " + e.actionCode())).toList();
     }
 
     static boolean matches(Set<String> tokens, String word) {

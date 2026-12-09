@@ -38,4 +38,32 @@ describe("Assistant popup", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
     await waitFor(() => expect(screen.getByText(/I have no information/)).toBeTruthy());
   });
+
+  const ask = async (question: string) => {
+    render(<AssistantPopup />);
+    fireEvent.click(screen.getByRole("button", { name: "Assistant" }));
+    fireEvent.change(screen.getByLabelText("Ask the assistant"), { target: { value: question } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+  };
+  const item = (over: object = {}) => ({ moduleKey: "DOCUMENT_CONTROL", objectType: "REVISION", actionCode: "COMPLETE_APPROVAL", statuses: ["PENDING_APPROVAL"], permissionCode: "documents.revision.approve",
+    permissionName: "Approve Revision", held: false, relationMatchRule: "ANY", requiredRelations: [], forbiddenRelations: [], grantingProfiles: [], basis: "x", ...over });
+
+  it("lists what an Access Profile gives, one line per action", async () => {
+    state.ask.mockResolvedValue({ status: "OK", kind: "PROFILE", subject: "Approver", items: [item({ held: true })] });
+    await ask("what can Approver do");
+    await waitFor(() => expect(screen.getByText(/Approver$/)).toBeTruthy());
+    expect(screen.getByText(/Complete Approval/)).toBeTruthy();
+  });
+
+  it("says plainly when the person may not see a profile or a person", async () => {
+    state.ask.mockResolvedValue({ status: "NOT_ALLOWED", kind: "PERSON", subject: "x", items: [] });
+    await ask("what can x do");
+    await waitFor(() => expect(screen.getByText(/do not have permission to see/)).toBeTruthy());
+  });
+
+  it("answers a why question with the reason", async () => {
+    state.ask.mockResolvedValue({ status: "OK", explain: true, items: [item()] });
+    await ask("why can't I approve");
+    await waitFor(() => expect(screen.getByText(/do not hold this permission/)).toBeTruthy());
+  });
 });

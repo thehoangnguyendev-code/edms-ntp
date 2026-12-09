@@ -19,7 +19,7 @@ public final class ModuleKeys {
             Map.entry("notifications", "notifications"), Map.entry("preferences", "preferences"), Map.entry("systeminformation", "system-information"),
             Map.entry("training", "training"), Map.entry("trainingmanagement", "training"),
             Map.entry("report", "reports"), Map.entry("reports", "reports"),
-            Map.entry("audittrail", "audit-trail"),
+            Map.entry("audittrail", "audit-trail"), Map.entry("audit", "audit-trail"),
             Map.entry("backup", "backup"), Map.entry("backuprestore", "backup"), Map.entry("backup&restore", "backup"),
             Map.entry("security", "security"), Map.entry("securityauthorization", "security"),
             Map.entry("settings", "settings"), Map.entry("appsettings", "settings"), Map.entry("applicationsettings", "settings"),
