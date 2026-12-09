@@ -11,6 +11,8 @@ build-errors.txt
 cp.txt
 classpath.txt
 META-INF/
+# registers the throwaway database of the Spring tests; without it a test would look for the database of a running environment
+!src/test/resources/META-INF/
 .log
 *.log
 *.err

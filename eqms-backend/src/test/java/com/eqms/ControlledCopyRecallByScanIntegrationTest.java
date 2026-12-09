@@ -46,6 +46,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import org.junit.jupiter.api.Tag;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -62,6 +63,7 @@ import static org.mockito.Mockito.when;
  */
 @SpringBootTest
 @Transactional
+@Tag("needs-seeded-data")
 class ControlledCopyRecallByScanIntegrationTest {
 
     @Autowired private ControlledCopyRecallBatchService recallService;

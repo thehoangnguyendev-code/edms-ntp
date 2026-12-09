@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.Tag;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -51,6 +52,7 @@ class DashboardEffectiveDocumentsByTypeIntegrationTest {
     }
 
     @Test
+    @Tag("needs-seeded-data")
     void personWithNoDocumentAccess_seesNoDocumentControlFigures() {
         assertThat(documentRepository.countByStatus_Code("ACTIVE")).as("DEV has effective documents to hide").isPositive();
         UserAccount outsider = new UserAccount();

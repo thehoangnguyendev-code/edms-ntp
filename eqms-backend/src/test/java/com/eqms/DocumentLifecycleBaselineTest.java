@@ -23,6 +23,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.Tag;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -43,6 +44,7 @@ import static org.mockito.Mockito.doNothing;
  * 068/069 -- not a mocked one.
  */
 @SpringBootTest
+@Tag("needs-seeded-data")
 class DocumentLifecycleBaselineTest {
 
     @Autowired private DocumentService documentService;

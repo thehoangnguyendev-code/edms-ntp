@@ -26,6 +26,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.Tag;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -40,6 +41,7 @@ import static org.mockito.Mockito.doReturn;
  * reaches Effective. One signature token covers the whole batch. MinIO/ClamAV/Graph are stubbed.
  */
 @SpringBootTest
+@Tag("needs-seeded-data")
 class LegacyBatchImportFullFlowTest {
 
     @Autowired private DocumentService documentService;

@@ -7,6 +7,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import org.junit.jupiter.api.Tag;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -44,6 +45,7 @@ class RecallByScanMigrationIntegrationTest {
             "ADMIN_NO_BYPASS_SET");
 
     @Test
+    @Tag("needs-seeded-data")
     void document_and_controlled_copy_blanket_visibility_is_held_only_by_dco_and_administrator_sets() {
         // V540 granted the dedicated permissions to every set that relied on an administration permission; V542 (owner
         // decision) removed them again from the sets that are neither DCO nor Administrator.
@@ -75,6 +77,7 @@ class RecallByScanMigrationIntegrationTest {
     }
 
     @Test
+    @Tag("needs-seeded-data")
     void other_sets_may_hold_uncontrolled_copy_blanket_visibility_only_because_they_decide_requests() {
         // V540 kept uncontrolled_copy.view_all for sets that approve, reject or distribute uncontrolled copy requests, because
         // an approver must see the requests they decide (before, those permissions implied seeing every copy). This is OUTSIDE

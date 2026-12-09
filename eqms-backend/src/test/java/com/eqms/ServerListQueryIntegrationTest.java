@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import org.junit.jupiter.api.Tag;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -45,6 +46,7 @@ class ServerListQueryIntegrationTest {
     }
 
     @Test
+    @Tag("needs-seeded-data")
     void accessProfileCountsAndNamesAreSortedBeforePagination() {
         for (String key : List.of("name", "type", "permissionSetCount", "assignedUserCount", "createdAt", "updatedAt")) {
             var full = profiles.listProfiles(0, 100, null, null, null, null, null, null, null, key, "desc");
@@ -59,6 +61,7 @@ class ServerListQueryIntegrationTest {
     }
 
     @Test
+    @Tag("needs-seeded-data")
     void scopedAuditFiltersAndCountsBeforePagingWithoutReturningAnotherObjectsRows() {
         var objects = documents.findAll();
         UUID first = objects.getFirst().getId();
@@ -82,6 +85,7 @@ class ServerListQueryIntegrationTest {
     }
 
     @Test
+    @Tag("needs-seeded-data")
     void proposedPeopleLookupAppliesGroupAndLiteralSearchBeforePaging() {
         var first = proposal.queryPeople(actor, "", null, null, 1, 1);
         var next = proposal.queryPeople(actor, "", null, null, 2, 1);
@@ -97,6 +101,7 @@ class ServerListQueryIntegrationTest {
     }
 
     @Test
+    @Tag("needs-seeded-data")
     void participantSqlScopesCountsAndPagesBeforeReturningRows() {
         UUID activity = UUID.randomUUID(), other = UUID.randomUUID(), session = UUID.randomUUID(), secondSession = UUID.randomUUID(), otherSession = UUID.randomUUID();
         UUID dept = jdbc.queryForObject("select id from departments order by id limit 1", UUID.class);
@@ -140,6 +145,7 @@ class ServerListQueryIntegrationTest {
         assertThat(empty.effectivePermissionCount()).isEqualTo(full.effectivePermissionCount());
     }
 
+    @Tag("needs-seeded-data")
     @Test void assignedUsersPageKeepsAllIdsAndLimitsTheRenderedRows() {
         var profile = profiles.listProfiles(0, 100, null, null, null, null, null, null, null, "assignedUserCount", "desc").getContent().getFirst();
         var full = profiles.getAssignedUsers(profile.id());

@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.Tag;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -73,6 +74,7 @@ public class ControlledCopyListAuthorizationIntegrationTest {
     }
 
     @Test
+    @Tag("needs-seeded-data")
     void list_includesRecordsRequestedByCurrentUser() {
         UserAccount requester = userAccountRepository.findByUsername("admin")
                 .orElseThrow(() -> new AssertionError("Seeded 'admin' user not found"));
@@ -110,6 +112,7 @@ public class ControlledCopyListAuthorizationIntegrationTest {
     }
 
     @Test
+    @Tag("needs-seeded-data")
     void list_paginationReturnsExactPageSize_andTotalMatchesFullResultCount() {
         UserAccount requester = userAccountRepository.findByUsername("admin")
                 .orElseThrow(() -> new AssertionError("Seeded 'admin' user not found"));
@@ -130,6 +133,7 @@ public class ControlledCopyListAuthorizationIntegrationTest {
     }
 
     @Test
+    @Tag("needs-seeded-data")
     void list_excludesRecordsTheCurrentUserHasNoRelationshipTo() {
         // Pick a copy requested by 'admin', then find some other seeded user who is provably
         // unrelated to it (not the requester/recipient/any lifecycle actor on the copy, not the
@@ -179,6 +183,7 @@ public class ControlledCopyListAuthorizationIntegrationTest {
 
     /** Decision DOC-VISIBILITY-2026-10-06: without the blanket copy permission a user sees exactly the copies they are the named recipient of. */
     @Test
+    @Tag("needs-seeded-data") // expects a recipient who is named in no revision flow (see VISIBILITY-TIERS-2026-11-20)
     void list_showsAUserWithoutTheBlanketPermissionOnlyTheCopiesTheyAreTheRecipientOf() {
         List<ControlledCopyRecord> all = controlledCopyRepository.findAll();
         UserAccount recipient = all.stream()
@@ -202,6 +207,7 @@ public class ControlledCopyListAuthorizationIntegrationTest {
 
     /** A copy someone else holds is not visible to the person who merely requested it, nor to document participants. */
     @Test
+    @Tag("needs-seeded-data")
     void list_hidesACopyFromItsRequesterWhenTheyAreNotTheRecipient() {
         // Do not silently skip when the demo contains only privileged requesters.
         // Both inserted fixture rows are rolled back with this test transaction.

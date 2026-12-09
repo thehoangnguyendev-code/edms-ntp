@@ -22,6 +22,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.Tag;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -35,6 +36,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * itself: a user assigned then removed as Author, with no other role on the Document.
  */
 @SpringBootTest
+@Tag("needs-seeded-data")
 class DocumentStakeholderVisibilityTest {
 
     @Autowired private DocumentService documentService;

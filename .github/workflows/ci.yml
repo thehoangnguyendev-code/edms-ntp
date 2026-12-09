@@ -1,0 +1,62 @@
+name: CI
+
+# Runs on every push to main and every pull request. It uses no secret and no data of any environment: the backend tests start their
+# own PostgreSQL, Redis and MinIO (Testcontainers) and remove them afterwards.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TZ: Asia/Ho_Chi_Minh
+
+jobs:
+  frontend:
+    name: Frontend (types and tests)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: eqms
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: eqms/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit -p .
+      - run: npm test
+
+  backend:
+    name: Backend (tests)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: eqms-backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - run: bash ./mvnw -B test
+      # The test results are kept with the commit as evidence of what was run.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backend-test-reports-${{ github.sha }}
+          path: eqms-backend/target/surefire-reports/
+          retention-days: 90

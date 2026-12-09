@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import org.junit.jupiter.api.Tag;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -85,6 +86,7 @@ class SqlInjectionRegressionIntegrationTest {
     }
 
     @Test
+    @Tag("needs-seeded-data")
     void auditTrailListTreatsSearchAndSortAsValuesNeverAsSql() {
         var baseline = audit.list(null, "All", "All", null, "All", null, null, null, null, null, null, null,
                 "timestamp", "desc", 1, 3);
@@ -105,6 +107,7 @@ class SqlInjectionRegressionIntegrationTest {
     }
 
     @Test
+    @Tag("needs-seeded-data")
     void trainingLibraryAndGlobalSearchTreatPayloadsAsValues() {
         assertThat(assessments.page(admin, BOOLEAN_PAYLOAD, null, null, "updatedAt", "desc", 1, 3)).isNotNull();
         assertThat(assessments.page(admin, null, null, null, "updatedAt;SELECT pg_sleep(2)", "desc", 1, 3)).isNotNull();
@@ -115,6 +118,7 @@ class SqlInjectionRegressionIntegrationTest {
     }
 
     @Test
+    @Tag("needs-seeded-data")
     void myTrainingRefusesAnUnknownSortInsteadOfPuttingItIntoOrderBy() {
         assertThat(myTraining.list(admin, "tasks", Map.of("search", BOOLEAN_PAYLOAD))).isNotNull();
         assertThatThrownBy(() -> myTraining.list(admin, "tasks", Map.of("sortBy", "dueDate;SELECT pg_sleep(2)")))
@@ -123,6 +127,7 @@ class SqlInjectionRegressionIntegrationTest {
     }
 
     @Test
+    @Tag("needs-seeded-data")
     void groupAndIdentifierWhitelistsRefuseInjectedNamesBeforeSqlRuns() {
         assertThat(activities.peopleGroups(admin, "DEPARTMENT")).isNotNull();
         assertThatThrownBy(() -> activities.peopleGroups(admin, "DEPARTMENT;SELECT pg_sleep(2)"))
