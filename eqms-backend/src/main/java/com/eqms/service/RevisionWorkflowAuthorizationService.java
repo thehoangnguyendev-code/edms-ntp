@@ -208,6 +208,10 @@ public class RevisionWorkflowAuthorizationService {
                 }
                 yield null;
             }
+            case PREVIEW_REVIEW_SNAPSHOT -> {
+                // Only the policies decide: there is one for each status in which the snapshot is for the flow (a missing one denies).
+                yield null;
+            }
             case COMPLETE_REVIEW, REJECT_REVIEW -> {
                 if (!isPendingReview) yield stateError(action, revisionId, currentStatus, "PENDING_REVIEW");
                 yield null;

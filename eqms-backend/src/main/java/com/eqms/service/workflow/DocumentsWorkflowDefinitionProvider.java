@@ -57,6 +57,7 @@ public class DocumentsWorkflowDefinitionProvider implements WorkflowDefinitionPr
                 WorkflowActorType.ACCESS_PROFILE));
         actors.put("GENERATE_REVIEW_SNAPSHOT", workspaceManagers);
         actors.put("REGENERATE_SNAPSHOT", workspaceManagers);
+        actors.put("PREVIEW_REVIEW_SNAPSHOT", EnumSet.of(WorkflowActorType.AUTHOR));
         actors.put("COMPLETE_REVIEW", EnumSet.of(WorkflowActorType.ASSIGNED_REVIEWER));
         actors.put("REJECT_REVIEW", EnumSet.of(WorkflowActorType.ASSIGNED_REVIEWER));
         actors.put("COMPLETE_APPROVAL", EnumSet.of(WorkflowActorType.ASSIGNED_APPROVER));

@@ -6,6 +6,7 @@ import com.eqms.entity.UserAccount;
 import com.eqms.entity.WorkflowActionPolicy;
 import com.eqms.enums.RevisionWorkflowAction;
 import com.eqms.repository.DocumentRevisionRepository;
+import com.eqms.repository.RevisionWorkflowParticipantRepository;
 import com.eqms.repository.WorkflowActionPolicyRelationRepository;
 import com.eqms.service.authorization.ResolvedPolicy;
 import com.eqms.service.authorization.ResourceAuthorizationAdapter;
@@ -39,17 +40,20 @@ public class RevisionResourceAdapter implements ResourceAuthorizationAdapter {
     private final RevisionWorkflowAuthorizationService revisionWorkflowAuthorizationService;
     private final WorkflowActionPolicyService workflowActionPolicyService;
     private final WorkflowActionPolicyRelationRepository workflowActionPolicyRelationRepository;
+    private final RevisionWorkflowParticipantRepository revisionWorkflowParticipantRepository;
 
     public RevisionResourceAdapter(
             DocumentRevisionRepository revisionRepository,
             RevisionWorkflowAuthorizationService revisionWorkflowAuthorizationService,
             WorkflowActionPolicyService workflowActionPolicyService,
-            WorkflowActionPolicyRelationRepository workflowActionPolicyRelationRepository
+            WorkflowActionPolicyRelationRepository workflowActionPolicyRelationRepository,
+            RevisionWorkflowParticipantRepository revisionWorkflowParticipantRepository
     ) {
         this.revisionRepository = revisionRepository;
         this.revisionWorkflowAuthorizationService = revisionWorkflowAuthorizationService;
         this.workflowActionPolicyService = workflowActionPolicyService;
         this.workflowActionPolicyRelationRepository = workflowActionPolicyRelationRepository;
+        this.revisionWorkflowParticipantRepository = revisionWorkflowParticipantRepository;
     }
 
     @Override
@@ -118,6 +122,11 @@ public class RevisionResourceAdapter implements ResourceAuthorizationAdapter {
         }
         if (revisionWorkflowAuthorizationService.isPendingApprover(actor, revision)) {
             relations.add("ASSIGNED_APPROVER");
+        }
+        // Anyone the flow of this revision names, whether or not their step is still pending (the review snapshot stays open to them).
+        if (actor != null && actor.getId() != null && revision.getId() != null
+                && revisionWorkflowParticipantRepository.countByRevision_IdAndUser_Id(revision.getId(), actor.getId()) > 0) {
+            relations.add("FLOW_PARTICIPANT");
         }
         return relations;
     }

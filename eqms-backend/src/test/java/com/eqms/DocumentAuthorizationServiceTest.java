@@ -12,7 +12,6 @@ import com.eqms.repository.DocumentWorkflowParticipantRepository;
 import com.eqms.repository.RevisionWorkflowParticipantRepository;
 import com.eqms.repository.UserAccessProfileRepository;
 import com.eqms.service.DocumentAuthorizationService;
-import com.eqms.service.LifecycleStatePolicyEvaluator;
 import com.eqms.service.PermissionEvaluationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -50,7 +49,6 @@ class DocumentAuthorizationServiceTest {
     @Mock private RevisionWorkflowParticipantRepository revisionWorkflowParticipantRepository;
     @Mock private DocumentRevisionRepository documentRevisionRepository;
     @Mock private PermissionEvaluationService permissionEvaluationService;
-    @Mock private LifecycleStatePolicyEvaluator lifecycleStatePolicyEvaluator;
     @Mock private DocumentRelationRepository documentRelationRepository;
     @Mock private com.eqms.service.SystemConfigurationService systemConfigurationService;
 

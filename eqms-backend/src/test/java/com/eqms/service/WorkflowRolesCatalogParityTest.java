@@ -44,7 +44,6 @@ class WorkflowRolesCatalogParityTest {
     @Mock private RevisionWorkflowParticipantRepository revisionWorkflowParticipantRepository;
     @Mock private DocumentRevisionRepository documentRevisionRepository;
     @Mock private PermissionEvaluationService permissionEvaluationService;
-    @Mock private LifecycleStatePolicyEvaluator lifecycleStatePolicyEvaluator;
     @Mock private com.eqms.repository.DocumentRelationRepository documentRelationRepository;
     @Mock private DocumentMasterWorkflowAuthorizationService documentMasterWorkflowAuthorizationService;
     @Mock private RevisionWorkflowAuthorizationService revisionWorkflowAuthorizationService;
@@ -65,7 +64,6 @@ class WorkflowRolesCatalogParityTest {
                 revisionWorkflowParticipantRepository,
                 documentRevisionRepository,
                 permissionEvaluationService,
-                lifecycleStatePolicyEvaluator,
                 documentRelationRepository,
                 documentMasterWorkflowAuthorizationService,
                 revisionWorkflowAuthorizationService,

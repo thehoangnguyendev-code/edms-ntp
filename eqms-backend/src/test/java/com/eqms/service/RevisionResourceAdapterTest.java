@@ -34,6 +34,7 @@ class RevisionResourceAdapterTest {
     @Mock private RevisionWorkflowAuthorizationService revisionWorkflowAuthorizationService;
     @Mock private WorkflowActionPolicyService workflowActionPolicyService;
     @Mock private WorkflowActionPolicyRelationRepository workflowActionPolicyRelationRepository;
+    @Mock private com.eqms.repository.RevisionWorkflowParticipantRepository participantRepository;
 
     private RevisionResourceAdapter adapter;
     private UserAccount actor;
@@ -43,7 +44,7 @@ class RevisionResourceAdapterTest {
     @BeforeEach
     void setUp() {
         adapter = new RevisionResourceAdapter(revisionRepository, revisionWorkflowAuthorizationService,
-                workflowActionPolicyService, workflowActionPolicyRelationRepository);
+                workflowActionPolicyService, workflowActionPolicyRelationRepository, participantRepository);
         actor = new UserAccount();
         actor.setId(UUID.randomUUID());
         revisionId = UUID.randomUUID();
@@ -175,5 +176,19 @@ class RevisionResourceAdapterTest {
         when(revisionRepository.findById(revisionId)).thenReturn(Optional.empty());
 
         assertThat(adapter.checkPrecondition(revisionId, "SUBMIT_FOR_REVIEW")).isEmpty();
+    }
+
+    @Test
+    void resolveMatchedRelations_aPersonNamedInTheFlowIsAFlowParticipant_evenWhenTheirStepIsNotPending() {
+        when(participantRepository.countByRevision_IdAndUser_Id(revisionId, actor.getId())).thenReturn(1L);
+
+        assertThat(adapter.resolveMatchedRelations(actor, revisionId)).contains("FLOW_PARTICIPANT");
+    }
+
+    @Test
+    void resolveMatchedRelations_aPersonNotNamedInTheFlowIsNotAFlowParticipant() {
+        when(participantRepository.countByRevision_IdAndUser_Id(revisionId, actor.getId())).thenReturn(0L);
+
+        assertThat(adapter.resolveMatchedRelations(actor, revisionId)).doesNotContain("FLOW_PARTICIPANT");
     }
 }

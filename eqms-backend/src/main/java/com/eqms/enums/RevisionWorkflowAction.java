@@ -15,5 +15,7 @@ public enum RevisionWorkflowAction {
     CANCEL,
     OBSOLETE,
     UPGRADE_REVISION,
-    REGENERATE_SNAPSHOT
+    REGENERATE_SNAPSHOT,
+    /** Open the review snapshot of a revision that is in review (the author and the people named in the flow). */
+    PREVIEW_REVIEW_SNAPSHOT
 }

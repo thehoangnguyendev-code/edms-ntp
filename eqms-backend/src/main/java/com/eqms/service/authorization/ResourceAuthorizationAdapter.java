@@ -14,7 +14,7 @@ import java.util.UUID;
  *
  * <p>Policy resolution ({@link #resolvePolicy}) is also adapter-owned, not the engine's -- found
  * while building the Document Master adapter that its real enforcement is split across three
- * different mechanisms (a direct permission check for metadata edits, {@code lifecycle_state_policies}
+ * different mechanisms (a direct permission check for metadata edits, {@code workflow_action_policies}
  * for Cancel/Obsolete, and an unused {@code workflow_action_policies} row nobody actually reads),
  * unlike Revision which is uniformly {@code workflow_action_policies}-driven. The engine no longer
  * assumes one shared policy source; each adapter faithfully mirrors whatever its module's real

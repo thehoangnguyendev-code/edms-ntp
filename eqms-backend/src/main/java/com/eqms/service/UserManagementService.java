@@ -104,7 +104,6 @@ public class UserManagementService {
     private final NotificationDispatcher notificationDispatcher;
     private final EmailService emailService;
     private final WorkflowActionPolicyRepository workflowActionPolicyRepository;
-    private final LifecycleStatePolicyRepository lifecycleStatePolicyRepository;
     private final com.eqms.repository.UserAccessProfileRepository userAccessProfileRepository;
     private final SodConstraintService sodConstraintService;
 
@@ -255,7 +254,6 @@ public class UserManagementService {
             NotificationDispatcher notificationDispatcher,
             EmailService emailService,
             WorkflowActionPolicyRepository workflowActionPolicyRepository,
-            LifecycleStatePolicyRepository lifecycleStatePolicyRepository,
             com.eqms.repository.UserAccessProfileRepository userAccessProfileRepository,
             SodConstraintService sodConstraintService
     ) {
@@ -282,7 +280,6 @@ public class UserManagementService {
         this.notificationDispatcher = notificationDispatcher;
         this.emailService = emailService;
         this.workflowActionPolicyRepository = workflowActionPolicyRepository;
-        this.lifecycleStatePolicyRepository = lifecycleStatePolicyRepository;
         this.userAccessProfileRepository = userAccessProfileRepository;
         this.sodConstraintService = sodConstraintService;
     }
@@ -1369,9 +1366,7 @@ public class UserManagementService {
     }
 
     /**
-     * Batched (single IN(...) query per source table, no N+1) lookup of which lifecycle-policy
-     * tuples require each permission code, normalizing the actionCode/capabilityCode naming
-     * difference between {@link WorkflowActionPolicy} and {@link LifecycleStatePolicy}.
+     * Batched (single IN(...) query, no N+1) lookup of which workflow policies require each permission code.
      */
     Map<String, List<PermissionLifecycleUsageResponse>> buildLifecycleUsagesByPermissionCode(Set<String> codes) {
         if (codes.isEmpty()) {
@@ -1379,15 +1374,6 @@ public class UserManagementService {
         }
         Map<String, List<PermissionLifecycleUsageResponse>> result = new LinkedHashMap<>();
         for (WorkflowActionPolicy policy : workflowActionPolicyRepository.findAllByRequiredPermissionCodeInAndActiveTrue(codes)) {
-            // Document Master (objectType=DOCUMENT) completed its hybrid-engine cutover: real
-            // enforcement now comes exclusively from DocumentResourceAdapter, which reads
-            // lifecycle_state_policies and never touches this table (see
-            // DocumentMasterWorkflowAuthorizationService's class javadoc). Any workflow_action_policies
-            // row with objectType=DOCUMENT is a pre-cutover leftover that is never consulted at
-            // runtime -- surfacing it here would show the Admin a policy that doesn't actually apply.
-            if ("DOCUMENT".equals(policy.getObjectType())) {
-                continue;
-            }
             result.computeIfAbsent(policy.getRequiredPermissionCode(), k -> new ArrayList<>())
                     .add(new PermissionLifecycleUsageResponse(
                             policy.getObjectType(),
@@ -1396,20 +1382,6 @@ public class UserManagementService {
                             com.eqms.util.LifecycleStatusLabels.label(policy.getFromStatus()),
                             policy.getActionCode(),
                             com.eqms.util.LifecycleStatusLabels.actionLabel(policy.getActionCode())
-                    ));
-        }
-        for (LifecycleStatePolicy policy : lifecycleStatePolicyRepository.findAllByRequiredPermissionCodeInAndActiveTrue(codes)) {
-            if (policy.getRequiredPermissionCode() == null) {
-                continue;
-            }
-            result.computeIfAbsent(policy.getRequiredPermissionCode(), k -> new ArrayList<>())
-                    .add(new PermissionLifecycleUsageResponse(
-                            policy.getObjectType(),
-                            com.eqms.util.LifecycleStatusLabels.objectTypeLabel(policy.getObjectType()),
-                            policy.getStatusCode(),
-                            com.eqms.util.LifecycleStatusLabels.label(policy.getStatusCode()),
-                            policy.getCapabilityCode(),
-                            com.eqms.util.LifecycleStatusLabels.actionLabel(policy.getCapabilityCode())
                     ));
         }
         return result;

@@ -43,3 +43,11 @@ Nơi khác dùng bảng: `UserManagementService` (chữ ký bộ luật), `Audit
 - Bỏ `LifecycleCapability.VIEW`; bốn test VIEW của bộ chấm bỏ, test loại tài liệu chuyển sang PREVIEW.
 - Kiểm: chạy V949..V955 trên bản sao DB của DEV, với dòng state cố tình lệch (quyền, priority, dòng inactive, dòng mới) kết quả đúng; dòng AUTHOR làm migration dừng và không xóa gì. 7 lớp test đơn vị qua (12 test adapter, 2 test V955).
 - **Chưa kiểm**: chạy cả bộ test Spring (dùng DB DEV, không chạy theo quy tắc của dự án) và kiểm hai tài khoản thật trên DEV (Cancel, Obsolete, Reopen Document sau khi áp V955).
+
+## 7. Đã làm ở bước 3 và 4 (V956, V957)
+
+- **Q1 (ai xem bản chụp đang rà soát):** chọn theo đề xuất — tác giả (AUTHOR) và người có tên trong quy trình (FLOW_PARTICIPANT). V956 tạo 4 chính sách `PREVIEW_REVIEW_SNAPSHOT` (một cho mỗi trạng thái rà soát) trên REVISION; `SecureFileAccessService` gọi engine, lỗi engine thì từ chối (fail closed).
+- **Q2:** các dòng VIEW của Revision đã bỏ ở V955 (không có nơi nào đọc); không đổi hành vi.
+- **V957:** xoá bảng `lifecycle_state_policies`; xoá controller, service, evaluator, entity, enum `LifecycleCapability`, tab "State Capabilities", route `state-policies`, API frontend tương ứng. Ma trận hành động chỉ đọc chính sách quy trình.
+- **Phát hiện:** nhánh dữ liệu (cờ `lifecycle-policy-enabled`=true trong Docker) từng từ chối tác giả với bản chụp của bản nháp bị từ chối, nhánh cứng thì cho phép; nay engine cho phép tác giả (khớp nhánh cứng).
+- **Kiểm chứng:** tsc sạch; Vitest 258 test (security-authorization, filter, i18n, global-search) đạt; 190+ test Java đơn vị liên quan đạt (không chạy bộ Spring đầy đủ). Chưa áp V956/V957 lên DEV.

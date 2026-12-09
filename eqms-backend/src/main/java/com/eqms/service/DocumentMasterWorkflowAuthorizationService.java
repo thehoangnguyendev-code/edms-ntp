@@ -16,7 +16,7 @@ import org.springframework.stereotype.Service;
  * <p>DOCUMENT completed its hybrid-engine cutover (SECURITY_AUTHORIZATION_HYBRID_REFACTOR_PLAN.md
  * §7 cutover rule 5) on real UI/API traffic with zero decision mismatches over an observation
  * window spanning multiple actors and the full document lifecycle. {@link AuthorizationEngineService}
- * (via {@code DocumentResourceAdapter}, which reads {@code lifecycle_state_policies} directly and
+ * (via {@code DocumentResourceAdapter}, which reads {@code workflow_action_policies} and
  * does not call this class) is now the sole decision authority -- the previous
  * lifecycle-policy-evaluator branch and the legacy/new shadow comparison it existed to support have
  * been removed, not just switched off.

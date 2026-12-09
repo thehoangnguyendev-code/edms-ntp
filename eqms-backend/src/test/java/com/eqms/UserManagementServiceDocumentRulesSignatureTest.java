@@ -59,7 +59,6 @@ class UserManagementServiceDocumentRulesSignatureTest {
     @Mock private NotificationDispatcher notificationDispatcher;
     @Mock private EmailService emailService;
     @Mock private WorkflowActionPolicyRepository workflowActionPolicyRepository;
-    @Mock private LifecycleStatePolicyRepository lifecycleStatePolicyRepository;
     @Mock private UserAccessProfileRepository userAccessProfileRepository;
     @Mock private SodConstraintService sodConstraintService;
     @Mock private SecurityChangeSignatureService securityChangeSignatureService;
@@ -79,7 +78,7 @@ class UserManagementServiceDocumentRulesSignatureTest {
                 auditService, currentUserService, tokenService, passwordEncoder, auditTrailService,
                 systemConfigurationService, fileStorageService,
                 authorizationEngineService, notificationDispatcher, emailService,
-                workflowActionPolicyRepository, lifecycleStatePolicyRepository,
+                workflowActionPolicyRepository,
                 userAccessProfileRepository, sodConstraintService);
         ReflectionTestUtils.setField(service, "securityChangeSignatureService", securityChangeSignatureService);
         actor = new UserAccount();

@@ -46,6 +46,7 @@ class SecureFileAccessServiceTest {
     @Mock AuditTrailService auditTrailService;
     @Mock RevisionWorkflowParticipantRepository revisionWorkflowParticipantRepository;
     @Mock DocumentAuthorizationService documentAuthorizationService;
+    @Mock com.eqms.service.authorization.AuthorizationEngineService authorizationEngineService;
 
     @InjectMocks SecureFileAccessService service;
 
@@ -443,7 +444,9 @@ class SecureFileAccessServiceTest {
         when(effectivePermissionService.getEffectivePermissionResult(user)).thenReturn(notSuperAdmin());
         grantPermission("documents.revision.preview");
         // Participants-only (the default): the Co-Author is an assigned participant of this revision.
-        when(revisionWorkflowParticipantRepository.countByRevision_IdAndUser_Id(objectId, user.getId())).thenReturn(1L);
+        // The engine reads the PREVIEW_REVIEW_SNAPSHOT policy (AUTHOR or FLOW_PARTICIPANT); here the participant relation matches.
+        when(authorizationEngineService.authorize(any())).thenReturn(com.eqms.service.authorization.AuthorizationDecision.allow(
+                "documents.revision.preview", List.of(), List.of("FLOW_PARTICIPANT"), 1L, "PENDING_REVIEW", Map.of()));
         FileAccessContext participantCtx = new FileAccessContext("DOCUMENTS", "PENDING_REVIEW", null, null,
                 Map.of("revisionId", objectId.toString()));
         FileAccessDecision decision = service.check(user, FileAccessAction.VIEW_PREVIEW,

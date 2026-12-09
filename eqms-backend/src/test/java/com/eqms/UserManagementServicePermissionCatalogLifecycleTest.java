@@ -4,7 +4,6 @@ import com.eqms.auth.CurrentUserService;
 import com.eqms.auth.TokenService;
 import com.eqms.dto.user.PermissionCatalogFlatResponse;
 import com.eqms.dto.user.PermissionGroupResponse;
-import com.eqms.entity.LifecycleStatePolicy;
 import com.eqms.entity.Permission;
 import com.eqms.entity.WorkflowActionPolicy;
 import com.eqms.repository.*;
@@ -56,7 +55,6 @@ class UserManagementServicePermissionCatalogLifecycleTest {
     @Mock private NotificationDispatcher notificationDispatcher;
     @Mock private EmailService emailService;
     @Mock private WorkflowActionPolicyRepository workflowActionPolicyRepository;
-    @Mock private LifecycleStatePolicyRepository lifecycleStatePolicyRepository;
     @Mock private com.eqms.repository.UserAccessProfileRepository userAccessProfileRepository;
     @Mock private com.eqms.service.SodConstraintService sodConstraintService;
 
@@ -72,7 +70,7 @@ class UserManagementServicePermissionCatalogLifecycleTest {
                 auditService, currentUserService, tokenService, passwordEncoder, auditTrailService,
                 systemConfigurationService, fileStorageService,
                 authorizationEngineService, notificationDispatcher, emailService,
-                workflowActionPolicyRepository, lifecycleStatePolicyRepository,
+                workflowActionPolicyRepository,
                 userAccessProfileRepository, sodConstraintService
         );
     }
@@ -105,8 +103,6 @@ class UserManagementServicePermissionCatalogLifecycleTest {
         when(permissionRepository.findAll()).thenReturn(List.of(referenced));
         when(workflowActionPolicyRepository.findAllByRequiredPermissionCodeInAndActiveTrue(Set.of(referenced.getCode())))
                 .thenReturn(List.of(workflowPolicy(referenced.getCode())));
-        when(lifecycleStatePolicyRepository.findAllByRequiredPermissionCodeInAndActiveTrue(Set.of(referenced.getCode())))
-                .thenReturn(List.of());
 
         var page = service.getPermissionCatalogPaged(null, null, 1, 10, "code", "asc");
 
@@ -125,7 +121,6 @@ class UserManagementServicePermissionCatalogLifecycleTest {
         Permission unreferenced = permission("security.users.view", "security");
         when(permissionRepository.findAll()).thenReturn(List.of(unreferenced));
         when(workflowActionPolicyRepository.findAllByRequiredPermissionCodeInAndActiveTrue(any())).thenReturn(List.of());
-        when(lifecycleStatePolicyRepository.findAllByRequiredPermissionCodeInAndActiveTrue(any())).thenReturn(List.of());
 
         var page = service.getPermissionCatalogPaged(null, null, 1, 10, "code", "asc");
 
@@ -135,19 +130,17 @@ class UserManagementServicePermissionCatalogLifecycleTest {
     }
 
     @Test
-    void getPermissionCatalog_groupsIncludeLifecycleUsages_fromBothPolicySources() {
+    void getPermissionCatalog_groupsIncludeLifecycleUsages_forAnObjectTypeOtherThanRevision() {
         Permission p = permission("documents.controlled_copy.print", "documents");
         when(permissionRepository.findAll()).thenReturn(List.of(p));
+        WorkflowActionPolicy copyPolicy = new WorkflowActionPolicy();
+        copyPolicy.setObjectType("CONTROLLED_COPY");
+        copyPolicy.setActionCode("PRINT_COPY");
+        copyPolicy.setFromStatus("DISTRIBUTED");
+        copyPolicy.setRequiredPermissionCode(p.getCode());
+        copyPolicy.setActive(true);
         when(workflowActionPolicyRepository.findAllByRequiredPermissionCodeInAndActiveTrue(Set.of(p.getCode())))
-                .thenReturn(List.of());
-        LifecycleStatePolicy lcPolicy = new LifecycleStatePolicy();
-        lcPolicy.setObjectType("CONTROLLED_COPY");
-        lcPolicy.setCapabilityCode("PRINT");
-        lcPolicy.setStatusCode("ACTIVE");
-        lcPolicy.setRequiredPermissionCode(p.getCode());
-        lcPolicy.setActive(true);
-        when(lifecycleStatePolicyRepository.findAllByRequiredPermissionCodeInAndActiveTrue(Set.of(p.getCode())))
-                .thenReturn(List.of(lcPolicy));
+                .thenReturn(List.of(copyPolicy));
 
         List<PermissionGroupResponse> groups = service.getPermissionCatalog(null, null, null);
 
@@ -156,9 +149,7 @@ class UserManagementServicePermissionCatalogLifecycleTest {
         assertEquals(1, item.lifecycleUsages().size());
         assertEquals("CONTROLLED_COPY", item.lifecycleUsages().get(0).objectType());
         assertEquals("Controlled Copy", item.lifecycleUsages().get(0).objectTypeLabel());
-        assertEquals("PRINT", item.lifecycleUsages().get(0).action());
-        assertEquals("Print", item.lifecycleUsages().get(0).actionLabel());
-        assertEquals("Active", item.lifecycleUsages().get(0).fromStatusLabel());
+        assertEquals("PRINT_COPY", item.lifecycleUsages().get(0).action());
     }
 
     @Test
@@ -167,50 +158,31 @@ class UserManagementServicePermissionCatalogLifecycleTest {
         Permission b = permission("b.code", "mod");
         when(permissionRepository.findAll()).thenReturn(List.of(a, b));
         when(workflowActionPolicyRepository.findAllByRequiredPermissionCodeInAndActiveTrue(any())).thenReturn(List.of());
-        when(lifecycleStatePolicyRepository.findAllByRequiredPermissionCodeInAndActiveTrue(any())).thenReturn(List.of());
 
         service.getPermissionCatalogPaged(null, null, 1, 10, "code", "asc");
 
         org.mockito.Mockito.verify(workflowActionPolicyRepository, org.mockito.Mockito.times(1))
                 .findAllByRequiredPermissionCodeInAndActiveTrue(any());
-        org.mockito.Mockito.verify(lifecycleStatePolicyRepository, org.mockito.Mockito.times(1))
-                .findAllByRequiredPermissionCodeInAndActiveTrue(any());
     }
 
-    /**
-     * Regression for a real production data artifact: documents.document.cancel has both a
-     * workflow_action_policies row (objectType=DOCUMENT, pre-cutover leftover, never read at
-     * runtime -- see DocumentResourceAdapter, which only wires LifecycleStatePolicyRepository) and
-     * a lifecycle_state_policies row (the one actually enforced). Surfacing the orphaned
-     * workflow_action_policies row made the Admin-facing hint look like a duplicate/redundant
-     * policy. Only the real, enforced entry must appear.
-     */
+    /** Document Master rules are ordinary workflow policies since V955, so the permission shows where it is used for them too. */
     @Test
-    void getPermissionCatalog_excludesOrphanedDocumentWorkflowActionPolicy() {
+    void getPermissionCatalog_includesTheDocumentMasterWorkflowPolicy() {
         Permission p = permission("documents.document.cancel", "documents");
         when(permissionRepository.findAll()).thenReturn(List.of(p));
-
-        WorkflowActionPolicy orphaned = new WorkflowActionPolicy();
-        orphaned.setObjectType("DOCUMENT");
-        orphaned.setActionCode("CANCEL");
-        orphaned.setFromStatus("DRAFT");
-        orphaned.setRequiredPermissionCode(p.getCode());
-        orphaned.setActive(true);
+        WorkflowActionPolicy master = new WorkflowActionPolicy();
+        master.setObjectType("DOCUMENT");
+        master.setActionCode("CANCEL");
+        master.setFromStatus("DRAFT");
+        master.setRequiredPermissionCode(p.getCode());
+        master.setActive(true);
         when(workflowActionPolicyRepository.findAllByRequiredPermissionCodeInAndActiveTrue(Set.of(p.getCode())))
-                .thenReturn(List.of(orphaned));
-
-        LifecycleStatePolicy real = new LifecycleStatePolicy();
-        real.setObjectType("DOCUMENT");
-        real.setCapabilityCode("CANCEL");
-        real.setStatusCode("DRAFT");
-        real.setRequiredPermissionCode(p.getCode());
-        real.setActive(true);
-        when(lifecycleStatePolicyRepository.findAllByRequiredPermissionCodeInAndActiveTrue(Set.of(p.getCode())))
-                .thenReturn(List.of(real));
+                .thenReturn(List.of(master));
 
         List<PermissionGroupResponse> groups = service.getPermissionCatalog(null, null, null);
 
         var item = groups.get(0).permissions().get(0);
-        assertEquals(1, item.lifecycleUsages().size(), "orphaned workflow_action_policies row for objectType=DOCUMENT must not be surfaced");
+        assertEquals(1, item.lifecycleUsages().size());
+        assertEquals("DOCUMENT", item.lifecycleUsages().get(0).objectType());
     }
 }

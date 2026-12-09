@@ -1100,6 +1100,7 @@ public class WorkflowActionPolicyService {
                 case "SUBMIT_FOR_REVIEW"          -> "Submit for Review";
                 case "GENERATE_REVIEW_SNAPSHOT"   -> "Generate Review Snapshot";
                 case "REGENERATE_SNAPSHOT"        -> "Regenerate Snapshot";
+                case "PREVIEW_REVIEW_SNAPSHOT"    -> "Preview Review Snapshot";
                 case "COMPLETE_REVIEW"            -> "Complete Review";
                 case "REJECT_REVIEW"              -> "Reject Review";
                 case "COMPLETE_APPROVAL"          -> "Complete Approval";

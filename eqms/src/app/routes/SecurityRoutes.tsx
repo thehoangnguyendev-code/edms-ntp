@@ -72,11 +72,6 @@ export function securityRoutes() {
         <Route path="transitions" element={<Navigate to="/security/lifecycle-policies?tab=transitions" replace />} />
         <Route path="capabilities" element={<Navigate to="/security/lifecycle-policies?tab=capabilities" replace />} />
         <Route path="roles" element={<Navigate to="/security/lifecycle-policies?tab=roles" replace />} />
-        <Route path="state-policies">
-          <Route index element={<Navigate to="/security/lifecycle-policies?tab=capabilities" replace />} />
-          <Route path="new" element={<SecurityGuard permission="security.workflow_authorization.manage"><Suspense fallback={<LoadingFallback />}><LifecyclePolicyFormView /></Suspense></SecurityGuard>} />
-          <Route path=":id/edit" element={<SecurityGuard permission="security.workflow_authorization.manage"><Suspense fallback={<LoadingFallback />}><LifecyclePolicyFormView /></Suspense></SecurityGuard>} />
-        </Route>
         <Route path="new" element={<SecurityGuard permission="security.workflow_authorization.manage"><Suspense fallback={<LoadingFallback />}><LifecyclePolicyFormView /></Suspense></SecurityGuard>} />
         <Route path=":id/edit" element={<SecurityGuard permission="security.workflow_authorization.manage"><Suspense fallback={<LoadingFallback />}><LifecyclePolicyFormView /></Suspense></SecurityGuard>} />
         <Route path=":id/duplicate" element={<SecurityGuard permission="security.workflow_authorization.manage"><Suspense fallback={<LoadingFallback />}><WorkflowPolicyDuplicateView /></Suspense></SecurityGuard>} />

@@ -13,7 +13,7 @@ public final class AdministrativeOperationCatalog {
     private AdministrativeOperationCatalog() {}
     private static final Set<String> ADMIN_CONTROLLERS = Set.of(
             "AdministrativeNetworkPolicyController", "NotificationPolicyController", "NotificationAdministrationController", "SecurityAccessProfileController",
-            "SecurityPermissionSetController", "LifecycleStatePolicyController",
+            "SecurityPermissionSetController",
             "SodConstraintController", "WorkflowActionPolicyController", "ReportConfigurationController",
             "EmailTemplateController", "StorageUsageController", "SettingsAnnouncementController",
             "AccessReviewController", "KnowledgeShareOversightController",
@@ -49,7 +49,6 @@ public final class AdministrativeOperationCatalog {
             Map.entry("com.eqms.controller.training.TrainingSettingsController", Set.of("get", "update")),
             Map.entry("com.eqms.controller.SecurityPermissionSetController", Set.of("create", "update", "delete")),
             Map.entry("com.eqms.controller.SodConstraintController", Set.of("create", "update", "delete", "recordScan")),
-            Map.entry("com.eqms.controller.LifecycleStatePolicyController", Set.of("create", "update", "delete")),
             Map.entry("com.eqms.controller.WorkflowRoleController", Set.of("createCatalogEntry", "updateCatalogEntry", "deactivateCatalogEntry")),
             Map.entry("com.eqms.controller.WorkflowActionPolicyController", Set.of("createPolicy", "updatePolicy", "createDocumentTypeOverride", "duplicatePolicy", "activate", "deactivate", "resetToDefault")),
             Map.entry("com.eqms.controller.ControlledCopyPolicyController", Set.of("getPolicy", "savePolicy", "markingPreview")),

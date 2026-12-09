@@ -128,7 +128,7 @@ class RevisionActionCapabilityServiceTest {
             case COMPLETE_TRAINING -> "documents.revision.complete_training";
             case PUBLISH -> "documents.revision.publish";
             case CANCEL -> "documents.revision.cancel";
-            case OBSOLETE -> null;
+            case OBSOLETE, PREVIEW_REVIEW_SNAPSHOT -> null;
             case UPGRADE_REVISION -> "documents.revision.upgrade";
         };
     }

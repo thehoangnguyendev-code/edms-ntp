@@ -1,0 +1,34 @@
+Changes: 36 files, 49 symbols
+Affected processes: 118
+Risk level: critical
+
+Changed symbols:
+  Symbol RevisionWorkflowAction → eqms-backend/src/main/java/com/eqms/enums/RevisionWorkflowAction.java
+  Symbol ADMIN_CONTROLLERS → eqms-backend/src/main/java/com/eqms/security/AdministrativeOperationCatalog.java
+  Symbol AdministrativeOperationCatalog → eqms-backend/src/main/java/com/eqms/security/AdministrativeOperationCatalog.java
+  Symbol isWithinObjectScope → eqms-backend/src/main/java/com/eqms/service/RevisionResourceAdapter.java
+  Symbol checkPrecondition → eqms-backend/src/main/java/com/eqms/service/RevisionResourceAdapter.java
+  Symbol RevisionResourceAdapter → eqms-backend/src/main/java/com/eqms/service/RevisionResourceAdapter.java
+  Symbol RevisionResourceAdapter → eqms-backend/src/main/java/com/eqms/service/RevisionResourceAdapter.java
+  Symbol validateWorkflowState → eqms-backend/src/main/java/com/eqms/service/RevisionWorkflowAuthorizationService.java
+  Symbol RevisionWorkflowAuthorizationService → eqms-backend/src/main/java/com/eqms/service/RevisionWorkflowAuthorizationService.java
+  Symbol evaluateReviewSnapshotRules → eqms-backend/src/main/java/com/eqms/service/SecureFileAccessService.java
+  Symbol lifecyclePolicyEnabled → eqms-backend/src/main/java/com/eqms/service/SecureFileAccessService.java
+  Symbol SecureFileAccessService → eqms-backend/src/main/java/com/eqms/service/SecureFileAccessService.java
+  Symbol SecureFileAccessService → eqms-backend/src/main/java/com/eqms/service/SecureFileAccessService.java
+  Symbol UserManagementService → eqms-backend/src/main/java/com/eqms/service/UserManagementService.java
+  Symbol action → eqms-backend/src/main/java/com/eqms/service/WorkflowActionPolicyService.java
+... and 34 more
+
+Affected execution flows:
+  • SettingsRoutes → LoadingStyle (6 steps) — changed: Labels, Labels
+  • SettingsRoutes → LoadingColor (6 steps) — changed: Labels, Labels
+  • SettingsRoutes → ReadCachedBranding (6 steps) — changed: Labels, Labels, Labels, Labels
+  • SettingsRoutes → UnsubscribeRealtime (6 steps) — changed: Labels, Labels, Labels, Labels
+  • SettingsRoutes → Cn (5 steps) — changed: Labels, Labels
+  • SettingsRoutes → CreateSafeAuthFallback (4 steps) — changed: Labels, Labels
+  • ControlledCopiesView → ApplyBrowserBranding (4 steps) — changed: Labels, Labels, Labels
+  • ControlledCopiesView → WriteCachedBranding (4 steps) — changed: Labels, Labels, Labels
+  • NotificationsView → ApplyBrowserBranding (4 steps) — changed: Labels, Labels, Labels
+  • NotificationsView → WriteCachedBranding (4 steps) — changed: Labels, Labels, Labels
+... and 108 more

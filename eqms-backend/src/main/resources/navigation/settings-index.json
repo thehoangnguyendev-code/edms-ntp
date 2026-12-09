@@ -512,7 +512,7 @@
   {"page":"sec-workflow-authorization","tab":"matrix","tabLabel":"Action Matrix","label":"Action Matrix","vi":"Ma trận hành động"},
   {"page":"sec-workflow-authorization","tab":"transitions","tabLabel":"Workflow Transitions","label":"Workflow Transitions","vi":"Chuyển bước quy trình"},
   {"page":"sec-workflow-authorization","tab":"capabilities","tabLabel":"State Capabilities","label":"State Capabilities","vi":"Năng lực trạng thái"},
-  {"page":"sec-workflow-authorization","tab":"roles","tabLabel":"Workflow Roles","label":"Workflow Roles","vi":"Vai trò quy trình"},
+  {"page":"sec-workflow-authorization","tab":"roles","tabLabel":"Workflow Roles","label":"Workflow Roles","vi":"Workflow Roles"},
   {"page":"sec-authorization-diagnostics","tab":"resolver","tabLabel":"Policy Resolver","label":"Policy Resolver","vi":"Bộ phân giải chính sách"},
   {"page":"sec-authorization-diagnostics","tab":"simulator","tabLabel":"Simulator","label":"Simulator","vi":"Trình mô phỏng"},
   {"page":"sec-authorization-diagnostics","tab":"relations","tabLabel":"Relation Definitions","label":"Relation Definitions","vi":"Định nghĩa quan hệ"},

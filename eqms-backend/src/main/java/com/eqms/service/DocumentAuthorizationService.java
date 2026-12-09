@@ -53,7 +53,6 @@ public class DocumentAuthorizationService {
     private final RevisionWorkflowParticipantRepository revisionWorkflowParticipantRepository;
     private final DocumentRevisionRepository documentRevisionRepository;
     private final PermissionEvaluationService permissionEvaluationService;
-    private final LifecycleStatePolicyEvaluator lifecycleStatePolicyEvaluator;
     private final DocumentRelationRepository documentRelationRepository;
     private final DocumentMasterWorkflowAuthorizationService documentMasterWorkflowAuthorizationService;
     private final RevisionWorkflowAuthorizationService revisionWorkflowAuthorizationService;
@@ -65,7 +64,6 @@ public class DocumentAuthorizationService {
             RevisionWorkflowParticipantRepository revisionWorkflowParticipantRepository,
             DocumentRevisionRepository documentRevisionRepository,
             PermissionEvaluationService permissionEvaluationService,
-            LifecycleStatePolicyEvaluator lifecycleStatePolicyEvaluator,
             DocumentRelationRepository documentRelationRepository,
             DocumentMasterWorkflowAuthorizationService documentMasterWorkflowAuthorizationService,
             RevisionWorkflowAuthorizationService revisionWorkflowAuthorizationService,
@@ -78,7 +76,6 @@ public class DocumentAuthorizationService {
         this.permissionEvaluationService = permissionEvaluationService;
         this.documentStakeholderHistoryRepository = documentStakeholderHistoryRepository;
         this.systemConfigurationService = systemConfigurationService;
-        this.lifecycleStatePolicyEvaluator = lifecycleStatePolicyEvaluator;
         this.documentRelationRepository = documentRelationRepository;
         this.documentMasterWorkflowAuthorizationService = documentMasterWorkflowAuthorizationService;
         this.revisionWorkflowAuthorizationService = revisionWorkflowAuthorizationService;

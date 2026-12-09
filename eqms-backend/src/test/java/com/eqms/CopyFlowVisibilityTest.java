@@ -11,7 +11,6 @@ import com.eqms.repository.DocumentStakeholderHistoryRepository;
 import com.eqms.repository.DocumentWorkflowParticipantRepository;
 import com.eqms.repository.RevisionWorkflowParticipantRepository;
 import com.eqms.service.DocumentAuthorizationService;
-import com.eqms.service.LifecycleStatePolicyEvaluator;
 import com.eqms.service.PermissionEvaluationService;
 import com.eqms.service.SystemConfigurationService;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,7 +43,6 @@ class CopyFlowVisibilityTest {
     @Mock private RevisionWorkflowParticipantRepository revisionWorkflowParticipantRepository;
     @Mock private DocumentRevisionRepository documentRevisionRepository;
     @Mock private PermissionEvaluationService permissionEvaluationService;
-    @Mock private LifecycleStatePolicyEvaluator lifecycleStatePolicyEvaluator;
     @Mock private DocumentRelationRepository documentRelationRepository;
     @Mock private DocumentStakeholderHistoryRepository documentStakeholderHistoryRepository;
     @Mock private SystemConfigurationService systemConfigurationService;

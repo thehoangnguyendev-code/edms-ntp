@@ -1,9 +1,7 @@
 package com.eqms;
 
-import com.eqms.entity.LifecycleStatePolicy;
 import com.eqms.entity.SodConstraint;
 import com.eqms.entity.WorkflowActionPolicy;
-import com.eqms.repository.LifecycleStatePolicyRepository;
 import com.eqms.repository.PermissionRepository;
 import com.eqms.repository.SodConstraintRepository;
 import com.eqms.repository.WorkflowActionPolicyRepository;
@@ -22,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.fail;
 /**
  * Permission catalog forensic review (2026-08-24): the `permissions` table has no FK from the
  * free-text permission-code columns of sod_constraints/workflow_action_policies/
- * lifecycle_state_policies, so a dangling reference (a seeded row pointing at a permission code
+* (the lifecycle_state_policies table was dropped in V957), so a dangling reference (a seeded row pointing at a permission code
  * that was never seeded, renamed, or later removed) is not caught by the schema itself. This
  * happened at least twice in this codebase's history (documents.revision.submit in a V170 SoD
  * constraint; documents.controlled_copy.print silently removed from the catalog while
@@ -36,7 +34,6 @@ class PermissionReferentialIntegrityTest {
     @Autowired private PermissionRepository permissionRepository;
     @Autowired private SodConstraintRepository sodConstraintRepository;
     @Autowired private WorkflowActionPolicyRepository workflowActionPolicyRepository;
-    @Autowired private LifecycleStatePolicyRepository lifecycleStatePolicyRepository;
 
     @Test
     void sodConstraints_referenceOnlyExistingPermissionCodes() {
@@ -64,21 +61,6 @@ class PermissionReferentialIntegrityTest {
                 .collect(Collectors.toList());
         if (!dangling.isEmpty()) {
             fail("workflow_action_policies references permission code(s) that do not exist in the "
-                    + "permissions catalog: " + dangling);
-        }
-    }
-
-    @Test
-    void lifecycleStatePolicies_referenceOnlyExistingPermissionCodes() {
-        Set<String> validCodes = allPermissionCodes();
-        List<String> dangling = lifecycleStatePolicyRepository.findAll().stream()
-                .map(LifecycleStatePolicy::getRequiredPermissionCode)
-                .filter(StringUtils::hasText)
-                .filter(code -> !validCodes.contains(code))
-                .distinct()
-                .collect(Collectors.toList());
-        if (!dangling.isEmpty()) {
-            fail("lifecycle_state_policies references permission code(s) that do not exist in the "
                     + "permissions catalog: " + dangling);
         }
     }

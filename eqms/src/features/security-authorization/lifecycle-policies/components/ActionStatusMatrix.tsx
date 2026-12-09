@@ -15,7 +15,6 @@ import { cn } from "@/components/ui/utils";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useDebounce } from "@/hooks/useDebounce";
 import { workflowActionPolicyApi } from "@/features/security-authorization/api/workflowActionPolicy";
-import { lifecycleStatePolicyApi } from "@/features/security-authorization/api/lifecycleStatePolicy";
 import { ROUTES } from "@/config/routes";
 import type { WorkflowActionPolicy } from "@/features/security-authorization/lifecycle-policies/lifecyclePolicies.types";
 
@@ -85,10 +84,9 @@ const prettify = (code: string) =>
 
 /** State-policy rows are retained only while older configuration records exist.
  * New Document Master actions are ordinary workflow action policies. */
-type MatrixPolicy = WorkflowActionPolicy & { source?: "WORKFLOW" | "STATE" };
+type MatrixPolicy = WorkflowActionPolicy;
 
 /** Who a state-capability row lets in, as a person says it ("ANY" needs only the permission, so it has no label of its own). */
-const STATE_SCOPE_LABEL: Record<string, string> = { AUTHOR: "Author", PARTICIPANT: "Flow participant" };
 
 const SIMULATOR_PATH = "/security/authorization-diagnostics?tab=simulator";
 
@@ -141,7 +139,6 @@ export const ActionStatusMatrix: React.FC = () => {
   const [policies, setPolicies] = useState<MatrixPolicy[]>([]);
   const [loading, setLoading] = useState(true);
   const [workflowLoadError, setWorkflowLoadError] = useState(false);
-  const [statePolicyLoadError, setStatePolicyLoadError] = useState(false);
   const [loadVersion, setLoadVersion] = useState(0);
   const [moduleName, setModuleName] = useState<string>(moduleDisplayName("DOCUMENT_CONTROL"));
   const [objectType, setObjectType] = useState<string>("REVISION");
@@ -154,40 +151,14 @@ export const ActionStatusMatrix: React.FC = () => {
   useEffect(() => {
     setLoading(true);
     setWorkflowLoadError(false);
-    setStatePolicyLoadError(false);
-    Promise.allSettled([workflowActionPolicyApi.listPolicies(), lifecycleStatePolicyApi.list()])
-      .then(([workflowResult, statePolicyResult]) => {
-        const workflowPolicies = workflowResult.status === "fulfilled" ? workflowResult.value : [];
-        const statePolicies = statePolicyResult.status === "fulfilled" ? statePolicyResult.value : [];
-        setWorkflowLoadError(workflowResult.status === "rejected");
-        setStatePolicyLoadError(statePolicyResult.status === "rejected");
+    workflowActionPolicyApi.listPolicies()
+      .then((workflowPolicies) => {
         const workflowRows: MatrixPolicy[] = workflowPolicies.map((p) => p.objectType === "CONTROLLED_COPY_BATCH"
           ? { ...p, objectType: "CONTROLLED_COPY", workflowKey: "CONTROLLED_COPY" }
           : p);
-        // State capability rows (Document Master actions, and who may preview a Revision's review snapshot) are shown in the same matrix;
-        // they keep their own editor. New Master policies are returned in workflowRows and take the normal editor route.
-        const documentRows: MatrixPolicy[] = statePolicies
-          // VIEW rows of a Revision are not read by any check (only PREVIEW is, for review snapshots), so they are not shown as if they granted anything
-          .filter((sp) => sp.objectType === "DOCUMENT" || (sp.objectType === "DOCUMENT_REVISION" && sp.capabilityCode !== "VIEW"))
-          .map((sp) => ({
-            id: sp.id,
-            moduleKey: sp.moduleKey,
-            workflowKey: sp.objectType === "DOCUMENT" ? "DOCUMENT_LIFECYCLE" : "REVISION_LIFECYCLE",
-            objectType: sp.objectType === "DOCUMENT" ? "DOCUMENT" : "REVISION",
-            actionCode: sp.capabilityCode,
-            fromStatus: sp.statusCode ?? "ANY",
-            documentTypeId: sp.documentTypeId,
-            documentTypeName: sp.documentTypeName,
-            requiredPermissionCode: sp.requiredPermissionCode ?? "—",
-            priority: sp.priority,
-            active: sp.active,
-            system: sp.system,
-            description: sp.description,
-            actors: sp.actorScope === "ANY" ? [] : [{ actorType: sp.actorScope as never, actorTypeLabel: STATE_SCOPE_LABEL[sp.actorScope] ? tr(STATE_SCOPE_LABEL[sp.actorScope]) : prettify(sp.actorScope) }],
-            source: "STATE" as const,
-          }));
-        setPolicies([...workflowRows, ...documentRows].filter((policy) => STEPPER_OBJECT_TYPES.has(policy.objectType)));
+        setPolicies(workflowRows.filter((policy) => STEPPER_OBJECT_TYPES.has(policy.objectType)));
       })
+      .catch(() => setWorkflowLoadError(true))
       .finally(() => setLoading(false));
   }, [loadVersion]);
 
@@ -281,18 +252,10 @@ export const ActionStatusMatrix: React.FC = () => {
       )}
 
       {/* Filter bar — same layout language as DocumentFilters (labeled search + selects, items-end grid) */}
-      {(workflowLoadError || statePolicyLoadError) && (
+      {workflowLoadError && (
         <WarningBanner
           variant="warning"
-          description={
-            <>
-            {workflowLoadError && statePolicyLoadError
-              ? tr("Workflow and document-master policy data could not be loaded. The matrix is incomplete.")
-              : workflowLoadError
-                ? tr("Workflow transition policy data could not be loaded. The matrix is incomplete.")
-                : tr("Document-master capability policy data could not be loaded. The matrix is incomplete.")}
-            </>
-          }
+          description={tr("Workflow transition policy data could not be loaded. The matrix is incomplete.")}
         >
           <Button size="sm" variant="outline" onClick={() => setLoadVersion((version) => version + 1)}>
             {tr("Retry")}
@@ -477,15 +440,11 @@ export const ActionStatusMatrix: React.FC = () => {
                         variant="outline-emerald"
                         className="gap-1.5"
                         onClick={() =>
-                          navigate(
-                            policy.source === "STATE"
-                              ? `${ROUTES.SECURITY.WORKFLOW_AUTHORIZATION}/state-policies/${policy.id}/edit`
-                              : `${ROUTES.SECURITY.WORKFLOW_AUTHORIZATION}/${policy.id}/edit`,
-                          )
+                          navigate(`${ROUTES.SECURITY.WORKFLOW_AUTHORIZATION}/${policy.id}/edit`)
                         }
                       >
                         <ArrowUpRight className="h-4 w-4" />
-                        {policy.source === "STATE" ? tr("Edit state policy") : tr("Open policy")}
+                        {tr("Open policy")}
                       </Button>
                     )}
                     <Button size="sm" variant="outline" className="gap-1.5" onClick={() => navigate(SIMULATOR_PATH)}>

@@ -4,7 +4,10 @@ import com.eqms.dto.security.FileAccessContext;
 import com.eqms.dto.security.FileAccessDecision;
 import com.eqms.enums.FileAccessAction;
 import com.eqms.enums.FileObjectType;
-import com.eqms.enums.LifecycleCapability;
+import com.eqms.enums.RevisionWorkflowAction;
+import com.eqms.service.authorization.AuthorizationEngineService;
+import com.eqms.service.authorization.AuthorizationRequest;
+import org.springframework.context.annotation.Lazy;
 import com.eqms.entity.UserAccount;
 import com.eqms.entity.UserStatus;
 import com.eqms.exception.FileAccessDeniedException;
@@ -12,7 +15,6 @@ import com.eqms.repository.RevisionWorkflowParticipantRepository;
 import com.eqms.service.EffectivePermissionService.EffectivePermissionResult;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -41,11 +43,8 @@ public class SecureFileAccessService {
     private final EffectivePermissionService effectivePermissionService;
     private final AuditTrailService auditTrailService;
     private final RevisionWorkflowParticipantRepository revisionWorkflowParticipantRepository;
-    private final LifecycleStatePolicyEvaluator lifecycleStatePolicyEvaluator;
+    private final AuthorizationEngineService authorizationEngineService;
     private final DocumentAuthorizationService documentAuthorizationService;
-
-    @Value("${app.security.lifecycle-policy-enabled:false}")
-    private boolean lifecyclePolicyEnabled;
 
     @Autowired
     public SecureFileAccessService(
@@ -53,14 +52,14 @@ public class SecureFileAccessService {
             EffectivePermissionService effectivePermissionService,
             AuditTrailService auditTrailService,
             RevisionWorkflowParticipantRepository revisionWorkflowParticipantRepository,
-            LifecycleStatePolicyEvaluator lifecycleStatePolicyEvaluator,
+            @Lazy AuthorizationEngineService authorizationEngineService,
             DocumentAuthorizationService documentAuthorizationService
     ) {
         this.permissionEvaluationService = permissionEvaluationService;
         this.effectivePermissionService = effectivePermissionService;
         this.auditTrailService = auditTrailService;
         this.revisionWorkflowParticipantRepository = revisionWorkflowParticipantRepository;
-        this.lifecycleStatePolicyEvaluator = lifecycleStatePolicyEvaluator;
+        this.authorizationEngineService = authorizationEngineService;
         this.documentAuthorizationService = documentAuthorizationService;
     }
 
@@ -338,20 +337,21 @@ public class SecureFileAccessService {
         // In-flight snapshot content is restricted to the revision's author, assigned participants, and holders of the
         // view-all permission. The department level of visibility does not open it (VISIBILITY-TIERS-2026-11-20).
         UUID revisionId = context.getUUID("revisionId");
-        UUID authorId = context.getUUID("authorId");
         boolean hasCrossDocumentVisibility = canViewAllDocuments(user);
         boolean allowed;
         if (hasCrossDocumentVisibility) {
             allowed = true;
-        } else if (lifecyclePolicyEnabled) {
-            // Data-driven decision (seeded to parity with the hardcoded strict rule).
-            allowed = lifecycleStatePolicyEvaluator.canPerform(user, LifecycleCapability.PREVIEW,
-                    status, null, revisionId, authorId);
         } else {
-            boolean isAuthor = user.getId() != null && Objects.equals(authorId, user.getId());
-            boolean isParticipant = revisionId != null && user.getId() != null
-                    && revisionWorkflowParticipantRepository.countByRevision_IdAndUser_Id(revisionId, user.getId()) > 0;
-            allowed = isAuthor || isParticipant;
+            // The author and the people named in the flow (the REVISION policies of PREVIEW_REVIEW_SNAPSHOT, one for each review status).
+            // Fail closed: an engine error denies.
+            boolean decision;
+            try {
+                decision = revisionId != null && authorizationEngineService.authorize(
+                        AuthorizationRequest.of(user, "REVISION", revisionId, RevisionWorkflowAction.PREVIEW_REVIEW_SNAPSHOT.name())).allowed();
+            } catch (RuntimeException e) {
+                decision = false;
+            }
+            allowed = decision;
         }
         if (!allowed) {
             return FileAccessDecision.denied("NOT_ASSIGNED_PARTICIPANT",

@@ -228,10 +228,15 @@ class RecordVisibilityModeTest {
 
     // ── SecureFileAccessService review snapshot ──────────────────────────────
 
-    private SecureFileAccessService fileAccessService() {
+    /** The in-flight snapshot is decided by the engine (PREVIEW_REVIEW_SNAPSHOT: author or flow participant); the stub says what the engine answers. */
+    private SecureFileAccessService fileAccessService(boolean engineAllows) {
+        com.eqms.service.authorization.AuthorizationEngineService engine = org.mockito.Mockito.mock(com.eqms.service.authorization.AuthorizationEngineService.class);
+        when(engine.authorize(any())).thenReturn(engineAllows
+                ? com.eqms.service.authorization.AuthorizationDecision.allow("documents.revision.preview", List.of(), List.of("AUTHOR"), 1L, "PENDING_REVIEW", Map.of())
+                : com.eqms.service.authorization.AuthorizationDecision.deny("MISSING_RELATION"));
         SecureFileAccessService service = new SecureFileAccessService(
                 permissionEvaluationService, effectivePermissionService, auditTrailService,
-                revisionParticipantRepository, null, documentAuthorizationService);
+                revisionParticipantRepository, engine, documentAuthorizationService);
         EffectivePermissionResult effective = new EffectivePermissionResult(
                 userId, Set.of("documents.revision.preview"), List.of(), List.of(), false, false);
         lenient().when(effectivePermissionService.getEffectivePermissionResult(user)).thenReturn(effective);
@@ -252,8 +257,7 @@ class RecordVisibilityModeTest {
 
     @Test
     void participantsOnly_snapshotPreview_deniedForNonParticipant() {
-        SecureFileAccessService service = fileAccessService();
-        when(revisionParticipantRepository.countByRevision_IdAndUser_Id(revisionId, userId)).thenReturn(0L);
+        SecureFileAccessService service = fileAccessService(false);
 
         FileAccessDecision decision = service.check(user, FileAccessAction.VIEW_PREVIEW,
                 FileObjectType.REVIEW_SNAPSHOT, revisionId, snapshotContext("PENDING_REVIEW", UUID.randomUUID()));
@@ -264,8 +268,7 @@ class RecordVisibilityModeTest {
 
     @Test
     void participantsOnly_snapshotPreview_allowedForAssignedParticipant() {
-        SecureFileAccessService service = fileAccessService();
-        when(revisionParticipantRepository.countByRevision_IdAndUser_Id(revisionId, userId)).thenReturn(1L);
+        SecureFileAccessService service = fileAccessService(true);
 
         FileAccessDecision decision = service.check(user, FileAccessAction.VIEW_PREVIEW,
                 FileObjectType.REVIEW_SNAPSHOT, revisionId, snapshotContext("PENDING_REVIEW", UUID.randomUUID()));
@@ -275,8 +278,7 @@ class RecordVisibilityModeTest {
 
     @Test
     void participantsOnly_snapshotPreview_allowedForAuthor() {
-        SecureFileAccessService service = fileAccessService();
-        lenient().when(revisionParticipantRepository.countByRevision_IdAndUser_Id(revisionId, userId)).thenReturn(0L);
+        SecureFileAccessService service = fileAccessService(true);
 
         FileAccessDecision decision = service.check(user, FileAccessAction.VIEW_PREVIEW,
                 FileObjectType.REVIEW_SNAPSHOT, revisionId, snapshotContext("PENDING_REVIEW", userId));
@@ -288,8 +290,7 @@ class RecordVisibilityModeTest {
     void departmentLevel_doesNotOpenTheInFlightReviewSnapshot() {
         // the department level is read-only: a person of the department who is not in the flow does not read the content under review
         grant("documents.document.view_department", "documents.document.view");
-        SecureFileAccessService service = fileAccessService();
-        when(revisionParticipantRepository.countByRevision_IdAndUser_Id(revisionId, userId)).thenReturn(0L);
+        SecureFileAccessService service = fileAccessService(false);
 
         FileAccessDecision decision = service.check(user, FileAccessAction.VIEW_PREVIEW,
                 FileObjectType.REVIEW_SNAPSHOT, revisionId, snapshotContext("PENDING_REVIEW", UUID.randomUUID()));

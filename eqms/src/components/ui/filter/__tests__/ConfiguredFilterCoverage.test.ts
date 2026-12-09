@@ -17,7 +17,6 @@ const screens = [
   "src/features/security-authorization/access-review/AccessReviewView.tsx",
   "src/features/security-authorization/access-profiles/views/AccessProfileListView.tsx",
   "src/features/security-authorization/lifecycle-policies/views/WorkflowRolesView.tsx",
-  "src/features/security-authorization/lifecycle-policies/views/StateCapabilitiesView.tsx",
   "src/features/security-authorization/lifecycle-policies/views/RelationDefinitionsTab.tsx",
   "src/features/security-authorization/user-management/time-limited/views/LoggedInUsersView.tsx",
   "src/features/security-authorization/user-management/time-limited/views/TimeLimitedUserListView.tsx",

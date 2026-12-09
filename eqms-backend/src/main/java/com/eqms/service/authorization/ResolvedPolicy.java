@@ -5,7 +5,7 @@ import java.util.List;
 /**
  * Policy resolved by a {@link ResourceAuthorizationAdapter} for one (action, state, documentType).
  * Each resource type owns how it resolves this -- {@code workflow_action_policies} for Revision,
- * {@code lifecycle_state_policies} or a direct permission check for Document Master -- the engine
+ * {@code workflow_action_policies} or a direct permission check for Document Master -- the engine
  * itself no longer assumes a single policy source (found while building the Document Master
  * adapter: its real enforcement is split across three different mechanisms, none of which is the
  * generic workflow_action_policies table the engine originally hardcoded).
