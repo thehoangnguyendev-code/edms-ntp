@@ -46,12 +46,20 @@ public class AssistantService {
         Set<String> topics = new java.util.LinkedHashSet<>(words);
         topics.retainAll(Set.of("training", "report", "audit"));
 
+        Set<String> verbs = new java.util.LinkedHashSet<>(words);
+        verbs.retainAll(AssistantQuestion.VERBS);
+
         record Scored(AssistantCatalog.Entry entry, int score) {}
         List<Scored> scored = new ArrayList<>();
         for (AssistantCatalog.Entry entry : catalog.entries()) {
             Set<String> tokens = new java.util.HashSet<>(java.util.Arrays.asList(AssistantQuestion.fold(entry.searchText()).split(" ")));
             // a named module (training, report, audit) limits the answer to that module, so "view training" never returns a Document Control view
             if (!topics.isEmpty() && topics.stream().noneMatch(t -> matches(tokens, t))) continue;
+            // the action the question names must be the action of the entry (its action code, permission code or permission name), not only a word near it
+            if (!verbs.isEmpty()) {
+                Set<String> actionTokens = new java.util.HashSet<>(java.util.Arrays.asList(AssistantQuestion.fold(entry.actionCode() + " " + entry.permissionCode() + " " + (entry.permissionName() == null ? "" : entry.permissionName())).split(" ")));
+                if (verbs.stream().noneMatch(v -> matches(actionTokens, v))) continue;
+            }
             int score = 0;
             for (String word : words) if (matches(tokens, word)) score++;
             if (score > 0) scored.add(new Scored(entry, score));
@@ -69,7 +77,7 @@ public class AssistantService {
             items.add(new Item(e.moduleKey(), e.objectType(), e.actionCode(), e.statuses(), e.permissionCode(), e.permissionName(), held, e.matchRule(),
                     e.relations().stream().filter(r -> !r.forbidden()).map(AssistantCatalog.Relation::name).toList(),
                     e.relations().stream().filter(AssistantCatalog.Relation::forbidden).map(AssistantCatalog.Relation::name).toList(),
-                    profiles, "Workflow policy " + e.objectType() + " / " + e.actionCode()));
+                    profiles, e.permissionOnly() ? "Permission " + e.permissionCode() : "Workflow policy " + e.objectType() + " / " + e.actionCode()));
         }
         return new Answer(items.isEmpty() ? "NO_MATCH" : "OK", List.copyOf(items));
     }

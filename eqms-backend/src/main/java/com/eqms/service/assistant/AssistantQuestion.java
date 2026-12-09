@@ -18,10 +18,15 @@ final class AssistantQuestion {
     static {
         put("phe duyet", "approve approval");
         put("ra soat", "review");
-        put("tao tai lieu", "create document submit");
+        put("tao tai lieu", "create document");
         put("soan", "submit upload author");
         put("trinh", "submit");
         put("xuat ban", "publish");
+        put("ban hanh", "publish");
+        put("phat hanh", "publish");
+        put("nguoi dung", "user");
+        put("tai khoan", "user account");
+        put("ban nhap", "draft");
         put("huy", "cancel");
         put("thu hoi", "recall");
         put("phan phoi", "distribute");
@@ -58,6 +63,10 @@ final class AssistantQuestion {
     }
 
     private static final Set<String> STOP = Set.of("toi", "muon", "can", "lam", "the", "nao", "de", "an", "to", "want", "how", "do", "what", "need", "and", "of", "cho", "va", "la", "co", "khong", "duoc", "vi", "sao", "gi", "cua", "mot", "nhung", "cac");
+
+    /** The words that name an action. A question that names one only gets entries whose action, permission code or permission name has it. */
+    static final Set<String> VERBS = Set.of("create", "approve", "review", "submit", "publish", "cancel", "recall", "distribute", "obsolete", "expire", "download", "print",
+            "reject", "confirm", "complete", "update", "delete", "view", "preview", "upload", "record", "assign", "attendance", "request");
 
     private AssistantQuestion() {
     }

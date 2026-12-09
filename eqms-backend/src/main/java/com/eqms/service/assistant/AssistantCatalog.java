@@ -19,7 +19,12 @@ public class AssistantCatalog {
     public record Relation(String code, String name, boolean forbidden) {}
 
     public record Entry(String moduleKey, String objectType, String actionCode, List<String> statuses, String permissionCode, String permissionName,
-                        String matchRule, List<Relation> relations) {
+                        String matchRule, List<Relation> relations, boolean permissionOnly) {
+        public Entry(String moduleKey, String objectType, String actionCode, List<String> statuses, String permissionCode, String permissionName,
+                     String matchRule, List<Relation> relations) {
+            this(moduleKey, objectType, actionCode, statuses, permissionCode, permissionName, matchRule, relations, false);
+        }
+
         /** The words a question can match: the action, the record, the permission name. */
         public String searchText() {
             return (actionCode + " " + objectType + " " + moduleKey + " " + permissionCode + " " + (permissionName == null ? "" : permissionName)).replace('_', ' ').replace('.', ' ');
@@ -63,7 +68,28 @@ public class AssistantCatalog {
         first.forEach((key, row) -> merged.put(key, new Entry(String.valueOf(row.get("module_key")), String.valueOf(row.get("object_type")), String.valueOf(row.get("action_code")),
                 List.copyOf(statusesOf.get(key)), String.valueOf(row.get("required_permission_code")), (String) row.get("permission_name"), String.valueOf(row.get("relation_match_rule")),
                 List.copyOf(relationsOf.getOrDefault(key, List.of())))));
-        return List.copyOf(merged.values());
+        List<Entry> all = new ArrayList<>(merged.values());
+        all.addAll(permissionOnlyEntries());
+        return List.copyOf(all);
+    }
+
+    /** Permissions that no workflow policy asks for (creating a document, uploading a source...): the action is decided by the permission alone, so the entry has no status or relation. */
+    private List<Entry> permissionOnlyEntries() {
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+            select code, name from permissions
+            where code not in (select required_permission_code from workflow_action_policies where required_permission_code is not null)
+            order by code
+            """);
+        List<Entry> out = new ArrayList<>();
+        for (Map<String, Object> row : rows) {
+            String code = String.valueOf(row.get("code"));
+            String[] parts = code.split("[.]");
+            if (parts.length < 2) continue;
+            String action = parts[parts.length - 1].toUpperCase(java.util.Locale.ROOT);
+            String object = parts.length == 2 ? parts[0] : String.join("_", java.util.Arrays.copyOfRange(parts, 1, parts.length - 1)).toUpperCase(java.util.Locale.ROOT);
+            out.add(new Entry(parts[0].toUpperCase(java.util.Locale.ROOT), object, action, List.of("ANY"), code, (String) row.get("name"), "ANY", List.of(), true));
+        }
+        return out;
     }
 
     /** The Access Profiles (active) whose permission sets grant the permission, by name. */

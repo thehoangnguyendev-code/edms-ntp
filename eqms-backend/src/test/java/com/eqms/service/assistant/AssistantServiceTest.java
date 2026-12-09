@@ -62,9 +62,9 @@ class AssistantServiceTest {
     void aNamedModule_limitsTheAnswerToThatModule() {
         when(catalog.entries()).thenReturn(List.of(
                 entry("CONTROLLED_COPY", "PREVIEW_FILE", "documents.controlled_copy.view_file", "View Controlled Copy File"),
-                entry("TRAINING_MATRIX_VERSION", "APPROVE", "training.matrix.approve", "Approve Training Matrix")));
+                entry("TRAINING_ACTIVITY", "VIEW", "training.activity.view", "View Training Activities")));
         AssistantService.Answer answer = service.ask(user, "Tôi xem được đào tạo không?");
-        assertThat(answer.items()).extracting(AssistantService.Item::objectType).containsExactly("TRAINING_MATRIX_VERSION");
+        assertThat(answer.items()).extracting(AssistantService.Item::objectType).containsExactly("TRAINING_ACTIVITY");
     }
 
     @Test
@@ -106,5 +106,32 @@ class AssistantServiceTest {
     void foldingRemovesAccentsAndMapsVietnameseWords() {
         assertThat(AssistantQuestion.fold("Phê duyệt Đào tạo")).isEqualTo("phe duyet dao tao");
         assertThat(AssistantQuestion.words("rà soát tài liệu")).contains("review", "document", "revision");
+    }
+
+    @Test
+    void theActionOfTheQuestionMustBeTheActionOfTheAnswer_soCreatingADocumentIsNotSubmittingForReview() {
+        when(catalog.entries()).thenReturn(List.of(
+                entry("REVISION", "GENERATE_REVIEW_SNAPSHOT", "documents.revision.submit_review", "Submit Revision for Review"),
+                new AssistantCatalog.Entry("DOCUMENTS", "DOCUMENT", "CREATE", List.of("ANY"), "documents.document.create", "Create Document Shell", "ANY", List.of(), true)));
+        AssistantService.Answer answer = service.ask(user, "tôi muốn tạo tài liệu");
+        assertThat(answer.items()).extracting(AssistantService.Item::permissionCode).containsExactly("documents.document.create");
+        assertThat(answer.items().getFirst().basis()).startsWith("Permission ");
+    }
+
+    @Test
+    void aQuestionWhoseActionNoEntryHas_hasNoAnswer() {
+        when(catalog.entries()).thenReturn(List.of(entry("REVISION", "GENERATE_REVIEW_SNAPSHOT", "documents.revision.submit_review", "Submit Revision for Review")));
+        assertThat(service.ask(user, "tôi muốn tạo tài liệu").status()).isEqualTo("NO_MATCH");
+    }
+
+    @Test
+    void publishingAndUsersAreUnderstoodInVietnamese() {
+        when(catalog.entries()).thenReturn(List.of(
+                entry("REVISION", "PUBLISH", "documents.revision.publish", "Publish Revision"),
+                entry("REVISION", "COMPLETE_APPROVAL", "documents.revision.approve", "Approve Revision"),
+                new AssistantCatalog.Entry("SETTINGS", "USER", "CREATE", List.of("ANY"), "settings.user.create", "Create Users", "ANY", List.of(), true),
+                new AssistantCatalog.Entry("DOCUMENTS", "DOCUMENT", "CREATE", List.of("ANY"), "documents.document.create", "Create Document Shell", "ANY", List.of(), true)));
+        assertThat(service.ask(user, "tôi muốn ban hành tài liệu").items()).extracting(AssistantService.Item::actionCode).containsExactly("PUBLISH");
+        assertThat(service.ask(user, "tôi muốn tạo người dùng").items()).extracting(AssistantService.Item::permissionCode).containsExactly("settings.user.create");
     }
 }
