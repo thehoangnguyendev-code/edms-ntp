@@ -9,7 +9,7 @@ import { PortalDropdownMenu } from "@/components/ui/dropdown";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/components/ui/toast";
 import { SmartphoneNfc, Search, Plus, MoreVertical, KeyRound, Download, PauseCircle, RotateCcw, X, ChevronRight, Check, UserPen, SquareX, LockOpen } from "lucide-react";
-import { IconBan, IconBrandTelegram, IconFilter2, IconMailUp, IconRestore, IconUserX } from "@tabler/icons-react";
+import { IconBan, IconBrandTelegram, IconFilter2, IconLockOpen, IconMailUp, IconReload, IconRestore, IconUserEdit, IconUserX } from "@tabler/icons-react";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { TableExportModal } from "@/components/ui/modal/TableExportModal";
 import { userManagement } from "@/components/ui/breadcrumb/breadcrumbs.config";
@@ -1393,7 +1393,7 @@ const UserActionMenu: React.FC<UserActionMenuProps> = ({
           }
           className="flex w-full items-center gap-2 px-3 py-2 text-xs text-slate-500 hover:bg-slate-50 active:bg-slate-100 transition-colors"
         >
-          <UserPen className="h-4 w-4 flex-shrink-0" />
+          <IconUserEdit className="h-4 w-4 shrink-0" />
           <span className="font-medium text-slate-500">{tr("View/Edit Profile")}</span>
         </button>
         {!isTerminated && (
@@ -1411,7 +1411,7 @@ const UserActionMenu: React.FC<UserActionMenuProps> = ({
                 "opacity-50 cursor-not-allowed hover:bg-transparent",
             )}
           >
-            <KeyRound className="h-4 w-4 flex-shrink-0" />
+            <KeyRound className="h-4 w-4 shrink-0" />
             <span className="font-medium text-slate-500">{tr("Reset Password")}</span>
           </button>
         )}
@@ -1423,7 +1423,7 @@ const UserActionMenu: React.FC<UserActionMenuProps> = ({
             }}
             className="flex w-full items-center gap-2 px-3 py-2 text-xs text-slate-500 hover:bg-slate-50 active:bg-slate-100 transition-colors"
           >
-            <SmartphoneNfc className="h-4 w-4 flex-shrink-0" />
+            <SmartphoneNfc className="h-4 w-4 shrink-0" />
             <span className="font-medium text-slate-500">{tr("Reset MFA")}</span>
           </button>
         )}
@@ -1443,7 +1443,7 @@ const UserActionMenu: React.FC<UserActionMenuProps> = ({
                 "opacity-50 cursor-not-allowed hover:bg-transparent",
             )}
           >
-            <PauseCircle className="h-4 w-4 flex-shrink-0" />
+            <PauseCircle className="h-4 w-4 shrink-0" />
             <span className="font-medium text-slate-500">{tr("Suspend Account")}</span>
           </button>
         )}
@@ -1462,7 +1462,7 @@ const UserActionMenu: React.FC<UserActionMenuProps> = ({
                 "opacity-50 cursor-not-allowed hover:bg-transparent",
             )}
           >
-            <IconUserX className="h-4 w-4 flex-shrink-0" />
+            <IconUserX className="h-4 w-4 shrink-0" />
             <span className="font-medium text-slate-500">
               {tr("Terminate Account")}
             </span>
@@ -1483,7 +1483,7 @@ const UserActionMenu: React.FC<UserActionMenuProps> = ({
                 "opacity-50 cursor-not-allowed hover:bg-transparent",
             )}
           >
-            <RotateCcw className="h-4 w-4 flex-shrink-0" />
+            <IconReload className="h-4 w-4 shrink-0" />
             <span className="font-medium text-slate-500">{tr("Reinstate User")}</span>
           </button>
         )}
@@ -1502,7 +1502,7 @@ const UserActionMenu: React.FC<UserActionMenuProps> = ({
                 "opacity-50 cursor-not-allowed hover:bg-transparent",
             )}
           >
-            <LockOpen className="h-4 w-4 flex-shrink-0" />
+            <IconLockOpen className="h-4 w-4 shrink-0" />
             <span className="font-medium text-slate-500">{tr("Unlock Account")}</span>
           </button>
         )}

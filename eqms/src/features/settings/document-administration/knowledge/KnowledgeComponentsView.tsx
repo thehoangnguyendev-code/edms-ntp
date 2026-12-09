@@ -134,11 +134,11 @@ export const KnowledgeComponentsView: React.FC = () => {
   const componentColumns: DataTableColumn<ComponentRow>[] = [
     { id: "no", header: "No.", label: "No.", locked: true, headerClassName: TABLE_STYLES.headerCell29, cellClassName: "text-center text-slate-500 font-medium", cell: (_row, index) => (page - 1) * pageSize + index + 1 },
     { id: "name", header: "Name", label: "Name", sort: { direction: sortKey === "name" ? sortDir : undefined, onSort: () => handleSort("name") }, cellClassName: "text-slate-700", cell: (row) => (<>
-      <span className="font-medium text-emerald-600 cursor-pointer hover:underline" onClick={() => navigate(ROUTES.DOCUMENTS.ADMIN.KNOWLEDGE_COMPONENTS_EDIT(row.id))}>{row.name}</span>
+      <span className="font-medium text-emerald-600 cursor-pointer hover:underline" onClick={() => navigate(ROUTES.DOCUMENTS.ADMIN.KNOWLEDGE_COMPONENTS_EDIT(row.id))}>{row.systemDefined ? tr(row.name) : row.name}</span>
       {row.systemDefined && <Badge size="sm" color="blue" className="ml-2">{tr("System")}</Badge>}
-      {row.description && <div className="text-xs text-slate-500 max-w-md truncate" title={row.description}>{row.description}</div>}
+      {row.description && <div className="text-xs text-slate-500 max-w-md truncate" title={row.systemDefined ? tr(row.description) : row.description}>{row.systemDefined ? tr(row.description) : row.description}</div>}
     </>) },
-    { id: "sourceLabel", header: "Source", label: "Source", cell: (row) => row.sourceLabel },
+    { id: "sourceLabel", header: "Source", label: "Source", cell: (row) => tr(row.sourceLabel) },
     { id: "usedByHierarchies", header: "Used By", label: "Used By", cell: (row) => `${row.usedByHierarchies} ${row.usedByHierarchies === 1 ? "hierarchy" : "hierarchies"}` },
     { id: "active", header: "Status", label: "Status", sort: { direction: sortKey === "active" ? sortDir : undefined, onSort: () => handleSort("active") }, cell: (row) => <Badge size="sm" color={flagColor(row.active)} pill>{row.active ? "Active" : "Inactive"}</Badge> },
     { id: "updatedAt", header: tr("Last Updated"), label: tr("Last Updated"), sort: { direction: sortKey === "updatedAt" ? sortDir : undefined, onSort: () => handleSort("updatedAt") }, cell: (row) => (row.updatedAt ? formatDateTime(row.updatedAt) : "-") },

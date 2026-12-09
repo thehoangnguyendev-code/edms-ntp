@@ -24,10 +24,10 @@ const TAB_LABELS: Record<TabId, string> = {
 };
 
 const TABS: TabItem[] = [
-  { id: "matrix", label: TAB_LABELS.matrix },
-  { id: "transitions", label: TAB_LABELS.transitions },
-  { id: "capabilities", label: TAB_LABELS.capabilities },
-  { id: "roles", label: TAB_LABELS.roles },
+  { id: "matrix", get label() { return TAB_LABELS.matrix; } },
+  { id: "transitions", get label() { return TAB_LABELS.transitions; } },
+  { id: "capabilities", get label() { return TAB_LABELS.capabilities; } },
+  { id: "roles", get label() { return TAB_LABELS.roles; } },
 ];
 
 export const LifecyclePoliciesView: React.FC = () => {

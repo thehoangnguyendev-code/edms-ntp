@@ -48,7 +48,7 @@ const PhoneModule: React.FC<{ row: ModuleRow; open: boolean; onToggle: () => voi
       className="flex w-full items-center gap-2 px-4 py-3 text-left transition-colors hover:bg-slate-50 focus:outline-none focus-visible:bg-slate-50"
     >
       <ChevronRight className={cn("h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200", open && "rotate-90")} />
-      <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-900">{row.module}</span>
+      <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-900">{tr(row.module)}</span>
       <span className="shrink-0 text-sm tabular-nums text-slate-600">{row.permissions}</span>
     </button>
     <div className={cn("grid transition-[grid-template-rows] duration-200 ease-out", open ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
@@ -56,7 +56,7 @@ const PhoneModule: React.FC<{ row: ModuleRow; open: boolean; onToggle: () => voi
         <dl className="space-y-3 px-4 pb-3 pl-10 text-sm">
           <div>
             <dt className="flex items-center gap-2 text-2xs font-semibold uppercase tracking-wider text-slate-400">{tr("Records they can see")} <EditButton onClick={() => onEdit(1)} label="" /></dt>
-            <dd className="mt-0.5 text-slate-800">{row.records ?? <Dash />}</dd>
+            <dd className="mt-0.5 text-slate-800">{row.records ? tr(row.records) : <Dash />}</dd>
           </div>
           <div>
             <dt className="flex items-center gap-2 text-2xs font-semibold uppercase tracking-wider text-slate-400">{tr("Workflow roles")} <EditButton onClick={() => onEdit(2)} label="" /></dt>
@@ -175,9 +175,9 @@ export const WizardReviewStep: React.FC<{
                 </div>
                 {rows.map((row) => (
                   <div key={row.module} className={`grid items-center gap-x-4 border-b border-slate-100 px-5 py-2.5 text-sm text-slate-800 ${MATRIX_GRID}`}>
-                    <span className="font-medium text-slate-900">{row.module}</span>
+                    <span className="font-medium text-slate-900">{tr(row.module)}</span>
                     <span className="text-right tabular-nums">{row.permissions > 0 ? row.permissions : <Dash />}</span>
-                    <span>{row.records ?? <Dash />}</span>
+                    <span>{row.records ? tr(row.records) : <Dash />}</span>
                     <span className="flex flex-wrap items-center gap-1.5">{row.roles.length === 0 ? <Dash /> : row.roles.map((role) => <RoleChip key={role}>{role}</RoleChip>)}</span>
                   </div>
                 ))}

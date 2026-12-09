@@ -1,3 +1,4 @@
+import { tr } from "@/i18n";
 import { formatAuditModuleLabel } from "@/components/audit-trail/utils/actionBadge";
 import { formatWorkflowStatusLabel } from "@/components/audit-trail/utils/statusLabel";
 import type { AuditTrailRecord } from "@/types/auditTrail.types";
@@ -76,13 +77,13 @@ export const buildStatusChange = (record: AuditTrailRecord) => {
   );
   if (statusChange) {
     if (isRealTransition(statusChange.oldValue, statusChange.newValue)) {
-      return `${formatWorkflowStatusLabel(statusChange.oldValue)} → ${formatWorkflowStatusLabel(statusChange.newValue)}`;
+      return `${tr(formatWorkflowStatusLabel(statusChange.oldValue))} → ${tr(formatWorkflowStatusLabel(statusChange.newValue))}`;
     }
     if (isCreation(statusChange.oldValue, statusChange.newValue)) {
-      return `None → ${formatWorkflowStatusLabel(statusChange.newValue)}`;
+      return `${tr("None")} → ${tr(formatWorkflowStatusLabel(statusChange.newValue))}`;
     }
     if (isDeletion(statusChange.oldValue, statusChange.newValue)) {
-      return `${formatWorkflowStatusLabel(statusChange.oldValue)} → None`;
+      return `${tr(formatWorkflowStatusLabel(statusChange.oldValue))} → ${tr("None")}`;
     }
   }
   const oldStatus =

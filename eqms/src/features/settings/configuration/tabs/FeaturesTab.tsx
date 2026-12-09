@@ -119,7 +119,7 @@ export const FeaturesTab: React.FC<FeaturesTabProps> = ({ features, onChange }) 
                           )}
                           onClick={(e) => e.stopPropagation()}
                         >
-                          {rootFeature.name}
+                          {tr(rootFeature.name)}
                         </label>
                       </div>
                     </div>
@@ -186,7 +186,7 @@ export const FeaturesTab: React.FC<FeaturesTabProps> = ({ features, onChange }) 
                                     )}
                                     onClick={(e) => e.stopPropagation()}
                                   >
-                                    {childFeature.name}
+                                    {tr(childFeature.name)}
                                   </label>
                                   {parentDisabled && (
                                     <span className="text-2xs text-amber-600 font-semibold bg-amber-50 px-1.5 py-0.5 rounded border border-amber-100">

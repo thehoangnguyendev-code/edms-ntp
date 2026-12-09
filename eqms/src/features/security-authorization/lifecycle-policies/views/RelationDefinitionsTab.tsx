@@ -202,7 +202,7 @@ export const RelationDefinitionsTab: React.FC = () => {
       id: "relation",
       header: "Relation",
       label: "Relation",
-      cell: (d) => <div className="max-w-[240px] whitespace-normal break-words text-sm font-medium text-slate-900">{d.displayName}</div>,
+      cell: (d) => <div className="max-w-[240px] whitespace-normal break-words text-sm font-medium text-slate-900">{tr(d.displayName)}</div>,
     },
     {
       id: "code",
@@ -224,7 +224,7 @@ export const RelationDefinitionsTab: React.FC = () => {
       label: "Resolver",
       sort: sortOf("resolverCode"),
       cellClassName: "text-sm text-slate-700",
-      cell: (d) => humanize(d.resolverCode),
+      cell: (d) => tr(humanize(d.resolverCode)),
     },
     {
       id: "resolverConfig",

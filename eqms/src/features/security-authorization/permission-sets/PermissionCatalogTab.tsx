@@ -119,9 +119,9 @@ export const PermissionCatalogTab: React.FC = () => {
   const catalogColumns: DataTableColumn<CatalogRow>[] = [
     { id: "no", header: "No.", label: "No.", locked: true, headerClassName: "w-14 text-center", cellClassName: "text-center text-slate-500", cell: (_p, idx) => (currentPage - 1) * itemsPerPage + idx + 1 },
     { id: "code", header: "Code", label: "Code", sort: { direction: sortConfig.key === "code" ? sortConfig.direction : undefined, onSort: () => handleSort("code") }, cellClassName: "font-medium text-slate-800", cell: (p) => p.code },
-    { id: "name", header: "Name", label: "Name", sort: { direction: sortConfig.key === "name" ? sortConfig.direction : undefined, onSort: () => handleSort("name") }, cell: (p) => p.name },
-    { id: "module", header: "Module", label: "Module", sort: { direction: sortConfig.key === "module" ? sortConfig.direction : undefined, onSort: () => handleSort("module") }, cell: (p) => <Badge semantic="info" size="sm">{moduleDisplayName(p.module)}</Badge> },
-    { id: "groupName", header: "Group", label: "Group", sort: { direction: sortConfig.key === "groupName" ? sortConfig.direction : undefined, onSort: () => handleSort("groupName") }, cell: (p) => p.groupName },
+    { id: "name", header: "Name", label: "Name", sort: { direction: sortConfig.key === "name" ? sortConfig.direction : undefined, onSort: () => handleSort("name") }, cell: (p) => tr(p.name) },
+    { id: "module", header: "Module", label: "Module", sort: { direction: sortConfig.key === "module" ? sortConfig.direction : undefined, onSort: () => handleSort("module") }, cell: (p) => <Badge semantic="info" size="sm">{tr(moduleDisplayName(p.module))}</Badge> },
+    { id: "groupName", header: "Group", label: "Group", sort: { direction: sortConfig.key === "groupName" ? sortConfig.direction : undefined, onSort: () => handleSort("groupName") }, cell: (p) => (p.groupName ? tr(p.groupName) : p.groupName) },
     {
       id: "audit",
       header: "Audit",
@@ -153,7 +153,7 @@ export const PermissionCatalogTab: React.FC = () => {
           <span className="text-sm text-slate-300">—</span>
         ),
     },
-    { id: "description", header: "Description", label: "Description", cell: (p) => p.description || "—" },
+    { id: "description", header: "Description", label: "Description", cell: (p) => (p.description ? tr(p.description) : "—") },
   ];
   const { layout: catalogLayout, control: catalogControl } = useCustomColumnLayout("permission-sets.catalog", catalogColumns);
 

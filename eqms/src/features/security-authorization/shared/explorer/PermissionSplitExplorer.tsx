@@ -12,7 +12,7 @@ import { navigationApi } from "@/api/navigation";
 import { TabNav, type TabItem } from "@/components/ui/tabs";
 import { PermissionTableView } from "./PermissionTableView";
 import { Reveal } from "./Reveal";
-import { tr } from "@/i18n";
+import { tr, trFormat } from "@/i18n";
 
 /** The choice between the cards and the table is a preference of the person, kept in this browser (nothing depends on it, so a refused storage is ignored). */
 const VIEW_STORAGE_KEY = "eqms.permission-explorer.view";
@@ -191,7 +191,7 @@ export const PermissionSplitExplorer: React.FC<
   const activeEntry = entries.find((entry) => entry.module === activeModule) ?? entries[0];
   const extras = moduleExtras && activeEntry && activeEntry.selected > 0 ? moduleExtras(activeEntry.module) : null;
   const countLabel = (entry: { permissions: Permission[]; selected: number }) =>
-    selectedOnly ? `${entry.permissions.length} granted` : `${entry.selected}/${entry.permissions.length}`;
+    selectedOnly ? trFormat("{count} granted", { count: entry.permissions.length }) : `${entry.selected}/${entry.permissions.length}`;
   const isLocked = (code: string) => lockedCodes?.has(code) ?? false;
   const clearEditable = () => selectedPermissions.forEach((permission) => { if (!isLocked(permission.id)) onToggle(permission.id, false); });
   const scrollBox = "max-h-[min(56vh,34rem)] overflow-y-auto";
@@ -207,7 +207,7 @@ export const PermissionSplitExplorer: React.FC<
             onClick={() => setActiveModule(entry.module)}
             className={cn("inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors", activeEntry?.module === entry.module ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-slate-200 bg-white text-slate-600 hover:border-slate-300")}
           >
-            {entry.module}
+            {tr(entry.module)}
             <span className={cn("rounded-full px-1.5 text-2xs", entry.selected > 0 && !selectedOnly ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-500")}>{countLabel(entry)}</span>
           </button>
         ))}
@@ -248,11 +248,11 @@ export const PermissionSplitExplorer: React.FC<
               </span>
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1.5 text-sm font-medium text-slate-900">
-                  <span className="min-w-0 break-words">{permission.label}</span>
+                  <span className="min-w-0 break-words">{tr(permission.label)}</span>
                   {locked && <Lock className="h-3 w-3 shrink-0 text-slate-400" />}
                 </span>
                 <span className="block break-all text-2xs text-slate-500 sm:text-xs">{permission.id}</span>
-                {permission.description && <span className="mt-1 line-clamp-2 text-xs text-slate-600">{permission.description}</span>}
+                {permission.description && <span className="mt-1 line-clamp-2 text-xs text-slate-600">{tr(permission.description)}</span>}
               </span>
             </button>
           );

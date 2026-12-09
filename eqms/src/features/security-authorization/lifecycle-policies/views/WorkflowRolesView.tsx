@@ -397,27 +397,28 @@ export const WorkflowRolesView = React.forwardRef<WorkflowRolesViewHandle>((_pro
   const roleColumns: DataTableColumn<RoleRow>[] = [
     { id: "no", header: "No.", label: "No.", locked: true, headerClassName: "w-16", cell: (_role, index) => (pagination.page - 1) * pagination.limit + index + 1 },
     { id: "code", header: "Role Code", label: "Role Code", sort: { direction: sort.field === "code" ? sort.direction : undefined, onSort: () => toggleSort("code") }, cellClassName: "font-medium", cell: (role) => role.code },
-    { id: "label", header: tr("Workflow Role"), label: tr("Workflow Role"), sort: { direction: sort.field === "label" ? sort.direction : undefined, onSort: () => toggleSort("label") }, cellClassName: "font-medium text-slate-900", cell: (role) => role.label },
-    { id: "moduleKey", header: "Module", label: "Module", sort: { direction: sort.field === "moduleKey" ? sort.direction : undefined, onSort: () => toggleSort("moduleKey") }, cell: (role) => moduleDisplayName(role.moduleKey) },
+    { id: "label", header: tr("Workflow Role"), label: tr("Workflow Role"), sort: { direction: sort.field === "label" ? sort.direction : undefined, onSort: () => toggleSort("label") }, cellClassName: "font-medium text-slate-900", cell: (role) => (role.system ? tr(role.label) : role.label) },
+    { id: "moduleKey", header: "Module", label: "Module", sort: { direction: sort.field === "moduleKey" ? sort.direction : undefined, onSort: () => toggleSort("moduleKey") }, cell: (role) => tr(moduleDisplayName(role.moduleKey)) },
     {
       id: "description",
       header: "Description",
       label: "Description",
       headerClassName: "w-[28rem] min-w-[18rem]",
       cellClassName: "w-[28rem] min-w-[18rem] whitespace-normal break-words align-top leading-5",
-      cell: (role) => role.description || "-",
+      // the texts of the system roles are the system's own; what a person wrote for a custom role is shown as stored
+      cell: (role) => (role.description ? (role.system ? tr(role.description) : role.description) : "-"),
     },
     {
       id: "type",
       header: "Type",
       label: "Type",
-      cell: (role) => <Badge color={role.system ? "blue" : "slate"} size="sm">{role.system ? "System" : "Custom"}</Badge>,
+      cell: (role) => <Badge color={role.system ? "blue" : "slate"} size="sm">{tr(role.system ? "System" : "Custom")}</Badge>,
     },
     {
       id: "status",
       header: "Status",
       label: "Status",
-      cell: (role) => <Badge color={flagColor(role.active)} size="sm">{role.active ? "Active" : "Inactive"}</Badge>,
+      cell: (role) => <Badge color={flagColor(role.active)} size="sm">{tr(role.active ? "Active" : "Inactive")}</Badge>,
     },
     { id: "createdAt", header: tr("Created Date"), label: tr("Created Date"), sort: { direction: sort.field === "createdAt" ? sort.direction : undefined, onSort: () => toggleSort("createdAt") }, cell: (role) => (role.createdAt ? formatDateTime(role.createdAt) : "-") },
     { id: "updatedAt", header: tr("Last Updated"), label: tr("Last Updated"), sort: { direction: sort.field === "updatedAt" ? sort.direction : undefined, onSort: () => toggleSort("updatedAt") }, cell: (role) => (role.updatedAt ? formatDateTime(role.updatedAt) : "-") },

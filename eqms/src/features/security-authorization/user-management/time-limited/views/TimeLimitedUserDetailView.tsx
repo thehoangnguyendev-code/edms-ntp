@@ -196,7 +196,7 @@ export const TimeLimitedUserDetailView: React.FC = () => {
                 size="sm"
                 color={flagColor(grant.notifyEmailOnExpiry)}
               >
-                {grant.notifyEmailOnExpiry ? "Yes" : "No"}
+                {tr(grant.notifyEmailOnExpiry ? "Yes" : "No")}
               </Badge>
             </DetailField>
           </div>

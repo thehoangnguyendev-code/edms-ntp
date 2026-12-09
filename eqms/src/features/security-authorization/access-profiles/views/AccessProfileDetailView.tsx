@@ -414,7 +414,7 @@ export const AccessProfileDetailView: React.FC = () => {
                   {profile.active ? "Active" : "Inactive"}
                 </Badge>
                 {moduleVisibilityBadges(grantedCodes).map((badge) => (
-                  <Badge key={badge.module} color={badge.color} size="sm">{`${badge.module}: ${badge.label}`}</Badge>
+                  <Badge key={badge.module} color={badge.color} size="sm">{`${tr(badge.module)}: ${tr(badge.label)}`}</Badge>
                 ))}
                 {profile.documentControlVisibility ? (
                   <Badge color={DOCUMENT_CONTROL_VISIBILITY_COLOR[profile.documentControlVisibility]} size="sm">

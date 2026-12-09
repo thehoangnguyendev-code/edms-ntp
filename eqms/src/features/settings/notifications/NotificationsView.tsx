@@ -136,7 +136,7 @@ const NotificationsList: React.FC<{ tab: TabId; canManage: boolean }> = ({ tab, 
     let live = true;
     emailTemplateApi
       .getEmailTemplateTypes()
-      .then((types) => live && setTypeOptions([{ label: "All", value: ALL }, ...types.map((value) => ({ label: tr(typeLabel(value)), value }))]))
+      .then((types) => live && setTypeOptions([{ label: "All", value: ALL }, ...types.map((value) => ({ label: typeLabel(value), value }))]))
       .catch(() => undefined);
     return () => {
       live = false;

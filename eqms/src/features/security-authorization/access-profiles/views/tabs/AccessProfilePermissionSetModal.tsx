@@ -80,7 +80,7 @@ export const AccessProfilePermissionSetModal: React.FC<PermissionSetModalProps> 
     const total = found.reduce((sum, m) => sum + m.count, 0);
     return [
       { label: trFormat("All modules ({count})", { count: total }), value: ALL_MODULES },
-      ...sortModulesLikeMenu([...byName.values()], (m) => m.name, menuOrder).map((m) => ({ label: `${m.name} (${m.count})`, value: m.key })),
+      ...sortModulesLikeMenu([...byName.values()], (m) => m.name, menuOrder).map((m) => ({ label: `${tr(m.name)} (${m.count})`, value: m.key })),
     ];
   }, [result, moduleFilter, menuOrder, getCatalogLanguage()]);
 

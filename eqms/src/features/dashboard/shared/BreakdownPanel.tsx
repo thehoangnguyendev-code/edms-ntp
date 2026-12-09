@@ -223,7 +223,7 @@ export const BreakdownPanel: React.FC<BreakdownPanelProps> = ({
     .map((row) => (translateNames ? { ...row, name: tr(row.name), shortCode: tr(row.shortCode) } : row))
     .sort((a, b) => b.value - a.value || a.name.localeCompare(b.name)), [resource.data, translateNames, language]);
   const total = rows.reduce((sum, row) => sum + row.value, 0);
-  const ringRows = useMemo(() => groupTail(rows, MAX_SLICES), [rows]);
+  const ringRows = useMemo(() => groupTail(rows, MAX_SLICES), [rows, getCatalogLanguage()]);
   const summary = rows.map((row) => `${row.name} ${row.value}`).join(', ');
 
   return (

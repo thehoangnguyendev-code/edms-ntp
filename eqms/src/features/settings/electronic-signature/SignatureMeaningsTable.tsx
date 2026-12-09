@@ -64,7 +64,7 @@ export const SignatureMeaningsTable: React.FC<Props> = ({ meanings, canEdit, onR
     { id: "rowNo", header: "No.", locked: true, cell: (_r, i) => (table.currentPage - 1) * table.itemsPerPage + i + 1 },
     { id: "actionName", header: "Action", sort: sorted("actionName"), cell: (r) => <span className="font-medium text-slate-900">{r.actionName || r.displayName}</span> },
     { id: "code", header: "Code", sort: sorted("code"), cell: (r) => <span className="font-mono text-xs text-slate-600">{r.code}</span> },
-    { id: "module", header: "Module", sort: sorted("module"), cell: (r) => moduleDisplayName(r.module) },
+    { id: "module", header: "Module", sort: sorted("module"), cell: (r) => tr(moduleDisplayName(r.module)) },
     {
       id: "displayName",
       header: "Meaning",

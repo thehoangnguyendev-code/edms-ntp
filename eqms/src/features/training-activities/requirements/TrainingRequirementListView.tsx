@@ -143,7 +143,7 @@ export function TrainingRequirementListView() {
       ),
     },
     { id: "year", header: "Year", sort: sorted("year"), cell: (r) => r.year },
-    { id: "kind", header: "Type", sort: sorted("kind"), cell: (r) => KIND_LABEL[r.kind] ?? r.kind },
+    { id: "kind", header: "Type", sort: sorted("kind"), cell: (r) => (KIND_LABEL[r.kind] ? tr(KIND_LABEL[r.kind]) : r.kind) },
     { id: "department", header: "Department", sort: sorted("department"), cell: (r) => r.departmentName },
     { id: "lines", header: "Lines", sort: sorted("lines"), cell: (r) => r.lineCount },
     { id: "due", header: "Due Date", sort: sorted("dueBy"), cell: (r) => day(r.dueBy) },

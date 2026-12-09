@@ -204,7 +204,7 @@ export const ObjectNumberingView: React.FC = () => {
                 <span>
                   {item.label}:{" "}
                   <Link to={item.path} className="font-semibold text-emerald-700 hover:underline">
-                    {item.where}
+                    {item.where.split(" > ").map((part) => tr(part)).join(" > ")}
                   </Link>
                 </span>
               </li>

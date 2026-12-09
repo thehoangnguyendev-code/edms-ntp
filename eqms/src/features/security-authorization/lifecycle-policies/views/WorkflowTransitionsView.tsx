@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import {
   IconFilter2, IconInfoCircle, IconPencilMinus,
+  IconPencilPlus,
   IconToggleLeft, IconToggleRight,
 } from "@tabler/icons-react";
 import { PageHeader } from "@/components/ui/page/PageHeader";
@@ -48,7 +49,7 @@ import type {
 import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { statusText } from "@/features/security-authorization/shared/humanizeCode";
-import { tr, getCatalogLanguage } from "@/i18n";
+import { tr, trFormat, getCatalogLanguage } from "@/i18n";
 
 const VIEW_PERM = "security.workflow_authorization.view";
 const MANAGE_PERM = "security.workflow_authorization.manage";
@@ -193,7 +194,7 @@ export const WorkflowTransitionsView = React.forwardRef<WorkflowTransitionsViewH
       label: statusText(facetPolicies.find((p) => p.actionCode === a)?.actionLabel, a),
       value: a,
     })),
-  ], [facetPolicies]);
+  ], [facetPolicies, getCatalogLanguage()]);
 
   const fromStatusOptions: SelectOption[] = useMemo(() => [
     { label: "All", value: "ALL" },
@@ -201,7 +202,7 @@ export const WorkflowTransitionsView = React.forwardRef<WorkflowTransitionsViewH
       label: statusText(facetPolicies.find((p) => p.fromStatus === s)?.fromStatusLabel, s),
       value: s,
     })),
-  ], [facetPolicies]);
+  ], [facetPolicies, getCatalogLanguage()]);
 
   const docTypeOptions: SelectOption[] = useMemo(() => [
     { label: "All", value: "ALL" },
@@ -418,7 +419,7 @@ export const WorkflowTransitionsView = React.forwardRef<WorkflowTransitionsViewH
           <ul className="space-y-1 text-left">
             {(policy.relations ?? []).map((r) => (
               <li key={r.relationCode} className={r.forbidden ? "font-mono text-rose-700 whitespace-nowrap" : "font-mono text-slate-600 whitespace-nowrap"}>
-                {r.forbidden ? `not ${r.relationCode}` : r.relationCode}
+                {r.forbidden ? trFormat("not {role}", { role: r.relationCode }) : r.relationCode}
               </li>
             ))}
           </ul>
@@ -456,7 +457,7 @@ export const WorkflowTransitionsView = React.forwardRef<WorkflowTransitionsViewH
                     {tr("Edit Transition")}
                   </DropdownMenuItem>
                   <DropdownMenuItem
-                    icon={<IconPencilMinus className="h-4 w-4" />}
+                    icon={<IconPencilPlus className="h-4 w-4" />}
                     onClick={() => { navigateTo(`${ROUTES.SECURITY.WORKFLOW_AUTHORIZATION}/${policy.id}/edit?mode=override`); close(); }}
                   >
                     {tr("Create Override")}

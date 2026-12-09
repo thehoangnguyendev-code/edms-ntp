@@ -65,7 +65,7 @@ export const DeliveryFailuresTable: React.FC = () => {
     { id: 'rowNo', header: 'No.', locked: true, cell: (_r, i) => (table.currentPage - 1) * table.itemsPerPage + i + 1 },
     { id: 'recipient', header: 'Recipient', sort: sorted('recipient'), cell: (r) => <span className="block max-w-56 truncate" title={r.recipient}>{r.recipient}</span> },
     { id: 'notificationType', header: 'Type', sort: sorted('notificationType'), cell: (r) => readableCode(r.notificationType) },
-    { id: 'eventDomain', header: tr('Event Domain'), sort: sorted('eventDomain'), cell: (r) => (r.eventDomain ? moduleDisplayName(r.eventDomain) : '—') },
+    { id: 'eventDomain', header: tr('Event Domain'), sort: sorted('eventDomain'), cell: (r) => (r.eventDomain ? tr(moduleDisplayName(r.eventDomain)) : '—') },
     { id: 'channel', header: 'Channel', sort: sorted('channel'), cell: (r) => (r.channel === 'IN_APP' ? 'In-App' : 'Email') },
     { id: 'status', header: 'Status', sort: sorted('status'), cell: (r) => <Badge color={statusColor(r.status === 'RESOLVED' ? 'RESOLVED' : 'FAILED')} semantic={r.status === 'RESOLVED' ? 'success' : 'danger'}>{r.status === 'RESOLVED' ? 'Resolved' : 'Failed'}</Badge> },
     { id: 'attempts', header: 'Attempts', sort: sorted('attempts'), cell: (r) => `${r.attempts}/${MAX_ATTEMPTS}` },

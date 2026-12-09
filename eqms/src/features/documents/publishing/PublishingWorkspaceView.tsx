@@ -229,7 +229,7 @@ export const PublishingWorkspaceView: React.FC<PublishingWorkspaceViewProps> = (
     return availableLayouts[0] || candidate || "";
   }, [availableLayouts, selectedLayout, workspace?.selectedLayout]);
 
-  const selectedLayoutLabel = useMemo(() => formatPublishingLayout(normalizedSelectedLayout), [normalizedSelectedLayout]);
+  const selectedLayoutLabel = useMemo(() => formatPublishingLayout(normalizedSelectedLayout), [normalizedSelectedLayout, getCatalogLanguage()]);
 
   const availablePreviewComponents = useMemo(() => {
     const COMPONENT_ORDER = ["cover", "header", "footer"] as const;

@@ -15,7 +15,7 @@ import { useBarWipe } from '@/hooks/useBarFill';
 import { formatDate, formatDateTime } from '@/utils/format';
 import type { StoragePolicyController, StoragePolicyValue } from '@/features/settings/configuration/useStoragePolicyDraft';
 import { dailySeries, forecastOf, growthByPart, growthOf, jumpsOf, measurementsToCsv, withinDays, type Forecast, type Jump, type UsageSnapshot } from './storageUsage';
-import { tr, trFormat } from "@/i18n";
+import { tr, trFormat, getCatalogLanguage } from "@/i18n";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 export { growthOf };
@@ -291,7 +291,7 @@ export function StorageUsagePanel({ policy }: { policy: StoragePolicyController 
     () => (period.length > 1 ? historyConfiguration(period, previewPolicy, previewForecast, jumps) : null),
     // the forecast is a new object on every render: what it says is what matters
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [period, previewPolicy, previewForecast?.reachesAt, jumps],
+    [period, previewPolicy, previewForecast?.reachesAt, jumps, getCatalogLanguage()],
   );
 
   if (failed || policy.failed) {

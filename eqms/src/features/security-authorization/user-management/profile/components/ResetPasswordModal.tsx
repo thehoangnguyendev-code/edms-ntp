@@ -9,7 +9,7 @@ import { DEFAULT_PASSWORD_POLICY } from "@/hooks/usePasswordPolicy";
 import { evaluatePasswordPolicy } from "@/utils/passwordPolicyRules";
 import { generatePolicyPassword } from "./generatePolicyPassword";
 import { cn } from "@/components/ui/utils";
-import { tr } from "@/i18n";
+import { tr, getCatalogLanguage } from "@/i18n";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 interface ResetPasswordModalProps {
@@ -81,7 +81,7 @@ export const ResetPasswordModal: React.FC<ResetPasswordModalProps> = ({ isOpen, 
         return () => { cancelled = true; };
     }, [isOpen]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    const evaluation = useMemo(() => (policy ? evaluatePasswordPolicy(password, policy, tokens) : null), [password, policy, tokens]);
+    const evaluation = useMemo(() => (policy ? evaluatePasswordPolicy(password, policy, tokens) : null), [password, policy, tokens, getCatalogLanguage()]);
     const canConfirm = Boolean(policy && password && evaluation?.isValid && !isSubmitting);
 
     const handleCopyPassword = async () => {

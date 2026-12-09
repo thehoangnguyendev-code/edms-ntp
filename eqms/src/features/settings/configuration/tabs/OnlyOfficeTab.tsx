@@ -142,7 +142,7 @@ export const OnlyOfficeTab: React.FC<OnlyOfficeTabProps> = ({
     }
   };
 
-  const renderFieldError = (key: string) => (errors[key] ? <p className="mt-1 text-xs text-red-600">{errors[key]}</p> : null);
+  const renderFieldError = (key: string) => (errors[key] ? <p className="mt-1 text-xs text-red-600">{tr(errors[key])}</p> : null);
 
   const saved = savedOnlyOffice ?? onlyOfficeConfig;
   const unsaved = hasUnsavedConnectionChange(onlyOfficeConfig, savedOnlyOffice);
@@ -249,8 +249,8 @@ export const OnlyOfficeTab: React.FC<OnlyOfficeTabProps> = ({
 
   const settingsRow = (label: string, value: string, copyLabel: string | null) => (
     <div className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-[220px_minmax(0,1fr)_auto] sm:items-center sm:gap-3">
-      <dt className="text-xs font-medium text-slate-600">{label}</dt>
-      <dd className="min-w-0 break-all font-mono text-2xs text-slate-800 md:text-xs">{value || '—'}</dd>
+      <dt className="text-xs font-medium text-slate-600">{tr(label)}</dt>
+      <dd className="min-w-0 break-all font-mono text-2xs text-slate-800 md:text-xs">{value ? tr(value) : '—'}</dd>
       <span className="justify-self-end">{copyLabel && value ? <CopyButton value={value} label={copyLabel} /> : null}</span>
     </div>
   );

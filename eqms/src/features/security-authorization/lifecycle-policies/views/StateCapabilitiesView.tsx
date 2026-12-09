@@ -31,7 +31,7 @@ import { useSecurityESign } from "@/hooks/useSecurityESign";
 import { ROUTES } from "@/config/routes";
 import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { SEARCH_DEBOUNCE_MS } from "@/config/search";
-import { statusText } from "@/features/security-authorization/shared/humanizeCode";
+import { readableCode, statusText } from "@/features/security-authorization/shared/humanizeCode";
 import { tr } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
@@ -127,11 +127,11 @@ export const StateCapabilitiesView: React.FC<{ embedded?: boolean }> = ({ embedd
 
   const capabilityOptions: SelectOption[] = [
     { label: "All", value: "ALL" },
-    ...(options?.capabilities ?? []).map((c) => ({ label: c.replace(/_/g, " "), value: c })),
+    ...(options?.capabilities ?? []).map((c) => ({ label: readableCode(c), value: c })),
   ];
   const scopeOptions: SelectOption[] = [
     { label: "All", value: "ALL" },
-    ...(options?.actorScopes ?? []).map((s) => ({ label: s, value: s })),
+    ...(options?.actorScopes ?? []).map((s) => ({ label: readableCode(s), value: s })),
   ];
 
   const hasFilters = !!search || capabilityFilter !== "ALL" || scopeFilter !== "ALL" || typeFilter !== "ALL" || activeFilter !== "ALL" || !!createdFrom || !!createdTo || !!updatedFrom || !!updatedTo;
@@ -222,7 +222,7 @@ export const StateCapabilitiesView: React.FC<{ embedded?: boolean }> = ({ embedd
       sort: { direction: sortKey === "capability" ? sortDir : undefined, onSort: () => handleSort("capability") },
       cell: (p) => (
         <>
-          <span className="font-medium text-slate-800">{p.capabilityCode.replace(/_/g, " ")}</span>
+          <span className="font-medium text-slate-800">{tr(readableCode(p.capabilityCode))}</span>
           {!p.active && <Badge color={statusColor("INACTIVE")} size="xs" className="ml-2">{tr("Inactive")}</Badge>}
         </>
       ),
@@ -245,7 +245,7 @@ export const StateCapabilitiesView: React.FC<{ embedded?: boolean }> = ({ embedd
       header: tr("Actor Scope"),
       label: tr("Actor Scope"),
       sort: { direction: sortKey === "actorScope" ? sortDir : undefined, onSort: () => handleSort("actorScope") },
-      cell: (p) => <Badge color={p.actorScope === "ANY" ? "blue" : "emerald"} size="sm">{p.actorScope}</Badge>,
+      cell: (p) => <Badge color={p.actorScope === "ANY" ? "blue" : "emerald"} size="sm">{tr(readableCode(p.actorScope))}</Badge>,
     },
     {
       id: "requiredPermission",

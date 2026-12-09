@@ -171,7 +171,7 @@ export const TimeLimitedUserListView: React.FC = () => {
         return <Badge size="sm" color={windowState.color}>{windowState.label}</Badge>;
       },
     },
-    { id: "notifyEmailOnExpiry", header: tr("Notify on Expiry"), label: tr("Notify on Expiry"), cell: (g) => (g.notifyEmailOnExpiry ? "Yes" : "No") },
+    { id: "notifyEmailOnExpiry", header: tr("Notify on Expiry"), label: tr("Notify on Expiry"), cell: (g) => tr(g.notifyEmailOnExpiry ? "Yes" : "No") },
     { id: "createdAt", header: "Created", label: "Created", sort: { direction: sortConfig.key === "createdAt" ? sortConfig.direction : undefined, onSort: () => handleSort("createdAt") }, cell: (g) => formatDateTime(g.createdAt) },
   ];
   const grantAction: DataTableAction<GrantRow> = {

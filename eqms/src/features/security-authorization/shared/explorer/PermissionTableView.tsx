@@ -55,7 +55,7 @@ export const PermissionTableView: React.FC<PermissionTableViewProps> = ({ permis
               type="button"
               role="checkbox"
               aria-checked={checked}
-              aria-label={`${permission.label}${locked ? " (granted by a shared set)" : ""}`}
+              aria-label={`${tr(permission.label)}${locked ? ` ${tr("(granted by a shared set)")}` : ""}`}
               disabled={disabled || locked}
               onClick={(event) => { event.stopPropagation(); onToggle(permission.id, !checked); }}
               className={cn("flex h-5 w-5 items-center justify-center rounded border focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:cursor-default", checked ? "border-emerald-600 bg-emerald-600 text-white" : "border-slate-300 bg-white")}
@@ -74,7 +74,7 @@ export const PermissionTableView: React.FC<PermissionTableViewProps> = ({ permis
         cellClassName: "min-w-[14rem]",
         cell: (permission) => (
           <span title={isLocked(permission.id) ? lockedNotes?.get(permission.id) : permission.id} className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-900">
-            {permission.label}
+            {tr(permission.label)}
             {isLocked(permission.id) && <Lock className="h-3 w-3 shrink-0 text-slate-400" aria-hidden="true" />}
           </span>
         ),
@@ -91,7 +91,7 @@ export const PermissionTableView: React.FC<PermissionTableViewProps> = ({ permis
         header: "Description",
         label: "Description",
         cellClassName: "min-w-[22rem] max-w-[36rem] !whitespace-normal text-xs text-slate-600",
-        cell: (permission) => permission.description || "—",
+        cell: (permission) => (permission.description ? tr(permission.description) : "—"),
       },
     );
     return list;

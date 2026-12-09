@@ -1,4 +1,5 @@
 import React from 'react';
+import { MemoryRouter } from 'react-router-dom';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const state = vi.hoisted(() => ({ canManage: true, go: vi.fn(), load: vi.fn(), save: vi.fn(), duties: vi.fn() }));
@@ -23,7 +24,7 @@ afterEach(cleanup);
 
 describe('Document Properties tabs and contextual details', () => {
   it('shows the six sections as tabs and retains unsaved edits across tabs', async () => {
-    render(<DocumentPropertiesView />);
+    render(<DocumentPropertiesView />, { wrapper: MemoryRouter });
     await screen.findByRole('tab', { name: 'Visibility' });
     expect(screen.getAllByRole('tab')).toHaveLength(6);
     expect(screen.getByRole('tabpanel')).toHaveAttribute('id', 'document-properties-panel-visibility');
@@ -44,7 +45,7 @@ describe('Document Properties tabs and contextual details', () => {
     await waitFor(() => expect(state.save).toHaveBeenCalledWith(expect.objectContaining({ serialNumberDigits: 6, maxFileSizeMB: 25, knowledgeVisibilityMode: 'OWN_DEPARTMENT' })));
   });
   it('keeps details click-only and retains its guarded navigation action', async () => {
-    render(<DocumentPropertiesView />);
+    render(<DocumentPropertiesView />, { wrapper: MemoryRouter });
     const trigger = (await screen.findAllByRole('button', { name: 'More details' }))[0];
     expect(trigger.querySelector('svg')).toBeTruthy();
     expect(trigger).not.toHaveTextContent('Details');
@@ -60,7 +61,7 @@ describe('Document Properties tabs and contextual details', () => {
   });
   it('does not grant editing or saving when management permission is absent', async () => {
     state.canManage = false;
-    render(<DocumentPropertiesView />);
+    render(<DocumentPropertiesView />, { wrapper: MemoryRouter });
     await screen.findByRole('tab', { name: 'Visibility' });
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Reset' })).toBeNull();
@@ -69,7 +70,7 @@ describe('Document Properties tabs and contextual details', () => {
     expect(state.save).not.toHaveBeenCalled();
   });
   it('shows Add Reminder only in the review header and resets all unsaved changes without saving', async () => {
-    render(<DocumentPropertiesView />);
+    render(<DocumentPropertiesView />, { wrapper: MemoryRouter });
     await screen.findByRole('tab', { name: 'Visibility' });
     const header = screen.getByRole('banner');
     expect(within(header).getByRole('button', { name: 'Save' })).toBeDisabled();
@@ -97,7 +98,7 @@ describe('Document Properties tabs and contextual details', () => {
   it('requires confirmation before saving and preserves the reminder limit', async () => {
     state.load.mockResolvedValue({ maxFileSizeMB: 25, enableWatermark: false, allowDownload: true,
       periodicReviewReminders: Array.from({ length: 9 }, () => ({ value: 1, unit: 'DAYS' })) });
-    render(<DocumentPropertiesView />);
+    render(<DocumentPropertiesView />, { wrapper: MemoryRouter });
     await screen.findByRole('tab', { name: /^Document Review/ });
     fireEvent.click(screen.getByRole('tab', { name: /^Document Review/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Add Reminder' }));
@@ -110,7 +111,7 @@ describe('Document Properties tabs and contextual details', () => {
   });
 
   it('marks only changed tabs, clears reverted changes and clears every dot on Reset', async () => {
-    render(<DocumentPropertiesView />);
+    render(<DocumentPropertiesView />, { wrapper: MemoryRouter });
     await screen.findByRole('tab', { name: 'Visibility' });
     const dot = (name: string) => within(screen.getByRole('tab', { name: new RegExp(name) })).queryByRole('img', { name: 'Not saved yet' });
     expect(screen.queryAllByRole('img', { name: 'Not saved yet' })).toHaveLength(0);
@@ -133,7 +134,7 @@ describe('Document Properties tabs and contextual details', () => {
   });
   it('keeps dots after a failed save and clears them only after successful confirmation', async () => {
     state.save.mockRejectedValueOnce(new Error('offline')).mockImplementationOnce(async (policy) => policy);
-    render(<DocumentPropertiesView />);
+    render(<DocumentPropertiesView />, { wrapper: MemoryRouter });
     await screen.findByRole('tab', { name: /^Document Review/ });
     fireEvent.click(screen.getByRole('tab', { name: /^Document Review/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Add Reminder' }));
@@ -151,7 +152,7 @@ describe('Document Properties tabs and contextual details', () => {
   });
 
   it('also tracks visibility, workflow and storage changes independently', async () => {
-    render(<DocumentPropertiesView />);
+    render(<DocumentPropertiesView />, { wrapper: MemoryRouter });
     await screen.findByRole('tab', { name: 'Visibility' });
     fireEvent.click(screen.getByRole('checkbox', { name: /All roles/i }));
     fireEvent.click(screen.getByRole('tab', { name: 'Review & Approval Workflow' }));
@@ -171,7 +172,7 @@ describe('Document Properties tabs and contextual details', () => {
   it('sets how often each Document Control duty is told, shows who receives it, and saves the interval in months or days', async () => {
     state.load.mockResolvedValue({ maxFileSizeMB: 25, enableWatermark: false, allowDownload: true });
     state.save.mockImplementation(async (policy) => policy);
-    render(<DocumentPropertiesView />);
+    render(<DocumentPropertiesView />, { wrapper: MemoryRouter });
     fireEvent.click(await screen.findByRole('tab', { name: /^Duty Reminders/ }));
     const panel = screen.getByRole('tabpanel');
     expect(within(panel).getByText('Document review plan')).toBeInTheDocument();
@@ -196,7 +197,7 @@ describe('Document Properties tabs and contextual details', () => {
 
   it('does not let a person without the manage permission change a duty', async () => {
     state.canManage = false;
-    render(<DocumentPropertiesView />);
+    render(<DocumentPropertiesView />, { wrapper: MemoryRouter });
     fireEvent.click(await screen.findByRole('tab', { name: /^Duty Reminders/ }));
     expect(within(screen.getByRole('tabpanel')).getAllByRole('spinbutton').every((input) => (input as HTMLInputElement).disabled)).toBe(true);
     expect(within(screen.getByRole('tabpanel')).getAllByRole('checkbox').every((input) => (input as HTMLInputElement).disabled)).toBe(true);

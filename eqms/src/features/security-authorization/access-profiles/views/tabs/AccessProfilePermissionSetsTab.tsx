@@ -17,7 +17,7 @@ import { settingsApi, type PermissionSetSummary, type PermissionSetResponse } fr
 import type { AssignDiff } from "@/features/security-authorization/access-profiles/views/AccessProfileDetailView";
 import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { moduleDisplayName } from "@/utils/moduleDisplay";
-import { tr } from "@/i18n";
+import { tr, trFormat } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
 import { removeRow } from "@/lib/rowRemoval";
 
@@ -25,10 +25,10 @@ type SortKey = "name" | "type" | "permissionCount" | "moduleCount";
 
 /** The modules a set touches, by the name of their menu (never the key the server stores), once each. */
 const summarizeModules = (modules: string[] | undefined) => {
-  const list = [...new Set((modules ?? []).map((key) => moduleDisplayName(key)))];
+  const list = [...new Set((modules ?? []).map((key) => tr(moduleDisplayName(key))))];
   if (list.length === 0) return "-";
   if (list.length <= 2) return list.join(" · ");
-  return `${list.slice(0, 2).join(" · ")} · +${list.length - 2} more`;
+  return `${list.slice(0, 2).join(" · ")} · ${trFormat("+{count} more", { count: list.length - 2 })}`;
 };
 
 export const AccessProfilePermissionSetsTab: React.FC<{

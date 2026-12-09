@@ -2,7 +2,7 @@ import { useViewState } from "@/hooks/useViewState";
 import React, { useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { User as UserIcon, Briefcase, GraduationCap, ShieldCheck, AlertTriangle, Camera, ChevronDown, SquareX, RotateCcw, LockOpen } from "lucide-react";
-import { IconBan, IconBrandTelegram, IconLayoutGrid, IconMailUp, IconRestore } from "@tabler/icons-react";
+import { IconBan, IconBrandTelegram, IconLayoutGrid, IconLockOpen, IconMailUp, IconReload, IconRestore } from "@tabler/icons-react";
 import { ROUTES } from "@/config/routes";
 import { Button } from "@/components/ui/button/Button";
 import { cn } from "@/components/ui/utils";
@@ -202,7 +202,7 @@ export const UserProfileView: React.FC<{ renderAuditTrail?: (userId: string) => 
   };
 
   const avatarNode = (
-    <div className="group relative h-16 w-16 flex-shrink-0 overflow-hidden rounded-full shadow-md">
+    <div className="group relative h-16 w-16 shrink-0 overflow-hidden rounded-full shadow-md">
       <Avatar name={user.fullName} src={avatarPreview} tone="solid" className="h-16 w-16 text-xl" />
       <button
         type="button"
@@ -255,7 +255,7 @@ export const UserProfileView: React.FC<{ renderAuditTrail?: (userId: string) => 
       {user.accountLocked && (
         <WarningBanner variant="error" className="flex items-start justify-between gap-2.5">
           <div className="flex items-start gap-2.5">
-            <AlertTriangle className="h-4 w-4 mt-0.5 flex-shrink-0 text-rose-600" />
+            <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0 text-rose-600" />
             <div>
               <p className="font-semibold text-rose-700">{tr("Account Locked")}</p>
               <p className="mt-0.5 text-rose-600">
@@ -265,7 +265,7 @@ export const UserProfileView: React.FC<{ renderAuditTrail?: (userId: string) => 
           </div>
           {canPerform("unlock") && (
             <Button size="sm" variant="outline-emerald" onClick={() => setUnlockModal(true)} className="gap-1.5 whitespace-nowrap flex-shrink-0">
-              <LockOpen className="h-3.5 w-3.5" />
+              <IconLockOpen className="h-3.5 w-3.5" />
               {tr("Unlock Account")}
             </Button>
           )}
@@ -279,7 +279,7 @@ export const UserProfileView: React.FC<{ renderAuditTrail?: (userId: string) => 
             : "bg-rose-50 border-rose-200"
         )}>
           <div className="flex items-start gap-2.5">
-            <AlertTriangle className={cn("h-4 w-4 mt-0.5 flex-shrink-0", user.status === "Suspended" ? "text-amber-600" : "text-rose-600")} />
+            <AlertTriangle className={cn("h-4 w-4 mt-0.5 shrink-0", user.status === "Suspended" ? "text-amber-600" : "text-rose-600")} />
             <div>
               <p className={cn("font-semibold", user.status === "Suspended" ? "text-amber-700" : "text-rose-700")}>
                 {user.status === "Suspended" ? tr("Account Suspended") : tr("Employee Terminated")}
@@ -292,8 +292,8 @@ export const UserProfileView: React.FC<{ renderAuditTrail?: (userId: string) => 
             </div>
           </div>
           {user.status === "Suspended" && canPerform("reinstate") && (
-            <Button size="sm" variant="outline-emerald" onClick={() => setReinstateModal(true)} className="gap-1.5 whitespace-nowrap flex-shrink-0">
-              <RotateCcw className="h-3.5 w-3.5" />
+            <Button size="sm" variant="outline-emerald" onClick={() => setReinstateModal(true)} className="gap-1.5 whitespace-nowrap shrink-0">
+              <IconReload className="h-3.5 w-3.5" />
               {tr("Reinstate")}
             </Button>
           )}

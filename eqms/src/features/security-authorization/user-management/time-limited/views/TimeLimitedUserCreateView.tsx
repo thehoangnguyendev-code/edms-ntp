@@ -203,7 +203,7 @@ export const TimeLimitedUserCreateView: React.FC = () => {
           </div>
           <div>
             <p className={labelClass}>{tr("Notify on Expiry")}</p>
-            <Badge size="sm" color={flagColor(notifyEmailOnExpiry)}>{notifyEmailOnExpiry ? "Yes" : "No"}</Badge>
+            <Badge size="sm" color={flagColor(notifyEmailOnExpiry)}>{tr(notifyEmailOnExpiry ? "Yes" : "No")}</Badge>
           </div>
           <div>
             <p className={labelClass}>{tr("Records to be created")}</p>

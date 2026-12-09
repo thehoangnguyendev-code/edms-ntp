@@ -1,3 +1,4 @@
+import { tr } from "@/i18n";
 import { readableCode } from "@/utils/machineText";
 
 /** Words that stay in capitals inside a sentence. */
@@ -12,5 +13,5 @@ export const inSentence = (label: string): string =>
 
 export { readableCode };
 
-/** The label of a status; the code made readable when the label is only the code. */
-export const statusText = (label: string | null | undefined, code: string): string => (label && label !== code ? label : readableCode(code));
+/** The label of a status, in the active language; the code made readable when the label is only the code. */
+export const statusText = (label: string | null | undefined, code: string): string => tr(label && label !== code ? label : readableCode(code));

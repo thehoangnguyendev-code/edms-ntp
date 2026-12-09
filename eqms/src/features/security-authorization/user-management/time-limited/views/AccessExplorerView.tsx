@@ -143,12 +143,12 @@ export const AccessExplorerView: React.FC = () => {
       sort: sortOf("name"),
       cell: (row) => (
         <div className="min-w-0">
-          <p className="text-sm font-medium text-slate-800">{row.name}</p>
+          <p className="text-sm font-medium text-slate-800">{tr(row.name)}</p>
           <p className="font-mono text-2xs text-slate-500">{row.code}</p>
         </div>
       ),
     },
-    { id: "module", header: "Module", label: "Module", sort: sortOf("module"), cell: (row) => moduleLabel(row.moduleKey) },
+    { id: "module", header: "Module", label: "Module", sort: sortOf("module"), cell: (row) => tr(moduleLabel(row.moduleKey)) },
     { id: "permissionSetCount", header: "Sets", label: tr("Permission Sets"), sort: sortOf("permissionSetCount"), cell: (row) => row.permissionSetCount },
     { id: "accessProfileCount", header: "Profiles", label: tr("Access Profiles"), sort: sortOf("accessProfileCount"), cell: (row) => row.accessProfileCount },
     {

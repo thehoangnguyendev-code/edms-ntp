@@ -667,13 +667,13 @@ export const AuditTrailView: React.FC<{ userId?: string }> = ({ userId }) => {
                           {tr("No.")}
                         </TableMarkup.HeaderCell>
                         {[
-                          { label: "Timestamp", key: "timestamp" },
-                          { label: "User", key: "user" },
+                          { label: tr("Timestamp"), key: "timestamp" },
+                          { label: tr("User"), key: "user" },
                           { label: tr("Employee ID") },
-                          { label: "Module", key: "module" },
+                          { label: tr("Module"), key: "module" },
                           { label: tr("Object Type") },
                           { label: tr("Object Code"), key: "entityId" },
-                          { label: "Action", key: "action" },
+                          { label: tr("Action"), key: "action" },
                           { label: tr("Status Change") },
                           { label: tr("E-Signature") },
                           { label: tr("Progress Duration") },
@@ -784,10 +784,10 @@ export const AuditTrailView: React.FC<{ userId?: string }> = ({ userId }) => {
                               )}
                             </TableMarkup.Cell>
                             <TableMarkup.Cell className="whitespace-nowrap px-4 py-3 text-xs text-slate-700 sm:text-sm">
-                              {moduleLabel}
+                              {tr(moduleLabel)}
                             </TableMarkup.Cell>
                             <TableMarkup.Cell className="whitespace-nowrap px-4 py-3 text-xs text-slate-700 sm:text-sm">
-                              {objectType}
+                              {tr(objectType)}
                             </TableMarkup.Cell>
                             <TableMarkup.Cell className="whitespace-nowrap px-4 py-3 text-xs text-slate-700 sm:text-sm">
                               <div
@@ -804,7 +804,7 @@ export const AuditTrailView: React.FC<{ userId?: string }> = ({ userId }) => {
                                   getAuditActionBadgeClass(action),
                                 )}
                               >
-                                {action}
+                                {tr(action)}
                               </span>
                             </TableMarkup.Cell>
                             <TableMarkup.Cell className="whitespace-nowrap px-4 py-3 text-xs text-slate-700 sm:text-sm">
@@ -816,7 +816,7 @@ export const AuditTrailView: React.FC<{ userId?: string }> = ({ userId }) => {
                                   color={flagColor(signature === "Yes")}
                                   size="sm"
                                 >
-                                  {signature}
+                                  {tr(signature)}
                                 </Badge>
                                 {/* {record.signatureId && (
                                   <span

@@ -107,7 +107,7 @@ export const AccessProfileWorkflowTab: React.FC<{
     { id: "no", header: "No.", label: "No.", locked: true, headerClassName: TABLE_STYLES.headerCell35, cellClassName: "text-center text-slate-500", cell: (_row, index) => (page - 1) * limit + index + 1 },
     { id: "label", header: "Role", label: "Role", sort: sortOf("label"), cellClassName: "font-medium text-slate-900", cell: (row) => row.label },
     { id: "code", header: "Code", label: "Code", sort: sortOf("code"), cell: (row) => <code className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-700">{row.code}</code> },
-    { id: "module", header: "Module", label: "Module", sort: sortOf("module"), cellClassName: "text-slate-600", cell: (row) => (row.moduleKey ? moduleDisplayName(row.moduleKey) : "-") },
+    { id: "module", header: "Module", label: "Module", sort: sortOf("module"), cellClassName: "text-slate-600", cell: (row) => (row.moduleKey ? tr(moduleDisplayName(row.moduleKey)) : "-") },
     { id: "users", header: "Users", label: "Users", sort: sortOf("users"), cellClassName: "text-slate-600", cell: (row) => usersOfProfile(row, profileId) },
     { id: "description", header: "Description", label: "Description", cellClassName: "max-w-md truncate text-slate-600", cell: (row) => row.description || "-" },
   ];

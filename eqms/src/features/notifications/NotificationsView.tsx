@@ -254,7 +254,7 @@ const TimelineCard: React.FC<ItemProps> = ({ notification, isSelected, showCheck
           <span className={cn("mt-1 break-words text-pretty text-sm line-clamp-2", unread ? "text-slate-600" : "text-slate-500")}>{notification.description}</span>
           <span className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-              <StatusBadge status="draft" label={moduleDisplayName(notification.module)} className="text-slate-700 bg-slate-50 border-slate-200" size="sm" />
+              <StatusBadge status="draft" label={tr(moduleDisplayName(notification.module))} className="text-slate-700 bg-slate-50 border-slate-200" size="sm" />
               {related && <span className="text-xs font-medium text-emerald-700">{related}</span>}
               {reviewer && <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-2xs font-medium text-emerald-700">{reviewer}</span>}
             </span>

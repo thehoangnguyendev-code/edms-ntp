@@ -17,9 +17,9 @@ const TAB_LABELS: Record<TabId, string> = {
 };
 
 const TABS: TabItem[] = [
-  { id: "resolver", label: TAB_LABELS.resolver },
-  { id: "simulator", label: TAB_LABELS.simulator },
-  { id: "relations", label: TAB_LABELS.relations },
+  { id: "resolver", get label() { return TAB_LABELS.resolver; } },
+  { id: "simulator", get label() { return TAB_LABELS.simulator; } },
+  { id: "relations", get label() { return TAB_LABELS.relations; } },
 ];
 
 /**

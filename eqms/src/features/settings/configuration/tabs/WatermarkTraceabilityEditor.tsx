@@ -167,7 +167,7 @@ export const WatermarkTraceabilityEditor: React.FC<WatermarkTraceabilityEditorPr
                 ) : (
                   <div className="pointer-events-none">{mark}</div>
                 )}
-                <p className="absolute bottom-2 left-0 right-0 text-center text-2xs text-slate-400">{sampleNote}</p>
+                <p className="absolute bottom-2 left-0 right-0 text-center text-2xs text-slate-400">{tr(sampleNote)}</p>
               </div>
             </div>
           </div>
