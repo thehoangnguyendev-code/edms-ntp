@@ -8087,6 +8087,7 @@ export const VI_LABELS: Record<string, string> = {
   "When the record is": "Khi bản ghi đang ở",
   "Access Profiles that give it": "Hồ sơ truy cập cấp quyền này",
   "Basis": "Căn cứ",
+  "Show other matches": "Xem kết quả khác",
   "Open policy": "Mở chính sách",
   "Test in Simulator": "Thử trong Trình mô phỏng",
   "A document-type override replaces this rule for its type.": "Một ngoại lệ theo loại tài liệu thay thế luật này cho loại đó.",

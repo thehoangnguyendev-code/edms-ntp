@@ -19,7 +19,7 @@ import java.util.Set;
 public class AssistantService {
     public static final String PERMISSION_USE = "security.assistant.use";
     static final int MAX_QUESTION = 300;
-    static final int MAX_ITEMS = 5;
+    static final int MAX_ITEMS = 3;
 
     public record Item(String moduleKey, String objectType, String actionCode, List<String> statuses, String permissionCode, String permissionName, boolean held,
                        String relationMatchRule, List<String> requiredRelations, List<String> forbiddenRelations, List<String> grantingProfiles, String basis) {}
@@ -62,7 +62,7 @@ public class AssistantService {
         List<Item> items = new ArrayList<>();
         int best = scored.isEmpty() ? 0 : scored.getFirst().score();
         for (Scored s : scored) {
-            if (items.size() >= MAX_ITEMS || s.score() < Math.max(1, best - 1)) break;
+            if (items.size() >= MAX_ITEMS || s.score() < best) break;
             AssistantCatalog.Entry e = s.entry();
             boolean held = permissions.hasPermission(user, e.permissionCode());
             List<String> profiles = !held && mayNameProfiles ? catalog.profilesGranting(e.permissionCode()) : List.of();

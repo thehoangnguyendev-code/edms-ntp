@@ -10,20 +10,36 @@ type Turn = { question: string; answer?: AssistantAnswer; failed?: boolean };
 
 const prettify = (code: string) => code.toLowerCase().split("_").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 
-const AnswerItem: React.FC<{ item: AssistantItem }> = ({ item }) => (
-  <div className="space-y-1.5 rounded-lg border border-slate-200 bg-white p-3 text-xs text-slate-700">
-    <p className="text-sm font-semibold text-slate-900">{prettify(item.actionCode)} <span className="font-normal text-slate-500">· {prettify(item.objectType)}</span></p>
-    <p>
-      {tr("Permission")}: <b>{item.permissionName ?? item.permissionCode}</b> <code className="text-2xs text-slate-500">{item.permissionCode}</code>{" "}
-      <Badge color={item.held ? "emerald" : "amber"} size="xs">{item.held ? tr("You hold it") : tr("You do not hold it")}</Badge>
-    </p>
-    {item.statuses.length > 0 && !item.statuses.includes("ANY") && <p>{tr("When the record is")}: {item.statuses.map(prettify).join(", ")}</p>}
-    {item.requiredRelations.length > 0 && <p>{item.relationMatchRule === "ALL" ? tr("And all of") : tr("And one of")}: {item.requiredRelations.join(", ")}</p>}
-    {item.forbiddenRelations.length > 0 && <p>{tr("But not")}: {item.forbiddenRelations.join(", ")}</p>}
-    {item.grantingProfiles.length > 0 && <p>{tr("Access Profiles that give it")}: {item.grantingProfiles.join(", ")}</p>}
-    <p className="text-2xs text-slate-400">{tr("Basis")}: {item.basis}</p>
-  </div>
-);
+const AnswerItem: React.FC<{ item: AssistantItem }> = ({ item }) => {
+  const [details, setDetails] = useState(false);
+  const when = item.statuses.length > 0 && !item.statuses.includes("ANY") ? item.statuses.map(prettify).join(", ") : null;
+  return (
+    <div className="space-y-1.5 rounded-lg border border-slate-200 bg-white p-3 text-xs text-slate-700">
+      <p className="flex items-start justify-between gap-2 text-sm font-semibold text-slate-900">
+        <span>{prettify(item.actionCode)} <span className="font-normal text-slate-500">· {prettify(item.objectType)}</span></span>
+        <Badge color={item.held ? "emerald" : "amber"} size="xs">{item.held ? tr("You hold it") : tr("You do not hold it")}</Badge>
+      </p>
+      <p>{tr("Permission")}: <b>{item.permissionName ?? item.permissionCode}</b></p>
+      {when && <p>{tr("When the record is")}: {when}</p>}
+      {item.requiredRelations.length > 0 && <p>{item.relationMatchRule === "ALL" ? tr("And all of") : tr("And one of")}: {item.requiredRelations.join(", ")}</p>}
+      {item.forbiddenRelations.length > 0 && <p>{tr("But not")}: {item.forbiddenRelations.join(", ")}</p>}
+      {item.grantingProfiles.length > 0 && <p>{tr("Access Profiles that give it")}: {item.grantingProfiles.join(", ")}</p>}
+      <button type="button" className="text-2xs text-slate-500 underline" onClick={() => setDetails((v) => !v)}>{tr("Details")}</button>
+      {details && <p className="text-2xs text-slate-400"><code>{item.permissionCode}</code> · {item.basis}</p>}
+    </div>
+  );
+};
+
+const AnswerList: React.FC<{ items: AssistantItem[] }> = ({ items }) => {
+  const [all, setAll] = useState(false);
+  const shown = all ? items : items.slice(0, 1);
+  return (
+    <>
+      {shown.map((item) => <AnswerItem key={`${item.objectType}|${item.actionCode}|${item.permissionCode}`} item={item} />)}
+      {!all && items.length > 1 && <button type="button" className="text-xs text-emerald-700 underline" onClick={() => setAll(true)}>{tr("Show other matches")} ({items.length - 1})</button>}
+    </>
+  );
+};
 
 /** The assistant window (plan step 8): ask what is needed to do something; it explains from the live rules and never acts. Shown only with security.assistant.use. */
 export const AssistantPopup: React.FC = () => {
@@ -69,7 +85,7 @@ export const AssistantPopup: React.FC = () => {
                 <p className="ml-8 rounded-lg bg-emerald-600 px-3 py-2 text-xs text-white">{turn.question}</p>
                 {turn.failed && <p className="text-xs text-red-600">{tr("The assistant could not answer. Try again.")}</p>}
                 {turn.answer?.status === "NO_MATCH" && <p className="text-xs text-slate-600">{tr("I have no information about this. Try other words, for example the action and the record.")}</p>}
-                {turn.answer?.items.map((item) => <AnswerItem key={`${item.objectType}|${item.actionCode}|${item.permissionCode}`} item={item} />)}
+                {turn.answer && turn.answer.items.length > 0 && <AnswerList items={turn.answer.items} />}
               </div>
             ))}
             <div ref={end} />
