@@ -51,3 +51,10 @@ Nơi khác dùng bảng: `UserManagementService` (chữ ký bộ luật), `Audit
 - **V957:** xoá bảng `lifecycle_state_policies`; xoá controller, service, evaluator, entity, enum `LifecycleCapability`, tab "State Capabilities", route `state-policies`, API frontend tương ứng. Ma trận hành động chỉ đọc chính sách quy trình.
 - **Phát hiện:** nhánh dữ liệu (cờ `lifecycle-policy-enabled`=true trong Docker) từng từ chối tác giả với bản chụp của bản nháp bị từ chối, nhánh cứng thì cho phép; nay engine cho phép tác giả (khớp nhánh cứng).
 - **Kiểm chứng:** tsc sạch; Vitest 258 test (security-authorization, filter, i18n, global-search) đạt; 190+ test Java đơn vị liên quan đạt (không chạy bộ Spring đầy đủ). Chưa áp V956/V957 lên DEV.
+
+## 8. Trước/sau theo số người (bước 5 còn lại)
+
+- Chỉ đọc, dùng lại Access Explorer (`/security/access-explorer/holders`), không thêm API backend.
+- Ngăn chi tiết của ma trận: dòng "Người đang có quyền này: N đang hoạt động" kèm liên kết tới danh sách người.
+- Form chính sách (sửa): dưới ô quyền, "Trước: N người có quyền cũ. Sau thay đổi này: M."; thêm/sao chép chỉ hiện số hiện tại.
+- Chỉ hiện cho người có `settings.user.view`. Số đếm là người giữ quyền, chưa tính điều kiện theo từng hồ sơ (quan hệ, phạm vi), việc đó Simulator đã làm theo từng hồ sơ cụ thể.

@@ -16,6 +16,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { useDebounce } from "@/hooks/useDebounce";
 import { workflowActionPolicyApi } from "@/features/security-authorization/api/workflowActionPolicy";
 import { ROUTES } from "@/config/routes";
+import { PermissionReach } from "@/features/security-authorization/lifecycle-policies/components/PermissionReach";
 import type { WorkflowActionPolicy } from "@/features/security-authorization/lifecycle-policies/lifecyclePolicies.types";
 
 import { TableMarkup } from "@/components/ui/table/tablePrimitives";
@@ -410,6 +411,7 @@ export const ActionStatusMatrix: React.FC = () => {
                       <span>{tr("Required permission")}</span>
                       <code className="rounded bg-slate-100 px-1.5 py-0.5 text-2xs text-slate-700 break-all">{policy.requiredPermissionCode}</code>
                     </div>
+                    <PermissionReach code={policy.requiredPermissionCode} />
                     <div className="flex items-start justify-between gap-3 text-xs text-slate-500">
                       <span className="pt-0.5">{policy.relationMatchRule === "ALL" ? tr("And all of") : tr("And one of")}</span>
                       <span className="flex flex-wrap justify-end gap-1">

@@ -40,6 +40,7 @@ import { WorkflowPolicyActorSelector } from "@/features/security-authorization/l
 import { WorkflowPolicyDiffModal } from "@/features/security-authorization/lifecycle-policies/components/WorkflowPolicyDiffModal";
 import { PolicyRuleLayout, type PolicyLayoutMode } from "@/features/security-authorization/lifecycle-policies/components/policyRuleLayouts";
 import { extractApiError } from "@/features/security-authorization/lifecycle-policies/workflowPolicyUtils";
+import { PermissionReachChange } from "@/features/security-authorization/lifecycle-policies/components/PermissionReach";
 import { PermissionSplitExplorer } from "@/features/security-authorization/shared/explorer/PermissionSplitExplorer";
 import { usePermissionCatalog } from "@/features/security-authorization/shared/usePermissionCatalog";
 import { MultiSelect } from "@/components/ui/select/MultiSelect";
@@ -650,6 +651,7 @@ const TransitionPolicyForm: React.FC = () => {
   }
 
   const permissionField = (
+    <div>
     <RequiredPermissionPicker
       label={tr("Required Permission")}
       required
@@ -660,6 +662,8 @@ const TransitionPolicyForm: React.FC = () => {
         value: p.code,
       }))}
     />
+    <PermissionReachChange before={mode === "edit" ? sourcePolicy?.requiredPermissionCode : undefined} after={form.requiredPermissionCode} />
+    </div>
   );
 
   const actorsField = (
