@@ -37,7 +37,7 @@ class SodStep4MigrationTest {
     void theRemainingSystemBlockRulesAreLocked() throws IOException {
         String sql = v953();
         assertThat(sql).contains("ALTER TABLE sod_constraints ADD COLUMN locked BOOLEAN NOT NULL DEFAULT FALSE");
-        assertThat(sql).contains("UPDATE sod_constraints SET locked = TRUE WHERE system = TRUE AND severity = 'BLOCK'");
+        assertThat(sql).contains("UPDATE sod_constraints SET locked = TRUE WHERE system = TRUE AND severity = 'BLOCK' AND active = TRUE");
         assertThat(sql).doesNotContain("DROP ");
     }
 }
