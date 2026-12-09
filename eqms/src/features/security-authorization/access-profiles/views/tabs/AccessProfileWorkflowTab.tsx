@@ -56,7 +56,7 @@ export const AccessProfileWorkflowTab: React.FC<{
         setAssigned(profile.workflowRoles);
         onChangesChange?.({ added: [], removed: [] });
       })
-      .catch(() => active && showToast({ type: "error", message: "Failed to load workflow roles" }));
+      .catch(() => active && showToast({ type: "error", message: "Failed to load role labels" }));
     return () => { active = false; };
     // The callback belongs to the parent save coordinator and is intentionally invoked after a reload.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -77,7 +77,7 @@ export const AccessProfileWorkflowTab: React.FC<{
         setTotalPages(pages);
         if (page > pages) setPage(pages);
       })
-      .catch(() => { if (active) { setRows([]); setTotal(0); setTotalPages(1); showToast({ type: "error", message: "Failed to load workflow roles" }); } })
+      .catch(() => { if (active) { setRows([]); setTotal(0); setTotalPages(1); showToast({ type: "error", message: "Failed to load role labels" }); } })
       .finally(() => { if (active) setListLoading(false); });
     return () => { active = false; };
   }, [page, limit, searchTerm, sort, reloadKey, showToast, canAssign, profileId]);
@@ -134,7 +134,7 @@ export const AccessProfileWorkflowTab: React.FC<{
         className="h-9 w-full rounded-lg border border-slate-200 pl-9 pr-3 text-sm transition-colors placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
         value={search}
         onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-        placeholder={tr("Search workflow roles…")}
+        placeholder={tr("Search role labels…")}
       />
     </div>
     <DataTable
@@ -156,8 +156,8 @@ export const AccessProfileWorkflowTab: React.FC<{
       }}
       emptyState={
         <TableEmptyState
-          title={searchTerm.trim() ? tr("No workflow roles match your search") : tr("No workflow roles")}
-          description={searchTerm.trim() ? tr("Try a different search.") : canAssign ? tr("No active workflow roles are configured in the catalog.") : tr("No workflow role is assigned to this Access Profile.")}
+          title={searchTerm.trim() ? tr("No role labels match your search") : tr("No role labels")}
+          description={searchTerm.trim() ? tr("Try a different search.") : canAssign ? tr("No active role labels are configured in the catalog.") : tr("No role label is assigned to this Access Profile.")}
         />
       }
       pagination={total > 0 ? (

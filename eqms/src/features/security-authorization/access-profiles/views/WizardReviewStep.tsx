@@ -59,7 +59,7 @@ const PhoneModule: React.FC<{ row: ModuleRow; open: boolean; onToggle: () => voi
             <dd className="mt-0.5 text-slate-800">{row.records ? tr(row.records) : <Dash />}</dd>
           </div>
           <div>
-            <dt className="flex items-center gap-2 text-2xs font-semibold uppercase tracking-wider text-slate-400">{tr("Workflow roles")} <EditButton onClick={() => onEdit(2)} label="" /></dt>
+            <dt className="flex items-center gap-2 text-2xs font-semibold uppercase tracking-wider text-slate-400">{tr("Role labels")} <EditButton onClick={() => onEdit(2)} label="" /></dt>
             <dd className="mt-1 flex flex-wrap gap-1.5">{row.roles.length === 0 ? <Dash /> : row.roles.map((role) => <RoleChip key={role}>{role}</RoleChip>)}</dd>
           </div>
         </dl>
@@ -171,7 +171,7 @@ export const WizardReviewStep: React.FC<{
                   <span>{tr("Module")}</span>
                   <span className="text-right">{tr("Permissions")}</span>
                   <span className="flex items-center gap-2">{tr("Records they can see")} <EditButton onClick={() => onEdit(1)} label="" /></span>
-                  <span className="flex items-center gap-2">{tr("Workflow roles")} <EditButton onClick={() => onEdit(2)} label="" /></span>
+                  <span className="flex items-center gap-2">{tr("Role labels")} <EditButton onClick={() => onEdit(2)} label="" /></span>
                 </div>
                 {rows.map((row) => (
                   <div key={row.module} className={`grid items-center gap-x-4 border-b border-slate-100 px-5 py-2.5 text-sm text-slate-800 ${MATRIX_GRID}`}>

@@ -64,7 +64,7 @@ export function WizardPickerTable<T>({
   onToggleMany: (rows: readonly T[], checked: boolean) => void;
   onClear: () => void;
   searchPlaceholder: string;
-  /** What a row is, for the labels: "permission set", "workflow role". */
+  /** What a row is, for the labels: "permission set", "role label". */
   noun: string;
   /** Said next to the count while nothing is ticked and nothing is required. */
   noneSelectedHint?: string;

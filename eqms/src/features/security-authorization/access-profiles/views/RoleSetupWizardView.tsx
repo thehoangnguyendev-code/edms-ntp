@@ -544,13 +544,13 @@ export const RoleSetupWizardView: React.FC = () => {
             onToggle={toggleRole}
             onToggleMany={toggleManyRoles}
             onClear={() => { setSelectedRoleCodes(new Set()); setSelectedRoleDetails(new Map()); }}
-            searchPlaceholder={tr("Search workflow roles by name, code, module…")}
-            noun="workflow role"
+            searchPlaceholder={tr("Search role labels by name, code, module…")}
+            noun="role label"
             noneSelectedHint="Optional — leave empty if users with this profile are not to be considered for any workflow capacity."
-            emptyTitle={tr("No workflow roles found")}
+            emptyTitle={tr("No role labels found")}
             columns={({ sortOf, offset }) => [
               { id: "no", header: "No.", label: "No.", locked: true, headerClassName: "w-14", cellClassName: "w-14 text-xs tabular-nums text-slate-500", cell: (_role, index) => offset + index + 1 },
-              { id: "label", header: tr("Workflow Role"), label: tr("Workflow Role"), sort: sortOf("label"), cellClassName: "font-medium text-slate-900", cell: (role) => role.label },
+              { id: "label", header: tr("Role Label"), label: tr("Role Label"), sort: sortOf("label"), cellClassName: "font-medium text-slate-900", cell: (role) => role.label },
               { id: "code", header: "Code", label: "Code", sort: sortOf("code"), cellClassName: "font-mono text-2xs text-slate-600 md:text-xs", cell: (role) => role.code },
               { id: "moduleKey", header: "Module", label: "Module", sort: sortOf("moduleKey"), cell: (role) => <Badge color="slate" size="sm">{tr(moduleDisplayName(role.moduleKey))}</Badge> },
               { id: "description", header: "Description", label: "Description", cellClassName: "min-w-[18rem] max-w-[32rem] !whitespace-normal text-xs text-slate-600", cell: (role) => role.description || "—" },

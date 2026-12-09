@@ -20,7 +20,7 @@ const TAB_LABELS: Record<TabId, string> = {
   get matrix() { return tr("Action Matrix"); },
   get transitions() { return tr("Transition Policies"); },
   get capabilities() { return tr("State Capabilities"); },
-  get roles() { return tr("Workflow Roles"); },
+  get roles() { return tr("Role Labels"); },
 };
 
 const TABS: TabItem[] = [
@@ -106,7 +106,7 @@ export const LifecyclePoliciesView: React.FC = () => {
                 variant="info"
                 description={
                   activeTab === "roles"
-                    ? tr("A workflow role is a job a person can be given on a record, such as Reviewer or Approver. An Access Profile lists the roles its holders have, and the policies in the other tabs use them to decide who may act.")
+                    ? tr("A role label names the job a person can be given on a record, such as Reviewer or Approver. It grants no permission by itself: an Access Profile lists the labels its holders have, and the policies in the other tabs use them, together with permissions, to decide who may act.")
                     : activeTab === "transitions"
                     ? tr("Advanced: this is the full list of rules behind the Action Matrix, one row per rule. Open it to change a rule or add an exception. To just see who may do what, use the Action Matrix tab.")
                     : tr("Advanced: these rules decide what each status allows (for example whether a record can be edited). Change them only when the lifecycle itself changes. To see who may do what, use the Action Matrix tab.")

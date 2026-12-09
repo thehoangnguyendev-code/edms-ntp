@@ -44,10 +44,10 @@ export const WorkflowRoleDrawer: React.FC<{
     ref={drawer}
     onClose={onClose}
     title={role.label}
-    subtitle={tr("Workflow Role")}
+    subtitle={tr("Role Label")}
     icon={<span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-emerald-100 bg-emerald-50"><Workflow className="h-4 w-4 text-emerald-600" /></span>}
     headerActions={<Badge color="slate" size="sm">{role.code}</Badge>}
-    description={role.description || "No description has been configured for this workflow role."}
+    description={role.description || "No description has been configured for this role label."}
     bodyClassName="space-y-4"
     footer={<>
       <Button

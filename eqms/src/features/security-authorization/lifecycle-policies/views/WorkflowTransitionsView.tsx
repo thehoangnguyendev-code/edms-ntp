@@ -301,7 +301,7 @@ export const WorkflowTransitionsView = React.forwardRef<WorkflowTransitionsViewH
         className="whitespace-nowrap gap-2"
       >
         <GitBranch className="h-4 w-4" />
-        {tr("Workflow Roles")}
+        {tr("Role Labels")}
       </Button>
       <Button
         variant="outline"

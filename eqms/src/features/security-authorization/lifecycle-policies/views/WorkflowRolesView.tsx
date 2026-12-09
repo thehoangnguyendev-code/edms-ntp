@@ -224,7 +224,7 @@ export const WorkflowRolesView = React.forwardRef<WorkflowRolesViewHandle>((_pro
       } catch {
         showToast({
           type: "error",
-          message: tr("Failed to load workflow role catalog"),
+          message: tr("Failed to load role label catalog"),
         });
       } finally {
         setLoading(false);
@@ -257,7 +257,7 @@ export const WorkflowRolesView = React.forwardRef<WorkflowRolesViewHandle>((_pro
       .catch(() =>
         showToast({
           type: "error",
-          message: tr("Failed to load workflow role filter options"),
+          message: tr("Failed to load role label filter options"),
         }),
       );
   }, [canView, showToast]);
@@ -339,8 +339,8 @@ export const WorkflowRolesView = React.forwardRef<WorkflowRolesViewHandle>((_pro
     }
     const signature = await requestSignature(
       form.id
-        ? `Update Workflow Role "${form.label}"`
-        : `Create Workflow Role "${form.label}"`,
+        ? `Update Role Label "${form.label}"`
+        : `Create Role Label "${form.label}"`,
       "Workflow Authorization Change",
     );
     if (!signature) return;
@@ -357,10 +357,10 @@ export const WorkflowRolesView = React.forwardRef<WorkflowRolesViewHandle>((_pro
       };
       if (form.id) {
         await api.put(`/security/workflow-roles/catalog/${form.id}`, payload);
-        showToast({ type: "success", message: "Workflow role updated" });
+        showToast({ type: "success", message: "Role label updated" });
       } else {
         await api.post("/security/workflow-roles/catalog", payload);
-        showToast({ type: "success", message: "Workflow role created" });
+        showToast({ type: "success", message: "Role label created" });
       }
       setForm(null);
       await loadRoles(1);
@@ -372,7 +372,7 @@ export const WorkflowRolesView = React.forwardRef<WorkflowRolesViewHandle>((_pro
       showToast({
         type: "error",
         message:
-          error?.response?.data?.message || "Failed to save workflow role",
+          error?.response?.data?.message || "Failed to save role label",
       });
     } finally {
       setSaving(false);
@@ -397,7 +397,7 @@ export const WorkflowRolesView = React.forwardRef<WorkflowRolesViewHandle>((_pro
   const roleColumns: DataTableColumn<RoleRow>[] = [
     { id: "no", header: "No.", label: "No.", locked: true, headerClassName: "w-16", cell: (_role, index) => (pagination.page - 1) * pagination.limit + index + 1 },
     { id: "code", header: "Role Code", label: "Role Code", sort: { direction: sort.field === "code" ? sort.direction : undefined, onSort: () => toggleSort("code") }, cellClassName: "font-medium", cell: (role) => role.code },
-    { id: "label", header: tr("Workflow Role"), label: tr("Workflow Role"), sort: { direction: sort.field === "label" ? sort.direction : undefined, onSort: () => toggleSort("label") }, cellClassName: "font-medium text-slate-900", cell: (role) => (role.system ? tr(role.label) : role.label) },
+    { id: "label", header: tr("Role Label"), label: tr("Role Label"), sort: { direction: sort.field === "label" ? sort.direction : undefined, onSort: () => toggleSort("label") }, cellClassName: "font-medium text-slate-900", cell: (role) => (role.system ? tr(role.label) : role.label) },
     { id: "moduleKey", header: "Module", label: "Module", sort: { direction: sort.field === "moduleKey" ? sort.direction : undefined, onSort: () => toggleSort("moduleKey") }, cell: (role) => tr(moduleDisplayName(role.moduleKey)) },
     {
       id: "description",
@@ -714,8 +714,8 @@ export const WorkflowRolesView = React.forwardRef<WorkflowRolesViewHandle>((_pro
                   isDragging={isDragging}
                   emptyState={
                     <TableEmptyState
-                      title={tr("No Workflow Roles Found")}
-                      description={tr("We couldn't find workflow roles matching your filters. Try adjusting your search criteria.")}
+                      title={tr("No Role Labels Found")}
+                      description={tr("We couldn't find role labels matching your filters. Try adjusting your search criteria.")}
                     />
                   }
                   pagination={
@@ -759,7 +759,7 @@ export const WorkflowRolesView = React.forwardRef<WorkflowRolesViewHandle>((_pro
                 close();
               }}
             >
-              {tr("Edit Workflow Role")}
+              {tr("Edit Role Label")}
             </DropdownMenuItem>
           )}
         </div>
@@ -768,7 +768,7 @@ export const WorkflowRolesView = React.forwardRef<WorkflowRolesViewHandle>((_pro
         isOpen={!!form}
         onClose={() => setForm(null)}
         onConfirm={handleSave}
-        title={form?.id ? tr("Edit Workflow Role") : tr("New Custom Workflow Role")}
+        title={form?.id ? tr("Edit Role Label") : tr("New Custom Role Label")}
         confirmText={form?.id ? "Save" : "Create"}
         isLoading={saving}
         size="md"
@@ -925,7 +925,7 @@ const WorkflowRoleForm: React.FC<{
         type="text"
         value={form.label}
         onChange={(event) => setForm({ ...form, label: event.target.value })}
-        placeholder={tr("Custom Workflow Role")}
+        placeholder={tr("Custom Role Label")}
         className={inputClass}
       />
     </FormField>
