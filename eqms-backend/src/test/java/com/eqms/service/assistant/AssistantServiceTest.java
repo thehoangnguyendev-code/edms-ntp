@@ -59,6 +59,15 @@ class AssistantServiceTest {
     }
 
     @Test
+    void aNamedModule_limitsTheAnswerToThatModule() {
+        when(catalog.entries()).thenReturn(List.of(
+                entry("CONTROLLED_COPY", "PREVIEW_FILE", "documents.controlled_copy.view_file", "View Controlled Copy File"),
+                entry("TRAINING_MATRIX_VERSION", "APPROVE", "training.matrix.approve", "Approve Training Matrix")));
+        AssistantService.Answer answer = service.ask(user, "Tôi xem được đào tạo không?");
+        assertThat(answer.items()).extracting(AssistantService.Item::objectType).containsExactly("TRAINING_MATRIX_VERSION");
+    }
+
+    @Test
     void profilesThatGiveThePermission_areNamedOnlyToSomeoneWhoMayOpenAccessProfiles() {
         when(catalog.profilesGranting("documents.revision.approve")).thenReturn(List.of("Approver"));
         assertThat(service.ask(user, "approve revision").items().getFirst().grantingProfiles()).isEmpty();

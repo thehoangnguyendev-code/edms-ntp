@@ -43,10 +43,15 @@ public class AssistantService {
         Set<String> words = AssistantQuestion.words(question);
         if (words.isEmpty()) return new Answer("NO_MATCH", List.of());
 
+        Set<String> topics = new java.util.LinkedHashSet<>(words);
+        topics.retainAll(Set.of("training", "report", "audit"));
+
         record Scored(AssistantCatalog.Entry entry, int score) {}
         List<Scored> scored = new ArrayList<>();
         for (AssistantCatalog.Entry entry : catalog.entries()) {
             Set<String> tokens = new java.util.HashSet<>(java.util.Arrays.asList(AssistantQuestion.fold(entry.searchText()).split(" ")));
+            // a named module (training, report, audit) limits the answer to that module, so "view training" never returns a Document Control view
+            if (!topics.isEmpty() && topics.stream().noneMatch(t -> matches(tokens, t))) continue;
             int score = 0;
             for (String word : words) if (matches(tokens, word)) score++;
             if (score > 0) scored.add(new Scored(entry, score));
