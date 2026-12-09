@@ -1,0 +1,34 @@
+Changes: 5 files, 16 symbols
+Affected processes: 118
+Risk level: critical
+
+Changed symbols:
+  Symbol resolvePolicy → eqms-backend/src/main/java/com/eqms/service/DocumentResourceAdapter.java
+  Symbol resolveMatchedRelations → eqms-backend/src/main/java/com/eqms/service/DocumentResourceAdapter.java
+  Symbol UPDATE_METADATA_PERMISSION → eqms-backend/src/main/java/com/eqms/service/DocumentResourceAdapter.java
+  Symbol DocumentResourceAdapter → eqms-backend/src/main/java/com/eqms/service/DocumentResourceAdapter.java
+  Symbol DocumentResourceAdapter → eqms-backend/src/main/java/com/eqms/service/DocumentResourceAdapter.java
+  Symbol preview_pendingReview_allowedForParticipantWithPreviewPermission → eqms-backend/src/test/java/com/eqms/LifecycleStatePolicyEvaluatorTest.java
+  Symbol LifecycleStatePolicyEvaluatorTest → eqms-backend/src/test/java/com/eqms/LifecycleStatePolicyEvaluatorTest.java
+  Symbol setUp → eqms-backend/src/test/java/com/eqms/service/DocumentResourceAdapterTest.java
+  Symbol resolvePolicy_cancel_readsFromLifecycleStatePolicies → eqms-backend/src/test/java/com/eqms/service/DocumentResourceAdapterTest.java
+  Symbol resolvePolicy_cancel_authorScopeRequiresOwnerRelation → eqms-backend/src/test/java/com/eqms/service/DocumentResourceAdapterTest.java
+  Symbol resolvePolicy_cancel_noMatchingStatus_notConfigured → eqms-backend/src/test/java/com/eqms/service/DocumentResourceAdapterTest.java
+  Symbol resolveMatchedRelations_ownerMatches → eqms-backend/src/test/java/com/eqms/service/DocumentResourceAdapterTest.java
+  Symbol resolveMatchedRelations_notOwner_empty → eqms-backend/src/test/java/com/eqms/service/DocumentResourceAdapterTest.java
+  Symbol documentId → eqms-backend/src/test/java/com/eqms/service/DocumentResourceAdapterTest.java
+  Symbol document → eqms-backend/src/test/java/com/eqms/service/DocumentResourceAdapterTest.java
+... and 1 more
+
+Affected execution flows:
+  • Publish → UnauthorizedException (7 steps) — changed: DocumentResourceAdapter, DocumentResourceAdapter, DocumentResourceAdapter
+  • UpdateDocumentPropertiesConfig → UnauthorizedException (7 steps) — changed: DocumentResourceAdapter, DocumentResourceAdapter, DocumentResourceAdapter
+  • Record → UnauthorizedException (6 steps) — changed: DocumentResourceAdapter, DocumentResourceAdapter, DocumentResourceAdapter, DocumentResourceAdapter
+  • ConfigPreview → UnauthorizedException (5 steps) — changed: DocumentResourceAdapter, DocumentResourceAdapter, DocumentResourceAdapter
+  • ReplaceLostDamaged → UnauthorizedException (5 steps) — changed: DocumentResourceAdapter, DocumentResourceAdapter
+  • UploadSlideVideo → UnauthorizedException (5 steps) — changed: DocumentResourceAdapter, DocumentResourceAdapter, DocumentResourceAdapter
+  • RelationDefinitionsPaged → UnauthorizedException (5 steps) — changed: DocumentResourceAdapter, DocumentResourceAdapter, DocumentResourceAdapter
+  • UploadPreview → UnauthorizedException (5 steps) — changed: DocumentResourceAdapter, DocumentResourceAdapter, DocumentResourceAdapter
+  • CreateBatch → UnauthorizedException (5 steps) — changed: DocumentResourceAdapter, DocumentResourceAdapter
+  • CreateLegacyImportRevisionsBatch → UnauthorizedException (5 steps) — changed: DocumentResourceAdapter, DocumentResourceAdapter
+... and 108 more

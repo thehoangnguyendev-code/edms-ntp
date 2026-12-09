@@ -1,10 +1,10 @@
 package com.eqms.service;
 
 import com.eqms.entity.DocumentRecord;
-import com.eqms.entity.LifecycleStatePolicy;
+import com.eqms.entity.WorkflowActionPolicy;
 import com.eqms.entity.UserAccount;
 import com.eqms.repository.DocumentRecordRepository;
-import com.eqms.repository.LifecycleStatePolicyRepository;
+import com.eqms.repository.WorkflowActionPolicyRelationRepository;
 import com.eqms.service.authorization.ResolvedPolicy;
 import com.eqms.service.authorization.ResourceAuthorizationAdapter;
 import org.springframework.stereotype.Component;
@@ -18,39 +18,38 @@ import java.util.UUID;
 
 /**
  * Second real {@link ResourceAuthorizationAdapter} (SECURITY_AUTHORIZATION_HYBRID_REFACTOR_PLAN.md
- * Phase 1-2). Document Master's real enforcement, verified against the running code, is split
- * across THREE different mechanisms -- unlike Revision's uniform {@code workflow_action_policies}:
+ * Phase 1-2). Document Master's real enforcement, verified against the running code, was split
+ * across different mechanisms -- unlike Revision's uniform {@code workflow_action_policies}:
  * <ul>
- *   <li>{@code CANCEL}/{@code OBSOLETE} -- {@code lifecycle_state_policies}, read here directly
- *       (mirrors {@link DocumentMasterWorkflowAuthorizationService}, not reusing it, since that
- *       class's {@code Decision} type is specific to its own call sites and only accepts
- *       CANCEL/OBSOLETE by design).</li>
+ *   <li>{@code CANCEL}/{@code OBSOLETE}/{@code REOPEN} -- ordinary {@code workflow_action_policies} rows of the
+ *       DOCUMENT workflow (V955 moved them out of {@code lifecycle_state_policies}, so one rule lives in one place).</li>
  *   <li>{@code UPDATE_METADATA} -- no policy table at all; {@code DocumentService} checks
  *       {@code documents.document.edit_metadata} directly. Mirrored here as a synthesized policy
  *       (permission-only, no relation requirement) so the shadow evaluator can compare against it
  *       faithfully -- this is NOT a new authorization rule, it is the existing one made visible to
  *       the engine.</li>
- *   <li>{@code REOPEN} -- reopens a Closed - Cancelled or Obsoleted Document ({@code POST
- *       /documents/{id}/reopen}); read from the same {@code lifecycle_state_policies} rows as
- *       CANCEL and OBSOLETE (one row per closed state, seeded by V547).</li>
  * </ul>
  */
 @Component
 public class DocumentResourceAdapter implements ResourceAuthorizationAdapter {
 
-    private static final String MODULE_KEY = "documents";
+    private static final String MODULE_KEY = "DOCUMENT_CONTROL";
+    private static final String WORKFLOW_KEY = "DOCUMENT";
     private static final String OBJECT_TYPE = "DOCUMENT";
     private static final String UPDATE_METADATA_PERMISSION = "documents.document.configure_next_metadata";
 
     private final DocumentRecordRepository documentRepository;
-    private final LifecycleStatePolicyRepository lifecycleStatePolicyRepository;
+    private final WorkflowActionPolicyService workflowActionPolicyService;
+    private final WorkflowActionPolicyRelationRepository workflowActionPolicyRelationRepository;
 
     public DocumentResourceAdapter(
             DocumentRecordRepository documentRepository,
-            LifecycleStatePolicyRepository lifecycleStatePolicyRepository
+            WorkflowActionPolicyService workflowActionPolicyService,
+            WorkflowActionPolicyRelationRepository workflowActionPolicyRelationRepository
     ) {
         this.documentRepository = documentRepository;
-        this.lifecycleStatePolicyRepository = lifecycleStatePolicyRepository;
+        this.workflowActionPolicyService = workflowActionPolicyService;
+        this.workflowActionPolicyRelationRepository = workflowActionPolicyRelationRepository;
     }
 
     @Override
@@ -77,18 +76,24 @@ public class DocumentResourceAdapter implements ResourceAuthorizationAdapter {
             // Any other action is not a Document Master lifecycle action: "not configured" is the correct answer.
             return Optional.empty();
         }
-        return lifecycleStatePolicyRepository
-                .findAllByModuleKeyAndObjectTypeAndCapabilityCodeAndActiveTrueOrderByPriorityDesc(
-                        MODULE_KEY, OBJECT_TYPE, actionCode)
+        // Cancel, Obsolete and Reopen are ordinary workflow action policies (V955 moved them out of lifecycle_state_policies).
+        return workflowActionPolicyService
+                .resolvePolicy(MODULE_KEY, WORKFLOW_KEY, OBJECT_TYPE, actionCode, state, documentTypeId)
+                .map(policy -> new ResolvedPolicy(
+                        policy.getRequiredPermissionCode(),
+                        policy.getVersion(),
+                        relationCodes(policy, false),
+                        policy.getRelationMatchRule(),
+                        relationCodes(policy, true)));
+    }
+
+    private List<String> relationCodes(WorkflowActionPolicy policy, boolean forbidden) {
+        return workflowActionPolicyRelationRepository
+                .findAllByPolicy_IdAndActiveTrueOrderByPriorityAsc(policy.getId())
                 .stream()
-                .filter(p -> p.getStatusCode() == null || p.getStatusCode().equalsIgnoreCase(state))
-                .filter(p -> p.getDocumentTypeId() == null || p.getDocumentTypeId().equals(documentTypeId))
-                .max(java.util.Comparator.comparing(LifecycleStatePolicy::getPriority, java.util.Comparator.nullsLast(Integer::compareTo)))
-                .map(p -> new ResolvedPolicy(
-                        p.getRequiredPermissionCode(),
-                        p.getVersion(),
-                        "ANY".equals(p.getActorScope()) ? List.of() : List.of("OWNER"),
-                        "ANY"));
+                .filter(r -> r.isForbidden() == forbidden)
+                .map(r -> r.getRelationDefinition().getCode())
+                .toList();
     }
 
     @Override

@@ -3,10 +3,12 @@ package com.eqms.service;
 import com.eqms.entity.DocumentRecord;
 import com.eqms.entity.DocumentStatusDefinition;
 import com.eqms.entity.DocumentType;
-import com.eqms.entity.LifecycleStatePolicy;
+import com.eqms.entity.AuthorizationRelationDefinition;
+import com.eqms.entity.WorkflowActionPolicy;
+import com.eqms.entity.WorkflowActionPolicyRelation;
 import com.eqms.entity.UserAccount;
 import com.eqms.repository.DocumentRecordRepository;
-import com.eqms.repository.LifecycleStatePolicyRepository;
+import com.eqms.repository.WorkflowActionPolicyRelationRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -19,6 +21,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
@@ -26,7 +29,8 @@ import static org.mockito.Mockito.when;
 class DocumentResourceAdapterTest {
 
     @Mock private DocumentRecordRepository documentRepository;
-    @Mock private LifecycleStatePolicyRepository lifecycleStatePolicyRepository;
+    @Mock private WorkflowActionPolicyService workflowActionPolicyService;
+    @Mock private WorkflowActionPolicyRelationRepository relationRepository;
 
     private DocumentResourceAdapter adapter;
     private UserAccount actor;
@@ -35,7 +39,7 @@ class DocumentResourceAdapterTest {
 
     @BeforeEach
     void setUp() {
-        adapter = new DocumentResourceAdapter(documentRepository, lifecycleStatePolicyRepository);
+        adapter = new DocumentResourceAdapter(documentRepository, workflowActionPolicyService, relationRepository);
         actor = new UserAccount();
         actor.setId(UUID.randomUUID());
         documentId = UUID.randomUUID();
@@ -74,20 +78,43 @@ class DocumentResourceAdapterTest {
     }
 
     @Test
-    void resolvePolicy_reopen_notConfigured() {
-        // No real implementation exists anywhere for Document Master Reopen.
-        assertThat(adapter.resolvePolicy("REOPEN", "CLOSED_CANCELLED", null)).isEmpty();
+    void resolvePolicy_reopen_readsFromWorkflowActionPolicies() {
+        WorkflowActionPolicy policy = policy("documents.document.reopen");
+        when(workflowActionPolicyService.resolvePolicy("DOCUMENT_CONTROL", "DOCUMENT", "DOCUMENT", "REOPEN", "CLOSED_CANCELLED", null))
+                .thenReturn(Optional.of(policy));
+        when(relationRepository.findAllByPolicy_IdAndActiveTrueOrderByPriorityAsc(any())).thenReturn(List.of());
+
+        assertThat(adapter.resolvePolicy("REOPEN", "CLOSED_CANCELLED", null).get().requiredPermissionCode())
+                .isEqualTo("documents.document.reopen");
     }
 
     @Test
-    void resolvePolicy_cancel_readsFromLifecycleStatePolicies() {
-        LifecycleStatePolicy policy = new LifecycleStatePolicy();
-        policy.setStatusCode("DRAFT");
-        policy.setActorScope("ANY");
-        policy.setRequiredPermissionCode("documents.document.cancel");
-        policy.setPriority(100);
-        when(lifecycleStatePolicyRepository.findAllByModuleKeyAndObjectTypeAndCapabilityCodeAndActiveTrueOrderByPriorityDesc(
-                "documents", "DOCUMENT", "CANCEL")).thenReturn(List.of(policy));
+    void resolvePolicy_anotherAction_notConfigured() {
+        assertThat(adapter.resolvePolicy("PUBLISH", "DRAFT", null)).isEmpty();
+    }
+
+    private WorkflowActionPolicy policy(String permission) {
+        WorkflowActionPolicy p = new WorkflowActionPolicy();
+        p.setRequiredPermissionCode(permission);
+        p.setRelationMatchRule("ANY");
+        return p;
+    }
+
+    private WorkflowActionPolicyRelation relation(String code, boolean forbidden) {
+        AuthorizationRelationDefinition definition = new AuthorizationRelationDefinition();
+        definition.setCode(code);
+        WorkflowActionPolicyRelation r = new WorkflowActionPolicyRelation();
+        r.setRelationDefinition(definition);
+        r.setForbidden(forbidden);
+        return r;
+    }
+
+    @Test
+    void resolvePolicy_cancel_readsFromWorkflowActionPolicies() {
+        WorkflowActionPolicy policy = policy("documents.document.cancel");
+        when(workflowActionPolicyService.resolvePolicy("DOCUMENT_CONTROL", "DOCUMENT", "DOCUMENT", "CANCEL", "DRAFT", null))
+                .thenReturn(Optional.of(policy));
+        when(relationRepository.findAllByPolicy_IdAndActiveTrueOrderByPriorityAsc(any())).thenReturn(List.of());
 
         var resolved = adapter.resolvePolicy("CANCEL", "DRAFT", null);
 
@@ -97,29 +124,23 @@ class DocumentResourceAdapterTest {
     }
 
     @Test
-    void resolvePolicy_cancel_authorScopeRequiresOwnerRelation() {
-        LifecycleStatePolicy policy = new LifecycleStatePolicy();
-        policy.setStatusCode("DRAFT");
-        policy.setActorScope("AUTHOR");
-        policy.setRequiredPermissionCode("documents.document.cancel");
-        policy.setPriority(100);
-        when(lifecycleStatePolicyRepository.findAllByModuleKeyAndObjectTypeAndCapabilityCodeAndActiveTrueOrderByPriorityDesc(
-                "documents", "DOCUMENT", "CANCEL")).thenReturn(List.of(policy));
+    void resolvePolicy_returnsRequiredAndForbiddenRelationsOfThePolicy() {
+        WorkflowActionPolicy policy = policy("documents.document.cancel");
+        when(workflowActionPolicyService.resolvePolicy("DOCUMENT_CONTROL", "DOCUMENT", "DOCUMENT", "CANCEL", "DRAFT", null))
+                .thenReturn(Optional.of(policy));
+        when(relationRepository.findAllByPolicy_IdAndActiveTrueOrderByPriorityAsc(any()))
+                .thenReturn(List.of(relation("OWNER", false), relation("CREATOR", true)));
 
         var resolved = adapter.resolvePolicy("CANCEL", "DRAFT", null);
 
-        assertThat(resolved).isPresent();
         assertThat(resolved.get().requiredRelationCodes()).containsExactly("OWNER");
+        assertThat(resolved.get().forbiddenRelationCodes()).containsExactly("CREATOR");
     }
 
     @Test
-    void resolvePolicy_cancel_noMatchingStatus_notConfigured() {
-        LifecycleStatePolicy policy = new LifecycleStatePolicy();
-        policy.setStatusCode("ACTIVE");
-        policy.setActorScope("ANY");
-        policy.setRequiredPermissionCode("documents.document.cancel");
-        when(lifecycleStatePolicyRepository.findAllByModuleKeyAndObjectTypeAndCapabilityCodeAndActiveTrueOrderByPriorityDesc(
-                "documents", "DOCUMENT", "CANCEL")).thenReturn(List.of(policy));
+    void resolvePolicy_noWorkflowPolicyForTheStatus_notConfigured() {
+        when(workflowActionPolicyService.resolvePolicy("DOCUMENT_CONTROL", "DOCUMENT", "DOCUMENT", "CANCEL", "DRAFT", null))
+                .thenReturn(Optional.empty());
 
         assertThat(adapter.resolvePolicy("CANCEL", "DRAFT", null)).isEmpty();
     }

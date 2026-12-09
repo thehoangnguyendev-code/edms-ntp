@@ -55,10 +55,6 @@ class LifecycleStatePolicyEvaluatorTest {
     /** The V169 seed set, mirrored in-memory. */
     private static List<LifecycleStatePolicy> seeds(String capability) {
         List<LifecycleStatePolicy> all = new ArrayList<>();
-        all.add(policy("VIEW", "EFFECTIVE", "ANY", "documents.document.view"));
-        all.add(policy("VIEW", "OBSOLETED", "ANY", "documents.document.view"));
-        all.add(policy("VIEW", null, "AUTHOR", null));
-        all.add(policy("VIEW", null, "PARTICIPANT", null));
         for (String s : List.of("PENDING_REVIEW", "PENDING_APPROVAL", "PENDING_TRAINING", "READY_FOR_PUBLISHING")) {
             all.add(policy("PREVIEW", s, "PARTICIPANT", "documents.revision.preview"));
             all.add(policy("PREVIEW", s, "AUTHOR", "documents.revision.preview"));
@@ -74,46 +70,10 @@ class LifecycleStatePolicyEvaluatorTest {
         user.setId(userId);
         lenient().when(policyRepository
                 .findAllByModuleKeyAndObjectTypeAndCapabilityCodeAndActiveTrueOrderByPriorityDesc(
-                        eq("documents"), eq("DOCUMENT_REVISION"), eq("VIEW")))
-                .thenReturn(seeds("VIEW"));
-        lenient().when(policyRepository
-                .findAllByModuleKeyAndObjectTypeAndCapabilityCodeAndActiveTrueOrderByPriorityDesc(
                         eq("documents"), eq("DOCUMENT_REVISION"), eq("PREVIEW")))
                 .thenReturn(seeds("PREVIEW"));
         lenient().when(permissionEvaluationService.hasPermission(any(), anyString())).thenReturn(false);
         lenient().when(participantRepository.countByRevision_IdAndUser_Id(any(), any())).thenReturn(0L);
-    }
-
-    // ── VIEW parity ───────────────────────────────────────────────────────────
-
-    @Test
-    void view_effective_allowedForViewPermissionHolder() {
-        when(permissionEvaluationService.hasPermission(user, "documents.document.view")).thenReturn(true);
-        assertThat(evaluator.canPerform(user, LifecycleCapability.VIEW, "EFFECTIVE", null, revisionId, null)).isTrue();
-        assertThat(evaluator.canPerform(user, LifecycleCapability.VIEW, "OBSOLETED", null, revisionId, null)).isTrue();
-    }
-
-    @Test
-    void view_effective_deniedWithoutViewPermission() {
-        assertThat(evaluator.canPerform(user, LifecycleCapability.VIEW, "EFFECTIVE", null, revisionId, null)).isFalse();
-    }
-
-    @Test
-    void view_draft_deniedForNonParticipantEvenWithViewPermission() {
-        lenient().when(permissionEvaluationService.hasPermission(user, "documents.document.view")).thenReturn(true);
-        assertThat(evaluator.canPerform(user, LifecycleCapability.VIEW, "DRAFT", null, revisionId, null)).isFalse();
-        assertThat(evaluator.canPerform(user, LifecycleCapability.VIEW, "PENDING_REVIEW", null, revisionId, null)).isFalse();
-    }
-
-    @Test
-    void view_anyStatus_allowedForAuthor() {
-        assertThat(evaluator.canPerform(user, LifecycleCapability.VIEW, "DRAFT", null, revisionId, userId)).isTrue();
-    }
-
-    @Test
-    void view_anyStatus_allowedForParticipant() {
-        when(participantRepository.countByRevision_IdAndUser_Id(revisionId, userId)).thenReturn(1L);
-        assertThat(evaluator.canPerform(user, LifecycleCapability.VIEW, "PENDING_APPROVAL", null, revisionId, null)).isTrue();
     }
 
     // ── PREVIEW parity ────────────────────────────────────────────────────────
@@ -155,14 +115,14 @@ class LifecycleStatePolicyEvaluatorTest {
     @Test
     void documentTypeScopedPolicy_onlyMatchesThatType() {
         UUID sopTypeId = UUID.randomUUID();
-        LifecycleStatePolicy scoped = policy("VIEW", "DRAFT", "ANY", null);
+        LifecycleStatePolicy scoped = policy("PREVIEW", "DRAFT", "ANY", null);
         scoped.setDocumentTypeId(sopTypeId);
         when(policyRepository
                 .findAllByModuleKeyAndObjectTypeAndCapabilityCodeAndActiveTrueOrderByPriorityDesc(
-                        eq("documents"), eq("DOCUMENT_REVISION"), eq("VIEW")))
+                        eq("documents"), eq("DOCUMENT_REVISION"), eq("PREVIEW")))
                 .thenReturn(List.of(scoped));
 
-        assertThat(evaluator.canPerform(user, LifecycleCapability.VIEW, "DRAFT", sopTypeId, revisionId, null)).isTrue();
-        assertThat(evaluator.canPerform(user, LifecycleCapability.VIEW, "DRAFT", UUID.randomUUID(), revisionId, null)).isFalse();
+        assertThat(evaluator.canPerform(user, LifecycleCapability.PREVIEW, "DRAFT", sopTypeId, revisionId, null)).isTrue();
+        assertThat(evaluator.canPerform(user, LifecycleCapability.PREVIEW, "DRAFT", UUID.randomUUID(), revisionId, null)).isFalse();
     }
 }

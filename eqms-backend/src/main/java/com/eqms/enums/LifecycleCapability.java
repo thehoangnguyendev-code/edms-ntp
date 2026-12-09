@@ -2,13 +2,10 @@ package com.eqms.enums;
 
 /**
  * Capabilities governed by lifecycle state policies (additive ALLOW-only, ANY-actor-scope model).
- * OBSOLETE/CANCEL are DOCUMENT-master-level transitions modeled here (not in
- * WorkflowActionPolicy/RevisionWorkflowAuthorizationService) because the master document has
- * no workflow participants — its transitions only ever need permission + optional document-type
- * scoping, which this simpler evaluator already provides.
+ * Only PREVIEW (the review snapshot of a revision) is read by a check today. The Document Master actions CANCEL and OBSOLETE moved to
+ * workflow_action_policies in V955, and the VIEW rows, which no check read, were removed; the two values below stay until the table is retired.
  */
 public enum LifecycleCapability {
-    VIEW,
     PREVIEW,
     EDIT_METADATA,
     OBSOLETE,
