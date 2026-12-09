@@ -85,12 +85,12 @@ public final class WorkflowActionDefaultPolicyRegistry {
         addRev(m, "GENERATE_REVIEW_SNAPSHOT", "DRAFT",
                 "documents.revision.submit_review",
                 "System default: system-triggered; requires the same permission as submitting for review.",
-                List.of(permission("documents.revision.submit_review")));
+                List.of());
 
         addRev(m, "REGENERATE_SNAPSHOT", "DRAFT",
                 "documents.revision.submit_review",
                 "System default: system-triggered; requires the same permission as submitting for review.",
-                List.of(permission("documents.revision.submit_review")));
+                List.of());
 
         addRev(m, "COMPLETE_REVIEW", "PENDING_REVIEW",
                 "documents.revision.review",
@@ -130,9 +130,8 @@ public final class WorkflowActionDefaultPolicyRegistry {
 
         m.put(cancelKey("DRAFT"), new DefaultPolicy(
                 "CANCEL", "DRAFT", "documents.revision.cancel", 100, true,
-                "System default: the revision Author, Co-author, or a user granted document workspace management may cancel a draft revision.",
-                List.of(actor(WorkflowActorType.AUTHOR), actor(WorkflowActorType.CO_AUTHOR),
-                        permission(DOCUMENT_WORKSPACE_OPERATE_PERMISSION))));
+                "System default: a user granted documents.revision.cancel may cancel a draft revision.",
+                List.of()));
 
         addRev(m, "UPGRADE_REVISION", "EFFECTIVE",
                 "documents.revision.upgrade",
