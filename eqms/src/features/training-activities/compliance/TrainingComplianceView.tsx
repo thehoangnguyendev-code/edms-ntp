@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/ui/page/PageHeader";
 import { Button } from "@/components/ui/button/Button";
 import type { PrintAction } from "./usePrintAction";
 import { TabNav, type TabItem } from "@/components/ui/tabs/TabNav";
+import { useTabFromAddress } from "@/hooks/useTabFromAddress";
 import type { ReportSelectFilter } from "@/components/table/ReportListToolbar";
 import { dictionaryApi } from "@/api/dictionary";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -43,6 +44,7 @@ function TrainingCompliance({ ownDepartmentId }: { ownDepartmentId: string }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialTab = searchParams.get("tab");
   const [tab, setTab] = useState(TABS.some((t) => t.id === initialTab) ? String(initialTab) : "summary");
+  useTabFromAddress<string>(TABS.map((t) => t.id), setTab);
   const [departments, setDepartments] = useState<{ label: string; value: string }[]>([]);
   const [chosen, setDepartmentId] = useViewState("TrainingCompliance.department", ownDepartmentId);
   const { hasPermission } = usePermissions();

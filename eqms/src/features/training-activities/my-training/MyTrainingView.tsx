@@ -5,6 +5,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { Button } from "@/components/ui/button/Button";
 import { TabNav, type TabItem } from "@/components/ui/tabs/TabNav";
+import { useTabFromAddress } from "@/hooks/useTabFromAddress";
 import { trainingBreadcrumbs, TRAINING_PAGES } from "@/utils/labels/trainingLabels";
 import { ROUTES } from "@/config/routes";
 import { MyTrainingTodoTab } from "./tabs/MyTrainingTodoTab";
@@ -37,6 +38,7 @@ export function MyTrainingView({
   const [tab, setTab] = useState(
     initialTab && sectionTabs.includes(initialTab) ? initialTab : firstTab,
   );
+  useTabFromAddress<string>(sectionTabs, setTab);
   const [totals, setTotals] = useState<Record<string, number>>({});
   const updateTodoTotal = useCallback(
     (total: number) =>

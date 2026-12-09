@@ -24,6 +24,7 @@ import { DataTable, type DataTableAction, type DataTableColumn } from "@/compone
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { tr } from "@/i18n";
 import { removeRow } from "@/lib/rowRemoval";
+import { useTabFromAddress } from "@/hooks/useTabFromAddress";
 
 type RevisionSeed = "0.0.1" | "0.1";
 /** Stable machine values stored by the server -- never the translated labels below. */
@@ -222,6 +223,7 @@ export const DocumentPropertiesView: React.FC = () => {
   const [showSaveModal, setShowSaveModal] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
   const [activeTab, setActiveTab] = React.useState("visibility");
+  useTabFromAddress(["visibility", "numbering", "workflow", "review", "duties", "storage"], setActiveTab);
   const tabs = [
     { id: "visibility", label: tr("Visibility"), fields: ["knowledgeVisibilityMode", ...RETAIN_VISIBILITY_ROLE_FIELDS] },
     { id: "numbering", label: tr("Numbering & Effective Date"), fields: [

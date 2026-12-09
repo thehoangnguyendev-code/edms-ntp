@@ -43,6 +43,7 @@ import { formatDateTime } from "@/utils/format";
 import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr, trFormat } from "@/i18n";
+import { useTabFromAddress } from "@/hooks/useTabFromAddress";
 
 // ─── Main View ────────────────────────────────────────────────────────────────
 // Violation Scanner moved to its own screen: SodViolationReviewView.tsx (sibling to Access
@@ -95,6 +96,7 @@ export const SegregationOfDutiesView: React.FC = () => {
   }, []);
   const SOD_TABS: TabItem[] = [...BASE_TABS, ...separationModules];
   const [activeTab, setActiveTab] = useViewState<string>("SegregationOfDutiesView.activeTab", "constraints");
+  useTabFromAddress(["constraints", "document-rules"], setActiveTab);
   const { scrollerRef, isDragging, dragEvents } = useTableDragScroll();
   const { openId, position, getRef, toggle, close } = usePortalDropdown();
   const { requestSignature, signatureModal } = useSecurityESign();

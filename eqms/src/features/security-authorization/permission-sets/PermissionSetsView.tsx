@@ -42,6 +42,7 @@ import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives
 import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { moduleSelectOptions } from "@/utils/moduleDisplay";
 import { tr } from "@/i18n";
+import { useTabFromAddress } from "@/hooks/useTabFromAddress";
 
 const STATUS_OPTIONS: SelectOption[] = [
   { label: "All", value: "ALL" },
@@ -60,6 +61,7 @@ export const PermissionSetsView: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useViewState<"sets" | "catalog">("PermissionSetsView.activeTab", "sets");
+  useTabFromAddress(["sets", "catalog"], setActiveTab);
   const { showToast } = useToast();
   const { requestSignature, signatureModal } = useSecurityESign();
   const { hasPermissionAlias } = usePermissions();

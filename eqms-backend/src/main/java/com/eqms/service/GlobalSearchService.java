@@ -81,6 +81,8 @@ public class GlobalSearchService {
     static final int MAX_QUERY_LENGTH = 100;
     /** How many results of a kind are shown. */
     static final int PER_GROUP = 5;
+    /** Settings are many and alike ("password ..."), so a few more of them are shown. */
+    static final int PER_SETTINGS = 8;
     /** How many matches of a kind are asked for, so that the ones whose code matches best can be put first. */
     static final int CANDIDATES = 15;
     /** The report template list accepts only its own page sizes (10, 20, 50, 100). */
@@ -210,6 +212,13 @@ public class GlobalSearchService {
                 .toList();
         if (!pages.isEmpty()) {
             groups.add(new Group("pages", "Pages", pages, pages.size(), false));
+        }
+        List<SettingsSearch.Found> settings = SettingsSearch.search(menu, permissions, query);
+        if (!settings.isEmpty()) {
+            List<Item> shown = settings.stream().limit(PER_SETTINGS)
+                    .map(found -> new Item(found.id(), null, found.title(), found.subtitle(), null, found.path()))
+                    .toList();
+            groups.add(new Group("settings", "Settings & functions", shown, settings.size(), false));
         }
 
         List<Source> asked = new ArrayList<>();

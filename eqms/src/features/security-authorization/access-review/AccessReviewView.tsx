@@ -42,6 +42,7 @@ import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr } from "@/i18n";
 import { useWaitingForMe } from "@/hooks/useWaitingForMe";
 import { statusColor } from "@/components/ui/badge/statusColors";
+import { useTabFromAddress } from "@/hooks/useTabFromAddress";
 
 const statusBadge = (status: AccessReviewCampaignSummary["status"]) =>
   statusColor(status);
@@ -68,6 +69,7 @@ export const AccessReviewView: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   /** Campaigns of the periodic review, or what the Department Heads shared in the Knowledge Base. */
   const [pageTab, setPageTab] = useState<"campaigns" | "shares" | "links">(searchParams.get("tab") === "shares" ? "shares" : searchParams.get("tab") === "links" ? "links" : "campaigns");
+  useTabFromAddress(["campaigns", "shares", "links"], setPageTab);
   /** Effective Access of the Knowledge Base: why a user can or cannot see a document (opened from the page title). */
   const [checkAccessOpen, setCheckAccessOpen] = useState(false);
   useLocalizationPreferences();

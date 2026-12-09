@@ -27,10 +27,12 @@ import { recordViewLocation } from '@/lib/navigation/viewNavigation';
 import { subscribeNotificationRealtime } from '@/lib/realtime/notificationRealtime';
 import { ACTIVITY_EVENTS, latestActivity, listenForEditorActivity, shareActivity } from "@/lib/session/idleActivity";
 import { noteAppShown } from '@/components/auth/LoginSplitLayout';
+import { useFindOnPage } from '@/hooks/useFindOnPage';
 
 const MainLayoutContent: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  useFindOnPage();
   useEffect(() => { recordRoute(location.pathname); }, [location.pathname]);
   const { isSidebarCollapsed, isMobileMenuOpen, toggleSidebar, closeMobileMenu } = useResponsiveSidebar();
   const { user, logout, isAuthenticated } = useAuth();

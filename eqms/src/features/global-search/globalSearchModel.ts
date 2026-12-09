@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 import { GraduationCap } from 'lucide-react';
 import {
+  IconAdjustmentsHorizontal,
   IconArchive,
   IconBadge,
   IconBell,
@@ -37,6 +38,7 @@ type IconType = ComponentType<{ className?: string }>;
  */
 export const GLOBAL_SEARCH_ICONS: Record<string, IconType> = {
   pages: IconLayoutGrid,
+  settings: IconAdjustmentsHorizontal,
   documents: IconFileDescription,
   revisions: IconVersions,
   'controlled-copies': IconCopy,
@@ -79,6 +81,7 @@ export const globalSearchRoute = (groupKey: string, item: GlobalSearchItem): str
   if (LIST_ONLY_KINDS.has(groupKey)) return insideApp(item.path);
   switch (groupKey) {
     case 'pages':
+    case 'settings':
       return insideApp(item.path);
     case 'notifications':
       return insideApp(item.path) ?? ROUTES.NOTIFICATIONS;

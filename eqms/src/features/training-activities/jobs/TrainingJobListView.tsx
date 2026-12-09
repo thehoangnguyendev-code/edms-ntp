@@ -2,6 +2,7 @@ import { useViewState } from "@/hooks/useViewState";
 import { tr as __ariaTr } from "@/i18n";
 import { TrainingPersonName } from "@/components/training/TrainingPersonName";
 import { TabNav, type TabItem } from "@/components/ui/tabs/TabNav";
+import { useTabFromAddress } from "@/hooks/useTabFromAddress";
 import { PersonJobRolesPanel } from "./PersonJobRolesPanel";
 import { WorkPositionsPreview } from "./WorkPositionsPreview";
 import {
@@ -73,6 +74,7 @@ const TABS: TabItem[] = [
 export function TrainingJobListView() {
   const navigate = useNavigate();
   const [tab, setTab] = useViewState("TrainingJobListView.tab", "assignments");
+  useTabFromAddress<string>(["assignments", "roles"], setTab);
   const { hasPermission } = usePermissions();
   const canManage = hasPermission("training.job_assignment.manage");
   const [status, setStatus] = usePersistedState("training.jobs.status", "");

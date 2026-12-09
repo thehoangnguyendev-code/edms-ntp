@@ -29,6 +29,7 @@ import minioIcon from "@/assets/images/tech/minio.svg";
 import { tr, getCatalogLanguage } from "@/i18n";
 import { LicensesPanel } from "./LicensesPanel";
 import { CompliancePanel } from "./CompliancePanel";
+import { useTabFromAddress } from "@/hooks/useTabFromAddress";
 
 /* ------------------------------------------------------------------ */
 /*  Brand logo marks (inline SVG — crisp, offline, CSP-safe)          */
@@ -201,6 +202,7 @@ export const SystemInformationView: React.FC = () => {
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState(false);
   const [tab, setTab] = useViewState<TabId>("SystemInformationView.tab", "application");
+  useTabFromAddress(TABS.map((item) => item.id as TabId), setTab);
 
   const load = React.useCallback(() => {
     setLoading(true);

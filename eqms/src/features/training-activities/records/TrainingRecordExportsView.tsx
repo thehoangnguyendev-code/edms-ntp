@@ -6,6 +6,7 @@ import { IconMailForward, IconPlus } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button/Button";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { TabNav, type TabItem } from "@/components/ui/tabs/TabNav";
+import { useTabFromAddress } from "@/hooks/useTabFromAddress";
 import { trainingBreadcrumbs, TRAINING_PAGES } from "@/utils/labels/trainingLabels";
 import { ExportsPersonalTab } from "./tabs/ExportsPersonalTab";
 import { ExportsBatchesTab } from "./tabs/ExportsBatchesTab";
@@ -25,6 +26,7 @@ export function TrainingRecordExportsView() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [tab, setTab] = useState(["batches", "deliveries"].includes(searchParams.get("tab") ?? "") ? String(searchParams.get("tab")) : "personal");
+  useTabFromAddress<string>(["personal", "batches", "deliveries"], setTab);
   const [creating, setCreating] = useState(false);
   const [sending, setSending] = useState(false);
   const [listKey, setListKey] = useState(0);
