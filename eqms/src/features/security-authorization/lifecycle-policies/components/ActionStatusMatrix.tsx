@@ -97,8 +97,13 @@ const requiredRelations = (policy: MatrixPolicy) => (policy.relations ?? []).fil
 const forbiddenRelations = (policy: MatrixPolicy) => (policy.relations ?? []).filter((relation) => relation.forbidden);
 
 /** What a cell says about the person beyond the permission: the relations, else the legacy actors, else "Permission only". */
+const isPermissionRelation = (relation: { resolverCode: string }) => relation.resolverCode === "PERMISSION_RESOLVER";
+/** A relation that only asks for a second permission is named by the last two parts of the code in a cell ("workspace.operate"); a person relation by its name. */
+const compactRelationLabel = (relation: { resolverCode: string; relationDisplayName: string }) =>
+  isPermissionRelation(relation) ? relation.relationDisplayName.replace(/^Holds permission /i, "").split(".").slice(-2).join(".") : relation.relationDisplayName;
+
 const cellLabels = (policy: MatrixPolicy): string[] => {
-  const relations = requiredRelations(policy).map((relation) => relation.relationDisplayName);
+  const relations = requiredRelations(policy).map(compactRelationLabel);
   if (relations.length > 0) return relations;
   const actors = policy.actors
     .filter((actor) => actor.actorType !== "PERMISSION")
@@ -108,12 +113,17 @@ const cellLabels = (policy: MatrixPolicy): string[] => {
 
 /** The rule in one sentence, from the policy's own data. */
 const describeCell = (policy: MatrixPolicy, action: string, status: string): string => {
-  const relations = requiredRelations(policy).map((relation) => relation.relationDisplayName);
+  const required = requiredRelations(policy);
+  const people = required.filter((relation) => !isPermissionRelation(relation)).map((relation) => relation.relationDisplayName);
+  const permissions = required.filter(isPermissionRelation).map((relation) => relation.relationDisplayName.replace(/^Holds permission /i, ""));
   const joiner = policy.relationMatchRule === "ALL" ? ` ${tr("and")} ` : ` ${tr("or")} `;
-  const who = relations.length > 0 ? ` ${tr("and is")} ${relations.join(joiner)}` : "";
+  const who = [
+    permissions.length > 0 ? `${tr("also holds")} ${permissions.join(joiner)}` : "",
+    people.length > 0 ? `${tr("who is")} ${people.join(joiner)}` : "",
+  ].filter(Boolean).join(` ${tr("and")} `);
   return trFormat("A person who holds {permission}{who} can {action} while the record is {status}.", {
     permission: policy.requiredPermissionName ?? policy.requiredPermissionCode,
-    who,
+    who: who ? ` ${tr("and")} ${who}` : "",
     action: prettify(action).toLowerCase(),
     status: prettify(status).toLowerCase(),
   });
