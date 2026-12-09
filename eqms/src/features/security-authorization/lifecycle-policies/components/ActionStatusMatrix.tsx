@@ -3,14 +3,15 @@ import { ConfiguredDesktopFilters } from '@/components/ui/filter/ConfiguredDeskt
 
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { useNavigate } from "react-router-dom";
-import { Check, Search, X } from "lucide-react";
+import { ArrowUpRight, FlaskConical, GitBranch, Search, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge/Badge";
 import { flagColor } from "@/utils/status";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import { Select } from "@/components/ui/select/Select";
 import { SectionLoading } from "@/components/ui/loading/Loading";
-import { FormModal } from "@/components/ui/modal/FormModal";
+import { Drawer } from "@/components/ui/drawer";
 import { Button } from "@/components/ui/button/Button";
+import { cn } from "@/components/ui/utils";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useDebounce } from "@/hooks/useDebounce";
 import { workflowActionPolicyApi } from "@/features/security-authorization/api/workflowActionPolicy";
@@ -85,6 +86,35 @@ const prettify = (code: string) =>
 /** State-policy rows are retained only while older configuration records exist.
  * New Document Master actions are ordinary workflow action policies. */
 type MatrixPolicy = WorkflowActionPolicy & { source?: "WORKFLOW" | "STATE" };
+
+const SIMULATOR_PATH = "/security/authorization-diagnostics?tab=simulator";
+
+/** The relations a person must hold on the record, as named on the policy (the "must not hold" ones are listed apart). */
+const requiredRelations = (policy: MatrixPolicy) => (policy.relations ?? []).filter((relation) => !relation.forbidden);
+const forbiddenRelations = (policy: MatrixPolicy) => (policy.relations ?? []).filter((relation) => relation.forbidden);
+
+/** What a cell says about the person beyond the permission: the relations, else the legacy actors, else "Permission only". */
+const cellLabels = (policy: MatrixPolicy): string[] => {
+  const relations = requiredRelations(policy).map((relation) => relation.relationDisplayName);
+  if (relations.length > 0) return relations;
+  const actors = policy.actors
+    .filter((actor) => actor.actorType !== "PERMISSION")
+    .map((actor) => actor.actorTypeLabel ?? prettify(String(actor.actorType)));
+  return actors.length > 0 ? [...new Set(actors)] : [tr("Permission only")];
+};
+
+/** The rule in one sentence, from the policy's own data. */
+const describeCell = (policy: MatrixPolicy, action: string, status: string): string => {
+  const relations = requiredRelations(policy).map((relation) => relation.relationDisplayName);
+  const joiner = policy.relationMatchRule === "ALL" ? ` ${tr("and")} ` : ` ${tr("or")} `;
+  const who = relations.length > 0 ? ` ${tr("and is")} ${relations.join(joiner)}` : "";
+  return trFormat("A person who holds {permission}{who} can {action} while the record is {status}.", {
+    permission: policy.requiredPermissionName ?? policy.requiredPermissionCode,
+    who,
+    action: prettify(action).toLowerCase(),
+    status: prettify(status).toLowerCase(),
+  });
+};
 
 /**
  * Action × From-Status matrix. One object type at a time (each lifecycle has its own
@@ -220,7 +250,7 @@ export const ActionStatusMatrix: React.FC = () => {
         variant="info"
         description={
           <>
-          {tr("Which action can start from which status. Each ✓ means the action is allowed from that status; click it to see who: a person needs the required permission AND must be the right person (for example the named Reviewer, or anyone holding the operator permission). A blank cell means the action cannot start from that status. Only objects that show a status stepper on their screen are listed. Choose the module first, then the object type: each object type has its own statuses, so they are shown one at a time. To change a rule, use the Transition Policies tab.")}
+          {tr("Who can do what, and when. Each box is a rule: its label says who, besides holding the permission, may start the action from that status (for example the named Reviewer). A blank cell means the action cannot start from that status. Click a box to see the permission, the relations and the exceptions, and to open the policy or test it in the Simulator. Only objects that show a status stepper on their screen are listed. Choose the module first, then the object type: each object type has its own statuses, so they are shown one at a time.")}
           </>
         }
       />
@@ -338,24 +368,28 @@ export const ActionStatusMatrix: React.FC = () => {
                   if (!top) return <TableMarkup.Cell key={status} className={`px-3 py-3 ${colBorder}`} />;
                   const hasOverride = cell.some((p) => p.documentTypeId);
                   const hasActivePolicy = cell.some((p) => p.active);
+                  const labels = cellLabels(top);
+                  const shown = labels.slice(0, 2);
+                  const selected = detail?.action === action && detail?.status === status;
                   return (
-                    <TableMarkup.Cell key={status} className={`px-3 py-3 text-center ${colBorder}`}>
+                    <TableMarkup.Cell key={status} className={`p-1.5 ${colBorder}`}>
                       <button
                         type="button"
+                        aria-pressed={selected}
                         onClick={() => setDetail({ policies: cell, action, status })}
                         title={`${top.requiredPermissionCode} — ${cell.length} policy(ies)`}
-                        className={
-                          hasActivePolicy
-                            ? "inline-flex items-center justify-center h-7 w-7 rounded-full bg-emerald-50 text-emerald-600 hover:bg-emerald-100 transition-colors"
-                            : "inline-flex items-center justify-center h-7 w-7 rounded-full bg-slate-100 text-slate-400 hover:bg-slate-200 transition-colors"
-                        }
+                        className={cn(
+                          "flex min-h-11 w-full flex-col items-start gap-1 rounded-lg border px-2 py-1.5 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500",
+                          selected ? "border-emerald-500 bg-emerald-50/40 ring-2 ring-emerald-500/30" : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50",
+                          !hasActivePolicy && "opacity-60",
+                        )}
                       >
-                        <Check className="h-4 w-4" />
-                        {hasOverride && <span className="sr-only">{tr("has document-type overrides")}</span>}
+                        {shown.map((label) => (
+                          <Badge key={label} color={requiredRelations(top).length > 0 || top.actors.some((a) => a.actorType !== "PERMISSION") ? "blue" : "slate"} size="xs" className="max-w-full truncate">{label}</Badge>
+                        ))}
+                        {labels.length > shown.length && <span className="text-2xs text-slate-500">+{labels.length - shown.length}</span>}
+                        {hasOverride && <Badge color="amber" size="xs">{tr("+doc-type")}</Badge>}
                       </button>
-                      {hasOverride && (
-                        <Badge color="amber" size="xs" className="mt-0.5">{tr("+doc-type")}</Badge>
-                      )}
                     </TableMarkup.Cell>
                   );
                 })}
@@ -365,74 +399,91 @@ export const ActionStatusMatrix: React.FC = () => {
         </TableMarkup.Root>
       </div>
 
-      <FormModal
-        isOpen={Boolean(detail)}
+      <Drawer
+        open={Boolean(detail)}
         onClose={() => setDetail(null)}
-        onConfirm={() => setDetail(null)}
-        title={detail ? `${prettify(detail.action)} - ${prettify(detail.status)}` : ""}
-        showCancel={false}
-        confirmText="Close"
+        title={detail ? `${tr(prettify(detail.action))} · ${tr(prettify(detail.status))}` : ""}
+        subtitle={OBJECT_TYPE_LABELS[objectType] ? tr(OBJECT_TYPE_LABELS[objectType]) : prettify(objectType)}
       >
         {detail && (
-          <div className="space-y-3 text-sm">
+          <div className="space-y-5 text-sm">
             <p className="text-xs text-slate-500">
               {tr("This list shows configuration scope, not one universal effective policy. A document-type override applies only when its document type matches.")}
             </p>
-            {detail.policies.map((winner) => (
-            <div key={winner.id} className="rounded-lg border border-slate-200 p-3 space-y-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge color={winner.documentTypeId ? "amber" : "blue"} size="sm">
-                  {winner.documentTypeId ? `Document Type: ${winner.documentTypeName ?? "—"}` : "Global"}
-                </Badge>
-              </div>
-              <p className="text-2xs md:text-xs font-semibold uppercase tracking-wider text-slate-400">{tr("Required permission")}</p>
-              <p className=" text-xs text-slate-700 mt-0.5">{winner.requiredPermissionCode}</p>
-              {winner.requiredPermissionName && <p className="text-xs text-slate-500">{winner.requiredPermissionName}</p>}
-            <div>
-              <p className="text-2xs md:text-xs font-semibold uppercase tracking-wider text-slate-400">{tr("Allowed actors")}</p>
-              <div className="flex flex-wrap gap-1.5 mt-1">
-                {winner.actors.length === 0 ? (
-                  <span className="text-xs text-slate-500">{tr("No actor restriction rows")}</span>
-                ) : (
-                  winner.actors.map((a, i) => (
-                    <Badge key={i} color="blue" size="sm">
-                      {a.actorTypeLabel ?? a.actorType}{a.actorDisplayName ? `: ${a.actorDisplayName}` : a.actorCode ? `: ${a.actorCode}` : ""}
+            {detail.policies.map((policy) => {
+              const required = requiredRelations(policy);
+              const forbidden = forbiddenRelations(policy);
+              return (
+                <div key={policy.id} className="space-y-4 rounded-xl border border-slate-200 p-4">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge color={policy.documentTypeId ? "amber" : "blue"} size="sm">
+                      {policy.documentTypeId ? `${tr("Document Type")}: ${policy.documentTypeName ?? "—"}` : tr("Global")}
                     </Badge>
-                  ))
-                )}
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge color={flagColor(winner.active)} size="sm">{winner.active ? "Active" : "Inactive"}</Badge>
-              <Badge color="slate" size="sm">{tr("Priority")} {winner.priority}</Badge>
-              {winner.system && <Badge color="blue" size="sm">{tr("System")}</Badge>}
-              {detail.policies.length > 1 && (
-                <span className="text-xs text-slate-500">
-                  {trFormat("+{count} more policies for this cell (doc-type overrides / lower priority)", { count: detail.policies.length - 1 })}
-                </span>
-              )}
-            </div>
-            {canManage && (
-              <Button
-                size="sm"
-                variant="outline-emerald"
-                className="gap-1.5"
-                onClick={() =>
-                  navigate(
-                    winner.source === "STATE"
-                      ? `${ROUTES.SECURITY.WORKFLOW_AUTHORIZATION}/state-policies/${winner.id}/edit`
-                      : `${ROUTES.SECURITY.WORKFLOW_AUTHORIZATION}/${winner.id}/edit`,
-                  )
-                }
-              >
-                {winner.source === "STATE" ? "Edit state policy" : "Edit policy"}
-              </Button>
-            )}
-            </div>
-            ))}
+                    <Badge color={flagColor(policy.active)} size="sm">{policy.active ? tr("Active") : tr("Inactive")}</Badge>
+                    {policy.system && <Badge color="blue" size="sm">{tr("System")}</Badge>}
+                    <Badge color="slate" size="sm">{tr("Priority")} {policy.priority}</Badge>
+                  </div>
+                  <p className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm leading-6 text-slate-700">
+                    {describeCell(policy, detail.action, detail.status)}
+                  </p>
+                  <div className="space-y-2">
+                    <p className="text-xs font-semibold text-slate-900">{tr("Needs")}</p>
+                    <div className="flex items-start justify-between gap-3 text-xs text-slate-500">
+                      <span>{tr("Required permission")}</span>
+                      <code className="rounded bg-slate-100 px-1.5 py-0.5 text-2xs text-slate-700 break-all">{policy.requiredPermissionCode}</code>
+                    </div>
+                    <div className="flex items-start justify-between gap-3 text-xs text-slate-500">
+                      <span className="pt-0.5">{policy.relationMatchRule === "ALL" ? tr("And all of") : tr("And one of")}</span>
+                      <span className="flex flex-wrap justify-end gap-1">
+                        {cellLabels(policy).map((label) => (
+                          <Badge key={label} color={required.length > 0 || policy.actors.some((a) => a.actorType !== "PERMISSION") ? "blue" : "slate"} size="xs">{label}</Badge>
+                        ))}
+                      </span>
+                    </div>
+                    {forbidden.length > 0 && (
+                      <div className="flex items-start justify-between gap-3 text-xs text-slate-500">
+                        <span className="pt-0.5">{tr("But not")}</span>
+                        <span className="flex flex-wrap justify-end gap-1">
+                          {forbidden.map((relation) => <Badge key={relation.id} color="red" size="xs">{relation.relationDisplayName}</Badge>)}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                  {policy.documentTypeId == null && detail.policies.some((p) => p.documentTypeId) && (
+                    <div className="flex gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-700">
+                      <GitBranch className="mt-0.5 h-4 w-4 shrink-0" />
+                      <span>{tr("A document-type override replaces this rule for its type.")}</span>
+                    </div>
+                  )}
+                  <div className="flex flex-wrap gap-2">
+                    {canManage && (
+                      <Button
+                        size="sm"
+                        variant="outline-emerald"
+                        className="gap-1.5"
+                        onClick={() =>
+                          navigate(
+                            policy.source === "STATE"
+                              ? `${ROUTES.SECURITY.WORKFLOW_AUTHORIZATION}/state-policies/${policy.id}/edit`
+                              : `${ROUTES.SECURITY.WORKFLOW_AUTHORIZATION}/${policy.id}/edit`,
+                          )
+                        }
+                      >
+                        <ArrowUpRight className="h-4 w-4" />
+                        {policy.source === "STATE" ? tr("Edit state policy") : tr("Open policy")}
+                      </Button>
+                    )}
+                    <Button size="sm" variant="outline" className="gap-1.5" onClick={() => navigate(SIMULATOR_PATH)}>
+                      <FlaskConical className="h-4 w-4" />
+                      {tr("Test in Simulator")}
+                    </Button>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         )}
-      </FormModal>
+      </Drawer>
     </div>
   );
 };
