@@ -142,8 +142,8 @@ class CopyFlowVisibilityTest {
     }
 
     @Test
-    void departmentLevel_doesNotShowTheCopies() {
-        grant("documents.document.view_department", "documents.document.view", "documents.controlled_copy.view");
+    void baseViewAlone_doesNotShowTheCopies() {
+        grant("documents.document.view", "documents.controlled_copy.view");
         assertThat(service.canSeeControlledCopyRecord(person, copyOfOld)).isFalse();
     }
 

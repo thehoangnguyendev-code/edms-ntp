@@ -73,7 +73,7 @@ public class DocumentControlMenuAccess {
             return new Sections(false, false, false);
         }
         return new Sections(
-                documentAuthorization.canListAllDocuments(user) || documentAuthorization.canViewDepartmentRecords(user) || namedInDocumentFlow(user),
+                documentAuthorization.canListAllDocuments(user) || namedInDocumentFlow(user),
                 permissions.hasPermission(user, P_CONTROLLED_COPY_VIEW)
                         && (documentAuthorization.canViewAllControlledCopies(user) || controlledCopies.existsByRecipientUser_Id(user.getId())
                         || namedInDocumentFlow(user)),

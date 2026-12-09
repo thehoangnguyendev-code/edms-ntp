@@ -38,20 +38,14 @@ class DocumentControlVisibilityTest {
     }
 
     @Test
-    void theDepartmentPermissionAloneMeansTheDepartmentLevel() {
-        assertThat(DocumentControlVisibility.classify(Set.of("documents.module.view", "documents.document.view", "documents.document.view_department")))
-                .isEqualTo(DocumentControlVisibility.DEPARTMENT);
-        assertThat(DocumentControlVisibility.classify(List.of(" DOCUMENTS.DOCUMENT.VIEW_DEPARTMENT ")))
-                .isEqualTo(DocumentControlVisibility.DEPARTMENT);
-    }
-
-    @Test
-    void viewEverythingIncludesTheDepartmentLevel_andAPartialViewAllStaysIncomplete() {
+    void thereAreTwoLevels_andAPartialViewAllStaysIncomplete() {
         assertThat(DocumentControlVisibility.classify(List.of(
-                "documents.document.view_department", "documents.document.view_all", "documents.controlled_copy.view_all", "documents.uncontrolled_copy.view_all")))
+                "documents.document.view_all", "documents.controlled_copy.view_all", "documents.uncontrolled_copy.view_all")))
                 .isEqualTo(DocumentControlVisibility.VIEW_EVERYTHING);
-        assertThat(DocumentControlVisibility.classify(List.of("documents.document.view_department", "documents.document.view_all")))
+        assertThat(DocumentControlVisibility.classify(List.of("documents.document.view_all")))
                 .isEqualTo(DocumentControlVisibility.INCOMPLETE);
+        assertThat(DocumentControlVisibility.classify(Set.of("documents.module.view", "documents.document.view")))
+                .isEqualTo(DocumentControlVisibility.NAMED_IN_FLOW);
     }
 
     @Test
@@ -61,7 +55,6 @@ class DocumentControlVisibilityTest {
         assertThat(DocumentControlVisibility.ofProfile(null)).isNull();
         assertThat(DocumentControlVisibility.ofProfile(List.of())).isNull();
         assertThat(DocumentControlVisibility.ofProfile(Set.of("training.module.view", "documents.module.view"))).isEqualTo(DocumentControlVisibility.NAMED_IN_FLOW);
-        assertThat(DocumentControlVisibility.ofProfile(List.of(" Documents.Document.View_Department "))).isEqualTo(DocumentControlVisibility.DEPARTMENT);
     }
 
     @Test

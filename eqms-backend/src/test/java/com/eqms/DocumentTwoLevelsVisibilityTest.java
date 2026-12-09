@@ -30,14 +30,11 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
 
 /**
- * The department level of Document Control visibility (VISIBILITY-TIERS-2026-11-20): a person holding
- * {@code documents.document.view_department} sees the Documents and Revisions whose Department is their own Department, with or without a name
- * in the flow. The cases are the ones that must never go wrong in a regulated system: another department, no department, a missing permission,
- * the base view permission, a Revision following its Document, and the fact that the level is an indirect grant (it never makes the person a
- * direct stakeholder, so the separate preview and Audit Trail permissions still apply).
+ * Document Control has two levels of visibility (THIET_KE_HAI_MUC_NHIN_THAY_2026_12_09): named in the flow, or view everything. Belonging to the
+ * same Department opens nothing by itself (the department level was removed with documents.document.view_department).
  */
 @ExtendWith(MockitoExtension.class)
-class DocumentDepartmentVisibilityTest {
+class DocumentTwoLevelsVisibilityTest {
 
     @Mock private DocumentWorkflowParticipantRepository documentWorkflowParticipantRepository;
     @Mock private RevisionWorkflowParticipantRepository revisionWorkflowParticipantRepository;
@@ -89,18 +86,8 @@ class DocumentDepartmentVisibilityTest {
     }
 
     @Test
-    void sameDepartment_withDepartmentLevel_seesDocumentAndRevision_withoutAnyNameInTheFlow() {
-        grant("documents.document.view_department", "documents.document.view");
-        assertThat(service.canViewDocument(viewer, document)).isTrue();
-        assertThat(service.canViewRevision(viewer, revision)).isTrue();
-        service.requireCanViewDocument(viewer, document);
-        service.requireCanViewRevision(viewer, revision);
-    }
-
-    @Test
-    void otherDepartment_isRefused_evenWithTheDepartmentLevel() {
-        grant("documents.document.view_department", "documents.document.view");
-        document.setDepartment(department(otherDepartmentId));
+    void sameDepartment_withoutAName_seesNothing_evenWithTheBaseViewPermission() {
+        grant("documents.document.view");
         assertThat(service.canViewDocument(viewer, document)).isFalse();
         assertThat(service.canViewRevision(viewer, revision)).isFalse();
         assertThatThrownBy(() -> service.requireCanViewDocument(viewer, document)).isInstanceOf(AccessDeniedException.class);
@@ -108,40 +95,8 @@ class DocumentDepartmentVisibilityTest {
     }
 
     @Test
-    void personWithoutDepartment_staysAtTheFlowLevel() {
-        grant("documents.document.view_department", "documents.document.view");
-        viewer.setDepartmentId(null);
-        assertThat(service.canViewDepartmentRecords(viewer)).isFalse();
-        assertThat(service.canViewDocument(viewer, document)).isFalse();
-        assertThat(service.canViewRevision(viewer, revision)).isFalse();
-    }
-
-    @Test
-    void withoutTheDepartmentPermission_sameDepartmentSeesNothing() {
-        grant("documents.document.view");
-        assertThat(service.canViewDocument(viewer, document)).isFalse();
-        assertThat(service.canViewRevision(viewer, revision)).isFalse();
-    }
-
-    @Test
-    void withoutTheBaseViewPermission_theDepartmentLevelAloneOpensNothing() {
-        grant("documents.document.view_department");
-        assertThat(service.canViewDepartmentRecords(viewer)).isFalse();
-        assertThat(service.canViewDocument(viewer, document)).isFalse();
-    }
-
-    @Test
-    void documentWithoutDepartment_isNotSeenThroughTheDepartmentLevel() {
-        grant("documents.document.view_department", "documents.document.view");
-        document.setDepartment(null);
-        assertThat(service.isInViewerDepartment(viewer, document)).isFalse();
-        assertThat(service.isInViewerDepartment(viewer, null)).isFalse();
-    }
-
-    @Test
     void nullUser_isRefused() {
-        assertThat(service.canViewDepartmentRecords(null)).isFalse();
-        assertThat(service.isInViewerDepartment(null, document)).isFalse();
+        assertThat(service.canViewDocument(null, document)).isFalse();
     }
 
     @Test
@@ -153,15 +108,7 @@ class DocumentDepartmentVisibilityTest {
     }
 
     @Test
-    void theDepartmentLevel_isIndirect_andNeverMakesAPersonADirectStakeholder() {
-        grant("documents.document.view_department", "documents.document.view");
-        // Preview and Audit Trail bypass (HDR-AUTH-001) is reserved for the people in the flow and the view-everything holders.
-        assertThat(service.isDirectStakeholder(viewer, document)).isFalse();
-        assertThat(service.isDirectStakeholder(viewer, revision)).isFalse();
-    }
-
-    @Test
-    void viewEverything_includesTheDepartmentLevel_forEveryDepartment() {
+    void viewEverything_seesEveryDepartment() {
         grant("documents.document.view_all");
         document.setDepartment(department(otherDepartmentId));
         assertThat(service.canViewAllDocuments(viewer)).isTrue();
@@ -170,16 +117,9 @@ class DocumentDepartmentVisibilityTest {
     }
 
     @Test
-    void departmentLevel_isReadOnly_doesNotMakeThePersonAnActorForTheDocument() {
-        grant("documents.document.view_department", "documents.document.view");
-        // canViewDocument is the view rule; canViewDocumentAsActor decides who matches the "viewer" actor of a policy (request a copy for oneself)
-        assertThat(service.canViewDocument(viewer, document)).isTrue();
-        assertThat(service.canViewDocumentAsActor(viewer, document)).isFalse();
-    }
-
-    @Test
-    void personNamedInTheFlow_isAnActor() {
+    void personNamedInTheFlow_isAnActor_butTheSameDepartmentAloneIsNot() {
         grant("documents.document.view");
+        assertThat(service.canViewDocumentAsActor(viewer, document)).isFalse();
         document.setAuthor(viewer);
         assertThat(service.canViewDocumentAsActor(viewer, document)).isTrue();
     }

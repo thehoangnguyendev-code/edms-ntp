@@ -287,9 +287,9 @@ class RecordVisibilityModeTest {
     }
 
     @Test
-    void departmentLevel_doesNotOpenTheInFlightReviewSnapshot() {
-        // the department level is read-only: a person of the department who is not in the flow does not read the content under review
-        grant("documents.document.view_department", "documents.document.view");
+    void sameDepartmentAlone_doesNotOpenTheInFlightReviewSnapshot() {
+        // a person of the department who is not in the flow does not read the content under review
+        grant("documents.document.view");
         SecureFileAccessService service = fileAccessService(false);
 
         FileAccessDecision decision = service.check(user, FileAccessAction.VIEW_PREVIEW,

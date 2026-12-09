@@ -40,11 +40,6 @@ public class DocumentReportVisibility {
         args.add(actor.getId());
         sql.append(" or exists(select 1 from revision_workflow_participants vp join document_revisions vr on vr.id=vp.revision_id where vr.document_id=").append(doc).append(".id and vp.user_id=?)");
         args.add(actor.getId());
-        if (authorization.canViewDepartmentRecords(actor)) {
-            // The department level of the Document list: the Documents whose Department is the person's own.
-            sql.append(" or ").append(doc).append(".department_id=?");
-            args.add(actor.getDepartmentId());
-        }
         retained(sql, args, actor, doc + ".id");
         return new ReportQueryKit.Cond(sql.append(")").toString(), args);
     }
@@ -59,11 +54,6 @@ public class DocumentReportVisibility {
                 + " or exists(select 1 from documents vd where vd.id=" + rev + ".document_id and vd.owner_user_id=?)"
                 + " or exists(select 1 from revision_workflow_participants vp where vp.revision_id=" + rev + ".id and vp.user_id=?)");
         args.add(actor.getId()); args.add(actor.getId()); args.add(actor.getId()); args.add(actor.getId());
-        if (authorization.canViewDepartmentRecords(actor)) {
-            // The department level of the Revision list follows the Document (the Department written on the Document).
-            sql.append(" or exists(select 1 from documents vdd where vdd.id=").append(rev).append(".document_id and vdd.department_id=?)");
-            args.add(actor.getDepartmentId());
-        }
         retained(sql, args, actor, rev + ".document_id");
         return new ReportQueryKit.Cond(sql.append(")").toString(), args);
     }

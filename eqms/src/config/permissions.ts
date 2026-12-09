@@ -80,13 +80,6 @@ const LEGACY_PERMISSION_CATALOG: PermissionDescriptor[] = [
     group: "document_control_access",
   },
   {
-    code: "documents.document.view_department",
-    label: "View Department Document Records",
-    description: "See every Document and Revision of your own Department, drafts included, with or without a name in the flow. Read-only: acting needs a name in the flow.",
-    module: "documents",
-    group: "document_control_access",
-  },
-  {
     code: "documents.workspace.operate",
     label: "Operate Document Control",
     description: "Operate Document Control on behalf of others: act on controlled copies and revisions that are not your own, as the Document Control Officer does. It does not permit editing another Author's Draft source or content.",

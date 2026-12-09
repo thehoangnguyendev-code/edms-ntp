@@ -42,7 +42,6 @@ public class DocumentAuthorizationService {
      * The middle visibility level (VISIBILITY-TIERS-2026-11-20): the Documents and Revisions whose Department (written on the Document) is the
      * person's own Department, with or without a name in the flow. {@value #PERMISSION_DOCUMENT_VIEW_ALL} includes it.
      */
-    public static final String PERMISSION_DOCUMENT_VIEW_DEPARTMENT = "documents.document.view_department";
     /** Dedicated blanket-view permissions for copies -- independent of the document one. */
     public static final String PERMISSION_CONTROLLED_COPY_VIEW_ALL = "documents.controlled_copy.view_all";
     public static final String PERMISSION_CONTROLLED_COPY_VIEW = "documents.controlled_copy.view";
@@ -93,26 +92,8 @@ public class DocumentAuthorizationService {
         return permissionEvaluationService.hasPermission(user, PERMISSION_DOCUMENT_VIEW_ALL);
     }
 
-    /**
-     * Department level of visibility: the person holds {@value #PERMISSION_DOCUMENT_VIEW_DEPARTMENT} (and the base view permission) and has a
-     * Department. A person with no Department stays at the "named in the flow" level. This is an indirect grant: it does not make the person a
-     * direct stakeholder, so the separate preview and Audit Trail permissions still apply to them.
-     */
-    public boolean canViewDepartmentRecords(UserAccount user) {
-        return user != null && user.getId() != null && user.getDepartmentId() != null
-                && permissionEvaluationService.hasPermission(user, PERMISSION_DOCUMENT_VIEW_DEPARTMENT)
-                && permissionEvaluationService.hasPermission(user, PERMISSION_DOCUMENT_VIEW);
-    }
-
-    /** True when the Document belongs to the Department of the person and the person holds the department level (the Department is compared by id). */
-    public boolean isInViewerDepartment(UserAccount user, DocumentRecord document) {
-        return document != null && document.getDepartment() != null && document.getDepartment().getId() != null
-                && canViewDepartmentRecords(user)
-                && document.getDepartment().getId().equals(user.getDepartmentId());
-    }
-
     /** Whether the Document/Revision list may skip the participant row filter: the blanket grant only (the system-wide "open" mode was removed,
-     *  VISIBILITY-TIERS-2026-11-20; the department level adds a row condition instead). */
+     *  VISIBILITY-TIERS-2026-11-20). */
     public boolean canListAllDocuments(UserAccount user) {
         return canViewAllDocuments(user);
     }
@@ -320,11 +301,7 @@ public class DocumentAuthorizationService {
         if (user == null || user.getId() == null || document == null) {
             return false;
         }
-        if (isDirectStakeholder(user, document)) {
-            return true;
-        }
-        // The department level is an ADDITIONAL grant -- it never short-circuits ahead of the author/participant checks above.
-        return isInViewerDepartment(user, document);
+        return isDirectStakeholder(user, document);
     }
 
     /**
@@ -429,10 +406,6 @@ public class DocumentAuthorizationService {
         List<Predicate> visible = new ArrayList<>();
         visible.add(cb.equal(root.get("author").get("id"), userId));
         visible.add(cb.equal(root.get("owner").get("id"), userId));
-        if (canViewDepartmentRecords(user)) {
-            // Department level: the Documents whose Department is the person's own (same test as isInViewerDepartment).
-            visible.add(cb.equal(root.get("department").get("id"), user.getDepartmentId()));
-        }
 
         Subquery<UUID> documentParticipant = query.subquery(UUID.class);
         var documentParticipantRoot = documentParticipant.from(DocumentWorkflowParticipant.class);
@@ -472,10 +445,6 @@ public class DocumentAuthorizationService {
         visible.add(cb.equal(root.get("author").get("id"), userId));
         visible.add(cb.equal(root.get("owner").get("id"), userId));
         visible.add(cb.equal(root.get("document").get("owner").get("id"), userId));
-        if (canViewDepartmentRecords(user)) {
-            // Department level follows the Document (same test as canViewRevision / isInViewerDepartment).
-            visible.add(cb.equal(root.get("document").get("department").get("id"), user.getDepartmentId()));
-        }
 
         Subquery<UUID> revisionParticipant = query.subquery(UUID.class);
         var revisionParticipantRoot = revisionParticipant.from(RevisionWorkflowParticipant.class);
@@ -501,13 +470,7 @@ public class DocumentAuthorizationService {
         if (user == null || user.getId() == null || revision == null) {
             return false;
         }
-        if (isDirectStakeholder(user, revision)) {
-            return true;
-        }
-
-        // The department level follows the Document (a Revision is seen with its Document). It is an ADDITIONAL
-        // grant -- it never short-circuits ahead of the author/participant checks above.
-        return isInViewerDepartment(user, revision.getDocument());
+        return isDirectStakeholder(user, revision);
     }
 
     public void requireCanViewRevision(UserAccount user, DocumentRevisionRecord revision) {

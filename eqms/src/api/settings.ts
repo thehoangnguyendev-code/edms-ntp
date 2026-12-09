@@ -91,7 +91,7 @@ export interface UserActionCapabilitiesResponse {
 }
 
 /** Machine codes from the server; a screen translates them for display only. */
-export type DocumentControlVisibility = 'VIEW_EVERYTHING' | 'DEPARTMENT' | 'INCOMPLETE' | 'NAMED_IN_FLOW';
+export type DocumentControlVisibility = 'VIEW_EVERYTHING' | 'INCOMPLETE' | 'NAMED_IN_FLOW';
 
 export interface UserAuthorizationSummary {
   userId: string;

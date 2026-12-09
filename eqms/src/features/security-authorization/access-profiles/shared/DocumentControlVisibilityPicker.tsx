@@ -4,7 +4,6 @@ import { VisibilityOptions, type VisibilityOption } from "@/components/ui/radio/
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import {
   DOCUMENT_CONTROL_VIEW_ALL_CODES,
-  DOCUMENT_CONTROL_VIEW_DEPARTMENT_CODE,
   DOCUMENT_CONTROL_VISIBILITY_ORDER,
   classifyVisibility,
   missingViewAllCodes,
@@ -17,10 +16,6 @@ const OPTION_TEXT: Record<DocumentControlVisibilityChoice, { label: string; desc
     get label() { return tr("Only records where the person is named"); },
     get description() { return tr("The default. Documents and Revisions where the person is named in the flow, and the copies of those revisions."); },
   },
-  DEPARTMENT: {
-    get label() { return tr("Records of the person's department"); },
-    get description() { return tr("Adds every Document and Revision of the person's own Department, drafts included (read-only)."); },
-  },
   VIEW_EVERYTHING: {
     get label() { return tr("All records"); },
     get description() { return tr("Every Document, Revision and Copy of every department, drafts included (read-only)."); },
@@ -30,17 +25,16 @@ const OPTION_TEXT: Record<DocumentControlVisibilityChoice, { label: string; desc
 const DETAILS = [
   { lead: "Who is \"named\":", text: "the author, co-author, reviewer, approver or creator of the revision, and the people who receive a copy." },
   { lead: "Copies:", text: "a person named in the flow of a revision sees the copy record; the content (issued PDF, evidence, preview) stays with the recipient and with \"All records\". Download and print follow the Controlled Copies Policy." },
-  { lead: "Department:", text: "the Department written on the Document, compared with the person's own Department. Drafts are included, review snapshots in progress are not opened." },
   { lead: "Read-only:", text: "seeing a record does not allow acting on it; acting still needs a name in the flow and the permission of the step." },
   { lead: "A revision the person left:", text: "a person who was named on an older revision still sees that revision, and does not see a newer one where they are no longer named." },
   { lead: "Several profiles:", text: "the highest level wins. A level that comes from a shared Permission Set is locked here: change it in the set." },
 ];
 
-const LEVEL_CODES: readonly string[] = [...DOCUMENT_CONTROL_VIEW_ALL_CODES, DOCUMENT_CONTROL_VIEW_DEPARTMENT_CODE];
+const LEVEL_CODES: readonly string[] = DOCUMENT_CONTROL_VIEW_ALL_CODES;
 
 /**
  * Chooses how much of Document Control the people with an Access Profile can see (VISIBILITY-TIERS-2026-11-20): only what has their name in the
- * flow, the records of their department, or all. The choice is written as permissions; nothing is stored elsewhere. A level that comes from a
+ * flow, or all. The choice is written as permissions; nothing is stored elsewhere. A level that comes from a
  * shared Permission Set can only be lowered by taking the set off.
  */
 export const DocumentControlVisibilityPicker: React.FC<{
@@ -58,7 +52,7 @@ export const DocumentControlVisibilityPicker: React.FC<{
   const floor = useMemo(() => classifyVisibility(lockedCodes), [lockedCodes]);
   const incomplete = current === "INCOMPLETE";
   const missing = useMemo(() => missingViewAllCodes(selectedCodes), [selectedCodes]);
-  const floorRank = floor === "INCOMPLETE" ? DOCUMENT_CONTROL_VISIBILITY_ORDER.indexOf("DEPARTMENT") : DOCUMENT_CONTROL_VISIBILITY_ORDER.indexOf(floor as DocumentControlVisibilityChoice);
+  const floorRank = floor === "INCOMPLETE" ? DOCUMENT_CONTROL_VISIBILITY_ORDER.indexOf("VIEW_EVERYTHING") : DOCUMENT_CONTROL_VISIBILITY_ORDER.indexOf(floor as DocumentControlVisibilityChoice);
 
   const grantedBy = useMemo(() => {
     const sets = new Set<string>();
