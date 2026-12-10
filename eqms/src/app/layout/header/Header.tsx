@@ -8,6 +8,8 @@ import { cn } from '@/components/ui/utils';
 import { Breadcrumb } from '@/components/ui/breadcrumb/Breadcrumb';
 import { NotificationsDropdown } from '@/app/layout/header/NotificationsDropdown';
 import { GlobalSearchButton } from '@/features/global-search/GlobalSearchButton';
+import { AssistantButton } from '@/features/assistant/AssistantButton';
+import { useNotificationDock } from '@/app/layout/header/NotificationDockContext';
 import { useLanguage, tr } from "@/i18n";
 import { EnvironmentBadge } from '@/app/layout/header/EnvironmentBadge';
 import { useBreadcrumb } from '@/contexts/BreadcrumbContext';
@@ -42,6 +44,7 @@ export const Header: React.FC<HeaderProps> = React.memo(({ onToggleSidebar, isSi
   const { user, logout } = useAuth();
   const { t } = useLanguage();
   const { showSidebarUserProfile, systemHeaderTitle } = useBranding();
+  const { assistantOpen, toggleAssistant } = useNotificationDock();
   const pinnedTitle = pinSystemTitle ? (systemHeaderTitle?.trim() || DEFAULT_SYSTEM_HEADER_TITLE) : null;
   const { breadcrumbs } = useBreadcrumb();
   const navigate = useNavigate();
@@ -250,6 +253,9 @@ export const Header: React.FC<HeaderProps> = React.memo(({ onToggleSidebar, isSi
             <motion.div layout="position">
               <GlobalSearchButton />
             </motion.div>
+
+            {/* Ask what is needed to do something (renders nothing without the permission) */}
+            <AssistantButton open={assistantOpen} onToggle={toggleAssistant} />
 
             {/* Notifications */}
             <motion.div layout="position">

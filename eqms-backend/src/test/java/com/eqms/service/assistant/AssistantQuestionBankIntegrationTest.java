@@ -103,6 +103,14 @@ class AssistantQuestionBankIntegrationTest {
     }
 
     @Test
+    void theActionNamedInTheQuestionIsTheFirstAnswer() {
+        UserAccount asker = asker();
+        for (String q : List.of("tôi muốn ban hành tài liệu", "publish the revision", "phát hành tài liệu")) {
+            assertThat(service.ask(asker, q).items().getFirst().permissionCode()).as(q).isEqualTo("documents.revision.publish");
+        }
+    }
+
+    @Test
     void greetingsAndNonsenseHaveNoAnswer() {
         UserAccount asker = asker();
         for (String q : List.of("xin chào", "hello", "thời tiết hôm nay", "asdf qwer")) {

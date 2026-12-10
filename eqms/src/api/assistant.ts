@@ -1,5 +1,13 @@
 import { api } from "@/lib/api-client";
 
+/** One thing that has to be there before the action works. path is null when the person cannot open the screen. */
+export interface AssistantSetupStep {
+  text: string;
+  screen: string[];
+  path: string | null;
+  nothingSetUp: boolean;
+}
+
 export interface AssistantItem {
   moduleKey: string;
   objectType: string;
@@ -13,6 +21,7 @@ export interface AssistantItem {
   forbiddenRelations: string[];
   grantingProfiles: string[];
   basis: string;
+  setup?: AssistantSetupStep[];
 }
 
 export interface AssistantAnswer {
@@ -23,6 +32,8 @@ export interface AssistantAnswer {
   subject?: string | null;
   /** The question asked why something is not possible. */
   explain?: boolean;
+  /** The question asked how to do it, or what has to be set up first. */
+  asksSetup?: boolean;
 }
 
 export const assistantApi = {

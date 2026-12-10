@@ -130,8 +130,8 @@ public final class WorkflowActionDefaultPolicyRegistry {
 
         m.put(cancelKey("DRAFT"), new DefaultPolicy(
                 "CANCEL", "DRAFT", "documents.revision.cancel", 100, true,
-                "System default: a user granted documents.revision.cancel may cancel a draft revision.",
-                List.of()));
+                "System default: the Author or a Co-Author of the draft, or Document Control, each holding documents.revision.cancel.",
+                List.of(actor(WorkflowActorType.AUTHOR), actor(WorkflowActorType.CO_AUTHOR), permission(DOCUMENT_WORKSPACE_OPERATE_PERMISSION))));
 
         addRev(m, "UPGRADE_REVISION", "EFFECTIVE",
                 "documents.revision.upgrade",

@@ -22,20 +22,31 @@ public class AssistantService {
     static final int MAX_ITEMS = 3;
 
     public record Item(String moduleKey, String objectType, String actionCode, List<String> statuses, String permissionCode, String permissionName, boolean held,
-                       String relationMatchRule, List<String> requiredRelations, List<String> forbiddenRelations, List<String> grantingProfiles, String basis) {}
+                       String relationMatchRule, List<String> requiredRelations, List<String> forbiddenRelations, List<String> grantingProfiles, String basis,
+                       List<AssistantPrerequisites.Step> setup) {}
 
-    /** kind: CATALOGUE (what is needed to do something), PROFILE (what an Access Profile gives), PERSON (what a person may do). explain: the question asked why something is not possible. */
-    public record Answer(String status, List<Item> items, String kind, String subject, boolean explain) {
+    /**
+     * kind: CATALOGUE (what is needed to do something), PROFILE (what an Access Profile gives), PERSON (what a person may do). explain: the question asked why
+     * something is not possible. asksSetup: it asked how to do it, or what has to be set up first.
+     */
+    public record Answer(String status, List<Item> items, String kind, String subject, boolean explain, boolean asksSetup) {
         public Answer(String status, List<Item> items) {
-            this(status, items, "CATALOGUE", null, false);
+            this(status, items, "CATALOGUE", null, false, false);
+        }
+
+        public Answer(String status, List<Item> items, String kind, String subject, boolean explain) {
+            this(status, items, kind, subject, explain, false);
         }
     }
 
     private final AssistantCatalog catalog;
     private final PermissionEvaluationService permissions;
     private final com.eqms.repository.UserAccountRepository users;
+    private final AssistantPrerequisites prerequisites;
 
-    public AssistantService(AssistantCatalog catalog, PermissionEvaluationService permissions, com.eqms.repository.UserAccountRepository users) {
+    public AssistantService(AssistantCatalog catalog, PermissionEvaluationService permissions, com.eqms.repository.UserAccountRepository users,
+                            AssistantPrerequisites prerequisites) {
+        this.prerequisites = prerequisites;
         this.catalog = catalog;
         this.permissions = permissions;
         this.users = users;
@@ -84,17 +95,18 @@ public class AssistantService {
         boolean mayNameProfiles = permissions.hasPermission(user, "security.access_profiles.view");
         List<Item> items = new ArrayList<>();
         int best = scored.isEmpty() ? 0 : scored.getFirst().score();
-        for (Scored s : scored) {
-            if (items.size() >= MAX_ITEMS || s.score() < best) break;
-            AssistantCatalog.Entry e = s.entry();
+        List<AssistantCatalog.Entry> chosen = scored.stream().filter(s -> s.score() >= best).limit(MAX_ITEMS).map(Scored::entry).toList();
+        var setup = prerequisites.stepsFor(user, chosen.stream().map(AssistantCatalog.Entry::permissionCode).toList());
+        for (AssistantCatalog.Entry e : chosen) {
             boolean held = permissions.hasPermission(user, e.permissionCode());
             List<String> profiles = !held && mayNameProfiles ? catalog.profilesGranting(e.permissionCode()) : List.of();
             items.add(new Item(e.moduleKey(), e.objectType(), e.actionCode(), e.statuses(), e.permissionCode(), e.permissionName(), held, e.matchRule(),
                     e.relations().stream().filter(r -> !r.forbidden()).map(AssistantCatalog.Relation::name).toList(),
                     e.relations().stream().filter(AssistantCatalog.Relation::forbidden).map(AssistantCatalog.Relation::name).toList(),
-                    profiles, e.permissionOnly() ? "Permission " + e.permissionCode() : "Workflow policy " + e.objectType() + " / " + e.actionCode()));
+                    profiles, e.permissionOnly() ? "Permission " + e.permissionCode() : "Workflow policy " + e.objectType() + " / " + e.actionCode(),
+                    setup.getOrDefault(e.permissionCode(), List.of())));
         }
-        return new Answer(items.isEmpty() ? "NO_MATCH" : "OK", List.copyOf(items), "CATALOGUE", null, explain);
+        return new Answer(items.isEmpty() ? "NO_MATCH" : "OK", List.copyOf(items), "CATALOGUE", null, explain, AssistantQuestion.asksSetup(folded));
     }
 
     static final int MAX_LISTED = 60;
@@ -128,7 +140,7 @@ public class AssistantService {
         return entries.stream().limit(MAX_LISTED).map(e -> new Item(e.moduleKey(), e.objectType(), e.actionCode(), e.statuses(), e.permissionCode(), e.permissionName(), held, e.matchRule(),
                 e.relations().stream().filter(r -> !r.forbidden()).map(AssistantCatalog.Relation::name).toList(),
                 e.relations().stream().filter(AssistantCatalog.Relation::forbidden).map(AssistantCatalog.Relation::name).toList(), List.of(),
-                e.permissionOnly() ? "Permission " + e.permissionCode() : "Workflow policy " + e.objectType() + " / " + e.actionCode())).toList();
+                e.permissionOnly() ? "Permission " + e.permissionCode() : "Workflow policy " + e.objectType() + " / " + e.actionCode(), List.of())).toList();
     }
 
     static boolean matches(Set<String> tokens, String word) {

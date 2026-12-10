@@ -2,6 +2,7 @@ import React from "react";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import { Checkbox } from "@/components/ui/checkbox/Checkbox";
 import { FullPageLoading } from "@/components/ui/loading/Loading";
+import { FormSection } from "@/components/ui/form/FormSection";
 import type { DocumentAdministrationRule } from "@/api/settings";
 import { tr } from "@/i18n";
 
@@ -27,17 +28,15 @@ export const DocumentWorkflowRulesPanel: React.FC<{
   setSodRules: React.Dispatch<React.SetStateAction<Record<string, boolean>>>;
   sodRuleDefinitions: DocumentAdministrationRule[];
   setIsDirty: (dirty: boolean) => void;
-}> = ({ isLoading, isEditing, canManage, sodRules, setSodRules, sodRuleDefinitions, setIsDirty }) => {
+  actions?: React.ReactNode;
+}> = ({ isLoading, isEditing, canManage, sodRules, setSodRules, sodRuleDefinitions, setIsDirty, actions }) => {
   return (
     <div>
       {isLoading && <FullPageLoading text={tr("Loading document workflow rules...")} />}
-      <div className="mb-3">
-        <h3 className="text-sm font-semibold text-slate-800">{tr("Document Revision Integrity Rules")}</h3>
-        <p className="text-xs text-slate-500 mt-0.5">
+      <FormSection title={`${tr("Document Control")} · ${tr("When people are assigned")}`} headerRight={actions} contentClassName="px-4 py-2 md:px-5">
+        <p className="text-xs text-slate-500 py-1">
           {tr("Server-enforced controls for revision participants and workflow transitions. Access Profile labels never grant these actions; canonical permissions and the assigned participant determine access.")}
         </p>
-      </div>
-
       <div className="space-y-2">
         {sodRuleDefinitions.map((rule) => (
           <label key={rule.code} className="flex items-start gap-3 py-2 transition-colors group cursor-pointer">
@@ -69,6 +68,7 @@ export const DocumentWorkflowRulesPanel: React.FC<{
         )}
         <WarningBanner variant="success">{tr("These rules are enforced by the server when a Document Master or Revision is saved/submitted — toggling one here changes real validation behavior immediately after saving.")}</WarningBanner>
       </div>
+      </FormSection>
     </div>
   );
 };

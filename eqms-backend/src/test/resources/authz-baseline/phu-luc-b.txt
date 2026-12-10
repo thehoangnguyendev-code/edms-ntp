@@ -1,0 +1,249 @@
+audit.export | AP_QA_MANAGER
+audit.review.manage | AP_QA_MANAGER
+audit.review.view | AP_AUDITOR, AP_QA_MANAGER
+audit.view | AP_AUDITOR, AP_DC_DCO, AP_QA_MANAGER, AP_USER_ADMIN
+audittrail.module.export | AP_AUDITOR, AP_QA_MANAGER
+audittrail.module.view | AP_AUDITOR, AP_DC_DCO, AP_QA_MANAGER, AP_USER_ADMIN
+backup.admin.manage | AP_BACKUP_OP
+backup.alert.receive | AP_BACKUP_OP
+backup.module.view | AP_BACKUP_OP, AP_QA_MANAGER
+backup.rehearsal.approve | AP_QA_MANAGER
+backup.rehearsal.record | AP_BACKUP_OP
+dashboard.admin.view | AP_QA_MANAGER, AP_SYS_ADMIN
+dashboard.module.view | AP_BASE
+documents.admin.controlled_copies_policy.manage | AP_DC_DCO
+documents.admin.controlled_copies_policy.view | AP_DC_DCO
+documents.admin.document_types.manage | AP_DC_DCO
+documents.admin.document_types.view | AP_DC_DCO
+documents.admin.knowledge_categories.manage | AP_DC_DCO
+documents.admin.knowledge_categories.view | AP_DC_DCO
+documents.admin.manage_workflow_roles | AP_DC_DCO
+documents.admin.name_formats.manage | AP_DC_DCO
+documents.admin.name_formats.view | AP_DC_DCO
+documents.admin.properties.manage | AP_DC_DCO
+documents.admin.properties.view | AP_DC_DCO
+documents.admin.publishing_templates.manage | AP_DC_DCO
+documents.admin.publishing_templates.view | AP_DC_DCO
+documents.admin.uncontrolled_copies_policy.manage | AP_DC_DCO
+documents.admin.uncontrolled_copies_policy.view | AP_DC_DCO
+documents.admin.view | AP_DC_DCO
+documents.controlled_copy.cancel_request | AP_DC_DCO, AP_DC_VIEWER
+documents.controlled_copy.distribute | AP_DC_DCO
+documents.controlled_copy.download_evidence | AP_DC_DCO
+documents.controlled_copy.download_file | AP_DC_DCO, AP_DC_VIEWER
+documents.controlled_copy.expire | AP_DC_DCO
+documents.controlled_copy.print | AP_DC_DCO, AP_DC_VIEWER
+documents.controlled_copy.recall | AP_DC_DCO
+documents.controlled_copy.receive_as_dco | AP_DC_DCO
+documents.controlled_copy.replace_lost_damaged | AP_DC_DCO
+documents.controlled_copy.report_lost_damaged | AP_DC_DCO, AP_DC_VIEWER
+documents.controlled_copy.request | AP_DC_APPROVER, AP_DC_AUTHOR, AP_DC_COAUTHOR, AP_DC_DCO, AP_DC_REVIEWER, AP_DC_VIEWER, AP_PRODUCTION_MANAGER
+documents.controlled_copy.upload_evidence | AP_DC_DCO, AP_DC_VIEWER
+documents.controlled_copy.view | AP_AUDITOR, AP_DC_DCO, AP_DC_VIEWER
+documents.controlled_copy.view_all | AP_AUDITOR, AP_DC_DCO
+documents.controlled_copy.view_evidence | AP_DC_DCO
+documents.controlled_copy.view_file | AP_DC_DCO, AP_DC_VIEWER
+documents.distribution.manage | AP_DC_DCO
+documents.document.cancel | AP_DC_DCO
+documents.document.configure_initial_workflow | AP_DC_AUTHOR, AP_DC_DCO
+documents.document.configure_next_metadata | AP_DC_DCO
+documents.document.create | AP_DC_AUTHOR, AP_DC_DCO
+documents.document.edit_metadata | AP_DC_AUTHOR, AP_DC_DCO
+documents.document.manage_relations | -
+documents.document.obsolete | AP_DC_DCO
+documents.document.preview_published | AP_AUDITOR, AP_DC_APPROVER, AP_DC_AUTHOR, AP_DC_COAUTHOR, AP_DC_DCO, AP_DC_REVIEWER, AP_DC_VIEWER, AP_PRODUCTION_MANAGER
+documents.document.reopen | AP_DC_DCO
+documents.document.update_metadata | AP_DC_AUTHOR
+documents.document.view | AP_AUDITOR, AP_DC_APPROVER, AP_DC_AUTHOR, AP_DC_COAUTHOR, AP_DC_DCO, AP_DC_REVIEWER, AP_DC_VIEWER, AP_PRODUCTION_MANAGER
+documents.document.view_all | AP_AUDITOR, AP_DC_DCO, AP_PRODUCTION_MANAGER
+documents.form.download_executed_record | AP_DC_DCO
+documents.form.record_physical_copy | AP_DC_DCO, AP_DC_VIEWER
+documents.form.view_executed_records | AP_AUDITOR, AP_DC_DCO
+documents.module.view | AP_AUDITOR, AP_DC_APPROVER, AP_DC_AUTHOR, AP_DC_COAUTHOR, AP_DC_DCO, AP_DC_REVIEWER, AP_DC_VIEWER, AP_PRODUCTION_MANAGER
+documents.online_record.approve | AP_DC_APPROVER, AP_PRODUCTION_MANAGER
+documents.online_record.manage | AP_DC_DCO
+documents.online_record.update | AP_DC_AUTHOR
+documents.online_record.view | AP_AUDITOR, AP_DC_AUTHOR, AP_DC_DCO, AP_DC_VIEWER
+documents.revision.approve | AP_DC_APPROVER, AP_PRODUCTION_MANAGER
+documents.revision.cancel | AP_DC_AUTHOR, AP_DC_DCO
+documents.revision.complete_training | -
+documents.revision.configure_next_approvers | AP_DC_DCO
+documents.revision.configure_next_correlated_documents | AP_DC_DCO
+documents.revision.configure_next_related_documents | AP_DC_DCO
+documents.revision.configure_next_reviewers | AP_DC_DCO
+documents.revision.edit_metadata | -
+documents.revision.edit_onlyoffice | AP_DC_AUTHOR, AP_DC_COAUTHOR
+documents.revision.obsolete | AP_DC_DCO
+documents.revision.open_publishing_workspace | AP_DC_DCO
+documents.revision.preview | AP_AUDITOR, AP_DC_APPROVER, AP_DC_AUTHOR, AP_DC_COAUTHOR, AP_DC_DCO, AP_DC_REVIEWER, AP_PRODUCTION_MANAGER
+documents.revision.publish | AP_DC_DCO
+documents.revision.reject_approval | AP_DC_APPROVER, AP_PRODUCTION_MANAGER
+documents.revision.reject_review | AP_DC_REVIEWER, AP_PRODUCTION_MANAGER
+documents.revision.review | AP_DC_REVIEWER, AP_PRODUCTION_MANAGER
+documents.revision.submit_review | AP_DC_AUTHOR
+documents.revision.sync_onlyoffice | AP_DC_AUTHOR, AP_DC_COAUTHOR
+documents.revision.update_draft_metadata | AP_DC_AUTHOR
+documents.revision.upgrade | AP_DC_AUTHOR, AP_DC_DCO
+documents.revision.upload_source | AP_DC_AUTHOR, AP_DC_COAUTHOR
+documents.training.complete | AP_DC_DCO
+documents.training.manage | AP_DC_DCO
+documents.uncontrolled_copy.cancel_request | AP_DC_DCO, AP_DC_VIEWER
+documents.uncontrolled_copy.distribute | AP_DC_APPROVER, AP_DC_DCO, AP_PRODUCTION_MANAGER
+documents.uncontrolled_copy.download_file | AP_DC_DCO, AP_DC_VIEWER
+documents.uncontrolled_copy.preview_file | AP_DC_DCO, AP_DC_VIEWER
+documents.uncontrolled_copy.request | AP_DC_APPROVER, AP_DC_AUTHOR, AP_DC_COAUTHOR, AP_DC_DCO, AP_DC_REVIEWER, AP_DC_VIEWER, AP_PRODUCTION_MANAGER
+documents.uncontrolled_copy.view | AP_AUDITOR, AP_DC_DCO, AP_DC_VIEWER
+documents.uncontrolled_copy.view_all | AP_AUDITOR, AP_DC_DCO
+documents.uncontrolled_copy.view_file | AP_DC_DCO, AP_DC_VIEWER
+documents.workspace.operate | AP_DC_DCO
+notifications.module.view | AP_BASE
+notifications.recipient.qa_manager | AP_QA_MANAGER
+preferences.module.edit | AP_BASE
+preferences.module.view | AP_BASE
+report.module.export | AP_DC_DCO, AP_QA_MANAGER, AP_QA_TRAINING, AP_RPT_APPROVER, AP_RPT_AUTHOR, AP_TR_HEAD
+report.module.view | AP_AUDITOR, AP_DC_DCO, AP_QA_MANAGER, AP_QA_TRAINING, AP_RPT_APPROVER, AP_RPT_AUTHOR, AP_TR_HEAD
+reports.appearance.manage | AP_RPT_AUTHOR
+reports.appearance.view | AP_RPT_AUTHOR
+reports.artifact.download | AP_DC_DCO, AP_QA_MANAGER, AP_QA_TRAINING, AP_RPT_APPROVER, AP_RPT_AUTHOR, AP_TR_HEAD
+reports.catalog.view | AP_AUDITOR, AP_DC_DCO, AP_QA_MANAGER, AP_QA_TRAINING, AP_RPT_APPROVER, AP_RPT_AUTHOR, AP_TR_HEAD
+reports.definition.approve | AP_RPT_APPROVER
+reports.definition.discard_revision | AP_RPT_AUTHOR
+reports.definition.manage | AP_RPT_AUTHOR
+reports.definition.set_enabled | AP_RPT_APPROVER
+reports.definition.upgrade | AP_RPT_AUTHOR
+reports.definition.view | AP_RPT_APPROVER, AP_RPT_AUTHOR
+reports.name_format.manage | AP_RPT_AUTHOR
+reports.properties.manage | AP_RPT_APPROVER
+reports.properties.view | AP_RPT_APPROVER, AP_RPT_AUTHOR
+reports.retention.manage | AP_RPT_APPROVER
+reports.run.create | AP_DC_DCO, AP_QA_MANAGER, AP_QA_TRAINING, AP_RPT_APPROVER, AP_RPT_AUTHOR, AP_TR_HEAD
+reports.run.view_all | AP_QA_MANAGER, AP_RPT_APPROVER
+reports.run.view_own | AP_AUDITOR, AP_DC_DCO, AP_QA_MANAGER, AP_QA_TRAINING, AP_RPT_APPROVER, AP_RPT_AUTHOR, AP_TR_HEAD
+reports.schedule.manage | AP_RPT_AUTHOR
+reports.schedule.view | AP_DC_DCO, AP_QA_MANAGER, AP_QA_TRAINING, AP_RPT_APPROVER, AP_RPT_AUTHOR, AP_TR_HEAD
+reports.types.manage | AP_RPT_APPROVER
+reports.types.view | AP_RPT_APPROVER, AP_RPT_AUTHOR
+security.access_profiles.assign | AP_USER_ADMIN
+security.access_profiles.update | AP_USER_ADMIN
+security.access_profiles.view | AP_USER_ADMIN
+security.access_review.manage | AP_QA_MANAGER
+security.access_review.view | AP_QA_MANAGER, AP_USER_ADMIN
+security.assistant.use | AP_BASE
+security.maintenance.bypass | AP_SYS_ADMIN
+security.object_rules.manage | AP_USER_ADMIN
+security.object_rules.share_knowledge_any_department | AP_DC_DCO
+security.permission_sets.update | AP_USER_ADMIN
+security.permission_sets.view | AP_USER_ADMIN
+security.sod.manage | AP_USER_ADMIN
+security.sod.view | AP_USER_ADMIN
+security.users.create | -
+security.users.delete | -
+security.users.reset_password | -
+security.users.update | -
+security.users.view | -
+security.workflow_authorization.manage | AP_USER_ADMIN
+security.workflow_authorization.view | AP_USER_ADMIN
+self_service.knowledge.view | AP_BASE
+self_service.knowledge.view_all | AP_DC_DCO
+settings.announcement.manage | AP_SYS_ADMIN
+settings.announcement.view | AP_SYS_ADMIN
+settings.business_unit.manage | AP_SYS_ADMIN
+settings.business_unit.view | AP_SYS_ADMIN
+settings.config_features.manage | AP_SYS_ADMIN
+settings.config_features.view | AP_SYS_ADMIN
+settings.config_general.manage | AP_SYS_ADMIN
+settings.config_general.view | AP_SYS_ADMIN
+settings.config_image_watermark.manage | AP_SYS_ADMIN
+settings.config_image_watermark.view | AP_SYS_ADMIN
+settings.config_integrations.manage | AP_SYS_ADMIN
+settings.config_integrations.view | AP_SYS_ADMIN
+settings.config_notifications.manage | AP_SYS_ADMIN
+settings.config_notifications.view | AP_SYS_ADMIN
+settings.config_preview_file.manage | AP_SYS_ADMIN
+settings.config_preview_file.view | AP_SYS_ADMIN
+settings.config_security.manage | AP_SYS_ADMIN
+settings.config_security.view | AP_SYS_ADMIN
+settings.department.manage | AP_SYS_ADMIN
+settings.department.view | AP_SYS_ADMIN
+settings.education.degree_level.manage | AP_SYS_ADMIN
+settings.education.degree_level.view | AP_SYS_ADMIN
+settings.education.school.manage | AP_SYS_ADMIN
+settings.education.school.view | AP_SYS_ADMIN
+settings.electronic_signature.manage | AP_SYS_ADMIN
+settings.electronic_signature.view | AP_SYS_ADMIN
+settings.email_template.manage | AP_SYS_ADMIN
+settings.email_template.view | AP_SYS_ADMIN
+settings.notification_policy.manage | AP_SYS_ADMIN
+settings.notification_policy.view | AP_SYS_ADMIN
+settings.object_numbering.manage | AP_SYS_ADMIN
+settings.object_numbering.view | AP_SYS_ADMIN
+settings.position.manage | AP_SYS_ADMIN
+settings.position.view | AP_SYS_ADMIN
+settings.retention_policy.manage | AP_SYS_ADMIN
+settings.retention_policy.view | AP_SYS_ADMIN
+settings.storage_location.manage | AP_SYS_ADMIN
+settings.storage_location.view | AP_SYS_ADMIN
+settings.system_info.view | AP_SYS_ADMIN
+settings.user.create | AP_USER_ADMIN
+settings.user.edit | AP_USER_ADMIN
+settings.user.force_logout | AP_USER_ADMIN
+settings.user.manage | -
+settings.user.reset_mfa | AP_USER_ADMIN
+settings.user.reset_password | AP_USER_ADMIN
+settings.user.view | AP_USER_ADMIN
+training.activity.cancel | AP_QA_TRAINING, AP_TR_COORD
+training.activity.close | AP_QA_TRAINING
+training.activity.conduct | AP_TR_TRAINER
+training.activity.organize | AP_QA_TRAINING, AP_TR_COORD
+training.activity.view | AP_AUDITOR, AP_PRODUCTION_MANAGER, AP_QA_MANAGER, AP_QA_TRAINING, AP_QM, AP_TR_COORD, AP_TR_HEAD, AP_TR_TRAINER
+training.admin.curriculums.view | AP_SYS_ADMIN
+training.admin.manage | AP_SYS_ADMIN
+training.admin.properties.view | AP_SYS_ADMIN
+training.admin.quiz.view | AP_SYS_ADMIN
+training.admin.requirement_templates.view | AP_SYS_ADMIN
+training.admin.view | AP_SYS_ADMIN
+training.annex.enable | AP_QA_MANAGER
+training.annex.manage | AP_SYS_ADMIN
+training.annex.view | AP_QA_MANAGER, AP_QA_TRAINING, AP_SYS_ADMIN
+training.approval.designate | AP_TR_COORD
+training.approval.reassign | AP_QA_TRAINING
+training.assessment.approve | AP_QA_MANAGER
+training.assessment.manage | AP_TR_TRAINER
+training.assessment.manage_all | AP_QA_MANAGER
+training.assessment.record | AP_TR_TRAINER
+training.assessment.view | AP_QA_MANAGER, AP_QA_TRAINING, AP_TR_TRAINER
+training.assignment.manage | AP_TR_COORD
+training.attendance.receive | AP_QA_TRAINING
+training.code.allocate | AP_QA_TRAINING, AP_TR_COORD
+training.compliance.view | AP_AUDITOR, AP_PRODUCTION_MANAGER, AP_QA_MANAGER, AP_QA_TRAINING, AP_QM, AP_TR_COORD, AP_TR_HEAD, AP_TR_TRAINER
+training.content.approve | AP_QA_MANAGER
+training.content.review | AP_TR_HEAD
+training.document_impact.manage | AP_TR_COORD
+training.job_assignment.exception.approve | AP_QA_MANAGER
+training.job_assignment.manage | AP_TR_COORD
+training.job_assignment.view | AP_AUDITOR, AP_PRODUCTION_MANAGER, AP_QA_MANAGER, AP_QA_TRAINING, AP_QM, AP_TR_COORD, AP_TR_HEAD, AP_TR_TRAINER
+training.material.manage | AP_TR_TRAINER
+training.matrix.approve | AP_QA_MANAGER
+training.matrix.manage | AP_QA_TRAINING, AP_TR_COORD
+training.matrix.view | AP_AUDITOR, AP_PRODUCTION_MANAGER, AP_QA_MANAGER, AP_QA_TRAINING, AP_QM, AP_TR_COORD, AP_TR_HEAD, AP_TR_TRAINER
+training.module.view | AP_BASE
+training.paper.transcribe | AP_TR_TRAINER
+training.paper.verify | AP_QA_TRAINING
+training.quality_manager | AP_QM
+training.record.export | AP_QA_TRAINING
+training.record.view | AP_AUDITOR, AP_PRODUCTION_MANAGER, AP_QA_MANAGER, AP_QA_TRAINING, AP_QM, AP_TR_COORD, AP_TR_HEAD, AP_TR_TRAINER
+training.record.void | AP_QA_MANAGER
+training.requirement.approve | AP_QM
+training.requirement.prepare | AP_QA_TRAINING
+training.requirement.review | AP_TR_HEAD
+training.requirement.view | AP_AUDITOR, AP_PRODUCTION_MANAGER, AP_QA_MANAGER, AP_QA_TRAINING, AP_QM, AP_TR_COORD, AP_TR_HEAD, AP_TR_TRAINER
+training.scope.all | AP_AUDITOR, AP_QA_MANAGER, AP_QA_TRAINING, AP_QM
+training.scope.view_all | AP_AUDITOR, AP_PRODUCTION_MANAGER, AP_QA_MANAGER, AP_QA_TRAINING, AP_QM, AP_SYS_ADMIN
+training.self.view | AP_BASE
+training.settings.manage | AP_SYS_ADMIN
+training.settings.view | AP_SYS_ADMIN
+training.signature.confirm | AP_TR_HEAD
+training.signature.manage | AP_TR_COORD
+training.signature.view | AP_AUDITOR, AP_QA_MANAGER, AP_QA_TRAINING, AP_QM, AP_TR_COORD, AP_TR_HEAD, AP_TR_TRAINER
+training.trainer.exception.approve | AP_QA_MANAGER
+training.trainer.qualified | AP_TR_TRAINER

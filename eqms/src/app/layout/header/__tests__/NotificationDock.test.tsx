@@ -14,7 +14,7 @@ vi.mock('@/api/userUiPreferences', () => ({
 
 import { emitNotificationsChanged } from '@/lib/realtime/notificationEvents';
 import { NotificationDock, DOCK_PAGE_SIZE } from '@/app/layout/header/NotificationDock';
-import { NotificationDockProvider } from '@/app/layout/header/NotificationDockContext';
+import { NotificationDockProvider, useNotificationDock } from '@/app/layout/header/NotificationDockContext';
 import { NotificationsDropdown } from '@/app/layout/header/NotificationsDropdown';
 
 const item = (n: number): ApiNotification => ({
@@ -32,9 +32,16 @@ const Layout: React.FC<{ userId?: string }> = ({ userId = 'u1' }) => {
       <NotificationDockProvider userId={userId}>
         <NotificationsDropdown isOpen={open} onClose={() => setOpen(false)} onToggle={() => setOpen((value) => !value)} />
         <NotificationDock />
+        <AssistantToggle />
       </NotificationDockProvider>
     </MemoryRouter>
   );
+};
+
+/** The assistant button of the top bar, as far as the shared place is concerned. */
+const AssistantToggle: React.FC = () => {
+  const { assistantOpen, toggleAssistant } = useNotificationDock();
+  return <button type="button" onClick={toggleAssistant}>{assistantOpen ? 'assistant open' : 'assistant closed'}</button>;
 };
 
 const setWidth = (width: number) => {
@@ -212,5 +219,34 @@ describe('The tabs of the notification list are filters of the server', () => {
     fireEvent.click(bell());
     await screen.findByText('Notice 1');
     expect(screen.getAllByRole('region').length).toBeGreaterThan(0);
+  });
+});
+
+describe('The assistant takes the place of the pinned list', () => {
+  const hidden = () => dock()?.getAttribute('data-collapsed') === 'true';
+
+  it('slides the list away while open, and the bell brings it back', async () => {
+    window.localStorage.setItem('eqms:notification-dock:u1', 'pinned');
+    render(<Layout />);
+    await waitFor(() => expect(dock()).not.toBeNull());
+    expect(hidden()).toBe(false);
+
+    fireEvent.click(screen.getByRole('button', { name: 'assistant closed' }));
+    expect(hidden()).toBe(true);
+    expect(bell().getAttribute('aria-pressed')).toBe('false');
+
+    fireEvent.click(bell());
+    expect(hidden()).toBe(false);
+    expect(screen.getByRole('button', { name: 'assistant closed' })).toBeTruthy();
+  });
+
+  it('leaves the pinned choice as it was when closed again', async () => {
+    window.localStorage.setItem('eqms:notification-dock:u1', 'pinned');
+    render(<Layout />);
+    await waitFor(() => expect(dock()).not.toBeNull());
+    fireEvent.click(screen.getByRole('button', { name: 'assistant closed' }));
+    fireEvent.click(screen.getByRole('button', { name: 'assistant open' }));
+    expect(hidden()).toBe(false);
+    expect(window.localStorage.getItem('eqms:notification-dock:u1')).toBe('pinned');
   });
 });

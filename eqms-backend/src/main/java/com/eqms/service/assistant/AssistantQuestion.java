@@ -80,6 +80,13 @@ final class AssistantQuestion {
     private static final List<String> ALLOWED_PHRASES = List.of("lam duoc gi", "duoc lam gi", "co quyen gi", "quyen gi", "cho phep gi", "what can", "what does", "gives", "allows");
     private static final List<String> WHY_PHRASES = List.of("vi sao", "tai sao", "sao khong", "why", "khong lam duoc", "khong duoc");
 
+    private static final List<String> SETUP_PHRASES = List.of("cau hinh", "thiet lap", "chuan bi", "can gi", "truoc", "lam the nao", "lam sao", "set up", "setup", "configur", "how do", "how to", "before", "first");
+
+    /** "How do I", "what must be set up first": the setup steps are shown open. */
+    static boolean asksSetup(String folded) {
+        return SETUP_PHRASES.stream().anyMatch(folded::contains);
+    }
+
     static boolean asksWhatIsAllowed(String folded) {
         return ALLOWED_PHRASES.stream().anyMatch(folded::contains);
     }

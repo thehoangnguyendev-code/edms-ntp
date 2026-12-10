@@ -21,7 +21,9 @@ export const DOCK_MAX_ITEMS = FEED_MAX_ITEMS;
  * itself up to date from the same change events, and gives way to the dropdown again when the user unpins it.
  */
 export const NotificationDock: React.FC = () => {
-  const { docked, unpin, collapsed, focusRequest } = useNotificationDock();
+  const { docked, unpin, collapsed: folded, focusRequest, assistantOpen } = useNotificationDock();
+  // the assistant uses the same place: the list slides away while it is open
+  const collapsed = folded || assistantOpen;
   const navigate = useNavigate();
   const reduceMotion = useReducedMotion();
   const headingRef = useRef<HTMLHeadingElement>(null);

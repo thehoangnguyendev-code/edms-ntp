@@ -4,12 +4,12 @@ import { ROUTES, isDashboardPath } from '@/config/routes';
 import { Sidebar } from '@/app/layout/sidebar/Sidebar';
 import { Header } from '@/app/layout/header/Header';
 import { Footer } from '@/app/layout/footer/Footer';
-import { NotificationDockProvider } from '@/app/layout/header/NotificationDockContext';
+import { NotificationDockProvider, useNotificationDock } from '@/app/layout/header/NotificationDockContext';
 import { NotificationDock } from '@/app/layout/header/NotificationDock';
 import { NetworkStatusMonitor } from '@/app/layout/NetworkStatusMonitor';
 import { ServiceStatusMonitor } from '@/app/layout/ServiceStatusMonitor';
 import { ScrollToTop } from '@/components/ui/scroll-to-top/ScrollToTop';
-import { AssistantPopup } from '@/features/assistant/AssistantPopup';
+import { AssistantPanel } from '@/features/assistant/AssistantPanel';
 import { useResponsiveSidebar } from '@/app/layout/main-layout/useResponsiveSidebar';
 import { useNavigation } from '@/app/layout/main-layout/useNavigation';
 import { useBreadcrumb } from '@/contexts/BreadcrumbContext';
@@ -32,6 +32,7 @@ import { useFindOnPage } from '@/hooks/useFindOnPage';
 
 const MainLayoutContent: React.FC = () => {
   const navigate = useNavigate();
+  const { canDock, assistantOpen, closeAssistant } = useNotificationDock();
   const location = useLocation();
   useFindOnPage();
   useEffect(() => { recordRoute(location.pathname); }, [location.pathname]);
@@ -466,6 +467,7 @@ const MainLayoutContent: React.FC = () => {
           </div>
 
           <NotificationDock />
+          <AssistantPanel open={assistantOpen} side={canDock} onClose={closeAssistant} />
         </div>
       </div>
 
@@ -479,7 +481,6 @@ const MainLayoutContent: React.FC = () => {
           isMobileMenuOpen={isMobileMenuOpen}
         />
       </div>
-      <AssistantPopup />
     </div>
   );
 };

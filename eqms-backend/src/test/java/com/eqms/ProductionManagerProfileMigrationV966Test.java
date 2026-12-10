@@ -28,7 +28,7 @@ class ProductionManagerProfileMigrationV966Test {
         List<String> codes = codesOfProfile("AP_PRODUCTION_MANAGER");
         assertThat(codes).contains("documents.revision.review", "documents.revision.approve", "documents.document.view_all");
         assertThat(codes).noneMatch(c -> c.startsWith("security.") || c.startsWith("settings."));
-        assertThat(codes).doesNotContain("documents.revision.publish", "training.scope.view_all");
+        assertThat(codes).doesNotContain("documents.revision.publish", "training.scope.all");
     }
 
     @Test

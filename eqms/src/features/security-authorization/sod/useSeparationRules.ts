@@ -2,21 +2,20 @@ import { useCallback, useEffect, useState } from "react";
 import { separationRulesApi, type SeparationRule } from "@/features/security-authorization/api/workflowActionPolicy";
 
 /**
- * The Separation Rules of ONE module for the Segregation of Duties page: the rules as saved, the ticks the administrator has changed but not saved yet (`draft`), and the one save of all of them
+ * The Separation Rules of every module for the Segregation of Duties page: the rules as saved, the ticks the administrator has changed but not saved yet (`draft`), and the one save of all of them
  * under a single signature. Works like the Document Revision Integrity tab: the ticks change only while editing, and nothing is stored until Save.
  */
-export function useSeparationRules(moduleKey: string | null) {
+export function useSeparationRules() {
   const [rules, setRules] = useState<SeparationRule[]>([]);
   const [draft, setDraft] = useState<Record<string, boolean>>({});
   const [isLoading, setIsLoading] = useState(false);
   const [failed, setFailed] = useState(false);
 
   const load = useCallback(async () => {
-    if (!moduleKey) return;
     setIsLoading(true);
     setFailed(false);
     try {
-      const loaded = await separationRulesApi.list({ moduleKey });
+      const loaded = await separationRulesApi.list();
       setRules(loaded);
       setDraft(Object.fromEntries(loaded.map((r) => [r.id, r.enabled])));
     } catch {
@@ -26,7 +25,7 @@ export function useSeparationRules(moduleKey: string | null) {
     } finally {
       setIsLoading(false);
     }
-  }, [moduleKey]);
+  }, []);
 
   useEffect(() => {
     void load();

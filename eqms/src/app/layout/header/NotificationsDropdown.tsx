@@ -602,6 +602,13 @@ export const NotificationsDropdown: React.FC<NotificationsDropdownProps> = ({ is
     navigate(ROUTES.SETTINGS.CONFIGURATION_NOTIFICATIONS);
   };
 
+  // With the assistant in the place of the list, the bell brings the list back.
+  const showOrFoldDock = () => {
+    if (!dock.assistantOpen) return dock.toggleCollapsed();
+    dock.closeAssistant();
+    if (dock.collapsed) dock.toggleCollapsed();
+  };
+
   const unreadLabel = unreadCount > 9 ? '9+' : String(unreadCount);
 
   return (
@@ -611,9 +618,9 @@ export const NotificationsDropdown: React.FC<NotificationsDropdownProps> = ({ is
         <Button
           variant="ghost"
           size="icon"
-          onClick={isDocked ? dock.toggleCollapsed : onToggle}
+          onClick={isDocked ? showOrFoldDock : onToggle}
           aria-label={isDocked ? tr('Notifications (pinned to the side)') : tr('Notifications')}
-          aria-pressed={isDocked ? !dock.collapsed : undefined}
+          aria-pressed={isDocked ? !dock.collapsed && !dock.assistantOpen : undefined}
           className="relative text-slate-600 hover:bg-transparent hover:text-emerald-600 transition-colors"
         >
           <span className="relative inline-flex items-center justify-center">

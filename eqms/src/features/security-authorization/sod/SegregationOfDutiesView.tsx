@@ -30,13 +30,12 @@ import { useTableDragScroll } from "@/hooks/useTableDragScroll";
 import { useDebounce } from "@/hooks/useDebounce";
 import { cn } from "@/components/ui/utils";
 import { settingsApi } from "@/api/settings";
-import { separationRulesApi } from "@/features/security-authorization/api/workflowActionPolicy";
 import type { SodConstraintResponse } from "@/api/settings";
 import { segregationOfDuties as segregationOfDutiesBreadcrumb } from "@/components/ui/breadcrumb/breadcrumbs/settings";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useSecurityESign } from "@/hooks/useSecurityESign";
-import { DocumentWorkflowRulesPanel } from "./DocumentWorkflowRulesPanel";
-import { SeparationRulesPanel, separationRuleSentence } from "./SeparationRulesPanel";
+import { SameRecordRulesPanel, DOCUMENT_MODULE } from "./SameRecordRulesPanel";
+import { separationRuleSentence } from "./SeparationRulesPanel";
 import { useSeparationRules } from "./useSeparationRules";
 import { ROUTES } from "@/config/routes";
 import { formatDateTime } from "@/utils/format";
@@ -61,13 +60,10 @@ const STATUS_OPTIONS: SelectOption[] = [
   { label: "Inactive", value: "INACTIVE" },
 ];
 
-const BASE_TABS: TabItem[] = [
+const SOD_TABS: TabItem[] = [
+  { id: "same-record", get label() { return tr("Same Record Rules"); } },
   { id: "constraints", get label() { return tr("Permission Conflict Rules"); } },
-  { id: "document-rules", get label() { return tr("Document Revision Integrity"); } },
 ];
-
-// The Separation Rules of every other module get one tab each (id "sep:<module key>"), named like the module in the menu.
-const SEPARATION_TAB_PREFIX = "sep:";
 
 export const SegregationOfDutiesView: React.FC = () => {
   const navigate = useNavigate();
@@ -78,25 +74,14 @@ export const SegregationOfDutiesView: React.FC = () => {
   const canManageDocumentWorkflowRules = hasPermissionAlias("security.sod.manage");
   // The Separation Rules switch policies, which Workflow Authorization owns: its manage permission decides.
   const canManageSeparationRules = hasPermissionAlias("security.workflow_authorization.manage");
-  const [separationModules, setSeparationModules] = useState<TabItem[]>([]);
-  useEffect(() => {
-    let cancelled = false;
-    separationRulesApi
-      .list()
-      .then((all) => {
-        if (cancelled) return;
-        const names = new Map<string, string>();
-        all.forEach((r) => names.set(r.moduleKey, r.moduleLabel));
-        setSeparationModules([...names].map(([key, label]) => ({ id: `${SEPARATION_TAB_PREFIX}${key}`, label })).sort((a, b) => a.label.localeCompare(b.label)));
-      })
-      .catch(() => undefined); // no permission to see them: the tabs simply do not appear
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-  const SOD_TABS: TabItem[] = [...BASE_TABS, ...separationModules];
-  const [activeTab, setActiveTab] = useViewState<string>("SegregationOfDutiesView.activeTab", "constraints");
-  useTabFromAddress(["constraints", "document-rules"], setActiveTab);
+  const [storedTab, setActiveTab] = useViewState<string>("SegregationOfDutiesView.activeTab", "same-record");
+  // an address or a remembered tab from before the screens were merged (document-rules, sep:<module>) opens the same-record rules
+  const activeTab = storedTab === "constraints" ? "constraints" : "same-record";
+  const [moduleFilter, setModuleFilter] = useViewState<string>("SegregationOfDutiesView.module", "ALL");
+  useTabFromAddress<string>(["constraints", "same-record", "document-rules"], (tab) => {
+    setActiveTab(tab);
+    if (tab === "document-rules") setModuleFilter(DOCUMENT_MODULE);
+  });
   const { scrollerRef, isDragging, dragEvents } = useTableDragScroll();
   const { openId, position, getRef, toggle, close } = usePortalDropdown();
   const { requestSignature, signatureModal } = useSecurityESign();
@@ -117,15 +102,11 @@ export const SegregationOfDutiesView: React.FC = () => {
   } = useDocumentAdministration();
   const [showDocRulesResetModal, setShowDocRulesResetModal] = useState(false);
 
-  // Separation Rules tab of one module: same Edit / Cancel / Reset / Save as Document Revision Integrity, one reason and one signature for all the ticks.
-  const isSeparationTab = activeTab.startsWith(SEPARATION_TAB_PREFIX);
-  const separationModuleKey = isSeparationTab ? activeTab.slice(SEPARATION_TAB_PREFIX.length) : null;
-  const separationModuleLabel = SOD_TABS.find((tab) => tab.id === activeTab)?.label ?? "";
-  const separation = useSeparationRules(separationModuleKey);
+  // Separation rules of every module: Edit / Cancel / Reset / Save in the page header, one reason and one signature for all the ticks.
+  const separation = useSeparationRules();
   const [isEditingSeparation, setIsEditingSeparation] = useState(false);
   const [showSeparationResetModal, setShowSeparationResetModal] = useState(false);
   const [showSeparationESignModal, setShowSeparationESignModal] = useState(false);
-  useEffect(() => setIsEditingSeparation(false), [activeTab]);
   const handleCancelSeparationEdit = () => {
     if (separation.isDirty) setShowSeparationResetModal(true);
     else setIsEditingSeparation(false);
@@ -140,13 +121,13 @@ export const SegregationOfDutiesView: React.FC = () => {
       await separation.save(data.reason, data.signatureToken);
       setShowSeparationESignModal(false);
       setIsEditingSeparation(false);
-      showToast({ type: "success", message: trFormat("{module} separation rules updated.", { module: tr(separationModuleLabel) }) });
+      showToast({ type: "success", message: tr("Separation rules updated.") });
     } catch (error: any) {
       showToast({ type: "error", message: error?.response?.data?.error?.message ?? error?.response?.data?.message ?? tr("Unable to update the separation rules.") });
     }
   };
   const separationSignatureChanges = separation.changed.map((rule) => ({
-    action: `${separationRuleSentence(rule)} (${rule.workflowLabel})`,
+    action: `${separationRuleSentence(rule)} (${rule.moduleLabel} · ${rule.workflowLabel})`,
     oldValue: rule.enabled ? "Rule on" : "Rule off",
     newValue: separation.draft[rule.id] ? "Rule on" : "Rule off",
     category: "metadata" as const,
@@ -177,6 +158,26 @@ export const SegregationOfDutiesView: React.FC = () => {
     newValue: docWorkflowRules[rule.code] ? "Enabled" : "Disabled",
     category: "metadata" as const,
   }));
+
+  // The revision rules are saved separately (their own permission and signature), so their buttons sit on their own card.
+  const documentRuleActions = !isEditingDocRules ? (
+    <Button
+      size="xs"
+      variant="outline-emerald"
+      className="whitespace-nowrap gap-2"
+      onClick={() => canManageDocumentWorkflowRules && setIsEditingDocRules(true)}
+      disabled={!canManageDocumentWorkflowRules}
+    >
+      <IconPencilMinus className="h-4 w-4" />
+      {tr("Edit Revision Integrity Rules")}
+    </Button>
+  ) : (
+    <>
+      <Button size="xs" variant="outline-emerald" onClick={handleCancelDocRulesEdit}>{tr("Cancel")}</Button>
+      <Button size="xs" variant="outline-emerald" onClick={() => setShowDocRulesResetModal(true)} disabled={!isDocRulesDirty}>{tr("Reset")}</Button>
+      <Button size="xs" variant="outline-emerald" onClick={() => setShowDocRulesESignModal(true)} disabled={!isDocRulesDirty}>{tr("Save")}</Button>
+    </>
+  );
 
   const [constraints, setConstraints] = useState<SodConstraintResponse[]>([]);
   const [totalItems, setTotalItems] = useState(0);
@@ -428,64 +429,28 @@ export const SegregationOfDutiesView: React.FC = () => {
                 {tr("New Constraint")}
               </Button>
             ) : undefined
-          ) : isSeparationTab ? (
-            !isEditingSeparation ? (
-              <Button
-                size="sm"
-                className="whitespace-nowrap gap-2"
-                onClick={() => canManageSeparationRules && setIsEditingSeparation(true)}
-                disabled={!canManageSeparationRules || separation.isLoading || separation.rules.length === 0}
-              >
-                <IconPencilMinus className="h-4 w-4" />
-                {trFormat("Edit {module} Rules", { module: tr(separationModuleLabel) })}
-              </Button>
-            ) : (
-              <div className="flex items-center gap-2 flex-wrap">
-                <Button size="sm" variant="outline-emerald" className="whitespace-nowrap" onClick={handleCancelSeparationEdit}>
-                  {tr("Cancel")}
-                </Button>
-                <Button size="sm" variant="outline-emerald" className="whitespace-nowrap" onClick={() => setShowSeparationResetModal(true)} disabled={!separation.isDirty}>
-                  {tr("Reset")}
-                </Button>
-                <Button size="sm" variant="outline-emerald" className="whitespace-nowrap" onClick={() => setShowSeparationESignModal(true)} disabled={!separation.isDirty}>
-                  {tr("Save")}
-                </Button>
-              </div>
-            )
-          ) : !isEditingDocRules ? (
-            <Button
-              size="sm"
-              className="whitespace-nowrap gap-2"
-              onClick={() => canManageDocumentWorkflowRules && setIsEditingDocRules(true)}
-              disabled={!canManageDocumentWorkflowRules}
-            >
-              <IconPencilMinus className="h-4 w-4" />
-              {tr("Edit Revision Integrity Rules")}
-            </Button>
-          ) : (
+          ) : isEditingSeparation ? (
             <div className="flex items-center gap-2 flex-wrap">
-              <Button size="sm" variant="outline-emerald" className="whitespace-nowrap" onClick={handleCancelDocRulesEdit}>
+              <Button size="sm" variant="outline-emerald" className="whitespace-nowrap" onClick={handleCancelSeparationEdit}>
                 {tr("Cancel")}
               </Button>
-              <Button
-                size="sm"
-                variant="outline-emerald"
-                className="whitespace-nowrap"
-                onClick={() => setShowDocRulesResetModal(true)}
-                disabled={!isDocRulesDirty}
-              >
+              <Button size="sm" variant="outline-emerald" className="whitespace-nowrap" onClick={() => setShowSeparationResetModal(true)} disabled={!separation.isDirty}>
                 {tr("Reset")}
               </Button>
-              <Button
-                size="sm"
-                variant="outline-emerald"
-                className="whitespace-nowrap"
-                onClick={() => setShowDocRulesESignModal(true)}
-                disabled={!isDocRulesDirty}
-              >
+              <Button size="sm" variant="outline-emerald" className="whitespace-nowrap" onClick={() => setShowSeparationESignModal(true)} disabled={!separation.isDirty}>
                 {tr("Save")}
               </Button>
             </div>
+          ) : (
+            <Button
+              size="sm"
+              className="whitespace-nowrap gap-2"
+              onClick={() => canManageSeparationRules && setIsEditingSeparation(true)}
+              disabled={!canManageSeparationRules || separation.isLoading || separation.rules.length === 0}
+            >
+              <IconPencilMinus className="h-4 w-4" />
+              {tr("Edit Separation Rules")}
+            </Button>
           )
         }
       />
@@ -499,9 +464,10 @@ export const SegregationOfDutiesView: React.FC = () => {
         />
 
         <div className="p-4 md:p-5 flex-1 flex flex-col">
-      {isSeparationTab ? (
-        <SeparationRulesPanel
-          moduleLabel={separationModuleLabel}
+      {activeTab === "same-record" ? (
+        <SameRecordRulesPanel
+          module={moduleFilter}
+          onModuleChange={setModuleFilter}
           isLoading={separation.isLoading}
           failed={separation.failed}
           isEditing={isEditingSeparation}
@@ -509,16 +475,16 @@ export const SegregationOfDutiesView: React.FC = () => {
           rules={separation.rules}
           draft={separation.draft}
           onToggle={separation.toggle}
-        />
-      ) : activeTab === "document-rules" ? (
-        <DocumentWorkflowRulesPanel
-          isLoading={isDocRulesLoading}
-          isEditing={isEditingDocRules}
-          canManage={canManageDocumentWorkflowRules}
-          sodRules={docWorkflowRules}
-          setSodRules={setDocWorkflowRules}
-          sodRuleDefinitions={docWorkflowRuleDefinitions}
-          setIsDirty={setIsDocRulesDirty}
+          documentRules={{
+            isLoading: isDocRulesLoading,
+            isEditing: isEditingDocRules,
+            canManage: canManageDocumentWorkflowRules,
+            sodRules: docWorkflowRules,
+            setSodRules: setDocWorkflowRules,
+            sodRuleDefinitions: docWorkflowRuleDefinitions,
+            setIsDirty: setIsDocRulesDirty,
+            actions: documentRuleActions,
+          }}
         />
       ) : !canViewSod ? (
         <div className="rounded-xl border border-slate-200 bg-white p-4 md:p-5 shadow-sm">
@@ -779,7 +745,7 @@ export const SegregationOfDutiesView: React.FC = () => {
         onClose={() => setShowSeparationResetModal(false)}
         onConfirm={handleSeparationReset}
         mode="discard"
-        currentPageTitle={trFormat("{module} Separation Rules", { module: tr(separationModuleLabel) })}
+        currentPageTitle={tr("Separation Rules")}
         title={tr("Discard Unsaved Changes?")}
         primaryActionLabel="Discard changes"
         secondaryActionLabel={tr("Keep editing")}
@@ -790,7 +756,7 @@ export const SegregationOfDutiesView: React.FC = () => {
         isOpen={showSeparationESignModal}
         onClose={() => setShowSeparationESignModal(false)}
         onConfirm={handleSeparationSave}
-        actionTitle={trFormat("Update {module} Separation Rules", { module: tr(separationModuleLabel) })}
+        actionTitle={tr("Update Separation Rules")}
         changes={separationSignatureChanges}
       />
 

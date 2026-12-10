@@ -1,0 +1,104 @@
+[
+  {
+    "permission": "documents.document.create",
+    "steps": [
+      { "text": "An active Document Type. The Document Number is made from it.", "page": "doc-admin-document-types", "count": "documentType", "source": ["DocumentService#applyDraftFields", "DocumentService#generateDocumentNumber"] },
+      { "text": "An active Business Unit.", "page": "dict-business-units", "count": "businessUnit", "source": ["DocumentService#applyDraftFields"] },
+      { "text": "An active Department of that Business Unit.", "page": "dict-departments", "count": "department", "source": ["DocumentService#applyDraftFields"] },
+      { "text": "When Document Numbers are set to be typed by hand, have the number ready; otherwise the system makes it.", "page": "doc-admin-properties", "source": ["DocumentService#applyDraftFields"] },
+      { "text": "A document that needs training also needs the Training Period (Days).", "source": ["DocumentService#applyDraftFields"] }
+    ]
+  },
+  {
+    "permission": "documents.revision.upload_source",
+    "steps": [
+      { "text": "You are the Author of the document. Only the Author uploads the file.", "page": "doc-all", "source": ["DocumentAuthorizationService#canUploadRevision"] },
+      { "text": "An Approver is saved on the document, unless the Document Type skips approval.", "page": "doc-all", "source": ["RevisionService#describeWhyDocumentWorkflowParticipantsAreMissing"] },
+      { "text": "A Reviewer is saved on the document when review is required.", "page": "doc-all", "source": ["RevisionService#describeWhyDocumentWorkflowParticipantsAreMissing"] },
+      { "text": "The person saved as Reviewer holds Review Revision, and the Approver holds Approve Revision.", "page": "sec-access-profiles", "source": ["WorkflowParticipantEligibilityService#requirePoolMembership"] },
+      { "text": "For a new revision of an Effective document, Document Control has saved Edit Revision for Upgrade.", "page": "doc-all", "source": ["DocumentAuthorizationService#isNextRevisionConfiguredForUpload"] },
+      { "text": "No other revision of the document is in progress.", "source": ["RevisionService#createRevisionAndUploadFile"] }
+    ]
+  },
+  {
+    "permission": "documents.revision.submit_review",
+    "steps": [
+      { "text": "The revision is Draft and has its Word (.docx) file.", "source": ["RevisionService#submitForReview", "RevisionService#requireRevisionSourceFile"] },
+      { "text": "The Reviewers saved on the document match its review requirement.", "page": "doc-all", "source": ["RevisionService#validateReviewersForRequirement"] }
+    ]
+  },
+  {
+    "permission": "documents.revision.publish",
+    "steps": [
+      { "text": "The revision is Ready for Publishing.", "source": ["RevisionService#validatePublishableRevision"] },
+      { "text": "A revision that needs training has its training completed.", "page": "training-activities", "source": ["RevisionService#validatePublishableRevision"] },
+      { "text": "The document is Active.", "page": "doc-all", "source": ["RevisionService#requireDocumentActiveForPublish"] },
+      { "text": "The Related Documents are Effective, or are ready to be published together with it.", "source": ["RevisionService#resolveRelatedPublishBatch"] }
+    ]
+  },
+  {
+    "permission": "documents.controlled_copy.request",
+    "steps": [
+      { "text": "The document has an Effective revision with its published PDF.", "page": "doc-all", "source": ["ControlledCopyService#requireEffectiveRevision", "ControlledCopyService#requirePublishedPdfBytes"] },
+      { "text": "The document is not a template and its Valid Until date has not passed.", "source": ["ControlledCopyService#requestControlledCopy"] },
+      { "text": "A recipient and a purpose of use. Without Document Control permission you may only ask one copy for yourself.", "source": ["ControlledCopyService#requestControlledCopy", "ControlledCopyService#requireUsagePurpose"] }
+    ]
+  },
+  {
+    "permission": "documents.online_record.manage",
+    "steps": [
+      { "text": "The Document Type allows online records.", "page": "doc-admin-document-types", "count": "onlineRecordType", "source": ["OnlineRecordService#create"] },
+      { "text": "The document has an Effective revision.", "page": "doc-all", "source": ["OnlineRecordService#create"] },
+      { "text": "An active person who holds Update Online Records is named to update the record.", "page": "sec-access-profiles", "source": ["OnlineRecordService#requireUpdater"] }
+    ]
+  },
+  {
+    "permission": "training.activity.organize",
+    "steps": [
+      { "text": "A Department whose code has only letters and digits. It is part of the Training Number.", "page": "dict-departments", "count": "department", "source": ["TrainingNumberService#issueRoot"] },
+      { "text": "Initial and periodic trainings also need the permission Allocate Training Numbers.", "page": "sec-access-profiles", "source": ["TrainingActivityService#create"] },
+      { "text": "An external training needs the name of the training unit.", "source": ["TrainingActivityService#create"] },
+      { "text": "Before the participants are notified: a session with a cleared trainer, participants, the confirmed list and the approved training content.", "page": "training-activities", "source": ["TrainingActivityService#notifyBlockers"] }
+    ]
+  },
+  {
+    "permission": "training.matrix.manage",
+    "steps": [
+      { "text": "Active Job Roles of the department. They are the columns of the matrix.", "page": "training-admin-job-roles", "count": "jobRole", "source": ["TrainingMatrixService#save"] },
+      { "text": "A department has one matrix; open the existing one when there is one.", "page": "training-matrices", "source": ["TrainingMatrixService#createMatrix"] }
+    ]
+  },
+  {
+    "permission": "training.requirement.prepare",
+    "steps": [
+      { "text": "Your account has a Department, or you choose one.", "page": "training-requirements", "source": ["TrainingRequirementService#create"] },
+      { "text": "The plant-wide requirement is made once a year, and needs the permission Allocate Training Numbers.", "source": ["TrainingRequirementService#create"] }
+    ]
+  },
+  {
+    "permission": "training.job_assignment.manage",
+    "steps": [
+      { "text": "An active Job Role that belongs to a Department.", "page": "training-admin-job-roles", "count": "jobRole", "source": ["TrainingJobAssignmentService#positionDepartment"] },
+      { "text": "The person has an Active account.", "page": "sec-user-management", "source": ["TrainingJobAssignmentService#create"] },
+      { "text": "The person has no other job assignment still waiting to be finished.", "page": "training-job-assignments", "source": ["TrainingJobAssignmentService#create"] }
+    ]
+  },
+  {
+    "permission": "settings.user.create",
+    "steps": [
+      { "text": "A Business Unit.", "page": "dict-business-units", "count": "businessUnit", "source": ["UserManagementService#requireBusinessUnit"] },
+      { "text": "A Department of that Business Unit.", "page": "dict-departments", "count": "department", "source": ["UserManagementService#requireDepartment"] },
+      { "text": "A Position of that Department.", "page": "dict-positions", "count": "position", "source": ["UserManagementService#requirePosition"] },
+      { "text": "An Employee ID, user name and e-mail that no other account uses, and the Start Date.", "page": "sec-user-management", "source": ["UserManagementService#validateCreateRequest", "UserManagementService#validateUniqueOnCreate"] },
+      { "text": "Access Profiles can be given now; a combination that Segregation of Duties blocks is refused.", "page": "sec-sod", "source": ["UserManagementService#requireNoBlockingSodCombination"] }
+    ]
+  },
+  {
+    "permission": "reports.run.create",
+    "steps": [
+      { "text": "The Report Type is turned on.", "page": "report-admin-types", "source": ["ReportTypeService#requireUsable"] },
+      { "text": "The report template is active and its current version is approved.", "page": "report-templates", "source": ["ReportTemplateService#snapshot"] },
+      { "text": "A filter, or the Full choice.", "source": ["ReportTemplateService#requireNarrowing"] }
+    ]
+  }
+]

@@ -4,6 +4,7 @@ import { useFormDirty } from "@/hooks/useFormDirty";
 import React, { useEffect, useMemo, useState } from "react";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import {
+  Link,
   useLocation,
   useNavigate,
   useParams,
@@ -55,6 +56,8 @@ import type {
   WorkflowActionPolicyPreviewResponse,
 } from "@/features/security-authorization/lifecycle-policies/lifecyclePolicies.types";
 import { IconHierarchy, IconSection } from "@tabler/icons-react";
+import { Badge } from "@/components/ui/badge/Badge";
+import { ROUTES } from "@/config/routes";
 import { moduleDisplayName } from "@/utils/moduleDisplay";
 import { tr, trFormat, getCatalogLanguage } from "@/i18n";
 
@@ -886,10 +889,8 @@ const PolicyRelationsSection: React.FC<{
   const [selectedRelationIds, setSelectedRelationIds] = useState<string[]>(
     (policy.relations ?? []).filter((r) => !r.forbidden).map((r) => r.relationDefinitionId),
   );
-  const [forbiddenRelationIds, setForbiddenRelationIds] = useState<string[]>(
-    (policy.relations ?? []).filter((r) => r.forbidden).map((r) => r.relationDefinitionId),
-  );
-  const [savingForbidden, setSavingForbidden] = useState(false);
+  const forbidden = (policy.relations ?? []).filter((r) => r.forbidden);
+  const canOpenSeparationRules = usePermissions().hasPermissionAlias("security.sod.view");
   const [matchRule, setMatchRule] = useState<"ANY" | "ALL">(
     policy.relationMatchRule === "ALL" ? "ALL" : "ANY",
   );
@@ -933,25 +934,6 @@ const PolicyRelationsSection: React.FC<{
     }
   };
 
-  const saveForbidden = async () => {
-    const sig = await requestSignature(
-      "Update Workflow Policy Forbidden Relations",
-      "Workflow Authorization Change",
-    );
-    if (!sig) return;
-    setSavingForbidden(true);
-    try {
-      const updated = await workflowActionPolicyApi.setForbiddenRelations(policy.id, { relationDefinitionIds: forbiddenRelationIds }, sig);
-      onSaved(updated);
-      showToast({ type: "success", message: tr("Forbidden relations updated.") });
-    } catch (err) {
-      const { message } = extractApiError(err);
-      showToast({ type: "error", title: tr("Save Failed"), message });
-    } finally {
-      setSavingForbidden(false);
-    }
-  };
-
   return (
     <FormSection
       title={tr("Relations (New Engine)")}
@@ -986,24 +968,24 @@ const PolicyRelationsSection: React.FC<{
             {saving ? "Saving…" : tr("Save Relations")}
           </Button>
         </div>
-        <MultiSelect
-          label={tr("Forbidden relations (a different person)")}
-          value={forbiddenRelationIds}
-          onChange={(values) => setForbiddenRelationIds(values.map(String))}
-          options={relationOptions}
-          enableSearch
-        />
-        <p className="-mt-2.5 text-xs text-slate-500">{tr("An actor who holds any of these relations on the record is refused, even with the permission (for example the author of a version cannot approve it).")}</p>
+        {/* read only: these rules are switched on the Segregation of Duties screen, so one thing is changed in one place */}
         <div>
-          <Button
-            size="sm"
-            variant="outline-emerald"
-            onClick={() => void saveForbidden()}
-            disabled={savingForbidden}
-            className="whitespace-nowrap"
-          >
-            {savingForbidden ? "Saving…" : tr("Save Forbidden Relations")}
-          </Button>
+          <p className="text-xs sm:text-sm font-medium text-slate-700 mb-1.5">{tr("Forbidden relations (a different person)")}</p>
+          {forbidden.length === 0 ? (
+            <p className="text-xs text-slate-500">{tr("No one is refused by this rule.")}</p>
+          ) : (
+            <div className="flex flex-wrap gap-1.5">
+              {forbidden.map((r) => (
+                <Badge key={r.id} color="red" size="xs">{tr(r.relationDisplayName)}</Badge>
+              ))}
+            </div>
+          )}
+          <p className="mt-1.5 text-xs text-slate-500">{tr("An actor who holds any of these relations on the record is refused, even with the permission (for example the author of a version cannot approve it).")}</p>
+          {canOpenSeparationRules && (
+            <Link to={`${ROUTES.SECURITY.SOD}?tab=same-record`} className="mt-1.5 inline-block text-xs font-medium text-emerald-700 hover:underline">
+              {tr("Change them in Segregation of Duties")}
+            </Link>
+          )}
         </div>
       </div>
       {signatureModal}

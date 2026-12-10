@@ -20,7 +20,8 @@ class AssistantServiceTest {
     private final AssistantCatalog catalog = mock(AssistantCatalog.class);
     private final PermissionEvaluationService permissions = mock(PermissionEvaluationService.class);
     private final com.eqms.repository.UserAccountRepository users = mock(com.eqms.repository.UserAccountRepository.class);
-    private final AssistantService service = new AssistantService(catalog, permissions, users);
+    private final AssistantPrerequisites prerequisites = mock(AssistantPrerequisites.class);
+    private final AssistantService service = new AssistantService(catalog, permissions, users, prerequisites);
     private UserAccount user;
 
     private static AssistantCatalog.Entry entry(String object, String action, String permission, String name, AssistantCatalog.Relation... relations) {
@@ -37,6 +38,21 @@ class AssistantServiceTest {
                         new AssistantCatalog.Relation("ASSIGNED_APPROVER", "Assigned approver", false), new AssistantCatalog.Relation("AUTHOR", "Author", true)),
                 entry("REVISION", "COMPLETE_REVIEW", "documents.revision.review", "Review Revision"),
                 entry("TRAINING_MATRIX_VERSION", "APPROVE", "training.matrix.approve", "Approve Training Matrix")));
+    }
+
+    @Test
+    void theSetupStepsOfAnActionComeWithIt_andAnActionWithoutAnEntryHasNone() {
+        AssistantPrerequisites.Step step = new AssistantPrerequisites.Step("An approver is saved.", List.of("Document Control"), "/documents/all", false);
+        when(prerequisites.stepsFor(org.mockito.ArgumentMatchers.eq(user), org.mockito.ArgumentMatchers.anyList()))
+                .thenReturn(java.util.Map.of("documents.revision.approve", List.of(step)));
+
+        AssistantService.Answer asked = service.ask(user, "how do I approve a revision");
+        assertThat(asked.asksSetup()).isTrue();
+        assertThat(asked.items().getFirst().setup()).containsExactly(step);
+
+        AssistantService.Answer review = service.ask(user, "review a revision");
+        assertThat(review.asksSetup()).isFalse();
+        assertThat(review.items().getFirst().setup()).isEmpty();
     }
 
     @Test
