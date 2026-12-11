@@ -15,6 +15,9 @@ import { systemInfoApi, type SystemInfoResponse } from "@/features/settings/api/
 import { formatDateTime } from "@/utils/format";
 import metadata from "../../../../metadata.json";
 import packageJson from "../../../../package.json";
+import reactIcon from "@/assets/images/tech/react.svg";
+import viteIcon from "@/assets/images/tech/vite.svg";
+import typeScriptIcon from "@/assets/images/tech/typescript.svg";
 import reactRouterIcon from "@/assets/images/tech/react-router.svg";
 import javaIcon from "@/assets/images/tech/java.svg";
 import springBootIcon from "@/assets/images/tech/spring-boot.svg";
@@ -32,64 +35,19 @@ import { CompliancePanel } from "./CompliancePanel";
 import { useTabFromAddress } from "@/hooks/useTabFromAddress";
 
 /* ------------------------------------------------------------------ */
-/*  Brand logo marks (inline SVG — crisp, offline, CSP-safe)          */
+/*  Technology logos (local SVG files — vector, offline, CSP-safe)    */
 /* ------------------------------------------------------------------ */
 
 type MarkProps = { className?: string };
 
-const ReactMark: React.FC<MarkProps> = ({ className }) => (
-  <svg viewBox="-11.5 -10.23174 23 20.46348" className={className} aria-hidden="true">
-    <circle r="2.05" fill="#61DAFB" />
-    <g stroke="#61DAFB" strokeWidth="1" fill="none">
-      <ellipse rx="11" ry="4.2" />
-      <ellipse rx="11" ry="4.2" transform="rotate(60)" />
-      <ellipse rx="11" ry="4.2" transform="rotate(120)" />
-    </g>
-  </svg>
-);
-
-const ViteMark: React.FC<MarkProps> = ({ className }) => (
-  <svg viewBox="0 0 410 404" className={className} aria-hidden="true">
-    <path
-      d="M399.641 59.5246L215.643 388.545C211.844 395.338 202.084 395.378 198.228 388.618L10.5817 59.5563C6.38087 52.1896 12.6802 43.2665 21.0281 44.7586L205.223 77.6824C206.398 77.8924 207.601 77.8904 208.776 77.6763L389.119 44.8058C397.439 43.2894 403.768 52.1587 399.641 59.5246Z"
-      fill="url(#vite-mesh)"
-    />
-    <path
-      d="M292.965 1.5744L156.801 28.2552C154.563 28.6937 152.906 30.5903 152.771 32.8664L144.395 174.33C144.198 177.662 147.258 180.248 150.51 179.498L188.42 170.749C191.967 169.931 195.172 173.055 194.443 176.622L183.18 231.775C182.422 235.487 185.907 238.661 189.532 237.56L212.947 230.446C216.577 229.344 220.065 232.527 219.297 236.242L201.398 322.875C200.278 328.294 207.486 331.249 210.492 326.603L212.5 323.5L323.454 102.072C325.312 98.3645 322.108 94.137 318.036 94.9228L279.014 102.454C275.347 103.161 272.227 99.746 273.262 96.1583L298.731 7.86689C299.767 4.27314 296.636 0.855181 292.965 1.5744Z"
-      fill="url(#vite-flame)"
-    />
-    <defs>
-      <linearGradient id="vite-mesh" x1="6" y1="33" x2="235" y2="344" gradientUnits="userSpaceOnUse">
-        <stop stopColor="#41D1FF" />
-        <stop offset="1" stopColor="#BD34FE" />
-      </linearGradient>
-      <linearGradient id="vite-flame" x1="194.651" y1="8.818" x2="236.076" y2="292.989" gradientUnits="userSpaceOnUse">
-        <stop stopColor="#FFEA83" />
-        <stop offset="0.083" stopColor="#FFDD35" />
-        <stop offset="1" stopColor="#FFA800" />
-      </linearGradient>
-    </defs>
-  </svg>
-);
-
-const TypeScriptMark: React.FC<MarkProps> = ({ className }) => (
-  <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
-    <path
-      fill="#3178C6"
-      d="M1.125 0C.502 0 0 .502 0 1.125v21.75C0 23.498.502 24 1.125 24h21.75c.623 0 1.125-.502 1.125-1.125V1.125C24 .502 23.498 0 22.875 0zm17.363 9.75c.612 0 1.154.037 1.627.111a6.38 6.38 0 0 1 1.306.34v2.458a3.95 3.95 0 0 0-.643-.361 5.093 5.093 0 0 0-.717-.26 5.453 5.453 0 0 0-1.426-.2c-.3 0-.573.028-.819.086a2.1 2.1 0 0 0-.623.242c-.17.104-.302.229-.393.374a.888.888 0 0 0-.14.49c0 .196.053.373.156.529.104.156.252.304.443.444s.423.276.696.41c.273.135.582.274.926.416.47.197.892.407 1.266.628.374.222.695.473.963.753.268.279.472.598.614.957.142.359.214.776.214 1.253 0 .657-.125 1.21-.373 1.656a3.033 3.033 0 0 1-1.012 1.085 4.38 4.38 0 0 1-1.487.596c-.566.12-1.163.18-1.79.18a9.916 9.916 0 0 1-1.84-.164 5.544 5.544 0 0 1-1.512-.493v-2.63a5.033 5.033 0 0 0 3.237 1.2c.333 0 .624-.03.872-.09.249-.06.456-.144.623-.25.166-.108.29-.234.373-.38a1.023 1.023 0 0 0-.074-1.089 2.12 2.12 0 0 0-.537-.5 5.597 5.597 0 0 0-.807-.444 27.72 27.72 0 0 0-1.007-.436c-.918-.383-1.602-.852-2.053-1.405-.45-.553-.676-1.222-.676-2.005 0-.614.123-1.141.369-1.582.246-.441.58-.804 1.004-1.089a4.494 4.494 0 0 1 1.47-.629 7.536 7.536 0 0 1 1.77-.201zm-15.113.188h9.563v2.166H9.506v9.646H6.789v-9.646H3.375z"
-    />
-  </svg>
-);
-
 /**
- * The official logos of the other technologies, as files (Devicon, MIT; Simple Icons, CC0, in the brand colour). An image never runs code,
- * and the files are served by the application itself, so no network or CSP exception is needed.
+ * The logos are files served by the application itself: Dashboard Icons (Apache-2.0, `npm run icons:tech`); for those it does not
+ * have, and for the Java cup, Devicon (MIT) and Simple Icons (CC0). An image never runs code, so no network or CSP exception is needed.
  */
 const imageMark = (src: string): React.FC<MarkProps> => {
   const Mark: React.FC<MarkProps> = ({ className }) => <img src={src} alt="" aria-hidden="true" className={cn("object-contain", className)} />;
   return Mark;
 };
-const ReactRouterMark = imageMark(reactRouterIcon);
 const PostgresMark = imageMark(postgresqlIcon);
 
 /* ------------------------------------------------------------------ */
@@ -99,10 +57,10 @@ const PostgresMark = imageMark(postgresqlIcon);
 const stripRange = (v: string) => v.replace(/^[\^~]/, "");
 
 const FRONTEND_STACK = [
-  { id: "react", name: "React", category: "UI Runtime", version: packageJson.dependencies.react, Mark: ReactMark },
-  { id: "react-router", name: "React Router", category: "Client Routing", version: packageJson.dependencies["react-router-dom"], Mark: ReactRouterMark },
-  { id: "vite", name: "Vite", category: "Build Tooling", version: packageJson.devDependencies.vite, Mark: ViteMark },
-  { id: "typescript", name: "TypeScript", category: "Type System", version: packageJson.devDependencies.typescript, Mark: TypeScriptMark },
+  { id: "react", name: "React", category: "UI Runtime", version: packageJson.dependencies.react, Mark: imageMark(reactIcon) },
+  { id: "react-router", name: "React Router", category: "Client Routing", version: packageJson.dependencies["react-router-dom"], Mark: imageMark(reactRouterIcon) },
+  { id: "vite", name: "Vite", category: "Build Tooling", version: packageJson.devDependencies.vite, Mark: imageMark(viteIcon) },
+  { id: "typescript", name: "TypeScript", category: "Type System", version: packageJson.devDependencies.typescript, Mark: imageMark(typeScriptIcon) },
 ] as const;
 
 const BACKEND_MARKS: Record<string, React.FC<MarkProps>> = {

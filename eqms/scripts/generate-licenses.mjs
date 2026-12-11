@@ -152,6 +152,7 @@ const assets = [
   ...["Noto Sans", "Noto Serif", "Roboto Mono", "Oswald", "Tinos"].map((name) => ofl(`${name} (font)`, "PDF output")),
   item("Liberation fonts", "server image", "OFL-1.1"),
   item("DejaVu fonts", "server image", "Bitstream Vera"),
+  item("Dashboard Icons (technology logos)", "this page", "Apache-2.0"),
   item("Devicon (technology logos)", "this page", "MIT"),
   item("Simple Icons (technology logos)", "this page", "CC0-1.0"),
 ];

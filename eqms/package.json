@@ -10,6 +10,7 @@
     "postbuild": "node scripts/zip-dist.js",
     "preview": "vite preview",
     "test": "vitest run",
+    "icons:tech": "node scripts/sync-tech-icons.mjs",
     "lint": "node --max-old-space-size=6144 ./node_modules/eslint/bin/eslint.js src"
   },
   "dependencies": {
