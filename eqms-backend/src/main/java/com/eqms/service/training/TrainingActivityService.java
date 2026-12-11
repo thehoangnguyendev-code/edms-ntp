@@ -113,7 +113,9 @@ public class TrainingActivityService {
      * and the trainer's record is written when QA confirms the completion.
      */
     static final Set<String> PARTICIPATION_ROLES = Set.of("TRAINEE", "ATTENDEE", "NAME_ONLY");
-    public record AssessmentRequest(BigDecimal scoreObtained, BigDecimal scoreMax, String remarks) {}
+    public record AssessmentRequest(BigDecimal scoreObtained, BigDecimal scoreMax, String remarks, String part) {
+        public AssessmentRequest(BigDecimal scoreObtained, BigDecimal scoreMax, String remarks) { this(scoreObtained, scoreMax, remarks, null); }
+    }
     public record SupplementaryRequest(List<UUID> participantIds, String reason) {}
 
     // ------------------------------------------------------------------------------------------------------------------------------ reading
@@ -341,6 +343,7 @@ public class TrainingActivityService {
             chosen.put("chosenAt", activity.get("assessment_chosen_at") == null ? null : com.eqms.util.DateTimeFormatUtils.formatDateTime(activity.get("assessment_chosen_at")));
             chosen.put("chosenByName", activity.get("assessment_chosen_by") == null ? null : jdbc.queryForList("select full_name from app_users where id = ?", String.class, activity.get("assessment_chosen_by")).stream().findFirst().orElse(null));
             chosen.put("itemCount", jdbc.queryForObject("select count(*) from training_assessment_def_items where def_id = ?", Integer.class, activity.get("assessment_def_id")));
+            chosen.put("parts", parts((UUID) activity.get("assessment_def_id")));
             out.put("assessment", chosen);
         }
         // SOP.0025: an external training whose unit is not in the register of approved vendors gets a warning (it does not block)
@@ -556,6 +559,7 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
                    (select a.percent from training_assessments a where a.participant_id = p.id order by attempt_no desc limit 1) as last_percent,
                    (select a.score_obtained from training_assessments a where a.participant_id = p.id order by attempt_no desc limit 1) as last_score,
                    (select a.score_max from training_assessments a where a.participant_id = p.id order by attempt_no desc limit 1) as last_max,
+                   (select a.part from training_assessments a where a.participant_id = p.id order by attempt_no desc limit 1) as last_part,
                    (select au.avatar from app_users au where au.id = p.person_user_id) as avatar,
                    (select au.status from app_users au where au.id = p.person_user_id) as account_status
               from training_participants p where p.activity_id=?
@@ -1484,6 +1488,27 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
                 Boolean.TRUE.equals(activity.get("materials_exempt")), Boolean.TRUE.equals(activity.get("assessment_exempt"))));
     }
 
+    /** The parts of a checklist of the library with their number of lines, in the order of the paper; empty when it is not split. An effective assessment never changes. */
+    private List<Map<String, Object>> parts(UUID defId) {
+        return jdbc.queryForList("""
+            select section_title as title, count(*) as lines from training_assessment_def_items
+             where def_id = ? and section_title is not null group by section_title order by min(item_no)
+            """, defId);
+    }
+
+    /** The part a person was marked on: required when the checklist of the session is split, and the score is out of the lines of that part. Null otherwise. */
+    String requirePart(Map<String, Object> session, Map<String, Object> activity, String part, BigDecimal obtained, BigDecimal max) {
+        if (!"CHECKLIST".equals(session.get("assessment_method"))) return null;
+        Map<String, Object> chosen = sessionAssessment((UUID) session.get("id"), activity);
+        if (chosen == null || !"CHECKLIST".equals(chosen.get("kind"))) return null;
+        List<Map<String, Object>> parts = parts((UUID) chosen.get("assessmentDefId"));
+        if (parts.isEmpty()) return null;
+        Map<String, Object> found = parts.stream().filter(p -> p.get("title").equals(part)).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("TRAINING_ASSESSMENT_PART_REQUIRED"));
+        if (max.compareTo(new BigDecimal(String.valueOf(found.get("lines")))) != 0 || obtained.stripTrailingZeros().scale() > 0) throw new IllegalArgumentException("TRAINING_SCORE_INVALID");
+        return part;
+    }
+
     /** The assessment a session chose from the library; one that was chosen for all sessions (the older way) is shown for the session too, marked shared. Null when there is none. */
     private Map<String, Object> sessionAssessment(UUID sessionId, Map<String, Object> activity) {
         List<Map<String, Object>> rows = jdbc.queryForList("""
@@ -1494,6 +1519,7 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         if (!rows.isEmpty()) {
             Map<String, Object> out = new LinkedHashMap<>(TrainingRows.camel(rows).getFirst());
             out.put("shared", false);
+            out.put("parts", parts((UUID) rows.getFirst().get("assessment_def_id")));
             return out;
         }
         if (activity.get("assessment_def_id") == null) return null;
@@ -1501,6 +1527,7 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         if (shared == null || shared == 0) return null;
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("assessmentDefId", activity.get("assessment_def_id"));
+        out.put("parts", parts((UUID) activity.get("assessment_def_id")));
         out.put("defCode", activity.get("assessment_def_code"));
         out.put("defVersion", activity.get("assessment_def_version"));
         out.put("defRevision", activity.get("assessment_def_revision"));
@@ -2115,22 +2142,22 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         if (session.get("assessment_method") == null || "SELF_READING_CONFIRMATION".equals(session.get("assessment_method"))) throw new IllegalArgumentException("TRAINING_ASSESSMENT_METHOD_INVALID");
         if (request == null || request.scoreObtained() == null || request.scoreMax() == null || request.scoreMax().signum() <= 0
                 || request.scoreObtained().signum() < 0 || request.scoreObtained().compareTo(request.scoreMax()) > 0) throw new IllegalArgumentException("TRAINING_SCORE_INVALID");
-        // A checklist (APD.0009 case 2) is passed only when every line is as expected; a test is passed with the pass mark of Training Properties.
-        boolean checklist = "CHECKLIST".equals(session.get("assessment_method"));
-        int pass = checklist ? 100 : settings.passPercent();
+        // A test and a checklist are passed with the pass mark of Training Properties (APD.0009: 7 of 10). A checklist in parts is marked on the part the person did.
+        String part = requirePart(session, activity, request.part(), request.scoreObtained(), request.scoreMax());
+        int pass = settings.passPercent();
         BigDecimal percent = request.scoreObtained().multiply(BigDecimal.valueOf(100)).divide(request.scoreMax(), 2, RoundingMode.HALF_UP);
-        String result = (checklist ? request.scoreObtained().compareTo(request.scoreMax()) >= 0 : percent.compareTo(BigDecimal.valueOf(pass)) >= 0) ? "PASSED" : "FAILED";
+        String result = percent.compareTo(BigDecimal.valueOf(pass)) >= 0 ? "PASSED" : "FAILED";
         Integer attempt = jdbc.queryForObject("select coalesce(max(attempt_no),0)+1 from training_assessments where participant_id=?", Integer.class, participantId);
         jdbc.update("""
-            insert into training_assessments(id, participant_id, attempt_no, method, score_obtained, score_max, percent, pass_percent_snapshot, result, assessed_by, remarks)
-            values (?,?,?,?,?,?,?,?,?,?,?)
-            """, UUID.randomUUID(), participantId, attempt, session.get("assessment_method"), request.scoreObtained(), request.scoreMax(), percent, pass, result, actor.getId(), request.remarks());
+            insert into training_assessments(id, participant_id, attempt_no, method, score_obtained, score_max, percent, pass_percent_snapshot, result, assessed_by, remarks, part)
+            values (?,?,?,?,?,?,?,?,?,?,?,?)
+            """, UUID.randomUUID(), participantId, attempt, session.get("assessment_method"), request.scoreObtained(), request.scoreMax(), percent, pass, result, actor.getId(), request.remarks(), part);
         jdbc.update("update training_participants set result=?, version=version+1 where id=?", result, participantId);
         // A failed assessment raises the "work suspended" flag; a pass (this attempt or the retraining) ends it.
         if ("FAILED".equals(result)) suspensions.raise(actor, activity, participant, percent);
         else suspensions.clearOnPass(actor, activity, participant);
-        store.auditActivity(actor, activity, "TRAINING_ASSESSMENT_RECORDED", null, result, participant.get("full_name") + ": " + percent + "% (pass mark " + pass + "%), attempt " + attempt,
-                List.of(TrainingStore.change("Participant", null, participant.get("full_name")), TrainingStore.change("Attempt", null, attempt),
+        store.auditActivity(actor, activity, "TRAINING_ASSESSMENT_RECORDED", null, result, participant.get("full_name") + ": " + percent + "% (pass mark " + pass + "%), attempt " + attempt + (part == null ? "" : ", " + part),
+                List.of(TrainingStore.change("Participant", null, participant.get("full_name")), TrainingStore.change("Attempt", null, attempt), TrainingStore.change("Part", null, part),
                         TrainingStore.change("Score", null, percent + "%"), TrainingStore.change("Pass Mark", null, pass + "%"), TrainingStore.change("Result", null, TrainingStore.resultWords(result))));
         return get(actor, (UUID) activity.get("id"));
     }

@@ -154,6 +154,28 @@ describe("Training Assessment (APD.0009) in the library", () => {
     expect(((screen.getByRole("radio", { name: "Incorrect (Không đúng)" })) as HTMLInputElement).checked).toBe(true);
   });
 
+  it("a checklist is split into parts: each is titled, numbers its lines from 1 and is saved with them", async () => {
+    api.get.mockResolvedValue(detail({ kind: "CHECKLIST", maxScore: null, items: [{ no: 1, kind: "CHECK", prompt: "Khu vực sạch", options: [], correct: ["CORRECT"], points: 1, modelAnswer: null }] }));
+    api.update.mockResolvedValue(detail());
+    renderPage("/training-management/assessments/d1/edit");
+    await openItems();
+    fireEvent.click(screen.getByRole("button", { name: "Add a Part" }));
+    fireEvent.change(screen.getByLabelText("Title of part 1"), { target: { value: "PHẦN A" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add a Part" }));
+    fireEvent.change(screen.getByLabelText("Title of part 2"), { target: { value: "PHẦN A" } });
+    expect(screen.getByRole("alert").textContent).toContain("Two parts have the same title");
+    fireEvent.change(screen.getByLabelText("Title of part 2"), { target: { value: "PHẦN B" } });
+    const second = screen.getByRole("region", { name: "Part 2" });
+    expect(within(second).getByRole("region", { name: "Line 1" })).toBeTruthy();
+    fireEvent.change(second.querySelector("textarea") as HTMLTextAreaElement, { target: { value: "Dòng B" } });
+    fireEvent.click(within(second).getAllByRole("radio")[0]);
+    const save = screen.getAllByRole("button", { name: /Save/ })[0];
+    await waitFor(() => expect((save as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(save);
+    await waitFor(() => expect(api.update).toHaveBeenCalledTimes(1));
+    expect(api.update.mock.calls[0][1].items.map((i: { section?: string; prompt: string }) => [i.section, i.prompt])).toEqual([["PHẦN A", "Khu vực sạch"], ["PHẦN B", "Dòng B"]]);
+  });
+
   it("an essay has a model answer for the trainer and no answers to tick", async () => {
     api.get.mockResolvedValue(detail({ items: [{ no: 1, kind: "ESSAY", prompt: "Mô tả", options: [], correct: [], points: 5, modelAnswer: "Ý chính" }] }));
     renderPage("/training-management/assessments/d1");

@@ -80,7 +80,9 @@ export interface TrainingSession {
   /** The assessment of the library the session chose; `shared` when it was chosen for every session. Null when there is none. */
   assessment?: TrainingSessionAssessment | null;
 }
-export interface TrainingSessionAssessment { assessmentDefId?: string; defCode: string; defVersion?: number; defRevision?: string; name: string; kind: string; maxScore?: number | null; chosenAt?: string | null; chosenByName?: string | null; itemCount?: number; shared: boolean }
+export interface TrainingSessionAssessment { assessmentDefId?: string; defCode: string; defVersion?: number; defRevision?: string; name: string; kind: string; maxScore?: number | null; chosenAt?: string | null; chosenByName?: string | null; itemCount?: number; shared: boolean; parts?: ChecklistPart[] }
+/** A part of a checklist (one for each role): the trainee does one, and is scored out of its lines. */
+export interface ChecklistPart { title: string; lines: number }
 export interface TrainerQualification {
   applies: boolean; qualified: boolean; gmpTrained?: boolean; reasons: string[]; canDecide?: boolean;
   /** Granted by QA (training.trainer.qualified): every topic counts as met. */
@@ -129,6 +131,8 @@ export interface TrainingParticipant {
   lastPercent?: number | null;
   lastScore?: number | null;
   lastMax?: number | null;
+  /** The part of the checklist the last result is on. */
+  lastPart?: string | null;
 }
 export interface TrainingApproverRow {
   id: string;
@@ -212,7 +216,7 @@ export interface TrainingActivityDetail extends Omit<TrainingActivitySummary, "p
   /** The pass mark in force (percent): the result of a score is worked out by the server with it. */
   passPercent?: number;
   /** The assessment of the library the activity uses (a frozen copy; never the key). */
-  assessment?: { assessmentId: string; code: string; revision: string; name: string; kind: AssessmentKind; maxScore: number | null; chosenAt?: string | null; chosenByName?: string | null; itemCount: number } | null;
+  assessment?: { assessmentId: string; code: string; revision: string; name: string; kind: AssessmentKind; maxScore: number | null; chosenAt?: string | null; chosenByName?: string | null; itemCount: number; parts?: ChecklistPart[] } | null;
   /** The revisions that go with the Training Number: the document of the activity first, then the documents it lists as related. */
   groupRevisions?: { revisionId: string; documentId: string; documentNumber: string; documentLabel?: string | null; revisionNumber?: string | null; revisionName?: string | null; revisionStatus: string; isMain: boolean }[];
   listPreparedBy?: string | null;
@@ -315,8 +319,8 @@ export const trainingActivitiesApi = {
   setParticipation: (participantId: string, role: ParticipationRole, reason?: string) => command(`/training/participants/${participantId}/participation`, { role, reason }),
   correctAttendance: (participantId: string, state: "ATTENDED" | "ONLINE" | "ABSENT", reason: string) =>
     command(`/training/participants/${participantId}/attendance/correct`, { state, reason }),
-  assessment: (participantId: string, scoreObtained: number, scoreMax: number, remarks?: string) =>
-    command(`/training/participants/${participantId}/assessments`, { scoreObtained, scoreMax, remarks }),
+  assessment: (participantId: string, scoreObtained: number, scoreMax: number, remarks?: string, part?: string) =>
+    command(`/training/participants/${participantId}/assessments`, { scoreObtained, scoreMax, remarks, part }),
   verifySelfReading: (id: string, signatureToken: string, reason?: string) => command(`/training/activities/${id}/verify-self-reading`, { signatureToken, reason }),
   confirmRead: async (participantId: string, signatureToken: string, reason?: string) => (await apiClient.post(`/training/me/participations/${participantId}/confirm-read`, { signatureToken, reason })).data,
   /** `unit` (HR or QA): the people of the department of that training unit are offered too, first. */
@@ -644,17 +648,17 @@ export interface TrainingAssessmentSummary {
 /** The numbering of the essay questions in the form (Part II): after the multiple-choice questions, or again from 1. */
 export type EssayNumbering = "CONTINUE" | "RESTART";
 export interface TrainingAssessmentRevision { id: string; revisionNumber: string; name: string; status: TrainingAssessmentSummary["status"]; createdAt: string; createdByName: string; approvedAt?: string | null; current: boolean }
-export interface TrainingAssessmentItem { no: number; kind: AssessmentItemKind; prompt: string; options: { id: string; text: string }[]; correct: string[]; points: number; modelAnswer?: string | null; optionLayout?: "VERTICAL" | "TWO_COLUMNS"; answerLines?: number | null; /** A picture under the question, as a data URL (PNG or JPEG); a test only. */ image?: string | null }
+export interface TrainingAssessmentItem { no: number; kind: AssessmentItemKind; prompt: string; options: { id: string; text: string }[]; correct: string[]; points: number; modelAnswer?: string | null; optionLayout?: "VERTICAL" | "TWO_COLUMNS"; answerLines?: number | null; /** A picture under the question, as a data URL (PNG or JPEG); a test only. */ image?: string | null; /** The part of a checklist the line is in. */ section?: string | null }
 export interface TrainingAssessmentDetail extends TrainingAssessmentSummary {
   /** The lifecycle stepper of this record, worked out on the server; the screen only draws it. */
   workflow?: WorkflowProgress;
-  version: number; durationMinutes?: number | null; essayNumbering?: EssayNumbering; createdByName?: string | null; submittedByName?: string | null; usedByActivities: number; items: TrainingAssessmentItem[];
+  version: number; durationMinutes?: number | null; essayNumbering?: EssayNumbering; instructions?: string | null; createdByName?: string | null; submittedByName?: string | null; usedByActivities: number; items: TrainingAssessmentItem[];
   capabilities: { edit: boolean; delete: boolean; submit: boolean; returnToDraft: boolean; approve: boolean; upgradeRevision: boolean };
   /** Why Approve is not offered to a person who holds the permission (no item yet, or the person last changed the draft). */
   approveBlocker?: string | null;
 }
 export interface TrainingAssessmentSave {
-  version?: number; name: string; kind: AssessmentKind; durationMinutes?: number; essayNumbering?: EssayNumbering;
+  version?: number; name: string; kind: AssessmentKind; durationMinutes?: number; essayNumbering?: EssayNumbering; instructions?: string;
   items: { kind: AssessmentItemKind; prompt: string; options: { text: string }[]; correct: string[]; points: number; modelAnswer?: string; optionLayout?: "VERTICAL" | "TWO_COLUMNS"; answerLines?: number; image?: string }[];
 }
 export interface TrainingAssessmentChoice { id: string; code: string; revisionNumber: string; name: string; kind: AssessmentKind; itemCount: number; maxScore: number | null }
@@ -672,7 +676,7 @@ export const trainingAssessmentsApi = {
   submit: async (id: string) => (await apiClient.post<TrainingAssessmentDetail>(`/training/assessments/${id}/submit`)).data,
   returnToDraft: async (id: string, reason: string) => (await apiClient.post<TrainingAssessmentDetail>(`/training/assessments/${id}/return`, { reason })).data,
   /** The paper as the trainees (or, with `key`, the trainer) would get it, drawn from what is in the editor, saved or not. A PDF; nothing is stored. */
-  preview: async (body: { name: string; kind: AssessmentKind; items: TrainingAssessmentSave["items"]; durationMinutes?: number; essayNumbering?: EssayNumbering; key: boolean; sideBySide?: boolean; code?: string; revisionNumber?: string }) => {
+  preview: async (body: { name: string; kind: AssessmentKind; items: TrainingAssessmentSave["items"]; durationMinutes?: number; essayNumbering?: EssayNumbering; instructions?: string; key: boolean; sideBySide?: boolean; code?: string; revisionNumber?: string }) => {
     try {
       return (await apiClient.post<Blob>("/training/assessments/preview", body, { responseType: "blob" })).data;
     } catch (e) {
@@ -689,12 +693,12 @@ export const trainingAssessmentsApi = {
   unchoose: async (activityId: string, sessionId?: string) => (await apiClient.post<TrainingActivityDetail>(`/training/activities/${activityId}/assessment/remove`, undefined, { params: { sessionId: sessionId || undefined } })).data,
 };
 
-export interface TrainingTranscriptionLine { participantId: string; fullName: string; state: "ATTENDED" | "ABSENT"; absenceReason?: string | null; scoreObtained?: number | null; scoreMax?: number | null; remarks?: string | null }
+export interface TrainingTranscriptionLine { participantId: string; fullName: string; state: "ATTENDED" | "ABSENT"; absenceReason?: string | null; scoreObtained?: number | null; scoreMax?: number | null; remarks?: string | null; part?: string | null }
 export interface TrainingTranscription {
   id: string; sessionId: string; sessionNo: number; status: "ENTERED" | "VERIFIED" | "REJECTED"; lateReason?: string | null; rejectReason?: string | null; enteredAt: string; verifiedAt?: string | null;
   evidenceId: string; evidenceName: string; enteredBy: string; enteredByName: string; verifiedByName?: string | null; lines: TrainingTranscriptionLine[];
 }
-export interface TrainingTranscriptionBody { evidenceId: string; idempotencyKey: string; lateReason?: string; lines: { participantId: string; state: string; absenceReason?: string; scoreObtained?: number; scoreMax?: number; remarks?: string }[] }
+export interface TrainingTranscriptionBody { evidenceId: string; idempotencyKey: string; lateReason?: string; lines: { participantId: string; state: string; absenceReason?: string; scoreObtained?: number; scoreMax?: number; remarks?: string; part?: string }[] }
 export const trainingTranscriptionApi = {
   list: async (activityId: string) => (await apiClient.get<TrainingTranscription[]>(`/training/activities/${activityId}/transcriptions`)).data,
   listPage: async (activityId: string, page: number, limit: number) => (await apiClient.get<TrainingPage<TrainingTranscription> & { pendingSessionIds: string[] }>(`/training/activities/${activityId}/transcriptions/paged`, { params: { page, limit } })).data,
@@ -1356,6 +1360,9 @@ const ERROR_TEXT: Record<string, string> = {
   TRAINING_EXAM_NOT_WORD: "The exam of this activity is a PDF file: only the PDF copies can be made.",
   TRAINING_ASSESSMENT_TITLE_REQUIRED: "Give the assessment a title.",
   TRAINING_ASSESSMENT_ITEMS_REQUIRED: "Add at least one question or line.",
+  TRAINING_ASSESSMENT_PART_INCOMPLETE: "Put every line in a part, or use no part at all.",
+  TRAINING_ASSESSMENT_PART_DUPLICATE: "Two parts have the same title. Give each part its own.",
+  TRAINING_ASSESSMENT_PART_REQUIRED: "Choose the part of the checklist this person did.",
   TRAINING_ASSESSMENT_ITEM_INVALID: "A question or line is not complete: it needs a text, at least two answers with the right one marked, and points above zero.",
   TRAINING_ASSESSMENT_IMAGE_INVALID: "The picture of a question must be a PNG or a JPEG of up to 1.5 MB, and only a question of a test has one.",
   TRAINING_ASSESSMENT_TOO_LARGE: "An assessment has at most 200 questions or lines.",

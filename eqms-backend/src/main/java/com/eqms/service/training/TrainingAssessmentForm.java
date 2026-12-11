@@ -74,7 +74,11 @@ public final class TrainingAssessmentForm {
     private static final int PART_TWO = 2;
 
     /** What is known for the whole activity, and the content. {@code topics} may be empty and {@code trainingType} null: the template keeps its dots and boxes. */
-    public record Content(List<Map<String, Object>> items, boolean checklist, boolean key, List<String> topics, String trainingNumber, String trainingType, Integer durationMinutes, boolean essayRestart) {
+    public record Content(List<Map<String, Object>> items, boolean checklist, boolean key, List<String> topics, String trainingNumber, String trainingType, Integer durationMinutes, boolean essayRestart, String instructions) {
+        public Content(List<Map<String, Object>> items, boolean checklist, boolean key, List<String> topics, String trainingNumber, String trainingType, Integer durationMinutes, boolean essayRestart) {
+            this(items, checklist, key, topics, trainingNumber, trainingType, durationMinutes, essayRestart, null);
+        }
+
         public Content(List<Map<String, Object>> items, boolean checklist, boolean key, List<String> topics, String trainingNumber, String trainingType, Integer durationMinutes) {
             this(items, checklist, key, topics, trainingNumber, trainingType, durationMinutes, false);
         }
@@ -148,8 +152,12 @@ public final class TrainingAssessmentForm {
             fillFacts(facts, c);
 
             if (c.checklist()) {
+                insertInstructions(doc, checklistTable, c.instructions(), lookOf(count));
                 fillChecklist(checklistTable, c.items(), c.key());
-                setCount(count, c.items().size());
+                // with parts, a trainee answers one of them: the number is written only when every part has the same number of lines
+                List<Integer> sizes = partSizes(c.items());
+                if (sizes.isEmpty()) setCount(count, c.items().size());
+                else if (sizes.stream().distinct().count() == 1) setCount(count, sizes.getFirst());
             } else {
                 insertQuestions(doc, count, c.items(), c.key(), c.essayRestart());
                 setCount(count, c.items().size());
@@ -556,17 +564,77 @@ public final class TrainingAssessmentForm {
         if (rows < 3) throw structure();
         CTRow model = (CTRow) ct.getTrArray(rows - 1).copy();
         ct.removeTr(rows - 1);
+        // the headings of the columns are written again on every page
+        for (int i = 0; i < ct.sizeOfTrArray(); i++) {
+            CTRow heading = ct.getTrArray(i);
+            org.openxmlformats.schemas.wordprocessingml.x2006.main.CTTrPr pr = heading.isSetTrPr() ? heading.getTrPr() : heading.addNewTrPr();
+            if (pr.sizeOfTblHeaderArray() == 0) pr.addNewTblHeader();
+        }
+        Object part = null;
+        int inPart = 0;
         for (Map<String, Object> line : items) {
+            Object section = line.get("section");
+            if (section != null && !section.equals(part)) {
+                part = section;
+                inPart = 0;
+                partRow(table, model, text(section));
+            }
+            inPart++;
             ct.addNewTr().set(model.copy());
             XWPFTableRow row = new XWPFTableRow(ct.getTrArray(ct.sizeOfTrArray() - 1), table);
             if (row.getTableCells().size() < 4) throw structure();
-            setCell(row.getCell(0), text(line.get("no")), false, ParagraphAlignment.CENTER);
+            // the lines of each part are numbered from 1
+            setCell(row.getCell(0), text(section == null ? line.get("no") : inPart), false, ParagraphAlignment.CENTER);
             setCell(row.getCell(1), text(line.get("prompt")), false, ParagraphAlignment.LEFT);
             @SuppressWarnings("unchecked")
             List<String> correct = (List<String>) line.get("correct");
             setCell(row.getCell(2), "", key && correct != null && correct.contains("CORRECT"), ParagraphAlignment.CENTER);
             setCell(row.getCell(3), "", key && correct != null && correct.contains("INCORRECT"), ParagraphAlignment.CENTER);
         }
+    }
+
+    /** The title of a part: one row, one cell across the four columns, in bold. */
+    private static void partRow(XWPFTable table, CTRow model, String title) {
+        CTTbl ct = table.getCTTbl();
+        ct.addNewTr().set(model.copy());
+        CTRow added = ct.getTrArray(ct.sizeOfTrArray() - 1);
+        // a height or a "do not split" of a line is no use for a title
+        if (added.isSetTrPr()) added.unsetTrPr();
+        BigInteger width = BigInteger.ZERO;
+        for (CTTc cell : added.getTcArray()) {
+            if (cell.isSetTcPr() && cell.getTcPr().isSetTcW() && cell.getTcPr().getTcW().getW() != null) width = width.add(new BigInteger(String.valueOf(cell.getTcPr().getTcW().getW())));
+        }
+        int columns = added.sizeOfTcArray();
+        while (added.sizeOfTcArray() > 1) added.removeTc(added.sizeOfTcArray() - 1);
+        CTTc first = added.getTcArray(0);
+        CTTcPr pr = first.isSetTcPr() ? first.getTcPr() : first.addNewTcPr();
+        (pr.isSetGridSpan() ? pr.getGridSpan() : pr.addNewGridSpan()).setVal(BigInteger.valueOf(columns));
+        if (width.signum() > 0) (pr.isSetTcW() ? pr.getTcW() : pr.addNewTcW()).setW(width);
+        XWPFTableRow row = new XWPFTableRow(added, table);
+        XWPFTableCell cell = row.getCell(0);
+        XWPFParagraph p = cell.getParagraphs().isEmpty() ? cell.addParagraph() : cell.getParagraphs().getFirst();
+        CTRPr look = lookOf(p);
+        for (int i = p.getRuns().size() - 1; i >= 0; i--) p.removeRun(i);
+        p.setAlignment(ParagraphAlignment.LEFT);
+        text(p, title, true, look).setFontSize(12);
+    }
+
+    /** What the author of a checklist tells the trainee, above the table; each line of the text is a paragraph. */
+    private static void insertInstructions(XWPFDocument doc, XWPFTable table, String instructions, CTRPr look) {
+        if (instructions == null || instructions.isBlank()) return;
+        for (String line : instructions.split("\\R")) {
+            if (line.isBlank()) continue;
+            try (XmlCursor cursor = table.getCTTbl().newCursor()) {
+                text(doc.insertNewParagraph(cursor), line.trim(), false, look).setFontSize(12);
+            }
+        }
+    }
+
+    /** The number of lines of each part, in the order of the paper; empty when the checklist is not split. */
+    private static List<Integer> partSizes(List<Map<String, Object>> items) {
+        Map<Object, Integer> sizes = new java.util.LinkedHashMap<>();
+        for (Map<String, Object> line : items) if (line.get("section") != null) sizes.merge(line.get("section"), 1, Integer::sum);
+        return new ArrayList<>(sizes.values());
     }
 
     /** A cell of a line of the checklist: the text of the line is on the left, in the size of the rest of the form; the number and the ticks are in the middle. */

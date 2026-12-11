@@ -27,7 +27,11 @@ public class TrainingTranscriptionService {
     public static final String TYPE = "TRAINING_TRANSCRIPTION";
     private static final int MAX_LINES = 500;
 
-    public record Line(UUID participantId, String state, String absenceReason, BigDecimal scoreObtained, BigDecimal scoreMax, String remarks) {}
+    public record Line(UUID participantId, String state, String absenceReason, BigDecimal scoreObtained, BigDecimal scoreMax, String remarks, String part) {
+        public Line(UUID participantId, String state, String absenceReason, BigDecimal scoreObtained, BigDecimal scoreMax, String remarks) {
+            this(participantId, state, absenceReason, scoreObtained, scoreMax, remarks, null);
+        }
+    }
     public record EnterRequest(UUID evidenceId, String idempotencyKey, String lateReason, List<Line> lines) {}
 
     private final JdbcTemplate jdbc;
@@ -64,7 +68,7 @@ public class TrainingTranscriptionService {
             """, activityId));
         for (Map<String, Object> row : rows) {
             row.put("lines", TrainingRows.camel(jdbc.queryForList("""
-                select l.participant_id, p.full_name, l.state, l.absence_reason, l.score_obtained, l.score_max, l.remarks
+                select l.participant_id, p.full_name, l.state, l.absence_reason, l.score_obtained, l.score_max, l.remarks, l.part
                   from training_transcription_lines l join training_participants p on p.id = l.participant_id where l.transcription_id = ? order by p.full_name
                 """, row.get("id"))));
         }
@@ -87,7 +91,7 @@ public class TrainingTranscriptionService {
             """, activityId, size, (long) (safePage - 1) * size));
         for (Map<String, Object> row : rows) {
             row.put("lines", TrainingRows.camel(jdbc.queryForList("""
-                select l.participant_id, p.full_name, l.state, l.absence_reason, l.score_obtained, l.score_max, l.remarks
+                select l.participant_id, p.full_name, l.state, l.absence_reason, l.score_obtained, l.score_max, l.remarks, l.part
                   from training_transcription_lines l join training_participants p on p.id = l.participant_id where l.transcription_id = ? order by p.full_name, p.id
                 """, row.get("id"))));
         }
@@ -140,6 +144,7 @@ public class TrainingTranscriptionService {
             } else if (scored && "TRAINEE".equals(p.get("participation_role"))) {
                 BigDecimal got = line.scoreObtained(), max = line.scoreMax();
                 if (got == null || max == null || max.signum() <= 0 || got.signum() < 0 || got.compareTo(max) > 0) throw new IllegalArgumentException("TRAINING_SCORE_INVALID");
+                activities.requirePart(session, activity, line.part(), got, max);
             } else if (line.scoreObtained() != null || line.scoreMax() != null) {
                 throw new IllegalArgumentException("TRAINING_SCORE_INVALID");
             }
@@ -150,8 +155,8 @@ public class TrainingTranscriptionService {
         jdbc.update("insert into training_transcriptions(id, activity_id, session_id, evidence_id, idempotency_key, late_reason, entered_by) values (?,?,?,?,?,?,?)",
                 id, activityId, sessionId, request.evidenceId(), request.idempotencyKey(), late.isEmpty() ? null : late, actor.getId());
         for (Line line : lines) {
-            jdbc.update("insert into training_transcription_lines(transcription_id, participant_id, state, absence_reason, score_obtained, score_max, remarks) values (?,?,?,?,?,?,?)",
-                    id, line.participantId(), line.state(), "ABSENT".equals(line.state()) ? line.absenceReason().trim() : null, line.scoreObtained(), line.scoreMax(), blank(line.remarks()));
+            jdbc.update("insert into training_transcription_lines(transcription_id, participant_id, state, absence_reason, score_obtained, score_max, remarks, part) values (?,?,?,?,?,?,?,?)",
+                    id, line.participantId(), line.state(), "ABSENT".equals(line.state()) ? line.absenceReason().trim() : null, line.scoreObtained(), line.scoreMax(), blank(line.remarks()), blank(line.part()));
         }
         store.auditActivity(actor, activity, "TRAINING_TRANSCRIPTION_ENTERED", null, "ENTERED", "Session S" + session.get("session_no") + ", " + lines.size() + " line(s)" + (late.isEmpty() ? "" : ". Late: " + late),
                 java.util.List.of(TrainingStore.change("Session", null, "S" + session.get("session_no")), TrainingStore.change("Lines", null, lines.size()), TrainingStore.change("Late", null, late.isEmpty() ? null : late)));
@@ -174,7 +179,7 @@ public class TrainingTranscriptionService {
             activities.recordAttendance(enterer, participantId, new TrainingActivityService.AttendanceRequest(absent ? "ABSENT" : "ATTENDED", absent ? (String) line.get("absence_reason") : null));
             if (!absent && line.get("score_obtained") != null) {
                 activities.recordAssessment(enterer, participantId, new TrainingActivityService.AssessmentRequest((BigDecimal) line.get("score_obtained"), (BigDecimal) line.get("score_max"),
-                        line.get("remarks") == null ? note : line.get("remarks") + ". " + note));
+                        line.get("remarks") == null ? note : line.get("remarks") + ". " + note, (String) line.get("part")));
             }
         }
         jdbc.update("update training_transcriptions set status='VERIFIED', verified_by=?, verified_at=now(), signature_id=? where id=?", actor.getId(), signature, id);

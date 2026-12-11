@@ -11,6 +11,7 @@ import {
   trainingActivitiesApi,
   trainingError,
   trainingFilesApi,
+  type ChecklistPart,
   type TrainingActivityDetail,
   type TrainingActivityFiles,
   type TrainingParticipant,
@@ -24,7 +25,7 @@ import { tr, trFormat } from "@/i18n";
 const SCAN_TYPES = ".pdf";
 
 /** Fixed widths so the three groups, each its own table, line up under one set of headers. */
-const W = { no: "w-14", score: "w-44", result: "w-64", scan: "w-32" };
+const W = { no: "w-14", part: "w-56", score: "w-44", result: "w-64", scan: "w-32" };
 
 type GroupKey = "score" | "recorded" | "absent";
 const GROUP_DOT: Record<GroupKey, string> = { score: "bg-amber-400", recorded: "bg-emerald-500", absent: "bg-slate-300" };
@@ -36,13 +37,15 @@ const GROUP_TITLE: Record<GroupKey, string> = { score: "To score", recorded: "Re
  * is in the row of that person, so a scan cannot be put under another person.
  * Nothing is saved by leaving a field: Enter saves the row, "Save all" saves every row with a new score, and every save is in the Audit Trail.
  */
-export function WorkspaceResultsTable({ activityId, people, passPercent, defaultMax, locked, canRecord, canRelease, onRelease, assessmentMethod, onActivity }: {
+export function WorkspaceResultsTable({ activityId, people, passPercent, defaultMax, checklist, locked, canRecord, canRelease, onRelease, assessmentMethod, onActivity }: {
   activityId: string;
   people: TrainingParticipant[];
   /** The pass mark of Training Properties, as the server sends it; nothing is shown as a result without it. */
   passPercent?: number;
   /** The total score of the assessment of the library the activity uses: it fills the maximum score, which the trainer can still change. */
   defaultMax?: number;
+  /** The checklist of the library of this session: its number of lines and, when it is split, its parts. */
+  checklist?: { itemCount?: number; parts?: ChecklistPart[] };
   /** The trainer has finished the training: the results are written in the list and are not changed. */
   locked: boolean;
   canRecord: boolean;
@@ -55,6 +58,7 @@ export function WorkspaceResultsTable({ activityId, people, passPercent, default
   const { showToast } = useToast();
   const [max, setMax] = useState(() => { const saved = people.find((p) => p.lastMax != null)?.lastMax; return saved != null ? String(saved) : defaultMax != null ? String(defaultMax) : ""; });
   const [scores, setScores] = useState<Record<string, string>>({});
+  const [picked, setPicked] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [files, setFiles] = useState<TrainingActivityFiles>();
   const [uploading, setUploading] = useState<string>();
@@ -69,11 +73,18 @@ export function WorkspaceResultsTable({ activityId, people, passPercent, default
   useEffect(loadFiles, [loadFiles]);
 
   const scoring = !!assessmentMethod && assessmentMethod !== "SELF_READING_CONFIRMATION";
-  // A checklist has no score (APD.0009 case 2): it is passed only when every line is as the key says, so the trainer picks Pass or Not passed (sent as 1 of 1 or 0 of 1).
-  // A test is scored, and passed with the pass mark of Training Properties.
-  const allLines = assessmentMethod === "CHECKLIST";
-  const maxNumber = allLines ? 1 : Number(max);
-  const maxValid = allLines || (max.trim() !== "" && Number.isFinite(maxNumber) && maxNumber > 0);
+  // A test is scored, and so is a checklist of the library: one point for each line as the key says, out of the lines of the part the person did.
+  // Both are passed with the pass mark of Training Properties. A checklist whose lines the system does not hold is only Qualified or not (sent as 1 of 1 or 0 of 1).
+  const isChecklist = assessmentMethod === "CHECKLIST";
+  const parts = isChecklist ? checklist?.parts ?? [] : [];
+  const allLines = isChecklist && parts.length === 0 && !checklist?.itemCount;
+  const partOf = (p: TrainingParticipant) => picked[p.id] ?? p.lastPart ?? "";
+  const maxOf = (p: TrainingParticipant): number | undefined => {
+    if (allLines) return 1;
+    if (!isChecklist) return Number(max) > 0 ? Number(max) : undefined;
+    return parts.length > 0 ? parts.find((t) => t.title === partOf(p))?.lines : checklist?.itemCount;
+  };
+  const maxValid = isChecklist || (max.trim() !== "" && Number.isFinite(Number(max)) && Number(max) > 0);
   const isPresent = (p: TrainingParticipant) => p.state === "ATTENDED" || p.state === "ONLINE";
   const eligible = (p: TrainingParticipant) => canRecord && !locked && (allLines || passPercent != null) && scoring && isPresent(p) && p.result !== "PASSED";
   const typed = (p: TrainingParticipant) => scores[p.id];
@@ -85,7 +96,8 @@ export function WorkspaceResultsTable({ activityId, people, passPercent, default
   };
   const valid = (p: TrainingParticipant) => {
     const n = parsed(p);
-    return n !== undefined && !Number.isNaN(n) && maxValid && n >= 0 && n <= maxNumber;
+    const top = maxOf(p);
+    return n !== undefined && !Number.isNaN(n) && maxValid && top !== undefined && n >= 0 && n <= top && (!isChecklist || Number.isInteger(n));
   };
   const pending = people.filter((p) => eligible(p) && parsed(p) !== undefined);
   const ready = pending.filter(valid);
@@ -106,7 +118,8 @@ export function WorkspaceResultsTable({ activityId, people, passPercent, default
     try {
       for (const p of rows) {
         const got = parsed(p) as number;
-        onActivity(await trainingActivitiesApi.assessment(p.id, got, maxNumber));
+        const top = maxOf(p) as number;
+        onActivity(parts.length > 0 ? await trainingActivitiesApi.assessment(p.id, got, top, undefined, partOf(p)) : await trainingActivitiesApi.assessment(p.id, got, top));
         setScores((s) => {
           const next = { ...s };
           delete next[p.id];
@@ -147,9 +160,10 @@ export function WorkspaceResultsTable({ activityId, people, passPercent, default
     if (!(eligible(p) && valid(p))) return undefined;
     const got = parsed(p) as number;
     if (allLines) return { pass: got === 1, label: `${got === 1 ? tr("Qualified") : tr("Not qualified")} · not saved`, short: got === 1 ? tr("Qualified") : tr("Not qualified") };
-    const percent = Math.round((got * 10000) / maxNumber) / 100;
+    const top = maxOf(p) as number;
+    const percent = Math.round((got * 10000) / top) / 100;
     const pass = percent >= (passPercent ?? 0);
-    return { pass, label: `${pass ? tr("Qualified") : tr("Not qualified")} (${percent}%) · not saved`, short: `${got}/${maxNumber}` };
+    return { pass, label: `${pass ? tr("Qualified") : tr("Not qualified")} (${percent}%) · not saved`, short: `${got}/${top}` };
   };
 
   const scoreInput = (p: TrainingParticipant, extra?: { onEnter?: () => void; autoFocus?: boolean; label?: string }) => {
@@ -174,8 +188,8 @@ export function WorkspaceResultsTable({ activityId, people, passPercent, default
         <Input
           type="number"
           min={0}
-          max={maxValid ? maxNumber : undefined}
-          step="any"
+          max={maxValid ? maxOf(p) : undefined}
+          step={isChecklist ? 1 : "any"}
           aria-label={extra?.label ?? `Score of ${p.fullName}`}
           aria-invalid={bad}
           placeholder={p.lastScore != null ? `${p.lastScore} (last)` : "—"}
@@ -187,7 +201,7 @@ export function WorkspaceResultsTable({ activityId, people, passPercent, default
             if (e.key === "Enter" && valid(p)) extra?.onEnter ? extra.onEnter() : void saveRows([p]);
           }}
         />
-              {bad && <div className="mt-0.5 text-xs text-red-700">{tr("0 to")} {maxValid ? maxNumber : tr("the maximum")}</div>}
+              {bad && <div className="mt-0.5 text-xs text-red-700">{maxOf(p) === undefined && isChecklist ? tr("Choose the part first.") : <>{tr("0 to")} {maxValid ? maxOf(p) : tr("the maximum")}</>}</div>}
       </div>
     );
   };
@@ -230,6 +244,19 @@ export function WorkspaceResultsTable({ activityId, people, passPercent, default
     );
   };
 
+  const partSelect = (p: TrainingParticipant) => (
+    <select
+      aria-label={`Part of ${p.fullName}`}
+      className="h-9 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2 text-sm"
+      value={partOf(p)}
+      disabled={saving}
+      onChange={(e) => setPicked((s) => ({ ...s, [p.id]: e.target.value }))}
+    >
+      <option value="">{tr("Choose the part")}</option>
+      {parts.map((t) => <option key={t.title} value={t.title}>{t.title}</option>)}
+    </select>
+  );
+
   const columns: DataTableColumn<TrainingParticipant>[] = [
     { id: "rowNo", header: "No.", locked: true, headerClassName: W.no, cellClassName: W.no, cell: (p) => people.indexOf(p) + 1 },
     {
@@ -245,16 +272,24 @@ export function WorkspaceResultsTable({ activityId, people, passPercent, default
         </div>
       ),
     },
+    ...(parts.length > 0 ? [{
+      id: "part",
+      header: tr("Part"),
+      headerClassName: W.part,
+      cellClassName: W.part,
+      cell: (p: TrainingParticipant) => (p.result !== "PASSED" && eligible(p) ? partSelect(p) : <span className="whitespace-normal text-slate-600">{p.lastPart ?? "—"}</span>),
+    }] : []),
     {
       id: "score",
-      header: allLines ? tr("Checklist Result") : `Score${maxValid ? ` (of ${maxNumber})` : ""}`,
+      header: allLines ? tr("Checklist Result") : isChecklist ? tr("Correct lines") : `Score${maxValid ? ` (of ${Number(max)})` : ""}`,
       headerClassName: W.score,
       cellClassName: W.score,
       cell: (p) => {
         if (p.result === "PASSED" || !eligible(p)) {
           return allLines || !isPresent(p) ? "—" : p.lastScore != null ? `${p.lastScore} / ${p.lastMax}` : "—";
         }
-        return scoreInput(p);
+        if (!isChecklist || allLines) return scoreInput(p);
+        return <div className="flex items-center gap-2">{scoreInput(p)}<span className="text-sm text-slate-500">{maxOf(p) !== undefined ? `/ ${maxOf(p)}` : ""}</span></div>;
       },
     },
     {
@@ -296,7 +331,7 @@ export function WorkspaceResultsTable({ activityId, people, passPercent, default
   return (
     <div className="relative flex flex-col gap-4">
       <div className={`order-1 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2.5 ${canSave ? "md:pr-40" : ""}`}>
-        {!allLines && (
+        {!isChecklist && (
           <label className="flex items-center gap-2 text-sm text-slate-600">
             {tr("Out of")}
             <span className="w-20">
@@ -305,7 +340,7 @@ export function WorkspaceResultsTable({ activityId, people, passPercent, default
           </label>
         )}
         <div className="text-xs text-slate-600 sm:text-sm">
-          {allLines ? tr("Qualified: every line correct") : tr("Pass mark")}: {!allLines && <span className="font-semibold text-slate-900">{passPercent != null ? `${passPercent}%` : "—"}</span>} · {tr("Results:")}{" "}
+          {!allLines && <>{tr("Pass mark")}: <span className="font-semibold text-slate-900">{passPercent != null ? `${passPercent}%` : "—"}</span> · </>}{tr("Results:")}{" "}
           <span className="font-semibold text-slate-900">{recorded} / {present.length}</span>
         </div>
       </div>
@@ -396,11 +431,12 @@ export function WorkspaceResultsTable({ activityId, people, passPercent, default
               <p className="text-sm text-slate-600">{sheetPerson.state === "ABSENT" && sheetPerson.absenceReason ? `Absent: ${sheetPerson.absenceReason}` : (PARTICIPANT_STATE_LABEL[sheetPerson.state] ?? sheetPerson.state)}</p>
             ) : eligible(sheetPerson) ? (
               <>
+                {parts.length > 0 && <div><div className="mb-1 text-xs font-medium text-slate-600">{tr("Part")}</div>{partSelect(sheetPerson)}</div>}
                 <div>
-                  <div className="mb-1 text-xs font-medium text-slate-600">{allLines ? tr("Checklist result") : "Score"}</div>
+                  <div className="mb-1 text-xs font-medium text-slate-600">{allLines ? tr("Checklist result") : isChecklist ? tr("Correct lines") : "Score"}</div>
                   <div className="flex items-center gap-3 [&>div]:w-40 [&_input]:h-14 [&_input]:text-2xl [&_input]:font-semibold">
                     {scoreInput(sheetPerson, { onEnter: () => void saveAndNext(sheetPerson), autoFocus: true, label: allLines ? tr("Checklist result") : "Score" })}
-                    {!allLines && maxValid && <span className="text-base text-slate-500">{trFormat("of {max}", { max: maxNumber })}</span>}
+                    {!allLines && maxValid && maxOf(sheetPerson) !== undefined && <span className="text-base text-slate-500">{trFormat("of {max}", { max: maxOf(sheetPerson) as number })}</span>}
                   </div>
                   {!maxValid && !allLines && <p className="mt-2 text-xs text-red-700">{tr("Enter the maximum score of the test first.")}</p>}
                 </div>

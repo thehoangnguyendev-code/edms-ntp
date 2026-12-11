@@ -86,6 +86,9 @@ export interface Draft {
   answerLines: string;
   /** A picture under the question (a data URL); a test only. */
   image?: string;
+  /** A checklist in parts: which part the line is in, and the title of that part. */
+  partId?: string;
+  section?: string;
 }
 let keySeed = 0;
 const newKey = () => `k${++keySeed}`;
@@ -120,6 +123,25 @@ const blank = (kind: AssessmentKind): Draft =>
         answerLines: "",
         image: "",
       };
+
+/** The lines of a checklist, part by part in the order of the paper; empty when it is not split. */
+export function groupParts(items: Draft[]): { id: string; title: string; lines: { item: Draft; at: number }[] }[] {
+  const groups: { id: string; title: string; lines: { item: Draft; at: number }[] }[] = [];
+  items.forEach((item, at) => {
+    if (!item.partId) return;
+    const last = groups[groups.length - 1];
+    if (last?.id === item.partId) last.lines.push({ item, at });
+    else groups.push({ id: item.partId, title: item.section ?? "", lines: [{ item, at }] });
+  });
+  return groups;
+}
+
+/** Every part needs a title of its own: the paper and the results name a part by it. */
+export const partsIssue = (items: Draft[]): string | undefined => {
+  const titles = groupParts(items).map((p) => p.title.trim());
+  if (titles.some((t) => !t)) return "Give every part a title.";
+  return new Set(titles).size === titles.length ? undefined : "Two parts have the same title. Give each part its own.";
+};
 
 /** The answers of a question after a drag. The ticks follow their answers: the letters are those of the new order. */
 export function reorderAnswers(d: Draft, next: Opt[]): Draft {
@@ -231,7 +253,8 @@ export function TrainingAssessmentDetailView({
     kind: AssessmentKind;
     duration: string;
     essayNumbering: EssayNumbering;
-  }>({ name: "", kind: "QUESTIONS", duration: "", essayNumbering: "CONTINUE" });
+    instructions: string;
+  }>({ name: "", kind: "QUESTIONS", duration: "", essayNumbering: "CONTINUE", instructions: "" });
   const [items, setItems] = useState<Draft[]>([{ ...blank("QUESTIONS"), points: String(DEFAULT_TOTAL_SCORE) }]);
   // while it is true (a new test, not set by hand) adding or taking out a question shares the total again, equally
   const [autoTotal, setAutoTotal] = useState(true);
@@ -271,10 +294,15 @@ export function TrainingAssessmentDetailView({
       kind: d.kind,
       duration: d.durationMinutes ? String(d.durationMinutes) : "",
       essayNumbering: d.essayNumbering === "RESTART" ? "RESTART" : "CONTINUE",
+      instructions: d.instructions ?? "",
     });
+    // the lines of one part follow each other and carry its title
+    let partId = "";
     setItems(
-      d.items.map((i) => ({
+      d.items.map((i, k) => ({
         id: newKey(),
+        section: i.section ?? undefined,
+        partId: i.section ? (i.section === d.items[k - 1]?.section ? partId : (partId = newKey())) : undefined,
         kind: i.kind,
         prompt: i.prompt,
         options:
@@ -313,9 +341,9 @@ export function TrainingAssessmentDetailView({
   // The paper is made again only when what it shows changed: this text is the same for the same questions, however often the editor or the server touches the state.
   const paperKey = useMemo(
     () => JSON.stringify([
-      head.name.trim(), head.kind, head.duration.trim(), head.essayNumbering, detail?.code, detail?.revisionNumber,
+      head.name.trim(), head.kind, head.duration.trim(), head.essayNumbering, head.instructions, detail?.code, detail?.revisionNumber,
       items.map((d) => [d.kind, d.prompt.trim(), d.kind === "SINGLE" || d.kind === "MULTI" ? d.options.map((o) => o.text.trim()) : [], d.correct, d.kind === "CHECK" ? 1 : d.points,
-        d.modelAnswer.trim(), d.optionLayout, d.answerLines.trim(), d.image ? `${d.image.length}:${d.image.slice(-48)}` : ""]),
+        d.modelAnswer.trim(), d.optionLayout, d.answerLines.trim(), d.image ? `${d.image.length}:${d.image.slice(-48)}` : "", d.section?.trim() ?? ""]),
     ]),
     [head, items, detail?.code, detail?.revisionNumber],
   );
@@ -405,6 +433,7 @@ export function TrainingAssessmentDetailView({
     head.name.trim().length > 0 &&
     items.length > 0 &&
     items.every(itemValid) &&
+    !partsIssue(items) &&
     durationValid;
   const body = (): TrainingAssessmentSave => ({
     version: detail?.version,
@@ -412,7 +441,9 @@ export function TrainingAssessmentDetailView({
     kind: head.kind,
     durationMinutes: head.duration.trim() ? Number(head.duration) : undefined,
     essayNumbering: head.essayNumbering,
+    instructions: head.kind === "CHECKLIST" ? head.instructions.trim() || undefined : undefined,
     items: items.map((d) => ({
+      section: d.kind === "CHECK" ? d.section?.trim() || undefined : undefined,
       kind: d.kind,
       prompt: d.prompt.trim(),
       options:
@@ -437,12 +468,13 @@ export function TrainingAssessmentDetailView({
 
   /** The paper drawn from what is in the editor now (saved or not), in the project PDF viewer; with the key it is the paper of the trainer. Nothing is stored. */
   const makePaper = async (paper: "test" | "key" | "both") => {
-    const { items: previewItems, durationMinutes, essayNumbering } = body();
+    const { items: previewItems, durationMinutes, essayNumbering, instructions } = body();
     const blob = await trainingAssessmentsApi.preview({
       name: head.name.trim(),
       kind: head.kind,
       durationMinutes,
       essayNumbering,
+      instructions,
       items: previewItems,
       key: paper === "key",
       sideBySide: paper === "both" || undefined,
@@ -526,11 +558,41 @@ export function TrainingAssessmentDetailView({
     }
   };
 
+  const parts = checklist ? groupParts(items) : [];
+  /** The number the paper gives a line: from 1 in each part. */
+  const numberOf = (i: number) => {
+    const part = parts.find((p) => p.id === items[i]?.partId);
+    return part ? part.lines.findIndex((l) => l.at === i) + 1 : i + 1;
+  };
+  const lineName = (i: number) => trFormat("{label} {number}", { label: tr(checklist ? "Line" : "Question"), number: numberOf(i) });
+  const change = (next: Draft[]) => {
+    setItems(next);
+    setDirty(true);
+  };
+  const newPartTitle = (index: number) => `PHẦN ${String.fromCharCode(65 + (index % 26))} – `;
+  /** The first part takes the lines already written; each further one starts with an empty line. */
+  const addPart = () => {
+    const partId = newKey();
+    if (parts.length === 0) change(items.map((d) => ({ ...d, partId, section: newPartTitle(0) })));
+    else change([...items, { ...blank("CHECKLIST"), partId, section: newPartTitle(parts.length) }]);
+  };
+  const addLineTo = (part: (typeof parts)[number]) => {
+    const after = part.lines[part.lines.length - 1].at + 1;
+    change([...items.slice(0, after), { ...blank("CHECKLIST"), partId: part.id, section: part.title }, ...items.slice(after)]);
+  };
+  /** Taking out the only part keeps its lines; taking out one of several takes its lines with it. */
+  const removePart = (partId: string) =>
+    change(parts.length === 1 ? items.map((d) => ({ ...d, partId: undefined, section: undefined })) : items.filter((d) => d.partId !== partId));
+  const dragWithin = (part: (typeof parts)[number], next: { id: string }[]) => {
+    const first = part.lines[0].at;
+    change([...items.slice(0, first), ...next.map((n) => items.find((d) => d.id === n.id) as Draft), ...items.slice(first + part.lines.length)]);
+  };
+
   /** One question or line, with its answers; the answers are dragged in their own list. */
   const renderItem = (d: Draft, i: number) => (
     <section
       id={`assessment-item-${i}`}
-      aria-label={trFormat("{label} {number}", { label: tr(checklist ? "Line" : "Question"), number: i + 1 })}
+      aria-label={lineName(i)}
     >
       <div className="flex min-h-9 items-center justify-between gap-2">
         <button
@@ -544,7 +606,7 @@ export function TrainingAssessmentDetailView({
             className={`h-4 w-4 shrink-0 text-slate-500 transition-transform duration-[400ms] ease-[cubic-bezier(0.4,0,0.2,1)] ${collapsed.has(d.id) ? "-rotate-90" : ""}`}
           />
           <h4 className="shrink-0 text-sm font-semibold text-slate-900">
-            {trFormat("{label} {number}", { label: tr(checklist ? "Line" : "Question"), number: i + 1 })}
+            {lineName(i)}
           </h4>
           {collapsed.has(d.id) && (
             <span className="flex min-w-0 flex-1 items-center gap-2 text-xs text-slate-500">
@@ -1172,9 +1234,25 @@ export function TrainingAssessmentDetailView({
                 </FormField>
               )}
             </div>
+            {checklist && (
+              <FormField label={tr("Instructions to the trainee")} hint={tr("Printed above the lines in the form. Leave empty to print none.")}>
+                <Textarea
+                  rows={3}
+                  maxLength={2000}
+                  value={head.instructions}
+                  disabled={!editable}
+                  aria-label={tr("Instructions to the trainee")}
+                  placeholder={"- Tích “✓” vào một trong hai cột “Đúng” hoặc “Không đúng” cho từng tiêu chí; mỗi đáp án đúng tương đương 1 điểm.\n- Học viên chọn một trong các PHẦN để tích câu trả lời."}
+                  onChange={(e) => {
+                    setHead({ ...head, instructions: e.target.value });
+                    setDirty(true);
+                  }}
+                />
+              </FormField>
+            )}
             <p className="!mt-1.5 text-xs text-slate-500">
               {checklist
-                ? tr("A checklist has no score: each line is ticked Correct or Incorrect, and the person passes only when every line is as the key says.")
+                ? tr("Each line of a checklist is ticked Correct or Incorrect and is worth one point; the pass mark of Training Properties applies. The lines can be split into parts, and a person does one part.")
                 : tr("Changing the Total Score shares it among the questions, in proportion to their points (see the tab Questions); changing the points of a question changes the total. An essay is marked by hand on the paper and the total score is typed in the Results step.")}{" "}
               {tr("An effective version never changes: a change is a new version. An activity that uses it keeps its own copy.")}
             </p>
@@ -1231,7 +1309,7 @@ export function TrainingAssessmentDetailView({
                     }}
                   >
                     <Badge color="amber">
-                      {incomplete} {tr("not complete")}: {trFormat("{label} {number}", { label: tr(checklist ? "Line" : "Question"), number: firstIncomplete + 1 })}
+                      {incomplete} {tr("not complete")}: {lineName(firstIncomplete)}
                     </Badge>
                   </button>
                 )}
@@ -1253,7 +1331,13 @@ export function TrainingAssessmentDetailView({
                     {collapsed.size < items.length ? tr("Collapse all") : tr("Expand all")}
                   </Button>
                 )}
-                {editable && items.length < 200 ? (
+                {editable && checklist && items.length < 200 && (
+                  <Button size="sm" variant={parts.length > 0 ? "default" : "outline-emerald"} className="whitespace-nowrap" onClick={addPart}>
+                    <IconPlus className="mr-1 h-4 w-4" />
+                    {tr("Add a Part")}
+                  </Button>
+                )}
+                {editable && parts.length === 0 && items.length < 200 ? (
                   <Button
                     size="sm"
                     variant="default"
@@ -1268,8 +1352,60 @@ export function TrainingAssessmentDetailView({
                 ) : undefined}
               </div>
             </div>
+            {editable && partsIssue(items) && <p role="alert" className="text-xs text-red-700">{tr(partsIssue(items) as string)}</p>}
             <div>
-              {editable ? (
+              {parts.length > 0 ? (
+                <div className="space-y-4">
+                  {parts.map((part, n) => (
+                    <section key={part.id} aria-label={trFormat("{label} {number}", { label: tr("Part"), number: n + 1 })} className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/60 p-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <div className="min-w-48 flex-1">
+                          <Input
+                            value={part.title}
+                            maxLength={200}
+                            disabled={!editable}
+                            aria-label={trFormat("{label} {number}", { label: tr("Title of part"), number: n + 1 })}
+                            placeholder={tr("Title of the part, for example PHẦN A – Operator")}
+                            onChange={(e) => change(items.map((d) => (d.partId === part.id ? { ...d, section: e.target.value } : d)))}
+                          />
+                        </div>
+                        <span className="text-xs text-slate-500">{trPlural(part.lines.length, "{count} line", "{count} lines")}</span>
+                        {editable && (
+                          <Button size="sm" variant="destructive" onClick={() => removePart(part.id)}>
+                            <IconTrash className="mr-1 h-4 w-4" />
+                            {parts.length === 1 ? tr("Remove the Part") : tr("Remove Part and Lines")}
+                          </Button>
+                        )}
+                      </div>
+                      {editable ? (
+                        <>
+                          <DraggableReorderList
+                            alignTop
+                            items={part.lines.map((l) => ({ id: l.item.id, label: lineName(l.at) }))}
+                            onReorder={(next) => dragWithin(part, next)}
+                            renderItem={(row) => {
+                              const i = items.findIndex((d) => d.id === row.id);
+                              return i < 0 ? null : renderItem(items[i], i);
+                            }}
+                          />
+                          {items.length < 200 && (
+                            <Button size="sm" variant="outline-emerald" onClick={() => addLineTo(part)}>
+                              <IconPlus className="mr-1 h-4 w-4" />
+                              {tr("Add a Line")}
+                            </Button>
+                          )}
+                        </>
+                      ) : (
+                        part.lines.map((l) => (
+                          <div key={l.item.id} className="rounded-xl border border-slate-200 bg-white px-3 py-2.5">
+                            {renderItem(l.item, l.at)}
+                          </div>
+                        ))
+                      )}
+                    </section>
+                  ))}
+                </div>
+              ) : editable ? (
                 <DraggableReorderList
                   alignTop
                   items={items.map((d, i) => ({

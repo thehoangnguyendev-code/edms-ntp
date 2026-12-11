@@ -25,7 +25,8 @@ import java.util.UUID;
  * The library of Training Tests (APD.0009): tests and checklists designed once, so that a training activity can choose one instead of writing its own.
  * <ul>
  *   <li>Case 1 (QUESTIONS): single choice, multiple choice, true or false, essay. An essay is marked by hand on the paper.</li>
- *   <li>Case 2 (CHECKLIST): each line is ticked Correct or Incorrect; the key holds the expected one. A checklist has no score; the person passes only when every line is as expected.</li>
+ *   <li>Case 2 (CHECKLIST): each line is ticked Correct or Incorrect; the key holds the expected one. The lines may be split in parts (one for each role) and a trainee does one part.
+ *       Each line is one point and the pass mark is the one of Training Properties.</li>
  * </ul>
  * The name of an assessment only identifies it in the library; it is never written in the form. Choosing one in the tab Assessment of an activity writes its content into the Word form APD.0009
  * that is enabled in Training Properties (Assessment Forms): the exam file and the answer key of the activity, which the organizer can still open and change in the editor. Taking the choice off
@@ -47,7 +48,11 @@ public class TrainingAssessmentLibraryService {
 
     public record OptionDto(String text) {}
     /** {@code image}: a picture under the text of the question, as a data URL (PNG or JPEG); only a question of a test has one. */
-    public record ItemDto(String kind, String prompt, List<OptionDto> options, List<String> correct, BigDecimal points, String modelAnswer, String optionLayout, Integer answerLines, String image) {
+    public record ItemDto(String kind, String prompt, List<OptionDto> options, List<String> correct, BigDecimal points, String modelAnswer, String optionLayout, Integer answerLines, String image, String section) {
+        public ItemDto(String kind, String prompt, List<OptionDto> options, List<String> correct, BigDecimal points, String modelAnswer, String optionLayout, Integer answerLines, String image) {
+            this(kind, prompt, options, correct, points, modelAnswer, optionLayout, answerLines, image, null);
+        }
+
         public ItemDto(String kind, String prompt, List<OptionDto> options, List<String> correct, BigDecimal points, String modelAnswer, String optionLayout, Integer answerLines) {
             this(kind, prompt, options, correct, points, modelAnswer, optionLayout, answerLines, null);
         }
@@ -77,8 +82,9 @@ public class TrainingAssessmentLibraryService {
         if (bytes.length > MAX_IMAGE_BYTES || !(m.group(1).equals("png") ? png : jpeg)) throw new IllegalArgumentException("TRAINING_ASSESSMENT_IMAGE_INVALID");
         return image.trim();
     }
-    public record SaveRequest(Integer version, String name, String kind, Integer durationMinutes, List<ItemDto> items, String essayNumbering) {
-        public SaveRequest(Integer version, String name, String kind, Integer durationMinutes, List<ItemDto> items) { this(version, name, kind, durationMinutes, items, null); }
+    public record SaveRequest(Integer version, String name, String kind, Integer durationMinutes, List<ItemDto> items, String essayNumbering, String instructions) {
+        public SaveRequest(Integer version, String name, String kind, Integer durationMinutes, List<ItemDto> items) { this(version, name, kind, durationMinutes, items, null, null); }
+        public SaveRequest(Integer version, String name, String kind, Integer durationMinutes, List<ItemDto> items, String essayNumbering) { this(version, name, kind, durationMinutes, items, essayNumbering, null); }
     }
     public record ApproveRequest(String signatureToken, String reason) {}
     public record ReasonRequest(String reason) {}
@@ -89,7 +95,11 @@ public class TrainingAssessmentLibraryService {
     /** The reason code for a command that would put an exam file or an answer key into an activity by any way other than choosing an approved assessment of the library. */
     public static final String LIBRARY_ONLY = "TRAINING_ASSESSMENT_FROM_LIBRARY_ONLY";
     /** What the editor shows now, saved or not: the paper is drawn from it. {@code key} draws the paper of the trainer, with the answers. */
-    public record PreviewRequest(String name, String kind, Integer durationMinutes, List<ItemDto> items, boolean key, String code, String revisionNumber, Boolean sideBySide, String essayNumbering) {}
+    public record PreviewRequest(String name, String kind, Integer durationMinutes, List<ItemDto> items, boolean key, String code, String revisionNumber, Boolean sideBySide, String essayNumbering, String instructions) {
+        public PreviewRequest(String name, String kind, Integer durationMinutes, List<ItemDto> items, boolean key, String code, String revisionNumber, Boolean sideBySide, String essayNumbering) {
+            this(name, kind, durationMinutes, items, key, code, revisionNumber, sideBySide, essayNumbering, null);
+        }
+    }
 
     private final JdbcTemplate jdbc;
     private final TrainingShadow shadow;
@@ -297,6 +307,7 @@ public class TrainingAssessmentLibraryService {
         out.put("submittedByName", name(def.get("submitted_by")));
         out.put("durationMinutes", def.get("duration_minutes"));
         out.put("essayNumbering", def.get("essay_numbering"));
+        out.put("instructions", def.get("instructions"));
         out.put("approvedByName", name(def.get("approved_by")));
         Integer used = jdbc.queryForObject("select count(*) from training_activities where assessment_def_id = ?", Integer.class, id);
         out.put("usedByActivities", used == null ? 0 : used);
@@ -326,7 +337,7 @@ public class TrainingAssessmentLibraryService {
 
     private List<Map<String, Object>> items(UUID defId) {
         List<Map<String, Object>> out = new ArrayList<>();
-        for (Map<String, Object> r : jdbc.queryForList("select item_no, kind, prompt, options::text as options, correct::text as correct, points, model_answer, option_layout, answer_lines, image from training_assessment_def_items where def_id = ? order by item_no", defId)) {
+        for (Map<String, Object> r : jdbc.queryForList("select item_no, kind, prompt, options::text as options, correct::text as correct, points, model_answer, option_layout, answer_lines, image, section_title from training_assessment_def_items where def_id = ? order by item_no", defId)) {
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("no", r.get("item_no"));
             m.put("kind", r.get("kind"));
@@ -338,6 +349,7 @@ public class TrainingAssessmentLibraryService {
             m.put("modelAnswer", r.get("model_answer"));
             m.put("optionLayout", r.get("option_layout"));
             m.put("answerLines", r.get("answer_lines"));
+            if (r.get("section_title") != null) m.put("section", r.get("section_title"));
             out.add(m);
         }
         return out;
@@ -406,11 +418,11 @@ public class TrainingAssessmentLibraryService {
         // a view: it carries the watermark of the preview settings
         if (Boolean.TRUE.equals(request.sideBySide())) {
             // the test paper and the paper with the answer key in one file, page beside page: the viewer scrolls and zooms them together
-            byte[] paper = toPdf(TrainingAssessmentForm.build(template, new TrainingAssessmentForm.Content(items, checklist, false, List.of(), null, null, request.durationMinutes(), restart(request.essayNumbering()))));
-            byte[] key = toPdf(TrainingAssessmentForm.build(template, new TrainingAssessmentForm.Content(items, checklist, true, List.of(), null, null, request.durationMinutes(), restart(request.essayNumbering()))));
+            byte[] paper = toPdf(TrainingAssessmentForm.build(template, new TrainingAssessmentForm.Content(items, checklist, false, List.of(), null, null, request.durationMinutes(), restart(request.essayNumbering()), instructions(request.kind(), request.instructions()))));
+            byte[] key = toPdf(TrainingAssessmentForm.build(template, new TrainingAssessmentForm.Content(items, checklist, true, List.of(), null, null, request.durationMinutes(), restart(request.essayNumbering()), instructions(request.kind(), request.instructions()))));
             return marking.mark(TrainingPdfSideBySide.join(paper, key), actor);
         }
-        return marking.mark(toPdf(TrainingAssessmentForm.build(template, new TrainingAssessmentForm.Content(items, checklist, request.key(), List.of(), null, null, request.durationMinutes(), restart(request.essayNumbering())))), actor);
+        return marking.mark(toPdf(TrainingAssessmentForm.build(template, new TrainingAssessmentForm.Content(items, checklist, request.key(), List.of(), null, null, request.durationMinutes(), restart(request.essayNumbering()), instructions(request.kind(), request.instructions())))), actor);
     }
 
     // ------------------------------------------------------------------------------------------------------------------------------ design
@@ -478,9 +490,35 @@ public class TrainingAssessmentLibraryService {
             m.put("optionLayout", layout);
             m.put("answerLines", lines);
             m.put("image", checkedImage(it.kind(), it.image()));
+            String section = checklist && it.section() != null && !it.section().isBlank() ? it.section().trim() : null;
+            if (section != null && section.length() > 200) throw new IllegalArgumentException("TRAINING_ASSESSMENT_ITEM_INVALID");
+            if (section != null) m.put("section", section);
             out.add(m);
         }
+        checkSections(out);
         return out;
+    }
+
+    /** The parts of a checklist: every line is in a part or none is, and the lines of a part follow each other (a title names one part only). */
+    private static void checkSections(List<Map<String, Object>> items) {
+        long inParts = items.stream().filter(m -> m.get("section") != null).count();
+        if (inParts == 0) return;
+        if (inParts != items.size()) throw new IllegalArgumentException("TRAINING_ASSESSMENT_PART_INCOMPLETE");
+        Set<Object> closed = new java.util.HashSet<>();
+        Object current = null;
+        for (Map<String, Object> m : items) {
+            Object section = m.get("section");
+            if (section.equals(current)) continue;
+            if (!closed.add(section)) throw new IllegalArgumentException("TRAINING_ASSESSMENT_PART_DUPLICATE");
+            current = section;
+        }
+    }
+
+    /** The instructions printed above the lines of a checklist; null for a test. */
+    private static String instructions(String kind, String text) {
+        if (!"CHECKLIST".equals(kind) || text == null || text.isBlank()) return null;
+        if (text.length() > 2000) throw new IllegalArgumentException("TRAINING_ASSESSMENT_ITEM_INVALID");
+        return text.trim();
     }
 
     private void checkHeader(SaveRequest request) {
@@ -495,8 +533,8 @@ public class TrainingAssessmentLibraryService {
     private void writeItems(UUID defId, List<Map<String, Object>> items) {
         for (Map<String, Object> m : items) {
             try {
-                jdbc.update("insert into training_assessment_def_items(id, def_id, item_no, kind, prompt, options, correct, points, model_answer, option_layout, answer_lines, image) values (?,?,?,?,?,?::jsonb,?::jsonb,?,?,?,?,?)",
-                        UUID.randomUUID(), defId, m.get("no"), m.get("kind"), m.get("prompt"), json.writeValueAsString(m.get("options")), json.writeValueAsString(m.get("correct")), m.get("points"), m.get("modelAnswer"), m.get("optionLayout"), m.get("answerLines"), m.get("image"));
+                jdbc.update("insert into training_assessment_def_items(id, def_id, item_no, kind, prompt, options, correct, points, model_answer, option_layout, answer_lines, image, section_title) values (?,?,?,?,?,?::jsonb,?::jsonb,?,?,?,?,?,?)",
+                        UUID.randomUUID(), defId, m.get("no"), m.get("kind"), m.get("prompt"), json.writeValueAsString(m.get("options")), json.writeValueAsString(m.get("correct")), m.get("points"), m.get("modelAnswer"), m.get("optionLayout"), m.get("answerLines"), m.get("image"), m.get("section"));
             } catch (JsonProcessingException e) {
                 throw new IllegalStateException("TRAINING_ASSESSMENT_INVALID", e);
             }
@@ -511,8 +549,8 @@ public class TrainingAssessmentLibraryService {
         UUID id = UUID.randomUUID();
         String code = codes.next(TrainingCodeService.ASSESSMENT, null, java.time.LocalDate.now().getYear(),
                 candidate -> Boolean.TRUE.equals(jdbc.queryForObject("select exists(select 1 from training_assessment_defs where code = ?)", Boolean.class, candidate)));
-        jdbc.update("insert into training_assessment_defs(id, code, version_no, revision_number, name, kind, duration_minutes, essay_numbering, created_by, updated_by) values (?,?,1,'0.0.1',?,?,?,?,?,?)",
-                id, code, request.name().trim(), request.kind(), request.durationMinutes(), restart(request.essayNumbering()) ? "RESTART" : "CONTINUE", actor.getId(), actor.getId());
+        jdbc.update("insert into training_assessment_defs(id, code, version_no, revision_number, name, kind, duration_minutes, essay_numbering, created_by, updated_by, instructions) values (?,?,1,'0.0.1',?,?,?,?,?,?,?)",
+                id, code, request.name().trim(), request.kind(), request.durationMinutes(), restart(request.essayNumbering()) ? "RESTART" : "CONTINUE", actor.getId(), actor.getId(), instructions(request.kind(), request.instructions()));
         writeItems(id, items);
         audit.logAs(actor, TYPE, code + " 0.0.1", id, "TRAINING_ASSESSMENT_CREATED", null, "DRAFT", code + " 0.0.1: " + request.name().trim() + " (" + items.size() + " item(s))",
                 com.eqms.util.AuditChanges.diff(null, recorded(id)));
@@ -534,8 +572,8 @@ public class TrainingAssessmentLibraryService {
         if (!request.kind().equals(def.get("kind"))) throw new IllegalArgumentException("TRAINING_ASSESSMENT_ITEM_INVALID");
         List<Map<String, Object>> items = normalize(request.kind(), request.items());
         Map<String, Object> before = detail(actor, row(id));
-        jdbc.update("update training_assessment_defs set name = ?, duration_minutes = ?, essay_numbering = ?, updated_by = ?, updated_at = now(), version = version + 1 where id = ?",
-                request.name().trim(), request.durationMinutes(), restart(request.essayNumbering()) ? "RESTART" : "CONTINUE", actor.getId(), id);
+        jdbc.update("update training_assessment_defs set name = ?, duration_minutes = ?, essay_numbering = ?, instructions = ?, updated_by = ?, updated_at = now(), version = version + 1 where id = ?",
+                request.name().trim(), request.durationMinutes(), restart(request.essayNumbering()) ? "RESTART" : "CONTINUE", instructions(request.kind(), request.instructions()), actor.getId(), id);
         jdbc.update("delete from training_assessment_def_items where def_id = ?", id);
         writeItems(id, items);
         audit.logAs(actor, TYPE, def.get("code") + " " + def.get("revision_number"), id, "TRAINING_ASSESSMENT_UPDATED", "DRAFT", "DRAFT", def.get("code") + " " + def.get("revision_number") + ": " + items.size() + " item(s), total " + total(items) + " point(s)",
@@ -545,8 +583,8 @@ public class TrainingAssessmentLibraryService {
 
     /** What a draft holds, for the Audit Trail entry of its creation or deletion: the header and the text of its questions. */
     private Map<String, Object> recorded(UUID id) {
-        Map<String, Object> values = new LinkedHashMap<>(jdbc.queryForMap("select name, kind, duration_minutes, essay_numbering from training_assessment_defs where id = ?", id));
-        values.put("items", jdbc.queryForList("select prompt from training_assessment_def_items where def_id = ? order by item_no", String.class, id));
+        Map<String, Object> values = new LinkedHashMap<>(jdbc.queryForMap("select name, kind, duration_minutes, essay_numbering, instructions from training_assessment_defs where id = ?", id));
+        values.put("items", jdbc.queryForList("select coalesce(section_title || ': ', '') || prompt from training_assessment_def_items where def_id = ? order by item_no", String.class, id));
         return values;
     }
 
@@ -640,11 +678,11 @@ public class TrainingAssessmentLibraryService {
         if (drafts != null && drafts > 0) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_ASSESSMENT_DRAFT_EXISTS");
         Integer next = jdbc.queryForObject("select max(version_no) + 1 from training_assessment_defs where code = ?", Integer.class, def.get("code"));
         UUID created = UUID.randomUUID();
-        jdbc.update("insert into training_assessment_defs(id, code, version_no, revision_number, name, kind, duration_minutes, essay_numbering, created_by, updated_by) values (?,?,?,?,?,?,?,?,?,?)",
-                created, def.get("code"), next, nextDraftRevision(String.valueOf(def.get("revision_number"))), def.get("name"), def.get("kind"), def.get("duration_minutes"), def.get("essay_numbering"), actor.getId(), actor.getId());
+        jdbc.update("insert into training_assessment_defs(id, code, version_no, revision_number, name, kind, duration_minutes, essay_numbering, created_by, updated_by, instructions) values (?,?,?,?,?,?,?,?,?,?,?)",
+                created, def.get("code"), next, nextDraftRevision(String.valueOf(def.get("revision_number"))), def.get("name"), def.get("kind"), def.get("duration_minutes"), def.get("essay_numbering"), actor.getId(), actor.getId(), def.get("instructions"));
         jdbc.update("""
-            insert into training_assessment_def_items(id, def_id, item_no, kind, prompt, options, correct, points, model_answer, option_layout, answer_lines, image)
-            select gen_random_uuid(), ?, item_no, kind, prompt, options, correct, points, model_answer, option_layout, answer_lines, image from training_assessment_def_items where def_id = ?
+            insert into training_assessment_def_items(id, def_id, item_no, kind, prompt, options, correct, points, model_answer, option_layout, answer_lines, image, section_title)
+            select gen_random_uuid(), ?, item_no, kind, prompt, options, correct, points, model_answer, option_layout, answer_lines, image, section_title from training_assessment_def_items where def_id = ?
             """, created, id);
         audit.logAs(actor, TYPE, def.get("code") + " " + nextDraftRevision(String.valueOf(def.get("revision_number"))), created, "TRAINING_ASSESSMENT_NEW_VERSION", "EFFECTIVE", "DRAFT", def.get("code") + " " + nextDraftRevision(String.valueOf(def.get("revision_number"))) + " from " + def.get("revision_number"),
                 List.of(TrainingStore.change("Revision", def.get("revision_number"), nextDraftRevision(String.valueOf(def.get("revision_number"))))));
@@ -734,8 +772,8 @@ public class TrainingAssessmentLibraryService {
         List<String> topics = forSession == null ? topicsOf(activity) : topicsOfSession(forSession, activity);
         String number = String.valueOf(activity.get("training_number"));
         String type = trainingTypeOf(activity);
-        byte[] exam = TrainingAssessmentForm.build(template, new TrainingAssessmentForm.Content(items, checklist, false, topics, number, type, minutes, restart((String) def.get("essay_numbering"))));
-        byte[] key = TrainingAssessmentForm.build(template, new TrainingAssessmentForm.Content(items, checklist, true, topics, number, type, minutes, restart((String) def.get("essay_numbering"))));
+        byte[] exam = TrainingAssessmentForm.build(template, new TrainingAssessmentForm.Content(items, checklist, false, topics, number, type, minutes, restart((String) def.get("essay_numbering")), (String) def.get("instructions")));
+        byte[] key = TrainingAssessmentForm.build(template, new TrainingAssessmentForm.Content(items, checklist, true, topics, number, type, minutes, restart((String) def.get("essay_numbering")), (String) def.get("instructions")));
         String label = def.get("code") + " " + def.get("revision_number");
         String fileNumber = safe(number);
         String scope = forSession == null ? "" : " S" + jdbc.queryForObject("select session_no from training_sessions where id = ?", Integer.class, forSession);

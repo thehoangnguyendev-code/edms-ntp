@@ -1649,6 +1649,7 @@ export function TrainingActivityDetailView({
               people={wsPeople}
               passPercent={activity.passPercent}
               defaultMax={activity.assessment?.maxScore ?? undefined}
+              checklist={[wsSession?.assessment, activity.assessment].find((a) => a?.kind === "CHECKLIST") ?? undefined}
               locked={!!activity.resultsFinishedAt}
               canRecord={Boolean(caps?.recordAssessment)}
               canRelease={Boolean(caps?.recordAttendance)}

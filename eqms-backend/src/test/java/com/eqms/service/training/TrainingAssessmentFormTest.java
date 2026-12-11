@@ -354,4 +354,40 @@ class TrainingAssessmentFormTest {
         String text = all(TrainingAssessmentForm.build(template(), new TrainingAssessmentForm.Content(questions(), false, false, topics, "TRN/1", "INITIAL", null)));
         for (String t : topics) assertTrue(text.contains(t), t);
     }
+
+    private static Map<String, Object> line(int no, String section, String prompt) {
+        Map<String, Object> m = item(no, "CHECK", prompt, List.of(), List.of("CORRECT"), 1, null);
+        m.put("section", section);
+        return m;
+    }
+
+    @Test
+    void aChecklistInPartsHasATitleRowForEachPartAndNumbersEachFromOne() throws IOException {
+        List<Map<String, Object>> items = List.of(line(1, "PHẦN A – Vận hành", "Dòng A1"), line(2, "PHẦN A – Vận hành", "Dòng A2"),
+                line(3, "PHẦN B – Quản trị", "Dòng B1"), line(4, "PHẦN B – Quản trị", "Dòng B2"));
+        byte[] out = TrainingAssessmentForm.build(template(), new TrainingAssessmentForm.Content(items, true, false, List.of("T"), "TRN/1", null, null, false,
+                "- Tích vào một trong hai cột.\n- Chọn một phần."));
+        List<String> lines = bodyLines(out);
+        int a = lines.indexOf("PHẦN A – Vận hành"), b = lines.indexOf("PHẦN B – Quản trị");
+        assertTrue(a > 0 && b > a);
+        assertEquals("1", lines.get(a + 1));
+        assertEquals("1", lines.get(b + 1), "the second part starts again at 1");
+        assertTrue(lines.indexOf("- Tích vào một trong hai cột.") > 0 && lines.indexOf("- Chọn một phần.") < a, "the instructions are above the table");
+        assertTrue(all(out).contains("there are 2 questions"), "a trainee answers one part: its lines are counted, not all four");
+        try (XWPFDocument doc = new XWPFDocument(new ByteArrayInputStream(out))) {
+            XWPFTableRow title = doc.getTables().stream().flatMap(t -> t.getRows().stream()).filter(r -> r.getCell(0).getText().equals("PHẦN A – Vận hành")).findFirst().orElseThrow();
+            assertEquals(1, title.getTableCells().size());
+            assertTrue(title.getTable().getRow(0).getCtRow().getTrPr().sizeOfTblHeaderArray() > 0, "the column headings come again on the next page");
+            assertFalse(title.isRepeatHeader(), "a part title is not a heading of the columns");
+            assertEquals(4, title.getCell(0).getCTTc().getTcPr().getGridSpan().getVal().intValue());
+        }
+    }
+
+    @Test
+    void partsOfDifferentSizesLeaveTheNumberOfQuestionsToBeWritten() throws IOException {
+        List<Map<String, Object>> items = List.of(line(1, "A", "x"), line(2, "B", "y"), line(3, "B", "z"));
+        String text = all(TrainingAssessmentForm.build(template(), new TrainingAssessmentForm.Content(items, true, false, List.of("T"), "TRN/1", null, null)));
+        assertFalse(text.contains("there are 3 questions"));
+        assertTrue(text.contains("there are"));
+    }
 }

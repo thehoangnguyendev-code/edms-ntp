@@ -112,4 +112,17 @@ class TrainingAssessmentLibraryRulesTest {
         assertEquals(List.of(1, 2), out.stream().map(m -> m.get("no")).toList());
         assertEquals("Second", out.get(1).get("prompt"));
     }
+
+    private static ItemDto check(String section) {
+        return new ItemDto("CHECK", "Line", List.of(), List.of("CORRECT"), null, null, null, null, null, section);
+    }
+
+    @Test
+    void thePartsOfAChecklistAreWholeAndKeptTogether() {
+        List<Map<String, Object>> out = TrainingAssessmentLibraryService.normalize("CHECKLIST", List.of(check(" A "), check("A"), check("B")));
+        assertEquals(List.of("A", "A", "B"), out.stream().map(m -> m.get("section")).toList());
+        assertThrows(IllegalArgumentException.class, () -> TrainingAssessmentLibraryService.normalize("CHECKLIST", List.of(check("A"), check(null))), "a line outside the parts");
+        assertThrows(IllegalArgumentException.class, () -> TrainingAssessmentLibraryService.normalize("CHECKLIST", List.of(check("A"), check("B"), check("A"))), "one title for two parts");
+        assertEquals(null, TrainingAssessmentLibraryService.normalize("CHECKLIST", List.of(check("  "))).getFirst().get("section"));
+    }
 }

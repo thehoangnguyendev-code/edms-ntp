@@ -96,10 +96,10 @@ describe("Results typed in the row of each person", () => {
     expect(maxField().value).toBe("10");
   });
 
-  it("a checklist has no score: no maximum, the trainer picks Qualified or Not qualified, and 1 of 1 or 0 of 1 is saved", async () => {
+  it("a checklist whose lines are not in the library: no maximum, the trainer picks Qualified or Not qualified, and 1 of 1 or 0 of 1 is saved", async () => {
     api.assessment.mockResolvedValue({ id: "a1" });
     render(<WorkspaceResultsTable {...props([person(1), person(2)], { assessmentMethod: "CHECKLIST", passPercent: undefined })} />);
-    expect(await screen.findByText(/Qualified: every line correct/)).toBeTruthy();
+    expect(await screen.findByLabelText("Checklist result of Trainee 1")).toBeTruthy();
     expect(screen.queryByLabelText("Maximum score of the test")).toBeNull();
     expect(screen.queryByLabelText("Score of Trainee 1")).toBeNull();
     fireEvent.change(screen.getByLabelText("Checklist result of Trainee 1"), { target: { value: "1" } });
@@ -111,6 +111,19 @@ describe("Results typed in the row of each person", () => {
     expect(api.assessment).toHaveBeenNthCalledWith(1, "p1", 1, 1);
     expect(api.assessment).toHaveBeenNthCalledWith(2, "p2", 0, 1);
   });
+  it("a checklist in parts: the part is chosen first, the score is out of its lines and passes with the pass mark", async () => {
+    api.assessment.mockResolvedValue({ id: "a1" });
+    const checklist = { itemCount: 20, parts: [{ title: "PHẦN A", lines: 10 }, { title: "PHẦN B", lines: 10 }] };
+    render(<WorkspaceResultsTable {...props([person(1)], { assessmentMethod: "CHECKLIST", passPercent: 70, checklist })} />);
+    const input = await screen.findByLabelText("Score of Trainee 1");
+    fireEvent.change(input, { target: { value: "7" } });
+    expect(screen.getByText("Choose the part first.")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Part of Trainee 1"), { target: { value: "PHẦN B" } });
+    expect(screen.getByText(/Qualified \(70%\) · not saved/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Save all \(1\)/ }));
+    await waitFor(() => expect(api.assessment).toHaveBeenCalledWith("p1", 7, 10, undefined, "PHẦN B"));
+  });
+
   it("groups the people by what is left to do: To score, Recorded, Absent", async () => {
     render(<WorkspaceResultsTable {...props([person(1), person(2, { result: "PASSED", lastScore: 9, lastMax: 10, lastPercent: 90 }), person(3, { state: "ABSENT" })])} />);
     await waitFor(() => expect(files.list).toHaveBeenCalled());

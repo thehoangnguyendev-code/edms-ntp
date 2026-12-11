@@ -12,7 +12,7 @@ import { Select } from "@/components/ui/select/Select";
 import { useToast } from "@/components/ui/toast/Toast";
 import { DataTable, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { TablePagination } from "@/components/ui/table/TablePagination";
-import { trainingError, type TrainingTranscriptionLine, trainingFilesApi, trainingTranscriptionApi, type TrainingActivityDetail, type TrainingPaperEvidence, type TrainingSession, type TrainingTranscription } from "@/api/trainingActivities";
+import { trainingError, type ChecklistPart, type TrainingTranscriptionLine, trainingFilesApi, trainingTranscriptionApi, type TrainingActivityDetail, type TrainingPaperEvidence, type TrainingSession, type TrainingTranscription } from "@/api/trainingActivities";
 import { Input, Textarea } from "@/components/training/trainingFields";
 import { TabBlock } from "@/features/training-activities/shared/TrainingDetailLayout";
 import { day, localized, statusChange } from "@/utils/labels/trainingLabels";
@@ -25,14 +25,14 @@ const lineColumns: DataTableColumn<TrainingTranscriptionLine>[] = [
   { id: "n", header: "No.", cell: (_l, i) => i + 1 },
   { id: "name", header: "Full name", cell: (l) => l.fullName },
   { id: "state", get header() { return tr("Attendance"); }, cell: (l) => (l.state === "ATTENDED" ? tr("Attended") : tr("Absent")) },
-  { id: "score", header: "Score", cell: (l) => (l.scoreObtained != null ? `${l.scoreObtained} / ${l.scoreMax}` : "—") },
+  { id: "score", header: "Score", cell: (l) => (l.scoreObtained != null ? `${l.scoreObtained} / ${l.scoreMax}${l.part ? ` · ${l.part}` : ""}` : "—") },
   { id: "why", get header() { return tr("Reason / remarks"); }, cell: (l) => <div className="max-w-64 whitespace-normal">{l.absenceReason ?? l.remarks ?? "—"}</div> },
 ];
 
 const STATUS_LABEL = localized({ ENTERED: "Waiting to be checked", VERIFIED: "Verified", REJECTED: "Rejected" });
 const STATUS_COLOR = statusColors("ENTERED", "VERIFIED", "REJECTED");
 
-type Row = { state: string; got: string; max: string; reason: string };
+type Row = { state: string; got: string; max: string; reason: string; part: string };
 
 /**
  * Results written on paper, typed into the system (PLAN-TR-001 17.7). One person types the lines with the scan attached; a different person checks them against
@@ -187,6 +187,7 @@ export function TrainingTranscriptionBlock({ activity, userId, canEnter, canVeri
       {entering && (
         <EnterDialog
           session={entering}
+          parts={entering.assessmentMethod === "CHECKLIST" ? [entering.assessment, activity.assessment].find((a) => a?.kind === "CHECKLIST")?.parts ?? [] : []}
           people={open(entering.id).map((p) => ({ id: p.id, name: p.fullName, noAssessment: (p.participationRole ?? "TRAINEE") !== "TRAINEE" }))}
           evidence={evidence}
           busy={busy}
@@ -247,16 +248,16 @@ function RejectDialog({ busy, onClose, onSave }: { busy: boolean; onClose: () =>
   );
 }
 
-function EnterDialog({ session, people, evidence, busy, onClose, onSave }: {
-  session: TrainingSession; people: { id: string; name: string; /** A trainer, a person who only attends or is only listed: no score is typed for them. */ noAssessment?: boolean }[]; evidence: TrainingPaperEvidence[]; busy: boolean; onClose: () => void;
-  onSave: (body: { evidenceId: string; idempotencyKey: string; lateReason?: string; lines: { participantId: string; state: string; absenceReason?: string; scoreObtained?: number; scoreMax?: number }[] }) => void;
+function EnterDialog({ session, parts, people, evidence, busy, onClose, onSave }: {
+  session: TrainingSession; /** The parts of a split checklist: the person did one, and is scored out of its lines. */ parts: ChecklistPart[]; people: { id: string; name: string; /** A trainer, a person who only attends or is only listed: no score is typed for them. */ noAssessment?: boolean }[]; evidence: TrainingPaperEvidence[]; busy: boolean; onClose: () => void;
+  onSave: (body: { evidenceId: string; idempotencyKey: string; lateReason?: string; lines: { participantId: string; state: string; absenceReason?: string; scoreObtained?: number; scoreMax?: number; part?: string }[] }) => void;
 }) {
   const scored = Boolean(session.assessmentMethod) && session.assessmentMethod !== "SELF_READING_CONFIRMATION";
   // One key for each opening of the form: a second click or a retry gives back the first transcription instead of a second one.
   const key = useMemo(() => crypto.randomUUID(), []);
   const [evidenceId, setEvidenceId] = useState("");
   const [late, setLate] = useState("");
-  const [rows, setRows] = useState<Record<string, Row>>(() => Object.fromEntries(people.map((p) => [p.id, { state: "ATTENDED", got: "", max: "", reason: "" }])));
+  const [rows, setRows] = useState<Record<string, Row>>(() => Object.fromEntries(people.map((p) => [p.id, { state: "ATTENDED", got: "", max: "", reason: "", part: "" }])));
   const set = (id: string, patch: Partial<Row>) => setRows((r) => ({ ...r, [id]: { ...r[id], ...patch } }));
   const num = (v: string) => (v.trim() === "" ? NaN : Number(v));
   const valid = evidenceId && people.every((p) => {
@@ -264,7 +265,7 @@ function EnterDialog({ session, people, evidence, busy, onClose, onSave }: {
     if (r.state === "ABSENT") return r.reason.trim().length > 0;
     if (!scored || p.noAssessment) return true;
     const got = num(r.got), max = num(r.max);
-    return Number.isFinite(got) && Number.isFinite(max) && max > 0 && got >= 0 && got <= max;
+    return Number.isFinite(got) && Number.isFinite(max) && max > 0 && got >= 0 && got <= max && (parts.length === 0 || (r.part !== "" && Number.isInteger(got)));
   });
   return (
     <FormModal
@@ -276,7 +277,7 @@ function EnterDialog({ session, people, evidence, busy, onClose, onSave }: {
         lateReason: late.trim() || undefined,
         lines: people.map((p) => {
           const r = rows[p.id];
-          return r.state === "ABSENT" ? { participantId: p.id, state: "ABSENT", absenceReason: r.reason.trim() } : { participantId: p.id, state: "ATTENDED", ...(scored && !p.noAssessment ? { scoreObtained: num(r.got), scoreMax: num(r.max) } : {}) };
+          return r.state === "ABSENT" ? { participantId: p.id, state: "ABSENT", absenceReason: r.reason.trim() } : { participantId: p.id, state: "ATTENDED", ...(scored && !p.noAssessment ? { scoreObtained: num(r.got), scoreMax: num(r.max), ...(parts.length > 0 ? { part: r.part } : {}) } : {}) };
         }),
       })}
       title={`Type the Results of Session ${session.sessionNo}`}
@@ -307,10 +308,11 @@ function EnterDialog({ session, people, evidence, busy, onClose, onSave }: {
                   : scored && p.noAssessment
                     ? <div className="text-sm text-slate-500 md:col-span-6">{tr("Takes no assessment")}</div>
                     : scored && (
-                    <div className="flex items-center gap-2 md:col-span-6">
+                    <div className="flex flex-wrap items-center gap-2 md:col-span-6">
+                      {parts.length > 0 && <div className="w-full"><Select value={r.part} placeholder={tr("Choose the part")} options={parts.map((t) => ({ value: t.title, label: t.title, raw: true }))} aria-label={__ariaTrFormat("Part of {v1}", { v1: p.name })} onChange={(v) => set(p.id, { part: String(v), max: String(parts.find((t) => t.title === v)?.lines ?? "") })} /></div>}
                       <Input type="number" inputMode="decimal" min={0} step="0.01" placeholder={tr("Score")} aria-label={__ariaTrFormat("Score of {v1}", { v1: p.name })} value={r.got} onChange={(e) => set(p.id, { got: e.target.value })} />
                       <span className="text-slate-400">/</span>
-                      <Input type="number" inputMode="decimal" min={0} step="0.01" placeholder={tr("Maximum")} aria-label={__ariaTrFormat("Maximum score for {v1}", { v1: p.name })} value={r.max} onChange={(e) => set(p.id, { max: e.target.value })} />
+                      <Input type="number" inputMode="decimal" min={0} step="0.01" placeholder={tr("Maximum")} aria-label={__ariaTrFormat("Maximum score for {v1}", { v1: p.name })} value={r.max} disabled={parts.length > 0} onChange={(e) => set(p.id, { max: e.target.value })} />
                     </div>
                   )}
               </div>
