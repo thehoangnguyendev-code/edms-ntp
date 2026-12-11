@@ -41,8 +41,8 @@ class AccessReviewFactsTest {
         return u;
     }
 
-    private static EffectivePermissionService.EffectivePermissionResult effective(boolean superAdmin, String... codes) {
-        return new EffectivePermissionService.EffectivePermissionResult(UUID.randomUUID(), Set.of(codes), List.of(), List.of(), superAdmin, false);
+    private static EffectivePermissionService.EffectivePermissionResult effective(String... codes) {
+        return new EffectivePermissionService.EffectivePermissionResult(UUID.randomUUID(), Set.of(codes), List.of(), List.of(), false);
     }
 
     private AccessReviewItem capture(UserAccount user, EffectivePermissionService.EffectivePermissionResult effective, int threshold, boolean mfaGlobal, Map<UUID, Instant> limited) {
@@ -55,8 +55,8 @@ class AccessReviewFactsTest {
 
     @Test
     void anAccountThatSignedInRecentlyIsNotFlaggedAndOneBeyondTheThresholdIs() {
-        AccessReviewItem recent = capture(user(daysAgo(3), daysAgo(500)), effective(false), 90, false, Map.of());
-        AccessReviewItem stale = capture(user(daysAgo(120), daysAgo(500)), effective(false), 90, false, Map.of());
+        AccessReviewItem recent = capture(user(daysAgo(3), daysAgo(500)), effective(), 90, false, Map.of());
+        AccessReviewItem stale = capture(user(daysAgo(120), daysAgo(500)), effective(), 90, false, Map.of());
 
         assertThat(recent.getInactiveDays()).isEqualTo(3);
         assertThat(recent.getInactiveFlag()).isFalse();
@@ -67,7 +67,7 @@ class AccessReviewFactsTest {
 
     @Test
     void theDayTheAccountWasCreatedCountsWhenThePersonNeverSignedIn() {
-        AccessReviewItem never = capture(user(null, daysAgo(200)), effective(false), 90, false, Map.of());
+        AccessReviewItem never = capture(user(null, daysAgo(200)), effective(), 90, false, Map.of());
 
         assertThat(never.getLastLoginAt()).isNull();
         assertThat(never.getInactiveDays()).isEqualTo(200);
@@ -76,7 +76,7 @@ class AccessReviewFactsTest {
 
     @Test
     void aThresholdOfZeroSwitchesTheFlagOffButStillShowsTheDays() {
-        AccessReviewItem item = capture(user(daysAgo(400), daysAgo(500)), effective(false), 0, false, Map.of());
+        AccessReviewItem item = capture(user(daysAgo(400), daysAgo(500)), effective(), 0, false, Map.of());
 
         assertThat(item.getInactiveFlag()).isFalse();
         assertThat(item.getInactiveDays()).isEqualTo(400);
@@ -84,8 +84,8 @@ class AccessReviewFactsTest {
 
     @Test
     void theThresholdIsInclusive() {
-        assertThat(capture(user(daysAgo(90), daysAgo(500)), effective(false), 90, false, Map.of()).getInactiveFlag()).isTrue();
-        assertThat(capture(user(daysAgo(89), daysAgo(500)), effective(false), 90, false, Map.of()).getInactiveFlag()).isFalse();
+        assertThat(capture(user(daysAgo(90), daysAgo(500)), effective(), 90, false, Map.of()).getInactiveFlag()).isTrue();
+        assertThat(capture(user(daysAgo(89), daysAgo(500)), effective(), 90, false, Map.of()).getInactiveFlag()).isFalse();
     }
 
     @Test
@@ -96,10 +96,10 @@ class AccessReviewFactsTest {
         requiredByAdmin.setMfaRequiredByAdmin(true);
         UserAccount plain = user(daysAgo(1), daysAgo(9));
 
-        assertThat(capture(enrolled, effective(false), 90, true, Map.of()).getMfaState()).isEqualTo("ENROLLED");
-        assertThat(capture(requiredByAdmin, effective(false), 90, false, Map.of()).getMfaState()).isEqualTo("REQUIRED_NOT_ENROLLED");
-        assertThat(capture(plain, effective(false), 90, true, Map.of()).getMfaState()).isEqualTo("REQUIRED_NOT_ENROLLED");
-        assertThat(capture(plain, effective(false), 90, false, Map.of()).getMfaState()).isEqualTo("NOT_ENROLLED");
+        assertThat(capture(enrolled, effective(), 90, true, Map.of()).getMfaState()).isEqualTo("ENROLLED");
+        assertThat(capture(requiredByAdmin, effective(), 90, false, Map.of()).getMfaState()).isEqualTo("REQUIRED_NOT_ENROLLED");
+        assertThat(capture(plain, effective(), 90, true, Map.of()).getMfaState()).isEqualTo("REQUIRED_NOT_ENROLLED");
+        assertThat(capture(plain, effective(), 90, false, Map.of()).getMfaState()).isEqualTo("NOT_ENROLLED");
     }
 
     @Test
@@ -107,21 +107,20 @@ class AccessReviewFactsTest {
         UserAccount limited = user(daysAgo(1), daysAgo(9));
         Instant end = Instant.now().plus(Duration.ofDays(5));
 
-        assertThat(capture(limited, effective(false), 90, false, Map.of(limited.getId(), end)).getTimeLimitedUntil()).isEqualTo(end);
-        assertThat(capture(user(daysAgo(1), daysAgo(9)), effective(false), 90, false, Map.of()).getTimeLimitedUntil()).isNull();
+        assertThat(capture(limited, effective(), 90, false, Map.of(limited.getId(), end)).getTimeLimitedUntil()).isEqualTo(end);
+        assertThat(capture(user(daysAgo(1), daysAgo(9)), effective(), 90, false, Map.of()).getTimeLimitedUntil()).isNull();
     }
 
     @Test
-    void theSodRulesABrokenCountIsTakenFromThePermissionsHeldAndLeftEmptyForASuperAdmin() {
+    void theSodRulesABrokenCountIsTakenFromThePermissionsHeld() {
         ReflectionTestUtils.setField(service, "sodConstraintService", sod);
         when(sod.countActiveViolations(Set.of("a.b.c", "d.e.f"))).thenReturn(2);
 
-        assertThat(capture(user(daysAgo(1), daysAgo(9)), effective(false, "a.b.c", "d.e.f"), 90, false, Map.of()).getOpenSodViolations()).isEqualTo(2);
-        assertThat(capture(user(daysAgo(1), daysAgo(9)), effective(true), 90, false, Map.of()).getOpenSodViolations()).isNull();
+        assertThat(capture(user(daysAgo(1), daysAgo(9)), effective("a.b.c", "d.e.f"), 90, false, Map.of()).getOpenSodViolations()).isEqualTo(2);
     }
 
     @Test
     void withoutTheSodServiceTheCountIsLeftEmptyInsteadOfGuessed() {
-        assertThat(capture(user(daysAgo(1), daysAgo(9)), effective(false, "a.b.c", "d.e.f"), 90, false, Map.of()).getOpenSodViolations()).isNull();
+        assertThat(capture(user(daysAgo(1), daysAgo(9)), effective("a.b.c", "d.e.f"), 90, false, Map.of()).getOpenSodViolations()).isNull();
     }
 }

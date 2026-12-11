@@ -39,7 +39,7 @@ export const SCREENS: Screen[] = [
   { page: "config-general", file: CONFIG + "GeneralTab.tsx", tabs: [["branding", "Branding"], ["sign-in", "Sign-in Screen"], ["appearance", "Appearance"], ["module-display", "Module Display"], ["system", "System"]] },
   { page: "config-security", file: CONFIG + "SecurityTab.tsx", tabs: [["password-rules", "Password Rules"], ["sessions-accounts", "Sessions & Accounts"], ["network-access", "Network Access"]], extra: { "network-access": CONFIG + "NetworkAccessPanel.tsx" } },
   { page: "config-notifications", file: CONFIG + "NotificationTab.tsx", tabs: [["channels-delivery", "Channels & Delivery"], ["email", "Email"]] },
-  { page: "config-integrations", file: CONFIG + "IntegrationsTabs.tsx", tabs: [["storage", "Storage"], ["storage-usage", "Storage Usage"], ["onlyoffice", "OnlyOffice"]] },
+  { page: "config-integrations", file: CONFIG + "IntegrationsTabs.tsx", tabs: [["storage", "Storage"], ["storage-usage", "Storage Usage"], ["onlyoffice", "OnlyOffice"], ["api-key", "API Key"]], extra: { "api-key": CONFIG + "ApiKeyTab.tsx" } },
   { page: "config-preview-file", file: CONFIG + "PreviewFileTab.tsx", tabs: [["onlyoffice-preview", "OnlyOffice Preview"], ["pdf-preview", "PDF Preview"]] },
   { page: "config-image-watermark", file: CONFIG + "ImageWatermarkTab.tsx", tabs: [["controlled-copy", "Controlled Copy"], ["specimen-signature", "Specimen Signature"]], extra: { "controlled-copy": CONFIG + "ImageWatermarkTab.tsx", "specimen-signature": CONFIG + "ImageWatermarkTab.tsx" } },
   { page: "config-features", file: CONFIG + "FeaturesTab.tsx" },

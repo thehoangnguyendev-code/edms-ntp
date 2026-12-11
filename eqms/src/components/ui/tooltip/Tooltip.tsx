@@ -8,18 +8,20 @@ interface TooltipProps {
   side?: "top" | "right" | "bottom" | "left";
   /** A disabled button receives no pointer, so its wrapper carries the tooltip that says why. */
   disabled?: boolean;
+  /** Nothing is shown, as while the menu of the control is open under it. The control stays where it is. */
+  hidden?: boolean;
   children: React.ReactElement;
 }
 
 /** White tooltip with black text, after the Base UI tooltip of Animate UI (it grows out of its control with a spring). */
-export const Tooltip = ({ label, side = "bottom", disabled = false, children }: TooltipProps) => {
+export const Tooltip = ({ label, side = "bottom", disabled = false, hidden = false, children }: TooltipProps) => {
   const [open, setOpen] = useState(false);
 
   return (
-    <BaseTooltip.Root open={open} onOpenChange={setOpen}>
+    <BaseTooltip.Root open={open && !hidden} onOpenChange={setOpen}>
       <BaseTooltip.Trigger delay={0} closeOnClick render={disabled ? <span className="inline-flex">{children}</span> : children} />
       <AnimatePresence>
-        {open && (
+        {open && !hidden && (
           <BaseTooltip.Portal keepMounted>
             <BaseTooltip.Positioner side={side} sideOffset={8} collisionPadding={8} className="z-[100]">
               <BaseTooltip.Popup

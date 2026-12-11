@@ -41,11 +41,32 @@ class MetadataControllerTest {
     }
 
     @Test
+    void emailAddressesAreGivenOnlyToTheScreensThatShowThem() {
+        UserAccount user = new UserAccount();
+        user.setId(UUID.randomUUID());
+        user.setFullName("Alice QA");
+        user.setEmail("alice@example.com");
+        when(userAccountRepository.findAllByStatus(UserStatus.Active)).thenReturn(List.of(user));
+        when(userAccountRepository.findMetadataLookupCandidates(eq(UserStatus.Active), eq(null), eq(null), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(user), PageRequest.of(0, 10), 1));
+
+        assertThat(controller.getUsersLookup(null, null).getBody()).extracting(MetadataController.UserLookupResponse::email).containsOnlyNulls();
+        assertThat(controller.getUsersLookupPaged(1, 10, null, null, "fullName", "asc").getBody().data())
+                .extracting(MetadataController.UserLookupResponse::email).containsOnlyNulls();
+
+        when(permissionEvaluationService.hasAnyPermission(any(), any(String[].class))).thenReturn(true);
+        assertThat(controller.getUsersLookup(null, null).getBody()).extracting(MetadataController.UserLookupResponse::email).containsExactly("alice@example.com");
+        assertThat(controller.getUsersLookupPaged(1, 10, null, null, "fullName", "asc").getBody().data())
+                .extracting(MetadataController.UserLookupResponse::email).containsExactly("alice@example.com");
+    }
+
+    @Test
     void pagedLookup_trimsSearch_capsLimit_andReturnsOnlyTheRequestedPage() {
         UserAccount user = new UserAccount();
         user.setId(UUID.randomUUID());
         user.setFullName("Alice QA");
         user.setEmail("alice@example.com");
+        when(permissionEvaluationService.hasAnyPermission(any(), any(String[].class))).thenReturn(true);
         PageRequest expectedPage = PageRequest.of(0, 100);
         when(userAccountRepository.findMetadataLookupCandidates(eq(UserStatus.Active), eq("alice@example.com"), eq(null), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(user), expectedPage, 101));

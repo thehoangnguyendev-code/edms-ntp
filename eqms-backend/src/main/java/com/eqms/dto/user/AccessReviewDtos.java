@@ -69,7 +69,6 @@ public final class AccessReviewDtos {
             String userStatusLabel,
             String accessProfiles,
             int permissionCount,
-            boolean superAdmin,
             java.time.Instant lastLoginAt,
             Integer inactiveDays,
             Boolean inactive,

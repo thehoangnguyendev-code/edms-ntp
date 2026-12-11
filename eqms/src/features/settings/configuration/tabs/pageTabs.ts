@@ -5,7 +5,7 @@
 export const NOTIFICATION_TAB_IDS = ['channels-delivery', 'email', 'history'] as const;
 export type NotificationTabId = (typeof NOTIFICATION_TAB_IDS)[number];
 
-export const INTEGRATION_TAB_IDS = ['storage', 'storage-usage', 'onlyoffice', 'history'] as const;
+export const INTEGRATION_TAB_IDS = ['storage', 'storage-usage', 'onlyoffice', 'api-key', 'history'] as const;
 export type IntegrationTabId = (typeof INTEGRATION_TAB_IDS)[number];
 
 export const PREVIEW_TAB_IDS = ['onlyoffice-preview', 'pdf-preview', 'history'] as const;

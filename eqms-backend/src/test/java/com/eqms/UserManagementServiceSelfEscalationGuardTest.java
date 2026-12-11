@@ -123,6 +123,19 @@ class UserManagementServiceSelfEscalationGuardTest {
         when(authorizationEngineService.authorize(any(AuthorizationRequest.class))).thenReturn(decision);
     }
 
+    /** Only a holder of the assign permission may give an account its Access Profiles, also while creating it. */
+    @Test
+    void createUser_withAccessProfilesWithoutAssignPermission_isDenied() {
+        when(currentUserService.requireCurrentUser()).thenReturn(otherAdmin);
+        when(permissionEvaluationService.hasPermission(otherAdmin, "security.access_profiles.assign")).thenReturn(false);
+        com.eqms.dto.user.CreateUserRequest request = mock(com.eqms.dto.user.CreateUserRequest.class);
+        when(request.accessProfileIds()).thenReturn(List.of(UUID.randomUUID().toString()));
+
+        assertThrows(AccessDeniedException.class, () -> userManagementService.createUser(request, httpRequest()));
+        verify(userRepository, never()).save(any());
+        verifyNoInteractions(userAccessProfileRepository);
+    }
+
     @Test
     void suspendUser_engineDeniesOutOfScope_isBlockedWithOwnAccountMessage() {
         when(currentUserService.requireCurrentUser()).thenReturn(target);

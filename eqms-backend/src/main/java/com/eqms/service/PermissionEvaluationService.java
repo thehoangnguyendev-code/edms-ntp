@@ -40,14 +40,6 @@ public class PermissionEvaluationService {
         this.effectivePermissionService = effectivePermissionService;
     }
 
-    /** True only if the user holds an active Access Profile with code SYSTEM_SUPER_ADMIN. */
-    public boolean isSuperAdmin(UserAccount user) {
-        if (user == null || user.getId() == null) {
-            return false;
-        }
-        return effectivePermissionService.getEffectivePermissionResult(user).systemSuperAdmin();
-    }
-
     public Set<String> getPermissionCodes(UserAccount user) {
         if (user == null || user.getId() == null) {
             return Set.of();
@@ -73,11 +65,7 @@ public class PermissionEvaluationService {
         permissionCache.clear();
     }
 
-    /**
-     * Per GMP Segregation of Duties (see V243__seed_system_super_admin_permission_set.sql),
-     * SYSTEM_SUPER_ADMIN receives no implicit wildcard grant here — every permission,
-     * including for that profile, must be resolved from actual Access Profile assignments.
-     */
+    /** No account holds anything implicitly: every permission is resolved from the Access Profiles assigned to the user. */
     public boolean hasPermission(UserAccount user, String code) {
         if (!StringUtils.hasText(code) || user == null) {
             return false;

@@ -359,3 +359,146 @@
   [data-under-left] .matrix-edge-left::after,
   [data-under-right] .matrix-edge-right::before { opacity: 1; }
 }
+
+/* A panel beside the page (assistant, pinned notifications) narrows the page while the window stays wide, so Tailwind's breakpoints do not see it.
+   MainLayout marks the page column from its real width: "narrow" shows grids of 3 to 6 columns in two, "tight" shows them all in one. */
+@media (min-width: 768px) {
+  [data-page-width="narrow"] .md\:grid-cols-3,
+  [data-page-width="narrow"] .md\:grid-cols-4,
+  [data-page-width="narrow"] .md\:grid-cols-5,
+  [data-page-width="narrow"] .md\:grid-cols-6 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  [data-page-width="narrow"] .md\:col-span-3,
+  [data-page-width="narrow"] .md\:col-span-4,
+  [data-page-width="narrow"] .md\:col-span-5,
+  [data-page-width="narrow"] .md\:col-span-6 {
+    grid-column: 1 / -1;
+  }
+  /* a main column beside a side column: one under the other */
+  [data-page-width="narrow"] .md\:grid-cols-3:has(> .md\:col-span-2) > * {
+    grid-column: 1 / -1;
+  }
+  [data-page-width="tight"] .md\:grid-cols-2,
+  [data-page-width="tight"] .md\:grid-cols-3,
+  [data-page-width="tight"] .md\:grid-cols-4,
+  [data-page-width="tight"] .md\:grid-cols-5,
+  [data-page-width="tight"] .md\:grid-cols-6 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-page-width="tight"] .md\:col-span-2,
+  [data-page-width="tight"] .md\:col-span-3,
+  [data-page-width="tight"] .md\:col-span-4,
+  [data-page-width="tight"] .md\:col-span-5,
+  [data-page-width="tight"] .md\:col-span-6 {
+    grid-column: 1 / -1;
+  }
+}
+@media (min-width: 1024px) {
+  [data-page-width="narrow"] .lg\:grid-cols-3,
+  [data-page-width="narrow"] .lg\:grid-cols-4,
+  [data-page-width="narrow"] .lg\:grid-cols-5,
+  [data-page-width="narrow"] .lg\:grid-cols-6 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  [data-page-width="narrow"] .lg\:col-span-3,
+  [data-page-width="narrow"] .lg\:col-span-4,
+  [data-page-width="narrow"] .lg\:col-span-5,
+  [data-page-width="narrow"] .lg\:col-span-6 {
+    grid-column: 1 / -1;
+  }
+  /* a main column beside a side column: one under the other */
+  [data-page-width="narrow"] .lg\:grid-cols-3:has(> .lg\:col-span-2) > * {
+    grid-column: 1 / -1;
+  }
+  [data-page-width="tight"] .lg\:grid-cols-2,
+  [data-page-width="tight"] .lg\:grid-cols-3,
+  [data-page-width="tight"] .lg\:grid-cols-4,
+  [data-page-width="tight"] .lg\:grid-cols-5,
+  [data-page-width="tight"] .lg\:grid-cols-6 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-page-width="tight"] .lg\:col-span-2,
+  [data-page-width="tight"] .lg\:col-span-3,
+  [data-page-width="tight"] .lg\:col-span-4,
+  [data-page-width="tight"] .lg\:col-span-5,
+  [data-page-width="tight"] .lg\:col-span-6 {
+    grid-column: 1 / -1;
+  }
+}
+@media (min-width: 1280px) {
+  [data-page-width="narrow"] .xl\:grid-cols-3,
+  [data-page-width="narrow"] .xl\:grid-cols-4,
+  [data-page-width="narrow"] .xl\:grid-cols-5,
+  [data-page-width="narrow"] .xl\:grid-cols-6 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  [data-page-width="narrow"] .xl\:col-span-3,
+  [data-page-width="narrow"] .xl\:col-span-4,
+  [data-page-width="narrow"] .xl\:col-span-5,
+  [data-page-width="narrow"] .xl\:col-span-6 {
+    grid-column: 1 / -1;
+  }
+  /* a main column beside a side column: one under the other */
+  [data-page-width="narrow"] .xl\:grid-cols-3:has(> .xl\:col-span-2) > * {
+    grid-column: 1 / -1;
+  }
+  [data-page-width="tight"] .xl\:grid-cols-2,
+  [data-page-width="tight"] .xl\:grid-cols-3,
+  [data-page-width="tight"] .xl\:grid-cols-4,
+  [data-page-width="tight"] .xl\:grid-cols-5,
+  [data-page-width="tight"] .xl\:grid-cols-6 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-page-width="tight"] .xl\:col-span-2,
+  [data-page-width="tight"] .xl\:col-span-3,
+  [data-page-width="tight"] .xl\:col-span-4,
+  [data-page-width="tight"] .xl\:col-span-5,
+  [data-page-width="tight"] .xl\:col-span-6 {
+    grid-column: 1 / -1;
+  }
+}
+@media (min-width: 1536px) {
+  [data-page-width="narrow"] . xl\:grid-cols-3,
+  [data-page-width="narrow"] . xl\:grid-cols-4,
+  [data-page-width="narrow"] . xl\:grid-cols-5,
+  [data-page-width="narrow"] . xl\:grid-cols-6 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  [data-page-width="narrow"] . xl\:col-span-3,
+  [data-page-width="narrow"] . xl\:col-span-4,
+  [data-page-width="narrow"] . xl\:col-span-5,
+  [data-page-width="narrow"] . xl\:col-span-6 {
+    grid-column: 1 / -1;
+  }
+  /* a main column beside a side column: one under the other */
+  [data-page-width="narrow"] . xl\:grid-cols-3:has(> . xl\:col-span-2) > * {
+    grid-column: 1 / -1;
+  }
+  [data-page-width="tight"] . xl\:grid-cols-2,
+  [data-page-width="tight"] . xl\:grid-cols-3,
+  [data-page-width="tight"] . xl\:grid-cols-4,
+  [data-page-width="tight"] . xl\:grid-cols-5,
+  [data-page-width="tight"] . xl\:grid-cols-6 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-page-width="tight"] . xl\:col-span-2,
+  [data-page-width="tight"] . xl\:col-span-3,
+  [data-page-width="tight"] . xl\:col-span-4,
+  [data-page-width="tight"] . xl\:col-span-5,
+  [data-page-width="tight"] . xl\:col-span-6 {
+    grid-column: 1 / -1;
+  }
+}
+
+/* The assistant's "where to press" note rises from below the screen's bottom corner. */
+@keyframes assistant-hint-in {
+  from { opacity: 0; transform: translateY(calc(100% + 1rem)); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.assistant-hint-in { animation: assistant-hint-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .assistant-hint-in { animation: none; }
+}

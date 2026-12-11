@@ -94,19 +94,13 @@ public class SecureFileAccessService {
                     "User account is inactive.", null, action, objectType, objectId);
         }
 
-        // 2. GMP Segregation of Duties: SYSTEM_SUPER_ADMIN is not exempt from file access
+        // 2. GMP Segregation of Duties: no account is exempt from file access
         // permission checks — it must hold the required permission like any other user (see
         // V243__seed_system_super_admin_permission_set.sql).
-        //
-        // GMP decision (HDR-AUTH-001): a direct stakeholder of the underlying Document/Revision
-        // (Author/Co-author/Reviewer/Approver/Admin-DCO — see DocumentAuthorizationService
-        // #isDirectStakeholder) bypasses the separate preview permission requirement, since they
-        // already passed the record's own View Detail gate. Indirect/broad viewers still need it.
-        // This bypass never applies to DOWNLOAD (see evaluateBusinessRules' unconditional deny).
+        // Previewing a file asks for no permission (V972): whoever may open the record may read it, and the caller
+        // checks that record access before asking here.
         String requiredPermission = resolveRequiredPermission(action, objectType);
-        boolean isPreviewAction = action == FileAccessAction.VIEW_PREVIEW || action == FileAccessAction.VIEW_ONLINE;
-        boolean stakeholderPreviewBypass = isPreviewAction && context != null && context.getBool("isDirectStakeholder", false);
-        if (requiredPermission != null && !stakeholderPreviewBypass && !hasFilePermission(user, requiredPermission, context)) {
+        if (requiredPermission != null && !hasFilePermission(user, requiredPermission, context)) {
             return FileAccessDecision.denied("MISSING_PERMISSION",
                     "You do not have permission to perform this action.",
                     requiredPermission, action, objectType, objectId);
@@ -157,42 +151,19 @@ public class SecureFileAccessService {
 
     private String resolveRequiredPermission(FileAccessAction action, FileObjectType objectType) {
         return switch (objectType) {
-            case REVISION -> switch (action) {
-                case VIEW_PREVIEW -> "documents.revision.preview";
+            case REVISION, SOURCE_DOCX -> switch (action) {
+                // Direct download of the source file is not a supported capability -- see
+                // evaluateBusinessRules(), which denies DOWNLOAD unconditionally.
                 case UPLOAD, REPLACE -> "documents.revision.upload_source";
                 case EDIT_ONLINE -> "documents.revision.edit_onlyoffice";
                 case SYNC_TO_OFFICE, SYNC_FROM_OFFICE -> "documents.revision.sync_onlyoffice";
                 default -> null;
             };
-            case REVIEW_SNAPSHOT -> "documents.revision.preview";
-            case PUBLISHED_PDF -> switch (action) {
-                case VIEW_PREVIEW, VIEW_ONLINE -> "documents.document.preview_published";
-                case GENERATE_PUBLISHED_PDF -> "documents.revision.publish";
-                default -> null;
-            };
-            case SOURCE_DOCX -> switch (action) {
-                // Preview is read-only review access. Direct download of the source file is no
-                // longer a supported capability -- see evaluateBusinessRules(), which denies
-                // DOWNLOAD unconditionally for this object type regardless of permission.
-                case VIEW_PREVIEW -> "documents.revision.preview";
-                case UPLOAD, REPLACE -> "documents.revision.upload_source";
-                case EDIT_ONLINE -> "documents.revision.edit_onlyoffice";
-                case SYNC_TO_OFFICE, SYNC_FROM_OFFICE -> "documents.revision.sync_onlyoffice";
-                default -> null;
-            };
-            case CONTROLLED_COPY -> switch (action) {
-                case VIEW_PREVIEW, VIEW_ONLINE -> "documents.controlled_copy.view_file";
-                case DOWNLOAD -> "documents.controlled_copy.download_file";
-                default -> null;
-            };
+            case PUBLISHED_PDF -> action == FileAccessAction.GENERATE_PUBLISHED_PDF ? "documents.revision.publish" : null;
+            case CONTROLLED_COPY -> action == FileAccessAction.DOWNLOAD ? "documents.controlled_copy.download_file" : null;
             case CONTROLLED_COPY_EVIDENCE -> switch (action) {
-                case VIEW_EVIDENCE, VIEW_PREVIEW -> "documents.controlled_copy.view_evidence";
                 case DOWNLOAD_EVIDENCE, DOWNLOAD -> "documents.controlled_copy.download_evidence";
                 case UPLOAD_EVIDENCE, UPLOAD -> "documents.controlled_copy.upload_evidence";
-                default -> null;
-            };
-            case DOCUMENT -> switch (action) {
-                case VIEW_PREVIEW -> "documents.document.preview_published";
                 default -> null;
             };
             // Publishing workspace
@@ -228,6 +199,7 @@ public class SecureFileAccessService {
                 && (objectType == FileObjectType.REVISION
                     || objectType == FileObjectType.SOURCE_DOCX
                     || objectType == FileObjectType.PUBLISHED_PDF
+                    || objectType == FileObjectType.REVIEW_SNAPSHOT
                     || objectType == FileObjectType.DOCUMENT)) {
             return FileAccessDecision.denied("DOWNLOAD_NOT_SUPPORTED",
                     "Direct download of the source or master document is not permitted. "

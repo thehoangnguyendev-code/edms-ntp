@@ -277,16 +277,12 @@ public class RevisionActionCapabilityService {
             );
         }
 
-        // GMP decision (HDR-AUTH-001): a direct stakeholder (already passed
-        // documentAuthorizationService.requireCanViewRevision in getCapabilities()) bypasses the
-        // separate preview permission.
-        boolean isDirectStakeholder = documentAuthorizationService.isDirectStakeholder(user, revision);
         FileAccessDecision decision = secureFileAccessService.check(
                 user,
                 FileAccessAction.VIEW_PREVIEW,
                 objectType,
                 revision.getId(),
-                FileAccessContext.ofRevision(revision, isDirectStakeholder)
+                FileAccessContext.ofRevision(revision)
         );
         return toDecision(decision, resolveRequiredPermissionCode(FileAccessAction.VIEW_PREVIEW, objectType));
     }
@@ -414,12 +410,11 @@ public class RevisionActionCapabilityService {
 
     private String resolveRequiredPermissionCode(FileAccessAction action, FileObjectType objectType) {
         return switch (action) {
-            case VIEW_PREVIEW -> "documents.revision.preview";
             case UPLOAD -> "documents.revision.upload_source";
             case REPLACE -> "documents.revision.upload_source";
             case EDIT_ONLINE -> "documents.revision.edit_onlyoffice";
             case SYNC_TO_OFFICE, SYNC_FROM_OFFICE -> "documents.revision.sync_onlyoffice";
-            default -> "documents.revision.preview";
+            default -> null; // previewing asks for no permission (V972)
         };
     }
 

@@ -590,13 +590,13 @@ public class ControlledCopyService {
      * The PDF of this copy for an authorised signed-in user (Document tab): the stored issued file while valid; the same file with a
      * server-drawn status text once it is withdrawn or cancelled; and, before distribution, a preview composed exactly as it would be
      * issued (nothing is stored) marked "PREVIEW - NOT ISSUED". Read-only: no download/print counter is consumed.
+     * Whoever may see the record may read it (owner 2026-12-10).
      */
     @Transactional
     public FileDownload viewIssuedDocument(UUID id) {
         UserAccount currentUser = currentUserService.requireCurrentUser();
         ControlledCopyRecord copy = requireControlledCopyForDetail(id);
-        if (!canViewControlledCopy(currentUser, copy)
-                || !permissionEvaluationService.hasPermission(currentUser, "documents.controlled_copy.view_file")) {
+        if (!canSeeControlledCopyRecord(currentUser, copy)) {
             throw new AccessDeniedException("Controlled copy access denied");
         }
         String status = copy.getStatusCode() == null ? "" : copy.getStatusCode().trim().toUpperCase(Locale.ROOT);

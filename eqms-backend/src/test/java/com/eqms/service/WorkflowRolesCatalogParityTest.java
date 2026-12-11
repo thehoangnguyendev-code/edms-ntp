@@ -112,7 +112,6 @@ class WorkflowRolesCatalogParityTest {
                 RevisionWorkflowAction.OPEN_PUBLISHING_WORKSPACE,
                 revision.getId(),
                 "READY_FOR_PUBLISHING",
-                false,
                 false
         ));
 

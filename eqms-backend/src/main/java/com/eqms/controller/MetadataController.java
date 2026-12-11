@@ -59,6 +59,18 @@ public class MetadataController {
     }
 
     /** The Access Profiles of other people are shown only to someone who may view Access Profiles; pickers do not need them. */
+    /** The screens whose person lists show the e-mail address: the document pickers, requesting a copy, user management, access profiles and the workflow actor picker. */
+    private static final String[] EMAIL_SCREENS = java.util.stream.Stream.concat(
+            SecurityEligibleUsersController.ELIGIBLE_LOOKUP_REQUESTERS.values().stream().flatMap(java.util.Set::stream),
+            java.util.stream.Stream.of("documents.controlled_copy.request", "documents.uncontrolled_copy.request", "settings.user.view",
+                    "security.access_profiles.view", "security.workflow_authorization.view", "security.workflow_authorization.manage"))
+            .distinct().toArray(String[]::new);
+
+    /** Names, departments and positions are the company directory; the e-mail address is given only to the screens that show it. */
+    private boolean canSeeEmailAddresses() {
+        return permissionEvaluationService.hasAnyPermission(currentUserService.requireCurrentUser(), EMAIL_SCREENS);
+    }
+
     private boolean canSeeAccessProfiles() {
         return permissionEvaluationService.hasPermission(currentUserService.requireCurrentUser(), "security.access_profiles.view");
     }
@@ -93,6 +105,7 @@ public class MetadataController {
         String searchFilter = StringUtils.hasText(search) ? search.trim().toLowerCase(Locale.ROOT) : null;
 
         boolean showProfiles = canSeeAccessProfiles();
+        boolean showEmail = canSeeEmailAddresses();
         List<UserAccount> activeUsers = userAccountRepository.findAllByStatus(UserStatus.Active);
 
         List<UserLookupResponse> results = activeUsers.stream()
@@ -118,7 +131,7 @@ public class MetadataController {
                         user.getBusinessUnit(),
                         user.getPosition(),
                         user.getEmployeeCode(),
-                        user.getEmail()
+                        showEmail ? user.getEmail() : null
                 ))
                 .toList();
 
@@ -174,16 +187,17 @@ public class MetadataController {
                                 assignment.getAccessProfile().getName()), Collectors.toList())
                 ));
 
+        boolean showEmail = !userIds.isEmpty() && canSeeEmailAddresses();
         List<UserLookupResponse> data = userPage.getContent().stream()
-                .map(user -> toLookupResponse(user, profilesByUser.getOrDefault(user.getId(), List.of())))
+                .map(user -> toLookupResponse(user, profilesByUser.getOrDefault(user.getId(), List.of()), showEmail))
                 .toList();
         return ResponseEntity.ok(new PageResponse<>(data, new PaginationResponse(
                 safePage, safeLimit, userPage.getTotalElements(), userPage.getTotalPages())));
     }
 
-    private UserLookupResponse toLookupResponse(UserAccount user, List<AccessProfileLookupResponse> accessProfiles) {
+    private UserLookupResponse toLookupResponse(UserAccount user, List<AccessProfileLookupResponse> accessProfiles, boolean showEmail) {
         return new UserLookupResponse(
                 user.getId().toString(), user.getUsername(), user.getFullName(), accessProfiles,
-                user.getDepartment(), user.getBusinessUnit(), user.getPosition(), user.getEmployeeCode(), user.getEmail());
+                user.getDepartment(), user.getBusinessUnit(), user.getPosition(), user.getEmployeeCode(), showEmail ? user.getEmail() : null);
     }
 }

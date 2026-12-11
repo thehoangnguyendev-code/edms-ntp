@@ -105,8 +105,6 @@ public class UncontrolledCopyService {
     public static final String P_CANCEL = "documents.uncontrolled_copy.cancel_request";
     public static final String P_DISTRIBUTE = "documents.uncontrolled_copy.distribute";
     public static final String P_VIEW = "documents.uncontrolled_copy.view";
-    public static final String P_VIEW_FILE = "documents.uncontrolled_copy.view_file";
-    public static final String P_PREVIEW_FILE = "documents.uncontrolled_copy.preview_file";
     public static final String P_DOWNLOAD_FILE = "documents.uncontrolled_copy.download_file";
     private static final String P_REQUEST_FOR_OTHERS = "documents.workspace.operate";
 
@@ -1169,13 +1167,14 @@ public class UncontrolledCopyService {
     }
 
     private boolean canPreview(UserAccount user, UncontrolledCopyRecord copy) {
-        if (!StringUtils.hasText(copy.getUncontrolledCopyFilePath())
-                || !permissionEvaluationService.hasAnyPermission(user, P_PREVIEW_FILE, P_VIEW_FILE)) {
+        if (!StringUtils.hasText(copy.getUncontrolledCopyFilePath())) {
             return false;
         }
         boolean documentControl = permissionEvaluationService.hasPermission(user, P_DISTRIBUTE);
         if (STATUS_DISTRIBUTED.equals(copy.getStatusCode()) && !isExpired(copy)) {
-            return documentControl || isOwnRequest(user, copy) || isRecipient(user, copy);
+            // reading the file: also whoever is named in the flow and so sees the record (owner 2026-12-10); download keeps its own rule
+            return documentControl || isOwnRequest(user, copy) || isRecipient(user, copy)
+                    || documentAuthorizationService.isNamedInFlowOfUncontrolledCopy(user, copy.getRevision());
         }
         return false;
     }

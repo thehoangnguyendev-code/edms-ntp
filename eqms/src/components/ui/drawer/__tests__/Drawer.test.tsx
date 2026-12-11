@@ -38,7 +38,9 @@ describe('Shared Training-style Drawer', () => {
     fireEvent.keyDown(document, { key: 'Escape' }); fireEvent.keyDown(document, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument(), EXIT_WAIT);
     expect(onClose).toHaveBeenCalledTimes(1); expect(onExited).toHaveBeenCalledTimes(1);
-    expect(document.body.style.overflow).toBe('auto'); expect(trigger).toHaveFocus(); trigger.remove();
+    // the page is unlocked by an effect cleanup, which React may run a moment after the dialog has left the document
+    await waitFor(() => { expect(document.body.style.overflow).toBe('auto'); expect(trigger).toHaveFocus(); });
+    trigger.remove();
   });
 
   it('external closing runs onExited without calling onClose and permits reopening', async () => {

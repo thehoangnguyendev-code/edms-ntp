@@ -1,11 +1,10 @@
 import React, { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
-import { ArrowLeft, ImageOff, X } from "lucide-react";
+import { ImageOff } from "lucide-react";
 import { documentApi } from "@/api/documents";
 import { formatDateTime } from "@/utils/format";
 import type { ControlledCopyEvidenceFile } from "@/features/documents/controlled-copies/controlledCopies.types";
 import { tr } from "@/i18n";
-import { ModalExitMarker } from "@/components/ui/modal/ModalExit";
+import { ImageLightbox } from "@/components/ui/image-lightbox/ImageLightbox";
 
 interface EvidenceTabProps {
   controlledCopyId: string;
@@ -52,19 +51,6 @@ export const EvidenceTab: React.FC<EvidenceTabProps> = ({ controlledCopyId, evid
   }, [controlledCopyId, evidence.map((item) => item.id).join(",")]);
 
   const lightboxItem = evidence.find((item) => item.id === lightboxId) || null;
-  const lightboxIndex = lightboxItem ? evidence.findIndex((item) => item.id === lightboxItem.id) : -1;
-
-  useEffect(() => {
-    if (!lightboxItem) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setLightboxId(null);
-      if (evidence.length < 2) return;
-      if (event.key === "ArrowLeft") setLightboxId(evidence[lightboxIndex > 0 ? lightboxIndex - 1 : evidence.length - 1].id);
-      if (event.key === "ArrowRight") setLightboxId(evidence[lightboxIndex < evidence.length - 1 ? lightboxIndex + 1 : 0].id);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [evidence, lightboxIndex, lightboxItem]);
 
   if (evidence.length === 0) {
     return (
@@ -110,25 +96,11 @@ export const EvidenceTab: React.FC<EvidenceTabProps> = ({ controlledCopyId, evid
         ))}
       </div>
 
-      {lightboxItem && objectUrls[lightboxItem.id] && createPortal(
-        <div><ModalExitMarker />
-          <div className="fixed inset-0 z-[9998] bg-black/90" onClick={() => setLightboxId(null)} aria-hidden="true" />
-          <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 md:p-5">
-            <button type="button" onClick={() => setLightboxId(null)} className="absolute right-3 top-3 z-10 rounded-full bg-white/10 p-2 text-white hover:bg-white/20" aria-label={tr("Close image viewer")}>
-              <X className="h-5 w-5 md:h-6 md:w-6" />
-            </button>
-            <div className="relative flex h-full w-full items-center justify-center" onClick={(event) => event.stopPropagation()}>
-              <img src={objectUrls[lightboxItem.id]} alt={lightboxItem.fileName} className="max-h-[calc(100vh-7rem)] max-w-[calc(100vw-4rem)] rounded-lg object-contain shadow-2xl" />
-              {evidence.length > 1 && <>
-                <button type="button" onClick={() => setLightboxId(evidence[lightboxIndex > 0 ? lightboxIndex - 1 : evidence.length - 1].id)} className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-white/10 p-2 text-white hover:bg-white/20 md:left-4 md:p-3" aria-label={tr("Previous evidence image")}><ArrowLeft className="h-5 w-5 md:h-6 md:w-6" /></button>
-                <button type="button" onClick={() => setLightboxId(evidence[lightboxIndex < evidence.length - 1 ? lightboxIndex + 1 : 0].id)} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-white/10 p-2 text-white hover:bg-white/20 md:right-4 md:p-3" aria-label={tr("Next evidence image")}><ArrowLeft className="h-5 w-5 rotate-180 md:h-6 md:w-6" /></button>
-              </>}
-              <div className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-black/70 px-3 py-1.5 text-xs font-medium text-white md:bottom-4 md:px-4 md:py-2">{lightboxIndex + 1} / {evidence.length}</div>
-            </div>
-          </div>
-        </div>,
-        window.document.body,
-      )}
+      <ImageLightbox
+        images={evidence.filter((item) => objectUrls[item.id]).map((item) => ({ src: objectUrls[item.id], name: item.fileName }))}
+        index={lightboxItem && objectUrls[lightboxItem.id] ? evidence.filter((item) => objectUrls[item.id]).findIndex((item) => item.id === lightboxItem.id) : null}
+        onChange={(next) => setLightboxId(next === null ? null : evidence.filter((item) => objectUrls[item.id])[next].id)}
+      />
     </div>
   );
 };

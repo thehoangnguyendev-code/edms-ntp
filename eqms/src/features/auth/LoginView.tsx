@@ -1,7 +1,8 @@
 ﻿import React, { useState, useCallback, useEffect } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button/Button";
-import { FullPageLoading } from "@/components/ui/loading/Loading";
+import { ButtonLoading } from "@/components/ui/loading/Loading";
+import { SlowSignInNote } from "./components/SlowSignInNote";
 import { cn } from "@/components/ui/utils";
 import { resetViewportZoom, blurActiveInput } from "@/utils/viewport";
 import { BrandLogo, useBranding } from "@/components/branding/BrandLogo";
@@ -25,7 +26,7 @@ import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 // ============================================================================
 
 const MIN_PASSWORD_LENGTH = 6;
-
+/** After this long without an answer the screen says that it is still working. */
 const ERROR_MESSAGES = {
   USERNAME_REQUIRED: "Username or email is required",
   PASSWORD_REQUIRED: "Password is required",
@@ -273,7 +274,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onForgotPassword 
           if (result.passwordManagerEligible) {
             // the Split screen opens to both sides; the Classic one sends its logo to the sidebar
             split ??= captureSplitScreen();
-            if (split) startSplitReveal(split);
+            if (split) startSplitReveal(split, tr("Sign-in successful"));
             else startLoginLogoTransition(logo);
             setIsSignInAccepted(true);
           }
@@ -304,6 +305,9 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onForgotPassword 
   // RENDER
   // ========================================================================
 
+  // the wait is shown on the button that was pressed; the page itself stays as it is
+  const slowNote = <SlowSignInNote busy={isLoading} />;
+
   return (
     <>
       <AlertModal
@@ -315,7 +319,6 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onForgotPassword 
         confirmText={t("shell.close", "Close")}
       />
 
-      {isLoading && <FullPageLoading text={t("auth.signingIn", "Signing in...")} />}
       {isSplit ? (
         <LoginSplitLayout
           logo={<div data-login-logo><BrandLogo className="h-8 w-auto object-contain sm:h-9" /></div>}
@@ -396,9 +399,10 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onForgotPassword 
                 </button>
               </div>
 
-              <Button type="submit" size="default" className={SPLIT_UI.button} disabled={isLoading} aria-busy={isLoading}>
-                {t("auth.signIn", "Sign In")}
+              <Button type="submit" size="default" className={SPLIT_UI.button} disabled={isLoading} aria-busy={isLoading} data-sign-in="">
+                {isLoading ? <ButtonLoading text="Checking..." light /> : t("auth.signIn", "Sign In")}
               </Button>
+              {slowNote}
             </form>
           )}
         </LoginSplitLayout>
@@ -514,8 +518,9 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, onForgotPassword 
                 disabled={isLoading}
                 aria-busy={isLoading}
               >
-                <span className="tracking-wide">{t("auth.signIn", "Sign In")}</span>
+                {isLoading ? <ButtonLoading text="Checking..." light /> : <span className="tracking-wide">{t("auth.signIn", "Sign In")}</span>}
               </Button>
+              {slowNote}
             </form>
             )}
 

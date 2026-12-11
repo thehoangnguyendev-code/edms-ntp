@@ -400,7 +400,7 @@ export const AccessReviewCampaignDetailView: React.FC = () => {
       label: "Permissions",
       sort: { direction: sortKey === "permissionCount" ? sortDir : undefined, onSort: () => handleSort("permissionCount") },
       cellClassName: "text-slate-700",
-      cell: (item) => (item.superAdmin ? "All (super admin)" : item.permissionCount),
+      cell: (item) => (item.permissionCount < 0 ? tr("All") : item.permissionCount),
     },
     {
       id: "lastSignIn",
@@ -441,7 +441,7 @@ export const AccessReviewCampaignDetailView: React.FC = () => {
       label: tr("SoD Conflicts"),
       cellClassName: "text-slate-700",
       cell: (item) =>
-        item.superAdmin ? (
+        item.permissionCount < 0 ? (
           <span className="text-slate-400" title={tr("Holds every permission")}>{tr("All")}</span>
         ) : item.openSodViolations == null ? (
           <span className="text-slate-400">{tr("Not captured")}</span>
@@ -457,10 +457,9 @@ export const AccessReviewCampaignDetailView: React.FC = () => {
       label: "Flags",
       cell: (item) => (
         <div className="flex flex-wrap gap-1">
-          {item.superAdmin && <Badge color="purple" size="sm">{tr("Super Admin")}</Badge>}
-          {!item.superAdmin && item.permissionCount === 0 && <Badge color="slate" size="sm">{tr("No Permissions")}</Badge>}
+          {item.permissionCount === 0 && <Badge color="slate" size="sm">{tr("No Permissions")}</Badge>}
           {item.inactive && <Badge color={statusColor("INACTIVE")} size="sm">{tr("Inactive")}</Badge>}
-          {!item.superAdmin && item.permissionCount !== 0 && !item.inactive && <span className="text-slate-400">—</span>}
+          {item.permissionCount !== 0 && !item.inactive && <span className="text-slate-400">—</span>}
         </div>
       ),
     },

@@ -1,0 +1,15 @@
+[
+  { "permission": "documents.document.create", "page": "doc-all", "button": "New Document" },
+  { "permission": "documents.document.obsolete", "page": "doc-all", "button": "Obsolete", "open": true },
+  { "permission": "documents.revision.upload_source", "page": "doc-all", "button": "Upload Revision", "open": true },
+  { "permission": "documents.revision.submit_review", "page": "rev-owned-me", "button": "Submit for Review", "open": true },
+  { "permission": "documents.revision.review", "page": "pending-review", "button": "Complete Review", "open": true },
+  { "permission": "documents.revision.reject_review", "page": "pending-review", "button": "Reject", "open": true },
+  { "permission": "documents.revision.approve", "page": "pending-approval", "button": "Complete Approval", "open": true },
+  { "permission": "documents.revision.reject_approval", "page": "pending-approval", "button": "Reject", "open": true },
+  { "permission": "documents.revision.publish", "page": "rev-all", "button": "Publish", "open": true },
+  { "permission": "documents.revision.cancel", "page": "rev-all", "button": "Cancel Revision", "open": true },
+  { "permission": "documents.controlled_copy.distribute", "page": "cc-ready", "button": "Distribute", "open": true },
+  { "permission": "documents.uncontrolled_copy.distribute", "page": "uc-ready", "button": "Distribute", "open": true },
+  { "permission": "training.activity.organize", "page": "training-activities", "button": "New Training Activity" }
+]

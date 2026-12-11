@@ -22,7 +22,6 @@ import { ROUTES } from '@/config/routes';
 import logoNoBg from '@/assets/images/logo_nobg.png';
 import { useBranding } from '@/components/branding/BrandLogo';
 import { LoginLogoTarget } from '@/components/branding/SidebarLoginLogo';
-import { DEFAULT_SYSTEM_HEADER_TITLE } from '@/api/branding';
 
 interface HeaderProps {
   onToggleSidebar: () => void;
@@ -42,10 +41,10 @@ interface HeaderProps {
 
 export const Header: React.FC<HeaderProps> = React.memo(({ onToggleSidebar, isSidebarCollapsed, isMobileMenuOpen, onNavigateToProfile, onLogout, headerTitle, showHeaderTitle, scrollProgress = 0, pinSystemTitle = false }) => {
   const { user, logout } = useAuth();
-  const { t } = useLanguage();
-  const { showSidebarUserProfile, systemHeaderTitle } = useBranding();
+  const { t, language } = useLanguage();
+  const { showSidebarUserProfile, systemHeaderTitle, systemHeaderTitleVi } = useBranding();
   const { assistantOpen, toggleAssistant } = useNotificationDock();
-  const pinnedTitle = pinSystemTitle ? (systemHeaderTitle?.trim() || DEFAULT_SYSTEM_HEADER_TITLE) : null;
+  const pinnedTitle = pinSystemTitle ? (language === 'vi' ? systemHeaderTitleVi : systemHeaderTitle)?.trim() || null : null;
   const { breadcrumbs } = useBreadcrumb();
   const navigate = useNavigate();
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);

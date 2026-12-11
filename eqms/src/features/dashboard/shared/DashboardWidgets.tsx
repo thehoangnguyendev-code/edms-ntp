@@ -247,7 +247,8 @@ export function DashboardWidgets({ widgets, title }: { widgets: Widget[]; title?
         className={
           editing
             ? "sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-white p-3 shadow-sm"
-            : title ? "flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" : "flex justify-end"
+            // The buttons keep one row of their own: when they do not fit beside the title they move under it together, and only a width too small for both splits them.
+            : title ? "flex flex-wrap items-center justify-between gap-3" : "flex justify-end"
         }
       >
         {editing ? (

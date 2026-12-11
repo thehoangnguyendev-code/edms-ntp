@@ -266,6 +266,20 @@ class UncontrolledCopyServiceTest {
     // Record visibility: recipient or blanket permission only (Decision DOC-VISIBILITY-2026-10-06)
     // ---------------------------------------------------------------------------------------------------------
 
+    // Owner 2026-12-10: whoever sees the record may open its file. Downloading stays with the requester, the recipient and Document Control.
+    @Test
+    void aPersonNamedInTheFlow_mayOpenTheFileOfADistributedCopy_butNotDownloadIt() {
+        copy.setStatusCode(UncontrolledCopyService.STATUS_DISTRIBUTED);
+        copy.setUncontrolledCopyFilePath("uncontrolled/UC-SOP-001-001.pdf");
+        actAs(approver, UncontrolledCopyService.P_VIEW, UncontrolledCopyService.P_DOWNLOAD_FILE);
+        when(documentAuthorizationService.isNamedInFlowOfUncontrolledCopy(approver, copy.getRevision())).thenReturn(true);
+
+        UncontrolledCopyResponse response = service.getDetail(copy.getId());
+
+        assertEquals(true, response.capabilities().canPreview());
+        assertEquals(false, response.capabilities().canDownload());
+    }
+
     @Test
     void requesterWhoIsNotTheRecipient_cannotViewTheCopy() {
         // Requested on behalf of someone else (request-for-others): the requester is not the named recipient.

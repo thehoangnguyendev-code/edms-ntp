@@ -13,6 +13,7 @@ import { settingsApi } from '@/api/settings';
 import { useNetworkAccessDraft } from './useNetworkAccessDraft';
 import { useStoragePolicyDraft } from './useStoragePolicyDraft';
 import { useIntegrationChecks } from './useIntegrationChecks';
+import { useAiProviders } from './useAiProviders';
 import { retentionChange, retentionLabel, retentionLockedUntil } from './tabs/storageIntegration';
 import { Checkbox } from '@/components/ui/checkbox/Checkbox';
 import { formatDate } from '@/utils/format';
@@ -59,8 +60,9 @@ const ConfigurationPageBody: React.FC<{ page: ConfigurationPage }> = ({ page }) 
   const network = useNetworkAccessDraft(canManageConfiguration && page.id === 'security');
   const storagePolicy = useStoragePolicyDraft(canManageConfiguration && page.id === 'integrations');
   const integrationChecks = useIntegrationChecks(page.id === 'integrations');
+  const aiProviders = useAiProviders(page.id === 'integrations');
   const [retentionAcknowledged, setRetentionAcknowledged] = useState(false);
-  const hasUnsavedChanges = isDirty || network.isDirty || storagePolicy.isDirty;
+  const hasUnsavedChanges = isDirty || network.isDirty || storagePolicy.isDirty || aiProviders.isDirty;
   useReportUnsavedChanges(`configuration-${page.id}`, hasUnsavedChanges);
   const [isSaving, setIsSaving] = useState(false);
   const savingRef = useRef(false);
@@ -143,7 +145,7 @@ const ConfigurationPageBody: React.FC<{ page: ConfigurationPage }> = ({ page }) 
     savingRef.current = true;
     setIsSaving(true);
     let systemSaved = false;
-    let step: 'system' | 'network' | 'storage' = 'system';
+    let step: 'system' | 'network' | 'storage' | 'ai' = 'system';
     try {
       const delta: any = {};
       if (originalConfig) {
@@ -174,6 +176,8 @@ const ConfigurationPageBody: React.FC<{ page: ConfigurationPage }> = ({ page }) 
       // The storage policy is written after the system settings and, like the network policy, only when it changed.
       step = 'storage';
       await storagePolicy.save();
+      step = 'ai';
+      await aiProviders.save();
       setShowSaveModal(false);
       showToast({
         type: "success",
@@ -185,7 +189,7 @@ const ConfigurationPageBody: React.FC<{ page: ConfigurationPage }> = ({ page }) 
       showToast({
         type: "error",
         title: tr("Save failed"),
-        message: `${systemSaved && step === 'network' ? 'System configuration was saved, but the network policy was not saved. Your network changes are kept. ' : ''}${systemSaved && step === 'storage' ? 'System configuration was saved, but the storage policy was not saved. Your storage changes are kept. ' : ''}${extractServerErrorMessage(error)}`,
+        message: `${systemSaved && step === 'network' ? 'System configuration was saved, but the network policy was not saved. Your network changes are kept. ' : ''}${systemSaved && step === 'storage' ? 'System configuration was saved, but the storage policy was not saved. Your storage changes are kept. ' : ''}${systemSaved && step === 'ai' ? 'System configuration was saved, but the AI settings were not saved. Your AI changes are kept. ' : ''}${extractServerErrorMessage(error)}`,
       });
     } finally {
       savingRef.current = false;
@@ -208,6 +212,7 @@ const ConfigurationPageBody: React.FC<{ page: ConfigurationPage }> = ({ page }) 
   const handleResetConfirm = () => {
     network.reset();
     storagePolicy.reset();
+    aiProviders.reset();
     if (originalConfig) {
       setConfig(JSON.parse(JSON.stringify(originalConfig)));
       setIsDirty(false);
@@ -280,6 +285,7 @@ const ConfigurationPageBody: React.FC<{ page: ConfigurationPage }> = ({ page }) 
             onlyOfficeValid={isOnlyOfficeValid}
             storagePolicy={storagePolicy}
             checks={integrationChecks}
+            ai={aiProviders}
             saved={originalConfig}
             canManage={canManageConfiguration}
             activeTab={pageTabFromParam(INTEGRATION_TAB_IDS, searchParams.get('tab'))}
@@ -333,7 +339,7 @@ const ConfigurationPageBody: React.FC<{ page: ConfigurationPage }> = ({ page }) 
               <Button variant="outline-emerald" onClick={handleResetClick} disabled={!hasUnsavedChanges || isSaving} size="sm" className="gap-2">
                 {tr("Reset")}
               </Button>
-              <Button variant="outline-emerald" onClick={handleSaveClick} disabled={!hasUnsavedChanges || !isGeneralValid || !isOnlyOfficeValid || !storagePolicy.isValid || isSaving} size="sm" className="gap-2" loading={isSaving}>
+              <Button variant="outline-emerald" onClick={handleSaveClick} disabled={!hasUnsavedChanges || !isGeneralValid || !isOnlyOfficeValid || !storagePolicy.isValid || !aiProviders.isValid || isSaving} size="sm" className="gap-2" loading={isSaving}>
                 {tr("Save")}
               </Button>
             </>

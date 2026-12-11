@@ -34,7 +34,7 @@ public class AuthBootstrap implements ApplicationRunner {
             user.setEmployeeCode("EMP-0001");
             user.setFullName("System Administrator");
             user.setPasswordHash(passwordEncoder.encode("Admin@123"));
-            user.setRoleName("SuperAdmin");
+            user.setRoleName("ACCESS_PROFILE_MANAGED");
             user.setDepartment("Quality Assurance");
             user.setPosition("Administrator");
             user.setStatus(UserStatus.Active);

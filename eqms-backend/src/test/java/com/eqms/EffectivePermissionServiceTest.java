@@ -48,7 +48,6 @@ class EffectivePermissionServiceTest {
 
         assertEquals(java.util.Set.of("audit.view"), result.permissionCodes());
         assertEquals(List.of("QA_MANAGER"), result.accessProfileCodes());
-        assertFalse(result.systemSuperAdmin());
         assertFalse(result.legacyFallbackUsed());
     }
 
@@ -63,7 +62,6 @@ class EffectivePermissionServiceTest {
         EffectivePermissionResult result = service.getEffectivePermissionResult(user);
 
         assertTrue(result.permissionCodes().isEmpty());
-        assertFalse(result.systemSuperAdmin());
     }
 
     @Test
@@ -74,20 +72,7 @@ class EffectivePermissionServiceTest {
         EffectivePermissionResult result = service.getEffectivePermissionResult(user);
 
         assertTrue(result.permissionCodes().isEmpty());
-        assertFalse(result.systemSuperAdmin());
         assertFalse(result.legacyFallbackUsed());
-    }
-
-    @Test
-    void systemSuperAdminIsDetectedOnlyByCanonicalAccessProfileCode() {
-        RoleDefinition profile = activeProfile(EffectivePermissionService.SYSTEM_SUPER_ADMIN_CODE);
-        when(userAccessProfileRepository.findByUserId(userId)).thenReturn(List.of(assignment(profile)));
-        when(accessProfilePermissionSetRepository.findByAccessProfileId(profile.getId())).thenReturn(List.of());
-
-        EffectivePermissionResult result = service.getEffectivePermissionResult(user);
-
-        assertTrue(result.systemSuperAdmin());
-        assertTrue(result.permissionCodes().isEmpty(), "Super admin receives only explicitly assigned permissions");
     }
 
     @Test
@@ -110,7 +95,6 @@ class EffectivePermissionServiceTest {
         EffectivePermissionResult result = service.getEffectivePermissionResult(null);
         assertNull(result.userId());
         assertTrue(result.permissionCodes().isEmpty());
-        assertFalse(result.systemSuperAdmin());
     }
 
     private RoleDefinition activeProfile(String code) {

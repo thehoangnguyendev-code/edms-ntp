@@ -73,11 +73,11 @@ class SecureFileAccessServiceTest {
     // helpers
 
     private EffectivePermissionResult notSuperAdmin() {
-        return new EffectivePermissionResult(userId, Set.of(), List.of(), List.of(), false, false);
+        return new EffectivePermissionResult(userId, Set.of(), List.of(), List.of(), false);
     }
 
     private EffectivePermissionResult superAdmin() {
-        return new EffectivePermissionResult(userId, Set.of("*"), List.of("SYSTEM_SUPER_ADMIN"), List.of(), true, false);
+        return new EffectivePermissionResult(userId, Set.of("*"), List.of("SYSTEM_SUPER_ADMIN"), List.of(), false);
     }
 
     private void grantPermission(String code) {
@@ -124,14 +124,6 @@ class SecureFileAccessServiceTest {
 
     private FileAccessContext effectiveCtx() {
         return FileAccessContext.simple("DOCUMENTS", "EFFECTIVE");
-    }
-
-    private FileAccessContext effectiveCtxStakeholder() {
-        return new FileAccessContext("DOCUMENTS", "EFFECTIVE", null, null, Map.of("isDirectStakeholder", true));
-    }
-
-    private FileAccessContext draftRevisionCtxStakeholder() {
-        return new FileAccessContext("DOCUMENTS", "DRAFT", null, null, Map.of("isDirectStakeholder", true));
     }
 
     private FileAccessContext ccActiveNoDownload() {
@@ -218,47 +210,37 @@ class SecureFileAccessServiceTest {
         assertThat(decision.allowed()).isTrue();
     }
 
-    // HDR-AUTH-001: a direct stakeholder bypasses the separate preview permission requirement,
-    // even when no permission is granted at all -- proving this is a real bypass, not coincidence.
-    @Test
-    void directStakeholder_publishedPdf_preview_allowedWithoutAnyPermission() {
-        when(effectivePermissionService.getEffectivePermissionResult(user)).thenReturn(notSuperAdmin());
-        denyPermission("documents.document.preview_published");
-        FileAccessDecision decision = service.check(user, FileAccessAction.VIEW_PREVIEW,
-                FileObjectType.PUBLISHED_PDF, objectId, effectiveCtxStakeholder());
+    // V972 (owner 2026-12-10): whoever may open the record may read its file, so previewing asks for no permission. Who may open the record is
+    // decided by the caller before it asks here; the lifecycle rules of this service still apply.
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({
+            "VIEW_PREVIEW,PUBLISHED_PDF,EFFECTIVE", "VIEW_ONLINE,PUBLISHED_PDF,EFFECTIVE", "VIEW_PREVIEW,SOURCE_DOCX,DRAFT",
+            "VIEW_PREVIEW,REVISION,DRAFT", "VIEW_PREVIEW,DOCUMENT,EFFECTIVE", "VIEW_EVIDENCE,CONTROLLED_COPY_EVIDENCE,DISTRIBUTED"})
+    void preview_needsNoPermission(FileAccessAction action, FileObjectType type, String status) {
+        FileAccessDecision decision = service.check(user, action, type, objectId, FileAccessContext.simple("DOCUMENTS", status));
         assertThat(decision.allowed()).isTrue();
     }
 
-    // HDR-AUTH-001: the bypass must never apply to DOWNLOAD, even for a direct stakeholder --
-    // Controlled Copy remains the only sanctioned download path (see prior GMP decision).
     @Test
-    void directStakeholder_publishedPdf_download_stillDenied() {
-        when(effectivePermissionService.getEffectivePermissionResult(user)).thenReturn(notSuperAdmin());
+    void controlledCopy_preview_needsNoPermission_butPortalPolicyStillApplies() {
+        FileAccessDecision decision = service.check(user, FileAccessAction.VIEW_PREVIEW,
+                FileObjectType.CONTROLLED_COPY, objectId, ccActiveNoPortalView());
+        assertThat(decision.reasonCode()).isEqualTo("PORTAL_VIEW_NOT_PERMITTED");
+    }
+
+    @Test
+    void publishedPdf_ofADraft_isStillRefused() {
+        FileAccessDecision decision = service.check(user, FileAccessAction.VIEW_PREVIEW,
+                FileObjectType.PUBLISHED_PDF, objectId, draftRevisionCtx());
+        assertThat(decision.reasonCode()).isEqualTo("INVALID_REVISION_STATUS");
+    }
+
+    // The review copy was only kept from download by the preview permission; without it the refusal must be explicit.
+    @Test
+    void reviewSnapshot_download_alwaysDenied() {
         FileAccessDecision decision = service.check(user, FileAccessAction.DOWNLOAD,
-                FileObjectType.PUBLISHED_PDF, objectId, effectiveCtxStakeholder());
-        assertThat(decision.allowed()).isFalse();
+                FileObjectType.REVIEW_SNAPSHOT, objectId, pendingReviewCtx());
         assertThat(decision.reasonCode()).isEqualTo("DOWNLOAD_NOT_SUPPORTED");
-    }
-
-    // Non-stakeholder (default false flag) must still be denied without the permission -- proving
-    // the bypass is opt-in per-context, not a global relaxation.
-    @Test
-    void nonStakeholder_publishedPdf_preview_deniedWithoutPermission() {
-        when(effectivePermissionService.getEffectivePermissionResult(user)).thenReturn(notSuperAdmin());
-        denyPermission("documents.document.preview_published");
-        FileAccessDecision decision = service.check(user, FileAccessAction.VIEW_PREVIEW,
-                FileObjectType.PUBLISHED_PDF, objectId, effectiveCtx());
-        assertThat(decision.allowed()).isFalse();
-        assertThat(decision.reasonCode()).isEqualTo("MISSING_PERMISSION");
-    }
-
-    @Test
-    void directStakeholder_sourceDocx_preview_allowedWithoutAnyPermission() {
-        when(effectivePermissionService.getEffectivePermissionResult(user)).thenReturn(notSuperAdmin());
-        denyPermission("documents.revision.preview");
-        FileAccessDecision decision = service.check(user, FileAccessAction.VIEW_PREVIEW,
-                FileObjectType.SOURCE_DOCX, objectId, draftRevisionCtxStakeholder());
-        assertThat(decision.allowed()).isTrue();
     }
 
     // TC-07

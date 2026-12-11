@@ -110,22 +110,32 @@ const cellLabels = (policy: MatrixPolicy): string[] => {
   return actors.length > 0 ? [...new Set(actors)] : [tr("Permission only")];
 };
 
-/** The rule in one sentence, from the policy's own data. */
-const describeCell = (policy: MatrixPolicy, action: string, status: string): string => {
+/** The rule in one sentence, from the policy's own data. `permissionNameOf` names a second permission the rule asks for. */
+export const describeRule = (policy: MatrixPolicy, action: string, status: string, permissionNameOf?: (code: string) => string | undefined): string => {
   const required = requiredRelations(policy);
-  const people = required.filter((relation) => !isPermissionRelation(relation)).map((relation) => relation.relationDisplayName);
-  const permissions = required.filter(isPermissionRelation).map((relation) => relation.relationDisplayName.replace(/^Holds permission /i, ""));
-  const joiner = policy.relationMatchRule === "ALL" ? ` ${tr("and")} ` : ` ${tr("or")} `;
+  const all = policy.relationMatchRule === "ALL";
+  const permissionCodes = required.filter(isPermissionRelation).map((relation) => relation.relationDisplayName.replace(/^Holds permission /i, ""));
+  // The rule always asks for its own permission. Naming it again says nothing; as one of several alternatives it also lets everybody through.
+  const repeated = Boolean(policy.requiredPermissionCode) && permissionCodes.includes(policy.requiredPermissionCode);
+  const openToHolders = repeated && !all;
+  const people = openToHolders ? [] : required.filter((relation) => !isPermissionRelation(relation)).map((relation) => tr(relation.relationDisplayName));
+  const permissions = openToHolders ? [] : permissionCodes.filter((code) => code !== policy.requiredPermissionCode).map((code) => tr(permissionNameOf?.(code) ?? code));
+  // "one of these is enough" or "all of them": the same word joins the people, the permissions and the two groups
+  const joiner = all ? ` ${tr("and")} ` : ` ${tr("or")} `;
+  const held = permissions.join(joiner);
   const who = [
-    permissions.length > 0 ? `${tr("also holds")} ${permissions.join(joiner)}` : "",
-    people.length > 0 ? `${tr("who is")} ${people.join(joiner)}` : "",
-  ].filter(Boolean).join(` ${tr("and")} `);
-  return trFormat("A person who holds {permission}{who} can {action} while the record is {status}.", {
-    permission: policy.requiredPermissionName ?? policy.requiredPermissionCode,
-    who: who ? ` ${tr("and")} ${who}` : "",
-    action: prettify(action).toLowerCase(),
-    status: prettify(status).toLowerCase(),
-  });
+    people.length > 0 ? trFormat("is {who}", { who: people.join(joiner) }) : "",
+    permissions.length === 0 ? "" : all ? trFormat("also holds {permissions}", { permissions: held }) : trFormat("holds {permissions}", { permissions: held }),
+  ].filter(Boolean).join(joiner);
+  const permission = policy.requiredPermissionName ?? policy.requiredPermissionCode;
+  const words = { action: tr(prettify(action)).toLowerCase(), status: status === "ANY" ? tr("Any status").toLowerCase() : tr(prettify(status)).toLowerCase() };
+  const sentence = permission
+    ? trFormat("A person who holds {permission}{who} can {action} while the record is {status}.", {
+      permission: tr(permission), who: who ? ` ${tr("and")} ${who}` : "", ...words,
+    })
+    : trFormat("A person who {who} can {action} while the record is {status}.", { who, ...words });
+  const forbidden = forbiddenRelations(policy).map((relation) => tr(relation.relationDisplayName));
+  return forbidden.length > 0 ? `${sentence} ${trFormat("Not allowed for: {who}.", { who: forbidden.join(", ") })}` : sentence;
 };
 
 /**
@@ -134,13 +144,14 @@ const describeCell = (policy: MatrixPolicy, action: string, status: string): str
  * the winning policy (highest priority, active); clicking opens its details with a
  * jump to the right editor (workflow policy or state policy, depending on source).
  */
-export const ActionStatusMatrix: React.FC = () => {
+export const ActionStatusMatrix: React.FC<{ view?: "table" | "sentences" }> = ({ view = "table" }) => {
   const navigate = useNavigate();
   const { hasPermissionAlias } = usePermissions();
   const [policies, setPolicies] = useState<MatrixPolicy[]>([]);
   const [loading, setLoading] = useState(true);
   const [workflowLoadError, setWorkflowLoadError] = useState(false);
   const [loadVersion, setLoadVersion] = useState(0);
+  const [permissionNames, setPermissionNames] = useState<ReadonlyMap<string, string>>(new Map());
   const [moduleName, setModuleName] = useState<string>(moduleDisplayName("DOCUMENT_CONTROL"));
   const [objectType, setObjectType] = useState<string>("REVISION");
   const [actionSearch, setActionSearch] = useState("");
@@ -162,6 +173,14 @@ export const ActionStatusMatrix: React.FC = () => {
       .catch(() => setWorkflowLoadError(true))
       .finally(() => setLoading(false));
   }, [loadVersion]);
+
+  // The sentences name the second permission of a rule; without the names the code is shown
+  useEffect(() => {
+    if (view !== "sentences") return;
+    workflowActionPolicyApi.getOptions()
+      .then((options) => setPermissionNames(new Map(options.permissions.map((permission) => [permission.code, permission.name]))))
+      .catch(() => setPermissionNames(new Map()));
+  }, [view, loadVersion]);
 
   const moduleOptions = useMemo(() => {
     const names = [...new Set(policies.map(moduleOf))];
@@ -236,7 +255,7 @@ export const ActionStatusMatrix: React.FC = () => {
         variant="info"
         description={
           <>
-          {tr("Who can do what, and when. Each box is a rule: its label says who, besides holding the permission, may start the action from that status (for example the named Reviewer). A blank cell means the action cannot start from that status. Click a box to see the permission, the relations and the exceptions, and to open the policy or test it in the Simulator. Only objects that show a status stepper on their screen are listed. Choose the module first, then the object type: each object type has its own statuses, so they are shown one at a time.")}
+          {view === "sentences" ? tr("Every active rule as one sentence, under the status it applies to. Only objects that show a status stepper on their screen are listed. Choose the module first, then the object type.") : tr("Who can do what, and when. Each box is a rule: its label says who, besides holding the permission, may start the action from that status (for example the named Reviewer). A blank cell means the action cannot start from that status. Click a box to see the permission, the relations and the exceptions, and to open the policy or test it in the Simulator. Only objects that show a status stepper on their screen are listed. Choose the module first, then the object type: each object type has its own statuses, so they are shown one at a time.")}
           </>
         }
       />
@@ -314,7 +333,29 @@ export const ActionStatusMatrix: React.FC = () => {
       </div>
 
       </ConfiguredDesktopFilters>
-      <div className="overflow-x-auto rounded-xl border border-slate-200">
+      {view === "sentences" && actions.length === 0 && <TableEmptyState title={tr("No actions found")} description={tr("No actions match your search.")} />}
+      {view === "sentences" && statuses.map((status) => {
+        const rules = actions.flatMap((action) => cellPolicies(action, status).filter((policy) => policy.active).map((policy) => ({ action, policy })));
+        if (rules.length === 0) return null;
+        const heading = status === "ANY" ? tr("Any status") : tr(prettify(status));
+        return (
+          <section key={status} aria-label={heading} className="overflow-hidden rounded-xl border border-slate-200">
+            <h3 className="border-b border-slate-200 bg-slate-50 px-4 py-2 text-sm font-semibold text-slate-900">{heading}</h3>
+            <ul className="divide-y divide-slate-100">
+              {rules.map(({ action, policy }) => (
+                <li key={policy.id} className="space-y-1 px-4 py-3 text-sm">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium text-slate-900">{tr(prettify(action))}</span>
+                    {policy.documentTypeId && <Badge color="amber" size="xs">{`${tr("Document Type")}: ${policy.documentTypeName ?? "—"}`}</Badge>}
+                  </div>
+                  <p className="leading-6 text-slate-600">{describeRule(policy, action, status, (code) => permissionNames.get(code))}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+      {view === "table" && <div className="overflow-x-auto rounded-xl border border-slate-200">
         <TableMarkup.Root className="w-full text-xs sm:text-sm">
           <TableMarkup.Head className="bg-slate-50">
             <TableMarkup.Row>
@@ -376,7 +417,7 @@ export const ActionStatusMatrix: React.FC = () => {
             ))}
           </TableMarkup.Body>
         </TableMarkup.Root>
-      </div>
+      </div>}
 
       <Drawer
         open={Boolean(detail)}
@@ -403,7 +444,7 @@ export const ActionStatusMatrix: React.FC = () => {
                     <Badge color="slate" size="sm">{tr("Priority")} {policy.priority}</Badge>
                   </div>
                   <p className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm leading-6 text-slate-700">
-                    {describeCell(policy, detail.action, detail.status)}
+                    {describeRule(policy, detail.action, detail.status)}
                   </p>
                   <div className="space-y-2">
                     <p className="text-xs font-semibold text-slate-900">{tr("Needs")}</p>

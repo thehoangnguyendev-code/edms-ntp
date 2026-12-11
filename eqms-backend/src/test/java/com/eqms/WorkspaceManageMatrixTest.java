@@ -136,12 +136,12 @@ class WorkspaceManageMatrixTest {
     }
 
     @TestFactory
-    Stream<DynamicTest> theSnapshotCoversTheTwentyFivePolicies() throws IOException {
-        return Stream.of(DynamicTest.dynamicTest("A=8, B=8, D=7, S=2", () -> {
+    Stream<DynamicTest> theSnapshotCoversEveryPolicy() throws IOException {
+        return Stream.of(DynamicTest.dynamicTest("A=8, B=6 (the two controlled copy preview rules need no permission since V972), D=7, S=2", () -> {
             List<Row> rows = rows();
-            assertThat(rows).hasSize(25);
+            assertThat(rows).hasSize(23);
             assertThat(rows.stream().filter(r -> r.group().equals("A")).count()).isEqualTo(8);
-            assertThat(rows.stream().filter(r -> r.group().equals("B")).count()).isEqualTo(8);
+            assertThat(rows.stream().filter(r -> r.group().equals("B")).count()).isEqualTo(6);
             assertThat(rows.stream().filter(r -> r.group().equals("D")).count()).isEqualTo(7);
             assertThat(rows.stream().filter(r -> r.group().equals("S")).count()).isEqualTo(2);
         }));

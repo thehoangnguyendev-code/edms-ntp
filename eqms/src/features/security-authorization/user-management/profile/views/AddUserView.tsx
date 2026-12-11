@@ -24,7 +24,7 @@ import { AccountStatusTab } from "@/features/security-authorization/user-managem
 import { SecurityAuthorizationTab } from "@/features/security-authorization/user-management/profile/tabs/SecurityAuthorizationTab";
 import { ProfileTabLayout, profileTabItems } from "@/features/security-authorization/user-management/profile/components/ProfileTabLayout";
 import type { ProfileTabId } from "@/features/security-authorization/user-management/profile/components/ProfileTabLayout";
-import { TOTAL_REQUIRED, countMissingRequired, tabsWithErrors } from "@/features/security-authorization/user-management/profile/requiredFields";
+import { totalRequired, countMissingRequired, tabsWithErrors } from "@/features/security-authorization/user-management/profile/requiredFields";
 import { tr, trFormat, getCatalogLanguage } from "@/i18n";
 import { ROUTES } from "@/config/routes";
 
@@ -88,6 +88,7 @@ export const AddUserView: React.FC = () => {
  const navigate = useNavigate();
  const { showToast } = useToast();
  const { hasPermission } = usePermissions();
+ const canAssignProfiles = hasPermission("security.access_profiles.assign");
 
  const [isLoading, setIsLoading] = useState(true);
  const [isSubmitting, setIsSubmitting] = useState(false);
@@ -402,7 +403,7 @@ export const AddUserView: React.FC = () => {
  errors.department = "Department is required";
  }
 
- if (!newUser.accessProfileIds || newUser.accessProfileIds.length === 0) {
+ if (canAssignProfiles && (!newUser.accessProfileIds || newUser.accessProfileIds.length === 0)) {
  errors.accessProfileIds = "Select at least one Access Profile";
  }
 
@@ -664,9 +665,10 @@ export const AddUserView: React.FC = () => {
   });
  };
 
- const missing = countMissingRequired(newUser);
+ const missing = countMissingRequired(newUser, canAssignProfiles);
  const missingTotal = Object.values(missing).reduce((sum, count) => sum + count, 0);
- const doneTotal = TOTAL_REQUIRED - missingTotal;
+ const required = totalRequired(canAssignProfiles);
+ const doneTotal = required - missingTotal;
  const tabs = profileTabItems((id) => ({
   description: missing[id] > 0 ? trFormat("{count} required left", { count: missing[id] }) : id === "qualifications" ? tr("Optional") : tr("Complete"),
   count: missing[id] > 0 ? missing[id] : undefined,
@@ -694,10 +696,10 @@ export const AddUserView: React.FC = () => {
      <div className="flex items-baseline justify-between gap-2">
       <h2 className="text-sm font-semibold text-slate-900">{tr("Required Fields")}</h2>
       <span className="text-xs text-slate-600">
-       {trFormat("{done} of {total} done", { done: doneTotal, total: TOTAL_REQUIRED })}
+       {trFormat("{done} of {total} done", { done: doneTotal, total: required })}
       </span>
      </div>
-     <Progress value={doneTotal} max={TOTAL_REQUIRED} size="sm" className="mt-3" />
+     <Progress value={doneTotal} max={required} size="sm" className="mt-3" />
     </div>
    }
    tabs={tabs}
@@ -761,6 +763,7 @@ export const AddUserView: React.FC = () => {
     mode="create"
     mfaRequiredByAdmin={Boolean(newUser.mfaRequiredByAdmin)}
     onMfaRequiredByAdminChange={(value) => setNewUser({ ...newUser, mfaRequiredByAdmin: value })}
+    canAssignProfiles={canAssignProfiles}
     allProfiles={accessProfiles}
     selectedProfileIds={selectedAccessProfileIds}
     onSelectionChange={(ids) => setNewUser({ ...newUser, accessProfileIds: ids })}

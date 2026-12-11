@@ -61,6 +61,28 @@ class AssistantPrerequisitesIntegrationTest {
         collect(navigation.getNavigation(Set.copyOf(jdbc.queryForList("select code from permissions", String.class))), pages);
         assertThat(AssistantPrerequisites.ENTRIES.stream().flatMap(e -> e.steps().stream()).map(AssistantPrerequisites.Definition::page).filter(java.util.Objects::nonNull))
                 .allSatisfy(page -> assertThat(pages).contains(page));
+        assertThat(AssistantPrerequisites.PLACES).allSatisfy(place -> {
+            assertThat(pages).contains(place.page());
+            assertThat(jdbc.queryForObject("select count(*) from permissions where code = ?", Integer.class, place.permission())).isOne();
+        });
+    }
+
+    @Test
+    void theMenuOfAPersonNamesTheScreensAndTheirButtons_andNothingOutsideIt() {
+        org.mockito.Mockito.doReturn(true).when(configuration).isFeatureEnabled(org.mockito.ArgumentMatchers.anyString());
+        UserAccount person = new UserAccount();
+        person.setId(UUID.randomUUID());
+        org.mockito.Mockito.when(permissions.getPermissionCodes(person)).thenReturn(Set.copyOf(jdbc.queryForList("select code from permissions", String.class)));
+        org.mockito.Mockito.when(permissions.hasPermission(org.mockito.ArgumentMatchers.eq(person), org.mockito.ArgumentMatchers.anyString())).thenReturn(true);
+
+        assertThat(prerequisites.menuOf(person))
+                .anySatisfy(screen -> {
+                    assertThat(screen.screen()).endsWith("All Documents");
+                    assertThat(screen.buttons()).contains("New Document");
+                });
+
+        org.mockito.Mockito.when(permissions.getPermissionCodes(person)).thenReturn(Set.of());
+        assertThat(prerequisites.menuOf(person)).noneSatisfy(screen -> assertThat(screen.screen()).endsWith("All Documents"));
     }
 
     @Test

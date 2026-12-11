@@ -30,13 +30,18 @@ export const REQUIRED_FIELDS: Record<Exclude<ProfileTabId, "audit">, ReadonlyArr
 const isBlank = (value: unknown): boolean =>
   value === undefined || value === null || (Array.isArray(value) ? value.length === 0 : String(value).trim() === "");
 
-export const TOTAL_REQUIRED = Object.values(REQUIRED_FIELDS).reduce((sum, fields) => sum + fields.length, 0);
+/** Only a user who may assign Access Profiles is asked for them; for anyone else the Administrator assigns them after the account exists. */
+const requiredOn = (tab: keyof typeof REQUIRED_FIELDS, canAssignProfiles: boolean) =>
+  REQUIRED_FIELDS[tab].filter((field) => canAssignProfiles || field !== "accessProfileIds");
+
+export const totalRequired = (canAssignProfiles = true): number =>
+  (Object.keys(REQUIRED_FIELDS) as (keyof typeof REQUIRED_FIELDS)[]).reduce((sum, tab) => sum + requiredOn(tab, canAssignProfiles).length, 0);
 
 /** How many required fields are still empty on each tab. */
-export function countMissingRequired(user: Partial<NewUser>): Record<ProfileTabId, number> {
+export function countMissingRequired(user: Partial<NewUser>, canAssignProfiles = true): Record<ProfileTabId, number> {
   const missing = {} as Record<ProfileTabId, number>;
   (Object.keys(REQUIRED_FIELDS) as ProfileTabId[]).forEach((tab) => {
-    missing[tab] = REQUIRED_FIELDS[tab].filter((field) => isBlank(user[field])).length;
+    missing[tab] = requiredOn(tab as keyof typeof REQUIRED_FIELDS, canAssignProfiles).filter((field) => isBlank(user[field])).length;
   });
   return missing;
 }

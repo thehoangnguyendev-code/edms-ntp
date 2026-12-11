@@ -79,7 +79,7 @@ class DocumentObsoleteCascadeAndPreconditionTest {
                 .require(any(), any(), any(), any());
         org.mockito.Mockito.lenient().when(revisionWorkflowAuthorizationService.check(any(), any(), any(), any()))
                 .thenAnswer(invocation -> com.eqms.dto.security.WorkflowAuthorizationDecision.allowed(
-                        invocation.getArgument(2), null, null, false, false));
+                        invocation.getArgument(2), null, null, false));
 
         type = documentTypeRepository.findAll().stream().findFirst().orElseThrow();
         businessUnit = businessUnitRepository.findAll().stream().findFirst().orElseThrow();

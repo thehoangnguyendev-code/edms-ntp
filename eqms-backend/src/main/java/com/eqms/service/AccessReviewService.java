@@ -275,8 +275,7 @@ public class AccessReviewService {
                     .collect(Collectors.joining(", "));
             item.setAccessProfiles(profiles);
             var effective = effectivePermissionService.getEffectivePermissionResult(user);
-            item.setPermissionCount(effective.systemSuperAdmin() ? -1 : effective.permissionCodes().size());
-            item.setSuperAdmin(effective.systemSuperAdmin());
+            item.setPermissionCount(effective.permissionCodes().size());
             captureFacts(item, user, effective, inactiveDays, mfaRequiredGlobally, activeTimeLimited);
             itemRepo.save(item);
             count++;
@@ -501,7 +500,7 @@ public class AccessReviewService {
         boolean required = mfaRequiredGlobally || user.isMfaRequiredByAdmin();
         item.setMfaState(user.isMfaEnabled() ? "ENROLLED" : required ? "REQUIRED_NOT_ENROLLED" : "NOT_ENROLLED");
         item.setTimeLimitedUntil(activeTimeLimited.get(user.getId()));
-        if (sodConstraintService != null && !effective.systemSuperAdmin()) {
+        if (sodConstraintService != null) {
             item.setOpenSodViolations(sodConstraintService.countActiveViolations(effective.permissionCodes()));
         }
     }
@@ -510,7 +509,7 @@ public class AccessReviewService {
         return new ItemResponse(
                 i.getId(), i.getUserId(), i.getEmployeeCode(), i.getUsername(), i.getFullName(),
                 i.getUserStatus(), displayLabel(i.getUserStatus()), i.getAccessProfiles(),
-                i.getPermissionCount(), i.isSuperAdmin(),
+                i.getPermissionCount(),
                 i.getLastLoginAt(), i.getInactiveDays(), i.getInactiveFlag(), i.getMfaState(), mfaLabel(i.getMfaState()), i.getTimeLimitedUntil(), i.getOpenSodViolations(),
                 i.getDecision(), displayLabel(i.getDecision()), i.getDecisionNote(), i.getDecidedAt(),
                 i.getDecidedBy() == null ? null : deciderNames.get(i.getDecidedBy()));

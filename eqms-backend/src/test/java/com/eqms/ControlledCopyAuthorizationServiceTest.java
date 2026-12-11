@@ -114,7 +114,6 @@ class ControlledCopyAuthorizationServiceTest {
                 invocation.getArgument(3),
                 false
         ));
-        lenient().when(permissionEvaluationService.isSuperAdmin(user)).thenReturn(false);
         lenient().when(permissionEvaluationService.hasPermission(eq(user), anyString())).thenReturn(true);
         lenient().when(currentUserService.requireCurrentUser()).thenReturn(user);
     }
@@ -218,6 +217,20 @@ class ControlledCopyAuthorizationServiceTest {
         assertThat(response.controlledCopyId()).isEqualTo(copy.getId());
         verify(controlledCopyRepository, never()).save(any());
         verify(controlledCopyDistributionBatchRepository, never()).save(any());
+    }
+
+    // Owner 2026-12-10: a person who sees the record may open its file; downloading and printing stay with the content holders.
+    @Test
+    void capability_aPersonWhoOnlySeesTheRecord_mayViewTheDocument_butNotDownloadOrPrint() {
+        copy.setStatusCode("DISTRIBUTED");
+        when(controlledCopyRepository.findById(copy.getId())).thenReturn(Optional.of(copy));
+        when(documentAuthorizationService.canViewControlledCopy(eq(user), any(ControlledCopyRecord.class))).thenReturn(false);
+
+        ControlledCopyActionCapabilitiesResponse response = service.getCopyCapabilities(copy.getId());
+
+        assertThat(response.actions().get("viewDocument").allowed()).isTrue();
+        assertThat(response.actions().get("downloadFile").allowed()).isFalse();
+        assertThat(response.actions().get("printCopy").allowed()).isFalse();
     }
 
     private WorkflowActionPolicy policy(String actionCode, String fromStatus, String permission, WorkflowActorType actorType, String actorCode) {

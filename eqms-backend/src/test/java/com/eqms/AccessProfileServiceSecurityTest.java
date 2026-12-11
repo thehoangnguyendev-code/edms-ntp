@@ -117,7 +117,7 @@ class AccessProfileServiceSecurityTest {
     void updateProfileConfiguration_addingASharedSet_succeedsRegardlessOfProfileCode() {
         UUID profileId = UUID.randomUUID();
         UUID setId = UUID.randomUUID();
-        RoleDefinition profile = accessProfile(profileId, EffectivePermissionService.SYSTEM_SUPER_ADMIN_CODE);
+        RoleDefinition profile = accessProfile(profileId, "SYSTEM_SUPER_ADMIN");
 
         allowAssign();
         when(roleRepo.findByIdForUpdate(profileId)).thenReturn(Optional.of(profile));
@@ -437,7 +437,7 @@ class AccessProfileServiceSecurityTest {
         role.setCode(code);
         role.setName(code);
         role.setActive(true);
-        role.setSystem(EffectivePermissionService.SYSTEM_SUPER_ADMIN_CODE.equalsIgnoreCase(code));
+        role.setSystem("SYSTEM_SUPER_ADMIN".equalsIgnoreCase(code));
         return role;
     }
 

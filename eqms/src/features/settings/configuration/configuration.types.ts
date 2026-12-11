@@ -155,6 +155,7 @@ export interface GeneralConfig {
   footerShowOnMobile?: boolean;
   /** Text of the Dashboard top bar; empty means the built-in default. */
   systemHeaderTitle?: string;
+  systemHeaderTitleVi?: string;
   adminEmail: string;
   maintenanceMode: boolean;
   dateTimeFormat: string;

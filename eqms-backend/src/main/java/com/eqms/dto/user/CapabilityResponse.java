@@ -23,9 +23,6 @@ public record CapabilityResponse(
         boolean canManageSystemConfiguration,
         boolean canManageEmailTemplates,
         boolean canManageDictionaries,
-        boolean canViewSystemInfo,
-
-        // Special
-        boolean isSuperAdmin
+        boolean canViewSystemInfo
 ) {
 }

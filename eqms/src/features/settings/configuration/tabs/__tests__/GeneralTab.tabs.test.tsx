@@ -1,4 +1,4 @@
-﻿import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
@@ -25,7 +25,7 @@ describe("General configuration tabs", () => {
 
     expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Branding", "Sign-in Screen", "Appearance", "Module Display", "System", "History"]);
     expect(screen.getByRole("tab", { name: "Branding" }).getAttribute("aria-selected")).toBe("true");
-    expect(screen.getByLabelText("Header Title (Dashboard)")).toBeTruthy();
+    expect(screen.getByLabelText("Header Title in English (Dashboard)")).toBeTruthy();
     expect(screen.queryByText("Sidebar")).toBeNull();
     expect(screen.queryByText("System Maintenance")).toBeNull();
   });

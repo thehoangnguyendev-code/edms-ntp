@@ -18,6 +18,8 @@ interface IntegrationStatusCardProps {
   check?: IntegrationCheck;
   /** What the screen would test now, in the words of `check.subject`: a last test of another setup is said so. */
   currentSubject?: string;
+  /** What is still missing although the last test passed: said instead of "passed", so it is not read as ready. */
+  incomplete?: string;
   /** Said when no test has ever been run. */
   emptyText: string;
 }
@@ -29,7 +31,7 @@ const STEP_ICON: Record<IntegrationCheckStep['status'], React.ReactNode> = {
 };
 
 /** The state of one integration at the top of its tab: what it is, a Test connection button, and what the last test found (it stays after the toast is gone). */
-export const IntegrationStatusCard: React.FC<IntegrationStatusCardProps> = ({ icon, title, subtitle, badge, action, check, currentSubject, emptyText }) => {
+export const IntegrationStatusCard: React.FC<IntegrationStatusCardProps> = ({ icon, title, subtitle, badge, action, check, currentSubject, incomplete, emptyText }) => {
   const anotherSetup = Boolean(check && currentSubject && check.subject !== currentSubject);
   return (
     <section className="rounded-xl border border-slate-200 bg-white p-4 md:p-5">
@@ -47,7 +49,7 @@ export const IntegrationStatusCard: React.FC<IntegrationStatusCardProps> = ({ ic
         {check ? (
           <>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-              <Badge semantic={check.success ? 'success' : 'danger'}>{check.success ? tr('Last test passed') : tr('Last test failed')}</Badge>
+              <Badge semantic={!check.success ? 'danger' : incomplete ? 'warning' : 'success'}>{!check.success ? tr('Last test failed') : incomplete ?? tr('Last test passed')}</Badge>
               <span className="min-w-0 break-words text-slate-700">{tr(check.message)}</span>
             </div>
             <p className="mt-1 text-2xs text-slate-500 md:text-xs">{formatDateTime(check.checkedAt)}{check.checkedBy ? ` · ${check.checkedBy}` : ''}</p>

@@ -8,6 +8,8 @@ const OPEN_EASE = "cubic-bezier(0.76, 0, 0.24, 1)";
 const SETTLE_EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 /** Longest wait for the app shell; then the screen opens on whatever is there (a first-sign-in step has no shell). */
 const MAX_WAIT_MS = 2500;
+/** The screen that says the sign-in succeeded stays this long, so that it can be read before it leaves. */
+const ACCEPTED_HOLD_MS = 650;
 const SHELL = "[data-app-shell]";
 
 export type SplitSnapshot = { page: HTMLElement; seam: number | null; panelLeft: boolean; background: string };
@@ -70,8 +72,27 @@ export function captureSplitScreen(): SplitSnapshot | null {
   return { page, seam, panelLeft, background: window.getComputedStyle(source).backgroundColor || "#fff" };
 }
 
-export function startSplitReveal(snapshot: SplitSnapshot | null) {
+/** The copy was taken while the server was still checking: before it is shown, its button says the answer. */
+function showAccepted(page: HTMLElement, label: string) {
+  const button = page.querySelector("[data-sign-in]");
+  if (!button) return;
+  const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  for (const [name, value] of Object.entries({ viewBox: "0 0 24 24", width: "20", height: "20", fill: "none", stroke: "currentColor", "stroke-width": "2.5", "stroke-linecap": "round", "stroke-linejoin": "round" })) {
+    icon.setAttribute(name, value);
+  }
+  const tick = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  tick.setAttribute("d", "M20 6 9 17l-5-5");
+  icon.appendChild(tick);
+  const content = document.createElement("span");
+  content.className = "flex items-center justify-center gap-2";
+  content.append(icon, label);
+  button.replaceChildren(content);
+  page.querySelector("[data-slow-note]")?.replaceChildren();
+}
+
+export function startSplitReveal(snapshot: SplitSnapshot | null, acceptedLabel: string) {
   if (!snapshot) return;
+  showAccepted(snapshot.page, acceptedLabel);
   removeCurrent?.();
   const width = window.innerWidth;
   const overlay = document.createElement("div");
@@ -124,7 +145,8 @@ export function startSplitReveal(snapshot: SplitSnapshot | null) {
   const startedAt = Date.now();
   const waitForApp = () => {
     if (document.querySelector(SHELL) || Date.now() - startedAt > MAX_WAIT_MS) {
-      timer = window.setTimeout(open, 180); // let the shell paint once before it is uncovered
+      // let the shell paint once before it is uncovered, and the answer be read
+      timer = window.setTimeout(open, Math.max(180, ACCEPTED_HOLD_MS - (Date.now() - startedAt)));
       return;
     }
     frame = requestAnimationFrame(waitForApp);

@@ -197,13 +197,6 @@ const LEGACY_PERMISSION_CATALOG: PermissionDescriptor[] = [
     group: "document_lifecycle",
   },
   {
-    code: "documents.document.preview_published",
-    label: "Preview Published Document",
-    description: "Open the controlled preview of a published document.",
-    module: "documents",
-    group: "document_access",
-  },
-  {
     code: "documents.revision.upload_source",
     label: "Upload Revision Source",
     description: "Upload or replace the controlled source file for an authorised Draft revision.",
@@ -263,13 +256,6 @@ const LEGACY_PERMISSION_CATALOG: PermissionDescriptor[] = [
     description: "Cancel a revision while it is in an allowed in-progress lifecycle state.",
     module: "documents",
     group: "revision_workflow",
-  },
-  {
-    code: "documents.revision.preview",
-    label: "Preview Revision",
-    description: "Preview revision content when the lifecycle and access policy allow it.",
-    module: "documents",
-    group: "revision_access",
   },
   {
     code: "documents.revision.edit_onlyoffice",
@@ -381,23 +367,9 @@ const LEGACY_PERMISSION_CATALOG: PermissionDescriptor[] = [
     group: "controlled_copies",
   },
   {
-    code: "documents.controlled_copy.view_file",
-    label: "View Controlled Copy",
-    description: "View a controlled copy file within the authorized access scope.",
-    module: "documents",
-    group: "controlled_copies",
-  },
-  {
     code: "documents.controlled_copy.download_file",
     label: "Download Controlled Copy",
     description: "Download a controlled copy file when download policy permits it.",
-    module: "documents",
-    group: "controlled_copies",
-  },
-  {
-    code: "documents.controlled_copy.view_evidence",
-    label: "View Controlled Copy Evidence",
-    description: "View controlled copy distribution and acknowledgement evidence.",
     module: "documents",
     group: "controlled_copies",
   },

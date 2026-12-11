@@ -114,7 +114,7 @@ public class RevisionWorkflowAuthorizationService {
         UUID revisionId = revision.getId();
         String currentStatus = revision.getStatus() == null ? null : revision.getStatus().getCode();
         if (policyDecision.allowed()) {
-            return WorkflowAuthorizationDecision.allowed(action, revisionId, currentStatus, false, false);
+            return WorkflowAuthorizationDecision.allowed(action, revisionId, currentStatus, false);
         }
         return WorkflowAuthorizationDecision.denied(
                 policyDecision.reasonCode(),

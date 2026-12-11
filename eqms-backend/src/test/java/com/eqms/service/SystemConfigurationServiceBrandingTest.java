@@ -319,6 +319,15 @@ class SystemConfigurationServiceBrandingTest {
     }
 
     @Test
+    void headerTitleHasItsOwnTextForEachLanguage() throws Exception {
+        var branding = serviceWithGeneral("{\"systemHeaderTitle\":\"Quality Hub\",\"systemHeaderTitleVi\":\" Trung tâm chất lượng \"}").getPublicBranding();
+        assertEquals("Quality Hub", branding.systemHeaderTitle());
+        assertEquals("Trung tâm chất lượng", branding.systemHeaderTitleVi());
+        assertNull(serviceWithGeneral("{\"systemHeaderTitle\":\"Quality Hub\"}").getPublicBranding().systemHeaderTitleVi());
+        assertThrows(IllegalArgumentException.class, () -> SystemConfigurationService.validateSystemHeaderTitle(mapper.readTree("{\"systemHeaderTitleVi\":123}")));
+    }
+
+    @Test
     void headerTitleIsReadFromTheGeneralSettingsNotFromTheAppearanceSection() throws Exception {
         assertNull(serviceWithGeneral("{\"appearance\":{\"systemHeaderTitle\":\"Hidden\"}}").getPublicBranding().systemHeaderTitle());
     }

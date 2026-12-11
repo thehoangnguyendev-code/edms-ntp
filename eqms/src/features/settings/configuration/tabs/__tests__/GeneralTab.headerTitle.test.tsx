@@ -23,17 +23,18 @@ const baseConfig = {
   appearance: { theme: "light", primaryColor: "#10b981", compactMode: false, showBreadcrumbs: true, sidebarDefaultCollapsed: false, animationsEnabled: true },
 } as unknown as GeneralConfig;
 
-const DEFAULT_TEXT = "Electronic Quality Management Software";
-const input = () => screen.getByLabelText("Header Title (Dashboard)") as HTMLInputElement;
+const input = () => screen.getByLabelText("Header Title in English (Dashboard)") as HTMLInputElement;
+const vietnamese = () => screen.getByLabelText("Header Title in Vietnamese (Dashboard)") as HTMLInputElement;
 
 describe("GeneralTab > Branding > Header Title", () => {
-  it("sits in the Branding tab and shows the built-in text as the placeholder when nothing is set", () => {
+  it("sits in the Branding tab and has one field per language, each with an example, and says an empty one shows nothing", () => {
     render(<GeneralTab config={baseConfig} onChange={vi.fn()} />);
     const branding = screen.getByRole("tabpanel");
     expect(branding).toContainElement(input());
     expect(input().value).toBe("");
-    expect(input().placeholder).toBe(DEFAULT_TEXT);
-    expect(screen.getByText(/Leave empty to use/)).toHaveTextContent(DEFAULT_TEXT);
+    expect(input().placeholder).toBe("Electronic Quality Management Software");
+    expect(vietnamese().placeholder).toBe("Phần mềm Quản lý Chất lượng Điện tử");
+    expect(screen.getByText(/A language left empty shows no title/)).toBeInTheDocument();
     expect(screen.getByText(/stays there while the page is scrolled/)).toBeInTheDocument();
   });
 
@@ -53,6 +54,15 @@ describe("GeneralTab > Branding > Header Title", () => {
     expect(draft.appearance).toEqual(baseConfig.appearance);
   });
 
+  it("changes only the Vietnamese title from the Vietnamese field", () => {
+    const onChange = vi.fn();
+    render(<GeneralTab config={{ ...baseConfig, systemHeaderTitle: "Quality Hub" }} onChange={onChange} />);
+    fireEvent.change(vietnamese(), { target: { value: "Trung tâm" } });
+    const draft = onChange.mock.calls[0][0] as GeneralConfig;
+    expect(draft.systemHeaderTitleVi).toBe("Trung tâm");
+    expect(draft.systemHeaderTitle).toBe("Quality Hub");
+  });
+
   it("keeps the title to one line of at most 120 characters, like the server requires", () => {
     const onChange = vi.fn();
     render(<GeneralTab config={baseConfig} onChange={onChange} />);
@@ -68,7 +78,7 @@ describe("GeneralTab > Branding > Header Title", () => {
     expect(((onChange.mock.calls[1][0] as GeneralConfig).systemHeaderTitle ?? "").length).toBe(120);
   });
 
-  it("lets the administrator clear it to go back to the default", () => {
+  it("lets the administrator clear it", () => {
     const onChange = vi.fn();
     render(<GeneralTab config={{ ...baseConfig, systemHeaderTitle: "Quality Hub" }} onChange={onChange} />);
     fireEvent.change(input(), { target: { value: "" } });

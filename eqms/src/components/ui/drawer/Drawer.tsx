@@ -18,6 +18,10 @@ export interface DrawerProps {
   subtitlePlacement?: 'above' | 'below';
   icon?: React.ReactNode;
   headerActions?: React.ReactNode;
+  /** 'below' (default) puts the actions under the title; 'inline' puts them on the title's row, beside the close button. */
+  headerActionsPlacement?: 'below' | 'inline';
+  /** Replaces the icon of the close button, where a screen draws its icons from another set. */
+  closeIcon?: React.ReactNode;
   description?: React.ReactNode;
   footer?: React.ReactNode;
   bodyClassName?: string;
@@ -36,7 +40,7 @@ export interface DrawerProps {
 }
 const overlays: HTMLElement[] = [];
 let originalOverflow = '';
-const DrawerContent: React.FC<Omit<DrawerProps, 'open' | 'onExited'>> = ({ title, subtitle, subtitlePlacement = 'above', icon, headerActions, description, footer, bodyClassName, footerClassName, mobileOnly, autoHeight, ariaLabel, onClose, children }) => {
+const DrawerContent: React.FC<Omit<DrawerProps, 'open' | 'onExited'>> = ({ title, subtitle, subtitlePlacement = 'above', icon, headerActions, headerActionsPlacement = 'below', closeIcon, description, footer, bodyClassName, footerClassName, mobileOnly, autoHeight, ariaLabel, onClose, children }) => {
   const { tLabel } = useLanguage();
   const displayTitle = tLabel(title);
   const displaySubtitle = typeof subtitle === 'string' ? tLabel(subtitle) : subtitle;
@@ -115,10 +119,13 @@ const DrawerContent: React.FC<Omit<DrawerProps, 'open' | 'onExited'>> = ({ title
             {subtitle && subtitlePlacement === 'above' && <p className="text-xs font-medium text-slate-500">{subtitle}</p>}
             <h2 id={titleId} title={title} className="break-words text-sm font-semibold leading-snug text-slate-900">{title}</h2>
             {subtitle && subtitlePlacement === 'below' && <p className="mt-0.5 text-xs font-medium text-slate-500">{subtitle}</p>}
-            {headerActions && <div className="flex flex-wrap items-center gap-2">{headerActions}</div>}
+            {headerActions && headerActionsPlacement === 'below' && <div className="flex flex-wrap items-center gap-2">{headerActions}</div>}
           </div>
         </div>
-        <Button variant="ghost" size="icon-sm" aria-label={tr("Close drawer")} onClick={onClose} className="shrink-0 text-slate-500"><X className="h-4 w-4" /></Button>
+        <div className="flex shrink-0 items-center gap-0.5">
+          {headerActionsPlacement === 'inline' && headerActions}
+          <Button variant="ghost" size="icon-sm" aria-label={tr("Close drawer")} onClick={onClose} className="shrink-0 text-slate-500">{closeIcon ?? <X className="h-4 w-4" />}</Button>
+        </div>
       </header>
       <div ref={body} className={cn(styles.body, 'min-h-0 flex-1 overflow-y-auto overscroll-contain bg-slate-50/30 p-4 md:p-5', bodyClassName)}>
         {description && <p className="mb-4 break-words text-sm text-slate-500">{description}</p>}

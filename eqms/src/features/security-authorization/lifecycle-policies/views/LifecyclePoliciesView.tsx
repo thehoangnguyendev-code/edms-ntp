@@ -13,10 +13,11 @@ import { ActionStatusMatrix } from "@/features/security-authorization/lifecycle-
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import { tr, getCatalogLanguage } from "@/i18n";
 
-type TabId = "matrix" | "transitions" | "roles";
+type TabId = "matrix" | "words" | "transitions" | "roles";
 
 const TAB_LABELS: Record<TabId, string> = {
   get matrix() { return tr("Action Matrix"); },
+  get words() { return tr("In words"); },
   get transitions() { return tr("Transition Policies"); },
   get roles() { return tr("Role Labels"); },
 };
@@ -35,7 +36,7 @@ export const LifecyclePoliciesView: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab: TabId = useMemo(() => {
     const tab = searchParams.get("tab");
-    return tab === "transitions" || tab === "roles" ? tab : "matrix";
+    return tab === "words" || tab === "transitions" || tab === "roles" ? tab : "matrix";
   }, [searchParams]);
 
   const handleTabChange = (tab: string) => {
@@ -84,15 +85,16 @@ export const LifecyclePoliciesView: React.FC = () => {
         actions={pageActions}
       />
       <div className="bg-white rounded-xl border border-slate-200 overflow-hidden flex-1 flex flex-col">
-        <TabNav tabs={TABS} activeTab={activeTab === "transitions" ? "matrix" : activeTab} onChange={handleTabChange} variant="underline" />
+        <TabNav tabs={TABS} activeTab={activeTab === "roles" ? activeTab : "matrix"} onChange={handleTabChange} variant="underline" />
         <div className="p-4 md:p-5 flex-1 flex flex-col">
           {activeTab !== "roles" && (
             <div className="mb-4 flex items-center gap-2" role="group" aria-label={tr("View")}>
               <Button size="sm" variant={activeTab === "matrix" ? "outline-emerald" : "outline"} aria-pressed={activeTab === "matrix"} onClick={() => handleTabChange("matrix")}>{tr("Action Matrix")}</Button>
+              <Button size="sm" variant={activeTab === "words" ? "outline-emerald" : "outline"} aria-pressed={activeTab === "words"} onClick={() => handleTabChange("words")}>{tr("In words")}</Button>
               <Button size="sm" variant={activeTab === "transitions" ? "outline-emerald" : "outline"} aria-pressed={activeTab === "transitions"} onClick={() => handleTabChange("transitions")}>{tr("Policy list")}</Button>
             </div>
           )}
-          {activeTab !== "matrix" && (
+          {(activeTab === "transitions" || activeTab === "roles") && (
             <div className="mb-4">
               <WarningBanner
                 variant="info"
@@ -104,7 +106,7 @@ export const LifecyclePoliciesView: React.FC = () => {
               />
             </div>
           )}
-          {activeTab === "matrix" && <ActionStatusMatrix />}
+          {(activeTab === "matrix" || activeTab === "words") && <ActionStatusMatrix view={activeTab === "words" ? "sentences" : "table"} />}
           {activeTab === "transitions" && <WorkflowTransitionsView ref={transitionViewRef} embedded />}
           {activeTab === "roles" && <WorkflowRolesView ref={rolesViewRef} />}
         </div>

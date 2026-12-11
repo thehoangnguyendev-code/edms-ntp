@@ -30,7 +30,7 @@ interface TabFields {
 
 const FIELDS: Record<GeneralTabId, TabFields> = {
   branding: {
-    top: ['systemName', 'systemDisplayName', 'systemHeaderTitle', 'systemFooterLeft', 'systemFooterRight', 'footerShowOnDesktop', 'footerShowOnMobile', 'systemLogo', 'systemFavicon', 'systemSidebarCollapsedLogo', 'appIcon', 'appIconBackground', 'appShortName'],
+    top: ['systemName', 'systemDisplayName', 'systemHeaderTitle', 'systemHeaderTitleVi', 'systemFooterLeft', 'systemFooterRight', 'footerShowOnDesktop', 'footerShowOnMobile', 'systemLogo', 'systemFavicon', 'systemSidebarCollapsedLogo', 'appIcon', 'appIconBackground', 'appShortName'],
     appearance: ['systemSidebarCollapsedLogo', 'loadingStyle', 'loadingColor'],
   },
   'sign-in': { top: [], appearance: ['loginLayout', 'loginPanelSide', 'loginSplitFrame', 'loginCarousel', 'authBackground'] },

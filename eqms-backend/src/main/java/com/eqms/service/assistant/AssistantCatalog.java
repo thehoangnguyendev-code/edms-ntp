@@ -108,6 +108,37 @@ public class AssistantCatalog {
             """, String.class, profileName));
     }
 
+    private static final String GRANTS = """
+            select distinct p.code, r.name from roles r
+            join access_profile_permission_sets a on a.access_profile_id = r.id
+            join permission_set_items i on i.permission_set_id = a.permission_set_id
+            join permissions p on p.id = i.permission_id
+            where r.is_active
+            """;
+
+    /** For each permission the names of the active Access Profiles that grant it. */
+    public Map<String, List<String>> profilesByPermission() {
+        return grants(GRANTS + " order by r.name");
+    }
+
+    /** The same for the Access Profiles of one person only. */
+    public Map<String, List<String>> profilesByPermissionOf(java.util.UUID userId) {
+        return grants(GRANTS + " and r.id in (select access_profile_id from user_access_profiles where user_id = ?) order by r.name", userId);
+    }
+
+    public List<String> profileNamesOf(java.util.UUID userId) {
+        return jdbc.queryForList("select r.name from roles r join user_access_profiles u on u.access_profile_id = r.id where u.user_id = ? and r.is_active order by r.name",
+                String.class, userId);
+    }
+
+    private Map<String, List<String>> grants(String sql, Object... args) {
+        Map<String, List<String>> out = new LinkedHashMap<>();
+        jdbc.query(sql, row -> {
+            out.computeIfAbsent(row.getString(1), code -> new ArrayList<>()).add(row.getString(2));
+        }, args);
+        return out;
+    }
+
     /** The Access Profiles (active) whose permission sets grant the permission, by name. */
     public List<String> profilesGranting(String permissionCode) {
         return jdbc.queryForList("""

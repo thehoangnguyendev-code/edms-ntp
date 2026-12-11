@@ -143,7 +143,6 @@ public class AccessProfileService {
             }
         }
         long withProfile = 0;
-        long superAdmins = 0;
         long withoutAnyPermission = 0;
         long withoutProfile = 0;
         List<AccessProfileMigrationReportResponse.UnassignedUser> unassignedUsers = new ArrayList<>();
@@ -160,17 +159,14 @@ public class AccessProfileService {
                             user.getStatus() != null ? user.getStatus().name() : null));
                 }
             }
-            if (effective.systemSuperAdmin()) {
-                superAdmins++;
-            }
-            if (!effective.systemSuperAdmin() && effective.permissionCodes().isEmpty()) {
+            if (effective.permissionCodes().isEmpty()) {
                 withoutAnyPermission++;
             }
         }
 
         // inactiveUsersWithActiveAccess: only a non-active account can count, and those are no longer scanned; the field is kept for the contract and is 0 here.
         return new AccessProfileMigrationReportResponse(
-                users.size(), withProfile, withoutProfile, superAdmins,
+                users.size(), withProfile, withoutProfile,
                 withoutAnyPermission, 0, true, unassignedUsers);
     }
 

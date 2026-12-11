@@ -506,6 +506,11 @@ public class UserManagementService {
 
     @Transactional
     public UserCreationResponse createUser(CreateUserRequest request, HttpServletRequest httpRequest) {
+        // Giving an account its Access Profiles is assigning permissions, also while the account is created: it needs the same right as assigning them later.
+        if (request.accessProfileIds() != null && !request.accessProfileIds().isEmpty()
+                && !permissionEvaluationService.hasPermission(currentUserService.requireCurrentUser(), "security.access_profiles.assign")) {
+            throw new org.springframework.security.access.AccessDeniedException("Only a user who may assign Access Profiles can give them to a new account");
+        }
         validateCreateRequest(request);
         validateUniqueOnCreate(
                 normalizeRequired(request.employeeCode(), "Employee ID"),
@@ -515,8 +520,7 @@ public class UserManagementService {
 
         // Resolve + SoD-validate the initial Access Profile selection BEFORE creating the account,
         // so a rejected combination never leaves a half-created user behind. Bundled into this same
-        // settings.user.create action (no separate security.access_profiles.assign permission/
-        // signature) by design decision -- but still server-enforced, never trusting the FE's own
+        // action without a separate signature -- but still server-enforced, never trusting the FE's own
         // real-time SoD check (useSodAccessProfileCheck/SodViolationPanel) alone.
         List<RoleDefinition> initialAccessProfiles = resolveAccessProfiles(request.accessProfileIds());
         requireNoBlockingSodCombination(initialAccessProfiles);

@@ -475,7 +475,8 @@ public class SystemConfigurationService {
                 textValue(general, "systemFooterRight"),
                 footerSwitch(general, "footerShowOnDesktop", true),
                 footerSwitch(general, "footerShowOnMobile", false),
-                systemHeaderTitle(general),
+                systemHeaderTitle(general, "systemHeaderTitle"),
+                systemHeaderTitle(general, "systemHeaderTitleVi"),
                 pwaBranding.hasCustomIcon(pwaSource(general)) ? pwaBranding.version(pwaSource(general)) : "",
                 blankToNull(textValue(general, PwaBrandingService.SHORT_NAME_FIELD)),
                 optionalHexColor(appearance, "menuTextColor"),
@@ -517,27 +518,32 @@ public class SystemConfigurationService {
 
     static final int SYSTEM_HEADER_TITLE_MAX_LENGTH = 120;
 
-    /** Blank counts as "not set": the screen owns the default text, so none is invented here. */
-    private String systemHeaderTitle(JsonNode general) {
-        String value = textValue(general, "systemHeaderTitle");
+    /** Blank counts as "not set": the screen then shows no title, so none is invented here. */
+    private String systemHeaderTitle(JsonNode general, String field) {
+        String value = textValue(general, field);
         return value == null || value.isBlank() ? null : value.strip();
     }
 
     /** One line of plain text. It is shown as text by the screen, never as markup, but line breaks and control characters make no sense in a title bar. */
     static void validateSystemHeaderTitle(JsonNode general) {
-        JsonNode title = general == null ? null : general.get("systemHeaderTitle");
+        validateHeaderTitleField(general, "systemHeaderTitle");
+        validateHeaderTitleField(general, "systemHeaderTitleVi");
+    }
+
+    private static void validateHeaderTitleField(JsonNode general, String field) {
+        JsonNode title = general == null ? null : general.get(field);
         if (title == null || title.isNull()) {
             return;
         }
         if (!title.isTextual()) {
-            throw new IllegalArgumentException("systemHeaderTitle must be text");
+            throw new IllegalArgumentException(field + " must be text");
         }
         String text = title.asText();
         if (text.strip().length() > SYSTEM_HEADER_TITLE_MAX_LENGTH) {
-            throw new IllegalArgumentException("systemHeaderTitle must be at most " + SYSTEM_HEADER_TITLE_MAX_LENGTH + " characters");
+            throw new IllegalArgumentException(field + " must be at most " + SYSTEM_HEADER_TITLE_MAX_LENGTH + " characters");
         }
         if (text.chars().anyMatch(Character::isISOControl)) {
-            throw new IllegalArgumentException("systemHeaderTitle must not contain line breaks or control characters");
+            throw new IllegalArgumentException(field + " must not contain line breaks or control characters");
         }
     }
 

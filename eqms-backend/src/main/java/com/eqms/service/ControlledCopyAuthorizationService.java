@@ -213,7 +213,7 @@ public class ControlledCopyAuthorizationService {
                     action, objectType, currentStatus, "WORKFLOW_POLICY_MISCONFIGURED", "Workflow policy is missing a required permission code.", requiredPermissionCode);
         }
 
-        // GMP Segregation of Duties: SYSTEM_SUPER_ADMIN is not exempt from controlled copy
+        // GMP Segregation of Duties: no account is exempt from controlled copy
         // actions — it must hold the required permission like any other user (see
         // V243__seed_system_super_admin_permission_set.sql).
         if (!permissionEvaluationService.hasPermission(user, policyRow.getRequiredPermissionCode())) {
@@ -287,19 +287,17 @@ public class ControlledCopyAuthorizationService {
                     "WITHDRAWAL_NOTICE", "CONTROLLED_COPY", noticeStatus, "documents.controlled_copy.recall"));
         }
 
-        // The Document tab (read-only view of the copy's PDF, including a withdrawn copy); permission-based, decided here.
-        actions.put("viewDocument", permissionEvaluationService.hasPermission(user, "documents.controlled_copy.view_file")
-                ? ControlledCopyActionCapabilityDecisionResponse.allow("VIEW_DOCUMENT", "CONTROLLED_COPY", normalizeStatus(copy.getStatusCode()),
-                        "documents.controlled_copy.view_file")
-                : ControlledCopyActionCapabilityDecisionResponse.deny("MISSING_PERMISSION", "You do not have permission to view the copy's document.",
-                        "documents.controlled_copy.view_file", "VIEW_DOCUMENT", "CONTROLLED_COPY", normalizeStatus(copy.getStatusCode())));
+        // The Document tab (read-only view of the copy's PDF, including a withdrawn copy): no permission of its own (V972), and
+        // whoever may see the record (checked above) may open it. Link preview, download and print stay with the content holders.
+        actions.put("viewDocument", ControlledCopyActionCapabilityDecisionResponse.allow(
+                "VIEW_DOCUMENT", "CONTROLLED_COPY", normalizeStatus(copy.getStatusCode()), null));
 
         if (!documentAuthorizationService.canViewControlledCopy(user, copy)) {
             // A person named in the flow sees the record but not the content (the issued PDF belongs to the recipient and the view-everything
             // holders): no button may offer it. The endpoints refuse it too; this only keeps the screen honest.
             String hiddenStatus = normalizeStatus(copy.getStatusCode());
             for (String[] hidden : new String[][] {{"previewFile", "PREVIEW_FILE"}, {"downloadFile", "DOWNLOAD_FILE"},
-                    {"printCopy", "PRINT_COPY"}, {"viewDocument", "VIEW_DOCUMENT"}}) {
+                    {"printCopy", "PRINT_COPY"}}) {
                 actions.put(hidden[0], ControlledCopyActionCapabilityDecisionResponse.deny("COPY_CONTENT_NOT_VISIBLE",
                         "You can see this copy record but not its content: the content is for the recipient.", null, hidden[1], "CONTROLLED_COPY", hiddenStatus));
             }
@@ -1074,7 +1072,7 @@ public class ControlledCopyAuthorizationService {
             case REQUEST_COPY -> "documents.controlled_copy.request";
             case DISTRIBUTE_BATCH, DISTRIBUTE_COPY -> "documents.controlled_copy.distribute";
             case VIEW_COPY -> "documents.controlled_copy.view";
-            case PREVIEW_FILE -> "documents.controlled_copy.view_file";
+            case PREVIEW_FILE -> null; // reading the copy needs no permission (V972)
             case DOWNLOAD_FILE -> "documents.controlled_copy.download_file";
             case PRINT_COPY -> "documents.controlled_copy.print";
             case RECALL_BATCH, RECALL_COPY -> "documents.controlled_copy.recall";

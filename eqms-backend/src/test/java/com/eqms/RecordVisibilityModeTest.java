@@ -238,7 +238,7 @@ class RecordVisibilityModeTest {
                 permissionEvaluationService, effectivePermissionService, auditTrailService,
                 revisionParticipantRepository, engine, documentAuthorizationService);
         EffectivePermissionResult effective = new EffectivePermissionResult(
-                userId, Set.of("documents.revision.preview"), List.of(), List.of(), false, false);
+                userId, Set.of("documents.revision.preview"), List.of(), List.of(), false);
         lenient().when(effectivePermissionService.getEffectivePermissionResult(user)).thenReturn(effective);
         lenient().when(permissionEvaluationService.hasPermission(eq(user), any())).thenReturn(true);
         // The generic stub above must not turn the user into a blanket viewer.

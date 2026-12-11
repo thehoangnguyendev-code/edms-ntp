@@ -19,7 +19,7 @@ vi.mock("@/hooks/useLocalizationPreferences", async (importOriginal) => ({ ...(a
 import { AccessReviewCampaignDetailView } from "@/features/security-authorization/access-review/AccessReviewCampaignDetailView";
 
 const campaign = { id: "c1", campaignNumber: "AR-0001", name: "Q4 review", status: "IN_PROGRESS", statusLabel: "In Progress", totalItems: 3, pendingItems: 3, createdAt: "2026-11-01T00:00:00Z", updatedAt: "2026-11-01T00:00:00Z" };
-const base = { userId: "u", employeeCode: "E", userStatus: "ACTIVE", userStatusLabel: "Active", accessProfiles: "Reader", permissionCount: 4, superAdmin: false, decision: "PENDING", decisionLabel: "Pending" };
+const base = { userId: "u", employeeCode: "E", userStatus: "ACTIVE", userStatusLabel: "Active", accessProfiles: "Reader", permissionCount: 4, decision: "PENDING", decisionLabel: "Pending" };
 const item = (extra: Record<string, unknown>) => ({ ...base, id: String(extra.username), ...extra });
 
 beforeEach(() => {

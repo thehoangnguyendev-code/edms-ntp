@@ -15,7 +15,6 @@ public class CapabilityService {
     }
 
     public CapabilityResponse getCapabilities(UserAccount user) {
-        boolean superAdmin = permissionEvaluationService.isSuperAdmin(user);
         return new CapabilityResponse(
                 has(user, "documents.module.view"),
                 has(user, "documents.document.create"),
@@ -52,8 +51,7 @@ public class CapabilityService {
                         "settings.retention_policy.manage",
                         "settings.education.degree_level.manage",
                         "settings.education.school.manage"),
-                has(user, "settings.system_info.view"),
-                superAdmin
+                has(user, "settings.system_info.view")
         );
     }
 

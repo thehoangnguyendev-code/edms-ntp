@@ -2,13 +2,16 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const branding = vi.hoisted(() => ({ value: { showSidebarUserProfile: false, systemHeaderTitle: undefined as string | undefined } }));
+const branding = vi.hoisted(() => ({ value: { showSidebarUserProfile: false, systemHeaderTitle: undefined as string | undefined, systemHeaderTitleVi: undefined as string | undefined } }));
+const ui = vi.hoisted(() => ({ language: 'en' as 'en' | 'vi' }));
 const crumbs = vi.hoisted(() => ({ value: [{ label: 'Documents' }, { label: 'All documents', isActive: true }] }));
 
 vi.mock('@/components/branding/BrandLogo', () => ({ useBranding: () => branding.value }));
 vi.mock('@/contexts/BreadcrumbContext', () => ({ useBreadcrumb: () => ({ breadcrumbs: crumbs.value }) }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { fullName: 'Ada Lovelace', username: 'ada' }, logout: vi.fn() }) }));
 vi.mock('@/app/layout/header/NotificationsDropdown', () => ({ NotificationsDropdown: () => null }));
+
+vi.mock('@/i18n', async (original) => ({ ...(await original<typeof import('@/i18n')>()), useLanguage: () => ({ language: ui.language, t: (_key: string, fallback: string) => fallback, tLabel: (text: string) => text }) }));
 
 import { Header } from '@/app/layout/header/Header';
 
@@ -20,7 +23,8 @@ const renderHeader = (props: Partial<React.ComponentProps<typeof Header>> = {}) 
   );
 
 beforeEach(() => {
-  branding.value = { showSidebarUserProfile: false, systemHeaderTitle: undefined };
+  ui.language = 'en';
+  branding.value = { showSidebarUserProfile: false, systemHeaderTitle: undefined, systemHeaderTitleVi: undefined };
 });
 
 describe('Header system title (Dashboard)', () => {
@@ -45,11 +49,24 @@ describe('Header system title (Dashboard)', () => {
     expect(pageTitle.className).toContain('md:hidden');
   });
 
-  it('falls back to the built-in text when the administrator left the title empty', () => {
+  it('shows the title written in the language the person uses, and nothing for a language left empty', () => {
+    ui.language = 'vi';
+    branding.value.systemHeaderTitle = 'Quality Hub';
+    const first = renderHeader({ pinSystemTitle: true });
+    expect(screen.queryByTestId('header-system-title')).toBeNull();
+    first.unmount();
+
+    branding.value.systemHeaderTitleVi = 'Trung tâm chất lượng';
+    renderHeader({ pinSystemTitle: true });
+    expect(screen.getByTestId('header-system-title')).toHaveTextContent('Trung tâm chất lượng');
+  });
+
+  it('shows no system title when the administrator left it empty', () => {
     for (const empty of [undefined, '', '   ']) {
       branding.value.systemHeaderTitle = empty;
       const { unmount } = renderHeader({ pinSystemTitle: true });
-      expect(screen.getByTestId('header-system-title')).toHaveTextContent('Electronic Quality Management Software');
+      expect(screen.queryByTestId('header-system-title')).toBeNull();
+      expect(screen.queryByText('Electronic Quality Management Software')).toBeNull();
       unmount();
     }
   });

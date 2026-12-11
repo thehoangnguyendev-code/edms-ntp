@@ -147,6 +147,12 @@
 			<artifactId>minio</artifactId>
 			<version>8.5.17</version>
 		</dependency>
+		<!-- Official Anthropic SDK: the assistant's AI help when the provider is Claude (AI-PROVIDERS-2026-12-10). -->
+		<dependency>
+			<groupId>com.anthropic</groupId>
+			<artifactId>anthropic-java</artifactId>
+			<version>3.16.0</version>
+		</dependency>
 	</dependencies>
 
 	<profiles>

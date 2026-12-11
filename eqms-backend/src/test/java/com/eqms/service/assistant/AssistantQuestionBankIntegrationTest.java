@@ -1,36 +1,28 @@
 package com.eqms.service.assistant;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.when;
 
-import com.eqms.entity.UserAccount;
-import com.eqms.service.PermissionEvaluationService;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * The question bank of plan step 7: real questions (Vietnamese and English) against the catalogue built from the migrated schema, each with the permission the
- * answer must contain, plus a check that the catalogue agrees with the server's own tables (nothing named that does not exist, every active global policy present).
+ * The question bank of plan step 7: questions as people ask them (Vietnamese and English), each with the permission a right answer rests on. Here: what
+ * the AI service is told holds that action for every question, and the catalogue agrees with the server's own tables. How well a model answers the
+ * questions is measured against the configured AI service, which this test does not call.
  */
 @SpringBootTest
 @Transactional
 class AssistantQuestionBankIntegrationTest {
 
-    @Autowired AssistantService service;
     @Autowired AssistantCatalog catalog;
     @Autowired JdbcTemplate jdbc;
-    @MockBean PermissionEvaluationService permissions;
 
     private static Map<String, String> bank() {
         Map<String, String> m = new LinkedHashMap<>();
@@ -81,41 +73,26 @@ class AssistantQuestionBankIntegrationTest {
         m.put("reset a user password", "settings.user.reset_password");
         m.put("gán hồ sơ truy cập", "security.access_profiles.assign");
         m.put("assign an access profile", "security.access_profiles.assign");
+        m.put("tôi muốn xem nhật ký kiểm toán", "audit.view");
+        m.put("export the audit trail", "audit.export");
+        m.put("tôi muốn xem ma trận đào tạo", "training.matrix.view");
+        m.put("ghi kết quả bài kiểm tra", "training.assessment.record");
+        m.put("tôi muốn đặt hồ sơ chữ ký mẫu", "training.signature.manage");
+        m.put("make a revision obsolete", "documents.revision.obsolete");
+        m.put("nâng phiên bản tài liệu", "documents.revision.upgrade");
+        m.put("request an uncontrolled copy", "documents.uncontrolled_copy.request");
         return m;
     }
 
-    private UserAccount asker() {
-        UserAccount u = new UserAccount();
-        u.setId(UUID.randomUUID());
-        when(permissions.hasPermission(any(), anyString())).thenReturn(true);
-        return u;
-    }
-
     @Test
-    void everyQuestionOfTheBankGetsTheExpectedPermissionAmongItsAnswers() {
-        UserAccount asker = asker();
-        List<String> wrong = new ArrayList<>();
+    void whatTheAiServiceIsToldHoldsTheActionOfEveryQuestion() {
+        List<String> told = catalog.entries().stream().map(AssistantCatalog.Entry::permissionCode).toList();
+        List<String> missing = new ArrayList<>();
         bank().forEach((question, expected) -> {
-            List<String> codes = service.ask(asker, question).items().stream().map(AssistantService.Item::permissionCode).toList();
-            if (java.util.Arrays.stream(expected.split("[|]")).noneMatch(codes::contains)) wrong.add(question + "  expected " + expected + "  got " + codes);
+            if (java.util.Arrays.stream(expected.split("[|]")).noneMatch(told::contains)) missing.add(question + "  needs " + expected);
         });
-        assertThat(wrong).as("questions answered wrongly").isEmpty();
-    }
-
-    @Test
-    void theActionNamedInTheQuestionIsTheFirstAnswer() {
-        UserAccount asker = asker();
-        for (String q : List.of("tôi muốn ban hành tài liệu", "publish the revision", "phát hành tài liệu")) {
-            assertThat(service.ask(asker, q).items().getFirst().permissionCode()).as(q).isEqualTo("documents.revision.publish");
-        }
-    }
-
-    @Test
-    void greetingsAndNonsenseHaveNoAnswer() {
-        UserAccount asker = asker();
-        for (String q : List.of("xin chào", "hello", "thời tiết hôm nay", "asdf qwer")) {
-            assertThat(service.ask(asker, q).status()).as(q).isEqualTo("NO_MATCH");
-        }
+        assertThat(bank()).hasSizeGreaterThanOrEqualTo(50);
+        assertThat(missing).as("questions the AI service is not given the action for").isEmpty();
     }
 
     @Test

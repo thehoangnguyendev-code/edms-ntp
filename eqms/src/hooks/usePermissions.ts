@@ -18,13 +18,6 @@ export function usePermissions() {
     [permissions]
   );
 
-  const hasWildcardPermission = normalized.has('*');
-  const isSuperAdmin = hasWildcardPermission || normalized.has('SYSTEM_SUPER_ADMIN');
-
-  // GMP Segregation of Duties: SuperAdmin is not an implicit permission grant here — it only
-  // has whatever permission codes the backend actually resolved for it (see
-  // V243__seed_system_super_admin_permission_set.sql). `isSuperAdmin` is kept as a UI-only flag
-  // (badges, admin diagnostics), not a bypass for these checks.
   const hasPermission = (permissionCode: string) => {
     if (!permissionCode) return false;
     return normalized.has(permissionCode.trim().toUpperCase());
@@ -64,7 +57,6 @@ export function usePermissions() {
     hasPermissionAlias,
     hasAnyPermission,
     hasAllPermissions,
-    isSuperAdmin,
     isAdministrator,
   };
 }

@@ -53,7 +53,7 @@ class ActionMenuPageCapabilitiesTest {
         var system=new PermissionSet(); ReflectionTestUtils.setField(system,"id",UUID.randomUUID()); system.setName("A"); system.setCode("A"); system.setSystem(true); system.setActive(true);
         var assigned=new PermissionSet(); ReflectionTestUtils.setField(assigned,"id",UUID.randomUUID()); assigned.setName("B"); assigned.setCode("B"); assigned.setActive(true);
         var service=new PermissionSetService(repository,mock(PermissionSetItemRepository.class),mock(PermissionRepository.class),
-                assignments,mock(UserAccessProfileRepository.class),current,mock(AuditTrailService.class),permissions,mock(SecurityChangeSignatureService.class));
+                assignments,mock(UserAccessProfileRepository.class),current,mock(AuditTrailService.class),permissions,mock(SecurityChangeSignatureService.class),mock(com.eqms.repository.SodConstraintRepository.class),mock(EffectivePermissionService.class));
         when(current.requireCurrentUser()).thenReturn(actor);
         when(permissions.hasAnyPermission(eq(actor),any(String[].class))).thenReturn(true);
         when(permissions.hasPermission(eq(actor),anyString())).thenReturn(true);
@@ -78,7 +78,7 @@ class ActionMenuPageCapabilitiesTest {
         when(current.requireCurrentUser()).thenReturn(new UserAccount());
         var repository=mock(PermissionSetRepository.class);
         var service=new PermissionSetService(repository,mock(PermissionSetItemRepository.class),mock(PermissionRepository.class),
-                mock(AccessProfilePermissionSetRepository.class),mock(UserAccessProfileRepository.class),current,mock(AuditTrailService.class),permissions,mock(SecurityChangeSignatureService.class));
+                mock(AccessProfilePermissionSetRepository.class),mock(UserAccessProfileRepository.class),current,mock(AuditTrailService.class),permissions,mock(SecurityChangeSignatureService.class),mock(com.eqms.repository.SodConstraintRepository.class),mock(EffectivePermissionService.class));
         assertThatThrownBy(()->service.listPaged(1,10,null,null,null,null,null,null,null,null,null,"name","asc",false))
                 .isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
         verifyNoInteractions(repository);

@@ -1,6 +1,7 @@
 ﻿import React, { useState, useEffect, useCallback, useRef } from "react";
 import { Button } from "@/components/ui/button/Button";
-import { FullPageLoading } from "@/components/ui/loading/Loading";
+import { ButtonLoading } from "@/components/ui/loading/Loading";
+import { SlowSignInNote } from "./components/SlowSignInNote";
 import { Checkbox } from "@/components/ui/checkbox/Checkbox";
 import { cn } from "@/components/ui/utils";
 import { resetViewportZoom, blurActiveInput } from "@/utils/viewport";
@@ -200,7 +201,7 @@ export const TwoFactorView: React.FC<TwoFactorViewProps> = ({
 
       if (result.success) {
         split ??= captureSplitScreen();
-        if (split) startSplitReveal(split);
+        if (split) startSplitReveal(split, tr("Sign-in successful"));
         else startLoginLogoTransition(logo);
         setIsSuccess(true);
         blurActiveInput();
@@ -234,7 +235,6 @@ export const TwoFactorView: React.FC<TwoFactorViewProps> = ({
         confirmText="Close"
       />
 
-      {isLoading && <FullPageLoading text="Verifying code..." />}
       <AuthLayout
         left={
           <div className={ui.formColumn}>
@@ -351,13 +351,18 @@ export const TwoFactorView: React.FC<TwoFactorViewProps> = ({
                       />
                     </div>
 
-                    <Button
-                      type="submit"
-                      className={cn(ui.submitButton, "mt-4")}
-                      disabled={isLoading || otp.length < OTP_LENGTH}
-                    >
-                      {tr("Verify Account")}
-                    </Button>
+                    {/* one block, so the empty note adds no gap to the form */}
+                    <div>
+                      <Button
+                        type="submit"
+                        data-sign-in=""
+                        className={cn(ui.submitButton, "mt-4")}
+                        disabled={isLoading || otp.length < OTP_LENGTH}
+                      >
+                        {isLoading ? <ButtonLoading text="Checking..." light /> : tr("Verify Account")}
+                      </Button>
+                      <SlowSignInNote busy={isLoading} />
+                    </div>
 
                     <Checkbox
                       id="rememberDevice"

@@ -434,7 +434,7 @@ export interface IntegrationCheckStep {
 
 /** The last "Test connection" of an integration, kept by the server. */
 export interface IntegrationCheck {
-  integration: 'STORAGE' | 'ONLYOFFICE';
+  integration: 'STORAGE' | 'ONLYOFFICE' | 'AI';
   success: boolean;
   message: string;
   /** What was tested, in words and without any secret (for example "MinIO · http://minio:9000 · bucket"). */
@@ -1296,7 +1296,6 @@ export interface AccessReviewItem {
   userStatusLabel?: string | null;
   accessProfiles?: string | null;
   permissionCount: number;
-  superAdmin: boolean;
   /** Facts taken with the snapshot of the campaign; all empty on a campaign made before they existed. */
   lastLoginAt?: string | null;
   inactiveDays?: number | null;
@@ -1332,7 +1331,6 @@ export interface AccessProfileMigrationReport {
   totalUsers: number;
   usersWithProfile: number;
   usersWithoutAccessProfile: number;
-  usersWithSuperAdmin: number;
   usersWithoutAnyPermission: number;
   accessProfilesEnforced: boolean;
   unassignedUsers: { id: string; username: string; fullName?: string | null; status?: string | null }[];

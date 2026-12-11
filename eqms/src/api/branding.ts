@@ -6,7 +6,6 @@ import { config } from "@/config";
 /** The left footer when the administrator never set one. {year} is replaced by the current year. */
 export const DEFAULT_FOOTER_LEFT = '© {year} Ngoc Thien Pharma. All rights reserved.';
 
-export const DEFAULT_SYSTEM_HEADER_TITLE = 'Electronic Quality Management Software';
 
 /** One slide of the right-hand panel of the Split sign-in screen. The image is a data URL (PNG, JPEG or WebP). */
 export interface LoginCarouselSlide {
@@ -126,8 +125,10 @@ export interface PublicBranding {
   systemFooterRight?: string | null;
   footerShowOnDesktop?: boolean;
   footerShowOnMobile?: boolean;
-  /** Text of the Dashboard top bar; empty or missing means DEFAULT_SYSTEM_HEADER_TITLE. */
+  /** English text of the Dashboard top bar; empty or missing means no title there. */
   systemHeaderTitle?: string;
+  /** The same in Vietnamese. */
+  systemHeaderTitleVi?: string;
   /** Changes whenever the home-screen shortcut icon, colour or name changes; empty when the built-in icon is used. */
   appIconVersion?: string;
   appShortName?: string;

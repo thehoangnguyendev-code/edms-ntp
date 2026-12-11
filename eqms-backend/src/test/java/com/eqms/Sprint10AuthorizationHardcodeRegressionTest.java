@@ -153,7 +153,6 @@ class Sprint10AuthorizationHardcodeRegressionTest {
         when(currentUserService.requireCurrentUser()).thenReturn(permissionHolderUser);
         when(permissionEvaluationService.hasPermission(permissionHolderUser, "settings.electronic_signature.view")).thenReturn(false);
         when(permissionEvaluationService.hasPermission(permissionHolderUser, "settings.electronic_signature.manage")).thenReturn(true);
-        lenient().when(permissionEvaluationService.isSuperAdmin(permissionHolderUser)).thenReturn(false);
         when(electronicSignatureService.getSettings()).thenReturn(null);
 
         var controller = new ElectronicSignatureSettingsController(
@@ -252,7 +251,7 @@ class Sprint10AuthorizationHardcodeRegressionTest {
         when(permissionSetRepository.findAllByOrderByNameAsc()).thenReturn(java.util.List.of());
 
         var service = new PermissionSetService(permissionSetRepository, permissionSetItemRepository,
-                permissionRepository, accessProfilePermissionSetRepository, userAccessProfileRepository, currentUserService, auditTrailService, permissionEvaluationService, securityChangeSignatureService);
+                permissionRepository, accessProfilePermissionSetRepository, userAccessProfileRepository, currentUserService, auditTrailService, permissionEvaluationService, securityChangeSignatureService, sodRepository, effectivePermissionService);
         assertThat(service.listAll()).isEmpty(); // no exception
     }
 
@@ -262,7 +261,7 @@ class Sprint10AuthorizationHardcodeRegressionTest {
         when(permissionEvaluationService.hasAnyPermission(eq(nonSuperAdminWithOldRoleName), any(String[].class))).thenReturn(false);
 
         var service = new PermissionSetService(permissionSetRepository, permissionSetItemRepository,
-                permissionRepository, accessProfilePermissionSetRepository, userAccessProfileRepository, currentUserService, auditTrailService, permissionEvaluationService, securityChangeSignatureService);
+                permissionRepository, accessProfilePermissionSetRepository, userAccessProfileRepository, currentUserService, auditTrailService, permissionEvaluationService, securityChangeSignatureService, sodRepository, effectivePermissionService);
         assertThatThrownBy(service::listAll).isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
     }
 
@@ -305,7 +304,7 @@ class Sprint10AuthorizationHardcodeRegressionTest {
         when(revisionWorkflowAuthorizationService.check(
                 any(), any(), any(RevisionWorkflowAction.class), any()))
                 .thenReturn(WorkflowAuthorizationDecision.allowed(
-                        RevisionWorkflowAction.PUBLISH, UUID.randomUUID(), "READY_FOR_PUBLISHING", false, false));
+                        RevisionWorkflowAction.PUBLISH, UUID.randomUUID(), "READY_FOR_PUBLISHING", false));
 
         boolean result = revisionWorkflowAuthorizationService.check(
                 superAdminUser, revision("READY_FOR_PUBLISHING"), RevisionWorkflowAction.PUBLISH, null).allowed();

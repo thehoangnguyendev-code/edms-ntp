@@ -4306,15 +4306,12 @@ public class DocumentService {
         // no EFFECTIVE one exists. Gate the actual file serving through the dedicated file
         // authorization service -- its PUBLISHED_PDF business rule only allows EFFECTIVE/OBSOLETED,
         // so a Draft fallback is rejected here instead of silently serving unreviewed source.
-        // GMP decision (HDR-AUTH-001): a direct stakeholder (already passed
-        // ensureCurrentUserCanViewDocument above) bypasses the separate preview permission.
-        boolean isDirectStakeholder = documentAuthorizationService.isDirectStakeholder(currentUser, revision);
         secureFileAccessService.require(
                 currentUser,
                 FileAccessAction.VIEW_PREVIEW,
                 FileObjectType.PUBLISHED_PDF,
                 revision.getId(),
-                FileAccessContext.ofRevision(revision, isDirectStakeholder)
+                FileAccessContext.ofRevision(revision)
         );
 
         byte[] bytes;

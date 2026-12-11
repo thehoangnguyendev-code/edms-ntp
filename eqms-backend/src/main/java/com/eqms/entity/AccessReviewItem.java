@@ -37,8 +37,6 @@ public class AccessReviewItem {
     @Column(name = "permission_count", nullable = false)
     private int permissionCount;
 
-    @Column(name = "is_super_admin", nullable = false)
-    private boolean superAdmin;
 
     /** Facts captured with the snapshot (V803). Null on a campaign made before they existed. */
     @Column(name = "last_login_at")
@@ -88,8 +86,6 @@ public class AccessReviewItem {
     public void setAccessProfiles(String accessProfiles) { this.accessProfiles = accessProfiles; }
     public int getPermissionCount() { return permissionCount; }
     public void setPermissionCount(int permissionCount) { this.permissionCount = permissionCount; }
-    public boolean isSuperAdmin() { return superAdmin; }
-    public void setSuperAdmin(boolean superAdmin) { this.superAdmin = superAdmin; }
     public Instant getLastLoginAt() { return lastLoginAt; }
     public void setLastLoginAt(Instant lastLoginAt) { this.lastLoginAt = lastLoginAt; }
     public Integer getInactiveDays() { return inactiveDays; }

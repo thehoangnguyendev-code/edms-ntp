@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -9,7 +9,10 @@ vi.mock("@/components/branding/BrandLogo", () => ({
 }));
 vi.mock("@/components/branding/AuthVideoBackground", () => ({ AuthVideoBackground: () => null }));
 vi.mock("@/components/branding/loginLogoTransition", () => ({ captureLoginLogo: () => null, startLoginLogoTransition: vi.fn() }));
-vi.mock("@/components/ui/loading/Loading", () => ({ FullPageLoading: () => null }));
+vi.mock("@/components/ui/loading/Loading", () => ({
+  FullPageLoading: () => <div data-testid="page-overlay" />,
+  ButtonLoading: ({ text }: { text: string }) => <span>{text}</span>,
+}));
 
 import { LoginView } from "@/features/auth/LoginView";
 
@@ -60,4 +63,26 @@ it("shows the field error under the field in the split screen", async () => {
 
   expect(await screen.findByText("Username or email is required")).toBeTruthy();
   expect(screen.getByText("Password is required")).toBeTruthy();
+});
+
+it.each(["SPLIT", "CLASSIC"])("while the server is checking, the %s button says so, the form is locked, and a slow answer gets a line", async (loginLayout) => {
+  vi.useFakeTimers();
+  try {
+    branding.value = { loginLayout };
+    renderLogin(vi.fn(() => new Promise<never>(() => undefined)));
+    fireEvent.change(screen.getByLabelText("Email or Username"), { target: { value: "admin" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "secret1" } });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Sign In" })); });
+
+    const button = screen.getByRole("button", { name: "Checking..." }) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+    expect((screen.getByLabelText("Password") as HTMLInputElement).disabled).toBe(true);
+    expect(screen.queryByTestId("page-overlay")).toBeNull();
+    expect(screen.queryByText("The system is still working, please wait.")).toBeNull();
+
+    await act(async () => { vi.advanceTimersByTime(5000); });
+    expect(screen.getByText("The system is still working, please wait.")).toBeTruthy();
+  } finally {
+    vi.useRealTimers();
+  }
 });

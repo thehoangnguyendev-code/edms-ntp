@@ -236,7 +236,7 @@ class WorkflowActionPolicyMultiWorkflowTest {
     void registry_ccPreviewFileDistributedDefault_isCorrect() {
         var d = WorkflowActionDefaultPolicyRegistry.get("CONTROLLED_COPY", "PREVIEW_FILE", "DISTRIBUTED");
         assertThat(d).isNotNull();
-        assertThat(d.requiredPermissionCode()).isEqualTo("documents.controlled_copy.view_file");
+        assertThat(d.requiredPermissionCode()).isEmpty(); // reading the copy needs no permission (V972)
         assertThat(d.actors()).extracting(WorkflowActionDefaultPolicyRegistry.DefaultActorEntry::actorType)
                 .containsExactlyInAnyOrder(WorkflowActorType.PERMISSION,
                         WorkflowActorType.RECIPIENT, WorkflowActorType.OWNER);
@@ -254,7 +254,7 @@ class WorkflowActionPolicyMultiWorkflowTest {
         assertThat(revPublish).isNotNull();
         assertThat(ccPreview).isNotNull();
         assertThat(revPublish.requiredPermissionCode()).isEqualTo("documents.revision.publish");
-        assertThat(ccPreview.requiredPermissionCode()).isEqualTo("documents.controlled_copy.view_file");
+        assertThat(ccPreview.requiredPermissionCode()).isEmpty(); // reading the copy needs no permission (V972)
     }
 
     @Test
@@ -375,7 +375,7 @@ class WorkflowActionPolicyMultiWorkflowTest {
 
         WorkflowActionPolicyResponse result = service.resetToSystemDefault(policy.getId(), null, null, null);
 
-        assertThat(result.requiredPermissionCode()).isEqualTo("documents.controlled_copy.view_file");
+        assertThat(result.requiredPermissionCode()).isEmpty(); // reading the copy needs no permission (V972)
         assertThat(result.actors()).isEmpty(); // only REQUEST_COPY keeps actors
     }
 
@@ -419,7 +419,7 @@ class WorkflowActionPolicyMultiWorkflowTest {
         WorkflowActionPolicyResponse result = service.resetToSystemDefault(policy.getId(), null, null, null);
 
         // CC default, not revision default
-        assertThat(result.requiredPermissionCode()).isEqualTo("documents.controlled_copy.view_file");
+        assertThat(result.requiredPermissionCode()).isEmpty(); // reading the copy needs no permission (V972)
         assertThat(result.actors()).isEmpty();
     }
 

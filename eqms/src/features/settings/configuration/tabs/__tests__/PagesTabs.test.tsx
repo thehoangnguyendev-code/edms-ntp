@@ -1,3 +1,4 @@
+import type React from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -49,7 +50,7 @@ describe("Notifications tabs", () => {
 describe("Integrations tabs", () => {
   const integrations = { storage: { provider: "minio" } } as unknown as IntegrationConfig;
   const onlyOffice = { enabled: true } as unknown as OnlyOfficeStorageConfig;
-  const base = { integrations, onIntegrationsChange: vi.fn(), onlyOffice, onOnlyOfficeChange: vi.fn(), onOnlyOfficeValidationChange: vi.fn(), onlyOfficeValid: true, canManage: true, storagePolicy: { isDirty: false, isValid: true, reset: vi.fn() } as unknown as StoragePolicyController, checks: { checks: {}, loaded: true, reload: vi.fn() }, activeTab: "storage" as const, onTabChange: vi.fn() };
+  const base = { integrations, onIntegrationsChange: vi.fn(), onlyOffice, onOnlyOfficeChange: vi.fn(), onOnlyOfficeValidationChange: vi.fn(), onlyOfficeValid: true, canManage: true, storagePolicy: { isDirty: false, isValid: true, reset: vi.fn() } as unknown as StoragePolicyController, checks: { checks: {}, loaded: true, reload: vi.fn() }, ai: { isDirty: false, isValid: true, reset: vi.fn() } as unknown as React.ComponentProps<typeof IntegrationsTabs>["ai"], activeTab: "storage" as const, onTabChange: vi.fn() };
   const saved = { integrations, general: { backupSettings: { onlyOffice } } as unknown as GeneralConfig };
 
   it("shows one section at a time, and keeps the OnlyOffice form mounted (hidden) so the page still hears whether it is valid", async () => {
@@ -67,7 +68,7 @@ describe("Integrations tabs", () => {
   it("leaves Storage Usage out for someone who cannot manage the configuration", () => {
     render(<IntegrationsTabs {...base} canManage={false} activeTab="storage-usage" />);
 
-    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Storage", "OnlyOffice", "History"]);
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Storage", "OnlyOffice", "API Key", "History"]);
     expect(screen.getByRole("tab", { name: "Storage" }).getAttribute("aria-selected")).toBe("true");
   });
 

@@ -6,5 +6,5 @@ export const canBypassMaintenance = (permissions?: string[] | null): boolean => 
       .filter((value): value is string => Boolean(value))
       .map((value) => value.trim().toUpperCase()),
   );
-  return normalized.has('*') || normalized.has(MAINTENANCE_BYPASS_PERMISSION.toUpperCase());
+  return normalized.has(MAINTENANCE_BYPASS_PERMISSION.toUpperCase());
 };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TOTAL_REQUIRED, countMissingRequired, tabsWithErrors } from "@/features/security-authorization/user-management/profile/requiredFields";
+import { totalRequired, countMissingRequired, tabsWithErrors } from "@/features/security-authorization/user-management/profile/requiredFields";
 import type { NewUser } from "@/types/userManagement.types";
 
 describe("countMissingRequired", () => {
@@ -7,8 +7,13 @@ describe("countMissingRequired", () => {
     const missing = countMissingRequired({ employeeCode: "", fullName: "", username: "", email: "", accessProfileIds: [] });
 
     expect(missing).toEqual({ personal: 4, employment: 5, qualifications: 0, account: 1, security: 1 });
-    expect(Object.values(missing).reduce((a, b) => a + b, 0)).toBe(TOTAL_REQUIRED);
-    expect(TOTAL_REQUIRED).toBe(11);
+    expect(Object.values(missing).reduce((a, b) => a + b, 0)).toBe(totalRequired());
+    expect(totalRequired()).toBe(11);
+  });
+
+  it("does not ask for an Access Profile from a user who may not assign one", () => {
+    expect(countMissingRequired({ accessProfileIds: [] }, false).security).toBe(0);
+    expect(totalRequired(false)).toBe(10);
   });
 
   it("does not count a field once it holds something, and ignores blanks made of spaces", () => {

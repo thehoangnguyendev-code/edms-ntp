@@ -160,8 +160,8 @@ public final class WorkflowActionDefaultPolicyRegistry {
         addCC(m, "REQUEST_COPY",         "EFFECTIVE",              "documents.controlled_copy.request",              dcoDaViewerOwner);
         addCC(m, "VIEW_COPY",            "READY_FOR_DISTRIBUTION", "documents.controlled_copy.view",                 dcoDaViewerOwner);
         addCC(m, "VIEW_COPY",            "DISTRIBUTED",            "documents.controlled_copy.view",                 dcoDaViewerOwner);
-        addCC(m, "PREVIEW_FILE",         "READY_FOR_DISTRIBUTION", "documents.controlled_copy.view_file",            dcoDaViewerOwner);
-        addCC(m, "PREVIEW_FILE",         "DISTRIBUTED",            "documents.controlled_copy.view_file",            dcoDaViewerOwner);
+        addCC(m, "PREVIEW_FILE",         "READY_FOR_DISTRIBUTION", "",                                               dcoDaViewerOwner);
+        addCC(m, "PREVIEW_FILE",         "DISTRIBUTED",            "",                                               dcoDaViewerOwner);
         addCC(m, "DOWNLOAD_FILE",        "DISTRIBUTED",            "documents.controlled_copy.download_file",        dcoDaViewerOwner);
         addCC(m, "PRINT_COPY",           "READY_FOR_DISTRIBUTION", "documents.controlled_copy.print",                dcoDaViewerOwner);
         addCC(m, "PRINT_COPY",           "DISTRIBUTED",            "documents.controlled_copy.print",                dcoDaViewerOwner);

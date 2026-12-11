@@ -213,6 +213,8 @@ interface CreateModeProps {
   mode: "create";
   mfaRequiredByAdmin: boolean;
   onMfaRequiredByAdminChange: (value: boolean) => void;
+  /** False when the signed-in user may not assign Access Profiles: the account is then created without any. */
+  canAssignProfiles: boolean;
   /** Full active Access Profile catalog to pick from -- already loaded page-level in
    *  AddUserView (no per-user assignment exists yet to fetch). */
   allProfiles: AccessProfileResponse[];
@@ -226,6 +228,7 @@ type Props = ExistingModeProps | CreateModeProps;
 const CreateModeSecurityTab: React.FC<CreateModeProps> = ({
   mfaRequiredByAdmin,
   onMfaRequiredByAdminChange,
+  canAssignProfiles,
   allProfiles,
   selectedProfileIds,
   onSelectionChange,
@@ -271,6 +274,9 @@ const CreateModeSecurityTab: React.FC<CreateModeProps> = ({
         onMfaRequiredByAdminChange={onMfaRequiredByAdminChange}
         editable
       />
+      {!canAssignProfiles ? (
+        <p className="mt-5 border-t border-slate-100 pt-5 text-xs text-slate-500">{tr("The Administrator assigns Access Profiles after the account is created.")}</p>
+      ) : (<>
       <AccessProfilesSection
         eyebrow="Access Profiles"
         tableKey="security.user-access-profiles.create"
@@ -298,6 +304,7 @@ emptyStateTitle={tr("No Access Profile Selected")}
         allProfiles={allProfiles}
         onSaveLocal={onSelectionChange}
       />
+      </>)}
     </div>
   );
 };

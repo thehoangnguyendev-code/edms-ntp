@@ -23,7 +23,6 @@ export const DOCUMENT_PERMISSION_CODES = {
   // REVISION/PUBLISH requires documents.revision.publish (V951); display hint only.
   publishRevision: 'documents.revision.publish',
   openPublishingWorkspace: 'documents.revision.open_publishing_workspace',
-  viewFinalPdfPreview: 'documents.document.preview_published',
   // DOCUMENT/OBSOLETE requires documents.document.obsolete (V951); display hint only.
   obsoleteDocument: 'documents.document.obsolete',
   cancelDocument: 'documents.document.cancel',
@@ -44,7 +43,7 @@ export const DOCUMENT_PERMISSION_CODES = {
 } as const;
 
 export function useDocumentPermissions() {
-  const { user, hasPermission, hasAnyPermission, hasAllPermissions, isAdministrator, isSuperAdmin } = usePermissions();
+  const { user, hasPermission, hasAnyPermission, hasAllPermissions, isAdministrator } = usePermissions();
   // Document Control operations are intentionally a dedicated RBAC capability.
   // Metadata-edit or administration-view permissions must never be treated as
   // an implicit DCO/workspace grant.
@@ -54,7 +53,6 @@ export function useDocumentPermissions() {
   return useMemo(() => ({
     user,
     isAdministrator,
-    isSuperAdmin,
     hasPermission,
     hasAnyPermission,
     hasAllPermissions,
@@ -83,7 +81,6 @@ export function useDocumentPermissions() {
     canCompleteTraining: hasPermission(DOCUMENT_PERMISSION_CODES.completeTraining),
     canPublishRevision: hasPermission(DOCUMENT_PERMISSION_CODES.publishRevision),
     canOpenPublishingWorkspace: hasPermission(DOCUMENT_PERMISSION_CODES.openPublishingWorkspace),
-    canViewFinalPdfPreview: hasPermission(DOCUMENT_PERMISSION_CODES.viewFinalPdfPreview),
     canObsoleteDocument: hasPermission(DOCUMENT_PERMISSION_CODES.obsoleteDocument),
     canCancelDocument: hasPermission(DOCUMENT_PERMISSION_CODES.cancelDocument),
     canRequestControlledCopy: hasPermission(DOCUMENT_PERMISSION_CODES.requestControlledCopy),
@@ -100,7 +97,6 @@ export function useDocumentPermissions() {
   }), [
     user,
     isAdministrator,
-    isSuperAdmin,
     hasPermission,
     hasAnyPermission,
     hasAllPermissions,

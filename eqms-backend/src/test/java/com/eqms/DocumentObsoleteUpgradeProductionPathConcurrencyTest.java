@@ -81,7 +81,7 @@ class DocumentObsoleteUpgradeProductionPathConcurrencyTest {
         // -- must be stubbed too or it NPEs on the mock's default null return.
         org.mockito.Mockito.lenient().when(revisionWorkflowAuthorizationService.check(any(), any(), any(), any()))
                 .thenAnswer(invocation -> com.eqms.dto.security.WorkflowAuthorizationDecision.allowed(
-                        invocation.getArgument(2), null, null, false, false));
+                        invocation.getArgument(2), null, null, false));
 
         DocumentType type = documentTypeRepository.findAll().stream().findFirst().orElseThrow();
         BusinessUnit businessUnit = businessUnitRepository.findAll().stream().findFirst().orElseThrow();

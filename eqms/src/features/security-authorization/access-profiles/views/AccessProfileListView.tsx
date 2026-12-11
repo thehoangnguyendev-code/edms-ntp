@@ -402,7 +402,7 @@ export const AccessProfileListView: React.FC = () => {
       cell: (profile) => (
         <div className="flex items-center gap-1.5 text-slate-700">
           <span className="font-medium">{profile.permissionSetCount}</span>
-          <span className="text-slate-400 text-xs">{profile.permissionSetCount === 1 ? "set" : "sets"}</span>
+          <span className="text-slate-400 text-xs">{tr(profile.permissionSetCount === 1 ? "set" : "sets")}</span>
         </div>
       ),
     },

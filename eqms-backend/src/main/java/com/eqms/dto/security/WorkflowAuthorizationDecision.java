@@ -12,18 +12,16 @@ public record WorkflowAuthorizationDecision(
         RevisionWorkflowAction action,
         UUID revisionId,
         String currentStatus,
-        boolean systemSuperAdmin,
         boolean legacyFallbackUsed
 ) {
     public static WorkflowAuthorizationDecision allowed(
             RevisionWorkflowAction action,
             UUID revisionId,
             String currentStatus,
-            boolean systemSuperAdmin,
             boolean legacyFallbackUsed
     ) {
         return new WorkflowAuthorizationDecision(
-                true, null, null, null, action, revisionId, currentStatus, systemSuperAdmin, legacyFallbackUsed
+                true, null, null, null, action, revisionId, currentStatus, legacyFallbackUsed
         );
     }
 
@@ -36,7 +34,7 @@ public record WorkflowAuthorizationDecision(
             String currentStatus
     ) {
         return new WorkflowAuthorizationDecision(
-                false, reasonCode, message, permissionCode, action, revisionId, currentStatus, false, false
+                false, reasonCode, message, permissionCode, action, revisionId, currentStatus, false
         );
     }
 }

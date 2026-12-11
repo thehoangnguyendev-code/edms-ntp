@@ -86,14 +86,11 @@ const filterNavByPermissions = (items: NavItem[], userPermissions: string[] = []
       .filter((value): value is string => Boolean(value))
       .map((value) => value.trim().toUpperCase())
   );
-  // Super admin: backend returns the "*" wildcard instead of an expanded permission list
-  const hasWildcard = normalizedPermissions.has('*');
 
   return items
     .filter(
       (item) =>
         (!item.allowedPermissions ||
-          hasWildcard ||
           item.allowedPermissions.some((permission) =>
             resolvePermissionAliasCodes(permission).some((code) => normalizedPermissions.has(code.trim().toUpperCase()))
           )),

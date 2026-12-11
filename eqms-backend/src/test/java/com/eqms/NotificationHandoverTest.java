@@ -108,7 +108,7 @@ class NotificationHandoverTest {
                 .thenAnswer(invocation -> WorkflowAuthorizationDecision.allowed(
                         invocation.getArgument(2),
                         invocation.getArgument(1, DocumentRevisionRecord.class).getId(),
-                        "DRAFT", false, false));
+                        "DRAFT", false));
         lenient().when(tokenService.parseSignatureToken(anyString())).thenReturn(Optional.of(
                 new TokenService.ParsedAccessToken(
                         "signature",

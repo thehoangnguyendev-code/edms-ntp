@@ -24,7 +24,7 @@ const OPTION_TEXT: Record<DocumentControlVisibilityChoice, { label: string; desc
 
 const DETAILS = [
   { lead: "Who is \"named\":", text: "the author, co-author, reviewer, approver or creator of the revision, and the people who receive a copy." },
-  { lead: "Copies:", text: "a person named in the flow of a revision sees the copy record; the content (issued PDF, evidence, preview) stays with the recipient and with \"All records\". Download and print follow the Controlled Copies Policy." },
+  { lead: "Copies:", text: "a person named in the flow of a revision sees the copy record and may read its document; evidence files, download and print stay with the recipient and with \"All records\", under the Controlled Copies Policy." },
   { lead: "Read-only:", text: "seeing a record does not allow acting on it; acting still needs a name in the flow and the permission of the step." },
   { lead: "A revision the person left:", text: "a person who was named on an older revision still sees that revision, and does not see a newer one where they are no longer named." },
   { lead: "Several profiles:", text: "the highest level wins. A level that comes from a shared Permission Set is locked here: change it in the set." },

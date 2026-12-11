@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
 vi.mock("@/components/branding/BrandLogo", () => ({ BrandLogo: () => <span>logo</span>, useBranding: () => ({}) }));
@@ -50,6 +50,25 @@ describe("TwoFactorView > code input", () => {
     await open();
     type("12345");
     expect(screen.getByRole("button", { name: "Verify Account" }).hasAttribute("disabled")).toBe(true);
+  });
+
+  it("shows the check inside the button, and says so when it takes long", async () => {
+    await open(vi.fn(() => new Promise<{ success: boolean }>(() => undefined)));
+    type("123456");
+    vi.useFakeTimers();
+    try {
+      const verify = screen.getByRole("button", { name: "Verify Account" });
+      await act(async () => { fireEvent.click(verify); });
+      expect(verify.textContent).toContain("Checking...");
+      expect(verify.hasAttribute("disabled")).toBe(true);
+      // no layer over the whole page any more
+      expect(screen.queryByText("Verifying code...")).toBeNull();
+      expect(screen.queryByText("The system is still working, please wait.")).toBeNull();
+      await act(async () => { vi.advanceTimersByTime(5000); });
+      screen.getByText("The system is still working, please wait.");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("takes a pasted code", async () => {

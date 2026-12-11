@@ -95,7 +95,7 @@ class RevisionActionCapabilityServiceTest {
         lenient().when(revisionWorkflowAuthorizationService.check(eq(user), any(), any(), any()))
                 .thenAnswer(invocation -> {
                     RevisionWorkflowAction action = invocation.getArgument(2);
-                    return WorkflowAuthorizationDecision.allowed(action, revisionId, "DRAFT", false, false);
+                    return WorkflowAuthorizationDecision.allowed(action, revisionId, "DRAFT", false);
                 });
         // F-07: resolveRequiredPermissionCode() now reads workflow_action_policies via this
         // service instead of a hardcoded switch — stub it to mirror the seeded production

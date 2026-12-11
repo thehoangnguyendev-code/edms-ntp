@@ -60,7 +60,7 @@ public class AuthorizationService {
 
         if (!StringUtils.hasText(permissionCode)) {
             // No permission required — authenticated user is sufficient
-            return AuthorizationDecision.allowed(permissionCode, result.systemSuperAdmin(), result.legacyFallbackUsed(), result.permissionCodes());
+            return AuthorizationDecision.allowed(permissionCode, result.legacyFallbackUsed(), result.permissionCodes());
         }
 
         boolean granted = permissionEvaluationService.hasPermission(user, permissionCode);
@@ -71,7 +71,7 @@ public class AuthorizationService {
                     permissionCode, objectType, objectId);
         }
 
-        return AuthorizationDecision.allowed(permissionCode, result.systemSuperAdmin(), result.legacyFallbackUsed(), result.permissionCodes());
+        return AuthorizationDecision.allowed(permissionCode, result.legacyFallbackUsed(), result.permissionCodes());
     }
 
     /**

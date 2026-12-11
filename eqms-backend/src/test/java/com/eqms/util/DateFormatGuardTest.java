@@ -35,7 +35,8 @@ class DateFormatGuardTest {
     private static final Set<String> MAY_CUT_ISO = Set.of(
             "DateTimeFormatUtils.java", "DocumentService.java", "RevisionService.java", "UncontrolledCopyService.java", "UserManagementService.java",
             "DictionaryManagementService.java", "DictionaryQuerySupport.java", "TrainingMatrixCompletionService.java", "ControlledCopyService.java",
-            "DocumentControlInsights.java");  // reads the shown date back to the ISO value a list filter takes
+            "DocumentControlInsights.java",   // reads the shown date back to the ISO value a list filter takes
+            "AiProviderService.java");        // reads the day of the period the AI service reports
 
     private static List<Path> sources() throws IOException {
         try (Stream<Path> walk = Files.walk(MAIN)) {

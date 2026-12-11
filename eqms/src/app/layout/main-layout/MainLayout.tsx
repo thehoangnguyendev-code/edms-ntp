@@ -30,6 +30,10 @@ import { ACTIVITY_EVENTS, latestActivity, listenForEditorActivity, shareActivity
 import { noteAppShown } from '@/components/auth/LoginSplitLayout';
 import { useFindOnPage } from '@/hooks/useFindOnPage';
 
+/** Widths of the page column under which grids of three or more columns show two, and under which every grid shows one. */
+const PAGE_NARROW = 900;
+const PAGE_TIGHT = 560;
+
 const MainLayoutContent: React.FC = () => {
   const navigate = useNavigate();
   const { canDock, assistantOpen, closeAssistant } = useNotificationDock();
@@ -82,8 +86,12 @@ const MainLayoutContent: React.FC = () => {
     if (!column) return undefined;
     // Written straight to the element: this runs for every frame of a width animation, and a state update would render the layout each time.
     const measure = () => {
+      const box = column.getBoundingClientRect();
       const holder = scrollTopHolderRef.current;
-      if (holder) holder.style.right = `${Math.max(0, Math.round(window.innerWidth - column.getBoundingClientRect().right))}px`;
+      if (holder) holder.style.right = `${Math.max(0, Math.round(window.innerWidth - box.right))}px`;
+      // The grids of a page are sized for the window. A panel beside the page makes the column narrower than that, which utilities.css is told here.
+      const width = box.width === 0 ? '' : box.width < PAGE_TIGHT ? 'tight' : box.width < PAGE_NARROW ? 'narrow' : '';
+      if ((column.dataset.pageWidth ?? '') !== width) column.dataset.pageWidth = width;
     };
     measure();
     window.addEventListener('resize', measure);

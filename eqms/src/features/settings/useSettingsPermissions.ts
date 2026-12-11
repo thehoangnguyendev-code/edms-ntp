@@ -25,14 +25,12 @@ export function useSettingsPermissions() {
     hasAnyPermission,
     hasAllPermissions,
     isAdministrator,
-    isSuperAdmin,
   } = usePermissions();
 
   return useMemo(() => ({
     user,
     role,
     isAdministrator,
-    isSuperAdmin,
     hasPermission,
     hasPermissionAlias,
     hasAnyPermission,
@@ -53,7 +51,6 @@ export function useSettingsPermissions() {
     user,
     role,
     isAdministrator,
-    isSuperAdmin,
     hasPermission,
     hasPermissionAlias,
     hasAnyPermission,

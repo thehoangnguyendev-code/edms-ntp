@@ -8,7 +8,7 @@ import { ImageIcon, PanelTop } from 'lucide-react';
 import { Button } from '@/components/ui/button/Button';
 import { useToast } from '@/components/ui/toast/Toast';
 import { settingsApi } from '@/api/settings';
-import { DEFAULT_FOOTER_LEFT, DEFAULT_SYSTEM_HEADER_TITLE, type LoginCarouselConfig } from '@/api/branding';
+import { DEFAULT_FOOTER_LEFT, type LoginCarouselConfig } from '@/api/branding';
 import { Switch } from '@/components/ui/switch';
 import { AppShortcutSection } from './AppShortcutSection';
 import { AuditTabViewSection } from './AuditTabViewSection';
@@ -213,18 +213,27 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({ config, onChange, onVali
             </div>
             <div className="border-t border-slate-200 pt-6">
               <h3 className="mb-3 text-sm font-semibold text-slate-900">{tr("Header")}</h3>
-              <label htmlFor="system-header-title" className="block text-xs sm:text-sm font-medium text-slate-700 mb-1.5 capitalize">{tr("Header Title (Dashboard)")}</label>
-              <input
-                id="system-header-title"
-                type="text"
-                value={config.systemHeaderTitle ?? ''}
-                onChange={(e) => handleChange('systemHeaderTitle', e.target.value.replace(/[\r\n\t]+/g, ' ').slice(0, 120))}
-                maxLength={120}
-                className="w-full h-9 px-3 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500"
-                placeholder={DEFAULT_SYSTEM_HEADER_TITLE}
-              />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {([
+                  { id: 'system-header-title-vi', field: 'systemHeaderTitleVi', label: 'Header Title in Vietnamese (Dashboard)', example: 'Phần mềm Quản lý Chất lượng Điện tử' },
+                  { id: 'system-header-title', field: 'systemHeaderTitle', label: 'Header Title in English (Dashboard)', example: 'Electronic Quality Management Software' },
+                ] as const).map(({ id, field, label, example }) => (
+                  <div key={field}>
+                    <label htmlFor={id} className="block text-xs sm:text-sm font-medium text-slate-700 mb-1.5 capitalize">{tr(label)}</label>
+                    <input
+                      id={id}
+                      type="text"
+                      value={config[field] ?? ''}
+                      onChange={(e) => handleChange(field, e.target.value.replace(/[\r\n\t]+/g, ' ').slice(0, 120))}
+                      maxLength={120}
+                      className="w-full h-9 px-3 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500"
+                      placeholder={example}
+                    />
+                  </div>
+                ))}
+              </div>
               <p className="mt-1.5 text-xs text-slate-500">
-                {trFormat("Shown in the top bar of the Dashboard on desktop, and stays there while the page is scrolled. Leave empty to use “{title}”.", { title: DEFAULT_SYSTEM_HEADER_TITLE })}
+                {tr("Shown in the top bar of the Dashboard on desktop in the language each person uses, and stays there while the page is scrolled. A language left empty shows no title.")}
               </p>
             </div>
             <div className="border-t border-slate-200 pt-6">

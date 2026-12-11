@@ -1,0 +1,37 @@
+-- Authorization plan, step 1: the descriptions that only repeated the name now say what the holder does, and on which records.
+-- Wording only: no permission, holder or rule changes.
+UPDATE permissions SET description = 'Download the Audit Trail of the whole system as a file; what is downloaded is itself recorded.' WHERE code = 'audit.export';
+UPDATE permissions SET description = 'Read the Audit Trail of every module, with the old and new value of each change.' WHERE code = 'audit.view';
+UPDATE permissions SET description = 'Open Backup & Restore and see the state of the backups; it changes nothing.' WHERE code = 'backup.module.view';
+UPDATE permissions SET description = 'Create and change Publishing Templates, used to build the published copy of a revision.' WHERE code = 'documents.admin.publishing_templates.manage';
+UPDATE permissions SET description = 'Open Publishing Templates and read them; it changes nothing.' WHERE code = 'documents.admin.publishing_templates.view';
+UPDATE permissions SET description = 'Download the PDF of a distributed copy: its requester, its recipient or Document Control.' WHERE code = 'documents.controlled_copy.download_file';
+UPDATE permissions SET description = 'Recall a Controlled Copy or a batch after it is made or distributed, so it is no longer used.' WHERE code = 'documents.controlled_copy.recall';
+UPDATE permissions SET description = 'Open the Document Control menu; which records are seen depends on the other permissions.' WHERE code = 'documents.module.view';
+UPDATE permissions SET description = 'Publish a revision that is Ready for Publishing, so that it becomes Effective.' WHERE code = 'documents.revision.publish';
+UPDATE permissions SET description = 'Open Notifications and read one''s own notices.' WHERE code = 'notifications.module.view';
+UPDATE permissions SET description = 'Open Preferences and change one''s own display settings.' WHERE code = 'preferences.module.view';
+UPDATE permissions SET description = 'Create, change, delete and send for approval the report templates.' WHERE code = 'reports.definition.manage';
+UPDATE permissions SET description = 'Open the report templates and read their settings; it changes nothing.' WHERE code = 'reports.definition.view';
+UPDATE permissions SET description = 'Ask the system to generate a report from a template that is in use.' WHERE code = 'reports.run.create';
+UPDATE permissions SET description = 'See the report runs and files of every person.' WHERE code = 'reports.run.view_all';
+UPDATE permissions SET description = 'See one''s own report runs and download their files.' WHERE code = 'reports.run.view_own';
+UPDATE permissions SET description = 'See the scheduled reports, when they run and who receives them.' WHERE code = 'reports.schedule.view';
+UPDATE permissions SET description = 'Open the Business Units list and read it; it changes nothing.' WHERE code = 'settings.business_unit.view';
+UPDATE permissions SET description = 'Open the Departments list and read it; it changes nothing.' WHERE code = 'settings.department.view';
+UPDATE permissions SET description = 'Open the list of schools and read it; it changes nothing.' WHERE code = 'settings.education.school.view';
+UPDATE permissions SET description = 'Open the electronic signature configuration and read it; it changes nothing.' WHERE code = 'settings.electronic_signature.view';
+UPDATE permissions SET description = 'Open the e-mail templates of notifications and read them.' WHERE code = 'settings.email_template.view';
+UPDATE permissions SET description = 'Open the Positions list and read it; it changes nothing.' WHERE code = 'settings.position.view';
+UPDATE permissions SET description = 'Open the retention policies and read how long records are kept.' WHERE code = 'settings.retention_policy.view';
+UPDATE permissions SET description = 'Open the Storage Locations list and read it; it changes nothing.' WHERE code = 'settings.storage_location.view';
+UPDATE permissions SET description = 'Create an account for a new person, with their details and Access Profiles.' WHERE code = 'settings.user.create';
+UPDATE permissions SET description = 'Change another person''s account details, and lock, suspend or terminate it.' WHERE code = 'settings.user.edit';
+UPDATE permissions SET description = 'Reset the password of another person; one''s own password is changed in one''s profile.' WHERE code = 'settings.user.reset_password';
+UPDATE permissions SET description = 'See the training activities of one''s department and those one is named on.' WHERE code = 'training.activity.view';
+UPDATE permissions SET description = 'Record the result of each trainee while a training of one''s department is In Progress.' WHERE code = 'training.assessment.record';
+UPDATE permissions SET description = 'See job assignments and personnel reviews of the departments one may see.' WHERE code = 'training.job_assignment.view';
+UPDATE permissions SET description = 'See the training matrices, job roles and impact assessments one may see.' WHERE code = 'training.matrix.view';
+UPDATE permissions SET description = 'See the training requirements of the departments one may see.' WHERE code = 'training.requirement.view';
+UPDATE permissions SET description = 'Upload or replace the specimen signature of a person.' WHERE code = 'training.signature.manage';
+UPDATE permissions SET description = 'See the specimen signatures of people; one''s own is always visible to oneself.' WHERE code = 'training.signature.view';

@@ -11,11 +11,13 @@ import com.eqms.entity.ElectronicSignature;
 import com.eqms.entity.Permission;
 import com.eqms.entity.PermissionSet;
 import com.eqms.entity.PermissionSetItem;
+import com.eqms.entity.SodConstraint;
 import com.eqms.entity.UserAccount;
 import com.eqms.repository.AccessProfilePermissionSetRepository;
 import com.eqms.repository.PermissionRepository;
 import com.eqms.repository.PermissionSetItemRepository;
 import com.eqms.repository.PermissionSetRepository;
+import com.eqms.repository.SodConstraintRepository;
 import com.eqms.repository.UserAccessProfileRepository;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
@@ -55,6 +57,8 @@ public class PermissionSetService {
     private final AuditTrailService auditTrailService;
     private final PermissionEvaluationService permissionEvaluationService;
     private final SecurityChangeSignatureService securityChangeSignatureService;
+    private final SodConstraintRepository sodConstraintRepository;
+    private final EffectivePermissionService effectivePermissionService;
 
     public PermissionSetService(
             PermissionSetRepository permissionSetRepository,
@@ -65,7 +69,11 @@ public class PermissionSetService {
             CurrentUserService currentUserService,
             AuditTrailService auditTrailService,
             PermissionEvaluationService permissionEvaluationService,
-            SecurityChangeSignatureService securityChangeSignatureService) {
+            SecurityChangeSignatureService securityChangeSignatureService,
+            SodConstraintRepository sodConstraintRepository,
+            EffectivePermissionService effectivePermissionService) {
+        this.sodConstraintRepository = sodConstraintRepository;
+        this.effectivePermissionService = effectivePermissionService;
         this.permissionSetRepository = permissionSetRepository;
         this.permissionSetItemRepository = permissionSetItemRepository;
         this.permissionRepository = permissionRepository;
@@ -221,6 +229,9 @@ public class PermissionSetService {
             }
         });
 
+        // what the holders of the set gain: nothing from a set that stays inactive, everything from one that is switched on again
+        if (request.active()) requireNoNewBlockingSodConflict(id, added(request.permissionCodes(), oldActive ? oldCodes : List.of()));
+
         ps.setName(request.name().trim());
         ps.setDescription(request.description());
         ps.setActive(request.active());
@@ -344,6 +355,7 @@ public class PermissionSetService {
      */
     public List<String> replaceManagedSetItems(PermissionSet ps, List<String> codes, UserAccount actor) {
         List<String> oldCodes = getPermissionCodes(ps.getId());
+        requireNoNewBlockingSodConflict(ps.getId(), added(codes, oldCodes));
         permissionSetItemRepository.deleteAllByPermissionSet_Id(ps.getId());
         List<String> newCodes = assignPermissions(ps, codes);
         ps.setUpdatedBy(actor);
@@ -354,6 +366,47 @@ public class PermissionSetService {
                 "Replaced role-managed permissions",
                 List.of(new AuditTrailChangeResponse("Permissions", formatCodes(oldCodes), formatCodes(newCodes))));
         return newCodes;
+    }
+
+    private static Set<String> added(List<String> wanted, List<String> held) {
+        Set<String> added = wanted == null ? new LinkedHashSet<>() : wanted.stream().filter(StringUtils::hasText).map(String::trim)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+        held.forEach(added::remove);
+        return added;
+    }
+
+    /**
+     * Segregation of Duties: a change of a set reaches everyone who holds an Access Profile with it, so it is refused when it would give one of them both
+     * permissions of a blocking rule. A conflict the person has already is left to the Segregation of Duties scan and does not stop other edits.
+     */
+    private void requireNoNewBlockingSodConflict(UUID setId, Set<String> added) {
+        if (added.isEmpty()) return;
+        List<SodConstraint> blocking = sodConstraintRepository.findActiveConstraintsInvolvingAny(added).stream()
+                .filter(c -> "BLOCK".equalsIgnoreCase(c.getSeverity()))
+                .toList();
+        if (blocking.isEmpty()) return;
+        Map<UUID, UserAccount> holders = new java.util.LinkedHashMap<>();
+        for (var link : accessProfilePermissionSetRepository.findByPermissionSetId(setId)) {
+            var profile = link.getAccessProfile();
+            if (profile == null || !profile.isActive()) continue;
+            for (var assignment : userAccessProfileRepository.findByAccessProfileId(profile.getId())) {
+                UserAccount user = assignment.getUser();
+                if (user != null && user.getStatus() == com.eqms.entity.UserStatus.Active) holders.put(user.getId(), user);
+            }
+        }
+        for (UserAccount user : holders.values()) {
+            Set<String> held = effectivePermissionService.getEffectivePermissionCodes(user);
+            Set<String> after = new java.util.HashSet<>(held);
+            after.addAll(added);
+            for (SodConstraint rule : blocking) {
+                boolean already = held.contains(rule.getPermissionCodeA()) && held.contains(rule.getPermissionCodeB());
+                if (!already && after.contains(rule.getPermissionCodeA()) && after.contains(rule.getPermissionCodeB())) {
+                    throw new IllegalStateException("Cannot save this Permission Set: it would give " + user.getFullName()
+                            + " a blocked Segregation of Duties conflict — " + rule.getName()
+                            + " (" + rule.getPermissionCodeA() + " + " + rule.getPermissionCodeB() + ")");
+                }
+            }
+        }
     }
 
     private List<String> assignPermissions(PermissionSet ps, List<String> codes) {

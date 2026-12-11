@@ -8,7 +8,6 @@ public record AccessProfileMigrationReportResponse(
         long totalUsers,
         long usersWithProfile,
         long usersWithoutAccessProfile,
-        long usersWithSuperAdmin,
         long usersWithoutAnyPermission,
         long inactiveUsersWithActiveAccess,
         boolean accessProfilesEnforced,

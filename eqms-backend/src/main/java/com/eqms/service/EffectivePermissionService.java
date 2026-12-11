@@ -28,7 +28,6 @@ import java.util.UUID;
 public class EffectivePermissionService {
 
     /** The canonical code that marks a role as system super admin. */
-    public static final String SYSTEM_SUPER_ADMIN_CODE = "SYSTEM_SUPER_ADMIN";
 
     private final UserAccessProfileRepository userAccessProfileRepository;
     private final AccessProfilePermissionSetRepository accessProfilePermissionSetRepository;
@@ -77,13 +76,6 @@ public class EffectivePermissionService {
             return emptyResult(null);
         }
 
-        // Step 1 — flag system super admin via Access Profile model. This no longer grants a
-        // wildcard permission set: per GMP Segregation of Duties, SYSTEM_SUPER_ADMIN only gets
-        // whatever permissions its Access Profile is explicitly linked to (see
-        // V243__seed_system_super_admin_permission_set.sql), same resolution path as any other
-        // user. The flag itself is retained for non-permission concerns (maintenance-mode
-        // exemption, admin UI badges).
-        boolean systemSuperAdmin = isSystemSuperAdminViaAccessProfile(user.getId());
         // Resolve via Access Profile → PermissionSet → Permission.
         List<UserAccessProfile> profiles = userAccessProfileRepository.findByUserId(user.getId());
         List<String> activeProfileCodes = new ArrayList<>();
@@ -114,25 +106,17 @@ public class EffectivePermissionService {
         }
 
         if (!activeProfileCodes.isEmpty()) {
-            return new EffectivePermissionResult(user.getId(), codes, activeProfileCodes, activeSetCodes, systemSuperAdmin, false);
+            return new EffectivePermissionResult(user.getId(), codes, activeProfileCodes, activeSetCodes, false);
         }
 
-        return new EffectivePermissionResult(user.getId(), Set.of(), List.of(), List.of(), systemSuperAdmin, false);
+        return new EffectivePermissionResult(user.getId(), Set.of(), List.of(), List.of(), false);
     }
 
     /** Evict caches when role/profile permissions change. Currently no internal cache — placeholder for Sprint 2. */
     // --- private helpers ---
 
-    private boolean isSystemSuperAdminViaAccessProfile(UUID userId) {
-        return userAccessProfileRepository.findByUserId(userId).stream()
-                .map(UserAccessProfile::getAccessProfile)
-                .filter(Objects::nonNull)
-                .filter(RoleDefinition::isActive)
-                .anyMatch(profile -> SYSTEM_SUPER_ADMIN_CODE.equalsIgnoreCase(profile.getCode()));
-    }
-
     private EffectivePermissionResult emptyResult(UUID userId) {
-        return new EffectivePermissionResult(userId, Set.of(), List.of(), List.of(), false, false);
+        return new EffectivePermissionResult(userId, Set.of(), List.of(), List.of(), false);
     }
 
     private String normalize(String value) {
@@ -144,7 +128,6 @@ public class EffectivePermissionService {
             Set<String> permissionCodes,
             List<String> accessProfileCodes,
             List<String> permissionSetCodes,
-            boolean systemSuperAdmin,
             boolean legacyFallbackUsed
     ) {}
 }
