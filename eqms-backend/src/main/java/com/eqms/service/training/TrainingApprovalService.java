@@ -33,15 +33,22 @@ public class TrainingApprovalService {
     public record Step(String code, String permission, String meaning) {}
 
     /** The thing a step is about: its type, id, the department that owns it, a name for the Audit Trail, and the permission to designate for it. */
-    public record Subject(String objectType, UUID id, UUID departmentId, String label, String designatePermission) {}
+    /** anyDepartmentPermission: whoever holds it chooses the approver for this record whatever their own department is (the matrices of the senior management positions); may be null. */
+    public record Subject(String objectType, UUID id, UUID departmentId, String label, String designatePermission, String anyDepartmentPermission) {
+        public Subject(String objectType, UUID id, UUID departmentId, String label, String designatePermission) {
+            this(objectType, id, departmentId, label, designatePermission, null);
+        }
+    }
 
     private static final Map<String, Step> STEPS = Map.ofEntries(
+            // Retired 2026-11-23 (the content is approved, not reviewed first): kept, like LEGACY_EVIDENCE_VERIFY, so that the assignments already made can still be described.
             Map.entry("CONTENT_REVIEW", new Step("CONTENT_REVIEW", "training.content.review", "TRAINING_CONTENT_REVIEWED")),
             Map.entry("CONTENT_APPROVE_FIRST", new Step("CONTENT_APPROVE_FIRST", "training.content.approve", "TRAINING_CONTENT_APPROVED")),
             Map.entry("CONTENT_APPROVE", new Step("CONTENT_APPROVE", "training.content.approve", "TRAINING_CONTENT_APPROVED")),
             Map.entry("ACTIVITY_COMPLETE", new Step("ACTIVITY_COMPLETE", "training.activity.close", "TRAINING_COMPLETED")),
+            // MATRIX_REVIEW retired 2026-12-11 (a matrix has one review step, signed as its approval): kept so that the assignments already made can still be described.
             Map.entry("MATRIX_REVIEW", new Step("MATRIX_REVIEW", "training.matrix.manage", "TRAINING_MATRIX_REVIEWED")),
-            Map.entry("MATRIX_APPROVE", new Step("MATRIX_APPROVE", "training.matrix.approve", "TRAINING_MATRIX_APPROVED")),
+            Map.entry("MATRIX_APPROVE", new Step("MATRIX_APPROVE", "training.matrix.approve", "TRAINING_MATRIX_REVIEWED")),
             Map.entry("JOB_ASSIGN_EXCEPTION", new Step("JOB_ASSIGN_EXCEPTION", "training.job_assignment.exception.approve", "TRAINING_JOB_EXCEPTION_APPROVED")),
             Map.entry("SPECIMEN_CONFIRM", new Step("SPECIMEN_CONFIRM", "training.signature.confirm", "TRAINING_SPECIMEN_APPROVED")),
             Map.entry("RECORD_EXPORT_APPROVE", new Step("RECORD_EXPORT_APPROVE", "training.record.export", "TRAINING_RECORD_APPROVED")),
@@ -90,6 +97,10 @@ public class TrainingApprovalService {
         return rows.isEmpty() ? "DESIGNATED_REQUIRED" : rows.getFirst();
     }
 
+    private void requireReach(UserAccount actor, Subject subject) {
+        if (subject.anyDepartmentPermission() == null || !access.has(actor, subject.anyDepartmentPermission())) access.requireScope(actor, subject.departmentId());
+    }
+
     /** Is the person (still) able to handle the step for an object of the department, and not one of the persons the step must be kept apart from. */
     public boolean eligible(UserAccount person, Step step, UUID departmentId, Set<UUID> keptApart) {
         if (person == null || person.getStatus() != UserStatus.Active) return false;
@@ -114,14 +125,14 @@ public class TrainingApprovalService {
     @Transactional(readOnly = true)
     public Map<String, Object> eligibleApprovers(UserAccount actor, Subject subject, String stepCode, String search, int page, int limit, Set<UUID> keptApart) {
         Step step = step(stepCode);
-        access.requireScope(actor, subject.departmentId());
+        requireReach(actor, subject);
         access.require(actor, "training.approval.designate", subject.designatePermission());
         String needle = search == null ? "" : search.trim().toLowerCase(Locale.ROOT);
         List<Map<String, Object>> all = new ArrayList<>();
         for (UserAccount candidate : users.findAll()) {
             if (candidate.getStatus() != UserStatus.Active) continue;
-            if (!needle.isEmpty() && !(String.valueOf(candidate.getFullName()).toLowerCase(Locale.ROOT).contains(needle)
-                    || String.valueOf(candidate.getUsername()).toLowerCase(Locale.ROOT).contains(needle))) continue;
+            if (!needle.isEmpty() && java.util.stream.Stream.of(candidate.getFullName(), candidate.getUsername(), candidate.getEmployeeCode(), candidate.getPosition(), candidate.getDepartment())
+                    .noneMatch(value -> value != null && value.toLowerCase(Locale.ROOT).contains(needle))) continue;
             if (!eligible(candidate, step, subject.departmentId(), keptApart)) continue;
             Map<String, Object> row = new LinkedHashMap<>();
             row.put("id", candidate.getId());
@@ -129,6 +140,8 @@ public class TrainingApprovalService {
             row.put("employeeCode", candidate.getEmployeeCode());
             row.put("department", candidate.getDepartment());
             row.put("position", candidate.getPosition());
+            row.put("username", candidate.getUsername());
+            row.put("email", candidate.getEmail());
             // SOP.0003 section 3 names the Quality Manager for the requirement: the screen says so when another person is chosen
             row.put("role", access.codes(candidate).contains("training.quality_manager") ? "QUALITY_MANAGER" : null);
             all.add(row);
@@ -147,7 +160,7 @@ public class TrainingApprovalService {
     @Transactional
     public UUID designate(UserAccount actor, Subject subject, String stepCode, UUID assigneeId, Set<UUID> keptApart) {
         Step step = step(stepCode);
-        access.requireScope(actor, subject.departmentId());
+        requireReach(actor, subject);
         access.require(actor, "training.approval.designate", subject.designatePermission());
         if (assigneeId == null) throw new IllegalArgumentException(NOT_ELIGIBLE);
         UserAccount assignee = users.findById(assigneeId).orElseThrow(() -> new IllegalArgumentException(NOT_ELIGIBLE));
@@ -198,7 +211,7 @@ public class TrainingApprovalService {
     @Transactional
     public void reassign(UserAccount actor, Subject subject, UUID assignmentId, UUID newAssigneeId, String reason, Set<UUID> keptApart) {
         access.require(actor, "training.approval.reassign");
-        access.requireScope(actor, subject.departmentId());
+        requireReach(actor, subject);
         if (reason == null || reason.isBlank()) throw new IllegalArgumentException("TRAINING_REASON_REQUIRED");
         Map<String, Object> row = jdbc.queryForList("select * from training_approval_assignments where id=? and object_id=? and status='PENDING' for update",
                 assignmentId, subject.id()).stream().findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "TRAINING_ASSIGNMENT_NOT_FOUND"));

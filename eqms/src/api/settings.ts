@@ -322,6 +322,8 @@ export interface GetUsersParams {
   role?: string;
   /** Male, Female or Other; empty for all. */
   gender?: string;
+  /** app, email, none (neither), noapp (no authenticator app) or required (required but not enrolled); empty for all. */
+  mfa?: string;
   status?: string;
   online?: "online" | "offline";
   businessUnit?: string;

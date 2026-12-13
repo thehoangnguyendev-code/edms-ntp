@@ -2,7 +2,6 @@ audit.export | ADMINISTRATOR, AP_QA_MANAGER
 audit.review.manage | ADMINISTRATOR, AP_QA_MANAGER
 audit.review.view | ADMINISTRATOR, AP_AUDITOR, AP_QA_MANAGER
 audit.view | ADMINISTRATOR, AP_AUDITOR, AP_DC_DCO, AP_QA_MANAGER
-audittrail.module.export | AP_AUDITOR, AP_QA_MANAGER
 audittrail.module.view | ADMINISTRATOR, AP_AUDITOR, AP_DC_DCO, AP_QA_MANAGER
 backup.admin.manage | ADMINISTRATOR, AP_BACKUP_OP
 backup.alert.receive | ADMINISTRATOR, AP_BACKUP_OP
@@ -47,10 +46,8 @@ documents.document.configure_initial_workflow | AP_DC_AUTHOR, AP_DC_DCO
 documents.document.configure_next_metadata | AP_DC_DCO
 documents.document.create | AP_DC_AUTHOR, AP_DC_DCO
 documents.document.edit_metadata | AP_DC_AUTHOR, AP_DC_DCO
-documents.document.manage_relations | -
 documents.document.obsolete | AP_DC_DCO
 documents.document.reopen | ADMINISTRATOR, AP_DC_DCO
-documents.document.update_metadata | AP_DC_AUTHOR
 documents.document.view | ADMINISTRATOR, AP_AUDITOR, AP_DC_APPROVER, AP_DC_AUTHOR, AP_DC_COAUTHOR, AP_DC_DCO, AP_DC_REVIEWER, AP_DC_VIEWER, AP_PRODUCTION_MANAGER
 documents.document.view_all | ADMINISTRATOR, AP_AUDITOR, AP_DC_DCO, AP_PRODUCTION_MANAGER
 documents.form.download_executed_record | AP_DC_DCO
@@ -63,12 +60,10 @@ documents.online_record.update | AP_DC_AUTHOR
 documents.online_record.view | AP_AUDITOR, AP_DC_AUTHOR, AP_DC_DCO, AP_DC_VIEWER
 documents.revision.approve | AP_DC_APPROVER, AP_PRODUCTION_MANAGER
 documents.revision.cancel | AP_DC_AUTHOR, AP_DC_DCO
-documents.revision.complete_training | -
 documents.revision.configure_next_approvers | AP_DC_DCO
 documents.revision.configure_next_correlated_documents | AP_DC_DCO
 documents.revision.configure_next_related_documents | AP_DC_DCO
 documents.revision.configure_next_reviewers | AP_DC_DCO
-documents.revision.edit_metadata | -
 documents.revision.edit_onlyoffice | AP_DC_AUTHOR, AP_DC_COAUTHOR
 documents.revision.obsolete | AP_DC_DCO
 documents.revision.open_publishing_workspace | AP_DC_DCO
@@ -92,7 +87,6 @@ documents.uncontrolled_copy.view_all | ADMINISTRATOR, AP_AUDITOR, AP_DC_DCO
 documents.workspace.operate | AP_DC_DCO
 notifications.module.view | ADMINISTRATOR, AP_BASE
 notifications.recipient.qa_manager | AP_QA_MANAGER
-preferences.module.edit | AP_BASE
 preferences.module.view | ADMINISTRATOR, AP_BASE
 report.module.export | AP_DC_DCO, AP_QA_MANAGER, AP_QA_TRAINING, AP_RPT_APPROVER, AP_RPT_AUTHOR, AP_TR_HEAD
 report.module.view | ADMINISTRATOR, AP_AUDITOR, AP_DC_DCO, AP_QA_MANAGER, AP_QA_TRAINING, AP_RPT_APPROVER, AP_RPT_AUTHOR, AP_TR_HEAD
@@ -101,9 +95,12 @@ reports.appearance.view | AP_RPT_AUTHOR
 reports.artifact.download | AP_DC_DCO, AP_QA_MANAGER, AP_QA_TRAINING, AP_RPT_APPROVER, AP_RPT_AUTHOR, AP_TR_HEAD
 reports.catalog.view | AP_AUDITOR, AP_DC_DCO, AP_QA_MANAGER, AP_QA_TRAINING, AP_RPT_APPROVER, AP_RPT_AUTHOR, AP_TR_HEAD
 reports.definition.approve | AP_RPT_APPROVER
+reports.definition.cancel | ADMINISTRATOR, AP_RPT_AUTHOR
 reports.definition.discard_revision | AP_RPT_AUTHOR
 reports.definition.manage | ADMINISTRATOR, AP_RPT_AUTHOR
+reports.definition.obsolete | ADMINISTRATOR, AP_RPT_APPROVER, AP_RPT_AUTHOR
 reports.definition.set_enabled | AP_RPT_APPROVER
+reports.definition.transfer_owner | ADMINISTRATOR
 reports.definition.upgrade | AP_RPT_AUTHOR
 reports.definition.view | ADMINISTRATOR, AP_RPT_APPROVER, AP_RPT_AUTHOR
 reports.name_format.manage | AP_RPT_AUTHOR
@@ -130,11 +127,6 @@ security.permission_sets.update | ADMINISTRATOR
 security.permission_sets.view | ADMINISTRATOR
 security.sod.manage | ADMINISTRATOR
 security.sod.view | ADMINISTRATOR
-security.users.create | -
-security.users.delete | -
-security.users.reset_password | -
-security.users.update | -
-security.users.view | -
 security.workflow_authorization.manage | ADMINISTRATOR
 security.workflow_authorization.view | ADMINISTRATOR
 self_service.knowledge.view | ADMINISTRATOR, AP_BASE
@@ -181,7 +173,6 @@ settings.system_info.view | ADMINISTRATOR
 settings.user.create | ADMINISTRATOR
 settings.user.edit | ADMINISTRATOR
 settings.user.force_logout | ADMINISTRATOR
-settings.user.manage | -
 settings.user.reset_mfa | ADMINISTRATOR
 settings.user.reset_password | ADMINISTRATOR
 settings.user.view | ADMINISTRATOR
@@ -190,12 +181,8 @@ training.activity.close | AP_QA_TRAINING
 training.activity.conduct | AP_TR_TRAINER
 training.activity.organize | AP_QA_TRAINING, AP_TR_COORD
 training.activity.view | AP_AUDITOR, AP_PRODUCTION_MANAGER, AP_QA_MANAGER, AP_QA_TRAINING, AP_QM, AP_TR_COORD, AP_TR_HEAD, AP_TR_TRAINER
-training.admin.curriculums.view | ADMINISTRATOR
 training.admin.manage | ADMINISTRATOR
 training.admin.properties.view | ADMINISTRATOR
-training.admin.quiz.view | ADMINISTRATOR
-training.admin.requirement_templates.view | ADMINISTRATOR
-training.admin.view | ADMINISTRATOR
 training.annex.enable | AP_QA_MANAGER
 training.annex.manage | ADMINISTRATOR
 training.annex.view | ADMINISTRATOR, AP_QA_MANAGER, AP_QA_TRAINING
@@ -206,12 +193,10 @@ training.assessment.manage | AP_TR_TRAINER
 training.assessment.manage_all | AP_QA_MANAGER
 training.assessment.record | AP_TR_TRAINER
 training.assessment.view | AP_QA_MANAGER, AP_QA_TRAINING, AP_TR_TRAINER
-training.assignment.manage | AP_TR_COORD
 training.attendance.receive | AP_QA_TRAINING
 training.code.allocate | AP_QA_TRAINING, AP_TR_COORD
 training.compliance.view | AP_AUDITOR, AP_PRODUCTION_MANAGER, AP_QA_MANAGER, AP_QA_TRAINING, AP_QM, AP_TR_COORD, AP_TR_HEAD, AP_TR_TRAINER
 training.content.approve | AP_QA_MANAGER
-training.content.review | AP_TR_HEAD
 training.document_impact.manage | AP_TR_COORD
 training.job_assignment.exception.approve | AP_QA_MANAGER
 training.job_assignment.manage | AP_TR_COORD
@@ -219,6 +204,7 @@ training.job_assignment.view | AP_AUDITOR, AP_PRODUCTION_MANAGER, AP_QA_MANAGER,
 training.material.manage | AP_TR_TRAINER
 training.matrix.approve | AP_QA_MANAGER
 training.matrix.manage | AP_QA_TRAINING, AP_TR_COORD
+training.matrix.manage_senior | -
 training.matrix.view | AP_AUDITOR, AP_PRODUCTION_MANAGER, AP_QA_MANAGER, AP_QA_TRAINING, AP_QM, AP_TR_COORD, AP_TR_HEAD, AP_TR_TRAINER
 training.module.view | ADMINISTRATOR, AP_BASE
 training.paper.transcribe | AP_TR_TRAINER
@@ -229,11 +215,12 @@ training.record.view | AP_AUDITOR, AP_PRODUCTION_MANAGER, AP_QA_MANAGER, AP_QA_T
 training.record.void | AP_QA_MANAGER
 training.requirement.approve | AP_QM
 training.requirement.prepare | AP_QA_TRAINING
-training.requirement.review | AP_TR_HEAD
+training.requirement.review | AP_QA_MANAGER
 training.requirement.view | AP_AUDITOR, AP_PRODUCTION_MANAGER, AP_QA_MANAGER, AP_QA_TRAINING, AP_QM, AP_TR_COORD, AP_TR_HEAD, AP_TR_TRAINER
 training.scope.all | AP_AUDITOR, AP_QA_MANAGER, AP_QA_TRAINING, AP_QM
 training.scope.view_all | ADMINISTRATOR, AP_AUDITOR, AP_PRODUCTION_MANAGER, AP_QA_MANAGER, AP_QA_TRAINING, AP_QM
 training.self.view | AP_BASE
+training.senior_status.view | -
 training.settings.manage | ADMINISTRATOR
 training.settings.view | ADMINISTRATOR
 training.signature.confirm | AP_TR_HEAD

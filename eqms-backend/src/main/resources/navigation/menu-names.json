@@ -57,7 +57,7 @@
   ],
   "cc-ready": [
     "Ready for Distribution",
-    "Sẵn sàng Phân phối"
+    "Sẵn sàng phân phối"
   ],
   "cc-distributed": [
     "Distributed Copies",
@@ -73,7 +73,7 @@
   ],
   "uc-ready": [
     "Ready for Distribution",
-    "Sẵn sàng Phân phối"
+    "Sẵn sàng phân phối"
   ],
   "uc-distributed": [
     "Distributed Copies",
@@ -133,7 +133,7 @@
   ],
   "training-job-assignments": [
     "Job Assignments",
-    "Phân công Công việc"
+    "Phân công công việc"
   ],
   "training-personnel-reviews": [
     "Training Reviews",
@@ -210,6 +210,10 @@
   "audit-trail-review": [
     "Periodic Review",
     "Rà soát định kỳ"
+  ],
+  "audit-trail-integrity": [
+    "Integrity Seals",
+    "Niêm phong toàn vẹn"
   ],
   "backup-restore": [
     "Backup & Restore",
@@ -409,7 +413,7 @@
   ],
   "publishing-templates": [
     "Publishing Templates",
-    "Mẫu Xuất bản"
+    "Mẫu Ban hành"
   ],
   "controlled-copy-policy": [
     "Controlled Copies Policy",

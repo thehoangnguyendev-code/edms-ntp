@@ -18,7 +18,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/training")
 public class TrainingMatrixController {
-    public record CreateMatrixRequest(UUID departmentId, Boolean factory) {}
+    public record CreateMatrixRequest(UUID departmentId, Boolean factory, UUID personId) {}
 
     private final TrainingMatrixService matrices;
     private final CurrentUserService users;
@@ -31,11 +31,11 @@ public class TrainingMatrixController {
     }
 
     @GetMapping("/matrices")
-    public ResponseEntity<?> list(@RequestParam(required = false) String search, @RequestParam(required = false) String state,
+    public ResponseEntity<?> list(@RequestParam(required = false) String search, @RequestParam(required = false) String state, @RequestParam(required = false) String scope, @RequestParam(required = false) UUID positionId,
                                   @RequestParam(defaultValue = "false") boolean waitingForMe,
                                   @RequestParam(required = false) String sortBy, @RequestParam(required = false) String sortDirection,
                                   @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "10") int limit) {
-        return ResponseEntity.ok(matrices.matrices(users.requireCurrentUser(), search, state, waitingForMe, sortBy, sortDirection, page, limit));
+        return ResponseEntity.ok(matrices.matrices(users.requireCurrentUser(), search, state, scope, positionId, waitingForMe, sortBy, sortDirection, page, limit));
     }
 
     @GetMapping("/matrices/{id}/versions")
@@ -45,8 +45,16 @@ public class TrainingMatrixController {
         return ResponseEntity.ok(matrices.versionsPage(users.requireCurrentUser(), id, search, status, sortBy, sortDirection, page, limit));
     }
 
+    /** The people a matrix of senior management can be made for. */
+    @GetMapping("/matrices/senior-candidates")
+    public ResponseEntity<?> seniorCandidates(@RequestParam(required = false) String search, @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "20") int limit) {
+        return ResponseEntity.ok(matrices.seniorCandidates(users.requireCurrentUser(), search, page, limit));
+    }
+
     @PostMapping("/matrices")
-    public ResponseEntity<?> create(@RequestBody CreateMatrixRequest request) { return ResponseEntity.ok(matrices.createMatrix(users.requireCurrentUser(), request.departmentId(), Boolean.TRUE.equals(request.factory()))); }
+    public ResponseEntity<?> create(@RequestBody CreateMatrixRequest request) { return ResponseEntity.ok(request.personId() != null
+            ? matrices.createSeniorMatrix(users.requireCurrentUser(), request.personId())
+            : matrices.createMatrix(users.requireCurrentUser(), request.departmentId(), Boolean.TRUE.equals(request.factory()))); }
 
     @GetMapping("/matrices/{id}")
     public ResponseEntity<?> get(@PathVariable UUID id) { return ResponseEntity.ok(matrices.matrix(users.requireCurrentUser(), id)); }
@@ -74,8 +82,13 @@ public class TrainingMatrixController {
     @PostMapping("/matrix-versions/{id}/submit")
     public ResponseEntity<?> submit(@PathVariable UUID id, @RequestBody SubmitRequest request) { return ResponseEntity.ok(matrices.submit(users.requireCurrentUser(), id, request)); }
 
-    @PostMapping("/matrix-versions/{id}/review")
-    public ResponseEntity<?> review(@PathVariable UUID id, @RequestBody SubmitRequest request) { return ResponseEntity.ok(matrices.review(users.requireCurrentUser(), id, request)); }
+    @PostMapping("/matrix-versions/{id}/transfer")
+    public ResponseEntity<?> transfer(@PathVariable UUID id, @RequestBody TransferRequest request) { return ResponseEntity.ok(matrices.transfer(users.requireCurrentUser(), id, request)); }
+
+    @GetMapping("/matrix-versions/{id}/eligible-preparers")
+    public ResponseEntity<?> eligiblePreparers(@PathVariable UUID id, @RequestParam(required = false) String search, @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "20") int limit) {
+        return ResponseEntity.ok(matrices.eligiblePreparers(users.requireCurrentUser(), id, search, page, limit));
+    }
 
     @PostMapping("/matrix-versions/{id}/approve")
     public ResponseEntity<?> approve(@PathVariable UUID id, @RequestBody SignRequest request) { return ResponseEntity.ok(matrices.approve(users.requireCurrentUser(), id, request)); }

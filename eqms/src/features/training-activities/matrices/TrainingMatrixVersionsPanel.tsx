@@ -13,12 +13,13 @@ import { usePortalDropdown } from "@/hooks/usePortalDropdown";
 import { useTableDragScroll } from "@/hooks/useTableDragScroll";
 import { useServerTable } from "@/hooks/useServerTable";
 import { ReportListToolbar, type ReportSelectFilter } from "@/components/table/ReportListToolbar";
+import { METHOD_LABEL } from "@/utils/labels/trainingLabels";
 import { trainingError, trainingMatrixApi, type TrainingMatrixRow, type TrainingMatrixVersionRef } from "@/api/trainingActivities";
 import { day, localized } from "@/utils/labels/trainingLabels";
 import { tr, trFormat } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
 
-const STATUS_LABEL: Record<string, string> = localized({ DRAFT: "Draft", PENDING_REVIEW: "Pending Review", PENDING_APPROVAL: "Pending Approval", EFFECTIVE: "Effective", OBSOLETED: "Obsoleted" });
+const STATUS_LABEL: Record<string, string> = localized({ DRAFT: "Draft", PENDING_REVIEW: "Pending Review", EFFECTIVE: "Effective", OBSOLETED: "Obsoleted" });
 const STATUS_OPTIONS = [{ label: "All", value: "" }, ...Object.keys(STATUS_LABEL).map((value) => ({ value, get label() { return STATUS_LABEL[value]; } }))];
 const rowName = (r: TrainingMatrixRow) => (r.topicText ? r.topicText : `${r.documentNumber} — ${r.documentName}`);
 type Diff = Awaited<ReturnType<typeof trainingMatrixApi.compare>>;
@@ -62,7 +63,7 @@ export function TrainingMatrixVersionsPanel({ matrixId, currentVersionId }: { ma
     { id: "status", header: "Status", sort: sorted("status"), cell: (v) => <Badge color={statusColor(v.status)}>{STATUS_LABEL[v.status]}</Badge> },
     { id: "reason", header: tr("What changed"), sort: sorted("changeReason"), cell: (v) => <div className="max-w-80 whitespace-normal">{v.changeReason || "—"}</div> },
     { id: "prepared", header: tr("Prepared by"), sort: sorted("preparedBy"), cell: (v) => v.preparedByName ?? "—" },
-    { id: "approved", header: tr("Approved by"), sort: sorted("approvedBy"), cell: (v) => v.approvedByName ?? "—" },
+    { id: "approved", header: tr("Reviewed by"), sort: sorted("approvedBy"), cell: (v) => v.approvedByName ?? "—" },
     { id: "effective", header: "Effective", sort: sorted("effectiveAt"), cell: (v) => day(v.effectiveAt) },
   ];
   const action = {
@@ -137,7 +138,8 @@ function CompareModal({ diff, onClose }: { diff: Diff; onClose: () => void }) {
               {diff.changed.map((r, i) => (
                 <li key={i} className="rounded-lg border border-slate-200 p-3">
                   <div className="font-medium">{rowName(r)}</div>
-                  <div className="text-xs text-slate-600">{trFormat("Work Positions: {previous} → {next}", { previous: list(r.previousPositionIds), next: list(r.positionIds) })}</div>
+                  {list(r.previousPositionIds) !== list(r.positionIds) && <div className="text-xs text-slate-600">{trFormat("Work Positions: {previous} → {next}", { previous: list(r.previousPositionIds), next: list(r.positionIds) })}</div>}
+                  {(r.previousTrainingMethod ?? null) !== (r.trainingMethod ?? null) && <div className="text-xs text-slate-600">{trFormat("Training method: {previous} → {next}", { previous: r.previousTrainingMethod ? METHOD_LABEL[r.previousTrainingMethod] : "—", next: r.trainingMethod ? METHOD_LABEL[r.trainingMethod] : "—" })}</div>}
                   {r.previousAnnualRequired !== r.annualRequired && <div className="text-xs text-slate-600">{trFormat("Every year: {previous} → {next}", { previous: r.previousAnnualRequired ? tr("yes") : tr("no"), next: r.annualRequired ? tr("yes") : tr("no") })}</div>}
                 </li>
               ))}

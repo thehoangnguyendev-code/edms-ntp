@@ -116,6 +116,30 @@ class KnowledgeShareOversightServiceTest {
     // ---- the list and taking a share away ----
 
     @Test
+    void thePeopleOfOneShareAreSearchedAndPagedOnTheServer() {
+        ObjectAccessRule rule = share(qc, "ALLOW", "DEPARTMENT");
+        rule.setGranteeUsers(new LinkedHashSet<>(List.of(user("Anna Tran"), user("Binh Le"), user("Hoang Anh"))));
+        when(rules.findById(rule.getId())).thenReturn(Optional.of(rule));
+
+        var first = service.grantees(rule.getId(), 1, 2, null);
+        assertThat(first.data()).hasSize(2);
+        assertThat(first.pagination().total()).isEqualTo(3);
+        assertThat(first.pagination().totalPages()).isEqualTo(2);
+        assertThat(service.grantees(rule.getId(), 1, 20, "  an ").data()).containsExactlyInAnyOrder("Anna Tran", "Hoang Anh");
+    }
+
+    @Test
+    void thePeopleOfARuleThatIsNotAShareAreNotGivenAndViewingIsRequired() {
+        ObjectAccessRule notAShare = share(qc, "ALLOW", "DOCUMENT_STATUS");
+        when(rules.findById(notAShare.getId())).thenReturn(Optional.of(notAShare));
+        assertThatThrownBy(() -> service.grantees(notAShare.getId(), 1, 20, null)).isInstanceOf(IllegalArgumentException.class);
+
+        when(permissions.hasAnyPermission(any(), any(String.class), any(String.class))).thenReturn(false);
+        assertThatThrownBy(() -> service.grantees(notAShare.getId(), 1, 20, null)).isInstanceOf(AccessDeniedException.class);
+    }
+
+
+    @Test
     void theListIsForThoseWhoMayViewAccessReviews() {
         when(permissions.hasAnyPermission(any(), any(String.class), any(String.class))).thenReturn(false);
         assertThatThrownBy(() -> service.list(1, 20, null, null, null, null, null)).isInstanceOf(AccessDeniedException.class);

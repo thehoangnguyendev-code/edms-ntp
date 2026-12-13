@@ -107,7 +107,7 @@ describe('Cards of the other modules', () => {
     show(['audit-recent-events']);
     expect(await screen.findByText('Create · System')).toBeTruthy();
     expect(screen.getByText('Document · SOP.0001')).toBeTruthy();
-    expect(screen.getByText('Submit For Review (Draft → Pending Review) · A Person')).toBeTruthy();
+    expect(screen.getByText('Submit for Review (Draft → Pending Review) · A Person')).toBeTruthy();
     expect(screen.getByText('View · A Person')).toBeTruthy(); // no "(Active → Active)" for a view
     expect(screen.queryByText(/null/)).toBeNull();
     expect(screen.queryByText(/DOCUMENT/)).toBeNull();

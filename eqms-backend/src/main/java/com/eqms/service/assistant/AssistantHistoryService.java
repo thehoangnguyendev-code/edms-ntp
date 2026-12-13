@@ -37,7 +37,7 @@ public class AssistantHistoryService {
     static final int TITLE_LENGTH = 80;
     static final int MAX_TURNS = 200;
 
-    public record Conversation(UUID id, String title, Instant updatedAt) {}
+    public record Conversation(UUID id, String title, Instant updatedAt, boolean pinned) {}
     /** What went with a question: an IMAGE that can be looked at again, or a FILE of which only the name is kept. */
     public record Attachment(long id, String kind, String name, int size) {}
 
@@ -73,17 +73,29 @@ public class AssistantHistoryService {
     @Transactional
     public Recorded record(UserAccount user, UUID conversationId, String question, AssistantService.Answer answer, List<AiProviderClient.Image> images,
                            List<AssistantFiles.Read> files, String screenTitle) {
+        return record(user, conversationId, question, answer, images, files, screenTitle, null);
+    }
+
+    /** replaceFrom: the person edited an earlier question; its turn and the later ones give way to this one. */
+    @Transactional
+    public Recorded record(UserAccount user, UUID conversationId, String question, AssistantService.Answer answer, List<AiProviderClient.Image> images,
+                           List<AssistantFiles.Read> files, String screenTitle, Long replaceFrom) {
         String text = question == null ? "" : question.trim();
         UUID id = conversationId;
+        String named = !text.isEmpty() ? text : screenTitle != null ? screenTitle : files.isEmpty() ? text : files.getFirst().name();
+        String title = named.length() <= TITLE_LENGTH ? named : named.substring(0, TITLE_LENGTH - 1) + "…";
         if (id == null) {
             requireUse(user);
             id = UUID.randomUUID();
-            String named = !text.isEmpty() ? text : screenTitle != null ? screenTitle : files.isEmpty() ? text : files.getFirst().name();
-            String title = named.length() <= TITLE_LENGTH ? named : named.substring(0, TITLE_LENGTH - 1) + "…";
             jdbc.update("INSERT INTO assistant_conversation(id,user_id,title) VALUES (?,?,?)", id, user.getId(), title);
         } else {
             requireOwn(user, id);
             jdbc.update("UPDATE assistant_conversation SET updated_at=clock_timestamp() WHERE id=?", id);
+            if (replaceFrom != null) {
+                jdbc.update("DELETE FROM assistant_message WHERE conversation_id=? AND id>=?", id, replaceFrom);
+                // the conversation is named after its first question: an edit of that one renames it
+                jdbc.update("UPDATE assistant_conversation SET title=? WHERE id=? AND NOT renamed AND NOT EXISTS (SELECT 1 FROM assistant_message WHERE conversation_id=?)", title, id, id);
+            }
         }
         try {
             Long message = jdbc.queryForObject("INSERT INTO assistant_message(conversation_id,question,answer,screen_title) VALUES (?,?,CAST(? AS jsonb),?) RETURNING id",
@@ -104,15 +116,46 @@ public class AssistantHistoryService {
 
     @Transactional(readOnly = true)
     public PageResponse<Conversation> page(UserAccount user, String search, int page, int limit) {
+        return page(user, search, page, limit, false);
+    }
+
+    /** latest: by time alone, for the conversation that opens with the assistant; otherwise the pinned ones stand first. */
+    @Transactional(readOnly = true)
+    public PageResponse<Conversation> page(UserAccount user, String search, int page, int limit, boolean latest) {
         requireUse(user);
         int size = Math.min(Math.max(limit, 1), 50);
         int number = Math.max(page, 1);
         String like = "%" + (search == null ? "" : search.trim().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")) + "%";
         long total = jdbc.queryForObject("SELECT count(*) FROM assistant_conversation WHERE user_id=? AND title ILIKE ?", Long.class, user.getId(), like);
-        List<Conversation> rows = jdbc.query("SELECT id,title,updated_at FROM assistant_conversation WHERE user_id=? AND title ILIKE ? ORDER BY updated_at DESC, id LIMIT ? OFFSET ?",
-                (rs, i) -> new Conversation(rs.getObject("id", UUID.class), rs.getString("title"), rs.getTimestamp("updated_at").toInstant()),
-                user.getId(), like, size, (long) (number - 1) * size);
+        List<Conversation> rows = jdbc.query("SELECT id,title,updated_at,pinned_at IS NOT NULL AS pinned FROM assistant_conversation WHERE user_id=? AND title ILIKE ? ORDER BY "
+                        + (latest ? "" : "(pinned_at IS NULL), ") + "updated_at DESC, id LIMIT ? OFFSET ?",
+                AssistantHistoryService::conversation, user.getId(), like, size, (long) (number - 1) * size);
         return new PageResponse<>(rows, new PaginationResponse(number, size, total, (int) Math.ceil(total / (double) size)));
+    }
+
+    private static Conversation conversation(java.sql.ResultSet rs, int row) throws java.sql.SQLException {
+        return new Conversation(rs.getObject("id", UUID.class), rs.getString("title"), rs.getTimestamp("updated_at").toInstant(), rs.getBoolean("pinned"));
+    }
+
+    @Transactional(readOnly = true)
+    public Conversation get(UserAccount user, UUID conversationId) {
+        requireOwn(user, conversationId);
+        return jdbc.queryForObject("SELECT id,title,updated_at,pinned_at IS NOT NULL AS pinned FROM assistant_conversation WHERE id=?",
+                AssistantHistoryService::conversation, conversationId);
+    }
+
+    /** Renames or pins a conversation of the person's own; what is null stays as it is. Neither moves it in time. */
+    @Transactional
+    public void update(UserAccount user, UUID conversationId, String title, Boolean pinned) {
+        requireOwn(user, conversationId);
+        if (title != null) {
+            String name = title.strip();
+            if (name.isEmpty() || name.length() > TITLE_LENGTH) throw new IllegalArgumentException("ASSISTANT_TITLE_INVALID");
+            jdbc.update("UPDATE assistant_conversation SET title=?, renamed=true WHERE id=?", name, conversationId);
+        }
+        if (pinned != null) {
+            jdbc.update("UPDATE assistant_conversation SET pinned_at=CASE WHEN ? THEN coalesce(pinned_at, clock_timestamp()) END WHERE id=?", pinned, conversationId);
+        }
     }
 
     /** The newest turns of a conversation, oldest first. */
@@ -195,11 +238,17 @@ public class AssistantHistoryService {
     /** The turns the AI service answered, oldest first: what it is told of the conversation. The conversation must be the person's own. */
     @Transactional(readOnly = true)
     public List<AiProviderClient.Exchange> recent(UserAccount user, UUID conversationId) {
+        return recent(user, conversationId, null);
+    }
+
+    /** The same, only what came before an edited question. */
+    @Transactional(readOnly = true)
+    public List<AiProviderClient.Exchange> recent(UserAccount user, UUID conversationId, Long before) {
         requireOwn(user, conversationId);
         record Stored(String question, String answer) {}
         List<Stored> turns = jdbc.query("SELECT question, answer::text FROM assistant_message "
-                        + "WHERE conversation_id=? AND answer->>'status'='OK' AND answer->>'text' IS NOT NULL ORDER BY id DESC LIMIT " + REMEMBERED_TURNS,
-                (rs, i) -> new Stored(rs.getString(1), rs.getString(2)), conversationId);
+                        + "WHERE conversation_id=? AND id<? AND answer->>'status'='OK' AND answer->>'text' IS NOT NULL ORDER BY id DESC LIMIT " + REMEMBERED_TURNS,
+                (rs, i) -> new Stored(rs.getString(1), rs.getString(2)), conversationId, before == null ? Long.MAX_VALUE : before);
         // what the person may no longer see is not sent to the AI service either
         return turns.reversed().stream().flatMap(turn -> {
             JsonNode answer = visible(user, turn.answer());

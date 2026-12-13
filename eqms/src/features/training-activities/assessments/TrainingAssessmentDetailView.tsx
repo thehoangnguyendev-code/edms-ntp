@@ -21,6 +21,7 @@ import { SectionLoading } from "@/components/ui/loading/Loading";
 import { useToast } from "@/components/ui/toast/Toast";
 import { AuditTrailTab } from "@/components/audit-trail/AuditTrailTab";
 import { AssessmentPreviewModal } from "@/features/training-activities/assessments/AssessmentPreviewModal";
+import { ObsoleteAssessmentDialog } from "@/features/training-activities/assessments/ObsoleteAssessmentDialog";
 import { QuestionImageField } from "@/features/training-activities/assessments/QuestionImageField";
 import { TabNav, type TabItem } from "@/components/ui/tabs/TabNav";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
@@ -276,7 +277,8 @@ export function TrainingAssessmentDetailView({
       return next;
     });
   const [busy, setBusy] = useState(false);
-  const [asking, setAsking] = useState<"delete" | "return">();
+  const [asking, setAsking] = useState<"return">();
+  const [obsoleting, setObsoleting] = useState(false);
   const [reason, setReason] = useState("");
   const [signing, setSigning] = useState(false);
   const [totalText, setTotalText] = useState<string | null>(null);
@@ -528,34 +530,13 @@ export function TrainingAssessmentDetailView({
   };
   const answerReason = async () => {
     if (!detail || !asking) return;
-    if (asking === "return") {
-      if (
-        await run(
-          () => trainingAssessmentsApi.returnToDraft(detail.id, reason.trim()),
-          "Returned to draft",
-        )
+    if (
+      await run(
+        () => trainingAssessmentsApi.returnToDraft(detail.id, reason.trim()),
+        "Returned to draft",
       )
-        setAsking(undefined);
-      return;
-    }
-    setBusy(true);
-    try {
-      await trainingAssessmentsApi.remove(detail.id, reason.trim());
-      showToast({
-        type: "success",
-        title: tr("Draft deleted"),
-        message: detail.code,
-      });
-      navigate("/training-management/tests-library", { replace: true });
-    } catch (e) {
-      showToast({
-        type: "error",
-        title: tr("The draft was not deleted"),
-        message: trainingError(e),
-      });
-    } finally {
-      setBusy(false);
-    }
+    )
+      setAsking(undefined);
   };
 
   const parts = checklist ? groupParts(items) : [];
@@ -942,9 +923,14 @@ export function TrainingAssessmentDetailView({
       className="whitespace-nowrap"
       loading={busy}
       disabled={previewing}
+      // the new revision is a draft to be written: go straight to its edit screen
       onClick={() =>
         void run(
-          () => trainingAssessmentsApi.upgradeRevision(detail!.id),
+          async () => {
+            const next = await trainingAssessmentsApi.upgradeRevision(detail!.id);
+            navigate(`/training-management/tests-library/${next.id}/edit`);
+            return next;
+          },
           "Revision upgraded",
         )
       }
@@ -962,11 +948,9 @@ export function TrainingAssessmentDetailView({
       {tr("Edit Test")}
     </Button>
   ) : null;
-  // The same buttons, in the same order, at the top and at the foot of the page (repeatFooterInHeader), so a person finds each one in the same place wherever the page is scrolled.
-  const footer = (
+  // Writing and removing a draft (save, submit, delete) are at the foot of the page only; the other commands are beside Back too.
+  const draftButtons = (
     <>
-      {editButton}
-      {previewButton}
       {editable && (
         <Button
           size="sm"
@@ -995,6 +979,7 @@ export function TrainingAssessmentDetailView({
       {caps?.submit && (
         <Button
           size="sm"
+          variant="outline-emerald"
           className="whitespace-nowrap"
           loading={busy}
           disabled={dirty}
@@ -1009,6 +994,10 @@ export function TrainingAssessmentDetailView({
           {tr("Submit for Approval")}
         </Button>
       )}
+    </>
+  );
+  const decisionButtons = (
+    <>
       {caps?.approve && (
         <Button
           size="sm"
@@ -1032,17 +1021,22 @@ export function TrainingAssessmentDetailView({
         </Button>
       )}
       {upgradeRevisionButton}
-      {caps?.delete && (
+    </>
+  );
+  const footer = (
+    <>
+      {editButton}
+      {previewButton}
+      {draftButtons}
+      {decisionButtons}
+      {caps?.obsolete && (
         <Button
           size="sm"
-          variant="destructive"
+          variant="default"
           className="whitespace-nowrap"
-          onClick={() => {
-            setReason("");
-            setAsking("delete");
-          }}
+          onClick={() => setObsoleting(true)}
         >
-          {tr("Delete Draft")}
+          {tr("Obsolete")}
         </Button>
       )}
     </>
@@ -1060,7 +1054,13 @@ export function TrainingAssessmentDetailView({
         onTab={setTab}
         tabLayoutId="training-assessment-detail-tab"
         footer={footer}
-        repeatFooterInHeader
+        headerExtra={
+          <>
+            {editButton}
+            {previewButton}
+            {decisionButtons}
+          </>
+        }
         afterFooter={
           tab === "overview" && !isNew && detail ? (
             <AssessmentRevisionsCard
@@ -1110,6 +1110,18 @@ export function TrainingAssessmentDetailView({
                     <ReadonlyField
                       label={tr("Submitted By")}
                       value={detail.submittedByName}
+                    />
+                  )}
+                  {detail.obsoletedAt && (
+                    <ReadonlyField
+                      label={tr("Obsoleted By")}
+                      value={`${detail.obsoletedByName}, ${when(detail.obsoletedAt)}`}
+                    />
+                  )}
+                  {detail.obsoleteReason && (
+                    <ReadonlyField
+                      label={tr("Reason for Obsoleting")}
+                      value={detail.obsoleteReason}
                     />
                   )}
                   {detail.approvedAt && (
@@ -1471,14 +1483,10 @@ export function TrainingAssessmentDetailView({
         isOpen={!!asking}
         onClose={() => setAsking(undefined)}
         onConfirm={() => void answerReason()}
-        title={asking === "return" ? tr("Return to Draft") : tr("Delete Draft")}
-        description={
-          asking === "return"
-            ? tr("The test goes back to the designer, who can change it and send it again. The reason stays in the Audit Trail.")
-            : tr("Only a draft can be deleted. The reason stays in the Audit Trail.")
-        }
-        confirmText={asking === "return" ? "Return" : "Delete"}
-        confirmVariant={asking === "return" ? "default" : "destructive"}
+        title={tr("Return to Draft")}
+        description={tr("The test goes back to the designer, who can change it and send it again. The reason stays in the Audit Trail.")}
+        confirmText="Return"
+        confirmVariant="default"
         isLoading={busy}
         confirmDisabled={!reason.trim()}
         size="md"
@@ -1491,6 +1499,15 @@ export function TrainingAssessmentDetailView({
           />
         </FormField>
       </FormModal>
+      <ObsoleteAssessmentDialog
+        target={obsoleting && detail ? detail : null}
+        onClose={() => setObsoleting(false)}
+        onDone={(next) => {
+          apply(next);
+          // what was being typed goes with the draft: the page now only shows it
+          if (mode === "edit") navigate(`/training-management/tests-library/${next.id}`, { replace: true });
+        }}
+      />
       <ESignatureModal
         isOpen={signing}
         onClose={() => setSigning(false)}

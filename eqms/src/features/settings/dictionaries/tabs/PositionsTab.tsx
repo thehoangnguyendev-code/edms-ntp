@@ -1,10 +1,9 @@
-import { optionText } from "@/components/ui/select/Select";
 import { useViewState } from "@/hooks/useViewState";
 import { ClearFiltersButton, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
 import { ConfiguredDesktopFilters } from '@/components/ui/filter/ConfiguredDesktopFilters';
 import React, { useState, useMemo } from "react";
 import { PortalDropdownMenu } from "@/components/ui/dropdown";
-import { Trash2, MoreVertical, Search, AlertTriangle, ChevronUp, ChevronDown, Check, X } from "lucide-react";
+import { Trash2, MoreVertical, Search, AlertTriangle, ChevronUp, ChevronDown, X } from "lucide-react";
 import { Select } from "@/components/ui/select/Select";
 import { DateRangePicker } from "@/components/ui/datetime-picker/DateRangePicker";
 import { cn } from "@/components/ui/utils";
@@ -20,6 +19,9 @@ import { FormModal } from "@/components/ui/modal/FormModal";
 import { useOpenedFormDirty } from "@/hooks/useFormDirty";
 import { Button } from "@/components/ui/button/Button";
 import { FilterDrawer, FilterAccordionItem } from "@/components/ui/filter/FilterDrawer";
+import { selectionSummary } from "@/components/ui/filter/filterSummary";
+import { OptionRows } from "@/components/ui/filter/FilterDrawerFields";
+import { useFilterDraft } from "@/components/ui/filter/useFilterDraft";
 import {IconFilter2, IconPencilMinus, IconToggleLeft, IconToggleRight} from "@tabler/icons-react";
 import { dictionaryApi } from "@/api/dictionary";
 import { useToast } from "@/components/ui/toast";
@@ -62,6 +64,7 @@ export const PositionsTab = React.forwardRef<
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showToggleModal, setShowToggleModal] = useState(false);
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
+  const filterDraft = useFilterDraft(() => setCurrentPage(1));
   const [expandedSections, setExpandedSections] = useState<Set<string>>(
     new Set(["businessUnit", "department", "status", "date"])
   );
@@ -113,6 +116,16 @@ export const PositionsTab = React.forwardRef<
       .map((dept) => dept.name);
     return ["All", ...filtered];
   }, [businessUnitFilter, departments]);
+
+  const pickedBusinessUnit = filterDraft.get("businessUnitFilter", businessUnitFilter);
+  const pickedDepartment = filterDraft.get("departmentFilter", departmentFilter);
+  const businessUnitChoices = useMemo(() => [{ label: "All", value: "All" }, ...businessUnits], [businessUnits]);
+  const departmentChoices = useMemo(() => [
+    { label: "All", value: "All" },
+    ...departments
+      .filter((dept) => pickedBusinessUnit === "All" || dept.businessUnit === pickedBusinessUnit)
+      .map((dept) => ({ label: dept.name, value: dept.name })),
+  ], [departments, pickedBusinessUnit]);
 
   useResetPageOnChange(setCurrentPage, [businessUnitFilter, departmentFilter, statusFilter, modifiedFromDate, modifiedToDate]);
 
@@ -231,13 +244,6 @@ export const PositionsTab = React.forwardRef<
     });
   };
 
-  const getOptionClassName = (isActive: boolean) =>
-    cn(
-      "w-full flex items-center justify-between px-3 py-2.5 rounded-lg border text-left transition-all",
-      isActive
-        ? "bg-emerald-50 border-emerald-200 text-emerald-700"
-        : "bg-white border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50"
-    );
 
   type Row = (typeof items)[number];
   const positionsColumns: DataTableColumn<Row>[] = [
@@ -247,6 +253,7 @@ export const PositionsTab = React.forwardRef<
     { id: "department", header: "Department", label: "Department", cell: (item) => item.department },
     { id: "employeeCount", header: "Employees", label: "Employees", cellClassName: "text-slate-700", cell: (item) => new Intl.NumberFormat("en-US").format(item.employeeCount ?? 0) },
     { id: "description", header: "Description", label: "Description", cellClassName: "text-slate-600 max-w-md truncate", cell: (item) => item.description || "-" },
+    { id: "seniorManagement", header: "Senior management", label: "Senior management", cell: (item) => (item.seniorManagement ? <Badge color="purple" size="sm">{tr("Yes")}</Badge> : "—") },
     { id: "isActive", header: "Status", label: "Status", sort: { direction: sortConfig.key === "isActive" ? sortConfig.direction : undefined, onSort: () => handleSort("isActive") }, cell: (item) => (item.isActive ? <Badge color="emerald" size="sm">{tr("Active")}</Badge> : <Badge color={statusColor("INACTIVE")} size="sm">{tr("Inactive")}</Badge>) },
     { id: "modifiedDate", header: tr("Modified Date"), label: tr("Modified Date"), cellClassName: "text-slate-600", cell: (item) => item.modifiedDate },
   ];
@@ -505,6 +512,7 @@ export const PositionsTab = React.forwardRef<
             department: data.department,
             description: data.description,
             isActive: data.isActive,
+            seniorManagement: data.seniorManagement,
           };
           try {
             const saved = showEditModal && selectedItem
@@ -599,71 +607,39 @@ export const PositionsTab = React.forwardRef<
         isOpen={isFilterDrawerOpen}
         onClose={() => setIsFilterDrawerOpen(false)}
         onClear={clearFilters}
-        onApply={() => setIsFilterDrawerOpen(false)}
-      >
-        <FilterAccordionItem label={tr("Business Unit")} isExpanded={expandedSections.has("businessUnit")} onToggle={() => toggleSection("businessUnit")}>
-          <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-            {[
-              { label: "All", value: "All" },
-              ...businessUnits,
-            ].map((opt) => (
-              <button
-                key={opt.value}
-                onClick={() => { setBusinessUnitFilter(opt.value as "All" | BusinessUnit); setDepartmentFilter("All"); setCurrentPage(1); }}
-                className={getOptionClassName(businessUnitFilter === opt.value)}
-              >
-                <span className="text-xs">{optionText(opt)}</span>
-                {businessUnitFilter === opt.value && <Check size={16} className="text-emerald-500" />}
-              </button>
-            ))}
-          </div>
-        </FilterAccordionItem>
-
-        <FilterAccordionItem label={tr("Department")} isExpanded={expandedSections.has("department")} onToggle={() => toggleSection("department")}>
-          <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-            {availableDepartments.map((dept) => (
-              <button
-                key={dept}
-                onClick={() => { setDepartmentFilter(dept); setCurrentPage(1); }}
-                className={getOptionClassName(departmentFilter === dept)}
-              >
-                <span className="text-xs">{dept === "All" ? "All" : dept}</span>
-                {departmentFilter === dept && <Check size={16} className="text-emerald-500" />}
-              </button>
-            ))}
-          </div>
-        </FilterAccordionItem>
-
-        <FilterAccordionItem label={tr("Status")} isExpanded={expandedSections.has("status")} onToggle={() => toggleSection("status")}>
-          <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-            {[
+        fields={[
+          { id: "statusFilter", label: tr("Status"), value: statusFilter, options: [
               { label: "All", value: "All" },
               { label: "Active", value: "Active" },
               { label: "Inactive", value: "Inactive" },
-            ].map((opt) => (
-              <button
-                key={opt.value}
-                onClick={() => { setStatusFilter(opt.value as "All" | "Active" | "Inactive"); setCurrentPage(1); }}
-                className={getOptionClassName(statusFilter === opt.value)}
-              >
-                <span className="text-xs">{optionText(opt)}</span>
-                {statusFilter === opt.value && <Check size={16} className="text-emerald-500" />}
-              </button>
-            ))}
-          </div>
+            ], onChange: (value: string) => setStatusFilter(value as "All" | "Active" | "Inactive") },
+          { id: "modifiedFromDate", type: "dateRange", label: tr("Modified Date Range"), from: modifiedFromDate, to: modifiedToDate, onChange: (from, to) => { setModifiedFromDate(from); setModifiedToDate(to); }, placeholder: tr("Select range") },
+        ]}
+        onApplied={() => setCurrentPage(1)}
+        draft={filterDraft}
+      >
+        <FilterAccordionItem
+          label={tr("Business Unit")}
+          isExpanded={expandedSections.has("businessUnit")}
+          onToggle={() => toggleSection("businessUnit")}
+          {...selectionSummary(pickedBusinessUnit, businessUnitChoices)}
+        >
+          <OptionRows
+            options={businessUnitChoices}
+            value={pickedBusinessUnit}
+            onPick={(unit) => {
+              filterDraft.set("businessUnitFilter", setBusinessUnitFilter, unit as "All" | BusinessUnit);
+              filterDraft.set("departmentFilter", setDepartmentFilter, "All");
+            }}
+          />
         </FilterAccordionItem>
-
-        <FilterAccordionItem label={tr("Modified Date Range")} isExpanded={expandedSections.has("date")} onToggle={() => toggleSection("date")}>
-          <div className="pt-2 pb-4">
-            <DateRangePicker
-              label=""
-              startDate={modifiedFromDate}
-              endDate={modifiedToDate}
-              onStartDateChange={(v) => { setModifiedFromDate(v); setCurrentPage(1); }}
-              onEndDateChange={(v) => { setModifiedToDate(v); setCurrentPage(1); }}
-              placeholder={tr("Select range")}
-            />
-          </div>
+        <FilterAccordionItem
+          label={tr("Department")}
+          isExpanded={expandedSections.has("department")}
+          onToggle={() => toggleSection("department")}
+          {...selectionSummary(pickedDepartment, departmentChoices)}
+        >
+          <OptionRows options={departmentChoices} value={pickedDepartment} onPick={(dept) => filterDraft.set("departmentFilter", setDepartmentFilter, dept)} />
         </FilterAccordionItem>
       </FilterDrawer>
     </div>
@@ -689,6 +665,7 @@ const PositionModal: React.FC<PositionModalProps> = ({ isOpen, onClose, item, is
     department: item?.department || "",
     description: item?.description || "",
     isActive: item?.isActive ?? true,
+    seniorManagement: item?.seniorManagement ?? false,
   });
   const [isSaving, setIsSaving] = useState(false);
   const [errors, setErrors] = useState<{ [k: string]: string }>({});
@@ -701,9 +678,10 @@ const PositionModal: React.FC<PositionModalProps> = ({ isOpen, onClose, item, is
         department: item.department,
         description: item.description || "",
         isActive: item.isActive,
+        seniorManagement: item.seniorManagement ?? false,
       });
     } else {
-      setFormData({ name: "", businessUnit: "Corporate", department: "", description: "", isActive: true });
+      setFormData({ name: "", businessUnit: "Corporate", department: "", description: "", isActive: true, seniorManagement: false });
     }
     setErrors({});
   }, [item, isOpen]);
@@ -716,7 +694,7 @@ const PositionModal: React.FC<PositionModalProps> = ({ isOpen, onClose, item, is
   const validate = () => {
     const e: { [k: string]: string } = {};
     if (!formData.name.trim()) e.name = "Position name is required";
-    if (!formData.department) e.department = "Department is required";
+    if (!formData.department && !formData.seniorManagement) e.department = "Department is required";
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -764,7 +742,7 @@ const PositionModal: React.FC<PositionModalProps> = ({ isOpen, onClose, item, is
         {/* Department */}
         <div>
           <label className="block text-xs sm:text-sm font-medium text-slate-700 mb-1.5 capitalize">
-            {tr("Department")} <span className="text-red-500 ml-1">*</span>
+            {tr("Department")} {!formData.seniorManagement && <span className="text-red-500 ml-1">*</span>}
           </label>
           <Select
             value={formData.department}
@@ -773,15 +751,16 @@ const PositionModal: React.FC<PositionModalProps> = ({ isOpen, onClose, item, is
               setErrors((prev) => ({ ...prev, department: "" }));
             }}
             options={[
-              { label: tr("Select Department"), value: "" },
+              { label: formData.seniorManagement ? tr("No department") : tr("Select Department"), value: "" },
               ...allDepartments
                 .filter((d) => d.businessUnit === formData.businessUnit)
                 .map((d) => ({ raw: true, label: d.name, value: d.name })),
             ]}
-            placeholder={tr("Select Department")}
+            placeholder={formData.seniorManagement ? tr("No department") : tr("Select Department")}
             disabled={isSaving}
           />
-          {errors.department && <p className="text-xs text-red-600 mt-1.5">{errors.department}</p>}
+          {formData.seniorManagement && <p className="text-xs text-slate-500 mt-1.5">{tr("A senior management position may have no department, for example a director.")}</p>}
+          {errors.department && <p className="text-xs text-red-600 mt-1.5">{tr(errors.department)}</p>}
         </div>
 
         {/* Position Name */}
@@ -800,7 +779,7 @@ const PositionModal: React.FC<PositionModalProps> = ({ isOpen, onClose, item, is
             placeholder={tr("e.g. QA Specialist")}
             disabled={isSaving}
           />
-          {errors.name && <p className="text-xs text-red-600 mt-1.5">{errors.name}</p>}
+          {errors.name && <p className="text-xs text-red-600 mt-1.5">{tr(errors.name)}</p>}
         </div>
 
         {/* Description */}
@@ -816,6 +795,18 @@ const PositionModal: React.FC<PositionModalProps> = ({ isOpen, onClose, item, is
             placeholder={tr("Enter position description (optional)")}
             disabled={isSaving}
           />
+        </div>
+
+        {/* Senior management: pre-fills the tick of the accounts; the account itself decides who has a matrix of their own */}
+        <div>
+          <Checkbox
+            id="seniorManagement-position"
+            checked={formData.seniorManagement}
+            onChange={(checked) => { setFormData((prev) => ({ ...prev, seniorManagement: checked })); if (checked) setErrors((prev) => ({ ...prev, department: "" })); }}
+            label={tr("Senior management")}
+            disabled={isSaving}
+          />
+          <p className="mt-1 pl-7 text-xs text-slate-500">{tr("Pre-fills the Senior management tick of a user who gets this job title.")}</p>
         </div>
 
         {/* Active */}

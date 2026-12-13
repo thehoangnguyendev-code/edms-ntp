@@ -31,7 +31,7 @@ import { ROUTES } from "@/config/routes";
 type LookupOption = { label: string; value: string };
 type DictionaryBusinessUnit = { name: string; isActive?: boolean };
 type DictionaryDepartment = { name: string; businessUnit: string; isActive?: boolean; departmentHeadName?: string | null };
-type DictionaryPosition = { name: string; businessUnit: string; department: string; isActive?: boolean };
+type DictionaryPosition = { name: string; businessUnit: string; department: string; isActive?: boolean; seniorManagement?: boolean };
 
 const toLookupOptions = (items?: Array<{ label?: string | null; value?: string | null }>) =>
  Array.isArray(items)
@@ -106,6 +106,7 @@ export const AddUserView: React.FC = () => {
     position: "",
     permissions: [],
     mfaRequiredByAdmin: false,
+    seniorManagement: false,
   });
  const [isUsernameEdited, setIsUsernameEdited] = useState(false);
  const [activeTab, setActiveTab] = useViewState<ProfileTabId>("AddUserView.activeTab", "personal");
@@ -171,14 +172,14 @@ export const AddUserView: React.FC = () => {
 
  const positionOptions = useMemo(() => {
    const base = [{ label: tr("Select Position"), value: "" }];
-   if (!newUser.businessUnit || !newUser.department) return base;
+   if (!newUser.businessUnit) return base;
 
    const filtered = positions
     .filter(
      (position) =>
       position.isActive !== false &&
       position.businessUnit === newUser.businessUnit &&
-      position.department === newUser.department
+      (position.department || "") === (newUser.department || "")
     )
     .map((position) => ({ raw: true, label: position.name, value: position.name }));
 
@@ -277,6 +278,7 @@ export const AddUserView: React.FC = () => {
         businessUnit: item.businessUnit,
         department: item.department,
         isActive: item.isActive,
+        seniorManagement: item.seniorManagement,
        }))
      );
     } else if (import.meta.env.DEV) {
@@ -399,7 +401,8 @@ export const AddUserView: React.FC = () => {
  errors.businessUnit = "Business Unit is required";
  }
 
- if (!newUser.department) {
+ // a director (a senior management position with no department) is the one case without a department
+ if (!newUser.department && !positions.some((position) => position.name === newUser.position && !position.department)) {
  errors.department = "Department is required";
  }
 
@@ -661,6 +664,8 @@ export const AddUserView: React.FC = () => {
     const dept = departments.find((d) => d.name === value);
     next.managerName = dept?.departmentHeadName || "";
    }
+   // the job title pre-fills the tick; the person who creates the account can still change it
+   if (key === "position") next.seniorManagement = Boolean(positions.find((position) => position.name === value)?.seniorManagement);
    return next;
   });
  };
@@ -730,6 +735,7 @@ export const AddUserView: React.FC = () => {
     positionOptions={positionOptionsWithFallback}
     yearsOfService={null}
     onDraftChange={updateDraftField}
+    onSeniorChange={(value) => setNewUser((prev) => ({ ...prev, seniorManagement: value }))}
     fieldErrors={formErrors}
    />
    )}

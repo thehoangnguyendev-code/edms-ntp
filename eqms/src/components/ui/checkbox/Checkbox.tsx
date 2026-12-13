@@ -44,6 +44,32 @@ const drawClass = (on: boolean, delayed = true) => cn(
   on ? cn('[stroke-dashoffset:0] opacity-100 motion-reduce:delay-0', delayed && 'delay-200') : '[stroke-dashoffset:1] opacity-0',
 );
 
+/** The tick and the dash of the box, drawn the same wherever a box is shown. */
+const CheckGlyph: React.FC<{ checked: boolean; dash: boolean }> = ({ checked, dash }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-3.5 w-3.5 text-white">
+    <path d="M4 12.5l5 5L20 6.5" pathLength={1} className={drawClass(checked)} />
+    <path d="M5 12h14" pathLength={1} className={drawClass(dash && !checked, false)} />
+  </svg>
+);
+
+/**
+ * The box of the checkbox without an input, for a row that is itself the control (an option list whose rows are buttons).
+ * It fills and draws its tick exactly like Checkbox; it carries no label and no state of its own.
+ */
+export const CheckboxMark: React.FC<{ checked: boolean; disabled?: boolean; className?: string }> = ({ checked, disabled = false, className }) => (
+  <span
+    aria-hidden="true"
+    className={cn(
+      'flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 transition-all',
+      checked ? 'border-emerald-600 bg-emerald-600' : 'border-slate-200 bg-white',
+      disabled && !checked && 'border-slate-300',
+      className,
+    )}
+  >
+    <CheckGlyph checked={checked} dash={false} />
+  </span>
+);
+
 export const Checkbox: React.FC<CheckboxProps> = ({
   id,
   checked = false,
@@ -99,10 +125,7 @@ export const Checkbox: React.FC<CheckboxProps> = ({
             disabled && !(checked || showDash) && 'bg-white border-slate-300'
           )}
         >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="h-3.5 w-3.5 text-white">
-            <path d="M4 12.5l5 5L20 6.5" pathLength={1} className={drawClass(checked)} />
-            <path d="M5 12h14" pathLength={1} className={drawClass(showDash && !checked, false)} />
-          </svg>
+          <CheckGlyph checked={checked} dash={showDash} />
         </label>
       </div>
       {label && (

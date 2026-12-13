@@ -35,8 +35,10 @@ export const REVISION_STATUS: Record<ReportRevisionStatus, { label: string }> = 
   PENDING_APPROVAL: { get label() { return tr("Pending Approval"); } },
   DRAFT: { label: "Draft" },
   OBSOLETE: { label: "Obsoleted" },
-  DISCARDED: { label: "Discarded" },
+  DISCARDED: { label: "Closed - Cancelled" },
 };
+/** A discarded revision is shown as Closed - Cancelled, in the colour of that status. */
+export const revisionColorCode = (status: ReportRevisionStatus) => (status === "DISCARDED" ? "CLOSED_CANCELLED" : status);
 export const whenText = (value?: string | null) =>
   value ? displayDateTime(value) : "—";
 
@@ -114,7 +116,7 @@ export function ReportTemplateRevisions({
       header: "Status",
       sort: sortOf("status"),
       cell: (row) => (
-        <Badge color={statusColor(row.status)} size="sm">
+        <Badge color={statusColor(revisionColorCode(row.status))} size="sm">
           {REVISION_STATUS[row.status]?.label ?? row.status}
         </Badge>
       ),
@@ -199,7 +201,7 @@ export function ReportTemplateRevisions({
         {menuRow && (
           <div className="py-1">
             <DropdownMenuItem icon={<IconInfoCircle className="h-4 w-4" />} onClick={() => { open(menuRow); menu.close(); }}>
-              {tr("View Detail")}</DropdownMenuItem>
+              {tr("View Details")}</DropdownMenuItem>
           </div>
         )}
       </PortalDropdownMenu>

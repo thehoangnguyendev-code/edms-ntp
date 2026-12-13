@@ -35,10 +35,10 @@ public class TrainingJobRoleService {
         this.audit = audit;
     }
 
-    public record SaveRequest(String code, String name, UUID departmentId, UUID titlePositionId, String description, String jurisdiction, Boolean active, Integer version, Boolean seniorManagement) {}
+    public record SaveRequest(String code, String name, UUID departmentId, UUID titlePositionId, String description, String jurisdiction, Boolean active, Integer version) {}
 
     private static final String SELECT = """
-        select r.id, r.code, r.name, r.department_id, d.name as department_name, r.title_position_id, tp.name as title_position_name, r.description, r.jurisdiction, r.is_active as active, r.version, r.senior_management,
+        select r.id, r.code, r.name, r.department_id, d.name as department_name, r.title_position_id, tp.name as title_position_name, r.description, r.jurisdiction, r.is_active as active, r.version,
                (select count(*) from training_person_positions pp where pp.position_id = r.id and pp.valid_to is null) as holders,
                (select count(*) from training_effective_requirements mr
                  where mr.department_id = r.department_id and (mr.all_employees or exists (select 1 from training_matrix_cells c where c.row_id = mr.id and c.position_id = r.id))) as effective_topics
@@ -48,7 +48,8 @@ public class TrainingJobRoleService {
     @Transactional(readOnly = true)
     public Map<String, Object> list(UserAccount actor, String search, String status, UUID departmentId, UUID titlePositionId, String sortBy, String sortDirection, int page, int limit) {
         access.require(actor, READERS);
-        TrainingListFilter filter = new TrainingListFilter().contains(search, "r.code", "r.name", "d.name", "tp.name", "r.description")
+        // the hidden positions of the matrices of senior management are not Work Positions anyone keeps here
+        TrainingListFilter filter = new TrainingListFilter().raw("r.holder_user_id is null").contains(search, "r.code", "r.name", "d.name", "tp.name", "r.description")
                 .equal("r.department_id", departmentId).equal("r.title_position_id", titlePositionId);
         // A status the screen does not know is ignored rather than turned into SQL.
         if ("Active".equalsIgnoreCase(status)) filter.raw("r.is_active");
@@ -72,7 +73,7 @@ public class TrainingJobRoleService {
     @Transactional(readOnly = true)
     public List<Map<String, Object>> options(UserAccount actor, UUID departmentId) {
         access.require(actor, READERS);
-        TrainingListFilter filter = new TrainingListFilter().raw("r.is_active").equal("r.department_id", departmentId);
+        TrainingListFilter filter = new TrainingListFilter().raw("r.is_active").raw("r.holder_user_id is null").equal("r.department_id", departmentId);
         return TrainingRows.camel(jdbc.queryForList("select r.id, r.code, r.name, r.department_id, d.name as department_name, tp.name as title_position_name"
                 + " from training_job_roles r join departments d on d.id = r.department_id left join positions tp on tp.id = r.title_position_id" + filter.where() + " order by d.name, r.name", filter.args().toArray()));
     }
@@ -94,8 +95,8 @@ public class TrainingJobRoleService {
         UUID department = (UUID) role.get("department_id");
         if (!access.inScope(actor, department)) throw new SecurityException(TrainingAccess.DENIED);
         Map<String, Object> out = new LinkedHashMap<>();
-        List<Map<String, Object>> effective = jdbc.queryForList("select v.id, v.version_no, m.code from training_matrix_versions v join training_matrices m on m.id = v.matrix_id where m.department_id = ? and m.scope = 'DEPARTMENT' and v.status = 'EFFECTIVE'", department);
-        List<Map<String, Object>> draft = jdbc.queryForList("select v.id from training_matrix_versions v join training_matrices m on m.id = v.matrix_id where m.department_id = ? and m.scope = 'DEPARTMENT' and v.status in ('DRAFT','PENDING_REVIEW','PENDING_APPROVAL') order by v.version_no desc", department);
+        List<Map<String, Object>> effective = jdbc.queryForList("select v.id, v.version_no, m.code from training_matrix_versions v join training_matrices m on m.id = v.matrix_id where m.department_id = ? and (m.scope = 'DEPARTMENT' or m.position_id = ?) and v.status = 'EFFECTIVE' order by (m.position_id is null)", department, id);
+        List<Map<String, Object>> draft = jdbc.queryForList("select v.id from training_matrix_versions v join training_matrices m on m.id = v.matrix_id where m.department_id = ? and (m.scope = 'DEPARTMENT' or m.position_id = ?) and v.status in ('DRAFT','PENDING_REVIEW') order by (m.position_id is null), v.version_no desc", department, id);
         out.put("draftVersionId", draft.isEmpty() ? null : draft.getFirst().get("id"));
         if (effective.isEmpty()) {
             out.put("effectiveVersionId", null);
@@ -129,19 +130,17 @@ public class TrainingJobRoleService {
             if (jdbc.queryForObject("select count(*) from training_job_roles where lower(code) = lower(?)", Integer.class, request.code().trim()) > 0) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_JOB_ROLE_CODE_USED");
             if (jdbc.queryForObject("select count(*) from training_job_roles where department_id = ? and lower(name) = lower(?)", Integer.class, request.departmentId(), request.name().trim()) > 0) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_JOB_ROLE_NAME_USED");
             roleId = UUID.randomUUID();
-            jdbc.update("insert into training_job_roles(id, department_id, title_position_id, code, name, description, jurisdiction, created_by, updated_by, senior_management) values (?,?,?,?,?,?,?,?,?,?)", roleId, request.departmentId(), request.titlePositionId(),
-                    request.code().trim().toUpperCase(Locale.ROOT), request.name().trim(), blank(request.description()), blank(request.jurisdiction()), actor.getId(), actor.getId(), Boolean.TRUE.equals(request.seniorManagement()));
+            jdbc.update("insert into training_job_roles(id, department_id, title_position_id, code, name, description, jurisdiction, created_by, updated_by) values (?,?,?,?,?,?,?,?,?)", roleId, request.departmentId(), request.titlePositionId(),
+                    request.code().trim().toUpperCase(Locale.ROOT), request.name().trim(), blank(request.description()), blank(request.jurisdiction()), actor.getId(), actor.getId());
         } else {
-            Map<String, Object> current = jdbc.queryForList("select * from training_job_roles where id = ? for update", id).stream().findFirst().orElseThrow(() -> new SecurityException(TrainingAccess.DENIED));
+            Map<String, Object> current = jdbc.queryForList("select * from training_job_roles where id = ? and holder_user_id is null for update", id).stream().findFirst().orElseThrow(() -> new SecurityException(TrainingAccess.DENIED));
             if (request.version() == null || request.version() != ((Number) current.get("version")).intValue()) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_JOB_ROLE_VERSION_CHANGED");
             boolean wasActive = Boolean.TRUE.equals(current.get("is_active"));
             boolean active = request.active() == null ? wasActive : request.active();
             if (!active && wasActive && jdbc.queryForObject("select count(*) from training_person_positions where position_id = ? and valid_to is null", Integer.class, id) > 0) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_JOB_ROLE_IN_USE");
             if (jdbc.queryForObject("select count(*) from training_job_roles where department_id = ? and lower(name) = lower(?) and id <> ?", Integer.class, current.get("department_id"), request.name().trim(), id) > 0) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_JOB_ROLE_NAME_USED");
-            // a request that does not send the flag (Activate and Deactivate) keeps it
-            boolean senior = request.seniorManagement() == null ? Boolean.TRUE.equals(current.get("senior_management")) : request.seniorManagement();
-            jdbc.update("update training_job_roles set name=?, title_position_id=?, description=?, jurisdiction=?, is_active=?, senior_management=?, version=version+1, updated_by=?, updated_at=now() where id=?", request.name().trim(), request.titlePositionId(),
-                    blank(request.description()), blank(request.jurisdiction()), active, senior, actor.getId(), id);
+            jdbc.update("update training_job_roles set name=?, title_position_id=?, description=?, jurisdiction=?, is_active=?, version=version+1, updated_by=?, updated_at=now() where id=?", request.name().trim(), request.titlePositionId(),
+                    blank(request.description()), blank(request.jurisdiction()), active, actor.getId(), id);
         }
         auditValues(roleId).forEach((field, after) -> {
             String old = before.get(field);
@@ -154,7 +153,7 @@ public class TrainingJobRoleService {
     /** The fields of a Work Position as the Audit Trail names and writes them (the job title by its name, never by its id); an empty field is null. */
     private Map<String, String> auditValues(UUID id) {
         Map<String, Object> r = jdbc.queryForList("""
-            select r.code, r.name, d.name as department, tp.name as job_title, r.description, r.jurisdiction, r.is_active, r.senior_management
+            select r.code, r.name, d.name as department, tp.name as job_title, r.description, r.jurisdiction, r.is_active
               from training_job_roles r join departments d on d.id = r.department_id left join positions tp on tp.id = r.title_position_id where r.id = ?
             """, id).stream().findFirst().orElse(Map.of());
         Map<String, String> out = new LinkedHashMap<>();
@@ -165,7 +164,6 @@ public class TrainingJobRoleService {
         out.put("Job Title", text(r.get("job_title")));
         out.put("Description", text(r.get("description")));
         out.put("Jurisdiction", text(r.get("jurisdiction")));
-        out.put("Senior management", Boolean.TRUE.equals(r.get("senior_management")) ? "yes" : "no");
         out.put("Status", Boolean.TRUE.equals(r.get("is_active")) ? "Active" : "Inactive");
         return out;
     }

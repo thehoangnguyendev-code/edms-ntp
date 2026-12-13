@@ -80,6 +80,8 @@ export interface User {
    *  self-service toggle and of the global "Enforce Two-Factor Authentication" security
    *  setting. Effective requirement = global setting OR this flag. Set by Admin on create/edit. */
   mfaRequiredByAdmin?: boolean;
+  /** Senior management person: offered when a training matrix for senior management is created. */
+  seniorManagement?: boolean;
   maintenanceMode?: boolean;
   // Extended profile fields
   dateOfBirth?: string;

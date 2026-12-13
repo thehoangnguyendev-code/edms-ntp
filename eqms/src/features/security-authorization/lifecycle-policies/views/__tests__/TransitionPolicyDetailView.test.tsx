@@ -35,16 +35,21 @@ const renderAt = () =>
 
 afterEach(() => { cleanup(); mocks.canManage.value = true; Object.values(mocks).forEach((m) => typeof m === "function" && (m as ReturnType<typeof vi.fn>).mockReset()); });
 
-it("is a read-only page titled Transition Policy Details with the whole policy on it", async () => {
+const openTab = (name: RegExp) => fireEvent.click(screen.getByRole("tab", { name }));
+
+it("is a read-only page titled Transition Policy Details with the policy on three tabs", async () => {
   mocks.getPolicy.mockResolvedValue(policy());
   renderAt();
   expect(await screen.findAllByText("Transition Policy Details")).not.toHaveLength(0);
-  expect(screen.getByText("Training Management")).toBeTruthy();
-  expect(screen.getByText("Add Session")).toBeTruthy();
-  expect(screen.getByText("Organize Training Activities")).toBeTruthy();
-  expect(screen.getByText(/Has permission/)).toBeTruthy();
+  expect(screen.getByDisplayValue("Training Management")).toBeTruthy();
+  expect(screen.getByDisplayValue("Add Session")).toBeTruthy();
+  expect(screen.getByDisplayValue("Organize Training Activities")).toBeTruthy();
+  for (const box of screen.getAllByRole("textbox")) expect(box.hasAttribute("readonly")).toBe(true);
+  openTab(/Actors/);
+  expect(screen.getByText("Has permission")).toBeTruthy();
+  openTab(/Relations/);
   expect(screen.getByText("Preparer")).toBeTruthy(); // the person who must be different
-  expect(screen.queryByRole("textbox")).toBeNull();
+  expect(screen.getByText("No relation is required: the permission is enough.")).toBeTruthy();
 });
 
 it("a person who may manage gets Edit, Override, Duplicate, Deactivate and Reset as buttons; Edit opens its own page", async () => {
@@ -60,7 +65,7 @@ it("a person who may only view sees the details and no function", async () => {
   mocks.canManage.value = false;
   mocks.getPolicy.mockResolvedValue(policy());
   renderAt();
-  await screen.findByText("Add Session");
+  await screen.findByDisplayValue("Add Session");
   for (const name of ["Edit Policy", "Create Override", "Duplicate", "Deactivate", "Reset Default"]) expect(screen.queryByText(name)).toBeNull();
   expect(screen.getByText("Back")).toBeTruthy();
 });

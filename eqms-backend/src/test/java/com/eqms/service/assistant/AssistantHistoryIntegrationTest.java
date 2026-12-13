@@ -82,6 +82,33 @@ class AssistantHistoryIntegrationTest {
     }
 
     @Test
+    void anEditedQuestionTakesThePlaceOfItsTurnAndOfTheLaterOnes() {
+        UUID conversation = say(null, "publish a document");
+        var second = history.record(owner, conversation, "and approve it", new AssistantService.Answer("OK", List.of(), "CATALOGUE", null, "old answer"), List.of(), List.of(), null);
+        say(conversation, "and print it");
+
+        // the AI service is told only what came before the edited question
+        assertThat(history.recent(owner, conversation, second.messageId())).noneMatch(turn -> turn.answer().equals("old answer"));
+
+        history.record(owner, conversation, "and approve it today", answer("CATALOGUE", null), List.of(), List.of(), null, second.messageId());
+
+        assertThat(history.turns(owner, conversation)).extracting(AssistantHistoryService.Turn::question).containsExactly("publish a document", "and approve it today");
+    }
+
+    @Test
+    void editingTheFirstQuestionRenamesTheConversation_andOnlyTheOwnerMayDoIt() {
+        var first = history.record(owner, null, "publish a docment", answer("CATALOGUE", null), List.of(), List.of(), null);
+
+        assertThatThrownBy(() -> history.record(other, first.conversationId(), "theirs", answer("CATALOGUE", null), List.of(), List.of(), null, first.messageId()))
+                .isInstanceOf(EntityNotFoundException.class);
+
+        history.record(owner, first.conversationId(), "publish a document", answer("CATALOGUE", null), List.of(), List.of(), null, first.messageId());
+
+        assertThat(history.page(owner, null, 1, 20).data()).extracting(AssistantHistoryService.Conversation::title).containsExactly("publish a document");
+        assertThat(history.turns(owner, first.conversationId())).hasSize(1);
+    }
+
+    @Test
     void theListIsSearchedAndPagedOnTheServer() {
         say(null, "first about copies");
         say(null, "second about training");
@@ -191,5 +218,33 @@ class AssistantHistoryIntegrationTest {
 
         history.rate(owner, recorded.messageId(), null, null, null);
         assertThat(history.rated(null, 1, 10).data()).isEmpty();
+    }
+
+    @Test
+    void aPinnedConversationStandsFirst_andARenameSurvivesAnEditOfItsFirstQuestion() {
+        var first = history.record(owner, null, "older one", answer("CATALOGUE", null), List.of(), List.of(), null);
+        say(say(null, "newer one"), "a second turn, so it is the later one");
+
+        history.update(owner, first.conversationId(), "  Release of APD  ", true);
+
+        assertThat(history.page(owner, null, 1, 20).data()).extracting(AssistantHistoryService.Conversation::title).containsExactly("Release of APD", "newer one");
+        assertThat(history.page(owner, null, 1, 20).data().getFirst().pinned()).isTrue();
+        // the one opened with the assistant is still the latest, not the pinned one
+        assertThat(history.page(owner, null, 1, 1, true).data()).extracting(AssistantHistoryService.Conversation::title).containsExactly("newer one");
+
+        history.record(owner, first.conversationId(), "older one, edited", answer("CATALOGUE", null), List.of(), List.of(), null, first.messageId());
+        history.update(owner, first.conversationId(), null, false);
+
+        assertThat(history.page(owner, null, 1, 20).data()).extracting(AssistantHistoryService.Conversation::title).contains("Release of APD");
+        assertThat(history.page(owner, null, 1, 20).data()).noneMatch(AssistantHistoryService.Conversation::pinned);
+    }
+
+    @Test
+    void onlyTheOwnerRenamesOrPins_andTheNameIsChecked() {
+        UUID conversation = say(null, "mine");
+
+        assertThatThrownBy(() -> history.update(other, conversation, "theirs", null)).isInstanceOf(EntityNotFoundException.class);
+        assertThatThrownBy(() -> history.update(owner, conversation, "   ", null)).hasMessage("ASSISTANT_TITLE_INVALID");
+        assertThatThrownBy(() -> history.update(owner, conversation, "x".repeat(81), null)).hasMessage("ASSISTANT_TITLE_INVALID");
     }
 }

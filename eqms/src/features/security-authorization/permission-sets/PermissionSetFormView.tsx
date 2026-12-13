@@ -13,6 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox/Checkbox";
 import { FullPageLoading } from "@/components/ui/loading/Loading";
 import { useToast } from "@/components/ui/toast";
 import { PermissionSplitExplorer } from "@/features/security-authorization/shared/explorer/PermissionSplitExplorer";
+import { useSodBlockedCodes } from "@/features/security-authorization/shared/useSodBlockedCodes";
 import { usePermissionCatalog } from "@/features/security-authorization/shared/usePermissionCatalog";
 import { useSecurityESign } from "@/hooks/useSecurityESign";
 import { ROUTES } from "@/config/routes";
@@ -47,6 +48,7 @@ export const PermissionSetFormView: React.FC = () => {
   const [active, setActive] = useState(true);
   const [selectedCodes, setSelectedCodes] = useState<Set<string>>(new Set());
   const [saving, setSaving] = useState(false);
+  const blocked = useSodBlockedCodes(selectedCodes);
   // Errors show only after the first Save; each one clears as soon as its field is valid.
   const [submitted, setSubmitted] = useState(false);
 
@@ -226,6 +228,8 @@ export const PermissionSetFormView: React.FC = () => {
           groups={permissionGroups}
           selectedCodes={selectedCodes}
           onToggle={handleToggle}
+          lockedCodes={blocked.lockedCodes}
+          lockedNotes={blocked.lockedNotes}
           readOnly={Boolean(isSystemLocked)}
           isLoading={catalogLoading}
         />

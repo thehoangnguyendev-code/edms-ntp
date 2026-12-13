@@ -71,6 +71,8 @@ public record UserManagementResponse(
         /** Days since the last sign-in (since the account was created when the person never signed in); null for an account that is not Active. */
         Integer inactiveDays,
         /** True when an Active account has been without a sign-in for the number of days set in Security (a flag only: nothing is suspended by it). */
-        boolean inactive
+        boolean inactive,
+        /** Senior management person (the list of the senior management training matrix). */
+        boolean seniorManagement
 ) {
 }

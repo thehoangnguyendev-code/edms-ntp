@@ -163,6 +163,7 @@ export const ROUTES = {
   // Audit Trail
   AUDIT_TRAIL: '/audit-trail',
   AUDIT_TRAIL_REVIEW: '/audit-trail/reviews',
+  AUDIT_TRAIL_INTEGRITY: '/audit-trail/integrity',
 
   // Backup & Restore
   BACKUP_RESTORE: {

@@ -34,27 +34,36 @@ public class TrainingComplianceService {
      * The coverage query for the department that the SQL expression gives: a parameter mark for one department, or a column of an outer query for every department. The Compliance
      * screens and the Training Compliance Report Type share this one definition (REPORT-TRAINING-SOURCES-2026-11-12), so a report can never differ from the screen.
      */
-    public static String coverageSql(String departmentExpression) { return BASE.replace("?::uuid", departmentExpression); }
+    public static String coverageSql(String departmentExpression) { return coverageSql(departmentExpression, ""); }
+
+    /** Where the people of senior management are left out of a list for a viewer who may not see them (training.senior_status.view); the report has no such viewer, so it shows them. */
+    private static final String SENIOR_MARK = "/*SENIOR*/";
+
+    private static String coverageSql(String departmentExpression, String hideSenior) { return BASE.replace(SENIOR_MARK, hideSenior).replace("?::uuid", departmentExpression); }
+
+    private String base(UserAccount actor) { return BASE.replace(SENIOR_MARK, hide(actor)); }
+
+    private String hide(UserAccount actor) { return TrainingPeople.withoutSenior("u.id", actor, access.seesSeniorStatus(actor)); }
 
     private static final String BASE = """
         with d as (select ?::uuid as id),
         req as (
           select r.id as row_id, r.annual_required, r.all_employees, coalesce(r.topic_text, dd.document_name) as title, dd.document_number as code, r.topic_text as tname,
-                 dd.document_number as dnum, c.position_id
+                 dd.document_number as dnum, c.position_id, r.row_group
             from training_effective_requirements r left join training_matrix_cells c on c.row_id = r.id and not r.factory
             left join documents dd on dd.id = r.document_id
            where r.department_id = (select id from d)),
         people as (
           select u.id as pid, u.full_name, u.employee_code, tp.position_id, p.name as position_name,
                  (coalesce(u.start_date, u.created_at::date) >= current_date - (select initial_training_days from training_settings order by id limit 1)) as is_new,
-                 (tp.position_id is null) as no_role
+                 (tp.position_id is null) as no_role, (nullif(trim(u.department), '') is null) as no_dept
             from app_users u left join training_person_positions tp on tp.person_user_id = u.id and tp.valid_to is null left join training_job_roles p on p.id = tp.position_id
-           where u.status = 'Active'
+           where u.status = 'Active' /*SENIOR*/
              and (lower(trim(u.department)) = lower(trim((select name from departments where id = (select id from d)))) or p.department_id = (select id from d))),
         gaps as (
           select distinct on (pe.pid, req.row_id) req.row_id, pe.pid, pe.position_id, pe.full_name, pe.employee_code, pe.position_name, pe.is_new, pe.no_role, req.title, req.code, req.annual_required, req.all_employees,
                  req.tname, req.dnum, st.last_done, st.last_revision, st.required_revision, st.status
-            from people pe join req on (req.all_employees or req.position_id = pe.position_id)
+            from people pe join req on ((req.all_employees and not (pe.no_dept and req.row_group = 'DEPARTMENT_GENERAL')) or req.position_id = pe.position_id)
             cross join lateral training_requirement_state(pe.pid, req.dnum, req.tname, req.annual_required) st
            order by pe.pid, req.row_id, pe.position_name)
         select * from gaps
@@ -97,15 +106,15 @@ public class TrainingComplianceService {
     }
 
     /** For every department the same coverage query runs once per department, so the totals are the sum of what each department shows. */
-    private static String coverageOf(boolean every) {
-        return every ? "(select dep.id as dep_id, dep.name as dep_name, y.* from departments dep cross join lateral (" + coverageSql("dep.id") + ") y) x" : "(" + BASE + ") x";
+    private static String coverageOf(boolean every, String hideSenior) {
+        return every ? "(select dep.id as dep_id, dep.name as dep_name, y.* from departments dep cross join lateral (" + coverageSql("dep.id", hideSenior) + ") y) x" : "(" + BASE.replace(SENIOR_MARK, hideSenior) + ") x";
     }
 
     /** One line per Work Position (and per department when every department is counted); takes the department when one is. */
-    private static String positionsSql(boolean every) {
+    private static String positionsSql(boolean every, String hideSenior) {
         return "select x.position_id as id, " + (every ? "max(x.dep_name) as department_name, " : "") + "max(x.position_name) as name, count(distinct x.pid) as people, count(*) as required, "
                 + "count(*) filter (where x.status = 'OK') as ok, count(*) filter (where x.status = 'MISSING') as missing, count(*) filter (where x.status = 'UPDATE_NEEDED') as update_needed, count(*) filter (where x.status = 'DUE') as due, "
-                + "case when count(*) = 0 then null else round(count(*) filter (where x.status = 'OK') * 100.0 / count(*)) end as percent_trained from " + coverageOf(every)
+                + "case when count(*) = 0 then null else round(count(*) filter (where x.status = 'OK') * 100.0 / count(*)) end as percent_trained from " + coverageOf(every, hideSenior)
                 + " where x.position_id is not null group by " + (every ? "x.dep_id, " : "") + "x.position_id";
     }
 
@@ -123,7 +132,7 @@ public class TrainingComplianceService {
             args.add(like);
             if (every) args.add(like);
         }
-        String from = " from (" + positionsSql(every) + ") p" + where;
+        String from = " from (" + positionsSql(every, hide(actor)) + ") p" + where;
         Long total = jdbc.queryForObject("select count(*)" + from, Long.class, args.toArray());
         int safeLimit = Math.min(Math.max(limit, 1), 100), safePage = Math.max(page, 1);
         Map<String, String> sortable = new LinkedHashMap<>(Map.of("name", "p.name", "people", "p.people", "missing", "p.missing", "updateNeeded", "p.update_needed", "due", "p.due", "percentTrained", "p.percent_trained"));
@@ -195,10 +204,10 @@ public class TrainingComplianceService {
             args.add(like); args.add(like); args.add(like); args.add(like); args.add(like);
         }
         int safeLimit = Math.min(Math.max(limit, 1), 100), safePage = Math.max(page, 1);
-        Long total = jdbc.queryForObject("select count(*) from (" + BASE + ") x" + where, Long.class, args.toArray());
+        Long total = jdbc.queryForObject("select count(*) from (" + base(actor) + ") x" + where, Long.class, args.toArray());
         args.add(safeLimit);
         args.add((safePage - 1) * safeLimit);
-        List<Map<String, Object>> rows = jdbc.queryForList("select x.*, au.avatar from (" + BASE + ") x left join app_users au on au.id = x.pid" + where
+        List<Map<String, Object>> rows = jdbc.queryForList("select x.*, au.avatar from (" + base(actor) + ") x left join app_users au on au.id = x.pid" + where
                 + TrainingRows.orderBy(sortBy, sortDirection, Map.of("fullName", "x.full_name", "employeeCode", "x.employee_code", "positionName", "x.position_name", "title", "x.title", "annualRequired", "x.annual_required", "lastDone", "x.last_done", "status", "case x.status when 'MISSING' then 0 when 'UPDATE_NEEDED' then 1 when 'DUE' then 2 else 3 end"),
                 "case x.status when 'MISSING' then 0 when 'UPDATE_NEEDED' then 1 when 'DUE' then 2 else 3 end, x.full_name, x.title") + " limit ? offset ?", args.toArray());
         Map<String, Object> result = new LinkedHashMap<>();
@@ -219,7 +228,7 @@ public class TrainingComplianceService {
     public Map<String, Object> summary(UserAccount actor, UUID departmentId, String search) {
         boolean every = ALL_DEPARTMENTS.equals(departmentId);
         UUID department = scope(actor, departmentId);
-        String x = coverageOf(every);
+        String x = coverageOf(every, hide(actor));
         Object[] one = every ? new Object[0] : new Object[]{department};
         String found = x;
         Object[] foundArgs = one;
@@ -241,7 +250,7 @@ public class TrainingComplianceService {
         out.put("percentTrained", required == 0 ? null : Math.round(((Number) row.get("ok")).doubleValue() * 1000 / required) / 10.0);
         out.put("hasEffectiveMatrix", jdbc.queryForObject("select count(*) from training_effective_requirements where " + (every ? "true" : "department_id = ?"), Integer.class, one) > 0);
         // people whose department is not one of the dictionary are in no list of a department: they are named so that User Management can correct them
-        out.put("peopleWithoutDepartment", jdbc.queryForObject("select count(*) from app_users u where u.status = 'Active' and u.employee_code is not null and trim(u.employee_code) <> '' and not exists (select 1 from departments x where lower(trim(x.name)) = lower(trim(u.department)))", Integer.class));
+        out.put("peopleWithoutDepartment", jdbc.queryForObject("select count(*) from app_users u where u.status = 'Active' and u.employee_code is not null and trim(u.employee_code) <> '' and not exists (select 1 from departments x where lower(trim(x.name)) = lower(trim(u.department))) and not exists (select 1 from training_person_positions sp join training_job_roles sr on sr.id = sp.position_id and sr.holder_user_id = u.id where sp.person_user_id = u.id and sp.valid_to is null)", Integer.class));
         Map<String, Object> fresh = jdbc.queryForMap("select count(distinct x.pid) filter (where x.is_new) as new_employees, count(distinct x.pid) filter (where x.is_new and x.status <> 'OK') as new_with_gaps from " + found, foundArgs);
         out.put("newEmployees", fresh.get("new_employees"));
         out.put("newEmployeesWithGaps", fresh.get("new_with_gaps"));
@@ -249,11 +258,11 @@ public class TrainingComplianceService {
         out.put("generatedAt", java.time.OffsetDateTime.now().toString());
         Map<String, Object> version = every ? null : jdbc.queryForList("select v.version_no, v.effective_at from training_matrix_versions v join training_matrices m on m.id = v.matrix_id where m.department_id = ? and m.scope = 'DEPARTMENT' and v.status = 'EFFECTIVE'", department).stream().findFirst().orElse(null);
         if (version != null) { out.put("matrixVersionNo", version.get("version_no")); out.put("matrixEffectiveAt", iso(version.get("effective_at"))); }
-        out.put("positions", TrainingRows.camel(jdbc.queryForList(positionsSql(every) + " order by percent_trained nulls last, name", one)));
-        out.put("openReviews", jdbc.queryForObject("select count(*) from training_personnel_reviews r join app_users u on u.id = r.person_user_id where r.status = 'OPEN' and " + inDepartment, Integer.class, one));
+        out.put("positions", TrainingRows.camel(jdbc.queryForList(positionsSql(every, hide(actor)) + " order by percent_trained nulls last, name", one)));
+        out.put("openReviews", jdbc.queryForObject("select count(*) from training_personnel_reviews r join app_users u on u.id = r.person_user_id where r.status = 'OPEN' and " + inDepartment + hide(actor), Integer.class, one));
         out.put("overdueActivities", jdbc.queryForObject("select count(*) from training_activities where " + organizer + " and due_date < current_date and status in ('PLANNED','PENDING_APPROVAL','NOTIFIED','IN_PROGRESS','PENDING_QA_CONFIRMATION')", Integer.class, one));
         // Lines of the approved requirements of the department moved later than the month after the approved one (SOP.0003 5.3.6): not blocked, shown here.
-        out.put("linesBeyondSopWindow", jdbc.queryForObject("select count(*) from training_requirement_lines l join training_requirements r on r.id = l.requirement_id where " + (every ? "true" : "r.department_id = ?") + " and r.status = 'APPROVED' and l.postponed_from is not null and l.planned_month > l.postponed_from + interval '1 month'", Integer.class, one));
+        out.put("linesBeyondSopWindow", jdbc.queryForObject("select count(*) from training_requirement_lines l join training_requirements r on r.id = l.requirement_id where " + (every ? "true" : "r.department_id = ?") + " and r.status = 'EFFECTIVE' and l.postponed_from is not null and l.planned_month > l.postponed_from + interval '1 month'", Integer.class, one));
         out.put("dueSoonActivities", jdbc.queryForObject("select count(*) from training_activities where " + organizer + " and due_date between current_date and current_date + 14 and status in ('PLANNED','PENDING_APPROVAL','NOTIFIED','IN_PROGRESS','PENDING_QA_CONFIRMATION')", Integer.class, one));
         return out;
     }
@@ -263,7 +272,7 @@ public class TrainingComplianceService {
     public Map<String, Object> gapTrainings(UserAccount actor, UUID departmentId) {
         UUID department = department(actor, departmentId);
         List<Map<String, Object>> rows = jdbc.queryForList("select x.row_id as id, max(x.code) as code, max(x.title) as title, count(distinct x.pid) as people, count(*) filter (where x.status = 'MISSING') as missing, count(*) filter (where x.status = 'UPDATE_NEEDED') as update_needed, count(*) filter (where x.status = 'DUE') as due "
-                + "from (" + BASE + ") x where x.status <> 'OK' group by x.row_id order by count(distinct x.pid) desc, max(x.title)", department);
+                + "from (" + base(actor) + ") x where x.status <> 'OK' group by x.row_id order by count(distinct x.pid) desc, max(x.title)", department);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("data", TrainingRows.camel(rows));
         out.put("generatedAt", java.time.OffsetDateTime.now().toString());

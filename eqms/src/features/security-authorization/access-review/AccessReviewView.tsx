@@ -1,11 +1,10 @@
 import { useUrlStateSync } from "@/hooks/useUrlStateSync";
-import { optionText } from "@/components/ui/select/Select";
 import { trFormat as __ariaTrFormat } from "@/i18n";
 import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
 import { ConfiguredDesktopFilters } from '@/components/ui/filter/ConfiguredDesktopFilters';
 import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Plus, Search, X, Check, ChevronUp, ChevronDown, MoreVertical, UserSearch } from "lucide-react";
+import { Plus, Search, X, ChevronUp, ChevronDown, MoreVertical, UserSearch } from "lucide-react";
 import { IconFilter2, IconInfoCircle, IconX } from "@tabler/icons-react";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { TabNav, type TabItem } from "@/components/ui/tabs/TabNav";
@@ -21,12 +20,12 @@ import { TablePagination } from "@/components/ui/table/TablePagination";
 import { DataTable, useCustomColumnLayout, type DataTableAction, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { Select, type SelectOption } from "@/components/ui/select/Select";
 import { ReviewerSelect } from "@/components/ui/ReviewerSelect";
-import { FilterDrawer, FilterAccordionItem } from "@/components/ui/filter/FilterDrawer";
+import { FilterDrawer } from "@/components/ui/filter/FilterDrawer";
+import { rangeSummary, selectionSummary } from "@/components/ui/filter/filterSummary";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { AlertModal } from "@/components/ui/modal/AlertModal";
 import { DateTimePicker } from "@/components/ui/datetime-picker/DateTimePicker";
 import { DateRangePicker } from "@/components/ui/datetime-picker/DateRangePicker";
-import { cn } from "@/components/ui/utils";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useLocalizationPreferences } from "@/hooks/useLocalizationPreferences";
 import { usePortalDropdown } from "@/hooks/usePortalDropdown";
@@ -124,21 +123,7 @@ export const AccessReviewView: React.FC = () => {
   } });
   const [statusValues, setStatusValues] = useState<AccessReviewListOption[]>([]);
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
-  const [expandedFilterSections, setExpandedFilterSections] = useState<Set<string>>(
-    () => new Set(["status"]),
-  );
 
-  const toggleFilterSection = (section: string) => {
-    setExpandedFilterSections((previous) => {
-      const next = new Set(previous);
-      if (next.has(section)) {
-        next.delete(section);
-      } else {
-        next.add(section);
-      }
-      return next;
-    });
-  };
   const { openId, position, getRef, toggle, close } = usePortalDropdown();
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [campaignName, setCampaignName] = useState("");
@@ -571,34 +556,13 @@ export const AccessReviewView: React.FC = () => {
         isOpen={isFilterDrawerOpen}
         onClose={() => setIsFilterDrawerOpen(false)}
         onClear={clearFilters}
-        onApply={() => setIsFilterDrawerOpen(false)}
-      >
-        <FilterAccordionItem label={tr("Created Date Range")} isExpanded={expandedFilterSections.has("createdDate")} onToggle={() => toggleFilterSection("createdDate")}>
-          <div className="pt-1 pb-4"><DateRangePicker label={tr("Created Date Range")} startDate={createdFrom} endDate={createdTo} onStartDateChange={(value) => { setCreatedFrom(value); setCurrentPage(1); }} onEndDateChange={(value) => { setCreatedTo(value); setCurrentPage(1); }} placeholder={tr("Select created date range")} autoApply /></div>
-        </FilterAccordionItem>
-        <FilterAccordionItem label={tr("Last Updated Range")} isExpanded={expandedFilterSections.has("updatedDate")} onToggle={() => toggleFilterSection("updatedDate")}>
-          <div className="pt-1 pb-4"><DateRangePicker label={tr("Last Updated Range")} startDate={updatedFrom} endDate={updatedTo} onStartDateChange={(value) => { setUpdatedFrom(value); setCurrentPage(1); }} onEndDateChange={(value) => { setUpdatedTo(value); setCurrentPage(1); }} placeholder={tr("Select last updated range")} autoApply /></div>
-        </FilterAccordionItem>
-        <FilterAccordionItem label={tr("Status")} isExpanded={expandedFilterSections.has("status")} onToggle={() => toggleFilterSection("status")}>
-          <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-            {statusOptions.map((opt) => (
-              <button
-                key={String(opt.value)}
-                onClick={() => { setStatusFilter(String(opt.value)); setCurrentPage(1); }}
-                className={cn(
-                  "flex items-center justify-between px-4 py-2.5 rounded-lg border transition-all",
-                  statusFilter === opt.value
-                    ? "bg-white border-emerald-500 text-emerald-700 font-semibold shadow-sm shadow-emerald-100/50"
-                    : "bg-white border-slate-200 text-slate-500 font-medium hover:border-slate-300",
-                )}
-              >
-                <span className="text-xs">{optionText(opt)}</span>
-                {statusFilter === opt.value && <Check className="h-4 w-4 text-emerald-500" />}
-              </button>
-            ))}
-          </div>
-        </FilterAccordionItem>
-      </FilterDrawer>
+        fields={[
+          { id: "createdFrom", type: "dateRange", label: tr("Created Date Range"), from: createdFrom, to: createdTo, onChange: (from, to) => { setCreatedFrom(from); setCreatedTo(to); }, placeholder: tr("Select created date range") },
+          { id: "updatedFrom", type: "dateRange", label: tr("Last Updated Range"), from: updatedFrom, to: updatedTo, onChange: (from, to) => { setUpdatedFrom(from); setUpdatedTo(to); }, placeholder: tr("Select last updated range") },
+          { id: "statusFilter", label: tr("Status"), value: statusFilter, options: statusOptions, onChange: (value: string) => setStatusFilter(String(value)) },
+        ]}
+        onApplied={() => setCurrentPage(1)}
+      />
 
       <FormModal
         isOpen={isCreateModalOpen}

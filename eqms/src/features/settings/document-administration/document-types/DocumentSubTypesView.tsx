@@ -1,17 +1,16 @@
-import { optionText } from "@/components/ui/select/Select";
 import { useViewState } from "@/hooks/useViewState";
 import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
 import { ConfiguredDesktopFilters } from '@/components/ui/filter/ConfiguredDesktopFilters';
 import React, { useEffect, useMemo, useState } from "react";
 import { PortalDropdownMenu } from "@/components/ui/dropdown";
-import { AlertTriangle, Check, ChevronDown, ChevronUp, MoreVertical, Plus, Search, X } from "lucide-react";
+import { AlertTriangle, ChevronDown, ChevronUp, MoreVertical, Plus, Search, X } from "lucide-react";
 import { AlertModal } from "@/components/ui/modal/AlertModal";
 import { Badge } from "@/components/ui/badge/Badge";
 import { DateRangePicker } from "@/components/ui/datetime-picker/DateRangePicker";
 import {
-  FilterAccordionItem,
   FilterDrawer,
 } from "@/components/ui/filter/FilterDrawer";
+import { rangeSummary, selectionSummary } from "@/components/ui/filter/filterSummary";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { useOpenedFormDirty } from "@/hooks/useFormDirty";
 import { Button } from "@/components/ui/button/Button";
@@ -20,7 +19,6 @@ import { Checkbox } from "@/components/ui/checkbox/Checkbox";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { DataTable, useCustomColumnLayout, type DataTableAction, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
-import { cn } from "@/components/ui/utils";
 import { IconFilter2, IconPencilMinus, IconToggleLeft, IconToggleRight } from "@tabler/icons-react";
 import { useNavigate } from "react-router-dom";
 import { PageHeader } from "@/components/ui/page/PageHeader";
@@ -84,9 +82,6 @@ export const DocumentSubTypesView: React.FC = () => {
     const [documentTypeFilter, setDocumentTypeFilter] = useViewState("DocumentSubTypesView.documentTypeFilter", "");
     const [modifiedFromDate, setModifiedFromDate] = useState("");
     const [modifiedToDate, setModifiedToDate] = useState("");
-    const [expandedSections, setExpandedSections] = useState<Set<string>>(
-      new Set(["status", "documentType", "date"]),
-    );
     const [resultModal, setResultModal] = useState<ResultModalState>({
       isOpen: false,
       type: "success",
@@ -283,22 +278,7 @@ export const DocumentSubTypesView: React.FC = () => {
       modifiedFromDate.length > 0 ||
       modifiedToDate.length > 0;
 
-    const toggleSection = (section: string) => {
-      setExpandedSections((prev) => {
-        const next = new Set(prev);
-        if (next.has(section)) next.delete(section);
-        else next.add(section);
-        return next;
-      });
-    };
 
-    const getOptionClassName = (isActive: boolean) =>
-      cn(
-        "w-full flex items-center justify-between px-3 py-2.5 rounded-lg border text-left transition-all",
-        isActive
-          ? "bg-emerald-50 border-emerald-200 text-emerald-700"
-          : "bg-white border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50",
-      );
 
   type Row = (typeof items)[number];
   const subTypesColumns: DataTableColumn<Row>[] = [
@@ -639,85 +619,17 @@ export const DocumentSubTypesView: React.FC = () => {
           isOpen={isFilterDrawerOpen}
           onClose={() => setIsFilterDrawerOpen(false)}
           onClear={clearFilters}
-          onApply={() => setIsFilterDrawerOpen(false)}
-        >
-          <FilterAccordionItem
-            label={tr("Status")}
-            isExpanded={expandedSections.has("status")}
-            onToggle={() => toggleSection("status")}
-          >
-            <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-              {[
+          fields={[
+            { id: "statusFilter", label: tr("Status"), value: statusFilter, options: [
                 { label: "All", value: "All" },
                 { label: "Active", value: "Active" },
                 { label: "Inactive", value: "Inactive" },
-              ].map((opt) => (
-                <button
-                  key={opt.value}
-                  onClick={() => {
-                    setStatusFilter(opt.value as "All" | "Active" | "Inactive");
-                    setCurrentPage(1);
-                  }}
-                  className={getOptionClassName(statusFilter === opt.value)}
-                >
-                  <span className="text-xs">{optionText(opt)}</span>
-                  {statusFilter === opt.value && (
-                    <Check size={16} className="text-emerald-500" />
-                  )}
-                </button>
-              ))}
-            </div>
-          </FilterAccordionItem>
-
-          <FilterAccordionItem
-            label={tr("Document Type")}
-            isExpanded={expandedSections.has("documentType")}
-            onToggle={() => toggleSection("documentType")}
-          >
-            <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-              {filterDocumentTypeOptions.map((opt) => (
-                <button
-                  key={opt.value}
-                  onClick={() => {
-                    setDocumentTypeFilter(opt.value === "All" ? "" : opt.value);
-                    setCurrentPage(1);
-                  }}
-                  className={getOptionClassName(
-                    (documentTypeFilter || "All") === opt.value,
-                  )}
-                >
-                  <span className="text-xs">{optionText(opt)}</span>
-                  {(documentTypeFilter || "All") === opt.value && (
-                    <Check size={16} className="text-emerald-500" />
-                  )}
-                </button>
-              ))}
-            </div>
-          </FilterAccordionItem>
-
-          <FilterAccordionItem
-            label={tr("Modified Date Range")}
-            isExpanded={expandedSections.has("date")}
-            onToggle={() => toggleSection("date")}
-          >
-            <div className="pt-2 pb-4">
-              <DateRangePicker
-                label=""
-                startDate={modifiedFromDate}
-                endDate={modifiedToDate}
-                onStartDateChange={(v) => {
-                  setModifiedFromDate(v);
-                  setCurrentPage(1);
-                }}
-                onEndDateChange={(v) => {
-                  setModifiedToDate(v);
-                  setCurrentPage(1);
-                }}
-                placeholder={tr("Select range")}
-              />
-            </div>
-          </FilterAccordionItem>
-        </FilterDrawer>
+              ], onChange: (value: string) => setStatusFilter(value as "All" | "Active" | "Inactive") },
+            { id: "modifiedFromDate", type: "dateRange", label: tr("Modified Date Range"), from: modifiedFromDate, to: modifiedToDate, onChange: (from, to) => { setModifiedFromDate(from); setModifiedToDate(to); }, placeholder: tr("Select range") },
+            { id: "documentTypeFilter", label: tr("Document Type"), value: documentTypeFilter || "All", options: filterDocumentTypeOptions, onChange: (value: string) => setDocumentTypeFilter(value === "All" ? "" : value) },
+          ]}
+          onApplied={() => setCurrentPage(1)}
+        />
       </div>
           </div>
         </div>

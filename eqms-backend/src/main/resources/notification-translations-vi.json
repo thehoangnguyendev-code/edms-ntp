@@ -594,9 +594,9 @@
  {
   "eventCode": "document.periodic_review_due",
   "channel": "EMAIL",
-  "english": "3398bb5cfdb5829cd4814f280d97810c0715e62b589dab0e45e3345a25eaea71",
+  "english": "dd64b98055e795567e0abed6514681e9b68a508c8e0f31494bc2d551ae32cbed",
   "subject": "[EQMS] Đến hạn rà soát định kỳ",
-  "body": "<p>{{documentNumber}} — {{documentTitle}} đến hạn rà soát định kỳ.</p>",
+  "body": "<p>{{documentNumber}} — {{documentTitle}} {{reviewStatus}} {{reviewDate}}.</p>",
   "actionLabel": "Mở trong EQMS"
  },
  {
@@ -2282,5 +2282,45 @@
  "english": "5da2bee1152623b8fa7bb7cf58ea311bc8ffcf85c21b9ca469732dc82f14a820",
  "title": "{{title}}",
  "summary": "{{message}}"
-}
+},
+ {"eventCode": "online_record.pending_approval", "channel": "IN_APP", "english": "5da2bee1152623b8fa7bb7cf58ea311bc8ffcf85c21b9ca469732dc82f14a820", "title": "{{title}}", "summary": "{{message}}"},
+ {"eventCode": "online_record.pending_approval", "channel": "EMAIL", "english": "2b4e99cefaf9f2e383960e8758d3794c3adec7e9b064b109dd8ceec5184772f7", "subject": "[EQMS] {{title}}", "body": "<p>Kính gửi {{recipientName}},</p><p>{{message}}</p>", "actionLabel": "Mở trong EQMS"},
+ {"eventCode": "online_record.approved", "channel": "IN_APP", "english": "5da2bee1152623b8fa7bb7cf58ea311bc8ffcf85c21b9ca469732dc82f14a820", "title": "{{title}}", "summary": "{{message}}"},
+ {"eventCode": "online_record.approved", "channel": "EMAIL", "english": "2b4e99cefaf9f2e383960e8758d3794c3adec7e9b064b109dd8ceec5184772f7", "subject": "[EQMS] {{title}}", "body": "<p>Kính gửi {{recipientName}},</p><p>{{message}}</p>", "actionLabel": "Mở trong EQMS"},
+ {"eventCode": "online_record.rejected", "channel": "IN_APP", "english": "5da2bee1152623b8fa7bb7cf58ea311bc8ffcf85c21b9ca469732dc82f14a820", "title": "{{title}}", "summary": "{{message}}"},
+ {"eventCode": "online_record.rejected", "channel": "EMAIL", "english": "2b4e99cefaf9f2e383960e8758d3794c3adec7e9b064b109dd8ceec5184772f7", "subject": "[EQMS] {{title}}", "body": "<p>Kính gửi {{recipientName}},</p><p>{{message}}</p>", "actionLabel": "Mở trong EQMS"},
+ {"eventCode": "training.makeup_pending_head", "channel": "IN_APP", "english": "5da2bee1152623b8fa7bb7cf58ea311bc8ffcf85c21b9ca469732dc82f14a820", "title": "{{title}}", "summary": "{{message}}"},
+ {"eventCode": "training.makeup_pending_head", "channel": "EMAIL", "english": "2b4e99cefaf9f2e383960e8758d3794c3adec7e9b064b109dd8ceec5184772f7", "subject": "[EQMS] {{title}}", "body": "<p>Kính gửi {{recipientName}},</p><p>{{message}}</p>", "actionLabel": "Mở trong EQMS"},
+ {"eventCode": "system.monitoring_alert", "channel": "IN_APP", "english": "5da2bee1152623b8fa7bb7cf58ea311bc8ffcf85c21b9ca469732dc82f14a820", "title": "{{titleVi}}", "summary": "{{messageVi}}"},
+ {"eventCode": "system.monitoring_alert", "channel": "EMAIL", "english": "2b4e99cefaf9f2e383960e8758d3794c3adec7e9b064b109dd8ceec5184772f7", "subject": "[EQMS] {{titleVi}}", "body": "<p>Kính gửi {{recipientName}},</p><p>{{messageVi}}</p>", "actionLabel": "Mở trong EQMS"},
+ {
+  "eventCode": "report.template_cancelled",
+  "channel": "EMAIL",
+  "english": "f94814535ca654855c441b1e2ca96c52604660e1e7362b86fd6aabf5c86994b0",
+  "subject": "[EQMS] Mẫu báo cáo đã huỷ: {{entityName}}",
+  "body": "<p>Mẫu báo cáo <b>{{entityName}}</b> đã bị {{actorName}} huỷ.</p><p><b>Lý do:</b> {{actionComment}}</p><p>Mẫu vẫn được lưu hồ sơ và không dùng được nữa: {{actionUrl}}</p>",
+  "actionLabel": "Mở trong EQMS"
+ },
+ {
+  "eventCode": "report.template_cancelled",
+  "channel": "IN_APP",
+  "english": "a34b9cae3518c8ff25a0322ca4971e48742692df58243ee38d019a3091875744",
+  "title": "Mẫu báo cáo đã huỷ",
+  "summary": "{{entityName}} đã bị {{actorName}} huỷ. Lý do: {{actionComment}}"
+ },
+ {
+  "eventCode": "report.template_obsoleted",
+  "channel": "EMAIL",
+  "english": "c5e0ba3fad32385e02315b56df437551a8782d7852d7956ca8cfd020b4dbe600",
+  "subject": "[EQMS] Mẫu báo cáo đã lỗi thời: {{entityName}}",
+  "body": "<p>Mẫu báo cáo <b>{{entityName}}</b> đã bị {{actorName}} cho lỗi thời.</p><p><b>Lý do:</b> {{actionComment}}</p><p>Không thể tạo thêm báo cáo từ mẫu này và các lịch chạy của mẫu sẽ dừng: {{actionUrl}}</p>",
+  "actionLabel": "Mở trong EQMS"
+ },
+ {
+  "eventCode": "report.template_obsoleted",
+  "channel": "IN_APP",
+  "english": "4384728581e8593bae8ba3ef861b99494110f561a483fe8fc68fd8555ef24783",
+  "title": "Mẫu báo cáo đã lỗi thời",
+  "summary": "{{entityName}} đã bị {{actorName}} cho lỗi thời. Lý do: {{actionComment}}"
+ }
 ]

@@ -1,7 +1,12 @@
 import { observeOverlayPosition } from "@/utils/scroll";
 import React from "react";
 import { createPortal } from "react-dom";
-import { LayoutGroup, motion, useReducedMotion } from "framer-motion";
+import {
+  AnimatePresence,
+  LayoutGroup,
+  motion,
+  useReducedMotion,
+} from "framer-motion";
 import { ChevronRight, X } from "lucide-react";
 import { Button } from "@/components/ui/button/Button";
 import { IconFilter2 } from "@tabler/icons-react";
@@ -35,7 +40,6 @@ export function DesktopFilterPanel({
   trailing?: React.ReactNode;
 }) {
   const [open, setOpen] = React.useState(false);
-  const [present, setPresent] = React.useState(false);
   const reducedMotion = useReducedMotion();
   const [draft, setDraft] = React.useState(values);
   const [active, setActive] = React.useState(fields[0]?.id);
@@ -48,29 +52,42 @@ export function DesktopFilterPanel({
     left: 0,
     width: 640,
     height: 480,
+    // the panel grows out of the Filter button: from its edge, towards the side that has room
+    originX: 640,
+    below: true,
   });
   const close = () => {
     setOpen(false);
     trigger.current?.focus();
   };
   const field = fields.find((item) => item.id === active) ?? fields[0];
+  // Moving to a field lower in the list slides its values up from below; to one above, down from above.
+  const [slide, setSlide] = React.useState<1 | -1>(1);
+  const contentRefs = React.useRef<Record<string, HTMLDivElement | null>>({});
+  const pick = (id: string) => {
+    const from = fields.findIndex((item) => item.id === field?.id);
+    const to = fields.findIndex((item) => item.id === id);
+    if (to === from) return;
+    setSlide(to < from ? -1 : 1);
+    setActive(id);
+  };
+  React.useLayoutEffect(() => {
+    if (reducedMotion || !active) return;
+    contentRefs.current[active]?.animate?.(
+      [
+        { opacity: 0, transform: `translateY(${slide * 16}px)` },
+        { opacity: 1, transform: "translateY(0)" },
+      ],
+      { duration: 300, easing: "cubic-bezier(0.16, 1, 0.3, 1)" },
+    );
+    // only a change of field plays it; `slide` is set in the same update
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active]);
   // Back/Forward or a committed scope change invalidates any unsaved filter draft.
   const committedKey = JSON.stringify(values);
   React.useEffect(() => {
     setOpen(false);
   }, [committedKey]);
-  // Keep the portal mounted through its exit; reopening cancels the pending removal.
-  React.useEffect(() => {
-    if (open) {
-      setPresent(true);
-      return;
-    }
-    const timer = window.setTimeout(
-      () => setPresent(false),
-      reducedMotion ? 0 : 220,
-    );
-    return () => window.clearTimeout(timer);
-  }, [open, reducedMotion]);
   React.useLayoutEffect(() => {
     if (!open) return;
     const place = () => {
@@ -84,17 +101,21 @@ export function DesktopFilterPanel({
       const height = Math.min(480, window.innerHeight - 32);
       const below = window.innerHeight - anchor.bottom - 24;
       const above = anchor.top - 24;
-      const top =
-        below < height && above > below
-          ? anchor.top - height - 8
-          : anchor.bottom + 8;
+      const opensAbove = below < height && above > below;
+      const top = opensAbove ? anchor.top - height - 8 : anchor.bottom + 8;
+      const left = Math.max(
+        16,
+        Math.min(anchor.right - width, window.innerWidth - width - 16),
+      );
       setPosition({
         width,
         height,
-        left: Math.max(
-          16,
-          Math.min(anchor.right - width, window.innerWidth - width - 16),
+        originX: Math.max(
+          0,
+          Math.min(width, anchor.left + anchor.width / 2 - left),
         ),
+        below: !opensAbove,
+        left,
         top: Math.max(16, Math.min(top, window.innerHeight - height - 16)),
       });
     };
@@ -142,166 +163,194 @@ export function DesktopFilterPanel({
         </Button>
         {trailing}
       </div>
-      {(open || present) &&
-        createPortal(
-          <motion.section
-            ref={panel}
-            id={panelId}
-            role="dialog"
-            aria-label={tr("Advanced filters")}
-            aria-hidden={!open}
-            inert={!open}
-            initial={reducedMotion ? false : { opacity: 0, y: -8, scale: 0.98 }}
-            animate={{
-              opacity: open ? 1 : 0,
-              y: open || reducedMotion ? 0 : -6,
-              scale: open || reducedMotion ? 1 : 0.98,
-            }}
-            transition={{
-              duration: reducedMotion ? 0 : open ? 0.28 : 0.22,
-              ease: [0.22, 1, 0.36, 1],
-            }}
-            style={{ position: "fixed", ...position, zIndex: 1000 }}
-            className="flex origin-top-right flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_24px_64px_-12px_rgba(15,23,42,0.28),0_8px_24px_-8px_rgba(15,23,42,0.16)]"
-            onMouseDownCapture={(event) =>
-              internalEvents.current.add(event.nativeEvent)
-            }
-            onKeyDown={(event) => {
-              if (event.key === "Escape") {
-                event.stopPropagation();
-                close();
+      {createPortal(
+        <AnimatePresence>
+          {open && (
+            <motion.section
+              key="panel"
+              ref={panel}
+              id={panelId}
+              role="dialog"
+              aria-label={tr("Advanced filters")}
+              initial={{
+                opacity: 0,
+                y: reducedMotion ? 0 : position.below ? -10 : 10,
+                scale: reducedMotion ? 1 : 0.96,
+              }}
+              animate={{
+                opacity: 1,
+                y: 0,
+                scale: 1,
+                transition: {
+                  duration: reducedMotion ? 0 : 0.32,
+                  ease: [0.16, 1, 0.3, 1],
+                },
+              }}
+              exit={{
+                opacity: 0,
+                y: reducedMotion ? 0 : position.below ? -8 : 8,
+                scale: reducedMotion ? 1 : 0.97,
+                pointerEvents: "none",
+                transition: {
+                  duration: reducedMotion ? 0 : 0.2,
+                  ease: [0.4, 0, 1, 1],
+                },
+              }}
+              style={{
+                position: "fixed",
+                top: position.top,
+                left: position.left,
+                width: position.width,
+                height: position.height,
+                zIndex: 1000,
+                transformOrigin: `${position.originX}px ${position.below ? "0%" : "100%"}`,
+              }}
+              className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_24px_64px_-12px_rgba(15,23,42,0.28),0_8px_24px_-8px_rgba(15,23,42,0.16)]"
+              onMouseDownCapture={(event) =>
+                internalEvents.current.add(event.nativeEvent)
               }
-            }}
-          >
-            <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-              <h3 className="whitespace-nowrap text-sm font-semibold text-slate-900">
-                {tr("Advanced filters")}
-              </h3>
-              <button
-                type="button"
-                aria-label={tr("Close filters")}
-                onClick={close}
-                className="rounded p-1 text-slate-500 hover:bg-slate-100"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <div className="grid min-h-0 flex-1 grid-cols-[max-content_minmax(0,1fr)]">
-              <nav
-                aria-label={tr("Filter fields")}
-                className="overflow-y-auto border-r border-slate-100 p-2"
-              >
-                <LayoutGroup id={panelId}>
-                  {fields.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      aria-current={field?.id === item.id ? "true" : undefined}
-                      onClick={() => setActive(item.id)}
-                      className={`relative flex w-full items-center justify-between gap-2 whitespace-nowrap rounded-lg px-3 py-2.5 text-left text-sm transition-colors duration-200 motion-reduce:transition-none ${field?.id === item.id ? "font-medium text-emerald-700" : "text-slate-600 hover:bg-slate-50"}`}
-                    >
-                      {field?.id === item.id && (
+              onKeyDown={(event) => {
+                if (event.key === "Escape") {
+                  event.stopPropagation();
+                  close();
+                }
+              }}
+            >
+              <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+                <h3 className="whitespace-nowrap text-sm font-semibold text-slate-900">
+                  {tr("Advanced filters")}
+                </h3>
+                <button
+                  type="button"
+                  aria-label={tr("Close filters")}
+                  onClick={close}
+                  className="rounded p-1 text-slate-500 hover:bg-slate-100"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="grid min-h-0 flex-1 grid-cols-[max-content_minmax(0,1fr)]">
+                <nav
+                  aria-label={tr("Filter fields")}
+                  className="overflow-y-auto border-r border-slate-100 p-2"
+                >
+                  <LayoutGroup id={panelId}>
+                    {fields.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        aria-current={
+                          field?.id === item.id ? "true" : undefined
+                        }
+                        onClick={() => pick(item.id)}
+                        className={`relative flex w-full items-center justify-between gap-2 whitespace-nowrap rounded-lg px-3 py-2.5 text-left text-sm transition-colors duration-200 motion-reduce:transition-none ${field?.id === item.id ? "font-medium text-emerald-700" : "text-slate-600 hover:bg-slate-50"}`}
+                      >
+                        {field?.id === item.id && (
+                          <motion.span
+                            aria-hidden="true"
+                            layoutId={
+                              reducedMotion ? undefined : "selected-filter"
+                            }
+                            className="pointer-events-none absolute inset-0 rounded-lg bg-emerald-50"
+                            transition={
+                              reducedMotion
+                                ? { duration: 0 }
+                                : {
+                                    type: "spring",
+                                    stiffness: 380,
+                                    damping: 34,
+                                  }
+                            }
+                          />
+                        )}
+                        <span className="relative z-10">{tr(item.label)}</span>
                         <motion.span
                           aria-hidden="true"
-                          layoutId={
-                            reducedMotion ? undefined : "selected-filter"
-                          }
-                          className="pointer-events-none absolute inset-0 rounded-lg bg-emerald-50"
-                          transition={
-                            reducedMotion
-                              ? { duration: 0 }
-                              : { type: "spring", stiffness: 380, damping: 34 }
-                          }
-                        />
-                      )}
-                      <span className="relative z-10">{item.label}</span>
-                      <motion.span
-                        aria-hidden="true"
-                        className="relative z-10 shrink-0"
-                        animate={{
-                          x: !reducedMotion && field?.id === item.id ? 2 : 0,
+                          className="relative z-10 shrink-0"
+                          animate={{
+                            x: !reducedMotion && field?.id === item.id ? 2 : 0,
+                          }}
+                          transition={{
+                            duration: reducedMotion ? 0 : 0.22,
+                            ease: "easeOut",
+                          }}
+                        >
+                          <ChevronRight className="h-4 w-4" />
+                        </motion.span>
+                      </button>
+                    ))}
+                  </LayoutGroup>
+                </nav>
+                <div className="flex min-h-0 min-w-0 flex-col">
+                  <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-4">
+                    {fields.map((item) => (
+                      <div
+                        key={item.id}
+                        ref={(node) => {
+                          contentRefs.current[item.id] = node;
                         }}
-                        transition={{
-                          duration: reducedMotion ? 0 : 0.22,
-                          ease: "easeOut",
+                        hidden={field?.id !== item.id}
+                        className={
+                          field?.id === item.id
+                            ? "flex min-h-0 flex-1 flex-col"
+                            : "hidden"
+                        }
+                      >
+                        {/* Each field owns its scrolling: option lists keep search pinned and scroll values only. */}
+                        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+                          {item.render(
+                            draft,
+                            (key, value) =>
+                              setDraft((previous) => ({
+                                ...previous,
+                                [key]: value,
+                              })),
+                            field?.id === item.id,
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <div
+                    data-filter-actions
+                    className="flex shrink-0 items-center justify-between gap-2 border-t border-slate-100 p-3"
+                  >
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setDraft({ ...defaults })}
+                    >
+                      {tr("Clear all")}
+                    </Button>
+                    <div className="flex gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={close}
+                      >
+                        {tr("Cancel")}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => {
+                          onApply(draft);
+                          close();
                         }}
                       >
-                        <ChevronRight className="h-4 w-4" />
-                      </motion.span>
-                    </button>
-                  ))}
-                </LayoutGroup>
-              </nav>
-              <div className="flex min-h-0 min-w-0 flex-col">
-                <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-4">
-                  {fields.map((item) => (
-                    <motion.div
-                      key={item.id}
-                      hidden={field?.id !== item.id}
-                      className={field?.id === item.id ? "flex min-h-0 flex-1 flex-col" : "hidden"}
-                      initial={false}
-                      animate={{
-                        opacity: field?.id === item.id ? 1 : 0,
-                        x: reducedMotion || field?.id === item.id ? 0 : 10,
-                      }}
-                      transition={{
-                        duration: reducedMotion ? 0 : 0.28,
-                        ease: [0.22, 1, 0.36, 1],
-                      }}
-                    >
-                      {/* Each field owns its scrolling: option lists keep search pinned and scroll values only. */}
-                      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-                        {item.render(
-                          draft,
-                          (key, value) =>
-                            setDraft((previous) => ({
-                              ...previous,
-                              [key]: value,
-                            })),
-                          field?.id === item.id,
-                        )}
-                      </div>
-                    </motion.div>
-                  ))}
-                </div>
-                <div
-                  data-filter-actions
-                  className="flex shrink-0 items-center justify-between gap-2 border-t border-slate-100 p-3"
-                >
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setDraft({ ...defaults })}
-                  >
-                    {tr("Clear all")}
-                  </Button>
-                  <div className="flex gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={close}
-                    >
-                      {tr("Cancel")}
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      onClick={() => {
-                        onApply(draft);
-                        close();
-                      }}
-                    >
-                      {tr("Apply")}
-                    </Button>
+                        {tr("Apply")}
+                      </Button>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-          </motion.section>,
-          document.body,
-        )}
+            </motion.section>
+          )}
+        </AnimatePresence>,
+        document.body,
+      )}
     </div>
   );
 }

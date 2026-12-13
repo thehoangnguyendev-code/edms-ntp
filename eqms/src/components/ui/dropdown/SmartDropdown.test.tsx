@@ -1,7 +1,7 @@
 import { tr } from "@/i18n";
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { createRef } from 'react';
+import { createRef, type RefObject } from 'react';
 import { SmartDropdown, DropdownItem } from './SmartDropdown';
 
 const position = { left: 950, top: 100, maxHeight: 300, openUpward: false };
@@ -19,7 +19,7 @@ afterEach(() => {
 });
 
 function openMenu(onClose = vi.fn(), minWidth = 240) {
-  return render(<SmartDropdown isOpen onClose={onClose} triggerRef={createRef<HTMLElement>()} minWidth={minWidth}>
+  return render(<SmartDropdown isOpen onClose={onClose} triggerRef={createRef<HTMLElement>() as RefObject<HTMLElement>} minWidth={minWidth}>
     <DropdownItem>{tr("Edit Report Template")}</DropdownItem>
   </SmartDropdown>);
 }
@@ -46,7 +46,7 @@ it('repositions on viewport resize and bounds the minimum width on small screens
 it('keeps Escape dismissal and item actions working', () => {
   const onClose = vi.fn();
   const onClick = vi.fn();
-  render(<SmartDropdown isOpen onClose={onClose} triggerRef={createRef<HTMLElement>()}>
+  render(<SmartDropdown isOpen onClose={onClose} triggerRef={createRef<HTMLElement>() as RefObject<HTMLElement>}>
     <DropdownItem onClick={onClick}>{tr("View Detail")}</DropdownItem>
   </SmartDropdown>);
   fireEvent.click(screen.getByRole('menuitem'));

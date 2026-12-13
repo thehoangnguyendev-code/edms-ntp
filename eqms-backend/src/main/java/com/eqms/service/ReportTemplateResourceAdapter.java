@@ -41,7 +41,7 @@ public class ReportTemplateResourceAdapter implements ResourceAuthorizationAdapt
     public static final String VARIANT_GMP = "GMP";
     public static final String PENDING = "PENDING_APPROVAL";
     /** The other actions of the life of a template; decided by permission (and, for a GMP template, by the absence of a policy), whatever the state. */
-    public static final Set<String> LIFECYCLE_ACTIONS = Set.of("SUBMIT", "UPGRADE", "SET_ENABLED", "DISCARD_REVISION", "DELETE");
+    public static final Set<String> LIFECYCLE_ACTIONS = Set.of("SUBMIT", "UPGRADE", "SET_ENABLED", "DISCARD_REVISION", "DELETE", "CANCEL", "OBSOLETE");
     public static final String RELATION_AUTHOR = "AUTHOR";
     public static final String RELATION_SUBMITTER = "SUBMITTER";
 

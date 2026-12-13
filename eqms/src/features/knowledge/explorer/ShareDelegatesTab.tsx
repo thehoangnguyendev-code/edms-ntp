@@ -147,7 +147,7 @@ export const ShareDelegatesTab: React.FC<ShareDelegatesTabProps> = ({ node, acti
         title={tr("Remove this person?")}
         description={
           <p className="text-sm text-slate-600">
-            {trFormat("{name} may no longer share for {scope}. What they already shared stays until a Head removes it. This is recorded in the Audit Trail.", { name: removeTarget?.fullName, scope: scopeName })}
+            {trFormat("{name} may no longer share for {scope}. What they already shared stays until a Head removes it. This is recorded in the Audit Trail.", { name: removeTarget?.fullName ?? "", scope: scopeName })}
           </p>
         }
         confirmText="Remove"

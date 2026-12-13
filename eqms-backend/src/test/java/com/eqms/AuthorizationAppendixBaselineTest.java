@@ -22,11 +22,8 @@ class AuthorizationAppendixBaselineTest {
 
     @Autowired JdbcTemplate jdbc;
 
-    /**
-     * Open, waiting for the owner/QA: on a database built from the migrations the rule REVISION / COMPLETE_TRAINING asks for this permission and no
-     * standard profile gives it (on DEV and in WorkflowActionDefaultPolicyRegistry the rule asks for no permission, only one of three actor rights).
-     */
-    private static final List<String> OPEN = List.of("documents.revision.complete_training");
+    /** Permissions a rule may ask for although no standard profile gives them. Empty since V995 (the rule Complete Training asks for no permission, as on DEV). */
+    private static final List<String> OPEN = List.of();
 
     @Test
     void appendixA_everyPolicyIsAsWritten() throws Exception {

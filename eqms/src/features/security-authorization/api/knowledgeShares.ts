@@ -91,6 +91,9 @@ const BASE = '/security/knowledge-shares';
 
 export const knowledgeSharesApi = {
   list: async (params: KnowledgeShareListParams) => (await api.get<PaginatedResponse<KnowledgeShareRow>>(BASE, { params })).data,
+  /** The people one share names, searched and paged on the server. */
+  grantees: async (ruleId: string, search: string, page: number) =>
+    (await api.get<PaginatedResponse<string>>(`${BASE}/${ruleId}/grantees`, { params: { search: search || undefined, page, limit: 20 } })).data,
   /** Takes a share away on behalf of the Department Head; the Audit Trail says it was an administrator. */
   revoke: async (ruleId: string) => { await api.delete(`${BASE}/${ruleId}`); },
   listLinks: async (params: KnowledgeLinkListParams) => (await api.get<PaginatedResponse<KnowledgeLinkAdminRow>>(`${BASE}/links`, { params })).data,

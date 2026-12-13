@@ -41,7 +41,7 @@ export const AssistantMenu: React.FC<{
       // Escape closes the menu, not the assistant behind it
       if (open && event.key === "Escape") { event.stopPropagation(); close(); trigger.current?.focus(); }
     }}>
-      {tooltip ? <Tooltip label={label} hidden={open}>{control}</Tooltip> : control}
+      {tooltip ? <Tooltip label={label} hidden={open} side={up ? "top" : "bottom"}>{control}</Tooltip> : control}
       <AnimatePresence>
         {open && (
           <motion.div initial={still ? false : { opacity: 0, y: up ? 10 : -10, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }}

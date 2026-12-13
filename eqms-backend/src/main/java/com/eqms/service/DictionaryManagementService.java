@@ -345,14 +345,14 @@ public class DictionaryManagementService {
     public PositionDictionaryResponse createPosition(PositionDictionaryRequest request) {
         requireManage(POSITION_MANAGE);
         BusinessUnit businessUnit = requireBusinessUnitByName(request.businessUnit());
-        Department department = requireDepartmentByName(request.department());
+        Department department = departmentOfPosition(request, Boolean.TRUE.equals(request.seniorManagement()));
         validateDepartmentMatchesBusinessUnit(department, businessUnit);
         validateUniquePosition(null, request.name());
         Position position = new Position();
         applyPosition(position, request, businessUnit, department);
         positionRepository.save(position);
         auditTrailService.log("POSITION", position.getName(), position.getId(), ACTION_POSITION_CREATED, null, null,
-                buildCreateComment("Position", position.getName(), position.getCode(), position.getBusinessUnit().getName(), position.getDepartment().getName()),
+                buildCreateComment("Position", position.getName(), position.getCode(), position.getBusinessUnit().getName(), position.getDepartment() == null ? null : position.getDepartment().getName()),
                 AuditChanges.diff(null, toPositionResponse(position)));
         return toPositionResponse(position);
     }
@@ -364,10 +364,16 @@ public class DictionaryManagementService {
         String before = describePosition(position);
         var beforeView = toPositionResponse(position);
         BusinessUnit businessUnit = requireBusinessUnitByName(request.businessUnit());
-        Department department = requireDepartmentByName(request.department());
+        Department department = departmentOfPosition(request, request.seniorManagement() != null ? request.seniorManagement() : position.isSeniorManagement());
         validateDepartmentMatchesBusinessUnit(department, businessUnit);
         validateUniquePosition(id, request.name());
+        String previousName = position.getName();
+        boolean wasSenior = position.isSeniorManagement();
         applyPosition(position, request, businessUnit, department);
+        // the matrices of senior management find their holder by the job title written on the account: a new name follows to the people who hold it
+        if ((wasSenior || position.isSeniorManagement()) && !position.getName().equals(previousName)) {
+            userAccountRepository.renamePosition(previousName, position.getName());
+        }
         auditTrailService.log("POSITION", position.getName(), position.getId(), ACTION_POSITION_UPDATED, null, null,
                 buildUpdateComment("Position", before, describePosition(position)),
                 AuditChanges.diff(beforeView, toPositionResponse(position)));
@@ -659,6 +665,8 @@ public class DictionaryManagementService {
         position.setDepartment(department);
         position.setDescription(trimToNull(request.description()));
         position.setActive(request.isActive() == null || request.isActive());
+        // a request that does not send the flag (Activate and Deactivate) keeps it
+        if (request.seniorManagement() != null) position.setSeniorManagement(request.seniorManagement());
     }
 
     private String generateUniquePositionCode(String name, UUID excludeId) {
@@ -743,7 +751,8 @@ public class DictionaryManagementService {
                 formatDateTime(position.getCreatedAt()),
                 formatDateTime(position.getUpdatedAt()),
                 position.getDepartment() == null ? 0
-                        : userAccountRepository.countByPositionAndDepartmentIdAndStatusNot(position.getName(), position.getDepartment().getId(), com.eqms.entity.UserStatus.Terminated)
+                        : userAccountRepository.countByPositionAndDepartmentIdAndStatusNot(position.getName(), position.getDepartment().getId(), com.eqms.entity.UserStatus.Terminated),
+                position.isSeniorManagement()
         );
     }
 
@@ -837,8 +846,17 @@ public class DictionaryManagementService {
         });
     }
 
+    /** The department of a position. A senior management position may have none (a director belongs to no department); any other position needs one. */
+    private Department departmentOfPosition(PositionDictionaryRequest request, boolean seniorManagement) {
+        if (request.department() == null || request.department().isBlank()) {
+            if (!seniorManagement) throw new IllegalArgumentException("Department is required unless the position is Senior management");
+            return null;
+        }
+        return requireDepartmentByName(request.department());
+    }
+
     private void validateDepartmentMatchesBusinessUnit(Department department, BusinessUnit businessUnit) {
-        if (department.getBusinessUnit() != null && !department.getBusinessUnit().getId().equals(businessUnit.getId())) {
+        if (department != null && department.getBusinessUnit() != null && !department.getBusinessUnit().getId().equals(businessUnit.getId())) {
             throw new IllegalArgumentException("Department does not belong to selected business unit");
         }
     }

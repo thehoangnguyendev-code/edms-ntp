@@ -28,10 +28,9 @@ export const DOCUMENT_PERMISSION_CODES = {
   cancelDocument: 'documents.document.cancel',
   requestControlledCopy: 'documents.controlled_copy.request',
   manageWorkspace: 'documents.workspace.operate',
-  // The DOCUMENT/UPDATE_METADATA workflow_action_policies row was split out of the catch-all
-  // the retired catch-all workspace permission into its own permission (V347) so granting metadata edit no
-  // longer implies Obsolete/Publish/etc. This key drives canAdministerDocumentWorkspace below.
-  updateDocumentMetadata: 'documents.document.update_metadata',
+  // The server decides saving the details of a document with this one permission (the Document rule UPDATE_METADATA), so the screen asks the same one (owner 2026-12-12).
+  // This key drives canAdministerDocumentWorkspace below.
+  updateDocumentMetadata: 'documents.document.configure_next_metadata',
   configureInitialDocumentWorkflow: 'documents.document.configure_initial_workflow',
   configureNextRevisionReviewers: 'documents.revision.configure_next_reviewers',
   configureNextRevisionApprovers: 'documents.revision.configure_next_approvers',

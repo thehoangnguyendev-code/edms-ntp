@@ -66,6 +66,73 @@ class UserTableExportQueryTest {
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("gender");
     }
     @SuppressWarnings("unchecked")
+    @Test void theMfaFilterUsesTheSameTwoFlagsAsTheListColumn() {
+        when(repository.findAll(any(Specification.class),any(Pageable.class))).thenReturn(Page.empty());
+        for (String value : new String[]{"app","email","none"}) {
+            service.getUsers(1,10,null,null,null,null,null,null,null,null,null,null,null,null,null,"employeeCode","asc",false,null,null,null,value);
+        }
+        var spec=ArgumentCaptor.forClass(Specification.class);
+        verify(repository,times(3)).findAll(spec.capture(),any(Pageable.class));
+        Path<Boolean> app=mock(Path.class);
+        Path<Boolean> email=mock(Path.class);
+        for (Specification<UserAccount> each : spec.getAllValues()) {
+            Root<UserAccount> root=mock(Root.class);
+            when(root.<Boolean>get("mfaEnabled")).thenReturn(app);
+            when(root.<Boolean>get("mfaEmailFallbackEnabled")).thenReturn(email);
+            CriteriaBuilder cb=mock(CriteriaBuilder.class);
+            each.toPredicate(root,mock(CriteriaQuery.class),cb);
+            if (spec.getAllValues().indexOf(each) == 0) { verify(cb).isTrue(app); verify(cb,never()).isTrue(email); }
+            if (spec.getAllValues().indexOf(each) == 1) { verify(cb).isTrue(email); verify(cb,never()).isTrue(app); }
+            if (spec.getAllValues().indexOf(each) == 2) { verify(cb).isFalse(app); verify(cb).isFalse(email); }
+        }
+        assertThatThrownBy(()->service.getUsers(1,10,null,null,null,null,null,null,null,null,null,null,null,null,null,"employeeCode","asc",false,null,null,null,"sms"))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("MFA");
+    }
+    @SuppressWarnings("unchecked")
+    @Test void noAuthenticatorAppAndRequiredNotSetUpFilterTheSameFlagsAsTheDashboardCardAndTheBadge() {
+        var configuration=mock(com.eqms.service.SystemConfigurationService.class);
+        ReflectionTestUtils.setField(service,"systemConfigurationService",configuration);
+        when(repository.findAll(any(Specification.class),any(Pageable.class))).thenReturn(Page.empty());
+        // The specification reads the system setting when the query runs, so each case is run on its own.
+        assertThat(mfaFlagsTested("noapp",false)).containsExactly("isFalse(app)");
+        // Required by the Admin's flag only when the whole system does not require it already.
+        assertThat(mfaFlagsTested("required",false)).containsExactly("isFalse(app)","isTrue(admin)");
+        assertThat(mfaFlagsTested("required",true)).containsExactly("isFalse(app)");
+    }
+    @SuppressWarnings("unchecked")
+    private java.util.List<String> mfaFlagsTested(String filter,boolean requiredGlobally) {
+        var configuration=(com.eqms.service.SystemConfigurationService)ReflectionTestUtils.getField(service,"systemConfigurationService");
+        when(configuration.isMfaRequiredGlobally()).thenReturn(requiredGlobally);
+        clearInvocations(repository);
+        service.getUsers(1,10,null,null,null,null,null,null,null,null,null,null,null,null,null,"employeeCode","asc",false,null,null,null,filter);
+        var spec=ArgumentCaptor.forClass(Specification.class);
+        verify(repository).findAll(spec.capture(),any(Pageable.class));
+        Path<Boolean> app=mock(Path.class);
+        Path<Boolean> admin=mock(Path.class);
+        Root<UserAccount> root=mock(Root.class);
+        when(root.<Boolean>get("mfaEnabled")).thenReturn(app);
+        when(root.<Boolean>get("mfaRequiredByAdmin")).thenReturn(admin);
+        CriteriaBuilder cb=mock(CriteriaBuilder.class);
+        ((Specification<UserAccount>)spec.getValue()).toPredicate(root,mock(CriteriaQuery.class),cb);
+        java.util.List<String> tested=new java.util.ArrayList<>();
+        try {
+            verify(cb).isFalse(app); tested.add("isFalse(app)");
+            if (!requiredGlobally && "required".equals(filter)) { verify(cb).isTrue(admin); tested.add("isTrue(admin)"); }
+            else verify(cb,never()).isTrue(admin);
+        } catch (AssertionError e) { tested.add("MISSING: "+e.getMessage()); }
+        return tested;
+    }
+    @SuppressWarnings("unchecked")
+    @Test void theMfaColumnSortsByTheTwoFlags() {
+        when(repository.findAll(any(Specification.class),any(Pageable.class))).thenReturn(Page.empty());
+        service.getUsers(1,10,null,null,null,null,null,null,null,null,null,null,null,null,null,"mfa","desc",false,null,null);
+        var pageable=ArgumentCaptor.forClass(Pageable.class);
+        verify(repository).findAll(any(Specification.class),pageable.capture());
+        assertThat(pageable.getValue().getSort().getOrderFor("mfaEnabled")).isNotNull();
+        assertThat(pageable.getValue().getSort().getOrderFor("mfaEmailFallbackEnabled")).isNotNull();
+        assertThat(pageable.getValue().getSort().getOrderFor("id")).isNotNull();
+    }
+    @SuppressWarnings("unchecked")
     @Test void allGendersIsNoFilter() {
         when(repository.findAll(any(Specification.class),any(Pageable.class))).thenReturn(Page.empty());
         service.getUsers(1,10,null,null,null,null,null,null,null,null,null,null,null,null,null,"employeeCode","asc",false,null,null,"All");

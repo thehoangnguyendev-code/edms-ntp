@@ -68,7 +68,7 @@ public class TrainingMatrixCompletionService {
     private static final String EVERY_PERSON = """
         u.status = 'Active' and exists (select 1 from training_effective_requirements r where r.department_id = ? and (
               exists (select 1 from training_matrix_cells c join training_person_positions tp on tp.position_id = c.position_id where c.row_id = r.id and tp.person_user_id = u.id and tp.valid_to is null)
-           or ((r.all_employees or r.factory) and (lower(trim(u.department)) = lower(trim((select name from departments where id = ?)))
+           or (((r.all_employees and (r.row_group <> 'DEPARTMENT_GENERAL' or nullif(trim(u.department), '') is not null)) or r.factory) and (lower(trim(u.department)) = lower(trim((select name from departments where id = ?)))
                 or exists (select 1 from training_person_positions tp join training_job_roles p on p.id = tp.position_id where tp.person_user_id = u.id and tp.valid_to is null and p.department_id = ?)))))
         """;
 
@@ -82,15 +82,15 @@ public class TrainingMatrixCompletionService {
         all.put("code", "ALL");
         all.put("name", "All Work Positions");
         all.put("rowCount", jdbc.queryForObject("select count(*) from training_effective_requirements r where r.department_id = ?", Integer.class, department));
-        all.put("peopleCount", jdbc.queryForObject("select count(*) from app_users u where " + EVERY_PERSON, Integer.class, department, department, department));
+        all.put("peopleCount", jdbc.queryForObject("select count(*) from app_users u where " + EVERY_PERSON + TrainingPeople.withoutSenior("u.id", actor, access.seesSeniorStatus(actor)), Integer.class, department, department, department));
         out.add(all);
         out.addAll(TrainingRows.camel(jdbc.queryForList("""
             select p.id, p.code, p.name, count(distinct r.id) as row_count,
-                   (select count(*) from training_person_positions tp join app_users u on u.id = tp.person_user_id where tp.position_id = p.id and tp.valid_to is null and u.status = 'Active') as people_count
+                   (select count(*) from training_person_positions tp join app_users u on u.id = tp.person_user_id where tp.position_id = p.id and tp.valid_to is null and u.status = 'Active' /*SENIOR*/) as people_count
               from training_matrices m join training_matrix_versions v on v.matrix_id = m.id and v.status = 'EFFECTIVE'
               join training_matrix_rows r on r.version_id = v.id join training_matrix_cells c on c.row_id = r.id join training_job_roles p on p.id = c.position_id
-             where m.department_id = ? and m.scope = 'DEPARTMENT' group by p.id, p.code, p.name order by p.name
-            """, department)));
+             where m.department_id = ? and m.scope in ('DEPARTMENT','POSITION') group by p.id, p.code, p.name order by p.name
+            """.replace("/*SENIOR*/", TrainingPeople.withoutSenior("u.id", actor, access.seesSeniorStatus(actor))), department)));
         return out;
     }
 
@@ -104,8 +104,10 @@ public class TrainingMatrixCompletionService {
 
         Map<String, Object> out = new LinkedHashMap<>();
         Map<String, Object> version = jdbc.queryForList("""
-            select v.id, v.version_no, v.effective_at from training_matrix_versions v join training_matrices m on m.id = v.matrix_id where m.department_id = ? and m.scope = 'DEPARTMENT' and v.status = 'EFFECTIVE'
-            """, department).stream().findFirst().orElse(null);
+            select v.id, v.version_no, v.effective_at from training_matrix_versions v join training_matrices m on m.id = v.matrix_id
+             where m.department_id = ? and v.status = 'EFFECTIVE' and (m.scope = 'DEPARTMENT' or m.position_id = ? or (m.scope = 'POSITION' and ?::boolean))
+             order by (m.position_id is null), m.code limit 1
+            """, department, positionId, ALL_EMPLOYEES.equals(positionId)).stream().findFirst().orElse(null);
         out.put("hasEffectiveMatrix", version != null);
         if (version == null) return empty(out, safePage, safeLimit, safeColumnPage, safeColumnLimit);
         out.put("matrixVersionNo", version.get("version_no"));
@@ -129,13 +131,15 @@ public class TrainingMatrixCompletionService {
         StringBuilder sql;
         if (ALL_EMPLOYEES.equals(positionId)) {
             args.add(department); args.add(department); args.add(department);
-            sql = new StringBuilder("select u.id as pid, u.full_name, u.employee_code from app_users u where " + EVERY_PERSON);
+            sql = new StringBuilder("select u.id as pid, u.full_name, u.employee_code, (nullif(trim(u.department), '') is null) as no_dept from app_users u where " + EVERY_PERSON
+                    + TrainingPeople.withoutSenior("u.id", actor, access.seesSeniorStatus(actor)));
         } else {
             args.add(positionId);
             sql = new StringBuilder("""
                 select u.id as pid, u.full_name, u.employee_code from training_person_positions tp join app_users u on u.id = tp.person_user_id
                  where tp.position_id = ? and tp.valid_to is null and u.status = 'Active'
                 """);
+            sql.append(TrainingPeople.withoutSenior("u.id", actor, access.seesSeniorStatus(actor)));
         }
         if (search != null && !search.isBlank()) {
             like = "%" + search.trim().toLowerCase(Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
@@ -211,7 +215,8 @@ public class TrainingMatrixCompletionService {
             boolean hasGap = false;
             for (Map<String, Object> row : rows) {
                 String pair = person.get("pid") + "|" + row.get("row_id");
-                boolean applies = !ALL_EMPLOYEES.equals(positionId) || Boolean.TRUE.equals(row.get("all_employees")) || Boolean.TRUE.equals(row.get("factory")) || ofPosition.contains(pair);
+                // the general rows of a department are not for a person whose account has no department (a director kept under the QA department, DEC-TRAINING-2026-12-12-01)
+                boolean applies = !ALL_EMPLOYEES.equals(positionId) || (Boolean.TRUE.equals(row.get("all_employees")) && !(Boolean.TRUE.equals(person.get("no_dept")) && "DEPARTMENT_GENERAL".equals(row.get("row_group")))) || Boolean.TRUE.equals(row.get("factory")) || ofPosition.contains(pair);
                 Map<String, Object> fact = applies ? facts.get(pair) : null;
                 LocalDate lastDone = fact == null || fact.get("last_done") == null ? null : ((Date) fact.get("last_done")).toLocalDate();
                 String state = !applies ? "NOT_REQUIRED" : state(fact == null ? "MISSING" : (String) fact.get("status"), fact != null && fact.get("activity_id") != null);
@@ -306,14 +311,16 @@ public class TrainingMatrixCompletionService {
     public Map<String, Object> cellDetail(UserAccount actor, UUID departmentId, UUID personId, UUID rowId) {
         UUID department = department(actor, departmentId);
         if (personId == null || rowId == null) throw new IllegalArgumentException("TRAINING_POSITION_REQUIRED");
+        if (!personId.equals(actor.getId()) && !access.seesSeniorStatus(actor)
+                && Boolean.TRUE.equals(jdbc.queryForObject("select " + TrainingPeople.HOLDS_SENIOR.formatted("?::uuid"), Boolean.class, personId))) throw new SecurityException(TrainingAccess.DENIED);
         Map<String, Object> row = jdbc.queryForList("""
             select r.id as row_id, r.row_group, r.annual_required, d.document_number as code, coalesce(r.topic_text, d.document_name) as title, r.topic_text as tname, d.document_number as dnum,
                    (select dr.revision_number from document_revisions dr where dr.document_id = d.id and dr.status_code = 'EFFECTIVE' order by dr.effective_date desc nulls last limit 1) as eff_rev,
                    (select dr.requires_training from document_revisions dr where dr.document_id = d.id and dr.status_code = 'EFFECTIVE' order by dr.effective_date desc nulls last limit 1) as eff_requires
               from training_effective_requirements r
               left join documents d on d.id = r.document_id
-             where r.department_id = ? and r.id = ? and (r.all_employees or exists (select 1 from training_matrix_cells c join training_person_positions tp on tp.position_id = c.position_id and tp.person_user_id = ? and tp.valid_to is null where c.row_id = r.id))
-            """, department, rowId, personId).stream().findFirst().orElseThrow(() -> new SecurityException(TrainingAccess.DENIED));
+             where r.department_id = ? and r.id = ? and ((r.all_employees and (r.row_group <> 'DEPARTMENT_GENERAL' or exists (select 1 from app_users x where x.id = ? and nullif(trim(x.department), '') is not null))) or exists (select 1 from training_matrix_cells c join training_person_positions tp on tp.position_id = c.position_id and tp.person_user_id = ? and tp.valid_to is null where c.row_id = r.id))
+            """, department, rowId, personId, personId).stream().findFirst().orElseThrow(() -> new SecurityException(TrainingAccess.DENIED));
         Map<String, Object> person = jdbc.queryForList("""
             select u.id, u.full_name, u.employee_code, u.department, (select string_agg(p.name, ', ') from training_person_positions tp join training_job_roles p on p.id = tp.position_id where tp.person_user_id = u.id and tp.valid_to is null) as positions
               from app_users u where u.id = ?

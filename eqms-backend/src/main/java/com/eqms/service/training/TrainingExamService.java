@@ -68,7 +68,7 @@ public class TrainingExamService {
     /** The test as the people who prepare and approve it see it: with the key. Nobody else, and no trainee, gets this. */
     @Transactional(readOnly = true)
     public Map<String, Object> get(UserAccount actor, UUID activityId) {
-        access.require(actor, "training.activity.view", "training.activity.organize", "training.activity.conduct", "training.content.review", "training.content.approve");
+        access.require(actor, "training.activity.view", "training.activity.organize", "training.activity.conduct", "training.content.approve");
         Map<String, Object> activity = activityOf(activityId);
         access.requireScope(actor, (UUID) activity.get("organizer_department_id"));
         boolean manager = access.has(actor, "training.activity.organize");

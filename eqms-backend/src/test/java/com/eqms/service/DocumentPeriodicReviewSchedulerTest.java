@@ -25,7 +25,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/** NOTIFICATION-ADMIN-2026-11-12: the author and the owner are told when the periodic review of a document is due and again when it is overdue, once for each review date. */
+/** Owner 2026-12-14: Document Control, the Author, the Co-Authors and the Department Head are told when the review of a document is due and again when it is overdue, once for each review date. There is no document Owner. */
 class DocumentPeriodicReviewSchedulerTest {
 
     private JdbcTemplate jdbc;
@@ -36,6 +36,9 @@ class DocumentPeriodicReviewSchedulerTest {
     private com.eqms.entity.SystemConfiguration config;
     private UserAccount author;
     private UserAccount owner;
+    private UserAccount coAuthor;
+    private UserAccount head;
+    private UserAccount officer;
     private final UUID documentId = UUID.randomUUID();
     private final LocalDate today = LocalDate.of(2026, 11, 12);
 
@@ -69,15 +72,23 @@ class DocumentPeriodicReviewSchedulerTest {
         scheduler = new DocumentPeriodicReviewScheduler(jdbc, users, dispatcher, mock(DistributedSchedulerLockService.class), configuration);
         author = person(UserStatus.Active);
         owner = person(UserStatus.Active);
-        when(users.findById(author.getId())).thenReturn(Optional.of(author));
-        when(users.findById(owner.getId())).thenReturn(Optional.of(owner));
+        coAuthor = person(UserStatus.Active);
+        head = person(UserStatus.Active);
+        officer = person(UserStatus.Active);
+        for (UserAccount user : List.of(author, owner, coAuthor, head, officer)) when(users.findById(user.getId())).thenReturn(Optional.of(user));
+        when(users.findAll()).thenReturn(List.of(author, owner, coAuthor, head, officer));
+        DocumentAuthorizationService authorization = mock(DocumentAuthorizationService.class);
+        when(authorization.canManageDocumentWorkspace(officer)).thenReturn(true);
+        org.springframework.test.util.ReflectionTestUtils.setField(scheduler, "documentAuthorization", authorization);
+        // the co-authors and the head of the department of the document
+        when(jdbc.queryForList(contains("department_head_id"), eq(UUID.class), any(), any(), any())).thenReturn(List.of(coAuthor.getId(), head.getId()));
         when(jdbc.update(anyString(), any(), eq(documentId), any())).thenReturn(1);
         // a milestone is claimed in the log (document, review date, milestone)
         when(jdbc.update(contains("document_review_reminder_log"), any(), any(), anyString())).thenReturn(1);
     }
 
     @Test
-    void theAuthorAndTheOwnerAreToldWhenTheFirstMilestoneBeforeTheReviewDateIsReached() {
+    void documentControlTheAuthorsAndTheDepartmentHeadAreToldWhenTheFirstMilestoneIsReached() {
         // the first query is the one of the milestones before the date, the second the one of the overdue reminder; with no setting the milestones are 3 months, 7 days and 1 day
         when(jdbc.queryForList(contains("review_date >= ?"), any(Object[].class))).thenReturn(List.of(row(author.getId(), owner.getId(), today.plusDays(20))));
         when(jdbc.queryForList(contains("review_date < ?"), any(Object[].class))).thenReturn(List.of());
@@ -85,7 +96,9 @@ class DocumentPeriodicReviewSchedulerTest {
         assertThat(scheduler.run(today)).isEqualTo(1);
 
         ArgumentCaptor<Map<String, String>> variables = ArgumentCaptor.forClass(Map.class);
-        verify(dispatcher).dispatchIndependently(eq("document.periodic_review_due"), eq(List.of(author, owner)), variables.capture());
+        ArgumentCaptor<List<UserAccount>> told = ArgumentCaptor.forClass(List.class);
+        verify(dispatcher).dispatchIndependently(eq("document.periodic_review_due"), told.capture(), variables.capture());
+        assertThat(told.getValue()).containsExactlyInAnyOrder(officer, author, coAuthor, head);
         assertThat(variables.getValue()).containsEntry("documentNumber", "SOP.0016").containsEntry("reviewDate", "02/12/2026")
                 .containsEntry("reviewStatus", "is due for periodic review on").containsEntry("actionUrl", "/documents/" + documentId);
     }
@@ -96,7 +109,9 @@ class DocumentPeriodicReviewSchedulerTest {
         when(jdbc.queryForList(contains("review_date < ?"), any(Object[].class))).thenReturn(List.of(row(author.getId(), null, today.minusDays(3))));
         assertThat(scheduler.run(today)).isEqualTo(1);
         ArgumentCaptor<Map<String, String>> variables = ArgumentCaptor.forClass(Map.class);
-        verify(dispatcher).dispatchIndependently(eq("document.periodic_review_due"), eq(List.of(author)), variables.capture());
+        ArgumentCaptor<List<UserAccount>> told = ArgumentCaptor.forClass(List.class);
+        verify(dispatcher).dispatchIndependently(eq("document.periodic_review_due"), told.capture(), variables.capture());
+        assertThat(told.getValue()).containsExactlyInAnyOrder(officer, author, coAuthor, head);
         assertThat(variables.getValue()).containsEntry("reviewStatus", "is overdue for periodic review since").containsEntry("reviewDate", "09/11/2026");
     }
 
@@ -165,8 +180,7 @@ class DocumentPeriodicReviewSchedulerTest {
 
     @Test
     void peopleWhoAreNoLongerActiveAreNotToldAndNobodyLeftMeansNoNotice() {
-        author.setStatus(UserStatus.Suspended);
-        owner.setStatus(UserStatus.Inactive);
+        for (UserAccount user : List.of(author, coAuthor, head, officer)) user.setStatus(UserStatus.Suspended);
         when(jdbc.queryForList(contains("review_date >= ?"), any(Object[].class))).thenReturn(List.of(row(author.getId(), owner.getId(), today.plusDays(5))));
         when(jdbc.queryForList(contains("review_date < ?"), any(Object[].class))).thenReturn(List.of());
         assertThat(scheduler.run(today)).isZero();

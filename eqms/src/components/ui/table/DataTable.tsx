@@ -174,8 +174,10 @@ export function useCustomColumnLayout<T>(
         label: plainLabel(column, tLabel),
         visible: true,
         order: index,
-        pinned: false,
+        // The chevron that opens a row and the row number are fixed at the left by default; the user may unpin either.
+        pinned: isRowNumberColumn(column) || column.id === "expand",
         locked: column.locked,
+        rowNumber: isRowNumberColumn(column),
       })),
     [columns, getCatalogLanguage()],
   );

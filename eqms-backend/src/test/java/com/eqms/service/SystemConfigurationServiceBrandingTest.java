@@ -101,6 +101,21 @@ class SystemConfigurationServiceBrandingTest {
     }
 
     @Test
+    void mobileFilterLayoutIsAnAccordionUnlessTheAdministratorChoosesTheRailAndOnlyKnownValuesAreSaved() throws Exception {
+        assertEquals("ACCORDION", serviceWithGeneral("{}").getPublicBranding().mobileFilterLayout());
+        assertEquals("RAIL", serviceWithGeneral("{\"appearance\":{\"mobileFilterLayout\":\"RAIL\"}}").getPublicBranding().mobileFilterLayout());
+        assertEquals("ACCORDION", serviceWithGeneral("{\"appearance\":{\"mobileFilterLayout\":\"rail\"}}").getPublicBranding().mobileFilterLayout());
+        for (String ok : new String[] {"\"ACCORDION\"", "\"RAIL\"", "null"}) {
+            var general = mapper.readTree("{\"appearance\":{\"mobileFilterLayout\":" + ok + "}}");
+            assertDoesNotThrow(() -> SystemConfigurationService.validateMobileFilterLayout(general), ok);
+        }
+        for (String bad : new String[] {"\"rail\"", "\"PAGE\"", "1", "true"}) {
+            var general = mapper.readTree("{\"appearance\":{\"mobileFilterLayout\":" + bad + "}}");
+            assertThrows(IllegalArgumentException.class, () -> SystemConfigurationService.validateMobileFilterLayout(general), bad);
+        }
+    }
+
+    @Test
     void trainingMaterialsLayoutIsATableUnlessTheAdministratorChoosesTilesAndOnlyKnownValuesAreSaved() throws Exception {
         assertEquals("TABLE", serviceWithGeneral("{}").getPublicBranding().trainingMaterialsLayout());
         assertEquals("TILES", serviceWithGeneral("{\"appearance\":{\"trainingMaterialsLayout\":\"TILES\"}}").getPublicBranding().trainingMaterialsLayout());
@@ -298,6 +313,16 @@ class SystemConfigurationServiceBrandingTest {
     }
 
     private final ObjectMapper mapper = new ObjectMapper();
+
+    @Test
+    void theScanStyleOfTheAssistantIsOneOfFourAndTheReadingLineByDefault() throws Exception {
+        assertEquals("TRACE", serviceWithGeneral("{}").getPublicBranding().assistantScanStyle());
+        assertEquals("COMET", serviceWithGeneral("{\"appearance\":{\"assistantScanStyle\":\"COMET\"}}").getPublicBranding().assistantScanStyle());
+        assertEquals("TRACE", serviceWithGeneral("{\"appearance\":{\"assistantScanStyle\":\"spiral\"}}").getPublicBranding().assistantScanStyle());
+        assertEquals("FLOW", serviceWithGeneral("{\"appearance\":{\"assistantScanStyle\":\"FLOW\"}}").getPublicBranding().assistantScanStyle());
+        var bad = new com.fasterxml.jackson.databind.ObjectMapper().readTree("{\"appearance\":{\"assistantScanStyle\":\"spiral\"}}");
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () -> SystemConfigurationService.validateAssistantScanStyle(bad));
+    }
 
     private SystemConfigurationService serviceWithGeneral(String generalJson) throws Exception {
         SystemConfigurationRepository repository = mock(SystemConfigurationRepository.class);

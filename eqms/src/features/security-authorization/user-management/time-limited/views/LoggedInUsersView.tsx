@@ -15,7 +15,7 @@ import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { SectionLoading } from "@/components/ui/loading/Loading";
 import { AlertModal } from "@/components/ui/modal";
 import { DateRangePicker } from "@/components/ui/datetime-picker/DateRangePicker";
-import { FilterDrawer, FilterAccordionItem } from "@/components/ui/filter/FilterDrawer";
+import { FilterDrawer } from "@/components/ui/filter/FilterDrawer";
 import { useToast } from "@/components/ui/toast/Toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -63,17 +63,6 @@ export const LoggedInUsersView: React.FC = () => {
   const [lastActivityFrom, setLastActivityFrom] = useState("");
   const [lastActivityTo, setLastActivityTo] = useState("");
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
-  const [expandedSections, setExpandedSections] = useState<Set<string>>(
-    new Set(["lastLogin", "sessionStarted", "lastActivity"]),
-  );
-  const toggleSection = (section: string) => {
-    setExpandedSections((prev) => {
-      const next = new Set(prev);
-      if (next.has(section)) next.delete(section);
-      else next.add(section);
-      return next;
-    });
-  };
 
   const {
     searchQuery, setSearchQuery, currentPage, setCurrentPage, itemsPerPage, setItemsPerPage,
@@ -421,74 +410,12 @@ export const LoggedInUsersView: React.FC = () => {
         isOpen={isFilterDrawerOpen}
         onClose={() => setIsFilterDrawerOpen(false)}
         onClear={clearFilters}
-        onApply={() => setIsFilterDrawerOpen(false)}
-      >
-        <FilterAccordionItem
-          label={tr("Last Login Range")}
-          isExpanded={expandedSections.has("lastLogin")}
-          onToggle={() => toggleSection("lastLogin")}
-        >
-          <div className="pt-2 pb-4">
-            <DateRangePicker
-              label=""
-              startDate={lastLoginFrom}
-              endDate={lastLoginTo}
-              onStartDateChange={(value) => setLastLoginFrom(toApiDate(value))}
-              onEndDateChange={(value) => setLastLoginTo(toApiDate(value))}
-              onApply={({ startDate, endDate }) => {
-                setLastLoginFrom(toApiDate(startDate));
-                setLastLoginTo(toApiDate(endDate));
-                setCurrentPage(1);
-              }}
-              placeholder={tr("Select date range")}
-            />
-          </div>
-        </FilterAccordionItem>
-
-        <FilterAccordionItem
-          label={tr("Session Started Range")}
-          isExpanded={expandedSections.has("sessionStarted")}
-          onToggle={() => toggleSection("sessionStarted")}
-        >
-          <div className="pt-2 pb-4">
-            <DateRangePicker
-              label=""
-              startDate={sessionStartedFrom}
-              endDate={sessionStartedTo}
-              onStartDateChange={(value) => setSessionStartedFrom(toApiDate(value))}
-              onEndDateChange={(value) => setSessionStartedTo(toApiDate(value))}
-              onApply={({ startDate, endDate }) => {
-                setSessionStartedFrom(toApiDate(startDate));
-                setSessionStartedTo(toApiDate(endDate));
-                setCurrentPage(1);
-              }}
-              placeholder={tr("Select date range")}
-            />
-          </div>
-        </FilterAccordionItem>
-
-        <FilterAccordionItem
-          label={tr("Last Activity Range")}
-          isExpanded={expandedSections.has("lastActivity")}
-          onToggle={() => toggleSection("lastActivity")}
-        >
-          <div className="pt-2 pb-4">
-            <DateRangePicker
-              label=""
-              startDate={lastActivityFrom}
-              endDate={lastActivityTo}
-              onStartDateChange={(value) => setLastActivityFrom(toApiDate(value))}
-              onEndDateChange={(value) => setLastActivityTo(toApiDate(value))}
-              onApply={({ startDate, endDate }) => {
-                setLastActivityFrom(toApiDate(startDate));
-                setLastActivityTo(toApiDate(endDate));
-                setCurrentPage(1);
-              }}
-              placeholder={tr("Select date range")}
-            />
-          </div>
-        </FilterAccordionItem>
-      </FilterDrawer>
+        fields={[
+          { id: "lastLogin", type: "dateRange", label: tr("Last Login Range"), from: lastLoginFrom, to: lastLoginTo, onChange: (from, to) => { setLastLoginFrom(toApiDate(from)); setLastLoginTo(toApiDate(to)); } },
+          { id: "sessionStarted", type: "dateRange", label: tr("Session Started Range"), from: sessionStartedFrom, to: sessionStartedTo, onChange: (from, to) => { setSessionStartedFrom(toApiDate(from)); setSessionStartedTo(toApiDate(to)); } },
+          { id: "lastActivity", type: "dateRange", label: tr("Last Activity Range"), from: lastActivityFrom, to: lastActivityTo, onChange: (from, to) => { setLastActivityFrom(toApiDate(from)); setLastActivityTo(toApiDate(to)); } },
+        ]}
+      />
     </div>
   );
 };

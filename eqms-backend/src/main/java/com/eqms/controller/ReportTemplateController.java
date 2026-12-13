@@ -24,6 +24,7 @@ public class ReportTemplateController {
         users.requireCurrentUser();
         return ResponseEntity.ok(com.eqms.service.report.ReportRevisionWorkflow.of(null));
     }
+    @GetMapping("/revision-types") public ResponseEntity<?> revisionTypes() { return ResponseEntity.ok(templates.revisionTypes(users.requireCurrentUser())); }
     @GetMapping("/sources") public ResponseEntity<?> sources() { return ResponseEntity.ok(templates.sources(users.requireCurrentUser())); }
     @GetMapping("/configuration") public ResponseEntity<?> configuration(@RequestParam(defaultValue="") String search, @RequestParam(defaultValue="1") int page,
             @RequestParam(defaultValue="displayName") String sortBy, @RequestParam(defaultValue="asc") String direction,
@@ -73,9 +74,22 @@ public class ReportTemplateController {
     }
     @GetMapping("/{code}/configuration") public ResponseEntity<?> detail(@PathVariable String code) { return ResponseEntity.ok(templates.adminDetail(users.requireCurrentUser(), code)); }
     /** Approval flow of a template version (REPORT-TEMPLATE-APPROVAL-2026-10-14): submit, then approve (signed) or reject. */
+    public record TransferRequest(java.util.UUID userId, String reason) {}
+    @GetMapping("/{code}/eligible-owners") public ResponseEntity<?> eligibleOwners(@PathVariable String code, @RequestParam(defaultValue="") String search) {
+        return ResponseEntity.ok(templates.eligibleOwners(users.requireCurrentUser(), code, search));
+    }
+    @PostMapping("/{code}/transfer-owner") public ResponseEntity<?> transferOwner(@PathVariable String code, @RequestBody TransferRequest request) {
+        return ResponseEntity.ok(templates.transferOwner(users.requireCurrentUser(), code, request.userId(), request.reason()));
+    }
     public record SubmitRequest(Integer version, String note) {}
     public record DecisionRequest(Integer version, String reason, String signatureToken) {}
     public record RejectRequest(Integer version, String reason, String signatureToken) {}
+    @PostMapping("/{code}/cancel") public ResponseEntity<?> cancel(@PathVariable String code, @RequestBody DecisionRequest request) {
+        return ResponseEntity.ok(templates.cancel(users.requireCurrentUser(), code, request.version(), request.reason(), request.signatureToken()));
+    }
+    @PostMapping("/{code}/obsolete") public ResponseEntity<?> obsolete(@PathVariable String code, @RequestBody DecisionRequest request) {
+        return ResponseEntity.ok(templates.obsolete(users.requireCurrentUser(), code, request.version(), request.reason(), request.signatureToken()));
+    }
     @PostMapping("/{code}/submit") public ResponseEntity<?> submit(@PathVariable String code, @RequestBody SubmitRequest request) {
         return ResponseEntity.ok(templates.submitForApproval(users.requireCurrentUser(), code, request.version(), request.note()));
     }

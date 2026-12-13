@@ -176,7 +176,11 @@ public final class PolicyMatrixHarness {
      */
     public static void assertMigrationHasThePolicies(String migration, String workflow, String objectType, int expectedCount, Set<String> changedLater, String laterMigration) throws Exception {
         String sql = java.nio.file.Files.readString(java.nio.file.Path.of(migration.split(";")[0])).replaceAll("\\s+", " ");
-        String later = laterMigration.isEmpty() ? "" : java.nio.file.Files.readString(java.nio.file.Path.of(laterMigration)).replaceAll("\\s+", " ");
+        StringBuilder laterSql = new StringBuilder();
+        if (!laterMigration.isEmpty()) {
+            for (String file : laterMigration.split(";")) laterSql.append(java.nio.file.Files.readString(java.nio.file.Path.of(file))).append(' ');
+        }
+        String later = laterSql.toString().replaceAll("\\s+", " ");
         var defaults = defaultsOf(workflow);
         assertThat(defaults).hasSize(expectedCount);
         for (var d : defaults) {

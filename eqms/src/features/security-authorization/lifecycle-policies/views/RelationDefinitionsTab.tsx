@@ -1,23 +1,21 @@
-import { optionText } from "@/components/ui/select/Select";
 import { useViewState, useViewFilterChange } from "@/hooks/useViewState";
 import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
 import { ConfiguredDesktopFilters } from '@/components/ui/filter/ConfiguredDesktopFilters';
 import React, { useCallback, useEffect, useState } from "react";
-import { Check, Search, X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { IconFilter2 } from "@tabler/icons-react";
 import { Badge } from "@/components/ui/badge/Badge";
 import { flagColor } from "@/utils/status";
 import { Button } from "@/components/ui/button/Button";
 import { Select, type SelectOption } from "@/components/ui/select/Select";
 import { DateRangePicker } from "@/components/ui/datetime-picker/DateRangePicker";
-import { FilterAccordionItem, FilterDrawer } from "@/components/ui/filter/FilterDrawer";
+import { FilterDrawer } from "@/components/ui/filter/FilterDrawer";
 import { SectionLoading } from "@/components/ui/loading/Loading";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { DataTable, useCustomColumnLayout, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { useTableDragScroll } from "@/hooks/useTableDragScroll";
 import { useDebounce } from "@/hooks/useDebounce";
-import { cn } from "@/components/ui/utils";
 import { securityApi, type AuthorizationRelationDefinition } from "@/api/security";
 import { formatDateTime } from "@/utils/format";
 import { SEARCH_DEBOUNCE_MS } from "@/config/search";
@@ -114,9 +112,6 @@ export const RelationDefinitionsTab: React.FC = () => {
   const [updatedFrom, setUpdatedFrom] = useViewState("RelationDefinitionsTab.updatedFrom", "");
   const [updatedTo, setUpdatedTo] = useViewState("RelationDefinitionsTab.updatedTo", "");
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
-  const [expandedFilterSections, setExpandedFilterSections] = useState<Set<string>>(
-    new Set(["resourceType", "status", "updatedDate"]),
-  );
 
   const [sortConfig, setSortConfig] = useViewState<{ key: SortKey; direction: "asc" | "desc" }>("RelationDefinitionsTab.sortConfig", { key: "resourceType", direction: "asc" });
   const [currentPage, setCurrentPage] = useViewState("RelationDefinitionsTab.currentPage", 1);
@@ -161,24 +156,10 @@ export const RelationDefinitionsTab: React.FC = () => {
     setUpdatedFrom(""); setUpdatedTo(""); setCurrentPage(1);
   };
 
-  const toggleFilterSection = (section: string) => {
-    setExpandedFilterSections((previous) => {
-      const next = new Set(previous);
-      next.has(section) ? next.delete(section) : next.add(section);
-      return next;
-    });
-  };
 
   // Keep the mobile drawer controls identical to User Management. Native/portal
   // Select menus are unreliable inside a bottom drawer on mobile browsers, while
   // these explicit option rows remain visible and accessible.
-  const getOptionClassName = (isActive: boolean) =>
-    cn(
-      "w-full flex items-center justify-between px-3 py-2.5 rounded-lg border text-left transition-all",
-      isActive
-        ? "bg-emerald-50 border-emerald-200 text-emerald-700"
-        : "bg-white border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50",
-    );
 
   const isInitialLoading = loading && items.length === 0;
   const isTableLoading = loading && items.length > 0;
@@ -452,69 +433,13 @@ export const RelationDefinitionsTab: React.FC = () => {
         isOpen={isFilterDrawerOpen}
         onClose={() => setIsFilterDrawerOpen(false)}
         onClear={clearFilters}
-        onApply={() => setIsFilterDrawerOpen(false)}
-      >
-        <FilterAccordionItem
-          label={tr("Resource Type")}
-          isExpanded={expandedFilterSections.has("resourceType")}
-          onToggle={() => toggleFilterSection("resourceType")}
-        >
-          <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-            {RESOURCE_TYPE_OPTIONS.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                onClick={() => {
-                  setResourceTypeFilter(String(option.value));
-                  setCurrentPage(1);
-                }}
-                className={getOptionClassName(resourceTypeFilter === String(option.value))}
-              >
-                <span className="text-xs">{optionText(option)}</span>
-                {resourceTypeFilter === String(option.value) && <Check className="h-4 w-4 text-emerald-500" />}
-              </button>
-            ))}
-          </div>
-        </FilterAccordionItem>
-        <FilterAccordionItem
-          label={tr("Status")}
-          isExpanded={expandedFilterSections.has("status")}
-          onToggle={() => toggleFilterSection("status")}
-        >
-          <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-            {STATUS_OPTIONS.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                onClick={() => {
-                  setStatusFilter(String(option.value));
-                  setCurrentPage(1);
-                }}
-                className={getOptionClassName(statusFilter === String(option.value))}
-              >
-                <span className="text-xs">{optionText(option)}</span>
-                {statusFilter === String(option.value) && <Check className="h-4 w-4 text-emerald-500" />}
-              </button>
-            ))}
-          </div>
-        </FilterAccordionItem>
-        <FilterAccordionItem
-          label={tr("Updated Date Range")}
-          isExpanded={expandedFilterSections.has("updatedDate")}
-          onToggle={() => toggleFilterSection("updatedDate")}
-        >
-          <div className="pb-4 pt-1">
-            <DateRangePicker
-              startDate={updatedFrom}
-              endDate={updatedTo}
-              onStartDateChange={setUpdatedFrom}
-              onEndDateChange={setUpdatedTo}
-              placeholder={tr("Select updated date range")}
-              autoApply
-            />
-          </div>
-        </FilterAccordionItem>
-      </FilterDrawer>
+        fields={[
+          { id: "resourceTypeFilter", label: tr("Resource Type"), value: resourceTypeFilter, options: RESOURCE_TYPE_OPTIONS, onChange: (value: string) => setResourceTypeFilter(String(value)) },
+          { id: "statusFilter", label: tr("Status"), value: statusFilter, options: STATUS_OPTIONS, onChange: (value: string) => setStatusFilter(String(value)) },
+          { id: "updatedDate", type: "dateRange", label: tr("Updated Date Range"), from: updatedFrom, to: updatedTo, onChange: (from, to) => { setUpdatedFrom(from); setUpdatedTo(to); }, placeholder: tr("Select updated date range") },
+        ]}
+        onApplied={() => setCurrentPage(1)}
+      />
     </div>
   );
 };

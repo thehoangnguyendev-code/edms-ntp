@@ -120,13 +120,13 @@ class TrainingRequiredListServiceTest {
     @Test
     void aPersonAddedByHandNeedsAReasonAndMustBeAnActiveOrAwayUser() {
         assertThatThrownBy(() -> service.add(actor, lineId, List.of(anne), " ")).hasMessage("TRAINING_REASON_REQUIRED");
-        when(jdbc.queryForList(contains("select u.full_name from app_users u where u.id = ? and u.status in ('Active', 'Suspended') and (u.department_id = ?"), eq(String.class), eq(anne), any(), any())).thenReturn(List.of());
+        when(jdbc.queryForList(contains("select u.full_name from app_users u where u.id = ? and u.status in ('Active', 'Suspended') and (coalesce(u.department_id,"), eq(String.class), eq(anne), any(), any())).thenReturn(List.of());
         assertThatThrownBy(() -> service.add(actor, lineId, List.of(anne), "New in the area")).hasMessage("TRAINING_PARTICIPANT_NOT_ELIGIBLE");
     }
 
     @Test
     void aPersonAddedByHandIsKeptWithTheReasonAndAuditedOnTheDocument() {
-        when(jdbc.queryForList(contains("select u.full_name from app_users u where u.id = ? and u.status in ('Active', 'Suspended') and (u.department_id = ?"), eq(String.class), eq(anne), any(), any())).thenReturn(List.of("Anne Tran"));
+        when(jdbc.queryForList(contains("select u.full_name from app_users u where u.id = ? and u.status in ('Active', 'Suspended') and (coalesce(u.department_id,"), eq(String.class), eq(anne), any(), any())).thenReturn(List.of("Anne Tran"));
         when(jdbc.update(contains("insert into training_required_people"), any(Object[].class))).thenReturn(1);
 
         service.add(actor, lineId, List.of(anne), "New in the area");

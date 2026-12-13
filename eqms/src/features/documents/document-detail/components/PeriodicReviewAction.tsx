@@ -1,3 +1,4 @@
+import { displayDate, todayInSiteZone } from "@/utils/format";
 import { useState } from "react";
 import { Button } from "@/components/ui/button/Button";
 import { ESignatureModal } from "@/components/ui/esign-modal/ESignatureModal";
@@ -35,7 +36,7 @@ export function PeriodicReviewAction({ documentId, documentNumber, documentName,
   onDone: () => void | Promise<void>;
 }) {
   const { showToast } = useToast();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayInSiteZone();
   const [open, setOpen] = useState(false);
   const [signing, setSigning] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | "">("");
@@ -50,7 +51,7 @@ export function PeriodicReviewAction({ documentId, documentNumber, documentName,
       showToast({
         type: "success",
         title: tr("Periodic review recorded"),
-        message: done.needsChange ? tr("A change is needed: open the next revision with Edit Revision for Upgrade.") : trFormat("The review date is now {date}.", { date: done.newReviewDate }),
+        message: done.needsChange ? tr("A change is needed: open the next revision with Edit Revision for Upgrade.") : trFormat("The review date is now {date}.", { date: displayDate(`${done.newReviewDate}T00:00:00`) }),
         duration: 5000,
       });
       await onDone();

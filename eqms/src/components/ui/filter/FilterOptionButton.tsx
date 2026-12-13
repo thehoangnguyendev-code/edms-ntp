@@ -22,7 +22,7 @@ export const FilterOptionButton: React.FC<FilterOptionButtonProps> = ({
     type="button"
     onClick={onClick}
     className={cn(
-      'flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left text-xs font-medium transition-colors',
+      'flex min-h-10 w-full items-center justify-between rounded-lg border px-3 py-2 text-left text-xs font-medium transition-colors',
       isSelected
         ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
         : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50',

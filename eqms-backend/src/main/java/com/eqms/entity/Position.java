@@ -43,6 +43,10 @@ public class Position {
     @Column(name = "is_active", nullable = false)
     private boolean active = true;
 
+    /** A senior management job title: whoever holds it has a training matrix of their own (SOP.0003 5.3.1). */
+    @Column(name = "senior_management", nullable = false)
+    private boolean seniorManagement;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -71,6 +75,14 @@ public class Position {
 
     public void setId(UUID id) {
         this.id = id;
+    }
+
+    public boolean isSeniorManagement() {
+        return seniorManagement;
+    }
+
+    public void setSeniorManagement(boolean seniorManagement) {
+        this.seniorManagement = seniorManagement;
     }
 
     public BusinessUnit getBusinessUnit() {

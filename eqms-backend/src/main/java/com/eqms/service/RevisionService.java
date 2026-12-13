@@ -211,8 +211,7 @@ public class RevisionService implements DocumentTrainingCompletion {
     private jakarta.persistence.EntityManager entityManager;
 
     // Field-injected for the same reason as controlledCopyLifecycleObsolescenceService above --
-    // publishes RevisionSnapshotEvent to trigger async review-snapshot (re)generation without
-    // widening the constructor.
+    // publishes PublishingSnapshotRegenerationEvent without widening the constructor.
     @org.springframework.beans.factory.annotation.Autowired
     private org.springframework.context.ApplicationEventPublisher eventPublisher;
 
@@ -882,6 +881,7 @@ public class RevisionService implements DocumentTrainingCompletion {
         document.setVersion(revision.getRevisionNumber());
         document.setEffectiveDate(effectiveDate);
         document.setValidUntil(validUntil);
+        if (validUntil != null) document.setReviewDate(validUntil);
         document.setStatus(requireDocumentStatus("ACTIVE"));
         document.setOpenedBy(currentUser);
         documentRepository.save(document);
@@ -2674,7 +2674,9 @@ public class RevisionService implements DocumentTrainingCompletion {
                 ? revision.getPeriodicReviewCycle()
                 : (revision.getDocument() == null ? null : revision.getDocument().getPeriodicReviewCycle());
         LocalDate validUntil = calculateValidUntil(effectiveDate, periodicReviewCycle, revision.getValidUntil());
-        LocalDate reviewDate = revision.getDocument() == null ? null : revision.getDocument().getReviewDate();
+        LocalDate previousReviewDate = revision.getDocument() == null ? null : revision.getDocument().getReviewDate();
+        // owner 2026-12-14: the review is due by the day the document stops being valid; a document with no review cycle keeps the date it was given
+        LocalDate reviewDate = validUntil != null ? validUntil : previousReviewDate;
         revision.setRevisionNumber(promotedVersion);
         revision.setRevisionName(buildRevisionName(
                 revision.getDocument() == null ? revision.getDocumentName() : revision.getDocument().getDocumentName(),
@@ -2701,7 +2703,7 @@ public class RevisionService implements DocumentTrainingCompletion {
                 new AuditTrailChangeResponse("effectiveDate", "-", DateTimeFormatUtils.formatDate(effectiveDate)),
                 new AuditTrailChangeResponse("effectiveDateRule", "-", effectiveDateRuleText),
                 new AuditTrailChangeResponse("validUntil", "-", DateTimeFormatUtils.formatDate(validUntil)),
-                new AuditTrailChangeResponse("reviewDate", "-", DateTimeFormatUtils.formatDate(reviewDate)),
+                new AuditTrailChangeResponse("reviewDate", previousReviewDate == null ? "-" : DateTimeFormatUtils.formatDate(previousReviewDate), DateTimeFormatUtils.formatDate(reviewDate)),
                 new AuditTrailChangeResponse("currentRevision", "-", promotedVersion)
         ));
         if (batchMemberLabels != null && !batchMemberLabels.isEmpty()) {
@@ -5969,9 +5971,7 @@ public class RevisionService implements DocumentTrainingCompletion {
     }
 
     /**
-     * Renders the immutable, source-only PDF used by the Review/Approval workflow from the
-     * revision's currently-locked source file. Used by {@link RevisionSnapshotAsyncService} to
-     * generate the review snapshot asynchronously after "Submit for Review".
+     * Renders a source-only PDF from the revision's currently-locked source file.
      */
     public byte[] renderReviewSnapshotSource(UUID revisionId) throws IOException {
         DocumentRevisionRecord revision = requireRevisionForSnapshot(revisionId);

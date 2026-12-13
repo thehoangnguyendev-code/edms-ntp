@@ -49,7 +49,8 @@ public class TrainingRetentionService {
             select u.id, u.full_name, u.employee_code, u.avatar, u.position, u.termination_date,
                    (u.termination_date + make_interval(years => (select retention_years_after_leaving from training_settings where id = 1)))::date as retained_until,
                    (select count(*) from training_records r where r.person_user_id = u.id) as records
-              from app_users u join departments d on lower(trim(d.name)) = lower(trim(u.department)) and d.id = ?
+              from app_users u join departments d on d.id = ? and """ + TrainingPeople.IN_DEPARTMENT_JOINED + """
+
              where u.termination_date is not null and exists (select 1 from training_records r where r.person_user_id = u.id)
             """;
         int safeLimit = Math.min(Math.max(limit, 1), 100), safePage = Math.max(page, 1);

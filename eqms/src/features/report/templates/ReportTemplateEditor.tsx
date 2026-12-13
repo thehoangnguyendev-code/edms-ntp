@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { ROUTES } from "@/config/routes";
 import { PageHeader } from "@/components/ui/page/PageHeader";
-import { FormField, Textarea } from "@/components/ui/form/responsiveForm";
-import { FormModal } from "@/components/ui/modal/FormModal";
+import { useToast } from "@/components/ui/toast/Toast";
+import { ReportTemplateSignatures } from "./ReportTemplateSignatures";
 import { TabNav } from "@/components/ui/tabs/TabNav";
 import { Button } from "@/components/ui/button/Button";
 import { Checkbox } from "@/components/ui/checkbox/Checkbox";
@@ -19,7 +19,7 @@ import { ESignatureModal } from "@/components/ui/esign-modal/ESignatureModal";
 import { AuditTrailTab } from "@/components/audit-trail/AuditTrailTab";
 import type { ReportFormat } from "@/api/reports";
 import { ReportChartsEditor } from "./ReportChartsEditor";
-import { reportRevisionLabel } from "@/utils/labels/reportLabels";
+import { humanize, reportRevisionLabel } from "@/utils/labels/reportLabels";
 import { ReportTemplateUpgradeModal } from "./ReportTemplateUpgradeModal";
 import { useReportTemplateCapabilities } from "./useReportTemplateCapabilities";
 import { ReportRevisionStepper } from "@/features/report/shared/ReportRevisionStepper";
@@ -54,6 +54,7 @@ const tabs = [
   { id: "fields", get label() { return tr("Fields & Defaults"); } },
   { id: "charts", label: "Charts" },
   { id: "scope", get label() { return tr("Access & Scope"); } },
+  { id: "signatures", get label() { return tr("Signatures"); } },
   { id: "audit", get label() { return tr("Audit Trail"); } },
 ];
 const inputClass =
@@ -73,7 +74,9 @@ function composeName(format: ReportNameFormat, values: Record<string, string>): 
   return pieces.join(format.separator);
 }
 
-export function ReportTemplateEditor() {
+/** The page where a template is written (Create / Edit), and with `approve` the page where a submitted revision is decided. */
+export function ReportTemplateEditor({ approve = false }: { approve?: boolean }) {
+  const { showToast } = useToast();
   const { code = "new" } = useParams();
   const create = code === "new";
   const navigate = useNavigate();
@@ -94,13 +97,13 @@ export function ReportTemplateEditor() {
   // For an existing template, what may be done comes from the server: the permission of the person, the state of the template and the actor of the revision.
   const capabilityKey = stored ? `${stored.definitionVersion}|${stored.approvalStatus}|${stored.effectiveRevision}|${stored.openRevision}|${stored.active}` : "";
   const { can, reason: reasonOf, loaded: capabilitiesLoaded } = useReportTemplateCapabilities(create ? "" : code, capabilityKey);
-  const editable = create ? canAuthor : can("edit");
+  const editable = !approve && (create ? canAuthor : can("edit"));
   /** A revision that is effective is not edited; Upgrade starts the next revision (REPORT-TEMPLATE-REVISION-2026-10-14). */
   const locked = !create && capabilitiesLoaded && !editable && reasonOf("edit") === "REPORT_UPGRADE_REQUIRED";
   const [upgrading, setUpgrading] = useState(false);
   const [nameFormat, setNameFormat] = useState<ReportNameFormat>();
-  const [approving, setApproving] = useState<{ reason: string; step: "form" | "sign" }>();
-  const [rejecting, setRejecting] = useState<{ reason: string; step: "form" | "sign" }>();
+  const [decision, setDecision] = useState<"approve" | "reject">();
+  const decided = useRef(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(true);
@@ -255,32 +258,38 @@ export function ReportTemplateEditor() {
       `Revision ${stored.revision ?? stored.definitionVersion} is pending approval.`,
     );
   };
-  /** Only reached after the reason and the e-signature. */
-  const approveVersion = (signatureToken?: string) => {
-    if (!stored || !approving || !signatureToken) return;
-    const reason = approving.reason.trim();
-    setApproving(undefined);
-    void flowStep(
-      () => reportTemplatesApi.approveTemplate(code, stored.definitionVersion, reason, signatureToken),
-      `Revision ${stored.revision ?? stored.definitionVersion} is approved and can run.`,
-    );
-  };
-  /** Only reached after the reason and the e-signature (REPORT-TEMPLATE-APPROVAL-2026-10-14). */
-  const rejectVersion = (signatureToken?: string) => {
-    if (!stored || !rejecting || !signatureToken) return;
-    const reason = rejecting.reason.trim();
-    setRejecting(undefined);
-    void flowStep(
-      () => reportTemplatesApi.rejectTemplate(code, stored.definitionVersion, reason, signatureToken),
-      `Revision ${stored.revision ?? stored.definitionVersion} was rejected. Its author is told, in the application and by e-mail, with your reason.`,
-    );
+  const detailsPath = `${ROUTES.REPORT.TEMPLATE_MANAGEMENT}/${encodeURIComponent(code)}/details`;
+  /** Approve or Reject, signed with the reason given in the signature dialog; the page of the template then shows the result. */
+  const decide = async (signatureToken: string, reason: string) => {
+    const action = decision;
+    setDecision(undefined);
+    if (!stored || !action) return;
+    setSaving(true);
+    setError("");
+    try {
+      const step = action === "approve" ? reportTemplatesApi.approveTemplate : reportTemplatesApi.rejectTemplate;
+      await step(code, stored.definitionVersion, reason.trim(), signatureToken);
+      decided.current = true;
+      showToast({
+        type: "success",
+        title: action === "approve" ? tr("Report Template Approved") : tr("Report Template Rejected"),
+        message: action === "approve" ? tr("The revision is approved and can run.") : tr("Its author is told, in the application and by e-mail, with your reason."),
+      });
+      navigate(detailsPath, { replace: true });
+    } catch (error) {
+      setError(reportError(error));
+    } finally {
+      setSaving(false);
+    }
   };
   const [fieldSearch, setFieldSearch] = useState("");
   const [fieldGroup, setFieldGroup] = useState("");
   const maxColumns = maxColumnsOf(source);
   const sensitiveOf = (code: string) => source?.sensitiveFields?.includes(code) ?? false;
+  /** The words of a field. Someone who decides does not load the Report Types, so the names come with the template. */
+  const fieldName = (field: string) => source?.fields[field] ?? stored?.fields.find((f) => f.code === field)?.name ?? field;
   /** The fields that show for the search and the group chosen. */
-  const shownFields = (value?.fields ?? []).filter((f) => fieldMatches(source?.fields[f.code] ?? f.code, groupOf(source, f.code), fieldSearch, fieldGroup));
+  const shownFields = (value?.fields ?? []).filter((f) => fieldMatches(fieldName(f.code), groupOf(source, f.code), fieldSearch, fieldGroup));
   const defaultCount = (value?.fields ?? []).filter((f) => f.allowed && (f.defaultSelected || f.required)).length;
   const allowedCount = (value?.fields ?? []).filter((f) => f.allowed).length;
   /** Allows or removes every field that shows; a required field stays allowed. */
@@ -309,7 +318,12 @@ export function ReportTemplateEditor() {
   const dirty = !!baseline && !!value && JSON.stringify(baseline) !== JSON.stringify(value);
   // Leaving with a change that was not saved asks first (the breadcrumb, the sidebar, a reload); the moves that follow a Save or a step of the revision are not leaves.
   const { go, modal: leaveModal } = useLeaveGuard(dirty, "Report Template", "another page");
-  /** The same steps in the page header and in the footer bar, so they are in reach at the top and the bottom of a long form. */
+  const canApprove = !create && stored != null && lifecycle === "PENDING_APPROVAL" && can("approve");
+  // Someone who may not decide this revision is sent to the page that only shows it.
+  useEffect(() => {
+    if (approve && !decided.current && stored && capabilitiesLoaded && !canApprove) navigate(detailsPath, { replace: true });
+  }, [approve, stored, capabilitiesLoaded, canApprove, detailsPath, navigate]);
+  /** The steps of the page stand in the footer bar only; the header keeps Back (owner 2026-12-13). */
   const actionButtons = (
     <>
       {editable && (
@@ -323,30 +337,28 @@ export function ReportTemplateEditor() {
         >
           {tr("Save")}</Button>
       )}
-      {!create && stored && lifecycle === "DRAFT" && can("submitForApproval") && (
+      {!approve && !create && stored && lifecycle === "DRAFT" && can("submitForApproval") && (
         <Button size="sm" variant="outline-emerald" disabled={saving || dirty} onClick={submitVersion} title={dirty ? tr("Save your changes first.") : undefined}>
           {tr("Submit for Approval")}</Button>
       )}
-      {!create && stored && lifecycle === "PENDING_APPROVAL" && can("approve") && (
+      {approve && canApprove && (
         <>
-          <Button size="sm" variant="outline-emerald" disabled={saving} onClick={() => setRejecting({ reason: "", step: "form" })}>
+          <Button size="sm" variant="outline-emerald" disabled={saving} onClick={() => setDecision("reject")}>
             {tr("Reject")}</Button>
-          <Button size="sm" variant="outline-emerald" disabled={saving} onClick={() => setApproving({ reason: "", step: "form" })}>
+          <Button size="sm" variant="outline-emerald" disabled={saving} onClick={() => setDecision("approve")}>
             {tr("Complete Approval")}</Button>
         </>
       )}
-      {locked && stored && can("upgrade") && (
+      {!approve && locked && stored && can("upgrade") && (
         <Button size="sm" variant="outline-emerald" onClick={() => setUpgrading(true)}>
           {tr("Upgrade Report Template")}</Button>
       )}
     </>
   );
-  // The page is named by the work it is for, as the Document Control revision pages are (Create / Approve / Revision Details), and the breadcrumb says the same
-  // words as the title. It leads back to the list or page it was opened from; a pending revision opened by its address (a notification) belongs to Pending My Approval.
-  const canApprove = !create && stored != null && lifecycle === "PENDING_APPROVAL" && can("approve");
-  const title = create ? tr("Create Report Template") : !stored || !capabilitiesLoaded ? tr("Revision Details") : canApprove ? tr("Approve Revision") : editable && lifecycle === "DRAFT" ? tr("Edit Revision") : tr("Revision Details");
+  // The page is named by the work it is for, as the menu item that opens it; the breadcrumb says the same words and leads back to where it was opened from.
+  const title = create ? tr("Create Report Template") : approve ? tr("Approve Report Template") : tr("Edit Report Template");
   const from = (location.state as { from?: string } | null)?.from;
-  const parent = reportRevisionParent(from, go, !create && lifecycle === "PENDING_APPROVAL" ? ROUTES.REPORT.TEMPLATE_REVISIONS_PENDING : ROUTES.REPORT.TEMPLATE_MANAGEMENT);
+  const parent = reportRevisionParent(from, go, approve ? ROUTES.REPORT.TEMPLATE_REVISIONS_PENDING : ROUTES.REPORT.TEMPLATE_MANAGEMENT);
   return (
     <div className="flex min-w-0 flex-col gap-5">
       <PageHeader
@@ -361,30 +373,9 @@ export function ReportTemplateEditor() {
               onClick={parent.onClick}
             >
               {tr("Back")}</Button>
-            {actionButtons}
           </>
         }
       />
-      <FormModal
-        isOpen={rejecting?.step === "form"}
-        onClose={() => setRejecting(undefined)}
-        title={tr("Reject Revision")}
-        description={tr("The reason is required. The author is told, in the application and by e-mail, with this reason, and must change the template and submit it again.")}
-        confirmText={tr("Continue to Sign")}
-        confirmDisabled={!rejecting?.reason.trim() || saving}
-        onConfirm={() => rejecting && setRejecting({ ...rejecting, step: "sign" })}
-      >
-        <FormField label="Reason" required>
-          <Textarea
-            rows={3}
-            maxLength={1000}
-            value={rejecting?.reason ?? ""}
-            onChange={(event) =>
-              setRejecting((current) => current && { ...current, reason: event.target.value })
-            }
-          />
-        </FormField>
-      </FormModal>
       {stored && (
         <ReportTemplateUpgradeModal
           template={stored}
@@ -398,43 +389,17 @@ export function ReportTemplateEditor() {
           }}
         />
       )}
+      {!approve && !create && capabilitiesLoaded && !editable && reasonOf("edit") === "REPORT_PENDING_APPROVAL" && (
+        <WarningBanner variant="info">{tr("This template is waiting for approval and cannot be changed. The approver returns it first.")}</WarningBanner>
+      )}
       <ESignatureModal
-        isOpen={rejecting?.step === "sign"}
-        onClose={() => setRejecting(undefined)}
+        isOpen={!!decision}
+        onClose={() => setDecision(undefined)}
         deferConfirm
-        onConfirm={(data) => rejectVersion(data.signatureToken)}
-        actionTitle={`Reject Revision of ${code}, Version ${stored?.definitionVersion ?? ""}`}
-        meaningDisplayName="Report Template Rejected"
-        meaningCode="REPORT_TEMPLATE_REJECTION"
-      />
-      <FormModal
-        isOpen={approving?.step === "form"}
-        onClose={() => setApproving(undefined)}
-        title={tr("Approve Revision")}
-        description={tr("You approve this exact saved version. You must not be its author or the person who submitted it. Say what you checked.")}
-        confirmText={tr("Continue to Sign")}
-        confirmDisabled={!approving?.reason.trim()}
-        onConfirm={() => approving && setApproving({ ...approving, step: "sign" })}
-      >
-        <FormField label="Reason" required>
-          <Textarea
-            rows={3}
-            maxLength={1000}
-            value={approving?.reason ?? ""}
-            onChange={(event) =>
-              setApproving((current) => current && { ...current, reason: event.target.value })
-            }
-          />
-        </FormField>
-      </FormModal>
-      <ESignatureModal
-        isOpen={approving?.step === "sign"}
-        onClose={() => setApproving(undefined)}
-        deferConfirm
-        onConfirm={(data) => approveVersion(data.signatureToken)}
-        actionTitle={`Approve Revision of ${code}, Version ${stored?.definitionVersion ?? ""}`}
-        meaningDisplayName="Report Template Approved"
-        meaningCode="REPORT_TEMPLATE_APPROVAL"
+        onConfirm={(data) => void decide(data.signatureToken, data.reason)}
+        targetDetails={{ code, title: stored?.displayName, revision: stored ? reportRevisionLabel(stored.openRevision, "DRAFT") : undefined }}
+        meaningDisplayName={decision === "reject" ? "Report Template Rejected" : "Report Template Approved"}
+        meaningCode={decision === "reject" ? "REPORT_TEMPLATE_REJECTION" : "REPORT_TEMPLATE_APPROVAL"}
       />
       <ESignatureModal
         isOpen={signing}
@@ -475,7 +440,7 @@ export function ReportTemplateEditor() {
           <ReportRevisionStepper isNew={create || !stored} workflow={stored?.workflow} />
           <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
             <TabNav
-              tabs={tabs.filter((item) => !create && can("viewAuditTrail") && stored?.auditEntityId ? true : item.id !== "audit").map((item) => {
+              tabs={tabs.filter((item) => (item.id !== "audit" || (!create && can("viewAuditTrail") && !!stored?.auditEntityId)) && (item.id !== "signatures" || !create)).map((item) => {
                 const parts: Record<string, (keyof NonNullable<typeof value>)[]> = {
                   general: ["sourceCode", "nameFormatId", "nameValues", "displayName", "gmpUse", "formats", "description"],
                   fields: ["fields"],
@@ -491,7 +456,7 @@ export function ReportTemplateEditor() {
               variant="underline"
               ariaLabel={__ariaTr("Report template configuration")}
             />
-            {tab !== "audit" && tab !== "fields" && (
+            {tab !== "audit" && tab !== "fields" && tab !== "signatures" && (
             <fieldset
               disabled={!editable || saving}
               className="min-w-0 p-4 md:p-5"
@@ -505,7 +470,7 @@ export function ReportTemplateEditor() {
                     .filter((f) => f.allowed)
                     .map((f) => ({
                       code: f.code,
-                      name: source?.fields[f.code] ?? f.code,
+                      name: fieldName(f.code),
                       type: source?.dateFields?.includes(f.code) ? "DATE" : "TEXT",
                     }))}
                   onChange={(charts) => change({ layout: { ...(value.layout ?? defaultReportLayout()), charts } })}
@@ -568,7 +533,7 @@ export function ReportTemplateEditor() {
                         options={
                           sources.length
                             ? sources.map((item) => ({ value: item.code, label: item.name }))
-                            : [{ value: value.sourceCode, label: value.sourceCode }]
+                            : [{ value: value.sourceCode, label: humanize(value.sourceCode) }]
                         }
                         placeholder={tr("Select a report type...")}
                         onChange={(id) => {
@@ -750,7 +715,7 @@ export function ReportTemplateEditor() {
                       header: "Column",
                       cell: (row) => (
                         <span className="inline-flex flex-wrap items-center gap-2">
-                          {source?.fields[row.code] ?? row.code}
+                          {fieldName(row.code)}
                           {sensitiveOf(row.code) && <Badge color="amber">{tr("Sensitive")}</Badge>}
                         </span>
                       ),
@@ -765,7 +730,7 @@ export function ReportTemplateEditor() {
                       header: "Allowed",
                       cell: (row) => (
                         <Checkbox
-                          label={`Allow ${source?.fields[row.code] ?? row.code}`}
+                          label={`Allow ${fieldName(row.code)}`}
                           labelClassName="sr-only"
                           checked={row.allowed}
                           disabled={
@@ -821,6 +786,11 @@ export function ReportTemplateEditor() {
                   ]}
                 />
                   </fieldset>
+              </div>
+            )}
+            {tab === "signatures" && !create && (
+              <div className="p-4 md:p-5">
+                <ReportTemplateSignatures code={code} revision={stored?.openRevision ?? stored?.effectiveRevision} refreshKey={capabilityKey} />
               </div>
             )}
             {tab === "audit" && !create && stored?.auditEntityId && can("viewAuditTrail") && (

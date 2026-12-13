@@ -414,31 +414,38 @@ export const trainingReviewTemplatesApi = {
   update: async (id: string, body: Record<string, unknown>) => (await apiClient.put<TrainingReviewTemplate>(`/training/review-templates/${id}`, body)).data,
 };
 
-export interface TrainingMandatoryTopic { id: string; name: string; nameVi?: string | null; keyword: string; active: boolean }
+export interface TrainingMandatoryTopic { id: string; name: string; keyword: string; active: boolean }
 export const trainingMandatoryTopicsApi = {
   list: async () => (await apiClient.get<{ data: TrainingMandatoryTopic[] }>("/training/mandatory-topics")).data.data,
   save: async (id: string | undefined, body: Record<string, unknown>) => (id ? await apiClient.put<TrainingMandatoryTopic>(`/training/mandatory-topics/${id}`, body) : await apiClient.post<TrainingMandatoryTopic>("/training/mandatory-topics", body)).data,
 };
 
 export interface TrainingMatrixSummary {
-  scope?: "DEPARTMENT" | "FACTORY"; id: string; code: string; departmentId: string; departmentName: string; effectiveVersionId?: string | null; effectiveVersionNo?: number | null; effectiveAt?: string | null;
+  scope?: "DEPARTMENT" | "FACTORY" | "POSITION"; id: string; code: string; departmentId: string; departmentName: string; positionId?: string | null; positionName?: string | null; holderName?: string | null; /** The latest version: the one to open when none is in use or being prepared. */ lastVersionId?: string | null; effectiveVersionId?: string | null; effectiveVersionNo?: number | null; effectiveAt?: string | null;
   openVersionId?: string | null; openVersionNo?: number | null; openStatus?: string | null;
+  /** What the signed-in person may do on the row. */ actions?: { edit?: boolean; upgrade?: boolean; review?: boolean };
 }
 export interface TrainingMatrixVersionRef {
-  id: string; versionNo: number; status: "DRAFT" | "PENDING_REVIEW" | "PENDING_APPROVAL" | "EFFECTIVE" | "OBSOLETED"; changeReason?: string | null; rejectReason?: string | null;
+  id: string; versionNo: number; status: "DRAFT" | "PENDING_REVIEW" | "EFFECTIVE" | "OBSOLETED"; changeReason?: string | null; rejectReason?: string | null;
   effectiveAt?: string | null; approvedAt?: string | null; preparedByName?: string | null; approvedByName?: string | null; previousId?: string | null;
 }
-export interface TrainingMatrixDetail { id: string; code: string; departmentName: string; versionCount: number; effective?: { id: string; versionNo: number; effectiveAt?: string | null } | null; canManage: boolean }
+export interface TrainingMatrixDetail { id: string; code: string; departmentName: string; positionName?: string | null; holderName?: string | null; versionCount: number; effective?: { id: string; versionNo: number; effectiveAt?: string | null } | null; canManage: boolean }
 export interface TrainingPosition { id: string; code: string; name: string; departmentId?: string | null; departmentName?: string | null; seniorManagement?: boolean }
+export type TrainingMethodCode = "SELF_READING" | "CLASSROOM" | "HYBRID" | "PRACTICAL";
+/** A person who holds a senior management job title now: the one a matrix of senior management is made for. */
+export interface TrainingSeniorCandidate { id: string; fullName: string; employeeCode?: string | null; department?: string | null; positionName: string }
 export interface TrainingMatrixRow {
   id?: string; rowNo?: number; rowGroup: "FACTORY_GENERAL" | "DEPARTMENT_GENERAL" | "SOP"; /** The training topic as typed (a row of a topic); a row of an SOP has the document. */ topicText?: string | null; documentId?: string | null; annualRequired: boolean; note?: string | null;
-  documentNumber?: string | null; documentName?: string | null; positionIds: string[]; /** The row is for all employees of the department (with or without a Work Position); ticked for every Work Position. */ allEmployees?: boolean; /** Marked by Quality Assurance as the GMP training a trainer must have had. */ gmp?: boolean; /** Who teaches the topic in the initial training (SOP.0003 5.1). */ trainingUnit?: "HR" | "QA" | "RELATED" | null;
+  documentNumber?: string | null; documentName?: string | null; positionIds: string[]; /** The row is for all employees of the department (with or without a Work Position); ticked for every Work Position. */ allEmployees?: boolean; /** Marked by Quality Assurance as the GMP training a trainer must have had. */ gmp?: boolean; /** Who teaches the topic in the initial training (SOP.0003 5.1). */ trainingUnit?: "HR" | "QA" | "RELATED" | null; /** How a senior management person is trained on the row; empty on a department matrix. */ trainingMethod?: TrainingMethodCode | null;
 }
 export interface TrainingMatrixVersion {
   /** The training unit the rows were filtered by; null when every row is shown. */
   unitFilter?: string | null;
-  /** FACTORY: the one factory-wide list, required of everybody. */
-  scope?: "DEPARTMENT" | "FACTORY";
+  /** FACTORY: the one factory-wide list, required of everybody. POSITION: the matrix of one senior management position. */
+  scope?: "DEPARTMENT" | "FACTORY" | "POSITION";
+  positionId?: string | null; positionName?: string | null; holderName?: string | null;
+  /** Only this person edits and submits the draft. */
+  preparedByName?: string | null;
   /** The effective factory-wide list that applies on top of a department matrix. */
   factoryRows?: TrainingMatrixRow[];
   /** The version carries the topics of the factory-wide list as its own rows (DEC-TRAINING-2026-12-05-01). */
@@ -449,19 +456,19 @@ export interface TrainingMatrixVersion {
   workflow?: WorkflowProgress;
   id: string; matrixId: string; matrixCode: string; departmentId: string; departmentName: string; versionNo: number; status: TrainingMatrixVersionRef["status"];
   changeReason?: string | null; rejectReason?: string | null; version: number; rows: TrainingMatrixRow[]; positions: TrainingPosition[]; approvers: TrainingApproverRow[];
-  capabilities: { edit: boolean; submit: boolean; review: boolean; approve: boolean; reject: boolean; upgrade: boolean };
+  capabilities: { edit: boolean; submit: boolean; approve: boolean; reject: boolean; upgrade: boolean; transfer?: boolean };
 }
 /** One person with the Work Positions they hold for Training now (read only). */
 export interface TrainingPersonPosition { personId: string; fullName: string; avatar?: string | null; employeeCode?: string | null; department?: string | null; positionText?: string | null; jobRoleNames?: string | null; jobRoleCount: number; firstPositionName?: string | null; secondPositionName?: string | null; sources?: string | null }
 /** A Work Position of Training: a duty under a department and under a title (Position of the Dictionaries); the matrix has one column for each. */
-export interface TrainingJobRole { id: string; code: string; name: string; departmentId: string; departmentName: string; titlePositionId?: string | null; titlePositionName?: string | null; description?: string | null; jurisdiction?: string | null; active: boolean; version: number; holders: number; effectiveTopics: number; /** A senior management position: its column of the matrix is built by QA. */ seniorManagement?: boolean }
+export interface TrainingJobRole { id: string; code: string; name: string; departmentId: string; departmentName: string; titlePositionId?: string | null; titlePositionName?: string | null; description?: string | null; jurisdiction?: string | null; active: boolean; version: number; holders: number; effectiveTopics: number }
 export const trainingJobRoleApi = {
   list: async (params: Record<string, string | number | boolean | undefined>) => (await apiClient.get<TrainingPage<TrainingJobRole>>("/training/job-roles", { params })).data,
   options: async (departmentId?: string) => (await apiClient.get<{ data: { id: string; code: string; name: string; departmentId: string; departmentName: string; titlePositionName?: string | null }[] }>("/training/job-roles/options", { params: { departmentId } })).data.data,
   get: async (id: string) => (await apiClient.get<TrainingJobRole>(`/training/job-roles/${id}`)).data,
   /** The training the Work Position requires: the rows of the effective matrix of its department ticked for it (written and approved in the matrix). */
   requirements: async (id: string) => (await apiClient.get<{ effectiveVersionId?: string | null; draftVersionId?: string | null; matrixCode?: string; versionNo?: number; items: { rowNo: number; rowGroup: string; annualRequired: boolean; title: string; code?: string | null; isDocument: boolean }[] }>(`/training/job-roles/${id}/requirements`)).data,
-  save: async (id: string | null, body: { code?: string; name: string; departmentId?: string; titlePositionId?: string | null; description?: string; jurisdiction?: string; active?: boolean; version?: number; seniorManagement?: boolean }) =>
+  save: async (id: string | null, body: { code?: string; name: string; departmentId?: string; titlePositionId?: string | null; description?: string; jurisdiction?: string; active?: boolean; version?: number }) =>
     (id ? await apiClient.put<TrainingJobRole>(`/training/job-roles/${id}`, body) : await apiClient.post<TrainingJobRole>("/training/job-roles", body)).data,
 };
 
@@ -479,24 +486,27 @@ export const trainingProposalApi = {
 
 export const trainingMatrixApi = {
   list: async (params: Record<string, string | number | boolean | undefined>) => (await apiClient.get<TrainingPage<TrainingMatrixSummary>>("/training/matrices", { params })).data,
-  create: async (departmentId: string, factory = false) => (await apiClient.post<TrainingMatrixVersion>("/training/matrices", { departmentId, factory })).data,
+  create: async (departmentId?: string, factory = false) => (await apiClient.post<TrainingMatrixVersion>("/training/matrices", { departmentId, factory })).data,
   get: async (id: string) => (await apiClient.get<TrainingMatrixDetail>(`/training/matrices/${id}`)).data,
   versions: (id: string) => async (params: Record<string, string | number | boolean | undefined>) => (await apiClient.get<TrainingPage<TrainingMatrixVersionRef>>(`/training/matrices/${id}/versions`, { params })).data,
+  /** The matrix of one person of senior management, apart from the one of their department. */
+  createSenior: async (personId: string) => (await apiClient.post<TrainingMatrixVersion>("/training/matrices", { personId })).data,
+  seniorCandidates: async (params: { search?: string; page: number; limit: number }) => (await apiClient.get<TrainingPage<TrainingSeniorCandidate>>("/training/matrices/senior-candidates", { params })).data,
   upgrade: async (id: string) => (await apiClient.post<TrainingMatrixVersion>(`/training/matrices/${id}/upgrade`)).data,
   /** `unit` (HR, QA, RELATED or NONE) keeps only those rows; the server ignores it for a DRAFT, which is edited as a whole. */
   version: async (id: string, unit?: string) => (await apiClient.get<TrainingMatrixVersion>(`/training/matrix-versions/${id}`, { params: unit ? { unit } : undefined })).data,
   /** The matrix version in the form APD.0011, filled in the Word template that Training Administration enabled, as Word or PDF. */
   exportForm: (versionId: string, format: TrainingFormFormat) => trainingForm(`/training/matrix-versions/${versionId}/export`, format),
-  save: async (id: string, body: { version: number; changeReason?: string; rows: { group: string; topicText?: string | null; documentId?: string | null; annualRequired: boolean; note?: string | null; positionIds: string[]; allEmployees?: boolean; locked?: boolean; gmp?: boolean; trainingUnit?: string | null }[] }) =>
+  save: async (id: string, body: { version: number; changeReason?: string; rows: { group: string; topicText?: string | null; documentId?: string | null; annualRequired: boolean; note?: string | null; positionIds: string[]; allEmployees?: boolean; locked?: boolean; gmp?: boolean; trainingUnit?: string | null; trainingMethod?: TrainingMethodCode | null }[] }) =>
     (await apiClient.put<TrainingMatrixVersion>(`/training/matrix-versions/${id}`, body)).data,
   eligibleApprovers: async (id: string, search?: string) => (await apiClient.get<TrainingPage<TrainingPerson>>(`/training/matrix-versions/${id}/eligible-approvers`, { params: { search, limit: 50 } })).data,
   submit: async (id: string, version: number, signatureToken: string, approverUserId: string) => (await apiClient.post<TrainingMatrixVersion>(`/training/matrix-versions/${id}/submit`, { version, signatureToken, approverUserId })).data,
-  /** The reviewer signs and chooses who approves (the third person). */
-  review: async (id: string, version: number, signatureToken: string, approverUserId: string) => (await apiClient.post<TrainingMatrixVersion>(`/training/matrix-versions/${id}/review`, { version, signatureToken, approverUserId })).data,
   approve: async (id: string, version: number, signatureToken: string) => (await apiClient.post<TrainingMatrixVersion>(`/training/matrix-versions/${id}/approve`, { version, signatureToken })).data,
-  reject: async (id: string, version: number, reason: string) => (await apiClient.post<TrainingMatrixVersion>(`/training/matrix-versions/${id}/reject`, { version, reason })).data,
+  reject: async (id: string, version: number, reason: string, signatureToken: string) => (await apiClient.post<TrainingMatrixVersion>(`/training/matrix-versions/${id}/reject`, { version, reason, signatureToken })).data,
+  eligiblePreparers: async (id: string, search?: string) => (await apiClient.get<TrainingPage<TrainingPerson>>(`/training/matrix-versions/${id}/eligible-preparers`, { params: { search, limit: 50 } })).data,
+  transfer: async (id: string, version: number, userId: string, reason: string) => (await apiClient.post<TrainingMatrixVersion>(`/training/matrix-versions/${id}/transfer`, { version, userId, reason })).data,
   compare: async (a: string, b: string) =>
-    (await apiClient.get<{ from: number; to: number; added: TrainingMatrixRow[]; removed: TrainingMatrixRow[]; changed: (TrainingMatrixRow & { previousPositionIds: string[]; previousAnnualRequired: boolean })[]; positions: { id: string; name: string }[] }>(`/training/matrix-versions/${a}/compare/${b}`)).data,
+    (await apiClient.get<{ from: number; to: number; added: TrainingMatrixRow[]; removed: TrainingMatrixRow[]; changed: (TrainingMatrixRow & { previousPositionIds: string[]; previousAnnualRequired: boolean; previousTrainingMethod?: TrainingMethodCode | null })[]; positions: { id: string; name: string }[] }>(`/training/matrix-versions/${a}/compare/${b}`)).data,
   /** Paged, searchable, sortable topics for the Training Topics administration screen (same shape as the other paged lists). */
   positions: async () => (await apiClient.get<{ data: TrainingPosition[] }>("/training/positions")).data.data,
   /** One page of the Work Positions that can be given; search, department filter and paging are done by the server. */
@@ -643,7 +653,7 @@ export type AssessmentKind = "QUESTIONS" | "CHECKLIST";
 export type AssessmentItemKind = "SINGLE" | "MULTI" | "TRUE_FALSE" | "ESSAY" | "CHECK";
 export interface TrainingAssessmentSummary {
   id: string; /** The Assessment Number. */ code: string; versionNo: number; /** The Assessment Revision: 0.0.1 is a first draft, 1.0.0 the first effective one, 1.0.1 its next draft. */ revisionNumber: string; /** The Assessment Name. */ name: string; kind: AssessmentKind; status: "DRAFT" | "PENDING_APPROVAL" | "EFFECTIVE" | "OBSOLETED";
-  itemCount: number; /** What the menu of the row may offer, decided by the server. */ actions?: { view: boolean; continueDraft: boolean; review: boolean; delete?: boolean; submit?: boolean }; createdAt?: string; /** null for a checklist: it has no score. */ maxScore: number | null; updatedAt: string; updatedByName: string; approvedAt?: string | null; approvedByName?: string | null;
+  itemCount: number; /** What the menu of the row may offer, decided by the server. */ actions?: { view: boolean; continueDraft: boolean; review: boolean; obsolete?: boolean; submit?: boolean }; usedByActivities?: number; obsoletedByName?: string | null; obsoletedAt?: string | null; obsoleteReason?: string | null; createdAt?: string; /** null for a checklist: it has no score. */ maxScore: number | null; updatedAt: string; updatedByName: string; approvedAt?: string | null; approvedByName?: string | null;
 }
 /** The numbering of the essay questions in the form (Part II): after the multiple-choice questions, or again from 1. */
 export type EssayNumbering = "CONTINUE" | "RESTART";
@@ -653,7 +663,7 @@ export interface TrainingAssessmentDetail extends TrainingAssessmentSummary {
   /** The lifecycle stepper of this record, worked out on the server; the screen only draws it. */
   workflow?: WorkflowProgress;
   version: number; durationMinutes?: number | null; essayNumbering?: EssayNumbering; instructions?: string | null; createdByName?: string | null; submittedByName?: string | null; usedByActivities: number; items: TrainingAssessmentItem[];
-  capabilities: { edit: boolean; delete: boolean; submit: boolean; returnToDraft: boolean; approve: boolean; upgradeRevision: boolean };
+  capabilities: { edit: boolean; obsolete: boolean; submit: boolean; returnToDraft: boolean; approve: boolean; upgradeRevision: boolean };
   /** Why Approve is not offered to a person who holds the permission (no item yet, or the person last changed the draft). */
   approveBlocker?: string | null;
 }
@@ -672,7 +682,7 @@ export const trainingAssessmentsApi = {
   revisions: async (id: string, params: Record<string, string | number | undefined>) => (await apiClient.get<TrainingPage<TrainingAssessmentRevision>>(`/training/assessments/${id}/revisions`, { params })).data,
   create: async (body: TrainingAssessmentSave) => (await apiClient.post<TrainingAssessmentDetail>("/training/assessments", body)).data,
   update: async (id: string, body: TrainingAssessmentSave) => (await apiClient.put<TrainingAssessmentDetail>(`/training/assessments/${id}`, body)).data,
-  remove: async (id: string, reason: string) => (await apiClient.post(`/training/assessments/${id}/delete`, { reason })).data,
+  obsolete: async (id: string, body: { reason: string; signatureToken?: string }) => (await apiClient.post<TrainingAssessmentDetail>(`/training/assessments/${id}/obsolete`, body)).data,
   submit: async (id: string) => (await apiClient.post<TrainingAssessmentDetail>(`/training/assessments/${id}/submit`)).data,
   returnToDraft: async (id: string, reason: string) => (await apiClient.post<TrainingAssessmentDetail>(`/training/assessments/${id}/return`, { reason })).data,
   /** The paper as the trainees (or, with `key`, the trainer) would get it, drawn from what is in the editor, saved or not. A PDF; nothing is stored. */
@@ -1049,33 +1059,46 @@ export const trainingExportsApi = {
   download: async (id: string) => namedFile(await apiClient.get<Blob>(`/training/record-exports/${id}/download`, { responseType: "blob" })),
 };
 
-export interface TrainingRequirementSummary { id: string; requestNo: string; year: number; kind: "ANNUAL" | "SOP_PERIODIC"; status: "DRAFT" | "PENDING_REVIEW" | "PENDING_APPROVAL" | "APPROVED"; dueBy: string; departmentName: string; lineCount: number; createdAt: string; createdByName?: string | null; actions?: { edit: boolean; review: boolean; approve: boolean; track: boolean; print: boolean } }
+export interface TrainingRequirementSummary { /** Of the whole plant (SOP.0003 5.3.2); older ones may be of one department. */ plantWide?: boolean; id: string; requestNo: string; year: number; kind: "ANNUAL" | "SOP_PERIODIC"; status: "DRAFT" | "PENDING_REVIEW" | "PENDING_APPROVAL" | "EFFECTIVE"; dueBy: string; departmentName: string; lineCount: number; createdAt: string; createdByName?: string | null; actions?: { edit: boolean; review: boolean; approve: boolean; track: boolean; print: boolean } }
 export interface TrainingRequirementLine {
-  id: string; lineNo: number; plannedMonth: string; topicText?: string | null; documentId?: string | null; activityId?: string | null; postponedFrom?: string | null; postponeReason?: string | null; beyondSopWindow?: boolean;
+  id: string; lineNo: number; plannedMonth: string; /** The day the training of the line was completed. */ executedOn?: string | null; topicText?: string | null; documentId?: string | null; activityId?: string | null; /** The periodic review a SOP of a periodic requirement was taken from. */ periodicReviewId?: string | null; postponedFrom?: string | null; postponeReason?: string | null; beyondSopWindow?: boolean;
   qaComment?: string | null; qaSignedAt?: string | null; qaSignedByName?: string | null; title: string; code?: string | null; trainingNumber?: string | null; activityStatus?: string | null;
   lineStatus: "PLANNED" | "POSTPONED" | "IN_PROGRESS" | "DONE" | "OVERDUE";
 }
 export interface TrainingRequirementDetail extends Omit<TrainingRequirementSummary, "lineCount"> {
-  /** One requirement for the whole plant (SOP.0003 5.3.2). */
-  plantWide?: boolean; /** The contents SOP.0003 5.3.2 names that no line covers yet. */ missingMandatory?: string[];
+  /** The contents SOP.0003 5.3.2 names that no line covers yet. */ missingMandatory?: string[];
+  /** SOPs reviewed in the month of a periodic requirement that no requirement holds yet ("code — name"). */ reviewedNotIncluded?: string[];
+  /** The day the review of the SOPs was completed (periodic requirement). */ reviewCompletedOn?: string | null;
   /** The lifecycle stepper of this record, worked out on the server; the screen only draws it. */
   workflow?: WorkflowProgress;
-  departmentId: string; version: number; rejectReason?: string | null; createdByName?: string | null; preparedByName?: string | null; reviewedByName?: string | null; approvedByName?: string | null; preparedAt?: string | null; reviewedAt?: string | null; approvedAt?: string | null;
+  departmentId: string; version: number; rejectReason?: string | null; createdByName?: string | null; preparedByName?: string | null; reviewedByName?: string | null; approvedByName?: string | null; preparedAt?: string | null; reviewedAt?: string | null; approvedAt?: string | null; rejectedByName?: string | null; rejectedAt?: string | null;
+  /** Chosen while the requirement is a draft; only these two persons may review and approve it. */
+  reviewerUser?: TrainingPerson | null; approverUser?: TrainingPerson | null;
   lines: TrainingRequirementLine[]; approvers: TrainingApproverRow[];
-  capabilities: { edit: boolean; submit: boolean; review: boolean; approve: boolean; reject: boolean; postpone: boolean; openActivity: boolean; qaSign: boolean };
+  capabilities: { edit: boolean; submit: boolean; review: boolean; approve: boolean; reject: boolean; postpone: boolean; openActivity: boolean; qaSign: boolean; transfer?: boolean };
 }
+/** A month with reviewed SOPs that no periodic requirement holds yet. */
+export interface TrainingReviewMonth { month: string; count: number; lastReviewedOn: string }
+/** A SOP whose periodic review was recorded without change and that needs periodic training. */
+export interface TrainingReviewedDocument { reviewId: string; documentId: string; code: string; name: string; version?: string | null; reviewedOn: string; validUntil?: string | null }
 export interface TrainingSuggestion { topicText?: string | null; documentId?: string | null; title: string; code?: string | null; /** For the plant-wide requirement: the departments that require it. */ departments?: string | null }
 export const trainingRequirementsApi = {
   list: async (params: Record<string, string | number | boolean | undefined>) => (await apiClient.get<TrainingPage<TrainingRequirementSummary>>("/training/requirements", { params })).data,
+  /** The reviewers and approvers the list can be filtered by, and how many requirements wait for the signed-in person at each step. */
+  listPeople: async () => (await apiClient.get<{ reviewers: { id: string; name: string }[]; approvers: { id: string; name: string }[]; pendingReview: number; pendingApproval: number }>("/training/requirements/list-people")).data,
   get: async (id: string) => (await apiClient.get<TrainingRequirementDetail>(`/training/requirements/${id}`)).data,
-  create: async (body: { year: number; kind: string; departmentId?: string; dueBy?: string; reviewCompletedOn?: string; plantWide?: boolean }) => (await apiClient.post<TrainingRequirementDetail>("/training/requirements", body)).data,
+  create: async (body: { year?: number; kind: string; dueBy?: string; reviewCompletedOn?: string }) => (await apiClient.post<TrainingRequirementDetail>("/training/requirements", body)).data,
+  reviewMonths: async () => (await apiClient.get<{ data: TrainingReviewMonth[] }>("/training/requirements/review-months")).data.data,
+  reviewedDocuments: async (month: string) => (await apiClient.get<{ data: TrainingReviewedDocument[] }>("/training/requirements/reviewed-documents", { params: { month } })).data.data,
   suggestions: async (year: number, departmentId?: string, plantWide = false) => (await apiClient.get<{ data: TrainingSuggestion[] }>("/training/requirements/suggestions", { params: { year, departmentId, plantWide: plantWide || undefined } })).data.data,
-  save: async (id: string, body: { version: number; dueBy?: string; lines: { plannedMonth: string; topicText?: string | null; documentId?: string | null }[] }) => (await apiClient.put<TrainingRequirementDetail>(`/training/requirements/${id}`, body)).data,
-  eligibleApprovers: async (id: string, step: "REQUIREMENT_REVIEW" | "REQUIREMENT_APPROVE", search?: string) => (await apiClient.get<TrainingPage<TrainingPerson>>(`/training/requirements/${id}/eligible-approvers`, { params: { step, search, limit: 50 } })).data,
-  submit: async (id: string, version: number, signatureToken: string, nextApproverUserId: string) => (await apiClient.post<TrainingRequirementDetail>(`/training/requirements/${id}/submit`, { version, signatureToken, nextApproverUserId })).data,
-  review: async (id: string, version: number, signatureToken: string, nextApproverUserId: string) => (await apiClient.post<TrainingRequirementDetail>(`/training/requirements/${id}/review`, { version, signatureToken, nextApproverUserId })).data,
+  save: async (id: string, body: { version: number; dueBy?: string; lines: { plannedMonth: string; topicText?: string | null; documentId?: string | null; periodicReviewId?: string | null }[]; reviewerUserId: string | null; approverUserId: string | null }) => (await apiClient.put<TrainingRequirementDetail>(`/training/requirements/${id}`, body)).data,
+  eligibleApprovers: async (id: string, step: "REQUIREMENT_REVIEW" | "REQUIREMENT_APPROVE", excludeUserId?: string, search?: string) => (await apiClient.get<TrainingPage<TrainingPerson>>(`/training/requirements/${id}/eligible-approvers`, { params: { step, excludeUserId, search: search || undefined, limit: 50 } })).data,
+  eligiblePreparers: async (id: string, search?: string) => (await apiClient.get<TrainingPage<TrainingPerson>>(`/training/requirements/${id}/eligible-preparers`, { params: { search, limit: 50 } })).data,
+  transfer: async (id: string, version: number, userId: string, reason: string) => (await apiClient.post<TrainingRequirementDetail>(`/training/requirements/${id}/transfer`, { version, userId, reason })).data,
+  submit: async (id: string, version: number, signatureToken: string) => (await apiClient.post<TrainingRequirementDetail>(`/training/requirements/${id}/submit`, { version, signatureToken })).data,
+  review: async (id: string, version: number, signatureToken: string) => (await apiClient.post<TrainingRequirementDetail>(`/training/requirements/${id}/review`, { version, signatureToken })).data,
   approve: async (id: string, version: number, signatureToken: string) => (await apiClient.post<TrainingRequirementDetail>(`/training/requirements/${id}/approve`, { version, signatureToken })).data,
-  reject: async (id: string, version: number, reason: string) => (await apiClient.post<TrainingRequirementDetail>(`/training/requirements/${id}/reject`, { version, reason })).data,
+  reject: async (id: string, version: number, reason: string, signatureToken: string) => (await apiClient.post<TrainingRequirementDetail>(`/training/requirements/${id}/reject`, { version, reason, signatureToken })).data,
   postpone: async (lineId: string, reason: string) => (await apiClient.post<TrainingRequirementDetail>(`/training/requirements/lines/${lineId}/postpone`, { reason })).data,
   openActivity: async (lineId: string) => (await apiClient.post<TrainingRequirementDetail>(`/training/requirements/lines/${lineId}/open-activity`)).data,
   qaSign: async (lineId: string, signatureToken: string, comment?: string) => (await apiClient.post<TrainingRequirementDetail>(`/training/requirements/lines/${lineId}/qa-sign`, { signatureToken, comment })).data,
@@ -1267,7 +1290,7 @@ const ERROR_TEXT: Record<string, string> = {
   TRAINING_PREPARATION_STATUS_INVALID: "Choose Pending, Done or Not needed.",
   TRAINING_PREPARATION_ASSIGNEE_INVALID: "Choose an active person.",
   TRAINING_PREPARATION_SESSION_CLOSED: "The preparation of a session that was postponed or cancelled is not kept.",
-  TRAINING_COPY_NOT_APPROVED: "Only an approved requirement or a job assignment in force can be sent.",
+  TRAINING_COPY_NOT_APPROVED: "Only an effective requirement or a job assignment in force can be sent.",
   TRAINING_COPY_DEPARTMENTS_INVALID: "Choose at least one department.",
   TRAINING_COPY_ALREADY_RECEIVED: "This copy was already received.",
   TRAINING_NOTE_TOO_LONG: "The note is too long (500 characters).",
@@ -1286,6 +1309,7 @@ const ERROR_TEXT: Record<string, string> = {
   TRAINING_MANDATORY_TOPIC_INVALID: "The content needs a name and a keyword (up to 200 and 100 characters).",
   TRAINING_MANDATORY_TOPIC_EXISTS: "A content with this name already exists.",
   TRAINING_PERSONNEL_EVENT_CLOSED: "This alert is already closed.",
+  TRAINING_REQUIREMENT_DOCUMENT_NOT_EFFECTIVE: "Only an effective document can be added to a periodic requirement.",
   TRAINING_REQUIREMENT_PLANT_EXISTS: "A requirement for the whole plant already exists for this year.",
   TRAINING_REVIEW_TEMPLATE_INVALID: "The item needs a title of up to 500 characters and a known check.",
   TRAINING_REVIEW_TEMPLATE_LOCKED: "An item that the SOP names cannot be switched off or given another check.",
@@ -1366,7 +1390,8 @@ const ERROR_TEXT: Record<string, string> = {
   TRAINING_ASSESSMENT_ITEM_INVALID: "A question or line is not complete: it needs a text, at least two answers with the right one marked, and points above zero.",
   TRAINING_ASSESSMENT_IMAGE_INVALID: "The picture of a question must be a PNG or a JPEG of up to 1.5 MB, and only a question of a test has one.",
   TRAINING_ASSESSMENT_TOO_LARGE: "An assessment has at most 200 questions or lines.",
-  TRAINING_ASSESSMENT_NOT_DRAFT: "Only a draft can be changed, submitted or deleted. Make a new version of an effective assessment.",
+  TRAINING_ASSESSMENT_NOT_DRAFT: "Only a draft can be changed or submitted. Make a new version of an effective assessment.",
+  TRAINING_ASSESSMENT_CANNOT_OBSOLETE: "This test cannot be obsoleted now: return a pending draft first, or finish or obsolete the open draft of this number.",
   TRAINING_ASSESSMENT_NOT_PENDING: "This assessment is not waiting for approval.",
   TRAINING_ASSESSMENT_NOT_APPROVED: "Only an effective assessment can be used or given a new version.",
   TRAINING_ASSESSMENT_VERSION_CHANGED: "Someone else changed this draft. Reload it and try again.",
@@ -1424,15 +1449,18 @@ const ERROR_TEXT: Record<string, string> = {
   TRAINING_SETTINGS_INVALID: "A value is outside the allowed range.",
   TRAINING_RETENTION_TOO_SHORT: "Training records must be kept at least 10 years after the employee leaves.",
   TRAINING_DEPARTMENT_REQUIRED: "Choose a department.",
-  TRAINING_MATRIX_EXISTS: "This department already has a matrix.",
+  TRAINING_MATRIX_EXISTS: "This department or person already has a matrix.",
+  TRAINING_MATRIX_PERSON_INVALID: "This user does not hold a job title marked as senior management, or the account is not active.",
+  TRAINING_SENIOR_QA_DEPARTMENT_REQUIRED: "This person has no department. Choose the QA department in Training Properties first: the training of senior management without a department is kept under it.",
+  TRAINING_SENIOR_HOLDER_CHANGED: "This person no longer holds the job title of this matrix, so it cannot be sent or reviewed.",
   TRAINING_MATRIX_VERSION_CHANGED: "Someone else changed this version. Reload it and try again.",
   TRAINING_MATRIX_INVALID_TRANSITION: "This action is not available in the current status of the version.",
-  TRAINING_MATRIX_EMPTY: "Add at least one row before sending the matrix for approval.",
+  TRAINING_MATRIX_EMPTY: "Add at least one row before sending the matrix for review.",
   TRAINING_MATRIX_ROW_WITHOUT_POSITION: "Every row needs at least one position.",
   TRAINING_MATRIX_ROW_INVALID: "A row needs a topic or a document, and a valid group.",
   TRAINING_MATRIX_ROW_DUPLICATE: "A topic or document appears twice.",
   TRAINING_ACTIVITY_GMP_REQUIRED: "Say whether the activity is GMP training.",
-  TRAINING_MATRIX_POSITION_INVALID: "A position does not belong to this department.",
+  TRAINING_MATRIX_POSITION_INVALID: "A position does not belong to this matrix.",
   TRAINING_MATRIX_OPEN_VERSION: "A version is already being prepared or approved.",
   TRAINING_MATRIX_NOT_EFFECTIVE: "There is no effective version to start from.",
   TRAINING_TOPIC_CODE_USED: "This topic code is already used.",
@@ -1447,7 +1475,8 @@ const ERROR_TEXT: Record<string, string> = {
   TRAINING_JOB_REQUIRED_INVALID: "A training ticked as a condition is not valid.",
   TRAINING_TOPIC_ALL_NEEDS_FACTORY: "A training required of all employees must have the scope General (whole factory).",
   TRAINING_REVIEW_DATE_REQUIRED: "Enter the date the review of the SOPs was completed.",
-  TRAINING_MATRIX_SENIOR_QA_ONLY: "The columns of the senior management positions are built by QA (Training Administration).",
+  TRAINING_NOT_PREPARER: "Only the person who prepares this draft can change or submit it.",
+  TRAINING_PREPARER_NOT_ELIGIBLE: "This person may not prepare this record.",
   TRAINING_JOB_MODE_REQUIRED: "The person already holds a Work Position: choose whether this one replaces it or is added to it.",
   TRAINING_JOB_REPLACES_REQUIRED: "Choose which Work Position this one replaces.",
   TRAINING_MATRIX_INCOMPLETE: "The training the matrix requires for this position is not complete. Ask for an exception, or finish the training first.",
@@ -1490,13 +1519,15 @@ const ERROR_TEXT: Record<string, string> = {
   TRAINING_UNIT_REQUIRED: "Enter the training unit or the person who trains (up to 255 characters).",
   TRAINING_LOCATION_INVALID: "Enter the physical location, or the platform and an https meeting link.",
   TRAINING_LINK_INVALID: "Enter a full https:// address.",
-  TRAINING_PRINT_NOT_APPROVED: "Only an approved version can be printed.",
+  TRAINING_PRINT_NOT_APPROVED: "Only an effective record can be printed.",
   TRAINING_EXPORT_INVALID_TRANSITION: "This action is not available in the current status of the export.",
   TRAINING_EXPORT_FAILED: "The PDF could not be generated.",
   TRAINING_EXPORT_INTEGRITY_FAILED: "The stored file does not match its fingerprint. Contact QA.",
   TRAINING_REQUIREMENT_VERSION_CHANGED: "Someone else changed this requirement. Reload it and try again.",
   TRAINING_REQUIREMENT_INVALID_TRANSITION: "This action is not available in the current status of the requirement.",
   TRAINING_REQUIREMENT_EMPTY: "Add at least one line before sending the requirement.",
+  TRAINING_REQUIREMENT_REVIEWER_REQUIRED: "Choose a reviewer and save the draft before sending the requirement.",
+  TRAINING_REQUIREMENT_APPROVER_REQUIRED: "Choose an approver and save the draft before sending the requirement.",
   TRAINING_REQUIREMENT_LINE_INVALID: "A line needs a month of the year and a topic or a document.",
   TRAINING_REQUIREMENT_LINE_DUPLICATE: "The same topic or document appears twice in the same month.",
   TRAINING_REQUIREMENT_LINE_HAS_ACTIVITY: "This line already has an activity that is not cancelled.",

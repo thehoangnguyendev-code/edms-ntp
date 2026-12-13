@@ -145,7 +145,7 @@ class UserManagementServiceGuardMethodsTest {
                 null, null, null, null, null, null, null, null, null, null,
                 null, null, null, null, null, null, null, null, null, null,
                 null, null, null, null, null, null, null, null,
-                "data:image/png;base64," + "B".repeat(50_000), null);
+                "data:image/png;base64," + "B".repeat(50_000), null, null);
 
         List<AuditTrailChangeResponse> changes = (List<AuditTrailChangeResponse>)
                 ReflectionTestUtils.invokeMethod(userManagementService, "detectUserChanges", target, request);
@@ -165,7 +165,7 @@ class UserManagementServiceGuardMethodsTest {
         UpdateUserRequest request = new UpdateUserRequest(
                 null, null, null, null, null, null, null, null, null, null,
                 null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, same, null);
+                null, null, null, null, null, null, null, null, same, null, null);
 
         List<AuditTrailChangeResponse> changes = (List<AuditTrailChangeResponse>)
                 ReflectionTestUtils.invokeMethod(userManagementService, "detectUserChanges", target, request);

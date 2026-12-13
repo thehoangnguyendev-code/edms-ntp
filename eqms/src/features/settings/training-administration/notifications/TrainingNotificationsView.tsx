@@ -1,16 +1,16 @@
-import { optionText } from "@/components/ui/select/Select";
 import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
 import { ConfiguredDesktopFilters } from "@/components/ui/filter/ConfiguredDesktopFilters";
 import { usePersistedState } from "@/hooks/usePersistedState";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { BellRing, Check, Search, X } from "lucide-react";
+import { BellRing, Search, X } from "lucide-react";
 import { IconFilter2 } from "@tabler/icons-react";
 import { useNavigate } from "react-router-dom";
 import { AlertModal } from "@/components/ui/modal/AlertModal";
 import { Badge } from "@/components/ui/badge/Badge";
 import { Button } from "@/components/ui/button/Button";
 import { DateRangePicker } from "@/components/ui/datetime-picker/DateRangePicker";
-import { FilterAccordionItem, FilterDrawer } from "@/components/ui/filter/FilterDrawer";
+import { FilterDrawer } from "@/components/ui/filter/FilterDrawer";
+import { rangeSummary, selectionSummary } from "@/components/ui/filter/filterSummary";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { Select } from "@/components/ui/select/Select";
 import { TablePagination } from "@/components/ui/table/TablePagination";
@@ -56,11 +56,6 @@ const toIsoDate = (value: string) => {
   return match ? `${match[3]}-${match[2]}-${match[1]}` : undefined;
 };
 
-const getOptionClassName = (isActive: boolean) =>
-  cn(
-    "w-full flex items-center justify-between px-3 py-2.5 rounded-lg border text-left transition-all",
-    isActive ? "bg-emerald-50 border-emerald-200 text-emerald-700" : "bg-white border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50"
-  );
 
 /**
  * Training Notifications: the log of every notice Training Management sent, did not send (and why) or failed to send, and a manual run of
@@ -76,7 +71,6 @@ export const TrainingNotificationsView: React.FC = () => {
   const [sentFromDate, setSentFromDate] = usePersistedState("training.admin.notifications.from", "");
   const [sentToDate, setSentToDate] = usePersistedState("training.admin.notifications.to", "");
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
-  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(["status", "channel", "date"]));
   const [summary, setSummary] = useState<TrainingNotificationLogPage["summary"]>({ SENT: 0, FAILED: 0, SKIPPED: 0 });
   const [showRunModal, setShowRunModal] = useState(false);
   const [isRunning, setIsRunning] = useState(false);
@@ -121,13 +115,6 @@ export const TrainingNotificationsView: React.FC = () => {
   };
   const hasActiveFilters = searchQuery.length > 0 || statusFilter !== "All" || channelFilter !== "All" || sentFromDate.length > 0 || sentToDate.length > 0;
 
-  const toggleSection = (section: string) =>
-    setExpandedSections((prev) => {
-      const next = new Set(prev);
-      if (next.has(section)) next.delete(section);
-      else next.add(section);
-      return next;
-    });
 
   const runReminders = async () => {
     setIsRunning(true);
@@ -349,40 +336,16 @@ export const TrainingNotificationsView: React.FC = () => {
                 showCancel={false}
               />
 
-              <FilterDrawer isOpen={isFilterDrawerOpen} onClose={() => setIsFilterDrawerOpen(false)} onClear={clearFilters} onApply={() => setIsFilterDrawerOpen(false)}>
-                <FilterAccordionItem label={tr("Status")} isExpanded={expandedSections.has("status")} onToggle={() => toggleSection("status")}>
-                  <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-                    {STATUS_OPTIONS.map((opt) => (
-                      <button key={opt.value} onClick={() => { setStatusFilter(opt.value as StatusFilter); setCurrentPage(1); }} className={getOptionClassName(statusFilter === opt.value)}>
-                        <span className="text-xs">{optionText(opt)}</span>
-                        {statusFilter === opt.value && <Check size={16} className="text-emerald-500" />}
-                      </button>
-                    ))}
-                  </div>
-                </FilterAccordionItem>
-                <FilterAccordionItem label={tr("Channel")} isExpanded={expandedSections.has("channel")} onToggle={() => toggleSection("channel")}>
-                  <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-                    {CHANNEL_OPTIONS.map((opt) => (
-                      <button key={opt.value} onClick={() => { setChannelFilter(opt.value as ChannelFilter); setCurrentPage(1); }} className={getOptionClassName(channelFilter === opt.value)}>
-                        <span className="text-xs">{optionText(opt)}</span>
-                        {channelFilter === opt.value && <Check size={16} className="text-emerald-500" />}
-                      </button>
-                    ))}
-                  </div>
-                </FilterAccordionItem>
-                <FilterAccordionItem label={tr("Sent Date Range")} isExpanded={expandedSections.has("date")} onToggle={() => toggleSection("date")}>
-                  <div className="pt-2 pb-4">
-                    <DateRangePicker
-                      label=""
-                      startDate={sentFromDate}
-                      endDate={sentToDate}
-                      onStartDateChange={(v) => { setSentFromDate(v); setCurrentPage(1); }}
-                      onEndDateChange={(v) => { setSentToDate(v); setCurrentPage(1); }}
-                      placeholder={tr("Select range")}
-                    />
-                  </div>
-                </FilterAccordionItem>
-              </FilterDrawer>
+              <FilterDrawer isOpen={isFilterDrawerOpen}
+                onClose={() => setIsFilterDrawerOpen(false)}
+                onClear={clearFilters}
+                fields={[
+                  { id: "statusFilter", label: tr("Status"), value: statusFilter, options: STATUS_OPTIONS, onChange: (value: string) => setStatusFilter(value as StatusFilter) },
+                  { id: "channelFilter", label: tr("Channel"), value: channelFilter, options: CHANNEL_OPTIONS, onChange: (value: string) => setChannelFilter(value as ChannelFilter) },
+                  { id: "sentFromDate", type: "dateRange", label: tr("Sent Date Range"), from: sentFromDate, to: sentToDate, onChange: (from, to) => { setSentFromDate(from); setSentToDate(to); }, placeholder: tr("Select range") },
+                ]}
+                onApplied={() => setCurrentPage(1)}
+              />
             </div>
           </div>
         </div>

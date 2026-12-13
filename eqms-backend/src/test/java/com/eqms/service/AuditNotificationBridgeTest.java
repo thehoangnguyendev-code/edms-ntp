@@ -202,7 +202,7 @@ class AuditNotificationBridgeTest {
         assertThat(events.getFirst().rules()).extracting(AuditNotificationEvents.Rule::type).containsExactly("OWNER");
         assertThat(events.getFirst().contextSql()).contains("audit_logs").contains("entity_id = ?").contains("REPORT_TEMPLATE_UPDATED").contains("REPORT_TEMPLATE_REVISION_UPDATED");
         // in the application and by e-mail from the start
-        assertThat(NotificationDefaultChannels.of("report.template_rejected", "IN_APP,EMAIL")).isEqualTo("IN_APP,EMAIL");
+        assertThat(NotificationDefaultChannels.of("IN_APP,EMAIL")).isEqualTo("IN_APP,EMAIL");
 
         var dispatcher = mock(NotificationDispatcher.class);
         var jdbc = mock(org.springframework.jdbc.core.JdbcTemplate.class);

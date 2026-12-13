@@ -171,7 +171,6 @@ public class TrainingRecordDeliveryService {
         jdbc.update("""
             insert into training_record_deliveries(id, person_user_id, kind, record_year, done_by, batch_id, note)
             select gen_random_uuid(), u.id, 'PRINTED', ?, ?, ?, 'Batch print of ' || ? || ' ' || ?
-              from app_users u where lower(trim(u.department)) = lower(trim(?)) and exists (select 1 from training_records r where r.person_user_id = u.id and r.completed_on <= ?)
-            """, year, actorId, batchId, departmentName, year, departmentName, java.sql.Date.valueOf(LocalDate.of(year, 12, 31)));
+              from app_users u where """ + TrainingPeople.IN_DEPARTMENT_NAMED + " and exists (select 1 from training_records r where r.person_user_id = u.id and r.completed_on <= ?)", year, actorId, batchId, departmentName, year, departmentName, departmentName, java.sql.Date.valueOf(LocalDate.of(year, 12, 31)));
     }
 }

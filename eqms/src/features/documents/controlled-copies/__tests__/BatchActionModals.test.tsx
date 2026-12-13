@@ -18,8 +18,8 @@ describe("Controlled Copy batch dialogs", () => {
     setCatalogLanguage("vi");
     render(<DistributeBatchResultModal isOpen total={3} succeeded={3} failed={0} skipped={0} failedItems={[]} isRetrying={false} onRetryAllFailed={() => undefined} onClose={() => undefined} actionLabel="Cancellation" />);
 
-    expect(screen.getByText("Kết quả huỷ")).toBeTruthy();
-    expect(screen.getByText("Đã huỷ xong")).toBeTruthy();
+    expect(screen.getByText("Kết quả hủy")).toBeTruthy();
+    expect(screen.getByText("Đã hủy xong")).toBeTruthy();
     expect(screen.queryByText(/Cancellation/)).toBeNull();
   });
 });

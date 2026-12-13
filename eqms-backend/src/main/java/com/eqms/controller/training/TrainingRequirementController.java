@@ -31,16 +31,26 @@ public class TrainingRequirementController {
                                   @RequestParam(required = false) String dueFrom, @RequestParam(required = false) String dueTo,
                                   @RequestParam(required = false) String createdFrom, @RequestParam(required = false) String createdTo,
                                   @RequestParam(defaultValue = "false") boolean waitingForMe,
+                                  @RequestParam(required = false) UUID reviewerId, @RequestParam(required = false) UUID approverId,
                                   @RequestParam(required = false) String sortBy, @RequestParam(required = false) String sortDirection,
                                   @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "10") int limit) {
         return ResponseEntity.ok(requirements.list(users.requireCurrentUser(), year, status, search,
-                new TrainingRequirementService.ListFilters(kind, departmentId, dueFrom, dueTo, createdFrom, createdTo, waitingForMe), sortBy, sortDirection, page, limit));
+                new TrainingRequirementService.ListFilters(kind, departmentId, dueFrom, dueTo, createdFrom, createdTo, waitingForMe, reviewerId, approverId), sortBy, sortDirection, page, limit));
     }
+
+    @GetMapping("/list-people")
+    public ResponseEntity<?> listPeople() { return ResponseEntity.ok(requirements.listPeople(users.requireCurrentUser())); }
 
     @GetMapping("/suggestions")
     public ResponseEntity<?> suggestions(@RequestParam(required = false) Integer year, @RequestParam(required = false) UUID departmentId, @RequestParam(defaultValue = "false") boolean plantWide) {
         return ResponseEntity.ok(Map.of("data", requirements.suggestions(users.requireCurrentUser(), year, departmentId, plantWide)));
     }
+
+    @GetMapping("/review-months")
+    public ResponseEntity<?> reviewMonths() { return ResponseEntity.ok(Map.of("data", requirements.reviewMonths(users.requireCurrentUser()))); }
+
+    @GetMapping("/reviewed-documents")
+    public ResponseEntity<?> reviewedDocuments(@RequestParam String month) { return ResponseEntity.ok(Map.of("data", requirements.reviewedDocuments(users.requireCurrentUser(), month))); }
 
     @PostMapping
     public ResponseEntity<?> create(@RequestBody CreateRequest request) { return ResponseEntity.ok(requirements.create(users.requireCurrentUser(), request)); }
@@ -52,16 +62,24 @@ public class TrainingRequirementController {
     public ResponseEntity<?> save(@PathVariable UUID id, @RequestBody SaveRequest request) { return ResponseEntity.ok(requirements.save(users.requireCurrentUser(), id, request)); }
 
     @GetMapping("/{id}/eligible-approvers")
-    public ResponseEntity<?> eligible(@PathVariable UUID id, @RequestParam String step, @RequestParam(required = false) String search,
+    public ResponseEntity<?> eligible(@PathVariable UUID id, @RequestParam String step, @RequestParam(required = false) UUID excludeUserId, @RequestParam(required = false) String search,
                                       @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "20") int limit) {
-        return ResponseEntity.ok(requirements.eligibleApprovers(users.requireCurrentUser(), id, step, search, page, limit));
+        return ResponseEntity.ok(requirements.eligibleApprovers(users.requireCurrentUser(), id, step, excludeUserId, search, page, limit));
     }
 
     @PostMapping("/{id}/submit")
     public ResponseEntity<?> submit(@PathVariable UUID id, @RequestBody SubmitRequest request) { return ResponseEntity.ok(requirements.submit(users.requireCurrentUser(), id, request)); }
 
+    @PostMapping("/{id}/transfer")
+    public ResponseEntity<?> transfer(@PathVariable UUID id, @RequestBody TransferRequest request) { return ResponseEntity.ok(requirements.transfer(users.requireCurrentUser(), id, request)); }
+
+    @GetMapping("/{id}/eligible-preparers")
+    public ResponseEntity<?> eligiblePreparers(@PathVariable UUID id, @RequestParam(required = false) String search, @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "20") int limit) {
+        return ResponseEntity.ok(requirements.eligiblePreparers(users.requireCurrentUser(), id, search, page, limit));
+    }
+
     @PostMapping("/{id}/review")
-    public ResponseEntity<?> review(@PathVariable UUID id, @RequestBody SubmitRequest request) { return ResponseEntity.ok(requirements.review(users.requireCurrentUser(), id, request)); }
+    public ResponseEntity<?> review(@PathVariable UUID id, @RequestBody SignRequest request) { return ResponseEntity.ok(requirements.review(users.requireCurrentUser(), id, request)); }
 
     @PostMapping("/{id}/approve")
     public ResponseEntity<?> approve(@PathVariable UUID id, @RequestBody SignRequest request) { return ResponseEntity.ok(requirements.approve(users.requireCurrentUser(), id, request)); }

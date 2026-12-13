@@ -54,6 +54,7 @@ export interface LocaleSettings {
 }
 
 export interface AppearanceSettings {
+  buttonAppearance?: import('@/config/button-appearance').ButtonAppearance | null;
   loadingStyle?: import('@/config/loading').LoadingStyle;
   loadingColor?: string;
   mainBackground?: PageBackground | null;
@@ -82,6 +83,10 @@ export interface AppearanceSettings {
   /** How the Notifications page of every person is drawn: priority tabs or a timeline (TABS when nothing was set). */
   notificationInboxLayout?: 'TABS' | 'TIMELINE';
   statCardStyle?: 'STRIP' | 'TINT';
+  /** The filter drawer of every list on a phone or tablet: an accordion (default) or a rail of fields with the values beside it. */
+  mobileFilterLayout?: 'ACCORDION' | 'RAIL';
+  /** How the assistant shows that it is reading the screen: TRACE (default), RIPPLE, COMET or FLOW. Chosen by the administrator. */
+  assistantScanStyle?: 'TRACE' | 'RIPPLE' | 'COMET' | 'FLOW';
   /** The look of the timeline: a rail with cards, a centre spine, a compact log (default) or a date gutter with a line that fills as the panel scrolls. */
   auditTabTimelineStyle?: 'RAIL' | 'CENTER' | 'COMPACT' | 'SCROLL_LIT';
   /** How the folders of the Knowledge Base are named: the full name (default) or its abbreviation. */

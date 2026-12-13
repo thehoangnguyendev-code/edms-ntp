@@ -4,7 +4,6 @@ import { AuditTrailTab } from "@/components/audit-trail/AuditTrailTab";
 import { trainingJobRoleCreate, trainingJobRoleEdit } from "@/components/ui/breadcrumb/breadcrumbs/settings";
 import { Badge } from "@/components/ui/badge/Badge";
 import { Button } from "@/components/ui/button/Button";
-import { Checkbox } from "@/components/ui/checkbox/Checkbox";
 import { FormField } from "@/components/ui/form/responsiveForm";
 import { FullPageLoading } from "@/components/ui/loading/Loading";
 import { PageHeader } from "@/components/ui/page/PageHeader";
@@ -22,9 +21,9 @@ import { navigateBack } from "@/lib/navigation/backNavigation";
 import { flagColor } from "@/utils/status";
 import { tr } from "@/i18n";
 
-interface Form { code: string; name: string; departmentId: string; titlePositionId: string; description: string; jurisdiction: string; seniorManagement: boolean }
-const EMPTY: Form = { code: "", name: "", departmentId: "", titlePositionId: "", description: "", jurisdiction: "", seniorManagement: false };
-const formOf = (r: TrainingJobRole): Form => ({ code: r.code, name: r.name, departmentId: r.departmentId, titlePositionId: r.titlePositionId ?? "", description: r.description ?? "", jurisdiction: r.jurisdiction ?? "", seniorManagement: Boolean(r.seniorManagement) });
+interface Form { code: string; name: string; departmentId: string; titlePositionId: string; description: string; jurisdiction: string }
+const EMPTY: Form = { code: "", name: "", departmentId: "", titlePositionId: "", description: "", jurisdiction: "" };
+const formOf = (r: TrainingJobRole): Form => ({ code: r.code, name: r.name, departmentId: r.departmentId, titlePositionId: r.titlePositionId ?? "", description: r.description ?? "", jurisdiction: r.jurisdiction ?? "" });
 
 /**
  * New and edit of a Work Position (SOP.0003 5.3.1 uses the Work Positions in the training matrix; who keeps the list is a rule of the system: Training Administration).
@@ -68,7 +67,7 @@ export function TrainingJobRoleEditorView() {
     try {
       const saved = await trainingJobRoleApi.save(id ?? null, {
         code: isNew ? form.code.trim() : undefined, name: form.name.trim(), departmentId: isNew ? form.departmentId : undefined, titlePositionId: form.titlePositionId || null,
-        description: form.description.trim(), jurisdiction: form.jurisdiction.trim(), active: role?.active ?? true, version: role?.version, seniorManagement: form.seniorManagement,
+        description: form.description.trim(), jurisdiction: form.jurisdiction.trim(), active: role?.active ?? true, version: role?.version,
       });
       showToast({ type: "success", title: isNew ? "Work Position created" : "Work Position saved", message: saved.name });
       // a new one is opened for editing in place of the empty form, so that Back leads to the list and its Audit Trail can be read
@@ -127,9 +126,6 @@ export function TrainingJobRoleEditorView() {
                 {/* each long text has a row of its own, so there is room to write */}
                 <FormField label={tr("Description of the Work Position")} hint={tr("What the Work Position is.")}><Textarea rows={6} value={form.description} onChange={(e) => change({ description: e.target.value })} /></FormField>
                 <FormField label={tr("Jurisdiction")} hint={tr("The starting text of the jurisdiction in a new job assignment (APD.0024); it can be changed in the draft.")}><Textarea rows={6} value={form.jurisdiction} onChange={(e) => change({ jurisdiction: e.target.value })} /></FormField>
-                <FormField label={tr("Senior management")} hint={tr("The matrix of a senior management position (for example quality management or production management) is built by QA; the head of department cannot change its column.")}>
-                  <Checkbox checked={form.seniorManagement} onChange={(c) => change({ seniorManagement: c })} label={tr("A senior management position")} />
-                </FormField>
               </div>
             )}
             {id && tab === "audit" && <AuditTrailTab entityId={id} entityType="TRAINING_JOB_ROLE" />}

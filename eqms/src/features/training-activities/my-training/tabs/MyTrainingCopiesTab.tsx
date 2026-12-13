@@ -35,7 +35,7 @@ export function MyTrainingCopiesTab() {
   };
   const columns: DataTableColumn<TrainingMyCopy>[] = [
     { id: "no", header: "No.", locked: true, cell: (_r, i) => (table.currentPage - 1) * table.itemsPerPage + i + 1 },
-    { id: "type", header: "Type", sort: sorted("type"), cell: (r) => TYPE_LABEL[r.objectType] },
+    { id: "type", header: "Type", sort: sorted("type"), cell: (r) => tr(TYPE_LABEL[r.objectType]) },
     {
       id: "name",
       header: "Reference",

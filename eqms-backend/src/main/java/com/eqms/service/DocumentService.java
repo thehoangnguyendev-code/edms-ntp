@@ -1248,16 +1248,6 @@ public class DocumentService {
         boolean approversChanged = !sameParticipantIds(document, "APPROVER", request == null ? null : request.approverUserIds());
         boolean relatedDocumentsChanged = !sameRelationIds(document, "RELATED", request == null ? null : request.relatedDocumentIds());
         boolean correlatedDocumentsChanged = !sameRelationIds(document, "CORRELATED", request == null ? null : request.correlatedDocumentIds());
-        LocalDate previousReviewDate = document.getReviewDate();
-        LocalDate requestedReviewDate = request == null || !StringUtils.hasText(request.reviewDate())
-                ? document.getReviewDate()
-                : parseDate(request.reviewDate());
-        // Review Date is required when configuring the next (upgrade) revision: it is entered manually and
-        // never calculated, so a document without one cannot be prepared for upgrade.
-        if (requestedReviewDate == null) {
-            throw new IllegalArgumentException("Review Date is required");
-        }
-        boolean reviewDateChanged = !Objects.equals(document.getReviewDate(), requestedReviewDate);
 
         boolean previousRequiresTraining = document.isRequiresTraining();
         Integer previousTrainingPeriodDays = document.getTrainingPeriodDays();
@@ -1346,7 +1336,7 @@ public class DocumentService {
                 : request.description();
         boolean descriptionChanged = !Objects.equals(normalizeString(previousDescription), normalizeString(requestedDescription));
 
-        boolean metadataChanged = reviewDateChanged || trainingChanged || authorChanged || coAuthorsChanged
+        boolean metadataChanged = trainingChanged || authorChanged || coAuthorsChanged
                 || periodicReviewCycleChanged || periodicReviewNotificationChanged || descriptionChanged;
 
         // What can be checked without the signature is checked first, so a request that cannot succeed never spends the user's one-time token.
@@ -1420,9 +1410,6 @@ public class DocumentService {
         if (correlatedDocumentsChanged) {
             replaceActiveDocumentRelations(document, "CORRELATED", request.correlatedDocumentIds());
         }
-        if (reviewDateChanged) {
-            document.setReviewDate(requestedReviewDate);
-        }
         if (trainingChanged) {
             document.setRequiresTraining(requestedRequiresTraining);
             document.setTrainingPeriodDays(requestedTrainingPeriodDays);
@@ -1475,10 +1462,6 @@ public class DocumentService {
         if (correlatedDocumentsChanged) {
             changes.add(new AuditTrailChangeResponse("Correlated Documents (Next Revision)",
                     previousCorrelatedNames, currentRelationLabels(documentId, "CORRELATED")));
-        }
-        if (reviewDateChanged) {
-            changes.add(new AuditTrailChangeResponse("Review Date",
-                    DateTimeFormatUtils.formatDate(previousReviewDate), DateTimeFormatUtils.formatDate(requestedReviewDate)));
         }
         if (trainingChanged) {
             changes.add(new AuditTrailChangeResponse("Requires Training", String.valueOf(previousRequiresTraining), String.valueOf(requestedRequiresTraining)));

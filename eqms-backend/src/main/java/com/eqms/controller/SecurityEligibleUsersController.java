@@ -51,7 +51,6 @@ public class SecurityEligibleUsersController {
             "documents.document.configure_initial_workflow",
             "documents.document.configure_next_metadata",
             "documents.document.edit_metadata",
-            "documents.document.update_metadata",
             "documents.revision.configure_next_reviewers",
             "documents.revision.configure_next_approvers",
             "documents.revision.update_draft_metadata",

@@ -31,6 +31,12 @@ export const auditTrailReview = (navigate?: NavigateFn): BreadcrumbItem[] => [
   { label: "Periodic Review", isActive: true },
 ];
 
+export const auditTrailIntegrity = (navigate?: NavigateFn): BreadcrumbItem[] => [
+  dashboard(navigate),
+  { label: "Audit Trail", onClick: () => navigate?.(ROUTES.AUDIT_TRAIL) },
+  { label: "Integrity Seals", isActive: true },
+];
+
 export const auditTrailReviewCampaignDetail = (navigate?: NavigateFn): BreadcrumbItem[] => [
   dashboard(navigate),
   { label: "Audit Trail", onClick: () => navigate?.(ROUTES.AUDIT_TRAIL) },

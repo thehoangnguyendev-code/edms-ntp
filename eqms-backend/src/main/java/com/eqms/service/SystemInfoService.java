@@ -1,5 +1,6 @@
 package com.eqms.service;
 
+import com.eqms.config.PqcRuntimeProbe;
 import com.eqms.dto.settings.SystemInfoResponse;
 import com.eqms.dto.settings.SystemInfoResponse.DatabaseInfo;
 import com.eqms.dto.settings.SystemInfoResponse.ServerInfo;
@@ -35,6 +36,8 @@ public class SystemInfoService {
 
     private static final Logger log = LoggerFactory.getLogger(SystemInfoService.class);
     private static final String UNKNOWN = "—";
+    /** Spring's BCryptPasswordEncoder default, the one AuthBeansConfig builds. */
+    private static final int BCRYPT_STRENGTH = 10;
 
     private final Environment environment;
     private final DataSource dataSource;
@@ -159,7 +162,29 @@ public class SystemInfoService {
                 classPackageVersion("io.lettuce.core.RedisClient")));
         stack.add(new TechComponent("minio", "MinIO SDK", "Object Storage",
                 classPackageVersion("io.minio.MinioClient")));
+        // Security libraries and algorithms the application itself uses; versions are read from the running classes.
+        stack.add(new TechComponent("bouncycastle", "Bouncy Castle (ML-DSA-65)", "Post-Quantum Signature",
+                bouncyCastleVersion()));
+        stack.add(new TechComponent("jvm-tls", "Java TLS (outgoing)", "Post-Quantum Key Exchange",
+                PqcRuntimeProbe.jvmSupportsHybridTls() ? PqcRuntimeProbe.HYBRID_GROUP : "X25519"));
+        stack.add(new TechComponent("jjwt", "JJWT", "Token Signing",
+                classPackageVersion("io.jsonwebtoken.Jwts")));
+        stack.add(new TechComponent("bcrypt", "BCrypt", "Password Hashing",
+                "cost " + BCRYPT_STRENGTH));
         return stack;
+    }
+
+    private static String bouncyCastleVersion() {
+        String packaged = classPackageVersion("org.bouncycastle.jce.provider.BouncyCastleProvider");
+        if (!UNKNOWN.equals(packaged)) {
+            return packaged;
+        }
+        try {
+            // The provider reports the number 1.8 for release 1.80, so it is printed with two decimals.
+            return String.format(java.util.Locale.ROOT, "%.2f", new org.bouncycastle.jce.provider.BouncyCastleProvider().getVersion());
+        } catch (Throwable t) {
+            return UNKNOWN;
+        }
     }
 
     /* ---- helpers ---- */

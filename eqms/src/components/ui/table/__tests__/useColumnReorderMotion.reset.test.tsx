@@ -51,7 +51,7 @@ describe("Reset to default", () => {
 });
 
 describe("Custom Column drawer", () => {
-  it("lists Expand as a structural column with its own pin control", async () => {
+  it("lists Expand as a structural column, pinned by default, with its own pin control", async () => {
     const withExpand: DataTableColumn<Row>[] = [{ id: "expand", header: "", label: "Expand", locked: true, cell: () => "+" }, ...columns];
     render(<ToastProvider><DataTable rows={rows} columns={withExpand} getRowKey={(r) => r.id} customizable={{ tableKey: "t2" }} /></ToastProvider>);
     await waitFor(() => expect(screen.getAllByRole("columnheader").length).toBeGreaterThan(3));
@@ -61,7 +61,7 @@ describe("Custom Column drawer", () => {
 
     expect(screen.getAllByText("No.").length).toBeGreaterThan(0);
     expect(screen.getByText("Expand")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Pin Expand" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: "Unpin Expand" })).toHaveAttribute("aria-pressed", "true"); // pinned by default
     expect(screen.getAllByRole("columnheader").length).toBe(5);
   });
 });

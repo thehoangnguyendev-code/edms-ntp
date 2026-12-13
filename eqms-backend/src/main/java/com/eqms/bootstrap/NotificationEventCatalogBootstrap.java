@@ -114,7 +114,7 @@ public class NotificationEventCatalogBootstrap implements ApplicationRunner {
                 policy.setSendFromTime(DEFAULT_SEND_FROM.get(seed.code()));
                 policy.setEventCode(seed.code());
                 String enabledChannels = "EMAIL".equals(supportedChannels(seed)) ? "EMAIL"
-                        : com.eqms.service.NotificationDefaultChannels.of(seed.code(), supportedChannels(seed));
+                        : com.eqms.service.NotificationDefaultChannels.of(supportedChannels(seed));
                 policy.setStatus(seed.status() == null ? NotificationPolicy.STATUS_ACTIVE : seed.status());
                 policy.setEnabledChannels(enabledChannels);
                 policy.setRecipientRules(seed.rules() != null ? seed.rules() : buildDefaultRecipientRules(seed.defaultRecipientRoles()));
@@ -201,6 +201,10 @@ public class NotificationEventCatalogBootstrap implements ApplicationRunner {
         if (ACCOUNT_EMAIL_CONTENT.containsKey(seed.code())) return ACCOUNT_EMAIL_CONTENT.get(seed.code());
         if (REPORT_TEMPLATE_REJECTED.equals(seed.code())) return new String[]{"[EQMS] Report Template Rejected: {{entityName}}",
                 "<p>The report template <b>{{entityName}}</b> was rejected by {{actorName}}.</p><p><b>Reason:</b> {{actionComment}}</p><p>Change the template and submit it again: {{actionUrl}}</p>"};
+        if ("report.template_cancelled".equals(seed.code())) return new String[]{"[EQMS] Report Template Cancelled: {{entityName}}",
+                "<p>The report template <b>{{entityName}}</b> was cancelled by {{actorName}}.</p><p><b>Reason:</b> {{actionComment}}</p><p>It stays on record and cannot be used: {{actionUrl}}</p>"};
+        if ("report.template_obsoleted".equals(seed.code())) return new String[]{"[EQMS] Report Template Obsoleted: {{entityName}}",
+                "<p>The report template <b>{{entityName}}</b> was made obsolete by {{actorName}}.</p><p><b>Reason:</b> {{actionComment}}</p><p>No report can be made from it any more and its schedules stop: {{actionUrl}}</p>"};
         if (TRAINING_SESSION_EMAIL.containsKey(seed.code())) return TRAINING_SESSION_EMAIL.get(seed.code());
         if (EMAIL_CONTENT.containsKey(seed.code())) return EMAIL_CONTENT.get(seed.code());
         if (seed.variables().startsWith(AUDIT_VARS)) return new String[]{"[EQMS] " + seed.name(), "<p>" + AUDIT_SUMMARY + "</p>"};
@@ -260,7 +264,7 @@ public class NotificationEventCatalogBootstrap implements ApplicationRunner {
             NotificationPolicy policy = new NotificationPolicy();
             policy.setEventCode(legacy.code());
             policy.setStatus(NotificationPolicy.STATUS_ACTIVE);
-            policy.setEnabledChannels(com.eqms.service.NotificationDefaultChannels.of(legacy.code(), "IN_APP,EMAIL"));
+            policy.setEnabledChannels(com.eqms.service.NotificationDefaultChannels.of("IN_APP,EMAIL"));
             policy.setRecipientRules(buildDefaultRecipientRules(new String[]{"RECIPIENT"}));
             policy.setDigestMode(NotificationPolicy.DIGEST_IMMEDIATE);
             policy.setEscalationEnabled(false);
@@ -459,7 +463,7 @@ public class NotificationEventCatalogBootstrap implements ApplicationRunner {
     /** DC-DUTY-REMINDERS-2026-12-02: the notices whose module composes the text in English and in Vietnamese (titleVi, messageVi): the Vietnamese wording of the event shows those. */
     private static final String BILINGUAL_VARS = ",titleVi,messageVi";
     static final java.util.Set<String> BILINGUAL_EVENTS = java.util.Set.of("document.review_plan_due", "document.effective_list_due", "controlled_copy.list_due", "training.periodic_requirement_due",
-            "training.matrix_review_due", "training.personnel_event", "backup.alert");
+            "training.matrix_review_due", "training.personnel_event", "backup.alert", "system.monitoring_alert");
     /** What the Audit Trail raises says, in its own words: what was done, to which record, by whom, with which comment (the wording an administrator edits). */
     static final String AUDIT_SUMMARY = "{{actionName}}: {{entityName}} by {{actorName}}. {{actionComment}}";
     /** REPORT-TEMPLATE-REJECT-NOTICE-2026-11-15: the author is told which template was rejected, by whom, and the reason in so many words (migration V790 does the same for a database that has the event). */
@@ -468,7 +472,9 @@ public class NotificationEventCatalogBootstrap implements ApplicationRunner {
     private static final java.util.Map<String, String[]> AUDIT_WORDING = java.util.Map.of(
             "user.account_created", new String[]{"Your account was created", "An account was created for you in {{systemName}}. Sign in with the details your administrator gave you."},
             "user.account_reinstated", new String[]{"Your account was reinstated", "Your {{systemName}} account was reinstated. You can sign in again."},
-            "user.time_limited_access_changed", new String[]{"Your time-limited access changed", "{{actionName}}. {{actionComment}}"});
+            "user.time_limited_access_changed", new String[]{"Your time-limited access changed", "{{actionName}}. {{actionComment}}"},
+            "report.template_cancelled", new String[]{"Report Template Cancelled", "{{entityName}} was cancelled by {{actorName}}. Reason: {{actionComment}}"},
+            "report.template_obsoleted", new String[]{"Report Template Obsoleted", "{{entityName}} was made obsolete by {{actorName}}. Reason: {{actionComment}}"});
     static final String REPORT_TEMPLATE_REJECTED_SUMMARY = "{{entityName}} was rejected by {{actorName}}. Reason: {{actionComment}}";
     private static final String AUDIT_VARS = PASS_THROUGH_VARS + ",actorName,entityName,actionComment,actionName";
 
@@ -486,6 +492,10 @@ public class NotificationEventCatalogBootstrap implements ApplicationRunner {
             rules.addObject().put("type", "RECIPIENT");
             if (com.eqms.service.OperationalNotificationEvents.RECALL_OVERDUE.equals(event.code())) {
                 rules.addObject().put("type", "PERMISSION").put("value", "documents.controlled_copy.recall");
+            }
+            if (com.eqms.service.OperationalNotificationEvents.SYSTEM_MONITORING_ALERT.equals(event.code())) {
+                // held by the administrator only: whoever looks after the server, not everyone who may look at its information
+                rules.addObject().put("type", "PERMISSION").put("value", "security.access_profiles.assign");
             }
             all.add(new EventSeed(event.code(), event.name(), event.description(), event.module(), event.priority(),
                     "NOTIFY", event.module(), event.channels(), BILINGUAL_EVENTS.contains(event.code()) ? PASS_THROUGH_VARS + BILINGUAL_VARS : PASS_THROUGH_VARS, new String[]{"RECIPIENT"}, "{{title}}", "{{message}}", rules, null));
@@ -550,7 +560,7 @@ public class NotificationEventCatalogBootstrap implements ApplicationRunner {
                 ),
                 new EventSeed(
                         "document.training_completed", "Revision Training Completed",
-                        "The training of a revision was confirmed as completed; the revision is Ready for Publishing. Told in-app to Document Control (the e-mail is Document Ready for Publishing).",
+                        "The training of a revision was confirmed as completed; the revision is Ready for Publishing. Told to Document Control.",
                         "DOCUMENT_CONTROL", NotificationEventDefinition.PRIORITY_MEDIUM,
                         "TRAINING_COMPLETE", "DOCUMENT_REVISION", "IN_APP", STD_VARS,
                         new String[]{"RECIPIENT"},
@@ -566,7 +576,7 @@ public class NotificationEventCatalogBootstrap implements ApplicationRunner {
                 ),
                 new EventSeed(
                         "document.my_action_done", "Your Action on a Revision Confirmed",
-                        "A short confirmation, in the app only, to the person who submitted, reviewed, approved, rejected, published or uploaded.",
+                        "A short confirmation to the person who submitted, reviewed, approved, rejected, published or uploaded.",
                         "DOCUMENT_CONTROL", NotificationEventDefinition.PRIORITY_LOW,
                         "CONFIRM_ACTION", "DOCUMENT_REVISION", "IN_APP", STD_VARS + ",workflowAction",
                         new String[]{"ACTOR"},
@@ -665,10 +675,10 @@ public class NotificationEventCatalogBootstrap implements ApplicationRunner {
                 ),
                 new EventSeed(
                         "document.periodic_review_due", "Document Periodic Review Due",
-                        "A published document is approaching its periodic review date.",
+                        "An effective document is approaching its Review Date, or has passed it without a recorded periodic review.",
                         "DOCUMENT_CONTROL", NotificationEventDefinition.PRIORITY_MEDIUM,
                         "REVIEW_DUE", "DOCUMENT", "IN_APP", STD_VARS + ",reviewDate,reviewStatus",
-                        new String[]{"OWNER", "AFFECTED_USERS"},
+                        new String[]{"WORKFLOW_COORDINATOR", "AUTHOR", "CO_AUTHOR", "DEPARTMENT_HEAD"},
                         "Periodic review due", "{{documentNumber}} — {{documentTitle}} {{reviewStatus}} {{reviewDate}}."
                 ),
 

@@ -241,6 +241,11 @@ export const auditTrailApi = {
     return response.data;
   },
 
+  getIntegritySeals: async (params: { page: number; limit: number }): Promise<{ overview: IntegritySealOverview; pagination: AuditTrailPageResponse<IntegritySealRow>['pagination'] }> => {
+    const r = await api.get<{ overview: IntegritySealOverview; pagination: AuditTrailPageResponse<IntegritySealRow>['pagination'] }>(`${ENDPOINT}/integrity`, { params });
+    return r.data;
+  },
+
   // ─── Review campaigns (periodic QA review, EU-GMP Annex 11 §9) ────────────────
 
   listReviewCampaigns: async (): Promise<AuditTrailReviewCampaignSummary[]> => {
@@ -373,6 +378,45 @@ export interface AuditTrailReviewCampaignSummary {
   totalItems: number;
   pendingItems: number;
   createdAt: string;
+}
+
+export interface IntegritySealRow {
+  seq: number;
+  periodStart: string;
+  periodEnd: string;
+  rowCount: number;
+  algorithm: string;
+  keyId: string;
+  merkleRoot: string;
+  sealHash: string;
+  createdAt: string;
+}
+
+/** What a check found: a stable code and the numbers it needs; the screen words it. */
+export interface IntegritySealProblem {
+  seq: number;
+  code: "SEQUENCE_GAP" | "CHAIN_BROKEN" | "PERIOD_GAP" | "HASH_MISMATCH" | "KEY_UNKNOWN" | "SIGNATURE_INVALID" | "ROWS_COUNT_CHANGED" | "ROWS_CHANGED";
+  sealedRows: number | null;
+  foundRows: number | null;
+  keyId: string | null;
+}
+
+export interface IntegritySealCheck {
+  checkedAt: string;
+  sealsChecked: number;
+  rowsRecomputedForSeals: number;
+  problems: IntegritySealProblem[];
+}
+
+export interface IntegritySealOverview {
+  enabled: boolean;
+  algorithm: string;
+  totalSeals: number;
+  totalRowsSealed: number;
+  newestSealAt: string | null;
+  /** The last scheduled check since the server started; null until it has run. */
+  lastCheck: IntegritySealCheck | null;
+  seals: IntegritySealRow[];
 }
 
 export interface AuditTrailPageResponse<T> {

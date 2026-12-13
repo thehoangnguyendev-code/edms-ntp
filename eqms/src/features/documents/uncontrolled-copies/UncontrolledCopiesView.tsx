@@ -24,8 +24,8 @@ import { Select } from "@/components/ui/select/Select";
 import { DateRangePicker } from "@/components/ui/datetime-picker/DateRangePicker";
 import {
   FilterDrawer,
-  FilterAccordionItem,
 } from "@/components/ui/filter/FilterDrawer";
+import { rangeSummary, selectionSummary } from "@/components/ui/filter/filterSummary";
 import { PortalDropdownMenu, DropdownMenuItem } from "@/components/ui/dropdown";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { SectionLoading } from "@/components/ui/loading/Loading";
@@ -148,16 +148,6 @@ export const UncontrolledCopiesView: React.FC<{
   const [totalPages, setTotalPages] = useState(1);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
-  const [expandedSections, setExpandedSections] = useState<Set<string>>(
-    new Set(["status", "dates"]),
-  );
-  const toggleSection = (section: string) =>
-    setExpandedSections((prev) => {
-      const next = new Set(prev);
-      if (next.has(section)) next.delete(section);
-      else next.add(section);
-      return next;
-    });
 
 
   useUrlStateSync({ searchParams, setSearchParams, read: (searchParams) => {
@@ -649,104 +639,19 @@ export const UncontrolledCopiesView: React.FC<{
             isOpen={isFilterDrawerOpen}
             onClose={() => setIsFilterDrawerOpen(false)}
             onClear={clearFilters}
-            onApply={() => setIsFilterDrawerOpen(false)}
-          >
-            <FilterAccordionItem
-              label={tr("Status")}
-              isExpanded={expandedSections.has("status")}
-              onToggle={() => toggleSection("status")}
-              disabled={viewType !== "all"}
-            >
-              <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-                {(viewType === "all"
+            fields={[
+              { id: "statusFilter", label: tr("Status"), value: statusFilter, options: (viewType === "all"
                   ? statusOptions
                   : statusOptions.filter(
                       (opt) => opt.value === VIEW_STATUS[viewType],
                     )
-                ).map((opt) => (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => {
-                      setStatusFilter(opt.value);
-                      setCurrentPage(1);
-                    }}
-                    className={cn(
-                      "text-left px-3 py-2 rounded-lg text-sm border transition-colors",
-                      statusFilter === opt.value
-                        ? "border-emerald-500 bg-emerald-50 text-emerald-700 font-medium"
-                        : "border-slate-200 text-slate-700 hover:bg-slate-50",
-                    )}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-            </FilterAccordionItem>
-            <FilterAccordionItem
-              label={tr("Requested Date Range")}
-              isExpanded={expandedSections.has("dates")}
-              onToggle={() => toggleSection("dates")}
-            >
-              <div className="pt-1 pb-4">
-                <DateRangePicker
-                  startDate={createdFrom}
-                  endDate={createdTo}
-                  onStartDateChange={(val) => {
-                    setCreatedFrom(val);
-                    setCurrentPage(1);
-                  }}
-                  onEndDateChange={(val) => {
-                    setCreatedTo(val);
-                    setCurrentPage(1);
-                  }}
-                  placeholder={tr("Select date range")}
-                />
-              </div>
-            </FilterAccordionItem>
-            <FilterAccordionItem
-              label={tr("Distributed Date Range")}
-              isExpanded={expandedSections.has("distributedDates")}
-              onToggle={() => toggleSection("distributedDates")}
-            >
-              <div className="pt-1 pb-4">
-                <DateRangePicker
-                  startDate={distributedFrom}
-                  endDate={distributedTo}
-                  onStartDateChange={(val) => {
-                    setDistributedFrom(val);
-                    setCurrentPage(1);
-                  }}
-                  onEndDateChange={(val) => {
-                    setDistributedTo(val);
-                    setCurrentPage(1);
-                  }}
-                  placeholder={tr("Select date range")}
-                />
-              </div>
-            </FilterAccordionItem>
-            <FilterAccordionItem
-              label={tr("Valid Until Date Range")}
-              isExpanded={expandedSections.has("validDates")}
-              onToggle={() => toggleSection("validDates")}
-            >
-              <div className="pt-1 pb-4">
-                <DateRangePicker
-                  startDate={validFrom}
-                  endDate={validTo}
-                  onStartDateChange={(val) => {
-                    setValidFrom(val);
-                    setCurrentPage(1);
-                  }}
-                  onEndDateChange={(val) => {
-                    setValidTo(val);
-                    setCurrentPage(1);
-                  }}
-                  placeholder={tr("Select date range")}
-                />
-              </div>
-            </FilterAccordionItem>
-          </FilterDrawer>
+                ), onChange: (value: string) => setStatusFilter(value), disabled: viewType !== "all" },
+              { id: "createdFrom", type: "dateRange", label: tr("Requested Date Range"), from: createdFrom, to: createdTo, onChange: (from, to) => { setCreatedFrom(from); setCreatedTo(to); }, placeholder: tr("Select date range") },
+              { id: "distributedFrom", type: "dateRange", label: tr("Distributed Date Range"), from: distributedFrom, to: distributedTo, onChange: (from, to) => { setDistributedFrom(from); setDistributedTo(to); }, placeholder: tr("Select date range") },
+              { id: "validFrom", type: "dateRange", label: tr("Valid Until Date Range"), from: validFrom, to: validTo, onChange: (from, to) => { setValidFrom(from); setValidTo(to); }, placeholder: tr("Select date range") },
+            ]}
+            onApplied={() => setCurrentPage(1)}
+          />
 
           <div className="flex-1 flex flex-col relative">
             <DataTable

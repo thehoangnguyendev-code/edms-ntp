@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useToast } from "@/components/ui/toast";
 import { settingsApi, type PermissionCatalogGroup as PermissionCatalogGroupResponse } from "@/api/settings";
-import { normalizePermissionDescriptor } from "@/utils/permissionDisplay";
 import type { PermissionAction, PermissionGroup, PermissionRiskLevel } from "./permission-types";
 
 const normalizeAction = (action?: string): PermissionAction => {
@@ -23,14 +22,13 @@ export const mapCatalogGroup = (group: PermissionCatalogGroupResponse): Permissi
   description: group.description,
   order: group.permissions[0]?.order ?? 0,
   permissions: group.permissions.map((permission) => {
-    const normalized = normalizePermissionDescriptor(permission.code, permission.name, permission.description);
     return {
       id: permission.code,
       module: permission.module,
       resource: permission.resource || permission.group || permission.module,
       action: normalizeAction(permission.action),
-      label: normalized.label,
-      description: normalized.description,
+      label: permission.name,
+      description: permission.description,
       riskLevel: normalizeRiskLevel(permission.riskLevel),
       requiresAudit: permission.requiresAudit,
       requiresESign: Boolean(permission.requiresESign),

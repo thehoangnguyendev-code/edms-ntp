@@ -41,9 +41,9 @@ import { getAuditActionBadgeClass } from "@/components/audit-trail/utils/actionB
 import { getDefaultAuditTrailDateRange } from "@/components/audit-trail/utils/dateRange";
 import { AUDIT_ACTION_VERBS } from "./utils/auditActionVerbs";
 import {
-  FilterAccordionItem,
   FilterDrawer,
 } from "@/components/ui/filter/FilterDrawer";
+import { rangeSummary, selectionSummary } from "@/components/ui/filter/filterSummary";
 import { FilterOptionButton } from "@/components/ui/filter/FilterOptionButton";
 import type { AuditTrailRecord } from "@/types/auditTrail.types";
 import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
@@ -179,9 +179,6 @@ export const AuditTrailView: React.FC<{ userId?: string }> = ({ userId }) => {
   } = usePortalDropdown();
   const { scrollerRef, isDragging, dragEvents } = useTableDragScroll();
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
-  const [expandedSections, setExpandedSections] = useState<Set<string>>(
-    new Set(["module", "action", "user", "signature", "date"]),
-  );
 
   useUrlStateSync({ searchParams, setSearchParams, enabled: !embedded, read: (searchParams) => {
     const defaults = getDefaultAuditTrailDateRange();
@@ -222,17 +219,6 @@ export const AuditTrailView: React.FC<{ userId?: string }> = ({ userId }) => {
     return params;
   } });
 
-  const toggleSection = (section: string) => {
-    setExpandedSections((prev) => {
-      const next = new Set(prev);
-      if (next.has(section)) {
-        next.delete(section);
-      } else {
-        next.add(section);
-      }
-      return next;
-    });
-  };
 
   const handleClearFilters = () => {
     setSearchQuery("");
@@ -477,14 +463,14 @@ export const AuditTrailView: React.FC<{ userId?: string }> = ({ userId }) => {
       label: tr("Module"),
       value: moduleFilter,
       options: MODULE_OPTIONS,
-      onChange: (value) => setModuleFilter(String(value)),
+      onChange: (value: string) => setModuleFilter(String(value)),
     },
     {
       id: "actionFilter",
       label: tr("Action Type"),
       value: String(actionFilter),
       options: actionOptions,
-      onChange: (value) => setActionFilter(String(value)),
+      onChange: (value: string) => setActionFilter(String(value)),
     },
     ...(embedded ? [] : [{
       id: "userFilter",
@@ -503,7 +489,7 @@ export const AuditTrailView: React.FC<{ userId?: string }> = ({ userId }) => {
         { label: "Yes", value: "Yes" },
         { label: "No", value: "No" },
       ],
-      onChange: (value) => setESignatureFilter(value as "All" | "Yes" | "No"),
+      onChange: (value: string) => setESignatureFilter(value as "All" | "Yes" | "No"),
     },
   ]}
   dates={[
@@ -962,122 +948,19 @@ export const AuditTrailView: React.FC<{ userId?: string }> = ({ userId }) => {
         isOpen={isFilterDrawerOpen}
         onClose={() => setIsFilterDrawerOpen(false)}
         onClear={handleClearFilters}
-        onApply={() => setIsFilterDrawerOpen(false)}
-      >
-        <FilterAccordionItem
-          label={tr("Module")}
-          isExpanded={expandedSections.has("module")}
-          onToggle={() => toggleSection("module")}
-        >
-          <div className="grid grid-cols-1 gap-2 pt-1 pb-4 max-h-60 overflow-y-auto pr-1">
-            {MODULE_OPTIONS.map((opt) => (
-              <FilterOptionButton
-                key={opt.value}
-                label={opt.label}
-                isSelected={moduleFilter === opt.value}
-                onClick={() => {
-                  setModuleFilter(opt.value);
-                  setCurrentPage(1);
-                }}
-              />
-            ))}
-          </div>
-        </FilterAccordionItem>
-
-        <FilterAccordionItem
-          label={tr("Action Type")}
-          isExpanded={expandedSections.has("action")}
-          onToggle={() => toggleSection("action")}
-        >
-          <div className="grid grid-cols-1 gap-2 pt-1 pb-4 max-h-60 overflow-y-auto pr-1">
-            {actionOptions.map((opt) => (
-              <FilterOptionButton
-                key={opt.value}
-                label={opt.label}
-                isSelected={actionFilter === opt.value}
-                onClick={() => {
-                  setActionFilter(opt.value);
-                  setCurrentPage(1);
-                }}
-              />
-            ))}
-          </div>
-        </FilterAccordionItem>
-
-        {!embedded && <FilterAccordionItem
-          label={tr("User")}
-          isExpanded={expandedSections.has("user")}
-          onToggle={() => toggleSection("user")}
-        >
-          <div className="grid grid-cols-1 gap-2 pt-1 pb-4 max-h-60 overflow-y-auto pr-1">
-            {isUserOptionsLoading ? (
-              <div className="text-xs text-slate-500 py-2">
-                {tr("Loading users...")}
-              </div>
-            ) : (
-              userOptions.map((opt) => (
-                <FilterOptionButton
-                  key={opt.value}
-                  label={opt.label}
-                  isSelected={userFilter === opt.value}
-                  onClick={() => {
-                    setUserFilter(opt.value);
-                    setCurrentPage(1);
-                  }}
-                />
-              ))
-            )}
-          </div>
-        </FilterAccordionItem>}
-
-        <FilterAccordionItem
-          label={tr("E-Signature")}
-          isExpanded={expandedSections.has("signature")}
-          onToggle={() => toggleSection("signature")}
-        >
-          <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-            {[
+        fields={[
+          { id: "moduleFilter", label: tr("Module"), value: moduleFilter, options: MODULE_OPTIONS, onChange: (value: string) => setModuleFilter(value) },
+          { id: "actionFilter", label: tr("Action Type"), value: actionFilter, options: actionOptions, onChange: (value: string) => setActionFilter(value) },
+          { id: "eSignatureFilter", label: tr("E-Signature"), value: eSignatureFilter, options: [
               { label: "All", value: "All" },
               { label: "Yes", value: "Yes" },
               { label: "No", value: "No" },
-            ].map((opt) => (
-              <FilterOptionButton
-                key={opt.value}
-                label={opt.label}
-                isSelected={eSignatureFilter === opt.value}
-                onClick={() => {
-                  setESignatureFilter(opt.value as "All" | "Yes" | "No");
-                  setCurrentPage(1);
-                }}
-              />
-            ))}
-          </div>
-        </FilterAccordionItem>
-
-        <FilterAccordionItem
-          label={tr("Date Range")}
-          isExpanded={expandedSections.has("date")}
-          onToggle={() => toggleSection("date")}
-        >
-          <div className="pt-2 pb-4">
-            <DateRangePicker
-              label=""
-              startDate={dateFrom}
-              endDate={dateTo}
-              onStartDateChange={(value) => {
-                setDateFrom(value);
-                setCurrentPage(1);
-              }}
-              onEndDateChange={(value) => {
-                setDateTo(value);
-                setCurrentPage(1);
-              }}
-              placeholder={tr("Select date range")}
-              includeTime
-            />
-          </div>
-        </FilterAccordionItem>
-      </FilterDrawer>
+            ], onChange: (value: string) => setESignatureFilter(value as "All" | "Yes" | "No") },
+          { id: "dateFrom", type: "dateRange", label: tr("Date Range"), from: dateFrom, to: dateTo, onChange: (from, to) => { setDateFrom(from); setDateTo(to); }, placeholder: tr("Select date range") },
+          { id: "chosenUser", label: tr("User"), value: userFilter, options: userOptions, loading: isUserOptionsLoading ? tr("Loading users...") : undefined, onChange: (value: string) => setUserFilter(value), visible: !embedded },
+        ]}
+        onApplied={() => setCurrentPage(1)}
+      />
     </div>
   );
 };

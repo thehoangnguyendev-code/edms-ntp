@@ -12,7 +12,7 @@ import { navigationApi } from "@/api/navigation";
 import { TabNav, type TabItem } from "@/components/ui/tabs";
 import { PermissionTableView } from "./PermissionTableView";
 import { Reveal } from "./Reveal";
-import { tr, trFormat } from "@/i18n";
+import { getCatalogLanguage, tr, trFormat } from "@/i18n";
 
 /** The choice between the cards and the table is a preference of the person, kept in this browser (nothing depends on it, so a refused storage is ignored). */
 const VIEW_STORAGE_KEY = "eqms.permission-explorer.view";
@@ -101,20 +101,31 @@ export const PermissionSplitExplorer: React.FC<
     const loadFilteredCatalog = async () => {
       setIsCatalogLoading(true);
       try {
-        const catalog = await settingsApi.getPermissionCatalog(
-          undefined,
-          debouncedSearch.trim() || undefined,
-        );
+        const catalog = await settingsApi.getPermissionCatalog();
         if (!cancelled) setCatalogGroups(catalog.map(mapCatalogGroup));
       } catch (error) {
-        if (import.meta.env.DEV) console.error("Failed to filter permission catalog", error);
+        if (import.meta.env.DEV) console.error("Failed to load permission catalog", error);
       } finally {
         if (!cancelled) setIsCatalogLoading(false);
       }
     };
     void loadFilteredCatalog();
     return () => { cancelled = true; };
-  }, [debouncedSearch]);
+  }, []);
+
+  // Searched here and not on the server: the server only holds the English words, and the cards show them in the chosen language.
+  const language = getCatalogLanguage();
+  const matchingGroups = useMemo(() => {
+    void language;
+    const term = debouncedSearch.trim().toLocaleLowerCase("vi");
+    if (!term) return catalogGroups;
+    const matches = (permission: Permission) =>
+      [permission.id, permission.label, permission.description, tr(permission.label), tr(permission.description ?? "")]
+        .some((text) => text?.toLocaleLowerCase("vi").includes(term));
+    return catalogGroups
+      .map((group) => ({ ...group, permissions: group.permissions.filter(matches) }))
+      .filter((group) => group.permissions.length > 0);
+  }, [catalogGroups, debouncedSearch, language]);
 
   const allPermissions = useMemo(() => {
     const seen = new Map<string, Permission>();
@@ -130,11 +141,11 @@ export const PermissionSplitExplorer: React.FC<
   const shownGroups = useMemo(
     () =>
       selectedOnly
-        ? catalogGroups
+        ? matchingGroups
             .map((group) => ({ ...group, permissions: group.permissions.filter((permission) => selectedCodes.has(permission.id)) }))
             .filter((group) => group.permissions.length > 0)
-        : catalogGroups,
-    [catalogGroups, selectedOnly, selectedCodes],
+        : matchingGroups,
+    [matchingGroups, selectedOnly, selectedCodes],
   );
 
   const moduleMap = useMemo(() => {
@@ -252,7 +263,9 @@ export const PermissionSplitExplorer: React.FC<
                   {locked && <Lock className="h-3 w-3 shrink-0 text-slate-400" />}
                 </span>
                 <span className="block break-all text-2xs text-slate-500 sm:text-xs">{permission.id}</span>
-                {permission.description && <span className="mt-1 line-clamp-2 text-xs text-slate-600">{tr(permission.description)}</span>}
+                {permission.description && <span className="mt-1 text-xs text-slate-600">{tr(permission.description)}</span>}
+                {/* Why a box cannot be ticked is said on the card: a tooltip is not there on a touch screen. */}
+                {locked && !checked && lockedNotes?.get(permission.id) && <span className="mt-1 block text-xs font-medium text-amber-700">{lockedNotes.get(permission.id)}</span>}
               </span>
             </button>
           );

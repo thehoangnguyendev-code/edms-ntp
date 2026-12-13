@@ -84,10 +84,8 @@ public class TrainingRecordExportBatchService {
 
     /** The people of the department with at least one record up to the end of the year (voided records stay in the record, so they count). */
     private List<UserAccount> people(String departmentName, int year) {
-        List<UUID> ids = jdbc.queryForList("""
-            select u.id from app_users u where lower(trim(u.department)) = lower(trim(?)) and exists
-              (select 1 from training_records r where r.person_user_id = u.id and r.completed_on <= ?) order by u.full_name limit ?
-            """, UUID.class, departmentName, Date.valueOf(LocalDate.of(year, 12, 31)), MAX_PEOPLE + 1);
+        List<UUID> ids = jdbc.queryForList("select u.id from app_users u where " + TrainingPeople.IN_DEPARTMENT_NAMED + " and exists"
+                + " (select 1 from training_records r where r.person_user_id = u.id and r.completed_on <= ?) order by u.full_name limit ?", UUID.class, departmentName, departmentName, Date.valueOf(LocalDate.of(year, 12, 31)), MAX_PEOPLE + 1);
         List<UserAccount> out = new ArrayList<>();
         for (UUID id : ids) users.findById(id).ifPresent(out::add);
         return out;

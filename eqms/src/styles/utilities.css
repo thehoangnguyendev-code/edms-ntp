@@ -502,3 +502,7 @@
 @media (prefers-reduced-motion: reduce) {
   .assistant-hint-in { animation: none; }
 }
+
+/* the words found by the search of the assistant conversation */
+::highlight(assistant-find) { background-color: #fde68a; }
+::highlight(assistant-find-current) { background-color: #fb923c; color: #fff; }

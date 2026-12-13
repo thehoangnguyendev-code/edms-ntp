@@ -323,6 +323,8 @@ const SPECS: InsightSpec[] = [
   {
     key: 'security-mfa-not-enabled', title: 'Accounts without 2FA', width: 'half',
     headline: (d) => ({ value: d.value, caption: trFormat('of {total} active accounts · {percent}% use 2FA', { total: num(d.total), percent: d.percent ?? dash }), tone: (d.value ?? 0) > 0 && hasBucket(d, 'POLICY_REQUIRED') ? 'bad' : (d.value ?? 0) > 0 ? 'warn' : 'good' }),
+    // The list of Active accounts without the authenticator app: the same test as the count (the filters ride in the router's state, not the address).
+    open: `${ROUTES.SECURITY.USERS}?status=Active&mfa=noapp`,
   },
   {
     key: 'security-temporary-access-expiring', title: 'Time-limited access ending', width: 'half',

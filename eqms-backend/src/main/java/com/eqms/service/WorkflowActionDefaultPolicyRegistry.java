@@ -18,9 +18,6 @@ public final class WorkflowActionDefaultPolicyRegistry {
 
     static {
         Map<String, DefaultPolicy> m = new java.util.LinkedHashMap<>();
-        addDocument(m, "UPDATE_METADATA", "DRAFT", "documents.document.update_metadata",
-                "System default: a user granted document metadata update may update Draft document metadata.",
-                List.of(permission("documents.document.update_metadata")));
         addDocument(m, "CANCEL", "DRAFT", "documents.document.cancel",
                 "System default: a user granted document workspace management may cancel a Draft document.",
                 List.of(permission(DOCUMENT_WORKSPACE_OPERATE_PERMISSION)));
@@ -213,6 +210,12 @@ public final class WorkflowActionDefaultPolicyRegistry {
         m.put("DISCARD_REVISION", new DefaultPolicy("DISCARD_REVISION", "ANY", "reports.definition.discard_revision", 100, true,
                 "A holder of the discard permission discards an open draft revision.",
                 List.of(permission("reports.definition.discard_revision"))));
+        m.put("CANCEL", new DefaultPolicy("CANCEL", "ANY", "reports.definition.cancel", 100, true,
+                "A holder of the cancel permission cancels a draft template that was never effective.",
+                List.of(permission("reports.definition.cancel"))));
+        m.put("OBSOLETE", new DefaultPolicy("OBSOLETE", "ANY", "reports.definition.obsolete", 100, true,
+                "A holder of the obsolete permission makes an effective template obsolete.",
+                List.of(permission("reports.definition.obsolete"))));
         m.put("DELETE", new DefaultPolicy("DELETE", "ANY", "reports.definition.manage", 100, true,
                 "A holder of the manage permission deletes a template that is not for GMP decisions. A GMP template is disabled, never deleted (no DELETE_GMP policy exists).",
                 List.of(permission("reports.definition.manage"))));
@@ -229,33 +232,27 @@ public final class WorkflowActionDefaultPolicyRegistry {
     static {
         Map<String, TrainingDefault> m = new java.util.LinkedHashMap<>();
         m.put("TRAINING_REQUIREMENT|SUBMIT|DRAFT", new TrainingDefault("TRAINING_REQUIREMENT", "TRAINING_REQUIREMENT", new DefaultPolicy("SUBMIT", "DRAFT", "training.requirement.prepare", 100, true,
-                "A person who prepares requirements, in the department of the requirement, sends a draft with at least one line for review.",
+                "A person who prepares the training requirements of the whole plant (Quality Assurance) sends a draft with at least one line for review.",
                 List.of(permission("training.requirement.prepare")))));
         m.put("TRAINING_REQUIREMENT|REVIEW|PENDING_REVIEW", new TrainingDefault("TRAINING_REQUIREMENT", "TRAINING_REQUIREMENT", new DefaultPolicy("REVIEW", "PENDING_REVIEW", "training.requirement.review", 100, true,
-                "The person designated to review, who did not prepare the requirement, reviews it and sends it for approval.",
+                "The person named to review, who did not prepare the requirement, reviews it and sends it for approval.",
+                List.of(permission("training.requirement.review")))));
+        m.put("TRAINING_REQUIREMENT|REJECT|PENDING_REVIEW", new TrainingDefault("TRAINING_REQUIREMENT", "TRAINING_REQUIREMENT", new DefaultPolicy("REJECT", "PENDING_REVIEW", "training.requirement.review", 100, true,
+                "The person named to review sends the requirement back to Draft with a reason.",
                 List.of(permission("training.requirement.review")))));
         m.put("TRAINING_REQUIREMENT|APPROVE|PENDING_APPROVAL", new TrainingDefault("TRAINING_REQUIREMENT", "TRAINING_REQUIREMENT", new DefaultPolicy("APPROVE", "PENDING_APPROVAL", "training.requirement.approve", 100, true,
-                "The person designated to approve, who neither prepared nor reviewed the requirement, approves it.",
+                "The person named to approve, who neither prepared nor reviewed the requirement, approves it and it becomes effective.",
                 List.of(permission("training.requirement.approve")))));
-        m.put("TRAINING_REQUIREMENT|REJECT|PENDING_REVIEW", new TrainingDefault("TRAINING_REQUIREMENT", "TRAINING_REQUIREMENT", new DefaultPolicy("REJECT", "PENDING_REVIEW", "training.requirement.review", 100, true,
-                "The person designated to review sends the requirement back to Draft with a reason.",
-                List.of(permission("training.requirement.review")))));
         m.put("TRAINING_REQUIREMENT|REJECT|PENDING_APPROVAL", new TrainingDefault("TRAINING_REQUIREMENT", "TRAINING_REQUIREMENT", new DefaultPolicy("REJECT", "PENDING_APPROVAL", "training.requirement.approve", 100, true,
-                "The person designated to approve sends the requirement back to Draft with a reason.",
+                "The person named to approve sends the requirement back to Draft with a reason.",
                 List.of(permission("training.requirement.approve")))));
         m.put("TRAINING_MATRIX|SUBMIT|DRAFT", new TrainingDefault("TRAINING_MATRIX", "TRAINING_MATRIX_VERSION", new DefaultPolicy("SUBMIT", "DRAFT", "training.matrix.manage", 100, true,
                 "A person who manages matrices, in the department of the matrix, sends a complete draft version for approval.",
                 List.of(permission("training.matrix.manage")))));
-        m.put("TRAINING_MATRIX|REVIEW|PENDING_REVIEW", new TrainingDefault("TRAINING_MATRIX", "TRAINING_MATRIX_VERSION", new DefaultPolicy("REVIEW", "PENDING_REVIEW", "training.matrix.manage", 100, true,
-                "The person designated to review, who did not prepare the version, reviews it and sends it for approval.",
-                List.of(permission("training.matrix.manage")))));
-        m.put("TRAINING_MATRIX|REJECT|PENDING_REVIEW", new TrainingDefault("TRAINING_MATRIX", "TRAINING_MATRIX_VERSION", new DefaultPolicy("REJECT", "PENDING_REVIEW", "training.matrix.manage", 100, true,
-                "The person designated to review sends the version back to Draft with a reason.",
-                List.of(permission("training.matrix.manage")))));
-        m.put("TRAINING_MATRIX|APPROVE|PENDING_APPROVAL", new TrainingDefault("TRAINING_MATRIX", "TRAINING_MATRIX_VERSION", new DefaultPolicy("APPROVE", "PENDING_APPROVAL", "training.matrix.approve", 100, true,
+        m.put("TRAINING_MATRIX|APPROVE|PENDING_REVIEW", new TrainingDefault("TRAINING_MATRIX", "TRAINING_MATRIX_VERSION", new DefaultPolicy("APPROVE", "PENDING_REVIEW", "training.matrix.approve", 100, true,
                 "The person designated to approve, who did not prepare the version, approves it and it becomes the effective version.",
                 List.of(permission("training.matrix.approve")))));
-        m.put("TRAINING_MATRIX|REJECT|PENDING_APPROVAL", new TrainingDefault("TRAINING_MATRIX", "TRAINING_MATRIX_VERSION", new DefaultPolicy("REJECT", "PENDING_APPROVAL", "training.matrix.approve", 100, true,
+        m.put("TRAINING_MATRIX|REJECT|PENDING_REVIEW", new TrainingDefault("TRAINING_MATRIX", "TRAINING_MATRIX_VERSION", new DefaultPolicy("REJECT", "PENDING_REVIEW", "training.matrix.approve", 100, true,
                 "The person designated to approve sends the version back to Draft with a reason.",
                 List.of(permission("training.matrix.approve")))));
         m.put("TRAINING_ACTIVITY|UPDATE|PLANNED", new TrainingDefault("TRAINING_ACTIVITY", "TRAINING_ACTIVITY", new DefaultPolicy("UPDATE", "PLANNED", "training.activity.organize", 100, true,
@@ -387,9 +384,12 @@ public final class WorkflowActionDefaultPolicyRegistry {
         m.put("TRAINING_ASSESSMENT|UPDATE|DRAFT", new ModuleDefault("TRAINING", "TRAINING_ASSESSMENT", "TRAINING_ASSESSMENT", new DefaultPolicy("UPDATE", "DRAFT", "", 100, true,
                 "A person who may manage the assessment (all of them, or the ones they created) edits a draft assessment.",
                 List.of())));
-        m.put("TRAINING_ASSESSMENT|DELETE|DRAFT", new ModuleDefault("TRAINING", "TRAINING_ASSESSMENT", "TRAINING_ASSESSMENT", new DefaultPolicy("DELETE", "DRAFT", "", 100, true,
-                "A person who may manage the assessment deletes a draft assessment, with a reason.",
+        m.put("TRAINING_ASSESSMENT|OBSOLETE|DRAFT", new ModuleDefault("TRAINING", "TRAINING_ASSESSMENT", "TRAINING_ASSESSMENT", new DefaultPolicy("OBSOLETE", "DRAFT", "", 100, true,
+                "A person who may manage the assessment obsoletes a draft assessment, with a reason.",
                 List.of())));
+        m.put("TRAINING_ASSESSMENT|OBSOLETE|EFFECTIVE", new ModuleDefault("TRAINING", "TRAINING_ASSESSMENT", "TRAINING_ASSESSMENT", new DefaultPolicy("OBSOLETE", "EFFECTIVE", "training.assessment.approve", 100, true,
+                "An approver obsoletes an effective assessment that has no open draft, with a reason and a signature.",
+                List.of(permission("training.assessment.approve")))));
         m.put("TRAINING_ASSESSMENT|SUBMIT|DRAFT", new ModuleDefault("TRAINING", "TRAINING_ASSESSMENT", "TRAINING_ASSESSMENT", new DefaultPolicy("SUBMIT", "DRAFT", "", 100, true,
                 "A person who may manage the assessment submits a draft with at least one item for approval.",
                 List.of())));

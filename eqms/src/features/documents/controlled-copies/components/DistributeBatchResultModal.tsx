@@ -1,7 +1,8 @@
 import React from "react";
-import { AlertCircle, CheckCircle2, RefreshCw } from "lucide-react";
+import { AlertCircle, RefreshCw } from "lucide-react";
+import { SuccessCheck } from "@/components/ui/success-check/SuccessCheck";
 import { FormModal } from "@/components/ui/modal/FormModal";
-import { IconAlertTriangle, IconCheck } from "@tabler/icons-react";
+import { IconAlertTriangle } from "@tabler/icons-react";
 import { tr } from "@/i18n";
 import { BATCH_ACTION_COPY, type BatchActionLabel } from "./batchActionCopy";
 import { StatGroup } from "@/components/ui/stat-card/StatCard";
@@ -70,7 +71,7 @@ export const DistributeBatchResultModal: React.FC<DistributeBatchResultModalProp
           {hasExceptions ? (
             <IconAlertTriangle className="h-5 w-5 text-red-600" />
           ) : (
-            <IconCheck className="h-5 w-5 text-emerald-600" />
+            <SuccessCheck className="h-5 w-5" />
           )}
           <h3 className="text-sm font-semibold text-slate-900">
             {tr(hasExceptions ? copy.exceptions : copy.complete)}

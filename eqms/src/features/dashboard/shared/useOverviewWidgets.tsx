@@ -5,6 +5,7 @@ import {
   BadgeAlert, BookOpenCheck, ChevronRight, CircleCheck, FileClock, FileWarning, GraduationCap, Hourglass, ListTodo, MailWarning, PenLine, PlugZap,
   RotateCcw, ShieldAlert, TimerOff, TriangleAlert, UserX, type LucideIcon,
 } from 'lucide-react';
+import { SuccessCheck } from "@/components/ui/success-check/SuccessCheck";
 import { ROUTES } from '@/config/routes';
 import { Badge } from '@/components/ui/badge/Badge';
 import { statusColor } from '@/components/ui/badge/statusColors';
@@ -129,7 +130,7 @@ const MyWorkPanel: React.FC<{
       ) : loading ? (
         <RowsSkeleton rows={4} />
       ) : shown.length === 0 ? (
-        <p className="flex min-h-[160px] flex-1 items-center justify-center gap-2 px-4 py-10 text-sm text-slate-500"><CircleCheck className="h-4 w-4 text-emerald-600" aria-hidden />{tr('Nothing is waiting for you.')}</p>
+        <p className="flex min-h-[160px] flex-1 items-center justify-center gap-2 px-4 py-10 text-sm text-slate-500"><SuccessCheck />{tr('Nothing is waiting for you.')}</p>
       ) : (
         <motion.ul variants={list} initial="hidden" animate="shown" className="mt-2 divide-y divide-slate-100 border-t border-slate-100">
           {shown.map((item) => (
@@ -201,7 +202,7 @@ const AttentionPanel: React.FC<{ attention: DashboardResource<DashboardAttention
       ) : attention.loading ? (
         <RowsSkeleton rows={4} />
       ) : groups.length === 0 ? (
-        <p className="flex min-h-[160px] flex-1 items-center justify-center gap-2 px-4 py-10 text-sm text-slate-500"><CircleCheck className="h-4 w-4 text-emerald-600" aria-hidden />{tr('Nothing needs attention.')}</p>
+        <p className="flex min-h-[160px] flex-1 items-center justify-center gap-2 px-4 py-10 text-sm text-slate-500"><SuccessCheck />{tr('Nothing needs attention.')}</p>
       ) : (
         // a fixed height: a long list scrolls inside the card, so the card beside it in the row is not stretched with it
         <div className="mt-2 max-h-[312px] overflow-y-auto border-t border-slate-100 [scrollbar-gutter:stable]">

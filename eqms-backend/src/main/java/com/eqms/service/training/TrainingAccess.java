@@ -24,6 +24,9 @@ public class TrainingAccess {
     /** Lets a person READ the data of every department; it never allows a step (THIET_KE_HAI_MUC_NHIN_THAY_2026_12_09). */
     public static final String SCOPE_VIEW_ALL = "training.scope.view_all";
 
+    /** Shows the training status of the people in a senior management Position (DEC-TRAINING-2026-12-12-02). */
+    public static final String SENIOR_STATUS_VIEW = "training.senior_status.view";
+
     private final EffectivePermissionService permissions;
     private final JdbcTemplate jdbc;
 
@@ -56,6 +59,11 @@ public class TrainingAccess {
                  + (select count(*) from training_activities t where t.id = ? and t.list_prepared_by = ?)
             """, Integer.class, activityId, user.getId(), activityId, user.getId(), activityId, user.getId(), activityId, user.getId());
         return n != null && n > 0;
+    }
+
+    /** The person may see the training status of senior management people (Compliance, Matrix Completion, Personnel Review). */
+    public boolean seesSeniorStatus(UserAccount user) {
+        return codes(user).contains(SENIOR_STATUS_VIEW);
     }
 
     /** Refuses unless the person holds at least one of the permissions. The refusal says nothing about the object. */

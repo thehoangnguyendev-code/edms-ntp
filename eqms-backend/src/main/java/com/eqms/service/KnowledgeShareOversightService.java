@@ -109,6 +109,21 @@ public class KnowledgeShareOversightService {
         return PagedList.paginate(rows, page, limit);
     }
 
+    /** The people one share names, searched and paged: the list shows only the first few of them. */
+    @Transactional(readOnly = true)
+    public PageResponse<String> grantees(UUID ruleId, int page, int limit, String search) {
+        requireView();
+        ObjectAccessRule rule = ruleRepository.findById(ruleId)
+                .filter(r -> r.getOwnerDepartment() != null || r.getOwnerBusinessUnit() != null)
+                .filter(KnowledgeVisibilityService::isKnowledgeShare)
+                .orElseThrow(() -> new IllegalArgumentException("Share not found"));
+        String q = search == null ? "" : search.trim().toLowerCase(Locale.ROOT);
+        List<String> names = toRow(rule).grantees().stream()
+                .filter(name -> q.isEmpty() || name.toLowerCase(Locale.ROOT).contains(q))
+                .toList();
+        return PagedList.paginate(names, page, Math.min(limit, 100));
+    }
+
     /** Takes a share away on behalf of the Department Head. The Audit Trail says it was an administrator. */
     @Transactional
     public void revoke(UUID ruleId) {

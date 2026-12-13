@@ -18,12 +18,12 @@ import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { Button } from "@/components/ui/button/Button";
 import { useTableDragScroll } from "@/hooks/useTableDragScroll";
 import { SEARCH_DEBOUNCE_MS } from "@/config/search";
-import { reportTemplatesApi, reportError, type ReportSource, type ReportRevisionListPage, type ReportRevisionListRow } from "@/api/reportTemplates";
+import { reportTemplatesApi, reportError, type ReportRevisionListPage, type ReportRevisionListRow } from "@/api/reportTemplates";
 import { ReportListToolbar, pickerDateToIso } from "@/components/table/ReportListToolbar";
 import { reportBreadcrumbs } from "@/features/report/shared/reportBreadcrumbs";
 import { comingFrom, reportRevisionParent } from "@/features/report/shared/reportRevisionParent";
 import { reportRevisionLabel } from "@/utils/labels/reportLabels";
-import { REVISION_STATUS, whenText } from "./ReportTemplateRevisions";
+import { revisionColorCode, REVISION_STATUS, whenText } from "./ReportTemplateRevisions";
 import { reportRevisionRowActions, type ReportRevisionRowAction } from "./reportRevisionRowActions";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
@@ -47,14 +47,14 @@ export function ReportTemplateRevisionsView({ pendingApproval = false }: { pendi
   const [updated, setUpdated] = useViewState("ReportTemplateRevisionsView.updated", { from: "", to: "" });
   const [sort, setSort] = useViewState<{ field: string; direction: "asc" | "desc" }>("ReportTemplateRevisionsView.sort", { field: "lastChangedAt", direction: "desc" });
   const [result, setResult] = useState<ReportRevisionListPage>();
-  const [sources, setSources] = useState<ReportSource[]>([]);
+  const [sources, setSources] = useState<Array<{ code: string; name: string }>>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [refresh, setRefresh] = useState(0);
 
   useEffect(() => {
     let alive = true;
-    reportTemplatesApi.sources().then((value) => alive && setSources(value)).catch(() => alive && setSources([]));
+    reportTemplatesApi.revisionTypes().then((value) => alive && setSources(value)).catch(() => alive && setSources([]));
     return () => {
       alive = false;
     };
@@ -120,13 +120,14 @@ export function ReportTemplateRevisionsView({ pendingApproval = false }: { pendi
   /** Where each entry of the row menu leads: the page where the work is done. */
   const goTo = (action: ReportRevisionRowAction, row: ReportRevisionListRow) => {
     if (action === "view") navigate(`${templatePath(row)}/revisions/${row.revision}`, comingFrom(location.pathname));
-    else if (action === "edit" || action === "approve") navigate(templatePath(row), comingFrom(location.pathname));
+    else if (action === "edit") navigate(templatePath(row), comingFrom(location.pathname));
+    else if (action === "approve") navigate(`${templatePath(row)}/approve`, comingFrom(location.pathname));
     else navigate(`${templatePath(row)}/details?action=upgrade`);
   };
   const ROW_MENU: Record<ReportRevisionRowAction, { icon: ReactNode; label: string }> = {
     view: { icon: <IconInfoCircle className="h-4 w-4" />, label: tr("View Details") },
-    edit: { icon: <IconPencilMinus className="h-4 w-4" />, label: tr("Edit Revision") },
-    approve: { icon: <IconChecks className="h-4 w-4" />, label: tr("Approve Revision") },
+    edit: { icon: <IconPencilMinus className="h-4 w-4" />, label: tr("Edit Report Template") },
+    approve: { icon: <IconChecks className="h-4 w-4" />, label: tr("Approve Report Template") },
     upgrade: { icon: <IconArrowUpRight className="h-4 w-4" />, label: tr("Upgrade Report Template") },
   };
   const rowAction: DataTableAction<ReportRevisionListRow> = {
@@ -182,7 +183,7 @@ export function ReportTemplateRevisionsView({ pendingApproval = false }: { pendi
       header: "Status",
       sort: sortOf("status"),
       cell: (row) => (
-        <Badge color={statusColor(row.status)} size="sm">
+        <Badge color={statusColor(revisionColorCode(row.status))} size="sm">
           {REVISION_STATUS[row.status]?.label ?? row.status}
         </Badge>
       ),

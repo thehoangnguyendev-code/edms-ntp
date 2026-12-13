@@ -14,10 +14,8 @@ import { TablePagination } from "@/components/ui/table/TablePagination";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { SectionLoading } from "@/components/ui/loading/Loading";
 import {
-  FilterAccordionItem,
   FilterDrawer,
 } from "@/components/ui/filter/FilterDrawer";
-import { FilterOptionButton } from "@/components/ui/filter/FilterOptionButton";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { AlertModal } from "@/components/ui/modal/AlertModal";
 import { DateTimePicker } from "@/components/ui/datetime-picker/DateTimePicker";
@@ -610,28 +608,11 @@ export const AuditTrailReviewView: React.FC = () => {
         isOpen={filterDrawerOpen}
         onClose={() => setFilterDrawerOpen(false)}
         onClear={clearFilters}
-        onApply={() => setFilterDrawerOpen(false)}
-      >
-        <FilterAccordionItem
-          label={tr("Status")}
-          isExpanded
-          onToggle={() => undefined}
-        >
-          <div className="grid gap-2 pb-4 pt-1">
-            {STATUS_OPTIONS.map((option) => (
-              <FilterOptionButton
-                key={option.value}
-                label={option.label}
-                isSelected={status === option.value}
-                onClick={() => {
-                  setStatus(option.value);
-                  setCurrentPage(1);
-                }}
-              />
-            ))}
-          </div>
-        </FilterAccordionItem>
-      </FilterDrawer>
+        fields={[
+          { id: "status", label: tr("Status"), value: status, options: STATUS_OPTIONS, onChange: (value: string) => setStatus(value) },
+        ]}
+        onApplied={() => setCurrentPage(1)}
+      />
 
       <FormModal
         isOpen={isCreateModalOpen}

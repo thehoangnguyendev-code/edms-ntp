@@ -54,6 +54,32 @@ describe("structural column pins", () => {
     expect(screen.getByText("1").closest("td")).toHaveStyle({ position: "sticky", left: "0px" });
   });
 
+  it("pins Expand and No. by default, and lets the user unpin No.", async () => {
+    api.get.mockResolvedValue([]);
+    render(view());
+    await waitFor(() => expect(screen.getByText("1").closest("td")).toHaveAttribute("data-pinned", "true"));
+    expect(screen.getByText("+").closest("td")).toHaveAttribute("data-pinned", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Custom Column" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Unpin No." }));
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+    await waitFor(() => expect(api.save).toHaveBeenCalled());
+    expect(api.save.mock.calls[0][1].find((c: { id: string }) => c.id === "no")).toMatchObject({ pinned: false });
+    await waitFor(() => expect(screen.getByText("1").closest("td")).not.toHaveAttribute("data-pinned"));
+    expect(screen.getByText("+").closest("td")).toHaveAttribute("data-pinned", "true");
+  });
+
+  it("treats a row-number column called rowNo the same way", async () => {
+    api.get.mockResolvedValue([]);
+    const rowNoColumns: DataTableColumn<{ id: string }>[] = [
+      { id: "rowNo", header: "No.", label: "No.", locked: true, cell: () => "7" },
+      { id: "name", header: "Name", cell: () => "Record" },
+    ];
+    render(<ToastProvider><DataTable rows={[{ id: "r1" }]} columns={rowNoColumns} getRowKey={(row) => row.id} customizable={{ tableKey: "structural.rowno" }} /></ToastProvider>);
+    await waitFor(() => expect(screen.getByText("7").closest("td")).toHaveAttribute("data-pinned", "true"));
+    fireEvent.click(screen.getByRole("button", { name: "Custom Column" }));
+    expect(await screen.findByRole("button", { name: "Unpin No." })).toBeTruthy();
+  });
+
   it("rolls back the pin when the server refuses the save", async () => {
     api.save.mockRejectedValue(new Error("offline"));
     render(view());

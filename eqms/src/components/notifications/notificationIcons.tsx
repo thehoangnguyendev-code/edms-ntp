@@ -81,7 +81,7 @@ export const refreshIconLibraries = (force = false): Promise<void> => {
   status = { ...status, state: 'checking' };
   notify();
   refreshing = (async () => {
-    const base = builtIn ?? (await loadIconLibraries().then(() => builtIn!));
+    const base: IconLibraries = (builtIn as IconLibraries | null) ?? (await loadIconLibraries().then((): IconLibraries => builtIn!));
     try {
       const [lucide, tabler] = await Promise.all([fetchLibrary('lucide'), fetchLibrary('tabler')]);
       newest = { lucide, tabler };

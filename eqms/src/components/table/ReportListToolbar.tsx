@@ -1,13 +1,13 @@
-import { optionText } from "@/components/ui/select/Select";
 import { ClearFiltersButton, clearSearchAndFilters } from "@/components/ui/filter/ClearFiltersButton";
+import { rangeSummary, selectionSummary } from "@/components/ui/filter/filterSummary";
 import React, { useState } from "react";
-import { Check, Search, X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { IconFilter2 } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button/Button";
 import { Select } from "@/components/ui/select/Select";
 import { DateRangePicker } from "@/components/ui/datetime-picker/DateRangePicker";
 import { ConfiguredDesktopFilters } from "@/components/ui/filter/ConfiguredDesktopFilters";
-import { FilterAccordionItem, FilterDrawer } from "@/components/ui/filter/FilterDrawer";
+import { FilterDrawer } from "@/components/ui/filter/FilterDrawer";
 import { FilterSearchInput } from "@/components/ui/filter/FilterSearchInput";
 import { useLanguage, tr } from "@/i18n";
 
@@ -95,19 +95,7 @@ export function ReportListToolbar({
   children: React.ReactNode;
 }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [expanded, setExpanded] = useState<Set<string>>(new Set());
-  const toggle = (id: string) =>
-    setExpanded((previous) => {
-      const next = new Set(previous);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
   const { tLabel } = useLanguage();
-  const optionClass = (active: boolean) =>
-    `flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left ${
-      active ? "border-emerald-500 bg-emerald-50 text-emerald-700" : "border-slate-200 text-slate-700 hover:bg-slate-50"
-    }`;
 
   const filterSection = (
     <div className={flush ? "compact-filter-section flex flex-col pb-4" : "compact-filter-section flex flex-col px-4 pt-4 md:p-5"}>
@@ -183,34 +171,15 @@ export function ReportListToolbar({
   );
 
   const drawer = (
-    <FilterDrawer isOpen={drawerOpen} onClose={() => setDrawerOpen(false)} onClear={clearSearchAndFilters(() => onSearch(""), onClear)} onApply={() => setDrawerOpen(false)}>
-      {filters.map((filter) => (
-        <FilterAccordionItem key={filter.id} label={filter.label} isExpanded={expanded.has(filter.id)} onToggle={() => toggle(filter.id)}>
-          <div className="grid grid-cols-1 gap-2 pb-4 pt-1">
-            {filter.options.map((option) => (
-              <button key={option.value || "all"} type="button" disabled={filter.disabled} onClick={() => filter.onChange(option.value)} className={`${optionClass(filter.value === option.value)} disabled:cursor-not-allowed disabled:opacity-70`}>
-                <span className="text-xs">{optionText(option)}</span>
-                {filter.value === option.value && <Check size={16} className="text-emerald-500" />}
-              </button>
-            ))}
-          </div>
-        </FilterAccordionItem>
-      ))}
-      {dates.map((date) => (
-        <FilterAccordionItem key={date.id} label={date.label} isExpanded={expanded.has(date.id)} onToggle={() => toggle(date.id)}>
-          <div className="pb-4 pt-2">
-            <DateRangePicker
-              label=""
-              startDate={date.from}
-              endDate={date.to}
-              onStartDateChange={(value) => date.onChange(value, date.to)}
-              onEndDateChange={(value) => date.onChange(date.from, value)}
-              placeholder={tr("Select date range")}
-            />
-          </div>
-        </FilterAccordionItem>
-      ))}
-    </FilterDrawer>
+    <FilterDrawer
+      isOpen={drawerOpen}
+      onClose={() => setDrawerOpen(false)}
+      onClear={clearSearchAndFilters(() => onSearch(""), onClear)}
+      fields={[
+        ...filters.map((filter) => ({ id: filter.id, label: filter.label, value: filter.value, options: filter.options, disabled: filter.disabled, onChange: filter.onChange })),
+        ...dates.map((date) => ({ id: date.id, type: "dateRange" as const, label: date.label, from: date.from, to: date.to, onChange: date.onChange })),
+      ]}
+    />
   );
 
   return framed ? (

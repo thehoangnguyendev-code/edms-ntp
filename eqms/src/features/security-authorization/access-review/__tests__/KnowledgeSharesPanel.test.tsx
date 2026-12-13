@@ -15,6 +15,7 @@ const { sharesApi, metadataApiMock } = vi.hoisted(() => ({
     searchUsers: vi.fn(async () => []),
     searchDocuments: vi.fn(async () => []),
     explain: vi.fn(),
+    grantees: vi.fn(),
   },
   metadataApiMock: { getDepartments: vi.fn(async () => [{ id: "d1", name: "Quality Control", code: "QC" }]) },
 }));
@@ -67,6 +68,20 @@ describe("KnowledgeSharesPanel", () => {
     expect(within(bodyRows[0]).getAllByRole("cell")[0].textContent).toBe("1");
     expect(within(bodyRows[1]).getAllByRole("cell")[0].textContent).toBe("2");
     expect(sharesApi.list).toHaveBeenCalledWith(expect.objectContaining({ page: 1, limit: 10, sortBy: "createdAt", sortDir: "desc" }));
+  });
+
+  it("shows the first four people and opens a drawer with all of them, loaded and searched on the server", async () => {
+    const names = ["P One", "P Two", "P Three", "P Four", "P Five", "P Six"];
+    sharesApi.list.mockResolvedValue(page([row("r1", { grantees: names })]));
+    sharesApi.grantees.mockResolvedValue(page(names));
+    render(<KnowledgeSharesPanel />);
+    await screen.findByText("Whole Department");
+    expect(screen.queryByText("P Five")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "View all people of the share of Whole Department" }));
+    expect(await screen.findByText("P Six")).toBeTruthy();
+    expect(sharesApi.grantees).toHaveBeenCalledWith("r1", "", 1);
+    fireEvent.change(screen.getByLabelText("Search people"), { target: { value: "Six" } });
+    await waitFor(() => expect(sharesApi.grantees).toHaveBeenLastCalledWith("r1", "Six", 1));
   });
 
   it("does not offer Check access here: it is in the page title", async () => {

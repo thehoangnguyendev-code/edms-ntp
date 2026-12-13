@@ -22,7 +22,6 @@ public class AsyncQueueMetrics implements MeterBinder {
             new Queue("report","report_runs","queued_at","status in ('QUEUED','RETRY_SCHEDULED')"),
             new Queue("email_failed","notification_email_outbox","completed_at","status='FAILED' and completed_at>now()-interval '24 hours'"),
             // made by a thread of this server with no job table: one that stays here was lost, for example by a restart
-            new Queue("review_snapshot","document_revisions","updated_at","snapshot_status='GENERATING'"),
             new Queue("publishing_preview","revision_publishing_metadata","updated_at","preview_generation_status='GENERATING'"),
             new Queue("backup_alerts","backup_monitoring_alerts","opened_at","cleared_at is null"));
 

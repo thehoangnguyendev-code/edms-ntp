@@ -8,12 +8,14 @@ import { RateLimitNoticeListener } from '@/components/system/RateLimitNoticeList
 import { RecordStripeStyles } from '@/components/branding/RecordStripeStyles';
 import { PageBackgroundStyles } from '@/components/branding/PageBackgroundStyles';
 import { MenuColorStyles } from '@/components/branding/MenuColorStyles';
+import { ButtonBranding } from '@/components/branding/ButtonBranding';
 
 const App: React.FC = () => {
 
   return (
     <React.StrictMode>
       <ErrorBoundary>
+        <ButtonBranding>
         <ToastProvider>
           <SystemLocalizationLoader />
           <RecordStripeStyles />
@@ -23,6 +25,7 @@ const App: React.FC = () => {
           <BrowserNotificationBridge />
           <AppRoutes />
         </ToastProvider>
+        </ButtonBranding>
       </ErrorBoundary>
     </React.StrictMode>
   );

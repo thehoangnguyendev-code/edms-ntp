@@ -1,6 +1,6 @@
 import { trFormat as __ariaTrFormat } from "@/i18n";
 import { observeOverlayPosition } from "@/utils/scroll";
-import React, { useState, useRef, useEffect, useLayoutEffect, useMemo, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect, useMemo, useCallback, useContext } from 'react';
 import { createPortal } from 'react-dom';
 import { CONTROL_STATE_CLASSES } from "@/components/ui/controlState";
 import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
@@ -9,6 +9,8 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { cn } from '@/components/ui/utils';
 import { Button } from '@/components/ui/button/Button';
 import { useLanguage, tr } from "@/i18n";
+import { FilterDrawerContext } from "@/components/ui/filter/FilterDrawerContext";
+import { FilterDateRange } from "@/components/ui/filter/FilterDateRange";
 
 export interface DateRangePickerProps {
   /** Label displayed above picker */
@@ -95,7 +97,7 @@ const isInRange = (date: Date, start: Date | null, end: Date | null): boolean =>
   return t > s && t < e;
 };
 
-export const DateRangePicker: React.FC<DateRangePickerProps> = ({
+const DateRangePickerPopover: React.FC<DateRangePickerProps> = ({
   label,
   startDate,
   endDate,
@@ -1107,4 +1109,25 @@ export const DateRangePicker: React.FC<DateRangePickerProps> = ({
       )}
     </div>
   );
+};
+
+/**
+ * Inside the filter drawer (a phone or tablet) the range is drawn in place, with quick ranges, the two dates and the month,
+ * instead of opening a popover over the drawer. Everywhere else, and whenever a time or a confirm step is needed, it is the popover.
+ */
+export const DateRangePicker: React.FC<DateRangePickerProps> = (props) => {
+  const inFilterDrawer = useContext(FilterDrawerContext);
+  if (inFilterDrawer && !props.includeTime && !props.inline && !props.onApply && !props.autoApply) {
+    return (
+      <FilterDateRange
+        label={typeof props.label === 'string' ? props.label : undefined}
+        startDate={props.startDate}
+        endDate={props.endDate}
+        onStartDateChange={props.onStartDateChange}
+        onEndDateChange={props.onEndDateChange}
+        disabled={props.disabled}
+      />
+    );
+  }
+  return <DateRangePickerPopover {...props} />;
 };

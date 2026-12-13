@@ -73,7 +73,12 @@ export interface AssistantConversation {
   /** The first question, shortened; the first file's name or empty when there were no words. */
   title: string;
   updatedAt: string;
+  pinned?: boolean;
 }
+
+export type AssistantExportFormat = "MD" | "DOCX" | "PDF";
+/** How long the person wants the answers; null is the usual length. */
+export type AssistantLength = "SHORT" | "DETAILED";
 
 /** What went with a stored question: an image that can be looked at again, or a file of which only the name was kept. */
 export interface AssistantAttachment {
@@ -122,7 +127,7 @@ export const assistantApi = {
    * POST /assistant/ask -- how to do something, for the person who asks. The turn is kept in the conversation; images and files are base64. The answer comes as lines of
    * JSON: onText gets the words as the AI service writes them, onThought what it thinks before and between them, and the result is the checked answer.
    */
-  ask: async (question: string, options: { conversationId: string | null; images: string[]; files: { name: string; data: string }[]; screen?: { title: string; text: string }; record?: string; documents?: boolean; requestId?: string; signal?: AbortSignal; onText?: (written: string) => void; onThought?: (thought: string) => void }): Promise<AssistantReply> => {
+  ask: async (question: string, options: { conversationId: string | null; replaceFrom?: number; images: string[]; files: { name: string; data: string }[]; screen?: { title: string; text: string }; record?: string; documents?: boolean; length?: AssistantLength; requestId?: string; signal?: AbortSignal; onText?: (written: string) => void; onThought?: (thought: string) => void }): Promise<AssistantReply> => {
     const { onText, onThought, signal, ...body } = options;
     let read = 0;
     let written = "";
@@ -162,13 +167,32 @@ export const assistantApi = {
     await api.put(`/assistant/messages/${messageId}/rating`, body);
   },
 
-  /** GET /assistant/conversations -- the person's own, newest first. */
-  conversations: async (params: { search: string; page: number; limit: number }): Promise<AssistantConversationPage> =>
+  /** GET /assistant/conversations -- the person's own: the pinned ones first, then by time; with latest, by time alone. */
+  conversations: async (params: { search: string; page: number; limit: number; latest?: boolean }): Promise<AssistantConversationPage> =>
     (await api.get<AssistantConversationPage>("/assistant/conversations", { params })).data,
 
   turns: async (id: string): Promise<AssistantStoredTurn[]> => (await api.get<AssistantStoredTurn[]>(`/assistant/conversations/${id}`)).data,
 
   remove: async (id: string): Promise<void> => { await api.delete(`/assistant/conversations/${id}`); },
+
+  /** PUT /assistant/conversations/{id} -- renames or pins; what is left out stays. */
+  change: async (id: string, body: { title?: string; pinned?: boolean }): Promise<void> => { await api.put(`/assistant/conversations/${id}`, body); },
+
+  /** POST /assistant/conversations/{id}/export -- saves the conversation as a file under the name the server gives it. */
+  download: async (id: string, format: AssistantExportFormat, names: Record<string, string>): Promise<void> => {
+    const response = await api.post<Blob>(`/assistant/conversations/${id}/export`, { format, names }, { responseType: "blob" });
+    const disposition = String((response.headers as Record<string, unknown> | undefined)?.["content-disposition"] ?? "");
+    const encoded = /filename\*=UTF-8''([^;]+)/i.exec(disposition)?.[1];
+    const address = URL.createObjectURL(response.data);
+    const link = document.createElement("a");
+    link.href = address;
+    link.download = encoded ? decodeURIComponent(encoded) : `Assistant.${format.toLowerCase()}`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    // the browser is given time to take the file before its address is released
+    window.setTimeout(() => URL.revokeObjectURL(address), 1000);
+  },
 
   /** GET /assistant/attachments/{id} -- an image of the person's own question. */
   attachment: async (id: number): Promise<Blob> => (await api.get<Blob>(`/assistant/attachments/${id}`, { responseType: "blob" })).data,

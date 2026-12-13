@@ -920,6 +920,70 @@ public class RevisionBusinessRulesTest {
         verify(revisionRepository, never()).save(effectiveRelatedRevision);
     }
 
+    @Test
+    public void publishRevision_setsTheReviewDateToTheNewValidUntil() {
+        UUID revisionId = UUID.randomUUID();
+        makeDocumentActive();
+        DocumentRevisionRecord revision = new DocumentRevisionRecord();
+        revision.setId(revisionId);
+        revision.setRevisionNumber("1.0.1");
+        revision.setDocument(document);
+
+        RevisionStatusDefinition readyPublishStatus = new RevisionStatusDefinition();
+        readyPublishStatus.setCode("READY_FOR_PUBLISHING");
+        revision.setStatus(readyPublishStatus);
+        revision.setPeriodicReviewCycle(24);
+        // the date left from the previous version
+        document.setReviewDate(java.time.LocalDate.of(2020, 1, 1));
+
+        // Related Document's latest revision is already EFFECTIVE (stable, not being revised
+        // right now) -- nothing about it needs to publish together, so it must not block.
+        DocumentRecord relatedDoc = new DocumentRecord();
+        relatedDoc.setId(UUID.randomUUID());
+        relatedDoc.setDocumentNumber("SOP-002");
+        relatedDoc.setDocumentName("Related SOP");
+
+        DocumentRelation relation = new DocumentRelation();
+        relation.setSourceDocument(document);
+        relation.setTargetDocument(relatedDoc);
+        relation.setRelationType("RELATED");
+
+        DocumentRevisionRecord effectiveRelatedRevision = new DocumentRevisionRecord();
+        effectiveRelatedRevision.setId(UUID.randomUUID());
+        effectiveRelatedRevision.setDocument(relatedDoc);
+        RevisionStatusDefinition effectiveRelatedStatus = new RevisionStatusDefinition();
+        effectiveRelatedStatus.setCode("EFFECTIVE");
+        effectiveRelatedRevision.setStatus(effectiveRelatedStatus);
+
+        when(currentUserService.requireCurrentUser()).thenReturn(currentUser);
+        lenient().when(revisionRepository.findById(revisionId)).thenReturn(Optional.of(revision));
+        lenient().when(revisionRepository.findByIdForUpdate(revisionId)).thenReturn(Optional.of(revision));
+        when(documentRepository.findById(document.getId())).thenReturn(Optional.of(document));
+        when(documentRelationRepository.findAllBySourceDocument_IdAndRelationType(document.getId(), "RELATED"))
+                .thenReturn(List.of(relation));
+        when(revisionRepository.findFirstByDocument_IdOrderByCreatedAtDesc(relatedDoc.getId()))
+                .thenReturn(Optional.of(effectiveRelatedRevision));
+
+        RevisionStatusDefinition effectiveStatus = new RevisionStatusDefinition();
+        effectiveStatus.setCode("EFFECTIVE");
+        when(revisionStatusRepository.findById("EFFECTIVE")).thenReturn(Optional.of(effectiveStatus));
+
+        DocumentStatusDefinition activeDocStatus = new DocumentStatusDefinition();
+        activeDocStatus.setCode("ACTIVE");
+        when(documentStatusRepository.findById("ACTIVE")).thenReturn(Optional.of(activeDocStatus));
+
+        RevisionWorkflowActionRequest request = new RevisionWorkflowActionRequest("reason", "comment", "signature_token");
+
+        // When
+        var response = revisionService.publishRevision(revisionId, request);
+
+        // Then
+        assertNotNull(response);
+        assertNotNull(document.getValidUntil());
+        // Owner 2026-12-14: the review is due by the day the document stops being valid
+        assertEquals(document.getValidUntil(), document.getReviewDate());
+    }
+
     // ── saveRevisionParticipantsFromRequest: partial-update semantics ──────────────────────────
 
     private DocumentDraftCreateRequest draftRequest(

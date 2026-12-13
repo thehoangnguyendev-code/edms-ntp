@@ -49,14 +49,15 @@ public class SecurityConfig {
     }
 
     /**
-     * The one path the monitoring server reads. It has no user session, so it has its own chain: the scrape token and nothing else.
+     * The paths of the monitoring server: the figures it reads and the webhook its alerts come back on. It has no user session, so it has its own chain: the scrape token
+     * and nothing else.
      * Every other actuator path stays in the chain below (signed in, with the System Information permission).
      */
     @Bean
     @Order(1)
     SecurityFilterChain metricsScrapeFilterChain(HttpSecurity http, @Value("${app.metrics.scrape-token:}") String scrapeToken) throws Exception {
         return http
-                .securityMatcher("/actuator/prometheus")
+                .securityMatcher("/actuator/prometheus", "/monitoring/alerts")
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth.anyRequest().access((authentication, context) ->

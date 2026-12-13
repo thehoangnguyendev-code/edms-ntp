@@ -1,12 +1,11 @@
 import { useUrlStateSync } from "@/hooks/useUrlStateSync";
-import { optionText } from "@/components/ui/select/Select";
 import { useViewState } from "@/hooks/useViewState";
 import { ClearFiltersButton, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
 import { ConfiguredDesktopFilters } from '@/components/ui/filter/ConfiguredDesktopFilters';
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Check, ChevronDown, ChevronUp, LockKeyhole, MoreVertical, Plus, Search, Shield, X } from "lucide-react";
+import { ChevronDown, ChevronUp, LockKeyhole, MoreVertical, Plus, Search, Shield, X } from "lucide-react";
 import { IconFilter2, IconPencilMinus } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button/Button";
 import { Badge } from "@/components/ui/badge/Badge";
@@ -20,9 +19,9 @@ import { TablePagination } from "@/components/ui/table/TablePagination";
 import { DataTable, useCustomColumnLayout, type DataTableAction, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import {
-  FilterAccordionItem,
   FilterDrawer,
 } from "@/components/ui/filter/FilterDrawer";
+import { rangeSummary, selectionSummary } from "@/components/ui/filter/filterSummary";
 import { PortalDropdownMenu, DropdownMenuItem } from "@/components/ui/dropdown";
 import { cn } from "@/components/ui/utils";
 import { useToast } from "@/components/ui/toast/Toast";
@@ -138,9 +137,6 @@ export const WorkflowRolesView = React.forwardRef<WorkflowRolesViewHandle>((_pro
   const [updatedFrom, setUpdatedFrom] = useViewState("WorkflowRolesView.updatedFrom", "");
   const [updatedTo, setUpdatedTo] = useViewState("WorkflowRolesView.updatedTo", "");
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
-  const [expandedSections, setExpandedSections] = useState<Set<string>>(
-    new Set(["module", "type", "status"]),
-  );
   const [pagination, setPagination] = useViewState("WorkflowRolesView.pagination", {
     page: 1,
     limit: 10,
@@ -293,19 +289,6 @@ export const WorkflowRolesView = React.forwardRef<WorkflowRolesViewHandle>((_pro
     setUpdatedTo("");
     resetPage();
   };
-  const toggleSection = (id: string) =>
-    setExpandedSections((current) => {
-      const next = new Set(current);
-      next.has(id) ? next.delete(id) : next.add(id);
-      return next;
-    });
-  const getOptionClassName = (active: boolean) =>
-    cn(
-      "flex items-center justify-between rounded-lg border px-4 py-2.5 transition-all",
-      active
-        ? "border-emerald-500 bg-white font-semibold text-emerald-700 shadow-sm shadow-emerald-100/50"
-        : "border-slate-200 bg-white font-medium text-slate-500",
-    );
 
   const openEdit = (entry: WorkflowRoleCatalogEntry) =>
     setForm({
@@ -505,21 +488,21 @@ export const WorkflowRolesView = React.forwardRef<WorkflowRolesViewHandle>((_pro
       label: "Module",
       value: String(moduleFilter),
       options: moduleOptions,
-      onChange: (value) => setFilter(setModuleFilter, String(value)),
+      onChange: (value: string) => setFilter(setModuleFilter, String(value)),
     },
     {
       id: "typeFilter",
       label: "Type",
       value: String(typeFilter),
       options: typeOptions,
-      onChange: (value) => setFilter(setTypeFilter, String(value)),
+      onChange: (value: string) => setFilter(setTypeFilter, String(value)),
     },
     {
       id: "statusFilter",
       label: "Status",
       value: String(statusFilter),
       options: statusOptions,
-      onChange: (value) => setFilter(setStatusFilter, String(value)),
+      onChange: (value: string) => setFilter(setStatusFilter, String(value)),
     },
   ]}
   dates={[
@@ -631,71 +614,15 @@ export const WorkflowRolesView = React.forwardRef<WorkflowRolesViewHandle>((_pro
               isOpen={isFilterDrawerOpen}
               onClose={() => setIsFilterDrawerOpen(false)}
               onClear={clearFilters}
-              onApply={() => setIsFilterDrawerOpen(false)}
-            >
-              <MobileFilter
-                label={tr("Module")}
-                id="module"
-                value={moduleFilter}
-                options={moduleOptions}
-                isExpanded={expandedSections.has("module")}
-                onToggle={toggleSection}
-                onChange={(value) => setFilter(setModuleFilter, value)}
-                getClassName={getOptionClassName}
-              />
-              <MobileFilter
-                label={tr("Type")}
-                id="type"
-                value={typeFilter}
-                options={typeOptions}
-                isExpanded={expandedSections.has("type")}
-                onToggle={toggleSection}
-                onChange={(value) => setFilter(setTypeFilter, value)}
-                getClassName={getOptionClassName}
-              />
-              <MobileFilter
-                label={tr("Status")}
-                id="status"
-                value={statusFilter}
-                options={statusOptions}
-                isExpanded={expandedSections.has("status")}
-                onToggle={toggleSection}
-                onChange={(value) => setFilter(setStatusFilter, value)}
-                getClassName={getOptionClassName}
-              />
-              <DateRangeFilter
-                label={tr("Created Date Range")}
-                id="created-date"
-                startDate={createdFrom}
-                endDate={createdTo}
-                isExpanded={expandedSections.has("created-date")}
-                onToggle={toggleSection}
-                onStartDateChange={(value) => {
-                  setCreatedFrom(value);
-                  resetPage();
-                }}
-                onEndDateChange={(value) => {
-                  setCreatedTo(value);
-                  resetPage();
-                }}
-              />
-              <DateRangeFilter
-                label={tr("Last Updated Range")}
-                id="updated-date"
-                startDate={updatedFrom}
-                endDate={updatedTo}
-                isExpanded={expandedSections.has("updated-date")}
-                onToggle={toggleSection}
-                onStartDateChange={(value) => {
-                  setUpdatedFrom(value);
-                  resetPage();
-                }}
-                onEndDateChange={(value) => {
-                  setUpdatedTo(value);
-                  resetPage();
-                }}
-              />
-            </FilterDrawer>
+              onApplied={resetPage}
+              fields={[
+                { id: "moduleFilter", label: tr("Module"), value: moduleFilter, options: moduleOptions, onChange: (value: string) => setModuleFilter(value) },
+                { id: "typeFilter", label: tr("Type"), value: typeFilter, options: typeOptions, onChange: (value: string) => setTypeFilter(value) },
+                { id: "statusFilter", label: tr("Status"), value: statusFilter, options: statusOptions, onChange: (value: string) => setStatusFilter(value) },
+                { id: "created", type: "dateRange", label: tr("Created Date Range"), from: createdFrom, to: createdTo, onChange: (from, to) => { setCreatedFrom(from); setCreatedTo(to); } },
+                { id: "updated", type: "dateRange", label: tr("Last Updated Range"), from: updatedFrom, to: updatedTo, onChange: (from, to) => { setUpdatedFrom(from); setUpdatedTo(to); } },
+              ]}
+            />
           </div>
 
           <div className="relative flex flex-1 flex-col">
@@ -781,84 +708,7 @@ export const WorkflowRolesView = React.forwardRef<WorkflowRolesViewHandle>((_pro
 });
 WorkflowRolesView.displayName = "WorkflowRolesView";
 
-const MobileFilter: React.FC<{
-  label: string;
-  id: string;
-  value: string;
-  options: SelectOption[];
-  isExpanded: boolean;
-  onToggle: (id: string) => void;
-  onChange: (value: string) => void;
-  getClassName: (active: boolean) => string;
-}> = ({
-  label,
-  id,
-  value,
-  options,
-  isExpanded,
-  onToggle,
-  onChange,
-  getClassName,
-}) => (
-  <FilterAccordionItem
-    label={label}
-    isExpanded={isExpanded}
-    onToggle={() => onToggle(id)}
-  >
-    <div className="grid grid-cols-1 gap-2 pb-4 pt-1">
-      {options.map((option) => (
-        <button
-          key={String(option.value)}
-          onClick={() => onChange(String(option.value))}
-          className={getClassName(value === option.value)}
-        >
-          <span className="text-xs">{optionText(option)}</span>
-          {value === option.value && (
-            <Check className="h-4 w-4 text-emerald-500" />
-          )}
-        </button>
-      ))}
-    </div>
-  </FilterAccordionItem>
-);
 
-const DateRangeFilter: React.FC<{
-  label: string;
-  id: string;
-  startDate: string;
-  endDate: string;
-  isExpanded: boolean;
-  onToggle: (id: string) => void;
-  onStartDateChange: (value: string) => void;
-  onEndDateChange: (value: string) => void;
-}> = ({
-  label,
-  id,
-  startDate,
-  endDate,
-  isExpanded,
-  onToggle,
-  onStartDateChange,
-  onEndDateChange,
-}) => (
-  <FilterAccordionItem
-    label={label}
-    isExpanded={isExpanded}
-    onToggle={() => onToggle(id)}
-  >
-    <div className="pb-4 pt-2">
-      <DateRangePicker
-        label={label}
-        startDate={startDate}
-        endDate={endDate}
-        onStartDateChange={onStartDateChange}
-        onEndDateChange={onEndDateChange}
-        placeholder={`Select ${label.toLowerCase()}`}
-        autoApply
-      />
-    </div>
-  </FilterAccordionItem>
-);
 
 const SortHeader: React.FC<{
   label: string;

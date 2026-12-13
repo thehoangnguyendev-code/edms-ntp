@@ -1,9 +1,8 @@
 import { useUrlStateSync } from "@/hooks/useUrlStateSync";
-import { optionText } from "@/components/ui/select/Select";
 import { trFormat as __ariaTrFormat } from "@/i18n";
 import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Check, Eye, Search, X } from "lucide-react";
+import { Eye, Search, X } from "lucide-react";
 import { IconFilter2, IconReportSearch } from "@tabler/icons-react";
 import { openPermissionHoldersReport } from "./openPermissionHoldersReport";
 import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
@@ -12,13 +11,12 @@ import { PageHeader } from "@/components/ui/page/PageHeader";
 import { Button } from "@/components/ui/button/Button";
 import { Badge } from "@/components/ui/badge/Badge";
 import { Select } from "@/components/ui/select/Select";
-import { FilterDrawer, FilterAccordionItem } from "@/components/ui/filter/FilterDrawer";
+import { FilterDrawer } from "@/components/ui/filter/FilterDrawer";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { DataTable, useCustomColumnLayout, type DataTableAction, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { FullPageLoading, SectionLoading } from "@/components/ui/loading/Loading";
 import { useToast } from "@/components/ui/toast";
-import { cn } from "@/components/ui/utils";
 import { accessExplorer } from "@/components/ui/breadcrumb/breadcrumbs.config";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useNavigateWithLoading } from "@/hooks/useNavigateWithLoading";
@@ -62,7 +60,6 @@ export const AccessExplorerView: React.FC = () => {
   const [heldFilter, setHeldFilter] = useState(() => searchParams.get("held") ?? "all");
   const debouncedSearch = useDebounce(searchQuery, SEARCH_DEBOUNCE_MS);
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
-  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(["module", "held"]));
   const [sortConfig, setSortConfig] = useState<{ key: SortKey; direction: "asc" | "desc" }>(() => {
     const sortKey = searchParams.get("sortBy");
     return { key: SORT_KEYS.includes(sortKey as SortKey) ? (sortKey as SortKey) : "name", direction: searchParams.get("sortDir") === "desc" ? "desc" : "asc" };
@@ -120,11 +117,6 @@ export const AccessExplorerView: React.FC = () => {
 
   const hasFilters = !!searchQuery || moduleFilter !== "ALL" || heldFilter !== "all";
   const clearFilters = () => { setSearchQuery(""); setModuleFilter("ALL"); setHeldFilter("all"); setCurrentPage(1); };
-  const toggleSection = (id: string) => setExpandedSections((prev) => {
-    const next = new Set(prev);
-    if (next.has(id)) next.delete(id); else next.add(id);
-    return next;
-  });
   const handleSort = (key: SortKey) => {
     setCurrentPage(1);
     setSortConfig((prev) => ({ key, direction: prev.key === key && prev.direction === "asc" ? "desc" : "asc" }));
@@ -179,21 +171,6 @@ export const AccessExplorerView: React.FC = () => {
   const isInitialLoading = isLoading && rows.length === 0;
   const isTableLoading = isLoading && rows.length > 0;
 
-  const optionButtons = (options: { label: string; value: string }[], value: string, onPick: (v: string) => void) => (
-    <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-      {options.map((opt) => (
-        <button
-          key={opt.value}
-          type="button"
-          onClick={() => { onPick(opt.value); setCurrentPage(1); }}
-          className={cn("flex items-center justify-between px-4 py-2.5 rounded-lg border transition-all", value === opt.value ? "bg-white border-emerald-500 text-emerald-700 font-semibold shadow-sm shadow-emerald-100/50" : "bg-white border-slate-200 text-slate-500 font-medium hover:border-slate-300")}
-        >
-          <span className="text-xs">{optionText(opt)}</span>
-          {value === opt.value && <Check className="h-4 w-4 text-emerald-500" />}
-        </button>
-      ))}
-    </div>
-  );
 
   return (
     <div className="flex flex-col h-full gap-4 md:gap-6">
@@ -284,14 +261,16 @@ export const AccessExplorerView: React.FC = () => {
           </ConfiguredDesktopFilters>
 
           {/* Mobile FilterDrawer */}
-          <FilterDrawer isOpen={isFilterDrawerOpen} onClose={() => setIsFilterDrawerOpen(false)} onClear={clearFilters} onApply={() => setIsFilterDrawerOpen(false)}>
-            <FilterAccordionItem label={tr("Module")} isExpanded={expandedSections.has("module")} onToggle={() => toggleSection("module")}>
-              {optionButtons(moduleOptions, moduleFilter, setModuleFilter)}
-            </FilterAccordionItem>
-            <FilterAccordionItem label={tr("Held By")} isExpanded={expandedSections.has("held")} onToggle={() => toggleSection("held")}>
-              {optionButtons(HELD_OPTIONS, heldFilter, setHeldFilter)}
-            </FilterAccordionItem>
-          </FilterDrawer>
+          <FilterDrawer
+            isOpen={isFilterDrawerOpen}
+            onClose={() => setIsFilterDrawerOpen(false)}
+            onClear={clearFilters}
+            onApplied={() => setCurrentPage(1)}
+            fields={[
+              { id: "moduleFilter", label: tr("Module"), value: moduleFilter, options: moduleOptions, onChange: (value: string) => setModuleFilter(value) },
+              { id: "heldFilter", label: tr("Held By"), value: heldFilter, options: HELD_OPTIONS, onChange: (value: string) => setHeldFilter(value) },
+            ]}
+          />
 
           {/* Table area */}
           <div className="flex-1 flex flex-col relative">

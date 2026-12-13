@@ -125,7 +125,7 @@ class RevisionActionCapabilityServiceTest {
             case REJECT_REVIEW -> "documents.revision.reject_review";
             case COMPLETE_APPROVAL -> "documents.revision.approve";
             case REJECT_APPROVAL -> "documents.revision.reject_approval";
-            case COMPLETE_TRAINING -> "documents.revision.complete_training";
+            case COMPLETE_TRAINING -> "documents.training.complete";
             case PUBLISH -> "documents.revision.publish";
             case CANCEL -> "documents.revision.cancel";
             case OBSOLETE, PREVIEW_REVIEW_SNAPSHOT -> null;
@@ -164,7 +164,7 @@ class RevisionActionCapabilityServiceTest {
         assertThat(response.actions().get("publish").allowed()).isTrue();
         assertThat(response.actions().get("completeReview").requiredPermissionCode()).isEqualTo("documents.revision.review");
         assertThat(response.actions().get("completeApproval").requiredPermissionCode()).isEqualTo("documents.revision.approve");
-        assertThat(response.actions().get("completeTraining").requiredPermissionCode()).isEqualTo("documents.revision.complete_training");
+        assertThat(response.actions().get("completeTraining").requiredPermissionCode()).isEqualTo("documents.training.complete");
         assertThat(response.actions().get("updateDraftMetadata").requiredPermissionCode()).isEqualTo("documents.revision.update_draft_metadata");
     }
 

@@ -112,6 +112,6 @@ class MfaRequiredByAdminTest {
                 null, null, null, null, null, null, null, null, null, null,
                 null, null, null, null, null, null, null, null, null,
                 mfaRequiredByAdmin
-        );
+        , null);
     }
 }

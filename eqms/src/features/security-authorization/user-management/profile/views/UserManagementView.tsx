@@ -1,4 +1,3 @@
-import { optionText } from "@/components/ui/select/Select";
 import { ClearFiltersButton, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
 import { ConfiguredDesktopFilters } from '@/components/ui/filter/ConfiguredDesktopFilters';
 import { FilterSearchInput } from '@/components/ui/filter/FilterSearchInput';
@@ -15,7 +14,7 @@ import { TableExportModal } from "@/components/ui/modal/TableExportModal";
 import { userManagement } from "@/components/ui/breadcrumb/breadcrumbs.config";
 import { Button } from "@/components/ui/button/Button";
 import { Badge } from "@/components/ui/badge/Badge";
-import { Select } from "@/components/ui/select/Select";
+import { Select, type SelectOption } from "@/components/ui/select/Select";
 import { DateRangePicker } from "@/components/ui/datetime-picker/DateRangePicker";
 import { AlertModal } from "@/components/ui/modal/AlertModal";
 import { FormModal } from "@/components/ui/modal/FormModal";
@@ -23,6 +22,7 @@ import { TablePagination } from "@/components/ui/table/TablePagination";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { cn } from "@/components/ui/utils";
 import { ResetPasswordModal } from "@/features/security-authorization/user-management/profile/components/ResetPasswordModal";
+import { MfaStatus } from "@/features/security-authorization/user-management/profile/components/MfaStatus";
 import { ResetMfaModal } from "@/features/security-authorization/user-management/profile/components/ResetMfaModal";
 import { passwordUserTokens } from "@/features/security-authorization/user-management/profile/components/passwordUserTokens";
 import { UnlockAccountModal } from "@/features/security-authorization/user-management/profile/components/UnlockAccountModal";
@@ -44,6 +44,9 @@ import {
   FilterDrawer,
   FilterAccordionItem,
 } from "@/components/ui/filter/FilterDrawer";
+import { selectionSummary } from "@/components/ui/filter/filterSummary";
+import { OptionRows } from "@/components/ui/filter/FilterDrawerFields";
+import { useFilterDraft } from "@/components/ui/filter/useFilterDraft";
 import { settingsApi } from "@/api/settings";
 import type { UserActionCapabilitiesResponse } from "@/api/settings";
 import { subscribeNotificationRealtime } from "@/lib/realtime/notificationRealtime";
@@ -63,6 +66,16 @@ const GENDER_OPTIONS = [
   { label: "Male", value: "Male" },
   { label: "Female", value: "Female" },
   { label: "Other", value: "Other" },
+];
+
+/** What the MFA filter can ask for; the values are the ones the server filters by (app, email, none = neither). */
+const MFA_OPTIONS = [
+  { label: "All", value: "All" },
+  { label: "Authenticator App", value: "app" },
+  { label: "Email", value: "email" },
+  { label: "Not enabled", value: "none" },
+  { label: "No Authenticator App", value: "noapp" },
+  { label: "Required, not enrolled", value: "required" },
 ];
 
 export const UserManagementView: React.FC = () => {
@@ -86,6 +99,7 @@ export const UserManagementView: React.FC = () => {
     totalItems,
     startIndex,
     availableDepartments,
+    departmentsFor,
     searchQuery,
     setSearchQuery,
     roleFilter,
@@ -94,6 +108,8 @@ export const UserManagementView: React.FC = () => {
     setPositionFilter,
     genderFilter,
     setGenderFilter,
+    mfaFilter,
+    setMfaFilter,
     statusFilter,
     setStatusFilter,
     businessUnitFilter,
@@ -185,6 +201,15 @@ export const UserManagementView: React.FC = () => {
     userEmail: "",
   });
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
+  const filterDraft = useFilterDraft(() => setCurrentPage(1));
+  // the two rows below read what is picked in the drawer, so the departments follow the unit that was just tapped
+  const pickedBusinessUnit = filterDraft.get("businessUnitFilter", businessUnitFilter);
+  const pickedDepartment = filterDraft.get("departmentFilter", departmentFilter);
+  const businessUnitChoices: SelectOption[] = ["All", ...lookupBusinessUnits.map((unit) => unit.value)].map((unit) => ({
+    value: unit,
+    label: unit === "All" ? "All" : lookupBusinessUnits.find((item) => item.value === unit)?.label || unit,
+  }));
+  const departmentChoices: SelectOption[] = departmentsFor(pickedBusinessUnit).map((dept) => ({ value: dept, label: dept }));
   const [isExportOpen, setIsExportOpen] = useState(false);
   const [expandedSections, setExpandedSections] = useState<Set<string>>(
     new Set(["role", "status", "businessUnit", "department"]),
@@ -241,6 +266,8 @@ export const UserManagementView: React.FC = () => {
           </Badge>
         );
       }
+      case "mfa":
+        return <MfaStatus user={user} />;
       case "lastLogin":
         return (
           <span className={user.inactive ? "text-amber-700" : "text-slate-700"} title={user.inactive ? tr("Still Active: this is only a reminder that the account has not been used for a long time.") : undefined}>
@@ -476,7 +503,7 @@ export const UserManagementView: React.FC = () => {
 
   const getOptionClassName = (isActive: boolean) =>
     cn(
-      "w-full flex items-center justify-between px-3 py-2.5 rounded-lg border text-left transition-all",
+      "w-full flex items-center justify-between px-3 min-h-10 py-2.5 rounded-lg border text-left touch-manipulation transition-colors duration-100",
       isActive
         ? "bg-emerald-50 border-emerald-200 text-emerald-700"
         : "bg-white border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50",
@@ -601,14 +628,14 @@ export const UserManagementView: React.FC = () => {
       label: tr("Access Profile"),
       value: String(roleFilter),
       options: [{ label: "All", value: "All" }, ...lookupAccessProfiles],
-      onChange: (value) => setRoleFilter(value as UserRoleLabel | "All"),
+      onChange: (value: string) => setRoleFilter(value as UserRoleLabel | "All"),
     },
     {
       id: "statusFilter",
       label: "Status",
       value: String(statusFilter),
       options: [{ label: "All", value: "All" }, ...lookupStatuses],
-      onChange: (value) => setStatusFilter(value as UserStatus | "All"),
+      onChange: (value: string) => setStatusFilter(value as UserStatus | "All"),
     },
     {
       id: "businessUnitFilter",
@@ -646,7 +673,7 @@ export const UserManagementView: React.FC = () => {
       label: "Position",
       value: String(positionFilter),
       options: [{ label: "All", value: "" }, ...lookupPositions],
-      onChange: (value) => setPositionFilter(value),
+      onChange: (value: string) => setPositionFilter(value),
     },
     {
       id: "genderFilter",
@@ -654,6 +681,13 @@ export const UserManagementView: React.FC = () => {
       value: genderFilter,
       options: GENDER_OPTIONS,
       onChange: setGenderFilter,
+    },
+    {
+      id: "mfaFilter",
+      label: "MFA",
+      value: mfaFilter,
+      options: MFA_OPTIONS,
+      onChange: setMfaFilter,
     },
   ]}
   dates={[
@@ -797,6 +831,14 @@ export const UserManagementView: React.FC = () => {
                 options={GENDER_OPTIONS}
               />
 
+              {/* MFA Filter */}
+              <Select
+                label={tr("MFA")}
+                value={mfaFilter}
+                onChange={setMfaFilter}
+                options={MFA_OPTIONS}
+              />
+
               {/* Created Date Range Filter */}
               <DateRangePicker
                 label={tr("Created Date Range")}
@@ -873,7 +915,7 @@ export const UserManagementView: React.FC = () => {
               />
 
               <div className="filter-actions flex items-end gap-2">
-                <ClearFiltersButton onClearSearch={() => setSearchQuery("")} onClear={clearFilters}  disabled={!hasFilterValue(searchQuery, roleFilter, positionFilter, genderFilter, statusFilter, businessUnitFilter, departmentFilter, dateFrom, dateTo, lastUpdatedFrom, lastUpdatedTo, suspendFrom, suspendTo, terminateFrom, terminateTo)} />
+                <ClearFiltersButton onClearSearch={() => setSearchQuery("")} onClear={clearFilters}  disabled={!hasFilterValue(searchQuery, roleFilter, positionFilter, genderFilter, mfaFilter, statusFilter, businessUnitFilter, departmentFilter, dateFrom, dateTo, lastUpdatedFrom, lastUpdatedTo, suspendFrom, suspendTo, terminateFrom, terminateTo)} />
                 {customizeDrawer}
               </div>
             </div>
@@ -1049,283 +1091,43 @@ export const UserManagementView: React.FC = () => {
         onClose={() => setIsFilterDrawerOpen(false)}
         onClear={() => {
           clearFilters();
-          setCurrentPage(1);
         }}
-        onApply={() => setIsFilterDrawerOpen(false)}
+        fields={[
+          { id: "roleFilter", label: tr("Access Profile"), value: roleFilter, options: [{ label: "All", value: "All" }, ...lookupAccessProfiles], onChange: (value: string) => setRoleFilter(value as UserRoleLabel | "All") },
+          { id: "positionFilter", label: tr("Position"), value: positionFilter, options: [{ label: "All", value: "" }, ...lookupPositions], onChange: (value: string) => setPositionFilter(value) },
+          { id: "genderFilter", label: tr("Gender"), value: genderFilter, options: GENDER_OPTIONS, onChange: (value: string) => setGenderFilter(value) },
+          { id: "mfaFilter", label: tr("MFA"), value: mfaFilter, options: MFA_OPTIONS, onChange: (value: string) => setMfaFilter(value) },
+          { id: "statusFilter", label: tr("Status"), value: statusFilter, options: [{ label: "All", value: "All" }, ...lookupStatuses], onChange: (value: string) => setStatusFilter(value as UserStatus | "All") },
+          { id: "createdDate", type: "dateRange", label: tr("Created Date Range"), from: dateFrom, to: dateTo, onChange: (from, to) => { setDateFrom(toApiDate(from)); setDateTo(toApiDate(to)); } },
+          { id: "lastUpdated", type: "dateRange", label: tr("Last Updated Range"), from: lastUpdatedFrom, to: lastUpdatedTo, onChange: (from, to) => { setLastUpdatedFrom(toApiDate(from)); setLastUpdatedTo(toApiDate(to)); } },
+          { id: "suspendDate", type: "dateRange", label: tr("Suspended Until Range"), from: suspendFrom, to: suspendTo, onChange: (from, to) => { setSuspendFrom(toApiDate(from)); setSuspendTo(toApiDate(to)); } },
+          { id: "terminationDate", type: "dateRange", label: tr("Termination Date Range"), from: terminateFrom, to: terminateTo, onChange: (from, to) => { setTerminateFrom(toApiDate(from)); setTerminateTo(toApiDate(to)); } },
+        ]}
+        onApplied={() => setCurrentPage(1)}
+        draft={filterDraft}
       >
-        <FilterAccordionItem
-          label={tr("Access Profile")}
-          isExpanded={expandedSections.has("role")}
-          onToggle={() => toggleSection("role")}
-        >
-          <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-            {[{ label: "All", value: "All" }, ...lookupAccessProfiles].map(
-              (opt) => (
-                <button
-                  key={opt.value}
-                  onClick={() => {
-                    setRoleFilter(opt.value as UserRoleLabel | "All");
-                    setCurrentPage(1);
-                  }}
-                  className={getOptionClassName(roleFilter === opt.value)}
-                >
-                  <span className="text-xs">{optionText(opt)}</span>
-                  {roleFilter === opt.value && (
-                    <Check size={16} className="text-emerald-500" />
-                  )}
-                </button>
-              ),
-            )}
-          </div>
-        </FilterAccordionItem>
-
-        <FilterAccordionItem
-          label={tr("Position")}
-          isExpanded={expandedSections.has("position")}
-          onToggle={() => toggleSection("position")}
-        >
-          <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-            {[{ label: "All", value: "" }, ...lookupPositions].map(
-              (opt) => (
-                <button
-                  key={opt.value}
-                  onClick={() => {
-                    setPositionFilter(opt.value);
-                    setCurrentPage(1);
-                  }}
-                  className={getOptionClassName(positionFilter === opt.value)}
-                >
-                  <span className="text-xs">{optionText(opt)}</span>
-                  {positionFilter === opt.value && (
-                    <Check size={16} className="text-emerald-500" />
-                  )}
-                </button>
-              ),
-            )}
-          </div>
-        </FilterAccordionItem>
-
-        <FilterAccordionItem
-          label={tr("Gender")}
-          isExpanded={expandedSections.has("gender")}
-          onToggle={() => toggleSection("gender")}
-        >
-          <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-            {GENDER_OPTIONS.map((opt) => (
-              <button
-                key={opt.value}
-                onClick={() => setGenderFilter(opt.value)}
-                className={getOptionClassName(genderFilter === opt.value)}
-              >
-                <span className="text-xs">{optionText(opt)}</span>
-                {genderFilter === opt.value && (
-                  <Check size={16} className="text-emerald-500" />
-                )}
-              </button>
-            ))}
-          </div>
-        </FilterAccordionItem>
-
-        <FilterAccordionItem
-          label={tr("Status")}
-          isExpanded={expandedSections.has("status")}
-          onToggle={() => toggleSection("status")}
-        >
-          <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-            {[{ label: "All", value: "All" }, ...lookupStatuses].map(
-              (opt) => (
-                <button
-                  key={opt.value}
-                  onClick={() => {
-                    setStatusFilter(opt.value as UserStatus | "All");
-                    setCurrentPage(1);
-                  }}
-                  className={getOptionClassName(statusFilter === opt.value)}
-                >
-                  <span className="text-xs">{optionText(opt)}</span>
-                  {statusFilter === opt.value && (
-                    <Check size={16} className="text-emerald-500" />
-                  )}
-                </button>
-              ),
-            )}
-          </div>
-        </FilterAccordionItem>
-
         <FilterAccordionItem
           label={tr("Business Unit")}
           isExpanded={expandedSections.has("businessUnit")}
           onToggle={() => toggleSection("businessUnit")}
+          {...selectionSummary(pickedBusinessUnit, businessUnitChoices)}
         >
-          <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-            {["All", ...lookupBusinessUnits.map((unit) => unit.value)].map(
-              (unit) => (
-                <button
-                  key={unit}
-                  onClick={() => {
-                    setBusinessUnitFilter(unit);
-                    setDepartmentFilter("All");
-                    setCurrentPage(1);
-                  }}
-                  className={getOptionClassName(businessUnitFilter === unit)}
-                >
-                  <span className="text-xs">
-                    {unit === "All"
-                      ? "All"
-                      : lookupBusinessUnits.find((item) => item.value === unit)
-                          ?.label || unit}
-                  </span>
-                  {businessUnitFilter === unit && (
-                    <Check size={16} className="text-emerald-500" />
-                  )}
-                </button>
-              ),
-            )}
-          </div>
+          <OptionRows
+            options={businessUnitChoices}
+            value={pickedBusinessUnit}
+            onPick={(unit) => {
+              filterDraft.set("businessUnitFilter", setBusinessUnitFilter, unit);
+              filterDraft.set("departmentFilter", setDepartmentFilter, "All");
+            }}
+          />
         </FilterAccordionItem>
-
         <FilterAccordionItem
           label={tr("Department")}
           isExpanded={expandedSections.has("department")}
           onToggle={() => toggleSection("department")}
+          {...selectionSummary(pickedDepartment, departmentChoices)}
         >
-          <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-            {availableDepartments.map((dept) => (
-              <button
-                key={dept}
-                onClick={() => {
-                  setDepartmentFilter(dept);
-                  setCurrentPage(1);
-                }}
-                className={getOptionClassName(departmentFilter === dept)}
-              >
-                <span className="text-xs">{dept}</span>
-                {departmentFilter === dept && (
-                  <Check size={16} className="text-emerald-500" />
-                )}
-              </button>
-            ))}
-          </div>
-        </FilterAccordionItem>
-
-        <FilterAccordionItem
-          label={tr("Created Date Range")}
-          isExpanded={expandedSections.has("createdDate")}
-          onToggle={() => toggleSection("createdDate")}
-        >
-          <div className="pt-2 pb-4">
-            <DateRangePicker
-              label=""
-              startDate={dateFrom}
-              endDate={dateTo}
-              onStartDateChange={(value) => {
-                setDateFrom(toApiDate(value));
-                setCurrentPage(1);
-              }}
-              onEndDateChange={(value) => {
-                setDateTo(toApiDate(value));
-                setCurrentPage(1);
-              }}
-              onApply={({ startDate, endDate }) =>
-                applyDateRange(
-                  setDateRange,
-                  toApiDate(startDate),
-                  toApiDate(endDate),
-                )
-              }
-              applyLoading={isDateFilterApplying}
-              placeholder={tr("Select date range")}
-            />
-          </div>
-        </FilterAccordionItem>
-
-        <FilterAccordionItem
-          label={tr("Last Updated Range")}
-          isExpanded={expandedSections.has("lastUpdated")}
-          onToggle={() => toggleSection("lastUpdated")}
-        >
-          <div className="pt-2 pb-4">
-            <DateRangePicker
-              label=""
-              startDate={lastUpdatedFrom}
-              endDate={lastUpdatedTo}
-              onStartDateChange={(value) =>
-                setLastUpdatedFrom(toApiDate(value))
-              }
-              onEndDateChange={(value) => setLastUpdatedTo(toApiDate(value))}
-              onApply={({ startDate, endDate }) =>
-                applyDateRange(
-                  setLastUpdatedRange,
-                  toApiDate(startDate),
-                  toApiDate(endDate),
-                )
-              }
-              applyLoading={isDateFilterApplying}
-              placeholder={tr("Select date range")}
-            />
-          </div>
-        </FilterAccordionItem>
-
-        <FilterAccordionItem
-          label={tr("Suspended Until Range")}
-          isExpanded={expandedSections.has("suspendDate")}
-          onToggle={() => toggleSection("suspendDate")}
-        >
-          <div className="pt-2 pb-4">
-            <DateRangePicker
-              label=""
-              startDate={suspendFrom}
-              endDate={suspendTo}
-              onStartDateChange={(value) => {
-                setSuspendFrom(toApiDate(value));
-                setCurrentPage(1);
-              }}
-              onEndDateChange={(value) => {
-                setSuspendTo(toApiDate(value));
-                setCurrentPage(1);
-              }}
-              onApply={({ startDate, endDate }) =>
-                applyDateRange(
-                  setSuspendRange,
-                  toApiDate(startDate),
-                  toApiDate(endDate),
-                )
-              }
-              applyLoading={isDateFilterApplying}
-              placeholder={tr("Select date range")}
-            />
-          </div>
-        </FilterAccordionItem>
-
-        <FilterAccordionItem
-          label={tr("Termination Date Range")}
-          isExpanded={expandedSections.has("terminationDate")}
-          onToggle={() => toggleSection("terminationDate")}
-        >
-          <div className="pt-2 pb-4">
-            <DateRangePicker
-              label=""
-              startDate={terminateFrom}
-              endDate={terminateTo}
-              onStartDateChange={(value) => {
-                setTerminateFrom(toApiDate(value));
-                setCurrentPage(1);
-              }}
-              onEndDateChange={(value) => {
-                setTerminateTo(toApiDate(value));
-                setCurrentPage(1);
-              }}
-              onApply={({ startDate, endDate }) =>
-                applyDateRange(
-                  setTerminateRange,
-                  toApiDate(startDate),
-                  toApiDate(endDate),
-                )
-              }
-              applyLoading={isDateFilterApplying}
-              placeholder={tr("Select date range")}
-            />
-          </div>
+          <OptionRows options={departmentChoices} value={pickedDepartment} onPick={(dept) => filterDraft.set("departmentFilter", setDepartmentFilter, dept)} />
         </FilterAccordionItem>
       </FilterDrawer>
     </div>

@@ -1,15 +1,14 @@
-import { optionText } from "@/components/ui/select/Select";
 import { useViewState } from "@/hooks/useViewState";
 import { trFormat as __ariaTrFormat } from "@/i18n";
 import React, { useCallback, useEffect, useState } from "react";
-import { Check, MoreVertical, Search, X } from "lucide-react";
+import { MoreVertical, Search, X } from "lucide-react";
 import { IconFilter2, IconLinkOff } from "@tabler/icons-react";
 import { Badge } from "@/components/ui/badge/Badge";
 import { Button } from "@/components/ui/button/Button";
 import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
 import { ConfiguredDesktopFilters } from "@/components/ui/filter/ConfiguredDesktopFilters";
 import { FilterSearchInput } from "@/components/ui/filter/FilterSearchInput";
-import { FilterAccordionItem, FilterDrawer } from "@/components/ui/filter/FilterDrawer";
+import { FilterDrawer } from "@/components/ui/filter/FilterDrawer";
 import { Select, type SelectOption } from "@/components/ui/select/Select";
 import { SectionLoading } from "@/components/ui/loading/Loading";
 import { AlertModal } from "@/components/ui/modal/AlertModal";
@@ -18,7 +17,6 @@ import { TablePagination } from "@/components/ui/table/TablePagination";
 import { DataTable, useCustomColumnLayout, type DataTableAction, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { PortalDropdownMenu, DropdownMenuItem } from "@/components/ui/dropdown";
-import { cn } from "@/components/ui/utils";
 import { useToast } from "@/components/ui/toast/Toast";
 import { useDebounce } from "@/hooks/useDebounce";
 import { usePortalDropdown } from "@/hooks/usePortalDropdown";
@@ -146,7 +144,7 @@ export const KnowledgeLinksPanel: React.FC = () => {
       header: "Status",
       label: "Status",
       sort: sortOf("status"),
-      cell: (r) => <Badge color={STATUS_COLOR[r.status]} size="sm" pill>{STATUS_LABEL[r.status]}</Badge>,
+      cell: (r) => <Badge color={STATUS_COLOR[r.status]} size="sm" pill>{tr(STATUS_LABEL[r.status])}</Badge>,
     },
     {
       id: "createdBy",
@@ -156,7 +154,7 @@ export const KnowledgeLinksPanel: React.FC = () => {
       cell: (r) => (
         <div>
           <div className="text-slate-700">{r.createdBy ?? "-"}</div>
-          <div className="text-xs text-slate-500">{LEVEL_LABEL[r.createdByLevel] ?? r.createdByLevel}</div>
+          <div className="text-xs text-slate-500">{tr(LEVEL_LABEL[r.createdByLevel] ?? r.createdByLevel)}</div>
         </div>
       ),
     },
@@ -330,27 +328,14 @@ export const KnowledgeLinksPanel: React.FC = () => {
       </div>
 
       {/* Mobile filter drawer */}
-      <FilterDrawer isOpen={isFilterDrawerOpen} onClose={() => setIsFilterDrawerOpen(false)} onClear={clearFilters} onApply={() => setIsFilterDrawerOpen(false)}>
-        <FilterAccordionItem label={tr("Status")} isExpanded onToggle={() => undefined}>
-          <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-            {STATUS_OPTIONS.map((opt) => (
-              <button
-                key={String(opt.value)}
-                onClick={() => { setStatus(String(opt.value)); setCurrentPage(1); }}
-                className={cn(
-                  "flex items-center justify-between rounded-lg border px-4 py-2.5 transition-all",
-                  status === opt.value
-                    ? "border-emerald-500 bg-white font-semibold text-emerald-700 shadow-sm shadow-emerald-100/50"
-                    : "border-slate-200 bg-white font-medium text-slate-500 hover:border-slate-300",
-                )}
-              >
-                <span className="text-xs">{optionText(opt)}</span>
-                {status === opt.value && <Check className="h-4 w-4 text-emerald-500" />}
-              </button>
-            ))}
-          </div>
-        </FilterAccordionItem>
-      </FilterDrawer>
+      <FilterDrawer isOpen={isFilterDrawerOpen}
+        onClose={() => setIsFilterDrawerOpen(false)}
+        onClear={clearFilters}
+        fields={[
+          { id: "status", label: tr("Status"), value: status, options: STATUS_OPTIONS, onChange: (value: string) => setStatus(String(value)) },
+        ]}
+        onApplied={() => setCurrentPage(1)}
+      />
 
       <AlertModal
         isOpen={revokeTarget !== null}
@@ -360,7 +345,7 @@ export const KnowledgeLinksPanel: React.FC = () => {
         title={tr("Revoke this link?")}
         description={
           <p className="text-sm text-slate-600">
-            {trFormat("The link to {label} ({owner}) stops opening anything at once, even for people who saved it. People who already have access through a share keep it. The Audit Trail records who revoked it.", { label: revokeTarget?.label, owner: revokeTarget?.ownerName })}
+            {trFormat("The link to {label} ({owner}) stops opening anything at once, even for people who saved it. People who already have access through a share keep it. The Audit Trail records who revoked it.", { label: revokeTarget?.label ?? "", owner: revokeTarget?.ownerName ?? "" })}
           </p>
         }
         confirmText="Revoke"

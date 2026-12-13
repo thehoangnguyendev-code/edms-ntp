@@ -50,7 +50,7 @@ interface DocumentsViewProps {
 const getBadgeColor = (statusCode?: string, statusLabel?: string): BadgeColor =>
   getStatusBadgeColor(statusLabel, statusCode) ?? "slate";
 
-const formatCellDate = (value?: string) => {
+const formatCellDate = (value?: string | null) => {
   if (!value) return "-";
   return formatDateUS(value);
 };

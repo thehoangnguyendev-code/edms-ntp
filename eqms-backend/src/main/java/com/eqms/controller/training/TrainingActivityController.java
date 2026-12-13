@@ -36,7 +36,7 @@ public class TrainingActivityController {
         users.requireCurrentUser();
         return switch (type) {
             case "ACTIVITY" -> ResponseEntity.ok(com.eqms.service.training.TrainingWorkflows.newActivity());
-            case "ASSESSMENT" -> ResponseEntity.ok(com.eqms.service.training.TrainingWorkflows.assessment(null));
+            case "ASSESSMENT" -> ResponseEntity.ok(com.eqms.service.training.TrainingWorkflows.assessment(null, false));
             default -> ResponseEntity.notFound().build();
         };
     }

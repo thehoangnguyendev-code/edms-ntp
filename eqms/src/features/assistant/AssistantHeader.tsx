@@ -1,6 +1,6 @@
 import React, { useState } from "react";
-import { IconCheck, IconChevronDown, IconEdit, IconLayoutSidebarRight, IconPlus, IconSettings2, IconSparkles, IconX } from "@tabler/icons-react";
-import { assistantApi, type AssistantConversation } from "@/api/assistant";
+import { IconCheck, IconChevronDown, IconEdit, IconLayoutSidebarRight, IconPinned, IconPlus, IconSearch, IconSettings2, IconSparkles, IconX } from "@tabler/icons-react";
+import { assistantApi, type AssistantConversation, type AssistantExportFormat } from "@/api/assistant";
 import { Tooltip } from "@/components/ui/tooltip/Tooltip";
 import { tr } from "@/i18n";
 import { formatDateTime } from "@/utils/format";
@@ -43,7 +43,10 @@ export const ConversationSwitcher: React.FC<{
           {Array.isArray(recent) && recent.map((conversation) => (
             <button key={conversation.id} type="button" onClick={() => { close(); onOpen(conversation.id); }}
               className={`${MENU_ITEM} flex-col !items-start !gap-0.5 hover:!bg-emerald-50 focus-visible:!bg-emerald-50 ${conversation.id === current ? "bg-slate-100" : ""}`}>
-              <span className="block w-full truncate font-medium text-slate-900">{conversation.title || tr("Attachment question")}</span>
+              <span className="flex w-full min-w-0 items-center gap-1 font-medium text-slate-900">
+                {conversation.pinned && <IconPinned className="h-3 w-3 shrink-0 text-emerald-600" aria-label={tr("Pinned")} />}
+                <span className="truncate">{conversation.title || tr("Attachment question")}</span>
+              </span>
               <span className="block text-2xs text-slate-500">{formatDateTime(conversation.updatedAt)}</span>
             </button>
           ))}
@@ -73,12 +76,22 @@ export const AssistantTools: React.FC<{
   onCopy: () => void;
   onDelete: () => void;
   onClose?: () => void;
-}> = ({ busy, floating, sources, start, hasTurns, canDelete, onFloat, onNew, onSources, onStart, onCopy, onDelete, onClose }) => (
+  /** Opens or closes the search; null when there is nothing on the screen to search. */
+  find: { on: boolean; toggle: () => void } | null;
+  onExport: (format: AssistantExportFormat) => void;
+}> = ({ busy, floating, sources, start, hasTurns, canDelete, onFloat, onNew, onSources, onStart, onCopy, onDelete, onClose, find, onExport }) => (
   <>
     {floating !== null && (
       <Tooltip label={tr("Keep at the side")}>
         <button type="button" aria-label={tr("Keep at the side")} aria-pressed={!floating} onClick={onFloat} className={HEADER_BUTTON}>
           <IconLayoutSidebarRight className="h-4 w-4" />
+        </button>
+      </Tooltip>
+    )}
+    {find && (
+      <Tooltip label={tr("Search in conversation")}>
+        <button type="button" aria-label={tr("Search in conversation")} aria-pressed={find.on} onClick={find.toggle} className={HEADER_BUTTON}>
+          <IconSearch className="h-4 w-4" />
         </button>
       </Tooltip>
     )}
@@ -106,6 +119,9 @@ export const AssistantTools: React.FC<{
           ))}
           <p className={`${MENU_TITLE} mt-1 border-t border-slate-100 pt-2`}>{tr("Chat")}</p>
           <button type="button" className={MENU_ITEM} disabled={!hasTurns} onClick={() => { close(); onCopy(); }}>{tr("Copy conversation")}</button>
+          {([["MD", "Export as Markdown"], ["DOCX", "Export as Word"], ["PDF", "Export as PDF"]] as const).map(([format, label]) => (
+            <button key={format} type="button" className={MENU_ITEM} disabled={!canDelete || busy} onClick={() => { close(); onExport(format); }}>{tr(label)}</button>
+          ))}
           <button type="button" className={`${MENU_ITEM} !text-red-600 hover:!bg-red-50`} disabled={!canDelete || busy} onClick={() => { close(); onDelete(); }}>{tr("Delete conversation")}</button>
         </>
       )}

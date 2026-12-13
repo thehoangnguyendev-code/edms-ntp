@@ -30,6 +30,7 @@ public class DocumentPeriodicReviewService {
     public static final String NEEDS_CHANGE = "NEEDS_CHANGE";
 
     public record Request(String outcome, String reviewedOn, String comment, String signatureToken) {}
+    public record ReviewDateRequest(String reviewDate, String reason, String signatureToken) {}
 
     private final JdbcTemplate jdbc;
     private final DocumentAuthorizationService documents;
@@ -37,6 +38,8 @@ public class DocumentPeriodicReviewService {
     private final AuditTrailService audit;
     @PersistenceContext
     private EntityManager entityManager;
+    @org.springframework.beans.factory.annotation.Autowired
+    private DocumentValidityExtensionService extension;
 
     public DocumentPeriodicReviewService(JdbcTemplate jdbc, DocumentAuthorizationService documents, ElectronicSignatureService signatures, AuditTrailService audit) {
         this.jdbc = jdbc;
@@ -70,12 +73,14 @@ public class DocumentPeriodicReviewService {
         if (reviewedOn.isAfter(today)) throw new IllegalArgumentException("The review date cannot be in the future.");
         LocalDate before = document.getReviewDate();
         LocalDate after = before;
+        LocalDate validBefore = document.getValidUntil();
         if (NO_CHANGE.equals(request.outcome())) {
             Integer cycle = document.getPeriodicReviewCycle();
             if (cycle == null || cycle < 1) throw new IllegalArgumentException("The document has no Periodic Review Cycle (Months): set it before recording a review without change.");
             after = reviewedOn.plusMonths(cycle);
             jdbc.update("update documents set review_date = ?, valid_until = ?, updated_at = now() where id = ?", java.sql.Date.valueOf(after), java.sql.Date.valueOf(after), documentId);
             jdbc.update("update document_revisions set valid_until = ? where document_id = ? and status_code = 'EFFECTIVE'", java.sql.Date.valueOf(after), documentId);
+            extension.extend(documentId, validBefore, after, actor);
         }
         var signature = signatures.createEntitySignature("documents", documentId, document.getDocumentNumber(), actor, request.signatureToken(), "PERIODIC_REVIEW_RECORDED",
                 "Periodic review recorded: " + (NO_CHANGE.equals(request.outcome()) ? "no change" : "a change is needed"), request.comment(),
@@ -88,6 +93,36 @@ public class DocumentPeriodicReviewService {
                 "Periodic review recorded on " + DateTimeFormatUtils.formatDate(reviewedOn) + ": " + (NO_CHANGE.equals(request.outcome()) ? "no change, the review date moves to " + DateTimeFormatUtils.formatDate(after) : "a change is needed (a revision is to be opened)"),
                 List.of(new AuditTrailChangeResponse("Review Date", before == null ? null : DateTimeFormatUtils.formatDate(before), after == null ? null : DateTimeFormatUtils.formatDate(after))));
         return Map.of("id", id, "outcome", request.outcome(), "reviewedOn", reviewedOn.toString(), "newReviewDate", after == null ? "" : after.toString(), "needsChange", NEEDS_CHANGE.equals(request.outcome()));
+    }
+
+    /**
+     * Brings the review of an effective document forward, or back up to Valid Until (owner decision 2026-12-14): only the Review Date changes, Valid Until and the revision stay. The reminders
+     * start again for the new date. Signed, with a reason.
+     */
+    @Transactional
+    public Map<String, Object> changeReviewDate(UserAccount actor, UUID documentId, ReviewDateRequest request) {
+        DocumentRecord document = entityManager.find(DocumentRecord.class, documentId, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+        if (document == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Document not found");
+        if (!documents.canManageDocumentWorkspace(actor)) throw new AccessDeniedException("Only Document Control changes the Review Date of a document.");
+        if (document.isTemplate() || document.getStatus() == null || !"ACTIVE".equals(document.getStatus().getCode())) throw new IllegalArgumentException("Only an active document has a Review Date to change.");
+        if (request == null || !StringUtils.hasText(request.reason())) throw new IllegalArgumentException("A reason is required to change the Review Date.");
+        if (!StringUtils.hasText(request.signatureToken())) throw new IllegalArgumentException("A signature is required to change the Review Date.");
+        if (!StringUtils.hasText(request.reviewDate())) throw new IllegalArgumentException("Choose the new Review Date.");
+        LocalDate date = LocalDate.parse(request.reviewDate().trim());
+        LocalDate validUntil = document.getValidUntil();
+        if (validUntil == null) throw new IllegalArgumentException("The document has no Valid Until date: record its periodic review first.");
+        if (date.isAfter(validUntil)) throw new IllegalArgumentException("The Review Date cannot be after Valid Until (" + DateTimeFormatUtils.formatDate(validUntil) + ").");
+        if (date.isBefore(LocalDate.now(DateTimeFormatUtils.ZONE))) throw new IllegalArgumentException("The Review Date cannot be in the past.");
+        LocalDate before = document.getReviewDate();
+        if (date.equals(before)) throw new IllegalArgumentException("This is already the Review Date of the document.");
+        jdbc.update("update documents set review_date = ?, updated_at = now() where id = ?", java.sql.Date.valueOf(date), documentId);
+        String oldValue = before == null ? null : DateTimeFormatUtils.formatDate(before);
+        String newValue = DateTimeFormatUtils.formatDate(date);
+        signatures.createEntitySignature("documents", documentId, document.getDocumentNumber(), actor, request.signatureToken(), "REVIEW_DATE_CHANGED",
+                "Review Date changed", request.reason().trim(), oldValue, newValue);
+        audit.logAs(actor, "DOCUMENT", document.getDocumentNumber() + " - " + document.getDocumentName(), documentId, "UPDATE", null, null,
+                "Review Date changed: " + request.reason().trim(), List.of(new AuditTrailChangeResponse("Review Date", oldValue, newValue)));
+        return Map.of("id", documentId, "reviewDate", date.toString());
     }
 
     /** The names of the columns as the screens read them (documentNumber, reviewDate, ...). */

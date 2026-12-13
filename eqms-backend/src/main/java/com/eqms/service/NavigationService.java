@@ -239,6 +239,7 @@ public class NavigationService {
             if (hasPermission(normalizedPermissions, "audit.review.view")) {
                 auditChildren.add(new NavigationItemResponse("audit-trail-review", "Periodic Review", null, "/audit-trail/reviews", false, null));
             }
+            auditChildren.add(new NavigationItemResponse("audit-trail-integrity", "Integrity Seals", null, "/audit-trail/integrity", false, null));
             if (!auditChildren.isEmpty()) {
                 menu.add(new NavigationItemResponse("audit-trail", "Audit Trail", "IconFilter2Search", null, false, auditChildren));
             }

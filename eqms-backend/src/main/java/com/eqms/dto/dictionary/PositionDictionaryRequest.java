@@ -5,8 +5,10 @@ import jakarta.validation.constraints.NotBlank;
 public record PositionDictionaryRequest(
         @NotBlank String name,
         @NotBlank String businessUnit,
-        @NotBlank String department,
+        /** Required, except for a senior management position (a director belongs to no department). */
+        String department,
         String description,
-        Boolean isActive
+        Boolean isActive,
+        Boolean seniorManagement
 ) {
 }

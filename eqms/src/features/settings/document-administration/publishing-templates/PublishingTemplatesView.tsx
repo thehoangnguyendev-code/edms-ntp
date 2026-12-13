@@ -1,4 +1,3 @@
-import { optionText } from "@/components/ui/select/Select";
 import { useViewState } from "@/hooks/useViewState";
 import { ClearFiltersButton, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -28,7 +27,7 @@ import { formatDateTimeLong } from "@/utils/format";
 import type { PublishingTemplateResponse } from "@/api/publishingTemplates";
 import { extractApiMessage } from "@/utils/dictionaries";
 import { IconFilter2, IconPencilMinus, IconToggleLeft, IconToggleRight } from "@tabler/icons-react";
-import { FilterDrawer, FilterAccordionItem } from "@/components/ui/filter/FilterDrawer";
+import { FilterDrawer } from "@/components/ui/filter/FilterDrawer";
 import { DesktopSelectFilters } from '@/components/ui/filter/DesktopSelectFilters';
 import { useBranding } from '@/components/branding/BrandLogo';
 import { publishingTemplates as publishingTemplatesBreadcrumbs } from "@/components/ui/breadcrumb/breadcrumbs/settings";
@@ -121,7 +120,6 @@ export const PublishingTemplatesView: React.FC = () => {
   const [totalPages, setTotalPages] = useState(1);
   const [sortConfig, setSortConfig] = useViewState<SortConfig>("PublishingTemplatesView.sortConfig", { key: "updatedAt", direction: "desc" });
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
-  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(["status", "publishingMode", "createdBy"]));
 
   const debouncedSearch = useDebounce(searchQuery, SEARCH_DEBOUNCE_MS);
 
@@ -250,13 +248,6 @@ export const PublishingTemplatesView: React.FC = () => {
     setCurrentPage(1);
   };
 
-  const toggleSection = (section: string) => {
-    setExpandedSections((prev) => {
-      const next = new Set(prev);
-      if (next.has(section)) next.delete(section); else next.add(section);
-      return next;
-    });
-  };
 
   const isInitialLoading = isLoading && templates.length === 0;
   const isTableLoading = isLoading && templates.length > 0;
@@ -452,56 +443,12 @@ export const PublishingTemplatesView: React.FC = () => {
               isOpen={isFilterDrawerOpen}
               onClose={() => setIsFilterDrawerOpen(false)}
               onClear={clearFilters}
-              onApply={() => setIsFilterDrawerOpen(false)}
-            >
-              <FilterAccordionItem
-                label={tr("Status")}
-                isExpanded={expandedSections.has("status")}
-                onToggle={() => toggleSection("status")}
-              >
-                <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-                  {STATUS_OPTIONS.map((opt) => (
-                    <button
-                      key={opt.value}
-                      onClick={() => { setStatusFilter(opt.value); setCurrentPage(1); }}
-                      className={cn(
-                        "flex items-center justify-between px-4 py-2.5 rounded-xl border transition-all text-left w-full",
-                        statusFilter === opt.value
-                          ? "bg-white border-emerald-500 text-emerald-700 font-semibold shadow-sm shadow-emerald-100/50"
-                          : "bg-white border-slate-200 text-slate-500 font-medium hover:border-slate-300"
-                      )}
-                    >
-                      <span className="text-xs">{optionText(opt)}</span>
-                      {statusFilter === opt.value && <ChevronDown className="h-4 w-4 text-emerald-500 rotate-[-90deg]" />}
-                    </button>
-                  ))}
-                </div>
-              </FilterAccordionItem>
-
-              <FilterAccordionItem
-                label={tr("Publishing Mode")}
-                isExpanded={expandedSections.has("publishingMode")}
-                onToggle={() => toggleSection("publishingMode")}
-              >
-                <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-                  {PUBLISHING_MODE_OPTIONS.map((opt) => (
-                    <button
-                      key={opt.value}
-                      onClick={() => { setPublishingModeFilter(opt.value); setCurrentPage(1); }}
-                      className={cn(
-                        "flex items-center justify-between px-4 py-2.5 rounded-xl border transition-all text-left w-full",
-                        publishingModeFilter === opt.value
-                          ? "bg-white border-emerald-500 text-emerald-700 font-semibold shadow-sm shadow-emerald-100/50"
-                          : "bg-white border-slate-200 text-slate-500 font-medium hover:border-slate-300"
-                      )}
-                    >
-                      <span className="text-xs">{optionText(opt)}</span>
-                      {publishingModeFilter === opt.value && <ChevronDown className="h-4 w-4 text-emerald-500 rotate-[-90deg]" />}
-                    </button>
-                  ))}
-                </div>
-              </FilterAccordionItem>
-            </FilterDrawer>
+              fields={[
+                { id: "statusFilter", label: tr("Status"), value: statusFilter, options: STATUS_OPTIONS, onChange: (value: string) => setStatusFilter(value) },
+                { id: "publishingModeFilter", label: tr("Publishing Mode"), value: publishingModeFilter, options: PUBLISHING_MODE_OPTIONS, onChange: (value: string) => setPublishingModeFilter(value) },
+              ]}
+              onApplied={() => setCurrentPage(1)}
+            />
           </div>
 
         <div className="flex-1 flex flex-col relative">
@@ -514,7 +461,7 @@ export const PublishingTemplatesView: React.FC = () => {
           <div className="overflow-hidden flex flex-col flex-1 transition-all duration-300 relative">
           <DataTable
             rows={templates}
-            getRowKey={(item) => item.id}
+            getRowKey={(item) => item.id ?? ""}
             columns={publishingTemplatesLayout.columns}
             columnLayout={publishingTemplatesLayout}
             action={publishingTemplatesAction}

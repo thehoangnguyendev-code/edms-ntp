@@ -215,7 +215,7 @@ public class TrainingJobAssignmentService {
         List<Map<String, Object>> held = jdbc.queryForList("""
             select r.id::text as id, r.name as name, coalesce(d.name, '') as department
               from training_person_positions tp join training_job_roles r on r.id = tp.position_id left join departments d on d.id = r.department_id
-             where tp.person_user_id = ? and tp.valid_to is null order by r.name
+             where tp.person_user_id = ? and tp.valid_to is null and r.holder_user_id is null order by r.name
             """, personId);
         try { return json.writeValueAsString(held); } catch (JsonProcessingException e) { throw new IllegalStateException(e); }
     }
@@ -362,12 +362,16 @@ public class TrainingJobAssignmentService {
     }
 
     private Map<String, Object> eligibilityFor(UUID personId, UUID positionId, UUID department, List<Object[]> chosen) {
-        List<UUID> effective = jdbc.queryForList("select v.id from training_matrix_versions v join training_matrices m on m.id = v.matrix_id where m.department_id = ? and m.scope = 'DEPARTMENT' and v.status = 'EFFECTIVE'", UUID.class, department);
+        List<UUID> effective = jdbc.queryForList("""
+                select v.id from training_matrix_versions v join training_matrices m on m.id = v.matrix_id
+                 where m.department_id = ? and m.scope = 'DEPARTMENT' and v.status = 'EFFECTIVE'
+                """, UUID.class, department);
         Map<String, Object> out = new LinkedHashMap<>();
         // D-12: work suspended after a failed assessment is only shown here; it does not block the assignment.
         out.put("openSuspensions", jdbc.queryForObject("select count(*) from training_work_suspensions where person_user_id = ? and status = 'OPEN'", Integer.class, personId));
-        out.put("matrixMissing", effective.isEmpty());
-        if (effective.isEmpty()) {
+        boolean missingMatrix = effective.isEmpty();
+        out.put("matrixMissing", missingMatrix);
+        if (missingMatrix) {
             out.put("matrixVersionId", null);
             out.put("items", List.of());
             out.put("complete", false);
@@ -378,8 +382,12 @@ public class TrainingJobAssignmentService {
               from training_matrix_rows r join training_matrix_cells c on c.row_id = r.id and c.position_id = ?
               left join documents d on d.id = r.document_id
               cross join lateral training_requirement_state(?, d.document_number, r.topic_text, r.annual_required) st
-             where r.version_id = ?
-            """, positionId, personId, effective.getFirst()));
+             where r.version_id in (""" + String.join(",", java.util.Collections.nCopies(effective.size(), "?")) + ") order by r.row_no",
+                java.util.stream.Stream.concat(java.util.stream.Stream.of(positionId, personId), effective.stream()).toArray()));
+        // a topic of both matrices is listed once, as every year when one of them asks that
+        Map<String, Map<String, Object>> once = new LinkedHashMap<>();
+        for (Map<String, Object> item : items) once.merge(item.get("code") + "|" + item.get("title"), item, (first, second) -> Boolean.TRUE.equals(second.get("annualRequired")) ? second : first);
+        items = new ArrayList<>(once.values());
         for (Map<String, Object> i : items) i.put("source", "MATRIX");
         addChosen(personId, items, chosen);
         List<Map<String, Object>> missing = items.stream().filter(TrainingJobAssignmentService::stillToTrain).toList();
@@ -636,7 +644,7 @@ public class TrainingJobAssignmentService {
     }
 
     private UUID positionDepartment(UUID positionId) {
-        List<UUID> rows = jdbc.queryForList("select department_id from training_job_roles where id=? and is_active", UUID.class, positionId);
+        List<UUID> rows = jdbc.queryForList("select department_id from training_job_roles where id=? and is_active and holder_user_id is null", UUID.class, positionId);
         if (rows.isEmpty() || rows.getFirst() == null) throw new IllegalArgumentException("TRAINING_POSITION_INVALID");
         return rows.getFirst();
     }

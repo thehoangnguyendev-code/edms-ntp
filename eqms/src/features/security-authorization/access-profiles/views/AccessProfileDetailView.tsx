@@ -418,7 +418,7 @@ export const AccessProfileDetailView: React.FC = () => {
                 ))}
                 {profile.documentControlVisibility ? (
                   <Badge color={DOCUMENT_CONTROL_VISIBILITY_COLOR[profile.documentControlVisibility]} size="sm">
-                    {`Document Control: ${DOCUMENT_CONTROL_VISIBILITY_LABEL[profile.documentControlVisibility]}`}
+                    {`${tr("Document Control")}: ${tr(DOCUMENT_CONTROL_VISIBILITY_LABEL[profile.documentControlVisibility])}`}
                   </Badge>
                 ) : null}
               </div>

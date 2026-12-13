@@ -10,22 +10,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 class NotificationDefaultChannelsTest {
 
     @Test
-    void everyEventTheListNamesIsSeededSoAnEventCannotKeepAStaleName() {
-        var seeded = new NotificationEventCatalogBootstrap(null, null, null, new ObjectMapper(), null).seededCodes();
-        assertThat(seeded).hasSizeGreaterThan(100);
-        // four events are created by migrations (V370 account suspended and terminated and access review due, V523 e-form signer turn), not by this seed
-        var known = new java.util.TreeSet<>(seeded);
-        known.addAll(java.util.List.of("user.account_suspended", "user.account_terminated", "access_review.campaign_due", "eform.signer_turn"));
-        assertThat(NotificationDefaultChannels.alsoByEmail()).as("codes of the list that no event has").isSubsetOf(known);
-    }
-
-    @Test
-    void inAppIsAlwaysThereAndEmailOnlyWhereTheListSaysSoAndTheEventCanSendIt() {
-        assertThat(NotificationDefaultChannels.of("training.step_assigned", "IN_APP,EMAIL")).isEqualTo("IN_APP,EMAIL");
-        assertThat(NotificationDefaultChannels.of("training.recorded", "IN_APP,EMAIL")).isEqualTo("IN_APP");              // for information
-        assertThat(NotificationDefaultChannels.of("security.refresh_token_reuse", "IN_APP,EMAIL")).isEqualTo("IN_APP,EMAIL");
-        assertThat(NotificationDefaultChannels.of("training.step_assigned", "IN_APP")).isEqualTo("IN_APP");               // the event cannot send e-mail
-        assertThat(NotificationDefaultChannels.of("some.unknown_event", "IN_APP,EMAIL")).isEqualTo("IN_APP");
-        assertThat(NotificationDefaultChannels.of("system.configuration_changed", "IN_APP,EMAIL")).isEqualTo("IN_APP");  // noisy
+    void everyEventStartsWithInAppAndAlsoEmailWhenItCanSendIt() {
+        // owner request 2026-12-13: no notification is left without one of the two channels
+        assertThat(NotificationDefaultChannels.of("IN_APP,EMAIL")).isEqualTo("IN_APP,EMAIL");
+        assertThat(NotificationDefaultChannels.of("IN_APP,EMAIL")).isEqualTo("IN_APP,EMAIL");
+        assertThat(NotificationDefaultChannels.of("IN_APP,EMAIL")).isEqualTo("IN_APP,EMAIL");
+        assertThat(NotificationDefaultChannels.of("IN_APP")).isEqualTo("IN_APP");  // the event cannot send e-mail
     }
 }

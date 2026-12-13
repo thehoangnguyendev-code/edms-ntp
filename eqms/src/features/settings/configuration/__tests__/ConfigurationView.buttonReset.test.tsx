@@ -1,0 +1,43 @@
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+const mocks = vi.hoisted(() => ({ get: vi.fn(), update: vi.fn(), manage: true }));
+vi.mock('@/api/settings', () => ({ settingsApi: { getSystemConfiguration: mocks.get, updateSystemConfiguration: mocks.update } }));
+vi.mock('@/lib/api-client', () => ({ api: { get: vi.fn().mockResolvedValue({ data: {} }), put: vi.fn() } }));
+vi.mock('@/hooks/usePermissions', () => ({ usePermissions: () => ({ hasPermissionAlias: () => mocks.manage }) }));
+vi.mock('@/components/ui/toast/Toast', () => ({ useToast: () => ({ showToast: vi.fn() }) }));
+vi.mock('@/components/ui/page/PageHeader', () => ({ PageHeader: ({ actions }: any) => <header>{actions}</header> }));
+vi.mock('@/components/ui/modal/AlertModal', () => ({ AlertModal: ({ isOpen, onConfirm }: any) => isOpen ? <button onClick={onConfirm}>Confirm Save</button> : null }));
+vi.mock('@/components/ui/modal/NavigationGuardModal', () => ({ NavigationGuardModal: ({ isOpen, onConfirm, onClose, description }: any) => isOpen ? <div>{description}<button onClick={onConfirm}>Confirm Reset</button><button onClick={onClose}>Cancel Reset</button></div> : null }));
+vi.mock('@/features/settings/configuration/tabs/GeneralTab', () => ({ GeneralTab: ({ config, onChange }: any) => <><input aria-label="System name" value={config.systemDisplayName} onChange={e => onChange({ ...config, systemDisplayName: e.target.value })}/><output>{JSON.stringify(config)}</output></> }));
+import { ConfigurationView } from '../ConfigurationView';
+const saved = { general: { systemDisplayName: 'EQMS', appearance: { buttonAppearance: { radius: 'pill' } }, backupSettings: { onlyOffice: {} } }, security: {}, notifications: {}, integrations: {}, documents: {}, features: [] };
+beforeEach(() => { vi.clearAllMocks(); mocks.manage = true; mocks.get.mockResolvedValue(structuredClone(saved)); mocks.update.mockImplementation(delta => Promise.resolve({ ...saved, ...delta })); });
+afterEach(cleanup);
+const mount = async () => { render(<MemoryRouter initialEntries={['/system-administration/configuration/general?tab=appearance']}><ConfigurationView /></MemoryRouter>); await screen.findByLabelText('System name'); };
+it('restores saved button defaults from header Reset, preserves other edits and requires Save', async () => {
+  await mount(); expect(screen.getByRole('button', { name: 'Reset' })).toBeEnabled();
+  fireEvent.change(screen.getByLabelText('System name'), { target: { value: 'Other draft' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Reset' })); fireEvent.click(screen.getByRole('button', { name: 'Confirm Reset' }));
+  expect(screen.getByLabelText('System name')).toHaveValue('Other draft');
+  expect(screen.getByRole('status').textContent).toContain('"buttonAppearance":null');
+  expect(mocks.update).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Save' })); fireEvent.click(screen.getByRole('button', { name: 'Confirm Save' }));
+  await waitFor(() => expect(mocks.update).toHaveBeenCalled());
+  expect(mocks.update.mock.calls[0][0].general.appearance.buttonAppearance).toBeNull();
+  expect(mocks.update.mock.calls[0][0].general.systemDisplayName).toBe('Other draft');
+});
+it('retains the original discard action and does not reset the saved button choice', async () => {
+  await mount(); fireEvent.change(screen.getByLabelText('System name'), { target: { value: 'Discard me' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+  fireEvent.click(screen.getByRole('radio', { name: /Discard unsaved changes/i }));
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm Reset' }));
+  expect(screen.getByLabelText('System name')).toHaveValue('EQMS');
+  expect(screen.getByRole('status').textContent).toContain('"radius":"pill"');
+  expect(mocks.update).not.toHaveBeenCalled();
+});
+it('cancel keeps the draft and users without Manage do not get header actions', async () => {
+  await mount(); fireEvent.click(screen.getByRole('button', { name: 'Reset' })); fireEvent.click(screen.getByRole('button', { name: 'Cancel Reset' }));
+  expect(screen.getByRole('status').textContent).toContain('"radius":"pill"'); expect(mocks.update).not.toHaveBeenCalled();
+  cleanup(); mocks.manage = false; await mount(); expect(screen.queryByRole('button', { name: 'Reset' })).toBeNull();
+});

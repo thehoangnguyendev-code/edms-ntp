@@ -72,6 +72,12 @@ public record PublicBrandingResponse(
         /** How the Split sign-in screen fills the window: FULL (the whole window) or CARD (a rounded card on the page). FULL when the administrator set nothing. */
         String loginSplitFrame,
         /** How the stat cards of every screen are drawn: STRIP (one framed block) or TINT (cards coloured by what the figure means); STRIP when the administrator set nothing. */
-        String statCardStyle
+        String statCardStyle,
+        /** How the filter drawer of a list is drawn on a phone or tablet: ACCORDION (one open section at a time) or RAIL (a column of fields on the left and the values on the right); ACCORDION when the administrator set nothing. */
+        String mobileFilterLayout,
+        /** How the screen is shown being read by the assistant: TRACE, RIPPLE, COMET or FLOW; TRACE when the administrator set nothing. */
+        String assistantScanStyle,
+        /** Allowlisted button presentation shared by all users after a committed General save. */
+        JsonNode buttonAppearance
 ) {
 }

@@ -38,6 +38,15 @@ public class TrainingRecipients {
         return out;
     }
 
+    /** Active people who hold the permission, whatever their department (the preparers of the senior management matrices). */
+    public List<UserAccount> holdersAnywhere(String permission) {
+        List<UserAccount> out = new ArrayList<>();
+        for (UUID id : jdbc.queryForList("select id from app_users where status='Active'", UUID.class)) {
+            users.findById(id).filter(user -> access.has(user, permission)).ifPresent(out::add);
+        }
+        return out;
+    }
+
     /**
      * Who is told that a document waits for the assessment of its impact on the matrix of a department (SOP.0003 5.3.1, owner decision 2026-11-28): the Department Head, who builds the matrix
      * (section 3). When the department has no active head, or the head does not hold the permission to assess, the people of the department who do are told as well, so that the notice

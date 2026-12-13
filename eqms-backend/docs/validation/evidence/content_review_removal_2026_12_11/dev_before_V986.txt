@@ -1,0 +1,24 @@
+                  id                  |          code           |          name           |      category       | module_key |     group_key     |                    description                     | display_order | requires_audit 
+--------------------------------------+-------------------------+-------------------------+---------------------+------------+-------------------+----------------------------------------------------+---------------+----------------
+ ad6d1037-ad3e-48d1-ae2d-c64944ad8ca0 | training.content.review | Review Training Content | Training Management | training   | training_activity | Review training content and tests when designated. |           237 | t
+(1 row)
+
+                  id                  |                name                |                             description                             |    permission_code_a    |    permission_code_b     | severity |                      regulation_ref                      | active | system |          created_at           |          updated_at           | created_by | updated_by | version | locked 
+--------------------------------------+------------------------------------+---------------------------------------------------------------------+-------------------------+--------------------------+----------+----------------------------------------------------------+--------+--------+-------------------------------+-------------------------------+------------+------------+---------+--------
+ c9e330a5-45c7-4b31-b018-41c6977ce372 | Review vs Approve Training Content | The person who reviews training content should not also approve it. | training.content.review | training.content.approve | WARN     | EU-GMP Chapter 4 (Documentation) · EU-GMP Annex 11 §12.1 | t      | t      | 2026-11-17 17:50:29.918851+00 | 2026-11-17 17:50:29.918851+00 |            |            |       0 | f
+(1 row)
+
+                  id                  |           name            |          code           |                     description                     | active | system |          created_at           |          updated_at           | created_by | updated_by | version | test_data 
+--------------------------------------+---------------------------+-------------------------+-----------------------------------------------------+--------+--------+-------------------------------+-------------------------------+------------+------------+---------+-----------
+ 442acb51-c8c2-49e1-8e78-32278e2bda06 | Training - Content Review | TRAINING_CONTENT_REVIEW | Reviews training content and tests when designated. | t      | f      | 2026-10-19 15:56:00.758785+00 | 2026-10-19 15:56:00.758785+00 |            |            |       0 | f
+(1 row)
+
+         set_code          |         profile          
+---------------------------+--------------------------
+ PS_REPORT_AUTHOR_DEV_TEST | AP_UAT_DCO_QUALITY
+ PS_REPORT_AUTHOR_DEV_TEST | REPORT_APPROVER_DEV_TEST
+ PS_REPORT_AUTHOR_DEV_TEST | REPORT_AUTHOR_DEV_TEST
+ PS_TR_HEAD                | AP_TR_HEAD
+ TRAINING_CONTENT_REVIEW   | TRN_CONTENT_REVIEWER
+(5 rows)
+

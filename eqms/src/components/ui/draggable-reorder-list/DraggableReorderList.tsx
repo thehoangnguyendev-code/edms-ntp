@@ -45,6 +45,8 @@ interface DraggableReorderListProps<T extends ReorderItem> {
   /** Shows a remove button on each row. Off by default. */
   removable?: boolean;
   onRemove?: (id: string) => void;
+  /** Extra classes on every row, for example a common minimum height so the rows of a drawer are as high as the fixed rows around them. */
+  rowClassName?: string;
   className?: string;
 }
 
@@ -56,6 +58,7 @@ function Row<T extends ReorderItem>({
   plain,
   removable,
   onRemove,
+  rowClassName,
 }: {
   item: T;
   renderRow?: (item: T) => React.ReactNode;
@@ -64,6 +67,7 @@ function Row<T extends ReorderItem>({
   plain?: boolean;
   removable: boolean;
   onRemove?: (id: string) => void;
+  rowClassName?: string;
 }) {
   const dragControls = useDragControls();
   // framer-motion moves the row while it is dragged and slides the others aside. When it is let go, a pale emerald wash fades out over it (GSAP, opacity of a
@@ -86,7 +90,7 @@ function Row<T extends ReorderItem>({
         exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.15 } }}
         whileDrag={{ scale: 1.02, boxShadow: "0 16px 40px rgba(15,23,42,0.18)", zIndex: 50 }}
         transition={{ type: "spring", stiffness: 350, damping: 30 }}
-        className={cn("flex gap-3 rounded-xl bg-white", plain ? "px-1 py-1" : "border border-slate-200 px-3 py-2.5 shadow-sm transition-shadow hover:shadow-md", alignTop ? "items-start" : "items-center")}
+        className={cn("flex gap-3 rounded-xl bg-white", plain ? "px-1 py-1" : "border border-slate-200 px-3 py-2.5 shadow-sm transition-colors hover:border-emerald-500", alignTop ? "items-start" : "items-center", rowClassName)}
       >
         <motion.div
           onPointerDown={(event) => dragControls.start(event)}
@@ -140,6 +144,7 @@ export function DraggableReorderList<T extends ReorderItem>({
   footer,
   removable = false,
   onRemove,
+  rowClassName,
   className,
 }: DraggableReorderListProps<T>) {
   return (
@@ -148,7 +153,7 @@ export function DraggableReorderList<T extends ReorderItem>({
       <Reorder.Group axis="y" values={items} onReorder={onReorder} className="flex flex-col gap-2" as="div">
         <AnimatePresence initial={false}>
           {items.map((item) => (
-            <Row key={item.id} item={item} renderRow={renderRow} renderItem={renderItem} alignTop={alignTop} plain={plain} removable={removable} onRemove={onRemove} />
+            <Row key={item.id} item={item} renderRow={renderRow} renderItem={renderItem} alignTop={alignTop} plain={plain} removable={removable} onRemove={onRemove} rowClassName={rowClassName} />
           ))}
         </AnimatePresence>
       </Reorder.Group>

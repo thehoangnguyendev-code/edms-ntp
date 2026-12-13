@@ -31,7 +31,6 @@ import {
   SectionLoading,
 } from "@/components/ui/loading/Loading";
 import {
-  FilterAccordionItem,
   FilterDrawer,
 } from "@/components/ui/filter/FilterDrawer";
 import { FilterOptionButton } from "@/components/ui/filter/FilterOptionButton";
@@ -195,12 +194,6 @@ export const AuditTrailReviewCampaignDetailView: React.FC = () => {
   const [signedFilter, setSignedFilter] = useViewState<"ALL" | "YES" | "NO">("AuditTrailReviewCampaignDetailView.signedFilter", "ALL");
   const [dateFrom, setDateFrom] = useViewState("AuditTrailReviewCampaignDetailView.dateFrom", "");
   const [dateTo, setDateTo] = useViewState("AuditTrailReviewCampaignDetailView.dateTo", "");
-  const [expandedFilters, setExpandedFilters] = useState<Set<string>>(new Set(["Decision"]));
-  const toggleFilterSection = (label: string) => setExpandedFilters((previous) => {
-    const next = new Set(previous);
-    if (next.has(label)) next.delete(label); else next.add(label);
-    return next;
-  });
   const [filterOptions, setFilterOptions] = useState<{ modules: string[]; actions: string[] }>({ modules: [], actions: [] });
   const [sortBy, setSortBy] = useViewState<SortKey>("AuditTrailReviewCampaignDetailView.sortBy", "timestamp");
   const [sortDirection, setSortDirection] = useViewState<"asc" | "desc">("AuditTrailReviewCampaignDetailView.sortDirection", "asc");
@@ -919,54 +912,15 @@ export const AuditTrailReviewCampaignDetailView: React.FC = () => {
         isOpen={filterDrawerOpen}
         onClose={() => setFilterDrawerOpen(false)}
         onClear={clearFilters}
-        onApply={() => setFilterDrawerOpen(false)}
-      >
-        {[
-          { label: "Decision", options: DECISION_OPTIONS, current: decision, set: setDecision },
-          { label: "Module", options: moduleOptions, current: moduleFilter, set: setModuleFilter },
-          { label: "Action", options: actionOptions, current: actionFilter, set: setActionFilter },
-          { label: tr("E-Signature"), options: SIGNED_OPTIONS, current: signedFilter, set: (value: string) => setSignedFilter(value as "ALL" | "YES" | "NO") },
-        ].map((group) => (
-          <FilterAccordionItem
-            key={group.label}
-            label={group.label}
-            isExpanded={expandedFilters.has(group.label)}
-            onToggle={() => toggleFilterSection(group.label)}
-          >
-            <div className="grid max-h-60 gap-2 overflow-y-auto pb-4 pr-1 pt-1">
-              {group.options.map((option) => (
-                <FilterOptionButton
-                  key={option.value}
-                  label={option.label}
-                  isSelected={group.current === option.value}
-                  onClick={() => {
-                    group.set(option.value);
-                    setCurrentPage(1);
-                  }}
-                />
-              ))}
-            </div>
-          </FilterAccordionItem>
-        ))}
-        <FilterAccordionItem label={tr("Timestamp")} isExpanded={expandedFilters.has("Timestamp")} onToggle={() => toggleFilterSection("Timestamp")}>
-          <div className="pb-4 pt-2">
-            <DateRangePicker
-              label=""
-              startDate={dateFrom}
-              endDate={dateTo}
-              onStartDateChange={(value) => {
-                setDateFrom(value);
-                setCurrentPage(1);
-              }}
-              onEndDateChange={(value) => {
-                setDateTo(value);
-                setCurrentPage(1);
-              }}
-              placeholder={tr("Select date range")}
-            />
-          </div>
-        </FilterAccordionItem>
-      </FilterDrawer>
+        fields={[
+          { id: "dateFrom", type: "dateRange", label: tr("Timestamp"), from: dateFrom, to: dateTo, onChange: (from, to) => { setDateFrom(from); setDateTo(to); }, placeholder: tr("Select date range") },
+          { id: "decision", label: "Decision", value: decision, options: DECISION_OPTIONS, onChange: (value: string) => setDecision(value) },
+          { id: "moduleFilter", label: "Module", value: moduleFilter, options: moduleOptions, onChange: (value: string) => setModuleFilter(value) },
+          { id: "actionFilter", label: "Action", value: actionFilter, options: actionOptions, onChange: (value: string) => setActionFilter(value) },
+          { id: "signedFilter", label: tr("E-Signature"), value: signedFilter, options: SIGNED_OPTIONS, onChange: (value: string) => setSignedFilter(value as "ALL" | "YES" | "NO") },
+        ]}
+        onApplied={() => setCurrentPage(1)}
+      />
       <DecisionModal
         item={decisionTarget?.item ?? null}
         decision={decisionTarget?.decision ?? null}

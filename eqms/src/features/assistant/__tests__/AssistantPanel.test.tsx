@@ -497,3 +497,58 @@ describe("Assistant panel", () => {
     expect(entries.flatMap((e) => e.steps.map((s) => s.text)).filter((text) => !VI_LABELS[text])).toEqual([]);
   });
 });
+
+describe("Assistant panel, editing a question", () => {
+  const ok = (text: string) => ({ status: "OK", items: [], kind: "CATALOGUE", text });
+  const put = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  const askQuestion = async (question: string, answer: string) => {
+    state.ask.mockResolvedValueOnce(ok(answer));
+    put("Ask the assistant", question);
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await screen.findByText(answer);
+  };
+
+  it("asks the edited question with Enter, in place of its turn and the later ones", async () => {
+    render(<Panel />);
+    await askQuestion("first question", "first answer");
+    await askQuestion("second question", "second answer");
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Edit question" })[0]);
+    const box = screen.getByLabelText("Edit question", { selector: "textarea" }) as HTMLTextAreaElement;
+    expect(box.value).toBe("first question");
+    expect(screen.getByText("The messages after this one will be replaced.")).toBeTruthy();
+    state.ask.mockResolvedValueOnce(ok("new answer"));
+    fireEvent.change(box, { target: { value: "first question, corrected" } });
+    fireEvent.keyDown(box, { key: "Enter" });
+
+    await screen.findByText("new answer");
+    expect(state.ask).toHaveBeenLastCalledWith("first question, corrected", expect.objectContaining({ replaceFrom: 1 }));
+    expect(screen.queryByText("second question")).toBeNull();
+    expect(screen.queryByText("first answer")).toBeNull();
+  });
+
+  it("leaves the question as it was with Escape, without closing the assistant", async () => {
+    const onClose = vi.fn();
+    render(<AssistantPanel open side onClose={onClose} />);
+    await askQuestion("first question", "first answer");
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit question" }));
+    fireEvent.keyDown(screen.getByLabelText("Edit question", { selector: "textarea" }), { key: "Escape" });
+
+    expect(screen.queryByLabelText("Edit question", { selector: "textarea" })).toBeNull();
+    expect(screen.getByText("first question", { selector: "p" })).toBeTruthy();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(state.ask).toHaveBeenCalledTimes(1);
+  });
+
+  it("copies the question", async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    render(<Panel />);
+    await askQuestion("first question", "first answer");
+
+    fireEvent.click(screen.getByRole("button", { name: "Copy question" }));
+
+    expect(writeText).toHaveBeenCalledWith("first question");
+  });
+});

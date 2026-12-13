@@ -1,6 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { Check } from "lucide-react";
+import {  } from "lucide-react";
+import { SuccessCheck } from "@/components/ui/success-check/SuccessCheck";
 import { Badge } from "@/components/ui/badge/Badge";
 import { ROUTES } from "@/config/routes";
 import { tr } from "@/i18n";
@@ -122,7 +123,7 @@ export const CompliancePanel: React.FC = () => (
           <ul className="mt-3 space-y-1.5 border-t border-slate-100 pt-3">
             {standard.functions.map((item) => (
               <li key={item.text} className="flex items-start gap-1.5 text-sm text-slate-700">
-                <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+                <SuccessCheck className="mt-0.5" />
                 <span className="min-w-0 flex-1">{tr(item.text)}</span>
                 {item.clause && <span className="shrink-0 text-xs text-slate-400">{item.clause}</span>}
               </li>

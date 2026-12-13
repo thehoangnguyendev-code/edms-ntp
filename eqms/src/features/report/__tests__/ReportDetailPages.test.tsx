@@ -178,11 +178,12 @@ it("Report Templates shows the approval and the role scopes of a template, in Re
   expect(await screen.findByText("Definitions list")).toBeInTheDocument();
 });
 
-it("every detail page puts Back in the actions, beside the other buttons, and none uses the arrow beside the title", async () => {
+it("every detail page puts Back in the actions, a template page with nothing else there, and none uses the arrow beside the title", async () => {
   renderAt("/report/template-management/DOCUMENT_STATUS/details", <ReportTemplateDetailView inAdministration />, "/report/template-management/:code/details");
   await screen.findByRole("heading", { name: "Report Template Details" });
   expect(screen.getAllByRole("button", { name: "Back" })[0]).toBeInTheDocument();
-  expect(screen.getAllByRole("button", { name: "Back" })[0].nextElementSibling).toHaveTextContent(/Report Template|Revision/);
+  // the commands of a template page stand in the row under the card, not beside Back (owner 2026-12-13)
+  expect(screen.getAllByRole("button", { name: "Back" })[0].nextElementSibling).toBeNull();
   expect(screen.queryByRole("button", { name: "Title arrow" })).not.toBeInTheDocument();
   cleanup();
   renderAt("/report/scheduled/new", <ScheduleEditorView />, "/report/scheduled/new");
@@ -254,7 +255,7 @@ it("the library page has Back and Create Report, and nothing of how the template
   renderAt("/report/templates/DOCUMENT_STATUS", <ReportTemplateDetailView />, "/report/templates/:code");
   expect(await screen.findByRole("heading", { name: "Report Details" })).toBeInTheDocument();
   expect(screen.getAllByRole("button", { name: "Back" })).toHaveLength(1);
-  expect(screen.getAllByRole("button", { name: "Create Report" })).toHaveLength(2);
+  expect(screen.getAllByRole("button", { name: "Create Report" })).toHaveLength(1);
   expect(screen.queryByRole("tab", { name: /Revisions/ })).not.toBeInTheDocument();
   expect(screen.queryByRole("textbox", { name: "Search revisions" })).not.toBeInTheDocument();
   expect(screen.queryByLabelText("Revision In Progress")).not.toBeInTheDocument();

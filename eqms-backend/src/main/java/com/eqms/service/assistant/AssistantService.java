@@ -156,7 +156,11 @@ public class AssistantService {
     }
 
     /** What the person asked to have looked at with this question: the record at this address of the application, and the documents. */
-    public record Context(String record, boolean documents, List<AssistantFiles.Read> files, AssistantLookups.Session lookups) {
+    public record Context(String record, boolean documents, List<AssistantFiles.Read> files, AssistantLookups.Session lookups, String length) {
+        public Context(String record, boolean documents, List<AssistantFiles.Read> files, AssistantLookups.Session lookups) {
+            this(record, documents, files, lookups, null);
+        }
+
         public Context(String record, boolean documents, List<AssistantFiles.Read> files) {
             this(record, documents, files, null);
         }
@@ -213,6 +217,10 @@ public class AssistantService {
             sources = found.sources();
         }
         List<AssistantDocuments.Source> sent = sources;
+        // only the two words the panel offers; anything else is the usual length
+        String length = context == null ? null : context.length();
+        if ("SHORT".equals(length)) asked += "\n\n(Answer length: short. A few lines, only what is needed to act.)";
+        if ("DETAILED".equals(length)) asked += "\n\n(Answer length: detailed. Give every step, the conditions and what happens next.)";
         var reply = ai.converse(user, prompt.system(), history, asked, pictures, new AssistantStream(onText));
         String turn = asked;
         for (int round = 1; lookups != null && round < MAX_ROUNDS && reply.outcome() == AiAssistantService.Outcome.ANSWERED; round++) {

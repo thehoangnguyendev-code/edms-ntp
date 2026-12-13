@@ -1,10 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { IconArrowUpRight, IconCheck, IconChevronDown, IconCopy, IconFileText, IconRefresh, IconScan } from "@tabler/icons-react";
+import { IconArrowUpRight, IconCheck, IconChevronDown, IconCopy, IconFileText, IconPencil, IconRefresh, IconScan } from "@tabler/icons-react";
 import { assistantApi, type AssistantAnswer, type AssistantAttachment, type AssistantRatingValue } from "@/api/assistant";
 import { ImageLightbox } from "@/components/ui/image-lightbox/ImageLightbox";
+import { Tooltip } from "@/components/ui/tooltip/Tooltip";
 import { tr, trFormat } from "@/i18n";
 import { AssistantAnswerView } from "./AssistantAnswerView";
+import { MAX_QUESTION } from "./AssistantComposer";
 import { AssistantRating } from "./AssistantRating";
 import { AssistantText, useTypewriter } from "./AssistantText";
 
@@ -14,7 +16,9 @@ import { AssistantText, useTypewriter } from "./AssistantText";
  */
 export type Turn = { key: string; question: string; previews?: string[]; files?: { name: string; size: number }[]; attached?: AssistantAttachment[]; screen?: string; draft?: string; thought?: string; answer?: AssistantAnswer; failed?: boolean;
   /** The person stopped it: nothing of it is kept. */
-  stopped?: boolean; messageId?: number; rating?: AssistantRatingValue | null };
+  stopped?: boolean; messageId?: number; rating?: AssistantRatingValue | null;
+  /** The stored turn this edited question stands for: it and the later ones are replaced when it is answered. */
+  replaces?: number };
 
 /** The words of an answer as they are read: the names between brackets translated, the marks taken away. */
 export const plainWords = (text: string) => text.replace(/\[\[(.+?)\]\]/g, (_, name: string) => tr(name)).replace(/\*\*/g, "");
@@ -153,6 +157,32 @@ const nextQuestions = (turn: Turn, more: string[]) => {
 
 const ACTION = "grid h-7 w-7 place-items-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500";
 
+/** The question in a box: Enter sends it again, Shift+Enter is a new line, Escape leaves it as it was. */
+const Editor: React.FC<{ value: string; replacesLater?: boolean; onSend: (question: string) => void; onCancel: () => void }> = ({ value, replacesLater, onSend, onCancel }) => {
+  const [text, setText] = useState(value);
+  const box = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => { box.current?.focus(); box.current?.setSelectionRange(value.length, value.length); }, [value]);
+  const submit = () => { const question = text.trim(); if (question) onSend(question); };
+  return (
+    <div className="space-y-1.5">
+      <textarea ref={box} value={text} maxLength={MAX_QUESTION} rows={Math.min(6, Math.max(2, text.split("\n").length))} aria-label={tr("Edit question")}
+        onChange={(event) => setText(event.target.value)}
+        onKeyDown={(event) => {
+          // the Enter that ends a Vietnamese or other composed word is not "send"
+          if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); submit(); }
+          // Escape ends the editing only, not the assistant
+          if (event.key === "Escape") { event.stopPropagation(); onCancel(); }
+        }}
+        className="custom-scrollbar block w-full resize-none rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-800 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500" />
+      {replacesLater && <p className="text-2xs text-slate-500">{tr("The messages after this one will be replaced.")}</p>}
+      <div className="flex justify-end gap-1.5">
+        <button type="button" onClick={onCancel} className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-700 hover:bg-slate-50">{tr("Cancel")}</button>
+        <button type="button" onClick={submit} disabled={!text.trim()} className="rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-emerald-700 disabled:opacity-50">{tr("Send")}</button>
+      </div>
+    </div>
+  );
+};
+
 /** The question, then the assistant's card: the words as they arrive, then the checked answer. Only an answer that was streamed is typed. */
 export const AssistantMessage: React.FC<{
   turn: Turn;
@@ -163,9 +193,19 @@ export const AssistantMessage: React.FC<{
   onRetry?: () => void;
   /** Asks a suggested next question; given for the newest turn only, with the questions to fill up to three. */
   next?: { ask: (question: string) => void; more: string[] };
-}> = ({ turn, sources, onNavigate, onGrow, onRetry, next }) => {
+  /** Sends the edited question in place of this turn; not given while a question is being answered or when this one had attachments. */
+  onEdit?: (question: string) => void;
+  /** There are turns after this one, which an edit replaces. */
+  replacesLater?: boolean;
+  /** Raised to open the question for editing (the up arrow in the question box). */
+  editRequest?: number;
+}> = ({ turn, sources, onNavigate, onGrow, onRetry, next, onEdit, replacesLater, editRequest }) => {
   const still = useReducedMotion();
   const [copied, setCopied] = useState(false);
+  const [asked, setAsked] = useState(false);
+  const [editing, setEditing] = useState(false);
+  useEffect(() => { if (editRequest) setEditing(true); }, [editRequest]);
+  const flash = (set: (value: boolean) => void) => (done: boolean) => { set(done); window.setTimeout(() => set(false), 1500); };
   const streamed = turn.draft !== undefined && (!turn.answer || Boolean(turn.answer.text));
   const { shown, done } = useTypewriter(turn.answer?.text ?? turn.draft ?? "", streamed && !still);
   useEffect(() => { if (streamed || turn.thought) onGrow(); }, [shown, turn.answer, turn.thought, streamed, onGrow]);
@@ -176,7 +216,7 @@ export const AssistantMessage: React.FC<{
   const answer = turn.answer && !sources && turn.answer.text ? { ...turn.answer, items: [] } : turn.answer;
 
   return (
-    <motion.div initial={still ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-2">
+    <motion.div data-turn initial={still ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-2">
       <div data-bubble="user" className="ml-6 space-y-1.5 rounded-2xl bg-slate-100 px-3.5 py-2.5 text-xs text-slate-800">
         {turn.screen && (
           <p className="flex w-fit max-w-full items-center gap-1 rounded-lg bg-white px-2 py-1 text-2xs text-emerald-700">
@@ -184,8 +224,24 @@ export const AssistantMessage: React.FC<{
           </p>
         )}
         <Attached turn={turn} />
-        {turn.question && <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{turn.question}</p>}
+        {editing && onEdit
+          ? <Editor value={turn.question} replacesLater={replacesLater} onCancel={() => setEditing(false)} onSend={(question) => { setEditing(false); onEdit(question); }} />
+          : turn.question && <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{turn.question}</p>}
       </div>
+      {turn.question && !editing && (
+        <div className="flex justify-end gap-0.5">
+          <Tooltip label={tr("Copy question")}>
+            <button type="button" aria-label={tr("Copy question")} className={ACTION} onClick={() => void copyText(turn.question).then(flash(setAsked))}>
+              {asked ? <IconCheck className="h-3.5 w-3.5 text-emerald-600" /> : <IconCopy className="h-3.5 w-3.5" />}
+            </button>
+          </Tooltip>
+          {onEdit && (
+            <Tooltip label={tr("Edit question")}>
+              <button type="button" aria-label={tr("Edit question")} className={ACTION} onClick={() => setEditing(true)}><IconPencil className="h-3.5 w-3.5" /></button>
+            </Tooltip>
+          )}
+        </div>
+      )}
       <div data-bubble="assistant" className="space-y-2 rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-700">
         {!finished && !shown && <><Checked turn={turn} /><Writing still={still} /></>}
         {turn.thought && !turn.stopped && <Thought text={turn.thought} live={!finished && !shown} />}
@@ -198,7 +254,7 @@ export const AssistantMessage: React.FC<{
         <div className="flex flex-wrap gap-0.5">
           {turn.answer?.text && (
             <button type="button" aria-label={tr("Copy answer")} title={tr("Copy answer")} className={ACTION}
-              onClick={() => void copyText(plainWords(turn.answer?.text ?? "")).then((done) => { setCopied(done); window.setTimeout(() => setCopied(false), 1500); })}>
+              onClick={() => void copyText(plainWords(turn.answer?.text ?? "")).then(flash(setCopied))}>
               {copied ? <IconCheck className="h-3.5 w-3.5 text-emerald-600" /> : <IconCopy className="h-3.5 w-3.5" />}
             </button>
           )}

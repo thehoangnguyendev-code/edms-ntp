@@ -1,5 +1,6 @@
 package com.eqms.dto.user;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import jakarta.validation.constraints.NotBlank;
 
 /**
@@ -8,6 +9,8 @@ import jakarta.validation.constraints.NotBlank;
  */
 public record StatusActionRequest(
         @NotBlank String reason,
+        /** The screen sends {@code terminationDate} (Terminate) or {@code suspendedUntil} (Suspend); both were refused as a missing date until 2026-12-12. */
+        @JsonAlias({"terminationDate", "suspendedUntil"})
         String date,
         @NotBlank String signatureToken,
         String suspensionKind

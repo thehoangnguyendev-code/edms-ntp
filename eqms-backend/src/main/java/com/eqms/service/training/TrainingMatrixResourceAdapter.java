@@ -13,7 +13,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * A version of a training matrix as a resource of the Hybrid engine: Draft, Pending Approval, Effective, Obsoleted. The department is the one of the matrix. The relations are
+ * A version of a training matrix as a resource of the Hybrid engine: Draft, Pending Review, Effective, Obsoleted. The department is the one of the matrix. The relations are
  * {@code PREPARER} (the person who prepared the version, kept apart from its approval) and {@code APPROVAL_ASSIGNEE}, as {@code TrainingMatrixService.keptApart} and the designation do.
  */
 @Component
@@ -37,7 +37,10 @@ public class TrainingMatrixResourceAdapter extends PolicyBackedAdapter {
     public boolean isWithinObjectScope(UserAccount actor, UUID resourceId, String action) {
         Facts facts = facts(actor, resourceId);
         if (facts == null) return false;
-        if (!access.inScope(actor, facts.departmentId())) return false;
+        // the person who prepares the senior management matrices works on them whatever their own department is
+        boolean senior = access.has(actor, TrainingMatrixService.SENIOR) && Boolean.TRUE.equals(jdbc.queryForObject(
+                "select exists(select 1 from training_matrix_versions v join training_matrices m on m.id = v.matrix_id where v.id = ? and m.scope = 'POSITION')", Boolean.class, resourceId));
+        if (!senior && !access.inScope(actor, facts.departmentId())) return false;
         return !"SUBMIT".equals(action) || access.has(actor, "training.approval.designate", "training.matrix.manage");
     }
 

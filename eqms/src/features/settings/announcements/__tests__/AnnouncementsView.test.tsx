@@ -90,9 +90,10 @@ it("filters on the server by status and severity from the filter drawer", async 
   await screen.findByText("Planned maintenance");
   fireEvent.click(screen.getByRole("button", { name: "Filters" })); // the drawer is a portal, without a dialog role
   fireEvent.click(await screen.findByRole("button", { name: "Active" }));
-  await waitFor(() => expect(lastParams().state).toBe("ACTIVE"));
-  fireEvent.click(screen.getAllByRole("button", { name: "Severity" }).at(-1)!); // opens that group (the sortable column header is a button too; the drawer is the last one)
+  expect(lastParams().state).toBe("ALL"); // a tap only marks the pick; the list changes on Show Results
+  fireEvent.click(screen.getAllByRole("button", { name: /^Severity/ }).at(-1)!); // opens that group (the sortable column header is a button too; the drawer is the last one)
   fireEvent.click(await screen.findByRole("button", { name: "Critical" }));
+  fireEvent.click(screen.getByRole("button", { name: "Show Results" }));
   await waitFor(() => expect(lastParams()).toMatchObject({ state: "ACTIVE", severity: "CRITICAL" }));
 });
 
@@ -102,6 +103,7 @@ it("clears the search and every filter, and asks the server again", async () => 
   fireEvent.change(screen.getByPlaceholderText("Title, message or person…"), { target: { value: "x" } });
   fireEvent.click(screen.getByRole("button", { name: "Filters" }));
   fireEvent.click(await screen.findByRole("button", { name: "Scheduled" }));
+  fireEvent.click(screen.getByRole("button", { name: "Show Results" }));
   await waitFor(() => expect(lastParams()).toMatchObject({ state: "SCHEDULED", search: "x" }));
   fireEvent.click(screen.getByRole("button", { name: "Clear Filters" }));
   await waitFor(() => expect(lastParams()).toMatchObject({ state: "ALL", severity: "ALL", page: 1 }));

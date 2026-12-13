@@ -11,6 +11,7 @@ public record PositionDictionaryResponse(
         boolean isActive,
         String createdDate,
         String modifiedDate,
-        long employeeCount
+        long employeeCount,
+        boolean seniorManagement
 ) {
 }

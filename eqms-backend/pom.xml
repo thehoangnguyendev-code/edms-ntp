@@ -111,6 +111,13 @@
 			<artifactId>spring-security-test</artifactId>
 			<scope>test</scope>
 		</dependency>
+		<!-- Post-quantum signatures (ML-DSA, FIPS 204) for the audit trail integrity seals. Java 21 has no ML-DSA of its own
+		     (JDK 24+ does); this provider is used only by com.eqms.service.integrity and is never registered globally. -->
+		<dependency>
+			<groupId>org.bouncycastle</groupId>
+			<artifactId>bcprov-jdk18on</artifactId>
+			<version>1.80</version>
+		</dependency>
 		<dependency>
 			<groupId>io.jsonwebtoken</groupId>
 			<artifactId>jjwt-api</artifactId>

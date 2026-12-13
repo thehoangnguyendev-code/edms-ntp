@@ -822,6 +822,12 @@ export const documentApi = {
     return response.data;
   },
 
+  /** PUT /documents/:id/review-date -- Document Control changes only the Review Date (never after Valid Until), signed with a reason. */
+  changeReviewDate: async (id: string, data: { reviewDate: string; reason: string; signatureToken: string }) => {
+    const response = await api.put<{ id: string; reviewDate: string }>(`${DOCUMENTS_ENDPOINT}/${id}/review-date`, data);
+    return response.data;
+  },
+
   /** GET /documents/:id/periodic-reviews -- the reviews recorded for a document, newest first. */
   getPeriodicReviews: async (id: string) => {
     const response = await api.get<{ data: { id: string; reviewedOn: string; outcome: string; comment?: string | null; previousReviewDate?: string | null; newReviewDate?: string | null; recordedAt: string; recordedByName: string }[] }>(`${DOCUMENTS_ENDPOINT}/${id}/periodic-reviews`);

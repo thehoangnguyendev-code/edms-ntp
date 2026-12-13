@@ -14,7 +14,7 @@ type Block = { kind: "p" | "h" | "ul" | "ol"; lines: string[]; start?: number };
 /** The few marks the AI service is asked to use: headings, bold, bullet and numbered lines. Everything is rendered as text, never as HTML. */
 const blocksOf = (text: string) => {
   const blocks: Block[] = [];
-  let open: Block | null = null;
+  let open = null as Block | null;
   for (const raw of text.split("\n")) {
     const line = raw.trim();
     const bullet = /^[-*•]\s+(.*)$/.exec(line);

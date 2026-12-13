@@ -45,7 +45,7 @@ import { TrainingMaterialsReader } from "./TrainingMaterialsReader";
 import { TrainingMaterialsBoard, type MaterialItem, type TrainingMaterialsLayout } from "./TrainingMaterialsBoard";
 import { MaterialLibraryDialog } from "./MaterialLibraryDialog";
 import { useBranding } from "@/components/branding/BrandLogo";
-import { tr } from "@/i18n";
+import { tr, trFormat } from "@/i18n";
 import { TrainingDocumentSources } from "./TrainingDocumentSources";
 import { trainingDocumentSourcesApi, type TrainingDocumentSource } from "@/api/trainingActivities";
 
@@ -272,7 +272,7 @@ export function TrainingActivityFilesTab({
 
   const evidenceColumns: DataTableColumn<TrainingPaperEvidence>[] = [
     { id: "rowNo", header: "No.", locked: true, cell: (_r, i) => i + 1 },
-    { id: "kind", header: "Type", cell: (e) => KIND_LABEL[e.kind] ?? e.kind },
+    { id: "kind", header: "Type", cell: (e) => tr(KIND_LABEL[e.kind] ?? e.kind) },
     {
       id: "file",
       header: "File",
@@ -515,15 +515,15 @@ export function TrainingActivityFilesTab({
                 {!canAddEvidence && <LedgerNote>{tr("A second person checks each scan against the paper.")}</LedgerNote>}
                 <div className="md:hidden">
                   {files.evidence.length === 0 ? (
-                    <LedgerEmpty>{note ?? "No file yet."}</LedgerEmpty>
+                    <LedgerEmpty>{note ?? tr("No file yet.")}</LedgerEmpty>
                   ) : (
                     <LedgerList>
                       {files.evidence.map((e) => (
                         <LedgerRow
                           key={e.id}
                           title={e.originalName}
-                          meta={[`${KIND_LABEL[e.kind] ?? e.kind} · ${size(e.sizeBytes)}`, `for ${e.participantName ?? "the whole session"}`, e.packCode, e.formUsed, `uploaded by ${e.uploadedByName} (${day(e.uploadedAt)})`, e.remark].filter(Boolean).join(" · ")}
-                          state={e.receivedAt ? `Checked by ${e.receivedByName}, ${when(e.receivedAt)}` : tr("Not yet checked")}
+                          meta={[`${tr(KIND_LABEL[e.kind] ?? e.kind)} · ${size(e.sizeBytes)}`, trFormat("for {name}", { name: e.participantName ?? tr("the whole session") }), e.packCode, e.formUsed, trFormat("Uploaded by {name}", { name: `${e.uploadedByName} (${day(e.uploadedAt)})` }), e.remark].filter(Boolean).join(" · ")}
+                          state={e.receivedAt ? trFormat("Checked by {name}, {date}", { name: e.receivedByName ?? "", date: when(e.receivedAt) }) : tr("Not yet checked")}
                           tone={e.receivedAt ? "mute" : "amber"}
                           primary={menuButton(e.id)}
                         />

@@ -1,12 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePersistedState } from "@/hooks/usePersistedState";
 import { useNavigate } from "react-router-dom";
-import { IconInfoCircle, IconPlus } from "@tabler/icons-react";
+import { ChevronDown } from "lucide-react";
+import { IconArrowUpCircle, IconChecklist, IconInfoCircle, IconPencilMinus, IconPlus } from "@tabler/icons-react";
+import { PortalDropdownMenu, DropdownMenuItem } from "@/components/ui/dropdown";
+import { usePortalDropdown } from "@/hooks/usePortalDropdown";
+import { useAuth } from "@/contexts/AuthContext";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { Button } from "@/components/ui/button/Button";
 import { Badge } from "@/components/ui/badge/Badge";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { FormField } from "@/components/ui/form/responsiveForm";
+import { Input } from "@/components/training/trainingFields";
 import { Select } from "@/components/ui/select/Select";
 import {
   DataTable,
@@ -28,6 +34,7 @@ import {
   trainingError,
   trainingMatrixApi,
   type TrainingMatrixSummary,
+  type TrainingSeniorCandidate,
 } from "@/api/trainingActivities";
 import {
   day,
@@ -36,13 +43,20 @@ import {
 } from "@/utils/labels/trainingLabels";
 import { useTrainingRowMenu } from "@/components/training/useTrainingRowMenu";
 import { tr, trFormat } from "@/i18n";
+import { statusColor } from "@/components/ui/badge/statusColors";
 import { useWaitingForMe } from "@/hooks/useWaitingForMe";
 
 const OPEN_LABEL: Record<string, string> = {
   DRAFT: "Draft",
   PENDING_REVIEW: "Pending Review",
-  PENDING_APPROVAL: "Pending Approval",
 };
+const SCOPE_OPTIONS = [
+  { label: "All", value: "" },
+  { get label() { return tr("Department"); }, value: "DEPARTMENT" },
+  { get label() { return tr("Whole factory"); }, value: "FACTORY" },
+  { get label() { return tr("Senior management"); }, value: "POSITION" },
+];
+
 const STATE_OPTIONS = [
   { label: "All", value: "" },
   { get label() { return tr("Has an effective version"); }, value: "EFFECTIVE" },
@@ -50,12 +64,14 @@ const STATE_OPTIONS = [
   { get label() { return tr("A version is being prepared"); }, value: "IN_PREPARATION" },
 ];
 
-/** One matrix for each department: which version is effective and whether another one is being prepared. Search, filter and paging are done by the server. */
+/** One matrix for each department and one for each senior management position: which version is effective and whether another one is being prepared. Search, filter and paging are done by the server. */
 export function TrainingMatrixListView() {
   const navigate = useNavigate();
   const { showToast } = useToast();
   const { hasPermission } = usePermissions();
   const canManage = hasPermission("training.matrix.manage");
+  const { user } = useAuth();
+  const newMenu = usePortalDropdown();
   const drag = useTableDragScroll();
   const [state, setState] = usePersistedState("training.matrices.state", "");
   const [error, setError] = useState("");
@@ -64,7 +80,16 @@ export function TrainingMatrixListView() {
     { label: string; value: string }[]
   >([]);
   const [departmentId, setDepartmentId] = useState("");
-  const [factory, setFactory] = useState(false);
+  const [scope, setScope] = useState("");
+  const [positionId, setPositionId] = useState("");
+  const [seniorPositions, setSeniorPositions] = useState<{ raw: boolean; label: string; value: string }[]>([]);
+  const [kind, setKind] = useState<"department" | "factory" | "senior">("department");
+  const [personId, setPersonId] = useState("");
+  const [people, setPeople] = useState<TrainingSeniorCandidate[]>([]);
+  const [chosen, setChosen] = useState<TrainingSeniorCandidate>();
+  // the server matches the department of the account with the dictionary by name; a department that is not there cannot hold a matrix
+  const ownDepartment = departments.find((d) => d.label.trim().toLowerCase() === user?.department?.trim().toLowerCase())?.label;
+  const preparesSenior = canManage && hasPermission("training.matrix.manage_senior");
   const [busy, setBusy] = useState(false);
 
   const fetcher = useCallback(
@@ -76,7 +101,7 @@ export function TrainingMatrixListView() {
     [],
   );
   const waiting = useWaitingForMe("training-matrices", () => table.setCurrentPage(1));
-  const extraParams = useMemo(() => ({ state: state || undefined }), [state]);
+  const extraParams = useMemo(() => ({ state: state || undefined, scope: scope || undefined, positionId: positionId || undefined }), [state, scope, positionId]);
   const table = useServerTable<TrainingMatrixSummary>({ persistKey: "training.matrices", liveTypes: ["TRAINING"],
     fetcher,
     defaultSortBy: "department",
@@ -92,18 +117,44 @@ export function TrainingMatrixListView() {
         setDepartments(list.map((d) => ({ raw: true, label: d.name, value: d.id }))),
       )
       .catch(() => setDepartments([]));
+    dictionaryApi
+      .getPositions()
+      .then((list) => setSeniorPositions(list.filter((p) => p.seniorManagement && p.isActive !== false).map((p) => ({ raw: true, label: p.name, value: p.id }))))
+      .catch(() => setSeniorPositions([]));
   }, []);
+
+  // the people who hold a senior management job title now, searched by the server
+  const optionOf = (p: TrainingSeniorCandidate) => ({ raw: true, label: p.employeeCode ? `${p.fullName} (${p.employeeCode})` : p.fullName, value: p.id });
+  const searchPeople = useCallback(async (search: string) => {
+    const result = await trainingMatrixApi.seniorCandidates({ search: search.trim() || undefined, page: 1, limit: 20 });
+    setPeople(result.data);
+    return result.data.map(optionOf);
+  }, []);
+  const choosePerson = (id: string) => {
+    setPersonId(id);
+    setChosen(people.find((p) => p.id === id));
+  };
+  useEffect(() => {
+    if (creating && kind === "senior") void searchPeople("").catch((e) => setError(trainingError(e)));
+  }, [creating, kind, searchPeople]);
+  const open = (next: typeof kind) => {
+    setKind(next);
+    setPersonId("");
+    setChosen(undefined);
+    setCreating(true);
+  };
 
   const create = async () => {
     setBusy(true);
     try {
-      const v = await trainingMatrixApi.create(departmentId, factory);
+      // the matrix of a department is made by that department: the server takes the department of the person
+      const v = kind === "senior" ? await trainingMatrixApi.createSenior(personId) : await trainingMatrixApi.create(kind === "factory" ? departmentId : undefined, kind === "factory");
       showToast({
         type: "success",
         title: tr("Matrix created"),
         message: v.matrixCode,
       });
-      navigate(`/training-management/matrix/${v.id}`);
+      navigate(`/training-management/matrix/${v.id}/new`);
     } catch (e) {
       showToast({
         type: "error",
@@ -117,8 +168,22 @@ export function TrainingMatrixListView() {
 
   const sorted = (key: string) => ({ direction: table.sortConfig.key === key ? table.sortConfig.direction : undefined, onSort: () => table.handleSort(key) });
 
-  const versionOf = (m: TrainingMatrixSummary) => m.effectiveVersionId ?? m.openVersionId;
-  const rowMenu = useTrainingRowMenu(table.items, (m) => (versionOf(m) ? [{ label: tr("View Details"), icon: <IconInfoCircle className="h-4 w-4" />, onClick: () => navigate(`/training-management/matrix/${versionOf(m)}`) }] : []));
+  const versionOf = (m: TrainingMatrixSummary) => m.effectiveVersionId ?? m.openVersionId ?? m.lastVersionId;
+  const upgrade = async (m: TrainingMatrixSummary) => {
+    try {
+      const v = await trainingMatrixApi.upgrade(m.id);
+      showToast({ type: "success", title: tr("Matrix upgraded"), message: v.matrixCode });
+      navigate(`/training-management/matrix/${v.id}/upgrade`);
+    } catch (e) {
+      showToast({ type: "error", title: tr("The action was not done"), message: trainingError(e) });
+    }
+  };
+  const rowMenu = useTrainingRowMenu(table.items, (m) => [
+    ...(versionOf(m) ? [{ label: tr("View Details"), icon: <IconInfoCircle className="h-4 w-4" />, onClick: () => navigate(`/training-management/matrix/${versionOf(m)}`) }] : []),
+    ...(m.actions?.edit ? [{ label: tr("Edit Matrix"), icon: <IconPencilMinus className="h-4 w-4" />, onClick: () => navigate(`/training-management/matrix/${m.openVersionId}/edit`) }] : []),
+    ...(m.actions?.upgrade ? [{ label: tr("Upgrade Matrix"), icon: <IconArrowUpCircle className="h-4 w-4" />, onClick: () => void upgrade(m) }] : []),
+    ...(m.actions?.review ? [{ label: tr("Review Matrix"), icon: <IconChecklist className="h-4 w-4" />, onClick: () => navigate(`/training-management/matrix/${m.openVersionId}/review`) }] : []),
+  ]);
 
   const columns: DataTableColumn<TrainingMatrixSummary>[] = [
     {
@@ -141,16 +206,16 @@ export function TrainingMatrixListView() {
         );
       },
     },
-    { id: "department", header: "Department", sort: sorted("department"), cell: (m) => (m.scope === "FACTORY" ? <Badge color="blue">{trFormat("Whole factory (held by {department})", { department: m.departmentName })}</Badge> : m.departmentName) },
+    { id: "department", header: "Department / Position", sort: sorted("department"), cell: (m) => (m.scope === "FACTORY" ? <Badge color="blue">{trFormat("Whole factory (held by {department})", { department: m.departmentName })}</Badge> : m.scope === "POSITION" ? <Badge color="purple">{trFormat("{position} · {person}", { position: m.positionName ?? "", person: m.holderName ?? "" })}</Badge> : m.departmentName) },
     {
       id: "effective",
       header: tr("Effective version"), sort: sorted("effective"),
-      cell: (m) => (m.effectiveVersionId ? trFormat("Version {number} ({date})", { number: m.effectiveVersionNo, date: day(m.effectiveAt) }) : "—"),
+      cell: (m) => (m.effectiveVersionId ? trFormat("Version {number} ({date})", { number: m.effectiveVersionNo ?? "", date: day(m.effectiveAt) }) : !m.openVersionId && m.lastVersionId ? <Badge color={statusColor("OBSOLETED")}>{tr("Obsoleted")}</Badge> : "—"),
     },
     {
       id: "open",
       header: tr("Draft in progress"), sort: sorted("prepared"),
-      cell: (m) => (m.openVersionId ? <Badge color="amber">{trFormat("Version {number}: {status}", { number: m.openVersionNo, status: OPEN_LABEL[m.openStatus ?? ""] ?? m.openStatus })}</Badge> : "—"),
+      cell: (m) => (m.openVersionId ? <Badge color="amber">{trFormat("Version {number}: {status}", { number: m.openVersionNo ?? "", status: tr(OPEN_LABEL[m.openStatus ?? ""] ?? m.openStatus ?? "") })}</Badge> : "—"),
     },
   ];
   const { layout, control } = useCustomColumnLayout(
@@ -160,8 +225,34 @@ export function TrainingMatrixListView() {
   );
   const filters: ReportSelectFilter[] = [
     {
+      id: "scope",
+      label: tr("Matrix type"),
+      value: scope,
+      options: SCOPE_OPTIONS,
+      onChange: (v) => {
+        setScope(v);
+        if (v && v !== "POSITION") setPositionId("");
+        table.setCurrentPage(1);
+      },
+    },
+    ...(seniorPositions.length > 0 && (!scope || scope === "POSITION")
+      ? [
+          {
+            id: "position",
+            label: tr("Position"),
+            value: positionId,
+            options: [{ label: "All", value: "" }, ...seniorPositions],
+            onChange: (v: string) => {
+              setPositionId(v);
+              if (v) setScope("POSITION");
+              table.setCurrentPage(1);
+            },
+          } satisfies ReportSelectFilter,
+        ]
+      : []),
+    {
       id: "state",
-      label: "Version",
+      label: tr("Version"),
       value: state,
       options: STATE_OPTIONS,
       onChange: (v) => {
@@ -180,13 +271,21 @@ export function TrainingMatrixListView() {
           canManage ? (
             <div className="flex flex-wrap gap-2">
               {hasPermission("training.admin.manage") && (
-                <Button size="sm" variant="outline-emerald" onClick={() => { setFactory(true); setCreating(true); }}>
+                <Button size="sm" variant="outline-emerald" onClick={() => open("factory")}>
                   {tr("New Factory-wide List")}
                 </Button>
               )}
-              <Button size="sm" onClick={() => { setFactory(false); setCreating(true); }}>
-                <IconPlus className="mr-2 h-4 w-4" />
-                {tr("New Matrix")}
+              <Button
+                ref={newMenu.getRef("new")}
+                size="sm"
+                className="gap-1.5 whitespace-nowrap pr-2.5 md:pr-2.5"
+                aria-haspopup="menu"
+                aria-expanded={newMenu.openId === "new"}
+                onClick={(event) => newMenu.toggle("new", event, { menuHeight: 96, menuWidth: 260 })}
+              >
+                <IconPlus className="h-4 w-4" />
+                {tr("New Training Matrix")}
+                <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-200 ${newMenu.openId === "new" ? "rotate-180" : ""}`} />
               </Button>
             </div>
           ) : undefined
@@ -197,9 +296,15 @@ export function TrainingMatrixListView() {
           {error}
         </p>
       )}
+      <PortalDropdownMenu isOpen={newMenu.openId === "new"} onClose={newMenu.close} position={newMenu.position} minWidth={260}>
+        <div className="py-1">
+          <DropdownMenuItem onClick={() => { newMenu.close(); open("department"); }}>{tr("For Department")}</DropdownMenuItem>
+          {preparesSenior && <DropdownMenuItem onClick={() => { newMenu.close(); open("senior"); }}>{tr("For Senior Management Positions")}</DropdownMenuItem>}
+        </div>
+      </PortalDropdownMenu>
       {waiting.node}
       <ReportListToolbar
-        searchPlaceholder={tr("Search matrix or department…")}
+        searchPlaceholder={tr("Matrix, department, position…")}
         search={table.searchQuery}
         onSearch={(value) => {
           table.setSearchQuery(value);
@@ -207,9 +312,11 @@ export function TrainingMatrixListView() {
         }}
         filters={filters}
         dates={[]}
-        hasActiveFilters={Boolean(state || table.searchQuery)}
+        hasActiveFilters={Boolean(state || scope || positionId || table.searchQuery)}
         onClear={() => {
           setState("");
+          setScope("");
+          setPositionId("");
           table.setSearchQuery("");
           table.setCurrentPage(1);
         }}
@@ -252,20 +359,47 @@ export function TrainingMatrixListView() {
         onClose={() => setCreating(false)}
         onConfirm={() => void create()}
         title={tr("New Training Matrix")}
-        description={tr("Each department has one matrix. The first version is a draft that is edited, then sent for approval.")}
+        description={tr(kind === "senior" ? "The matrix is for one person who holds a senior management job title. A new holder gets a new matrix, started with the content of the one before." : kind === "factory" ? "There is one factory-wide list. The first version is a draft that is edited, then sent for review." : "Each department has one matrix. The first version is a draft that is edited, then sent for review.")}
         confirmText="Create"
         isLoading={busy}
-        confirmDisabled={!departmentId}
+        confirmDisabled={kind === "senior" ? !personId : kind === "factory" ? !departmentId : !ownDepartment}
         size="md"
       >
-        <FormField label={tr("Department")} required>
-          <Select
-            value={departmentId}
-            onChange={setDepartmentId}
-            options={departments}
-            placeholder={tr("Choose a department")}
-          />
-        </FormField>
+        <div className="grid gap-4">
+          {kind === "senior" ? (
+            <>
+              <FormField label={tr("User")} required hint={tr("Only users ticked as senior management on their account are listed.")}>
+                <Select
+                  value={personId}
+                  onChange={choosePerson}
+                  options={(chosen && !people.some((p) => p.id === chosen.id) ? [chosen, ...people] : people).map(optionOf)}
+                  onSearch={searchPeople}
+                  enableSearch
+                  placeholder={tr("Choose a user")}
+                />
+              </FormField>
+              <FormField label={tr("Position")}>
+                <Input value={chosen?.positionName ?? ""} readOnly disabled placeholder={tr("Filled in from the user")} />
+              </FormField>
+            </>
+          ) : kind === "department" ? (
+            <>
+              <FormField label={tr("Department")} hint={tr("A matrix is made for your own department.")}>
+                <Input value={ownDepartment ?? ""} readOnly disabled />
+              </FormField>
+              {departments.length > 0 && !ownDepartment && <WarningBanner variant="warning">{tr("Your account has no department. A System Administrator adds it on your user record.")}</WarningBanner>}
+            </>
+          ) : (
+            <FormField label={tr("Department")} required>
+              <Select
+                value={departmentId}
+                onChange={setDepartmentId}
+                options={departments}
+                placeholder={tr("Choose a department")}
+              />
+            </FormField>
+          )}
+        </div>
       </FormModal>
     </div>
   );

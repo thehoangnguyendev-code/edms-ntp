@@ -247,6 +247,7 @@ public class SystemConfigurationService {
         validateAlternatingRecordColors(nextGeneral);
         validateMenuColors(nextGeneral);
         LoadingAppearancePolicy.validate(nextGeneral);
+        ButtonAppearancePolicy.validate(nextGeneral);
         validateTableColumnDividers(nextGeneral);
         validatePageBackgrounds(nextGeneral);
         JsonNode videoBackground = nextGeneral.path("appearance").path("authBackground");
@@ -255,6 +256,8 @@ public class SystemConfigurationService {
         validateAuditTabView(nextGeneral);
         validateNotificationInboxLayout(nextGeneral);
         validateStatCardStyle(nextGeneral);
+        validateMobileFilterLayout(nextGeneral);
+        validateAssistantScanStyle(nextGeneral);
         validateLoginLayout(nextGeneral);
         validateLoginCarousel(nextGeneral);
         for (String slideVideo : loginCarouselVideoIds(nextGeneral)) {
@@ -490,7 +493,10 @@ public class SystemConfigurationService {
                 LoadingAppearancePolicy.publicColor(appearance),
                 loginPanelSide(appearance),
                 loginSplitFrame(appearance),
-                statCardStyle(appearance)
+                statCardStyle(appearance),
+                mobileFilterLayout(appearance),
+                assistantScanStyle(appearance),
+                ButtonAppearancePolicy.publicValue(appearance)
         );
     }
 
@@ -652,6 +658,40 @@ public class SystemConfigurationService {
         JsonNode style = appearance == null ? null : appearance.get("statCardStyle");
         if (style != null && !style.isNull() && (!style.isTextual() || !STAT_CARD_STYLES.contains(style.asText()))) {
             throw new IllegalArgumentException("statCardStyle must be one of " + STAT_CARD_STYLES);
+        }
+    }
+
+    /** Machine values only; the admin UI owns the labels. Missing or unknown values fall back to the accordion. */
+    static final java.util.Set<String> MOBILE_FILTER_LAYOUTS = java.util.Set.of("ACCORDION", "RAIL");
+    static final String DEFAULT_MOBILE_FILTER_LAYOUT = "ACCORDION";
+
+    String mobileFilterLayout(JsonNode appearance) {
+        String value = appearance == null ? null : textValue(appearance, "mobileFilterLayout");
+        return value != null && MOBILE_FILTER_LAYOUTS.contains(value) ? value : DEFAULT_MOBILE_FILTER_LAYOUT;
+    }
+
+    static void validateMobileFilterLayout(JsonNode general) {
+        JsonNode appearance = general == null ? null : general.get("appearance");
+        JsonNode layout = appearance == null ? null : appearance.get("mobileFilterLayout");
+        if (layout != null && !layout.isNull() && (!layout.isTextual() || !MOBILE_FILTER_LAYOUTS.contains(layout.asText()))) {
+            throw new IllegalArgumentException("mobileFilterLayout must be one of " + MOBILE_FILTER_LAYOUTS);
+        }
+    }
+
+    /** Machine values only; the admin UI owns the labels. Missing or unknown values fall back to the reading line. */
+    static final java.util.Set<String> ASSISTANT_SCAN_STYLES = java.util.Set.of("TRACE", "RIPPLE", "COMET", "FLOW");
+    static final String DEFAULT_ASSISTANT_SCAN_STYLE = "TRACE";
+
+    String assistantScanStyle(JsonNode appearance) {
+        String value = appearance == null ? null : textValue(appearance, "assistantScanStyle");
+        return value != null && ASSISTANT_SCAN_STYLES.contains(value) ? value : DEFAULT_ASSISTANT_SCAN_STYLE;
+    }
+
+    static void validateAssistantScanStyle(JsonNode general) {
+        JsonNode appearance = general == null ? null : general.get("appearance");
+        JsonNode style = appearance == null ? null : appearance.get("assistantScanStyle");
+        if (style != null && !style.isNull() && (!style.isTextual() || !ASSISTANT_SCAN_STYLES.contains(style.asText()))) {
+            throw new IllegalArgumentException("assistantScanStyle must be one of " + ASSISTANT_SCAN_STYLES);
         }
     }
 

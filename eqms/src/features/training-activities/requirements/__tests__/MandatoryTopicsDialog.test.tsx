@@ -9,7 +9,7 @@ vi.mock("@/api/trainingActivities", () => ({
 
 import { MandatoryTopicsDialog } from "@/features/training-activities/requirements/MandatoryTopicsDialog";
 
-const topic = { id: "t1", name: "General GMP", nameVi: "GMP chung", keyword: "GMP", active: true };
+const topic = { id: "t1", name: "General GMP", keyword: "GMP", active: true };
 
 beforeEach(() => { vi.clearAllMocks(); mocks.list.mockResolvedValue([topic]); mocks.save.mockResolvedValue(topic); });
 afterEach(() => cleanup());
@@ -31,7 +31,7 @@ describe("MandatoryTopicsDialog", () => {
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     fireEvent.change(screen.getByRole("textbox", { name: /Reason/ }), { target: { value: "SOP revised" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(mocks.save).toHaveBeenCalledWith("t1", { name: "General GMP", nameVi: "GMP chung", keyword: "GMP", active: true, reason: "SOP revised" }));
+    await waitFor(() => expect(mocks.save).toHaveBeenCalledWith("t1", { name: "General GMP", keyword: "GMP", active: true, reason: "SOP revised" }));
     await waitFor(() => expect(mocks.list).toHaveBeenCalledTimes(2));
   });
 

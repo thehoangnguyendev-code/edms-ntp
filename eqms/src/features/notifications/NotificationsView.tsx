@@ -21,8 +21,9 @@ import { SectionLoading } from "@/components/ui/loading/Loading";
 import { useToast } from "@/components/ui/toast";
 import { AlertModal } from "@/components/ui/modal/AlertModal";
 import { TabNav, type TabItem } from "@/components/ui/tabs/TabNav";
-import { FilterDrawer, FilterAccordionItem } from "@/components/ui/filter/FilterDrawer";
-import { FilterOptionButton } from "@/components/ui/filter/FilterOptionButton";
+import { FilterDrawer } from "@/components/ui/filter/FilterDrawer";
+import { rangeSummary, selectionSummary } from "@/components/ui/filter/filterSummary";
+import { useFilterDraft } from "@/components/ui/filter/useFilterDraft";
 import { ConfiguredDesktopFilters } from "@/components/ui/filter/ConfiguredDesktopFilters";
 import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
 import { FilterSearchInput } from "@/components/ui/filter/FilterSearchInput";
@@ -278,7 +279,7 @@ const TimelineCard: React.FC<ItemProps> = ({ notification, isSelected, showCheck
 const DayHeading: React.FC<{ id: NotificationDayGroup; items: Notification[] }> = ({ id, items }) => (
   <div className="mb-3 flex items-center justify-between gap-2 text-2xs font-bold uppercase tracking-wider text-slate-500 md:text-xs">
     <span>
-      {GROUP_LABEL[id]}
+            {tr(GROUP_LABEL[id])}
       <span className="ml-2 font-medium normal-case tracking-normal text-slate-600">{items.length}</span>
     </span>
     <span className="font-medium normal-case tracking-normal text-slate-600">{daysCovered(items)}</span>
@@ -333,7 +334,7 @@ export const NotificationsView: React.FC = () => {
   const headerMenu = usePortalDropdown();
   const [isMarkAllModalOpen, setIsMarkAllModalOpen] = useState(false);
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
-  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(["scope", "status", "module", "priority", "time"]));
+  const filterDraft = useFilterDraft(() => setCurrentPage(1));
 
   // Filter states. `activeTab` is the scope (all, for me, systems): the Timeline layout has it as tabs, the priority tabs layout in the filter drawer.
   // They start from the address of the page: opened with ?priority=high the first render is already filtered, so the effect that writes the address back
@@ -577,14 +578,6 @@ export const NotificationsView: React.FC = () => {
   };
   const hasActiveFilters = search !== "" || statusFilter !== "all" || module !== "all" || priority !== "all" || dateFrom !== "" || dateTo !== "";
 
-  const toggleSection = (section: string) => {
-    setExpandedSections((prev) => {
-      const next = new Set(prev);
-      if (next.has(section)) next.delete(section);
-      else next.add(section);
-      return next;
-    });
-  };
 
   // The priority tabs and the filters are one thing: a tab is a status and a priority, and is lit only while the filters are exactly that.
   const activePriorityTab: PriorityTabId | null =
@@ -927,55 +920,17 @@ export const NotificationsView: React.FC = () => {
         isOpen={isFilterDrawerOpen}
         onClose={() => setIsFilterDrawerOpen(false)}
         onClear={() => { handleClearFilters(); }}
-        onApply={() => setIsFilterDrawerOpen(false)}
+        fields={[
+          { id: "activeTab", label: tr("Scope"), value: activeTab, options: localizedScopeOptions, onChange: (value: string) => setActiveTab(value as NotificationFilterTab), visible: !timeline },
+          { id: "statusFilter", label: tr("Status"), value: statusFilter, options: localizedStatusOptions, onChange: (value: string) => setStatusFilter(value) },
+          { id: "module", label: tr("Module"), value: module, options: allModuleOptions, onChange: (value: string) => setModule(value) },
+          { id: "priority", label: tr("Priority"), value: priority, options: localizedPriorityOptions, onChange: (value: string) => setPriority(value) },
+          { id: "dateFrom", type: "dateRange", label: tr("Time Range"), from: dateFrom, to: dateTo, onChange: (from, to) => { setDateFrom(from); setDateTo(to); }, placeholder: tr("Select date range") },
+        ]}
+        onApplied={() => setCurrentPage(1)}
+        draft={filterDraft}
       >
-        {/* the priority tabs layout has no scope tabs: the scope is chosen here */}
-        {!timeline && (
-          <FilterAccordionItem label={tr("Scope")} isExpanded={expandedSections.has("scope")} onToggle={() => toggleSection("scope")}>
-            <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-              {localizedScopeOptions.map((opt) => (
-                <FilterOptionButton key={opt.value} label={opt.label} isSelected={activeTab === opt.value} onClick={() => { setActiveTab(opt.value); setCurrentPage(1); }} />
-              ))}
-            </div>
-          </FilterAccordionItem>
-        )}
-
-        <FilterAccordionItem label={tr("Status")} isExpanded={expandedSections.has("status")} onToggle={() => toggleSection("status")}>
-          <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-            {localizedStatusOptions.map((opt) => (
-              <FilterOptionButton key={opt.value} label={opt.label} isSelected={statusFilter === opt.value} onClick={() => { setStatusFilter(opt.value); setCurrentPage(1); }} />
-            ))}
-          </div>
-        </FilterAccordionItem>
-
-        <FilterAccordionItem label={tr("Module")} isExpanded={expandedSections.has("module")} onToggle={() => toggleSection("module")}>
-          <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-            {allModuleOptions.map((opt) => (
-              <FilterOptionButton key={opt.value} label={opt.label} isSelected={module === opt.value} onClick={() => { setModule(opt.value); setCurrentPage(1); }} />
-            ))}
-          </div>
-        </FilterAccordionItem>
-
-        <FilterAccordionItem label={tr("Priority")} isExpanded={expandedSections.has("priority")} onToggle={() => toggleSection("priority")}>
-          <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-            {localizedPriorityOptions.map((opt) => (
-              <FilterOptionButton key={opt.value} label={opt.label} isSelected={priority === opt.value} onClick={() => { setPriority(opt.value); setCurrentPage(1); }} />
-            ))}
-          </div>
-        </FilterAccordionItem>
-
-        <FilterAccordionItem label={tr("Time Range")} isExpanded={expandedSections.has("time")} onToggle={() => toggleSection("time")}>
-          <div className="pt-2 pb-4">
-            <DateRangePicker
-              label=""
-              startDate={dateFrom}
-              endDate={dateTo}
-              onStartDateChange={(val) => { setDateFrom(val); setCurrentPage(1); }}
-              onEndDateChange={(val) => { setDateTo(val); setCurrentPage(1); }}
-              placeholder={tr("Select date range")}
-            />
-          </div>
-        </FilterAccordionItem>
+        {/* the filterDraft.get("priority", priority) tabs layout has no scope tabs: the scope is chosen here */}
       </FilterDrawer>
     </div>
   );

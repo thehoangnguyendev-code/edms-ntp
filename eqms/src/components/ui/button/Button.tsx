@@ -2,6 +2,8 @@ import React from 'react';
 import { LoadingIndicator } from '@/components/ui/loading/LoadingIndicator';
 import { cn } from '@/components/ui/utils';
 import { useLanguage } from '@/i18n';
+import { ButtonAppearanceContext } from './ButtonAppearanceContext';
+import { BUTTON_RADIUS_CLASSES, customButtonVariantClasses } from '@/config/button-appearance';
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   /** Button style variant */
@@ -19,6 +21,8 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant = 'default', size = 'default', fullWidth = false, loading = false, loadingText, type, children, disabled, ...props }, ref) => {
     const { tLabel } = useLanguage();
+    const appearance = React.useContext(ButtonAppearanceContext);
+    const customStyle = appearance.variants?.[variant];
     // A button often carries an icon beside its words: translate the text entries, leave the icon untouched.
     const translateNode = (node: React.ReactNode): React.ReactNode =>
       typeof node === 'string' ? tLabel(node) : Array.isArray(node) ? node.map(translateNode) : node;
@@ -58,8 +62,9 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
           'ring-offset-background transition-all duration-200',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2',
           'disabled:pointer-events-none disabled:opacity-50 disabled:cursor-not-allowed',
-          variants[variant],
-          sizes[size],
+          customButtonVariantClasses(variant, customStyle) ?? variants[variant],
+          sizes[appearance.sizes?.[size] ?? size],
+          appearance.radius && BUTTON_RADIUS_CLASSES[appearance.radius],
           fullWidth && 'w-full',
           className
         )}
@@ -67,7 +72,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       >
         {loading ? (
           <span className="inline-flex items-center justify-center gap-2">
-            <LoadingIndicator size={16} color={variant === 'default' || variant === 'destructive' ? '#ffffff' : undefined} />
+            <LoadingIndicator size={16} color={customStyle ? (customStyle === 'filled' ? '#ffffff' : 'currentColor') : (variant === 'default' || variant === 'destructive' ? '#ffffff' : undefined)} />
             <span>{resolvedLoadingText}</span>
           </span>
         ) : content}

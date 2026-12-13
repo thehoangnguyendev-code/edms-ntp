@@ -231,7 +231,7 @@ export const AuditTrailDetailView: React.FC<{
   // The stored reason/comment of anything else is the system's own text ("Document draft updated | Co-authors=0, ...") and is never shown.
   const typedReason = r ? getMetadataValue(r.metadata, "userReason") : "";
   const reason = typedReason || (isSigned && r ? buildReason(r) : "");
-  // The specific action (SUBMIT_FOR_REVIEW -> "Submit For Review"), not the family it is filed under ("Submit").
+  // The specific action (SUBMIT_FOR_REVIEW -> "Submit for Review"), not the family it is filed under ("Submit").
   const actionLabel = (r?.actionType || r?.action || "").toString().toUpperCase() === "DESTROY"
     ? "Destroy"
     : r ? eventLabel(r) : "-";

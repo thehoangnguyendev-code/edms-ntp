@@ -69,7 +69,7 @@ export interface PolicyRuleLayoutProps {
 const showsActors = (props: PolicyRuleLayoutProps) => props.actorsRelevant !== false;
 
 const prettify = (code: string) =>
-  code.toLowerCase().split("_").map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
+  code.toLowerCase().split("_").map((word, i) => (word === "for" && i > 0 ? word : word.charAt(0).toUpperCase() + word.slice(1))).join(" ");
 
 const FIELD_LABEL: Record<IdentityField, string> = {
   moduleKey: "Module",
@@ -102,17 +102,17 @@ const InlineField: React.FC<{ props: PolicyRuleLayoutProps; field: IdentityField
   const value = props.form[field];
   const options = fieldOptions(props, field);
   if (props.locked(field)) {
-    return <span className="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm font-medium text-slate-700">{optionLabel(options, value) || "(none)"}</span>;
+    return <span className="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm font-medium text-slate-700">{tr(optionLabel(options, value) || "(none)")}</span>;
   }
   const needsAction = field === "fromStatus" && options.length === 0;
   return (
     <span className={cn("inline-block align-middle", width)}>
       <Select
-        aria-label={FIELD_LABEL[field]}
+        aria-label={tr(FIELD_LABEL[field])}
         value={value}
         onChange={(next) => props.setField(field, next)}
         options={options}
-        placeholder={needsAction ? "Choose an action" : FIELD_LABEL[field]}
+        placeholder={needsAction ? tr("Choose an action") : tr(FIELD_LABEL[field])}
         disabled={needsAction || (field !== "moduleKey" && field !== "workflowKey" && !props.form.workflowKey)}
         enableSearch={false}
       />
@@ -130,15 +130,15 @@ const IdentityGrid: React.FC<{ props: PolicyRuleLayoutProps; fields: IdentityFie
       if (props.locked(field)) {
         return (
           <div key={field}>
-            <label className="mb-1.5 block text-xs font-medium text-slate-700 sm:text-sm">{FIELD_LABEL[field]}</label>
-            <div className="flex h-9 items-center rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-700">{optionLabel(options, value) || "(none)"}</div>
+            <label className="mb-1.5 block text-xs font-medium text-slate-700 sm:text-sm">{tr(FIELD_LABEL[field])}</label>
+            <div className="flex h-9 items-center rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-700">{tr(optionLabel(options, value) || "(none)")}</div>
           </div>
         );
       }
       return (
         <div key={field}>
           <Select
-            label={`${FIELD_LABEL[field]} *`}
+            label={`${tr(FIELD_LABEL[field])} *`}
             value={value}
             onChange={(next) => props.setField(field, next)}
             options={options}

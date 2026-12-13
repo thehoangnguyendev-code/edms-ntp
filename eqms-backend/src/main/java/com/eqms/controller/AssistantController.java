@@ -5,6 +5,7 @@ import com.eqms.dto.user.PageResponse;
 import com.eqms.entity.UserAccount;
 import com.eqms.service.AdministrativeNetworkPolicyService;
 import com.eqms.service.ai.AiProviderClient;
+import com.eqms.service.assistant.AssistantExport;
 import com.eqms.service.assistant.AssistantFiles;
 import com.eqms.service.assistant.AssistantHistoryService;
 import com.eqms.service.assistant.AssistantImages;
@@ -17,6 +18,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.CacheControl;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -31,6 +34,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -45,9 +50,16 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public class AssistantController {
     private static final Logger log = LoggerFactory.getLogger(AssistantController.class);
 
-    /** requestId: a name the browser gives this question, so that it can stop it. record: the address of the record on the screen. */
+    /**
+     * requestId: a name the browser gives this question, so that it can stop it. record: the address of the record on the screen. replaceFrom: the turn whose
+     * question the person edited; it and the later turns give way to this question once it is answered.
+     */
     public record AskRequest(String question, UUID conversationId, List<String> images, AssistantService.Screen screen, UUID requestId, String record,
-                             Boolean documents, List<AssistantFiles.Upload> files) {}
+                             Boolean documents, List<AssistantFiles.Upload> files, Long replaceFrom, String length) {}
+    /** What is changed of a conversation; what is left out stays. */
+    public record Change(String title, Boolean pinned) {}
+    /** names: the words of the person's screen for the names inside the answers, so the file reads as the screen did. */
+    public record ExportRequest(String format, Map<String, String> names) {}
     /** All the images and files of one question together. */
     private static final long MAX_ATTACHED = 15L * 1024 * 1024;
     public record Rating(String rating, String reason, String comment) {}
@@ -63,6 +75,7 @@ public class AssistantController {
     private final AssistantLookups lookups;
     private final AdministrativeNetworkPolicyService network;
     private final AssistantSystemMap systemMap;
+    private final AssistantExport export;
     /** The questions being answered now, by person and request name; true once the person has asked to stop. */
     private final Map<String, AtomicBoolean> running = new ConcurrentHashMap<>();
 
@@ -75,7 +88,8 @@ public class AssistantController {
 
     public AssistantController(AssistantService service, AssistantHistoryService history, AssistantImages images, AssistantFiles files, CurrentUserService currentUserService,
                                ObjectMapper mapper, AssistantLookups lookups, AdministrativeNetworkPolicyService network,
-                               AssistantSystemMap systemMap) {
+                               AssistantSystemMap systemMap, AssistantExport export) {
+        this.export = export;
         this.systemMap = systemMap;
         this.service = service;
         this.history = history;
@@ -121,14 +135,14 @@ public class AssistantController {
         if (sent / 4 * 3 > MAX_ATTACHED) throw new IllegalArgumentException("The attachments are larger than 15 MB together");
         List<AiProviderClient.Image> attached = images.acceptAll(pictures);
         List<AssistantFiles.Read> read = files.accept(uploads);
-        List<AiProviderClient.Exchange> earlier = conversation == null ? List.of() : history.recent(user, conversation);
+        List<AiProviderClient.Exchange> earlier = conversation == null ? List.of() : history.recent(user, conversation, request.replaceFrom());
         AssistantService.Screen screen = request == null ? null : request.screen();
         String name = request == null || request.requestId() == null ? null : user.getId() + ":" + request.requestId();
         AtomicBoolean stop = new AtomicBoolean();
         if (name != null) running.put(name, stop);
         try {
             AssistantService.Context context = request == null ? null
-                    : new AssistantService.Context(request.record(), Boolean.TRUE.equals(request.documents()), read, reading(user, http));
+                    : new AssistantService.Context(request.record(), Boolean.TRUE.equals(request.documents()), read, reading(user, http), request.length());
             // what it thinks is shown while it is being written and is not kept with the turn
             AssistantService.Answer answer = service.ask(user, question, attached, screen, context, earlier, new AiProviderClient.Listener() {
                 @Override public void accept(String part) {
@@ -142,7 +156,7 @@ public class AssistantController {
             });
             // a stopped question is not kept
             if (stop.get()) return;
-            var recorded = history.record(user, conversation, question, answer, attached, read, screen == null ? null : screen.title());
+            var recorded = history.record(user, conversation, question, answer, attached, read, screen == null ? null : screen.title(), request == null ? null : request.replaceFrom());
             write(response, Map.of("reply", new Reply(recorded.conversationId(), recorded.messageId(), answer)));
         } catch (Stopped stopped) {
             // stopped between two calls to the AI service
@@ -199,8 +213,23 @@ public class AssistantController {
 
     @GetMapping("/conversations")
     public PageResponse<AssistantHistoryService.Conversation> conversations(@RequestParam(required = false) String search,
-            @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "20") int limit) {
-        return history.page(currentUserService.requireCurrentUser(), search, page, limit);
+            @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "20") int limit, @RequestParam(defaultValue = "false") boolean latest) {
+        return history.page(currentUserService.requireCurrentUser(), search, page, limit, latest);
+    }
+
+    @PutMapping("/conversations/{id}")
+    public void change(@PathVariable UUID id, @RequestBody Change request) {
+        history.update(currentUserService.requireCurrentUser(), id, request.title(), request.pinned());
+    }
+
+    /** The person's own conversation as a file: what turns() would show them now, nothing more. */
+    @PostMapping("/conversations/{id}/export")
+    public ResponseEntity<byte[]> export(@PathVariable UUID id, @RequestBody ExportRequest request) {
+        UserAccount user = currentUserService.requireCurrentUser();
+        AssistantExport.File file = export.write(history.get(user, id).title(), history.turns(user, id), request.format(), request.names(), Instant.now());
+        return ResponseEntity.ok().contentType(MediaType.parseMediaType(file.mediaType())).cacheControl(CacheControl.noStore())
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(file.fileName(), StandardCharsets.UTF_8).build().toString())
+                .header("X-Content-Type-Options", "nosniff").body(file.data());
     }
 
     @GetMapping("/conversations/{id}")

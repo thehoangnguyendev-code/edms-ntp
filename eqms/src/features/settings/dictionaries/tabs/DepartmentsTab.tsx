@@ -1,13 +1,11 @@
-import { optionText } from "@/components/ui/select/Select";
 import { useViewState } from "@/hooks/useViewState";
 import { ClearFiltersButton, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
 import { ConfiguredDesktopFilters } from '@/components/ui/filter/ConfiguredDesktopFilters';
 import React, { useState, useMemo } from "react";
 import { PortalDropdownMenu } from "@/components/ui/dropdown";
-import { Trash2, MoreVertical, Search, AlertTriangle, ChevronUp, ChevronDown, Check, X } from "lucide-react";
+import { Trash2, MoreVertical, Search, AlertTriangle, ChevronUp, ChevronDown, X } from "lucide-react";
 import { Select } from "@/components/ui/select/Select";
 import { DateRangePicker } from "@/components/ui/datetime-picker/DateRangePicker";
-import { cn } from "@/components/ui/utils";
 import { AlertModal } from "@/components/ui/modal/AlertModal";
 import { Badge } from "@/components/ui/badge/Badge";
 import { Checkbox } from "@/components/ui/checkbox/Checkbox";
@@ -21,8 +19,8 @@ import { useOpenedFormDirty } from "@/hooks/useFormDirty";
 import { Button } from "@/components/ui/button/Button";
 import {
   FilterDrawer,
-  FilterAccordionItem,
 } from "@/components/ui/filter/FilterDrawer";
+import { rangeSummary, selectionSummary } from "@/components/ui/filter/filterSummary";
 import { IconFilter2, IconPencilMinus, IconToggleLeft, IconToggleRight } from "@tabler/icons-react";
 import { dictionaryApi } from "@/api/dictionary";
 import { settingsApi } from "@/api/settings";
@@ -79,9 +77,6 @@ export const DepartmentsTab = React.forwardRef<
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showToggleModal, setShowToggleModal] = useState(false);
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
-  const [expandedSections, setExpandedSections] = useState<Set<string>>(
-    new Set(["businessUnit", "status", "date"]),
-  );
   const [selectedItem, setSelectedItem] = useState<DepartmentItem | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [businessUnits, setBusinessUnits] = useState<
@@ -244,25 +239,7 @@ export const DepartmentsTab = React.forwardRef<
     setCurrentPage(1);
   };
 
-  const toggleSection = (section: string) => {
-    setExpandedSections((prev) => {
-      const next = new Set(prev);
-      if (next.has(section)) {
-        next.delete(section);
-      } else {
-        next.add(section);
-      }
-      return next;
-    });
-  };
 
-  const getOptionClassName = (isActive: boolean) =>
-    cn(
-      "w-full flex items-center justify-between px-3 py-2.5 rounded-lg border text-left transition-all",
-      isActive
-        ? "bg-emerald-50 border-emerald-200 text-emerald-700"
-        : "bg-white border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50",
-    );
 
   type DeptRow = (typeof items)[number];
   const deptColumns: DataTableColumn<DeptRow>[] = [
@@ -680,87 +657,17 @@ export const DepartmentsTab = React.forwardRef<
         isOpen={isFilterDrawerOpen}
         onClose={() => setIsFilterDrawerOpen(false)}
         onClear={clearFilters}
-        onApply={() => setIsFilterDrawerOpen(false)}
-      >
-        <FilterAccordionItem
-          label={tr("Business Unit")}
-          isExpanded={expandedSections.has("businessUnit")}
-          onToggle={() => toggleSection("businessUnit")}
-        >
-          <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-            {[{ label: "All", value: "All" }, ...businessUnits].map(
-              (opt) => (
-                <button
-                  key={opt.value}
-                  onClick={() => {
-                    setBusinessUnitFilter(opt.value as "All" | BusinessUnit);
-                    setCurrentPage(1);
-                  }}
-                  className={getOptionClassName(
-                    businessUnitFilter === opt.value,
-                  )}
-                >
-                  <span className="text-xs">{optionText(opt)}</span>
-                  {businessUnitFilter === opt.value && (
-                    <Check size={16} className="text-emerald-500" />
-                  )}
-                </button>
-              ),
-            )}
-          </div>
-        </FilterAccordionItem>
-
-        <FilterAccordionItem
-          label={tr("Status")}
-          isExpanded={expandedSections.has("status")}
-          onToggle={() => toggleSection("status")}
-        >
-          <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-            {[
+        fields={[
+          { id: "businessUnitFilter", label: tr("Business Unit"), value: businessUnitFilter, options: [{ label: "All", value: "All" }, ...businessUnits], onChange: (value: string) => setBusinessUnitFilter(value as "All" | BusinessUnit) },
+          { id: "statusFilter", label: tr("Status"), value: statusFilter, options: [
               { label: "All", value: "All" },
               { label: "Active", value: "Active" },
               { label: "Inactive", value: "Inactive" },
-            ].map((opt) => (
-              <button
-                key={opt.value}
-                onClick={() => {
-                  setStatusFilter(opt.value as "All" | "Active" | "Inactive");
-                  setCurrentPage(1);
-                }}
-                className={getOptionClassName(statusFilter === opt.value)}
-              >
-                <span className="text-xs">{optionText(opt)}</span>
-                {statusFilter === opt.value && (
-                  <Check size={16} className="text-emerald-500" />
-                )}
-              </button>
-            ))}
-          </div>
-        </FilterAccordionItem>
-
-        <FilterAccordionItem
-          label={tr("Modified Date Range")}
-          isExpanded={expandedSections.has("date")}
-          onToggle={() => toggleSection("date")}
-        >
-          <div className="pt-2 pb-4">
-            <DateRangePicker
-              label=""
-              startDate={modifiedFromDate}
-              endDate={modifiedToDate}
-              onStartDateChange={(v) => {
-                setModifiedFromDate(v);
-                setCurrentPage(1);
-              }}
-              onEndDateChange={(v) => {
-                setModifiedToDate(v);
-                setCurrentPage(1);
-              }}
-              placeholder={tr("Select range")}
-            />
-          </div>
-        </FilterAccordionItem>
-      </FilterDrawer>
+            ], onChange: (value: string) => setStatusFilter(value as "All" | "Active" | "Inactive") },
+          { id: "modifiedFromDate", type: "dateRange", label: tr("Modified Date Range"), from: modifiedFromDate, to: modifiedToDate, onChange: (from, to) => { setModifiedFromDate(from); setModifiedToDate(to); }, placeholder: tr("Select range") },
+        ]}
+        onApplied={() => setCurrentPage(1)}
+      />
     </div>
   );
 });

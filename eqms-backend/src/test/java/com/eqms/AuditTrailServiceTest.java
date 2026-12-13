@@ -328,4 +328,11 @@ class AuditTrailServiceTest {
         assertThat(saved.getValue().getUserReason()).isNull();
         assertThat(saved.getValue().getComment()).startsWith("Document draft updated");
     }
+
+    @Test
+    void obsoletingAnAssessmentIsShownAsTheVerbAlone() {
+        String shown = org.springframework.test.util.ReflectionTestUtils.invokeMethod(service, "mapAction", "TRAINING_ASSESSMENT_OBSOLETED");
+        assertThat(shown).isEqualTo("Obsoleted");
+        assertThat(com.eqms.util.AuditActionVerb.of("TRAINING_ASSESSMENT_OBSOLETED")).isEqualTo("Obsolete");
+    }
 }

@@ -217,7 +217,16 @@ export const defaultReportLayout = (): ReportLayout => ({
   stampEnabled: false,
   stamp: "",
 });
+/** A row of the Signatures tab: the step, who did it, and when. */
+export interface ReportSignatureRecord {
+  actionBy: string;
+  actionByName: string;
+  actionOn: string;
+  actionOnValue: string;
+}
 export interface ReportTemplate extends ReportDefinition {
+  /** The person who created the template, or the one it was handed to: only they change it. */
+  ownerName?: string | null;
   createdAt?: string;
   updatedAt?: string;
   deletedAt?: string | null;
@@ -233,6 +242,9 @@ export interface ReportTemplate extends ReportDefinition {
   capabilities?: ReportTemplateCapabilities;
   /** Draft, Pending approval, Active or Inactive; computed by the server from the approval state and the enabled flag. */
   lifecycleStatus?: ReportLifecycleStatus;
+  /** Set once the template is cancelled or obsoleted: why, and when. It is only read from then on. */
+  retiredReason?: string | null;
+  retiredAt?: string | null;
   approvedVersion?: number | null;
   approvedByUserId?: string | null;
   approvedAt?: string | null;
@@ -330,6 +342,7 @@ export interface ReportRevisionDetail extends ReportRevisionRow {
   submittedAt?: string | null;
   submittedByName?: string | null;
   approvalComment?: string | null;
+  signatureRecords?: ReportSignatureRecord[];
   content: {
     displayName?: string;
     description?: string | null;
@@ -431,7 +444,7 @@ export interface TemplateWrite {
   nameValues?: Record<string, string>;
 }
 export type ReportApprovalStatus = "DRAFT" | "PENDING_APPROVAL" | "APPROVED";
-export type ReportLifecycleStatus = "DRAFT" | "PENDING_APPROVAL" | "ACTIVE" | "INACTIVE";
+export type ReportLifecycleStatus = "DRAFT" | "PENDING_APPROVAL" | "ACTIVE" | "INACTIVE" | "CANCELLED" | "OBSOLETE";
 export interface Pagination {
   page: number;
   limit: number;
@@ -580,6 +593,17 @@ export const reportTemplatesApi = {
   /** Discard the Draft revision that was started by Upgrade. */
   discardRevision: async (code: string, version: number, reason: string) =>
     (await apiClient.post<ReportTemplate>(`/reports/templates/${encodeURIComponent(code)}/discard-revision`, { version, reason })).data,
+  /** End a template for good, signed: cancel a draft that was never effective, or make an effective template obsolete. */
+  retire: async (code: string, kind: "cancel" | "obsolete", version: number, reason: string, signatureToken: string) =>
+    (await apiClient.post<ReportTemplate>(`/reports/templates/${encodeURIComponent(code)}/${kind}`, { version, reason, signatureToken })).data,
+  /** The Report Types of the templates on record, for the filter of the revision lists. */
+  revisionTypes: async () =>
+    (await apiClient.get<Array<{ code: string; name: string }>>("/reports/templates/revision-types")).data,
+  /** Who a template can be handed to, searched on the server. */
+  eligibleOwners: async (code: string, search: string) =>
+    (await apiClient.get<{ data: Array<{ id: string; fullName: string; position?: string | null }> }>(`/reports/templates/${encodeURIComponent(code)}/eligible-owners`, { params: { search } })).data.data,
+  transferOwner: async (code: string, userId: string, reason: string) =>
+    (await apiClient.post<ReportTemplate>(`/reports/templates/${encodeURIComponent(code)}/transfer-owner`, { userId, reason })).data,
   /** Upgrade: starts the next revision from the effective one. */
   upgrade: async (code: string, version: number, reason: string) =>
     (await apiClient.post<ReportTemplate>(`/reports/templates/${encodeURIComponent(code)}/upgrade`, { version, reason })).data,
@@ -639,6 +663,12 @@ export function reportError(error: unknown): string {
       return "Remove macros, embedded objects, active fields and external links from the Word template.";
     return "The Word template is invalid or unavailable. Upload a valid DOCX template again.";
   }
+  if (wordMessage.includes("REPORT_NOT_OWNER"))
+    return "Only the owner of this report template can change it.";
+  if (wordMessage.includes("REPORT_PENDING_APPROVAL"))
+    return "This template is waiting for approval and cannot be changed. The approver returns it first.";
+  if (wordMessage.includes("REPORT_TEMPLATE_RETIRED"))
+    return "This template was cancelled or obsoleted and can no longer be changed.";
   if (response?.status === 403)
     return "Access denied. Your report permissions or metadata scope may have changed.";
   if (response?.status === 409)
@@ -646,6 +676,7 @@ export function reportError(error: unknown): string {
   if (response?.status === 400) {
     // The server names what it refused with a stable code; say that in words instead of a general message.
     const known: Record<string, string> = {
+      REPORT_OWNER_NOT_ELIGIBLE: "Choose an active person who may manage report templates and is not the owner yet.",
       REPORT_IMAGE_INVALID: "The logo image was refused. Use a PNG or JPEG up to 1 MB and up to 4 megapixels (for example 2000 x 2000); a larger image is reduced when it is uploaded.",
       REPORT_LOGO_REQUIRED: "The logo is switched on but has no image. Upload a PNG or JPEG, or switch the logo off.",
       REPORT_LOGO_INVALID: "The logo size or place is not allowed. Choose Left, Centre or Right, and a size of at least 5% of the page.",

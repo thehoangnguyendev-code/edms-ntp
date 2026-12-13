@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { CircleCheck, ImageOff, Plus, Trash2 } from "lucide-react";
+import { ImageOff, Plus, Trash2 } from "lucide-react";
+import { SuccessCheck } from "@/components/ui/success-check/SuccessCheck";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button/Button";
 import { FormModal } from "@/components/ui/modal";
@@ -73,7 +74,7 @@ function PreviewCard({ item, disabled, onAdd, onRemove }: {
         {item.visible ? (
           <>
             <span className="inline-flex min-w-0 items-center gap-1.5 text-xs font-medium text-emerald-700">
-              <CircleCheck className="h-4 w-4 shrink-0" aria-hidden />
+              <SuccessCheck />
               <span className="truncate">{tLabel("On your dashboard")}</span>
             </span>
             <Button size="sm" variant="ghost" disabled={disabled} aria-label={language === "vi" ? `Bỏ ${item.label} khỏi bảng điều khiển` : `Remove ${item.label}`} onClick={onRemove}

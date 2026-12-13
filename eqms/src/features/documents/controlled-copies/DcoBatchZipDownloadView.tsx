@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
-import { CheckCircle2, Download, FileWarning, Loader2 } from "lucide-react";
+import { Download, FileWarning, Loader2 } from "lucide-react";
+import { SuccessCheck } from "@/components/ui/success-check/SuccessCheck";
 import { documentApi } from "@/api/documents";
 import { extractApiMessage } from "@/utils/dictionaries";
 import { tr } from "@/i18n";
@@ -51,7 +52,7 @@ export const DcoBatchZipDownloadView: React.FC = () => {
         )}
         {state === "done" && (
           <>
-            <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-600" />
+            <SuccessCheck className="mx-auto grid h-10 w-10" />
             <h1 className="mt-4 text-base font-semibold text-slate-900">{tr("Download started")}</h1>
             <p className="mt-1 text-sm text-slate-500">
               {tr("If it didn't start automatically, your browser may have blocked the pop-up -- check its download bar, or reload this page to try again.")}

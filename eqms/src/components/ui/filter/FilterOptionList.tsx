@@ -1,6 +1,6 @@
 import { trFormat as __ariaTrFormat } from "@/i18n";
 import React from 'react';
-import { Check } from 'lucide-react';
+import { CheckboxMark } from '@/components/ui/checkbox/Checkbox';
 import type { SelectOption } from '@/components/ui/select/Select';
 import { FilterSearchInput } from './FilterSearchInput';
 import { SEARCH_DEBOUNCE_MS } from "@/config/search";
@@ -53,22 +53,21 @@ export function FilterOptionList({ label, value, options, onChange, onSearch, di
   });
   // Search stays pinned at the top; only the option values scroll underneath it.
   // p-1: the scrolling pane clips box-shadow/focus rings at its edge; the padding keeps the search border whole.
-  return <div className="flex flex-col gap-3 p-1">
+  // The list takes the height the panel gives it and is the only thing that scrolls: no second bar outside, no empty band under it.
+  return <div className="flex min-h-0 flex-1 flex-col gap-3 p-1">
     <div className="shrink-0">
-      <FilterSearchInput aria-label={__ariaTrFormat("Search {v1}", { v1: label })} value={query} disabled={disabled} debounceMs={hasSearch ? 0 : 300}
-        onChange={setQuery} placeholder={`Search ${label.toLocaleLowerCase()}...`} />
+      <FilterSearchInput aria-label={__ariaTrFormat("Search {v1}", { v1: tLabel(label) })} value={query} disabled={disabled} debounceMs={hasSearch ? 0 : 300}
+        onChange={setQuery} placeholder={__ariaTrFormat("Search {label}...", { label: tLabel(label).toLocaleLowerCase() })} />
     </div>
     {disabled && <p className="shrink-0 text-xs text-slate-500">{tr("This filter is fixed for the current view.")}</p>}
     {loading && <p role="status" className="shrink-0 text-sm text-slate-500">{tr("Loading options...")}</p>}
     {failed && <div role="alert" className="shrink-0 text-sm text-red-600">{tr("Unable to load options.")} <button type="button" className="underline" onClick={() => setRetry(previous => previous + 1)}>{tr("Retry")}</button></div>}
-    <div role="radiogroup" aria-label={tLabel(label)} aria-disabled={disabled} aria-busy={loading} className="max-h-72 overflow-y-auto divide-y divide-slate-100">
+    <div role="radiogroup" aria-label={tLabel(label)} aria-disabled={disabled} aria-busy={loading} className="min-h-0 flex-1 overflow-y-auto divide-y divide-slate-100">
       {visible.map(option => <button key={String(option.value)} type="button" role="radio"
         aria-checked={String(option.value) === value} disabled={disabled || loading}
         onClick={() => onChange(String(option.value))}
         className="flex w-full items-center gap-3 rounded px-2 py-3 text-left text-sm text-slate-700 hover:bg-emerald-50 focus-visible:outline-emerald-500 disabled:cursor-not-allowed disabled:opacity-60">
-        <span aria-hidden="true" className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${String(option.value) === value ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-slate-300'}`}>
-          {String(option.value) === value && <Check className="h-3 w-3" />}
-        </span>
+        <CheckboxMark checked={String(option.value) === value} disabled={disabled} />
         {option.icon}<span className="min-w-0 break-words">{option.raw ? option.label : tLabel(option.label)}</span>
       </button>)}
     </div>

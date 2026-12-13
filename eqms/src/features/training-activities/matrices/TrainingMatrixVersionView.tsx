@@ -36,6 +36,7 @@ import {
 import { TrainingMatrixGrid } from "@/features/training-activities/matrices/components/TrainingMatrixGrid";
 import { TrainingMatrixVersionsPanel } from "@/features/training-activities/matrices/TrainingMatrixVersionsPanel";
 import { trainingFollowUpApi } from "@/api/trainingActivities";
+import { TransferPreparerDialog } from "@/features/training-activities/shared/TransferPreparerDialog";
 import { useTrainingBack } from "@/features/training-activities/shared/useTrainingBack";
 import { FormDownloadButtons } from "@/features/training-activities/shared/FormDownloadButtons";
 import { tr, trFormat } from "@/i18n";
@@ -43,24 +44,29 @@ import { tr, trFormat } from "@/i18n";
 const STATUS_LABEL: Record<string, string> = {
   DRAFT: "Draft",
   PENDING_REVIEW: "Pending Review",
-  PENDING_APPROVAL: "Pending Approval",
   EFFECTIVE: "Effective",
   OBSOLETED: "Obsoleted",
 };
 
 
 
+export type MatrixMode = "view" | "new" | "edit" | "upgrade" | "review" | "task";
+const MODE_TITLE: Record<MatrixMode, string> = { view: "Training Matrix Details", new: "New Training Matrix", edit: "Edit Training Matrix", upgrade: "Upgrade Training Matrix", review: "Review Training Matrix", task: "Training Matrix Details" };
+/** What each screen may do. Details only shows (and starts an upgrade or a handover); the server still decides every action. `task` is where a notice leads: it opens the screen of what the person has to do. */
+const MODE_CAPS: Record<MatrixMode, string[]> = { view: ["transfer", "upgrade"], new: ["edit", "submit", "transfer"], edit: ["edit", "submit", "transfer"], upgrade: ["edit", "submit", "transfer"], review: ["approve", "reject"], task: [] };
+const limitCaps = (raw: TrainingMatrixVersion["capabilities"], mode: MatrixMode) =>
+  Object.fromEntries(Object.entries(raw).map(([key, value]) => [key, MODE_CAPS[mode].includes(key) && value])) as TrainingMatrixVersion["capabilities"];
+
 type Dialog =
   | "addTopic"
   | "addDocument"
   | "submit"
-  | "review"
-  | "reject"
+  | "transfer"
   | "upgrade"
   | undefined;
 
-/** One version of a department matrix: rows are topics or documents, columns are Work Positions. A version is edited only as a draft; after approval it never changes. */
-export function TrainingMatrixVersionView() {
+/** One version of the matrix of a department, or of one senior management position: rows are topics or documents, columns are Work Positions. A version is edited only as a draft; after approval it never changes. */
+export function TrainingMatrixVersionView({ mode = "view" }: { mode?: MatrixMode }) {
   const { versionId = "" } = useParams();
   const { showToast } = useToast();
   const [version, setVersion] = useState<TrainingMatrixVersion>();
@@ -81,7 +87,7 @@ export function TrainingMatrixVersionView() {
     code: string;
     name: string;
     changes: ReturnType<typeof statusChange>;
-    run: (token: string) => Promise<TrainingMatrixVersion>;
+    run: (token: string, reason: string) => Promise<TrainingMatrixVersion>;
   }>();
   const [busy, setBusy] = useState(false);
   const [baseline, setBaseline] = useState<{ rows: TrainingMatrixRow[]; versionNo: number }>();
@@ -137,7 +143,7 @@ export function TrainingMatrixVersionView() {
   const matrixId = version?.matrixId;
   useEffect(() => {
     setBaseline(undefined);
-    if (!versionId || !matrixId || !versionNo || versionNo < 2 || (status !== "DRAFT" && status !== "PENDING_APPROVAL")) return;
+    if (!versionId || !matrixId || !versionNo || versionNo < 2 || (status !== "DRAFT" && status !== "PENDING_REVIEW")) return;
     let alive = true;
     trainingMatrixApi.versions(matrixId)({ page: 1, limit: 100 })
       .then((page) => page.data.find((v) => v.id === versionId)?.previousId)
@@ -148,7 +154,7 @@ export function TrainingMatrixVersionView() {
   }, [versionId, matrixId, versionNo, status]);
 
   // SOP.0003 5.3.1: documents issued or revised whose effect on the matrix is not assessed, or whose matrix update is not done yet.
-  const departmentOfVersion = version?.departmentId;
+  const departmentOfVersion = version?.scope === "POSITION" ? undefined : version?.departmentId;
   const [waiting, setWaiting] = useState(0);
   useEffect(() => {
     setWaiting(0);
@@ -158,11 +164,16 @@ export function TrainingMatrixVersionView() {
     return () => { alive = false; };
   }, [departmentOfVersion, version?.version]);
 
-  const title = tr("Training Matrix Details");
+  const title = tr(MODE_TITLE[mode]);
   // Leaving with changes that were not saved asks first (Back, the breadcrumb, a link, the sidebar, a reload).
   const { go, confirmLeave, modal: leaveModal } = useLeaveGuard(dirty, title, "the previous page");
   const crumbs = trainingBreadcrumbs(go, "matrices", title);
   const positions = useMemo(() => version?.positions ?? [], [version]);
+  useEffect(() => {
+    if (mode !== "task" || !version || version.id !== versionId) return;
+    const screen = version.capabilities.approve ? "/review" : version.capabilities.edit ? "/edit" : "";
+    go(`/training-management/matrix/${version.id}${screen}`, { replace: true });
+  }, [mode, version, versionId, go]);
 
   if (!version) {
     return (
@@ -178,7 +189,7 @@ export function TrainingMatrixVersionView() {
       </div>
     );
   }
-  const caps = version.capabilities;
+  const caps = limitCaps(version.capabilities, mode);
   const editing = caps.edit;
   const toggle = (rowIndex: number, positionId: string) => {
     setRows(
@@ -217,12 +228,25 @@ export function TrainingMatrixVersionView() {
       allEmployees: Boolean(r.allEmployees),
       gmp: Boolean(r.gmp),
       trainingUnit: r.trainingUnit ?? null,
+      trainingMethod: r.trainingMethod ?? null,
     })),
   });
+  // the matrix of one person of senior management: the same table with one column, and a new row is for that person
+  const senior = version.scope === "POSITION";
+  const newRowFor = senior ? positions.map((p) => p.id) : [];
+  const owner = senior ? [version.positionName, version.holderName].filter(Boolean).join(" · ") : version.departmentName;
+  const changeRow = (index: number, change: Partial<TrainingMatrixRow>) => {
+    setRows(rows.map((r, k) => (k === index ? { ...r, ...change } : r)));
+    setDirty(true);
+  };
+  const removeAt = (index: number) => {
+    setRows(rows.filter((_r, k) => k !== index));
+    setDirty(true);
+  };
 
   const addRowButtons = editing ? (
     <>
-      <Button size="sm" variant="outline-emerald" onClick={() => setDialog("addTopic")}>{tr("Add Training Topic")}</Button>
+      <Button size="sm" variant="outline-emerald" onClick={() => setDialog("addTopic")}>{senior ? tr("Add Content") : tr("Add Training Topic")}</Button>
       <Button size="sm" variant="outline-emerald" onClick={() => setDialog("addDocument")}>{tr("Add SOP")}</Button>
     </>
   ) : undefined;
@@ -243,7 +267,7 @@ export function TrainingMatrixVersionView() {
             )
           }
         >
-          {tr("Save draft")}
+          {tr("Save Draft")}
         </Button>
       )}
       {/* sent for review only what was saved: hidden while a change (rows or reason) is not saved yet */}
@@ -258,9 +282,22 @@ export function TrainingMatrixVersionView() {
           {tr("Submit for Review")}
         </Button>
       )}
-      {caps.review && (
-        <Button size="sm" variant="outline-emerald" className="whitespace-nowrap" onClick={() => setDialog("review")}>
-          {tr("Complete Review")}
+      {caps.reject && (
+        <Button
+          size="sm"
+          variant="outline-emerald"
+          className="whitespace-nowrap"
+          onClick={() =>
+            setSign({
+              title: tr("Sent back to draft"),
+              changes: statusChange("Pending Review", "Draft"),
+              code: "TRAINING_MATRIX_REJECTED",
+              name: "Training Matrix Rejected",
+              run: (t, why) => trainingMatrixApi.reject(version.id, version.version, why, t),
+            })
+          }
+        >
+          {tr("Reject")}
         </Button>
       )}
       {caps.approve && (
@@ -270,26 +307,21 @@ export function TrainingMatrixVersionView() {
           className="whitespace-nowrap"
           onClick={() =>
             setSign({
-              title: tr("Complete Approval of the Matrix"),
-              changes: statusChange("Pending Approval", "Effective"),
-              code: "TRAINING_MATRIX_APPROVED",
-              name: "Training Matrix Approved",
+              title: tr("Complete Review of the Matrix"),
+              changes: statusChange("Pending Review", "Effective"),
+              code: "TRAINING_MATRIX_REVIEWED",
+              name: "Training Matrix Reviewed",
               run: (t) =>
                 trainingMatrixApi.approve(version.id, version.version, t),
             })
           }
         >
-          {tr("Complete Approval")}
+          {tr("Complete Review")}
         </Button>
       )}
-      {caps.reject && (
-        <Button
-          size="sm"
-          variant="outline-emerald"
-          className="whitespace-nowrap"
-          onClick={() => setDialog("reject")}
-        >
-          {tr("Reject")}
+      {caps.transfer && (
+        <Button size="sm" variant="outline-emerald" className="whitespace-nowrap" onClick={() => setDialog("transfer")}>
+          {tr("Transfer Preparer")}
         </Button>
       )}
       {(version.status === "EFFECTIVE" || version.status === "OBSOLETED") && (
@@ -305,11 +337,11 @@ export function TrainingMatrixVersionView() {
           className="whitespace-nowrap"
           onClick={() => setDialog("upgrade")}
         >
-          {tr("Upgrade Revision")}
+          {tr("Upgrade Matrix")}
         </Button>
       )}
       {/* the same permission as the Work Positions screen it opens (menu, route and writes) */}
-      {hasPermission("training.admin.manage") && (
+      {!senior && hasPermission("training.admin.manage") && (
         <Button size="sm" variant="outline-emerald" className="whitespace-nowrap" onClick={() => go(ROUTES.SETTINGS.TRAINING_ADMINISTRATION.JOB_ROLES)}>
           {tr("Manage Work Positions")}
         </Button>
@@ -334,7 +366,6 @@ export function TrainingMatrixVersionView() {
         onTab={setTab}
         tabLayoutId="training-matrix-detail-tab"
         footer={footer}
-        repeatFooterInHeader
         afterFooter={
           <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
             <TabNav tabs={[{ id: "versions", label: tr("Matrix Versions") }]} activeTab="versions" onChange={() => undefined} variant="simple-underline" />
@@ -344,7 +375,7 @@ export function TrainingMatrixVersionView() {
           </div>
         }
       >
-        {waiting > 0 && (
+        {waiting > 0 && !senior && (
           <WarningBanner
             variant="warning"
             className="mb-3"
@@ -372,14 +403,19 @@ export function TrainingMatrixVersionView() {
                 label={tr("Version")}
                 value={String(version.versionNo)}
               />
-              <ReadonlyField
-                label={tr("Department")}
-                value={version.departmentName}
-              />
+              {version.departmentName && (
+                <ReadonlyField
+                  label={senior ? tr("Department for training") : tr("Department")}
+                  value={version.departmentName}
+                />
+              )}
+              {senior && <ReadonlyField label={tr("Position")} value={version.positionName} />}
+              {senior && <ReadonlyField label={tr("Senior management person")} value={version.holderName} />}
               <ReadonlyField
                 label={tr("Status")}
                 value={tr(STATUS_LABEL[version.status])}
               />
+              <ReadonlyField label={tr("Prepared By")} value={version.preparedByName} />
               <ReadonlyField
                 label={tr("Pending With")}
                 value={version.approvers
@@ -447,7 +483,7 @@ export function TrainingMatrixVersionView() {
               <p className="p-4 text-sm text-slate-500">{tr("No row yet.")}</p>
             ) : (
               <>
-              {(version.factoryRows?.length ?? 0) > 0 && (
+              {(version.factoryRows?.length ?? 0) > 0 && !senior && (
                 <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
                   <p className="font-medium text-slate-900">{trFormat("Factory-wide training that also applies ({count})", { count: version.factoryRows?.length ?? 0 })}</p>
                   <ul className="mt-1 list-disc pl-5">
@@ -457,6 +493,7 @@ export function TrainingMatrixVersionView() {
               )}
               <TrainingMatrixGrid
                 actions={addRowButtons}
+                person={senior}
                 rows={rows}
                 positions={positions}
                 editing={editing}
@@ -465,20 +502,9 @@ export function TrainingMatrixVersionView() {
                 baselineNo={baseline?.versionNo}
                 onToggle={toggle}
                 onAllEmployees={setAllEmployees}
-                onUnit={setUnit}
-                lockedPositionIds={hasPermission("training.admin.manage") ? [] : positions.filter((p) => p.seniorManagement).map((p) => p.id)}
-                onAnnual={(index, annual) => {
-                  setRows(
-                    rows.map((r, k) =>
-                      k === index ? { ...r, annualRequired: annual } : r,
-                    ),
-                  );
-                  setDirty(true);
-                }}
-                onRemove={(index) => {
-                  setRows(rows.filter((_r, k) => k !== index));
-                  setDirty(true);
-                }}
+                onUnit={senior ? undefined : setUnit}
+                onAnnual={(index, annualRequired) => changeRow(index, { annualRequired })}
+                onRemove={removeAt}
               />
               </>
             )}
@@ -492,6 +518,7 @@ export function TrainingMatrixVersionView() {
       {dialog === "addTopic" && (
         <AddTopicDialog
           existing={rows}
+          senior={senior}
           onClose={() => setDialog(undefined)}
           onAdd={(text, group) => {
             setRows([
@@ -500,7 +527,7 @@ export function TrainingMatrixVersionView() {
                 rowGroup: group,
                 topicText: text,
                 annualRequired: false,
-                positionIds: [],
+                positionIds: newRowFor,
               },
             ]);
             setDirty(true);
@@ -521,7 +548,7 @@ export function TrainingMatrixVersionView() {
                 documentNumber: d.documentNumber,
                 documentName: d.documentName,
                 annualRequired: false,
-                positionIds: [],
+                positionIds: newRowFor,
               },
             ]);
             setDirty(true);
@@ -531,7 +558,6 @@ export function TrainingMatrixVersionView() {
       )}
       {dialog === "submit" && (
         <SubmitDialog
-          stage="review"
           versionId={version.id}
           busy={busy}
           onClose={() => setDialog(undefined)}
@@ -553,40 +579,18 @@ export function TrainingMatrixVersionView() {
           }}
         />
       )}
-      {dialog === "review" && (
-        <SubmitDialog
-          stage="approve"
-          versionId={version.id}
+      {dialog === "transfer" && (
+        <TransferPreparerDialog
+          load={(search) => trainingMatrixApi.eligiblePreparers(version.id, search)}
           busy={busy}
           onClose={() => setDialog(undefined)}
-          onSubmit={(approver) => {
-            setDialog(undefined);
-            setSign({
-              title: tr("Complete Review of the Matrix"),
-              changes: statusChange("Pending Review", "Pending Approval"),
-              code: "TRAINING_MATRIX_REVIEWED",
-              name: "Training Matrix Reviewed",
-              run: (t) => trainingMatrixApi.review(version.id, version.version, t, approver),
-            });
-          }}
-        />
-      )}
-      {dialog === "reject" && (
-        <RejectDialog
-          busy={busy}
-          onClose={() => setDialog(undefined)}
-          onReject={(why) =>
-            run(
-              () => trainingMatrixApi.reject(version.id, version.version, why),
-              "Version sent back to draft",
-            )
-          }
+          onTransfer={(userId, why) => void run(() => trainingMatrixApi.transfer(version.id, version.version, userId, why), "Preparer changed")}
         />
       )}
       <FormModal
         isOpen={dialog === "upgrade"}
         onClose={() => setDialog(undefined)}
-        title={tr("Upgrade Revision")}
+        title={tr("Upgrade Matrix")}
         description={tr("A copy of this version is opened as a draft. This version stays effective until the new one is approved.")}
         confirmText="Start"
         isLoading={busy}
@@ -594,8 +598,8 @@ export function TrainingMatrixVersionView() {
         onConfirm={() =>
           void run(
             () => trainingMatrixApi.upgrade(version.matrixId),
-            "Revision upgraded",
-            (v) => go(`/training-management/matrix/${v.id}`),
+            "Matrix upgraded",
+            (v) => go(`/training-management/matrix/${v.id}/upgrade`),
           )
         }
       >
@@ -606,22 +610,22 @@ export function TrainingMatrixVersionView() {
       <ESignatureModal
         isOpen={!!sign}
         onClose={() => setSign(undefined)}
-        onConfirm={async (data: { signatureToken: string }) => {
+        onConfirm={async (data: { signatureToken: string; reason: string }) => {
           if (sign) {
             const ok = await run(
-              () => sign.run(data.signatureToken),
+              () => sign.run(data.signatureToken, data.reason),
               sign.title,
             );
             if (ok) setSign(undefined);
           }
         }}
-        actionTitle={sign?.title}
+        actionTitle={sign?.code === "TRAINING_MATRIX_REJECTED" ? tr("Reject Matrix") : sign?.title}
         changes={sign?.changes}
         meaningDisplayName={sign?.name}
         meaningCode={sign?.code}
         targetDetails={{
           code: version.matrixCode,
-          title: version.departmentName,
+          title: owner,
           revision: String(version.versionNo),
         }}
       />
@@ -632,10 +636,13 @@ export function TrainingMatrixVersionView() {
 
 function AddTopicDialog({
   existing,
+  senior,
   onClose,
   onAdd,
 }: {
   existing: TrainingMatrixRow[];
+  /** The matrix of one senior management person is one list: no group is chosen. */
+  senior: boolean;
   onClose: () => void;
   onAdd: (text: string, group: "FACTORY_GENERAL" | "DEPARTMENT_GENERAL") => void;
 }) {
@@ -647,18 +654,18 @@ function AddTopicDialog({
     <FormModal
       isOpen
       onClose={onClose}
-      title={tr("Add a Training Topic")}
-      description={tr("Write the training topic. A SOP is added with Add SOP.")}
+      title={senior ? tr("Add Content") : tr("Add a Training Topic")}
+      description={senior ? tr("Write a topic or a company rule. A SOP is added with Add SOP.") : tr("Write the training topic. A SOP is added with Add SOP.")}
       confirmText="Add"
       confirmDisabled={!clean || duplicate}
       size="md"
       onConfirm={() => onAdd(clean, group)}
     >
       <div className="grid gap-4">
-        <FormField label={tr("Training Topic")} required hint={duplicate ? "This Training Topic is already in the matrix." : "For example: Occupational safety"}>
+        <FormField label={senior ? tr("Content") : tr("Training Topic")} required hint={duplicate ? "This Training Topic is already in the matrix." : "For example: Occupational safety"}>
           <Input value={text} maxLength={500} onChange={(e) => setText(e.target.value)} />
         </FormField>
-        <RadioGroup
+        {!senior && <RadioGroup
           label={tr("Group")}
           name="matrix-topic-group"
           layout="horizontal"
@@ -668,7 +675,7 @@ function AddTopicDialog({
             { label: tr("General training of the department"), value: "DEPARTMENT_GENERAL" },
             { label: tr("General training of the whole factory"), value: "FACTORY_GENERAL" },
           ]}
-        />
+        />}
       </div>
     </FormModal>
   );
@@ -749,14 +756,11 @@ function AddDocumentDialog({
 }
 
 function SubmitDialog({
-  stage,
   versionId,
   busy,
   onClose,
   onSubmit,
 }: {
-  /** "review": a draft is sent and the next person reviews it; "approve": the version is reviewed and the next person approves it. */
-  stage: "review" | "approve";
   versionId: string;
   busy: boolean;
   onClose: () => void;
@@ -784,26 +788,24 @@ function SubmitDialog({
     <FormModal
       isOpen
       onClose={onClose}
-      title={stage === "review" ? tr("Send for Review") : tr("Send for Approval")}
-      description={stage === "review"
-        ? tr("Choose who reviews this version. Only people the system found eligible are listed: they manage matrices in this department and are not you.")
-        : tr("Choose who approves this version. Only people the system found eligible are listed: they hold the approval permission, are in this department, and are not you.")}
+      title={tr("Submit for Review")}
+      description={tr("Choose who reviews this version. Only people the system found eligible are listed: they hold the permission to review matrices, may act on this department, and are not you.")}
       confirmText={tr("Continue to Signature")}
       isLoading={busy}
       confirmDisabled={!id}
       size="md"
       onConfirm={() => onSubmit(id)}
     >
-      {stage === "approve" && id && !people.find((p) => p.id === id)?.role && (
-        <WarningBanner variant="warning" role="status" className="mb-3">{tr("Usually the Head of the Quality Assurance department approves the matrix. You can choose another person; the choice is recorded.")}</WarningBanner>
+      {id && !people.find((p) => p.id === id)?.role && (
+        <WarningBanner variant="warning" role="status" className="mb-3">{tr("Usually the Head of the Quality Assurance department reviews the matrix. You can choose another person; the choice is recorded.")}</WarningBanner>
       )}
       {loaded && people.length === 0 ? (
         <p className="text-sm text-amber-700">
-          {stage === "review" ? tr("No eligible person was found. A person needs the permission to manage matrices in this department.") : tr("No eligible person was found. A person needs the permission to approve matrices in this department.")}
+          {tr("No eligible person was found. A person needs the permission to review matrices for this department.")}
         </p>
       ) : (
         <Select
-          label={stage === "review" ? tr("Reviewer") : tr("Approver")}
+          label={tr("Reviewer")}
           value={id}
           onChange={setId}
           options={people.map((p) => ({
@@ -814,36 +816,6 @@ function SubmitDialog({
           placeholder={tr("Search by name")}
         />
       )}
-    </FormModal>
-  );
-}
-
-function RejectDialog({
-  busy,
-  onClose,
-  onReject,
-}: {
-  busy: boolean;
-  onClose: () => void;
-  onReject: (reason: string) => void;
-}) {
-  const [reason, setReason] = useState("");
-  return (
-    <FormModal
-      isOpen
-      onClose={onClose}
-      title={tr("Reject This Version")}
-      description={tr("The version goes back to draft with your reason.")}
-      confirmText="Reject"
-      confirmVariant="destructive"
-      isLoading={busy}
-      confirmDisabled={!reason.trim()}
-      size="md"
-      onConfirm={() => onReject(reason.trim())}
-    >
-      <FormField label={tr("Reason")} required>
-        <Input value={reason} onChange={(e) => setReason(e.target.value)} />
-      </FormField>
     </FormModal>
   );
 }

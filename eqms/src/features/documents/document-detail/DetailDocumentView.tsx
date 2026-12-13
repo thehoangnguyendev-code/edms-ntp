@@ -25,6 +25,7 @@ import { useNavigateWithLoading } from "@/hooks/useNavigateWithLoading";
 import { ROUTES } from "@/config/routes";
 import { ESignatureModal } from "@/components/ui/esign-modal/ESignatureModal";
 import { PeriodicReviewAction } from "./components/PeriodicReviewAction";
+import { ChangeReviewDateAction } from "./components/ChangeReviewDateAction";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import { AlertModal } from "@/components/ui/modal/AlertModal";
 import { OverdueReviewNotice } from "./OverdueReviewNotice";
@@ -261,8 +262,6 @@ export const DetailDocumentView: React.FC<DetailDocumentViewProps> = ({
     document.id || undefined,
     { limit: 1 },
   );
-  const initialReviewDateRef = useRef("");
-  const [reviewDateDraft, setReviewDateDraft] = useState("");
   // The Distribution List of the next revision, while the Officer prepares it: null until the tab has been opened; what the server holds, and what is ticked now.
   const initialDistributionRef = useRef<{ ids: string[]; names: string[] } | null>(null);
   const [distributionDraft, setDistributionDraft] = useState<{ ids: string[]; names: string[] } | null>(null);
@@ -384,11 +383,9 @@ export const DetailDocumentView: React.FC<DetailDocumentViewProps> = ({
       };
 
       setDocument(normalizedDocument);
-      initialReviewDateRef.current = normalizedDocument.reviewDate || "";
       // Must seed from the real saved value, not force-blank -- otherwise the field shows empty
       // even when the Document already has a Review Date, and only "magically" shows the real
       // value the moment any OTHER field is edited (onDocumentChange resyncs it as a side effect).
-      setReviewDateDraft(normalizedDocument.reviewDate || "");
       initialDistributionRef.current = null;
       setDistributionDraft(null);
       initialAuthorIdRef.current = normalizedDocument.authorId || "";
@@ -983,6 +980,18 @@ export const DetailDocumentView: React.FC<DetailDocumentViewProps> = ({
       />
   ) : null;
 
+  // Document Control only: the date the periodic review falls due can be brought forward, never past Valid Until.
+  const changeReviewDateAction = (localStatus ?? document.status) === "Active" && !document.isTemplate && Boolean(document.validUntil) && hasPermission("documents.workspace.operate") ? (
+      <ChangeReviewDateAction
+        documentId={document.id}
+        documentNumber={document.documentNumber}
+        documentName={document.documentName}
+        reviewDate={document.reviewDate}
+        validUntil={document.validUntil}
+        onDone={() => refreshLifecycleState()}
+      />
+  ) : null;
+
   const [isRevisionUploadLoading, setIsRevisionUploadLoading] = useState(false);
   const [isUploadRevisionModalOpen, setIsUploadRevisionModalOpen] = useState(false);
 
@@ -1014,7 +1023,6 @@ export const DetailDocumentView: React.FC<DetailDocumentViewProps> = ({
       sameOrderedIds(approvers, document.approvers || []) &&
       sameOrderedIds(relatedDocuments, document.relatedDocuments || []) &&
       sameOrderedIds(correlatedDocuments, document.correlatedDocuments || []) &&
-      (!reviewDateDraft || initialReviewDateRef.current === reviewDateDraft) &&
       !distributionChanged &&
       authorUnchanged &&
       coAuthorsUnchanged &&
@@ -1113,7 +1121,6 @@ export const DetailDocumentView: React.FC<DetailDocumentViewProps> = ({
     push("Approvers", namesOf(document.approvers || []), namesOf(approvers));
     push("Related Documents", documentNumbersOf(document.relatedDocuments || []), documentNumbersOf(relatedDocuments));
     push("Correlated Documents", documentNumbersOf(document.correlatedDocuments || []), documentNumbersOf(correlatedDocuments));
-    push("Review Date", initialReviewDateRef.current, reviewDateDraft || initialReviewDateRef.current);
     push("Distribution List", (initialDistributionRef.current?.names ?? []).join(", "), (distributionDraft?.names ?? initialDistributionRef.current?.names ?? []).join(", "));
     push("Author", initialAuthorNameRef.current, authorNameDraft);
     push("Co-Author(s)", initialCoAuthorNamesRef.current.join(", "), namesOf(document.coAuthors || []));
@@ -1150,16 +1157,6 @@ export const DetailDocumentView: React.FC<DetailDocumentViewProps> = ({
         title: tr("Missing required field"),
         message:
           tr("Periodic Review Cycle (Months) and Periodic Review Notification (Days) cannot be empty."),
-        duration: 3500,
-      });
-      return;
-    }
-    if (canConfigureNextRevisionMetadataNow && !(reviewDateDraft || "").trim()) {
-      // Review Date is required while preparing an upgrade (marked with * in the General tab).
-      showToast({
-        type: "error",
-        title: tr("Missing required field"),
-        message: tr("Review Date is required."),
         duration: 3500,
       });
       return;
@@ -1201,7 +1198,6 @@ export const DetailDocumentView: React.FC<DetailDocumentViewProps> = ({
           correlatedDocumentIds: correlatedDocuments.map(
             (correlated) => correlated.id,
           ),
-          reviewDate: reviewDateDraft || null,
           authorUserId: document.authorId || undefined,
           coAuthorUserIds: (document.coAuthors || []).map((coAuthor) => coAuthor.id),
           periodicReviewCycle: document.periodicReviewCycle ?? null,
@@ -1859,18 +1855,9 @@ export const DetailDocumentView: React.FC<DetailDocumentViewProps> = ({
             <GeneralInformationTab
               document={document as any}
               isReadOnly={false}
-              canEditReviewDate={canConfigureNextRevisionNow && canConfigureNextRevisionMetadataNow}
               canEditMetadata={canConfigureNextRevisionNow && canConfigureNextRevisionMetadataNow}
-              reviewDateInputValue={
-                canConfigureNextRevisionNow && canConfigureNextRevisionMetadataNow
-                  ? reviewDateDraft
-                  : undefined
-              }
               onDocumentChange={(nextDocument) =>
-                {
-                  setReviewDateDraft(nextDocument.reviewDate || "");
-                  setDocument((current) => ({ ...current, ...(nextDocument as any) }));
-                }
+                setDocument((current) => ({ ...current, ...(nextDocument as any) }))
               }
               onAuthorChange={handleAuthorChange}
               onCoAuthorsChange={handleCoAuthorsChange}
@@ -1967,6 +1954,7 @@ export const DetailDocumentView: React.FC<DetailDocumentViewProps> = ({
       {/* Footer Actions: wraps onto a second line when the user holds many actions (e.g. upgrade mode) */}
       <div className="flex flex-wrap items-center gap-2 md:gap-3">
         {periodicReviewAction}
+        {changeReviewDateAction}
         {canConfigureNextRevision && !isEditModeActive && (
           <Button
             size="sm"

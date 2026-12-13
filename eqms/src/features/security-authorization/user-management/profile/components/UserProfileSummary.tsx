@@ -30,8 +30,12 @@ export const UserProfileSummary: React.FC<{ user: User; avatar: React.ReactNode 
           <h2 className="break-words text-base font-semibold leading-tight text-slate-900">{user.fullName}</h2>
           <p className="mt-0.5 text-sm">
             <span className="font-medium text-emerald-600">{user.position || user.accessProfileNames?.[0] || "—"}</span>
-            <span className="text-slate-400"> · </span>
-            <span className="text-slate-500">{user.department}</span>
+            {user.department && (
+              <>
+                <span className="text-slate-400"> · </span>
+                <span className="text-slate-500">{user.department}</span>
+              </>
+            )}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-1.5 lg:justify-center">
             <Badge color={statusColor(user.status)} size="sm" pill title={USER_STATUS_DESCRIPTIONS[user.status]}>

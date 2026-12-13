@@ -218,7 +218,8 @@ services:
       context: ./eqms-backend
       dockerfile: Dockerfile
       args:
-        MAVEN_IMAGE: ${BACKEND_BUILD_IMAGE:-mirror.gcr.io/library/maven:3.9.16-eclipse-temurin-21}
+        MAVEN_IMAGE: ${BACKEND_BUILD_IMAGE:-mirror.gcr.io/library/maven:3.9.16-eclipse-temurin-25}
+        JRE_IMAGE: ${BACKEND_RUNTIME_IMAGE:-eclipse-temurin:25-jre-jammy}
     image: ${EQMS_BACKEND_IMAGE:-eqms-backend:local}
     container_name: ${EQMS_CONTAINER_PREFIX:-eqms}-backend
     restart: unless-stopped
@@ -245,6 +246,8 @@ services:
       APP_REPORT_CHART_RENDERER_TOKEN: ${CHART_RENDERER_TOKEN:-}
       # DEV | TEST | PROD. Checked at startup and before every storage write (EnvironmentConfigurationValidator).
       APP_ENVIRONMENT: ${EQMS_ENVIRONMENT:-DEV}
+      APP_INTEGRITY_SEAL_KEY_DIR: /app/data/integrity-seal
+      APP_INTEGRITY_SEAL_GENERATE_KEY: ${APP_INTEGRITY_SEAL_GENERATE_KEY:-true}
       # Origins the browser may call the API from (comma separated). A public tunnel of a DEV machine is added in .env, never here.
       APP_CORS_ALLOWED_ORIGINS: ${APP_CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:4173,http://localhost:3000}
       # Dedicated 32-byte Base64 key; retain across restarts and on every backend instance.
@@ -317,6 +320,9 @@ services:
     volumes:
       - eqms_backend_storage:/app/storage
       - eqms_backend_logs:/app/logs
+      # Signing key of the audit trail integrity seals (post-quantum ML-DSA-65). Losing it never invalidates a past
+      # seal (public keys are in the database); it only makes the backend create a new key.
+      - eqms_integrity_seal:/app/data/integrity-seal
     healthcheck:
       test: ["CMD", "curl", "--fail", "--silent", "http://localhost:5000/api/health"]
       interval: 10s
@@ -386,8 +392,11 @@ services:
     logging: *default-logging
     security_opt:
       - no-new-privileges:true
+    secrets:
+      - metrics_scrape_token
     volumes:
       - ./deploy/monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - ./deploy/monitoring/templates:/etc/alertmanager/templates:ro
       - eqms_alertmanager_data:/alertmanager
     ports:
       - "127.0.0.1:${ALERTMANAGER_PORT:-9093}:9093"
@@ -452,6 +461,7 @@ volumes:
   eqms_redis_data:
   eqms_backend_storage:
   eqms_backend_logs:
+  eqms_integrity_seal:
   eqms_onlyoffice_data:
   eqms_onlyoffice_logs:
   eqms_clamav_data:

@@ -1,13 +1,14 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { IconBooks, IconTargetArrow } from "@tabler/icons-react";
+import { IconBooks, IconDatabase, IconTargetArrow } from "@tabler/icons-react";
 import type { AssistantAnswer, AssistantItem, AssistantSetupStep, AssistantSource } from "@/api/assistant";
 import { Badge } from "@/components/ui/badge/Badge";
 import { tr } from "@/i18n";
+import { screenPath } from "./screenPath";
 import { AssistantText } from "./AssistantText";
 import { spotlight } from "./spotlight";
 
-const prettify = (code: string) => code.toLowerCase().split("_").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+const prettify = (code: string) => code.toLowerCase().split("_").map((w, i) => (w === "for" && i > 0 ? w : w.charAt(0).toUpperCase() + w.slice(1))).join(" ");
 
 /** What has to be there first: one line to open it. */
 const SetupSteps: React.FC<{ steps: AssistantSetupStep[]; onNavigate?: () => void }> = ({ steps, onNavigate }) => {
@@ -140,6 +141,25 @@ const Sources: React.FC<{ sources: AssistantSource[]; onNavigate?: () => void }>
   );
 };
 
+/** The screens whose data was read for the answer, each linked where the menu has it. */
+const Screens: React.FC<{ names: string[]; onNavigate?: () => void }> = ({ names, onNavigate }) => (
+  <div className="space-y-1 border-t border-slate-200 pt-2">
+    <p className="flex items-center gap-1.5 font-semibold text-slate-900"><IconDatabase className="h-3.5 w-3.5 text-emerald-600" />{tr("Screens read")}</p>
+    <ul aria-label={tr("Screens read")} className="flex flex-wrap gap-1.5">
+      {[...new Set(names)].map((name) => {
+        const path = screenPath(name);
+        return (
+          <li key={name}>
+            {path
+              ? <Link to={path} onClick={onNavigate} className="block rounded-lg border border-slate-200 px-2 py-1 text-2xs font-medium text-emerald-700 hover:border-emerald-400 hover:bg-emerald-50">{tr(name)}</Link>
+              : <span className="block rounded-lg bg-slate-100 px-2 py-1 text-2xs text-slate-600">{tr(name)}</span>}
+          </li>
+        );
+      })}
+    </ul>
+  </div>
+);
+
 /** Why there is no answer. */
 const NO_ANSWER: Record<string, string> = {
   OUT_OF_SCOPE: "I only answer questions about using this system.",
@@ -157,6 +177,7 @@ export const AssistantAnswerView: React.FC<{ answer: AssistantAnswer; onNavigate
     <>
       {answer.text && <WrittenText text={answer.text} />}
       {answer.sources && answer.sources.length > 0 && <Sources sources={answer.sources} onNavigate={onNavigate} />}
+      {answer.lookups && answer.lookups.length > 0 && <Screens names={answer.lookups} onNavigate={onNavigate} />}
       {answer.items.length > 0 && <div className={answer.text ? "border-t border-slate-200 pt-2" : undefined}><AnswerList items={answer.items} onNavigate={onNavigate} /></div>}
     </>
   );

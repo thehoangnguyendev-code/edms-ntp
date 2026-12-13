@@ -62,8 +62,8 @@ public class TrainingAssessmentLibraryController {
     @PutMapping("/assessments/{id}")
     public ResponseEntity<?> update(@PathVariable UUID id, @RequestBody TrainingAssessmentLibraryService.SaveRequest request) { return ResponseEntity.ok(library.update(users.requireCurrentUser(), id, request)); }
 
-    @PostMapping("/assessments/{id}/delete")
-    public ResponseEntity<?> delete(@PathVariable UUID id, @RequestBody TrainingAssessmentLibraryService.ReasonRequest request) { return ResponseEntity.ok(library.delete(users.requireCurrentUser(), id, request)); }
+    @PostMapping("/assessments/{id}/obsolete")
+    public ResponseEntity<?> obsolete(@PathVariable UUID id, @RequestBody TrainingAssessmentLibraryService.ObsoleteRequest request) { return ResponseEntity.ok(library.obsolete(users.requireCurrentUser(), id, request)); }
 
     @PostMapping("/assessments/{id}/submit")
     public ResponseEntity<?> submit(@PathVariable UUID id) { return ResponseEntity.ok(library.submit(users.requireCurrentUser(), id)); }

@@ -497,7 +497,7 @@ export const DestroyControlledCopyView: React.FC = () => {
           <div className="flex flex-col lg:flex-row lg:items-center gap-1.5 lg:gap-2 pb-3 lg:pb-4 border-b border-slate-200">
             <label className="text-xs sm:text-sm font-medium text-slate-700 w-full lg:w-40 flex-shrink-0 capitalize">{tr("Copy Number")}</label>
             <p className="text-xs lg:text-sm text-slate-900 flex-1">
-                      {trFormat("{current} of {total}", { current: controlledCopy.copyNumber, total: controlledCopy.totalCopies })}
+                      {trFormat("{current} of {total}", { current: controlledCopy.copyNumber ?? "", total: controlledCopy.totalCopies ?? "" })}
             </p>
           </div>
 

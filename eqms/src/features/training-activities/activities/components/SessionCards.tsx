@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { CalendarDays, CalendarPlus, FileText, MapPin, User, Users, Check, TriangleAlert, Pencil, Copy, Trash2 } from "lucide-react";
+import { SuccessCheck } from "@/components/ui/success-check/SuccessCheck";
 import { Badge } from "@/components/ui/badge/Badge";
 import { tr, trFormat } from "@/i18n";
 import { ASSESSMENT_COLOR, DELIVERY_COLOR, METHOD_COLOR } from "@/utils/labels/trainingLabels";
@@ -102,7 +103,7 @@ export function SessionCards({ sessions, tools }: { sessions: SessionCardData[];
                 )}
                 {c?.assessmentNeeded && (
                   <span className={`inline-flex items-center gap-1.5 ${c.assessmentOk ? "text-slate-600" : "text-amber-700"}`}>
-                    {c.assessmentOk ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <TriangleAlert className="h-3.5 w-3.5 text-amber-600" />}
+                    {c.assessmentOk ? <SuccessCheck className="h-3.5 w-3.5" /> : <TriangleAlert className="h-3.5 w-3.5 text-amber-600" />}
                     {c.assessmentOk ? (c.assessmentLabel ? trFormat("{word}: {name}", { word: c.assessmentWord, name: c.assessmentLabel }) : c.assessmentWord) : trFormat("No {word} chosen yet", { word: c.assessmentWord.toLowerCase() })}
                   </span>
                 )}

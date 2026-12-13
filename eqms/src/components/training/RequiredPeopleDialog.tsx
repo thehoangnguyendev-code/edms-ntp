@@ -254,7 +254,7 @@ export function RequiredPeopleDialog({ line, onClose, onChanged, readOnly = fals
         isOpen={!editor.windowOpen}
         onClose={onClose}
         title={trFormat("People to be trained on {document}", { document: line.documentNumber ?? list?.documentNumber ?? tr("the document") })}
-        description={dataText(`${line.departmentName ?? list?.departmentName ?? ""}${(line.revisionNumber ?? list?.revisionNumber) ? ` · ${trFormat("revision {number}", { number: line.revisionNumber ?? list?.revisionNumber })}` : ""}`)}
+        description={dataText(`${line.departmentName ?? list?.departmentName ?? ""}${(line.revisionNumber ?? list?.revisionNumber) ? ` · ${trFormat("revision {number}", { number: line.revisionNumber ?? list?.revisionNumber ?? "" })}` : ""}`)}
         // the list is sent from the actions of the window, as from the actions of a page
         confirmText={editor.editable ? tr("Send the list to DCO") : tr("Close")}
         showCancel={editor.editable}

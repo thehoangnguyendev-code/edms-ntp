@@ -1,4 +1,3 @@
-import { optionText } from "@/components/ui/select/Select";
 import { ClearFiltersButton, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
 import { ConfiguredDesktopFilters } from '@/components/ui/filter/ConfiguredDesktopFilters';
 import { useUrlParam } from "@/hooks/useUrlParam";
@@ -6,8 +5,15 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { PortalDropdownMenu } from "@/components/ui/dropdown";
 import {
-  Trash2, MoreVertical, GraduationCap, Search, AlertTriangle,
-  ChevronUp, ChevronDown, Check, X, Plus,
+  Trash2,
+  MoreVertical,
+  GraduationCap,
+  Search,
+  AlertTriangle,
+  ChevronUp,
+  ChevronDown,
+  X,
+  Plus,
 } from "lucide-react";
 import { Select } from "@/components/ui/select/Select";
 import { cn } from "@/components/ui/utils";
@@ -25,7 +31,7 @@ import type { EducationDegreeLevelItem } from "@/types/education.types";
 import { usePortalDropdown } from "@/hooks/usePortalDropdown";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { useOpenedFormDirty } from "@/hooks/useFormDirty";
-import { FilterDrawer, FilterAccordionItem } from "@/components/ui/filter/FilterDrawer";
+import { FilterDrawer } from "@/components/ui/filter/FilterDrawer";
 import { IconFilter2, IconPencilMinus, IconToggleLeft, IconToggleRight } from "@tabler/icons-react";
 import { educationApi } from "@/api/education";
 import { useToast } from "@/components/ui/toast";
@@ -59,7 +65,6 @@ export const EducationDegreeLevelsView: React.FC = () => {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showToggleModal, setShowToggleModal] = useState(false);
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
-  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(["status", "modifiedDate"]));
   const [selectedItem, setSelectedItem] = useState<EducationDegreeLevelItem | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { showToast } = useToast();
@@ -122,16 +127,6 @@ export const EducationDegreeLevelsView: React.FC = () => {
     const match = value.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
     return match ? `${match[3]}-${match[2]}-${match[1]}` : value;
   };
-  const toggleSection = (section: string) => {
-    setExpandedSections((prev) => {
-      const next = new Set(prev);
-      next.has(section) ? next.delete(section) : next.add(section);
-      return next;
-    });
-  };
-  const getOptionClassName = (isActive: boolean) =>
-    cn("w-full flex items-center justify-between px-3 py-2.5 rounded-lg border text-left transition-all",
-      isActive ? "bg-emerald-50 border-emerald-200 text-emerald-700" : "bg-white border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50");
 
   type DegreeRow = (typeof items)[number];
   const degreeColumns: DataTableColumn<DegreeRow>[] = [
@@ -357,27 +352,15 @@ export const EducationDegreeLevelsView: React.FC = () => {
       <AlertModal isOpen={resultModal.isOpen} onClose={closeResultModal} onConfirm={closeResultModal} type={resultModal.type}
         title={resultModal.title} description={resultModal.description} confirmText="OK" showCancel={false} />
 
-      <FilterDrawer isOpen={isFilterDrawerOpen} onClose={() => setIsFilterDrawerOpen(false)} onClear={clearFilters} onApply={() => setIsFilterDrawerOpen(false)}>
-        <FilterAccordionItem label={tr("Status")} isExpanded={expandedSections.has("status")} onToggle={() => toggleSection("status")}>
-          <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-            {[{ label: "All", value: "All" }, { label: "Active", value: "Active" }, { label: "Inactive", value: "Inactive" }].map((opt) => (
-              <button key={opt.value} onClick={() => { setStatusFilter(opt.value as "All" | "Active" | "Inactive"); setCurrentPage(1); }} className={getOptionClassName(statusFilter === opt.value)}>
-                <span className="text-xs">{optionText(opt)}</span>
-                {statusFilter === opt.value && <Check size={16} className="text-emerald-500" />}
-              </button>
-            ))}
-          </div>
-        </FilterAccordionItem>
-        <FilterAccordionItem label={tr("Modified Date Range")} isExpanded={expandedSections.has("modifiedDate")} onToggle={() => toggleSection("modifiedDate")}>
-          <div className="pt-2 pb-4">
-            <DateRangePicker label="" startDate={modifiedFrom} endDate={modifiedTo}
-              onStartDateChange={(value) => setModifiedFrom(toApiDate(value))}
-              onEndDateChange={(value) => setModifiedTo(toApiDate(value))}
-              onApply={({ startDate, endDate }) => { setModifiedFrom(toApiDate(startDate)); setModifiedTo(toApiDate(endDate)); }}
-              placeholder={tr("Select date range")} />
-          </div>
-        </FilterAccordionItem>
-      </FilterDrawer>
+      <FilterDrawer isOpen={isFilterDrawerOpen}
+        onClose={() => setIsFilterDrawerOpen(false)}
+        onClear={clearFilters}
+        fields={[
+          { id: "statusFilter", label: tr("Status"), value: statusFilter, options: [{ label: "All", value: "All" }, { label: "Active", value: "Active" }, { label: "Inactive", value: "Inactive" }], onChange: (value: string) => setStatusFilter(value as "All" | "Active" | "Inactive") },
+          { id: "modifiedFrom", type: "dateRange", label: tr("Modified Date Range"), from: modifiedFrom, to: modifiedTo, onChange: (from, to) => { setModifiedFrom(toApiDate(from)); setModifiedTo(toApiDate(to)); }, placeholder: tr("Select date range") },
+        ]}
+        onApplied={() => setCurrentPage(1)}
+      />
     </div>
   );
 };

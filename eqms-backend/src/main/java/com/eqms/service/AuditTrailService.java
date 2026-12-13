@@ -792,6 +792,11 @@ public class AuditTrailService {
                 requireScreenPermission(actor, "Permission set", "security.permission_sets.view", "security.permission_sets.update");
                 return;
             }
+            case "REPORT DEFINITION" -> {
+                // The Audit Trail tab is part of the page of a report template: whoever may open the page may read it.
+                requireScreenPermission(actor, "Report template", "reports.definition.view", "reports.definition.manage", "reports.definition.approve");
+                return;
+            }
             case "REPORT RUN" -> {
                 // The Audit Trail tab is part of Report Run Details: whoever may open the run may read it (the check is the one the run's own read applies).
                 if (!reportPlatformService.getObject().canViewRunAudit(actor, entityId)) {
@@ -2458,7 +2463,8 @@ public class AuditTrailService {
             case "ENABLE" -> "Enable";
             case "DISABLE" -> "Disable";
             case "CANCEL" -> "Cancel";
-            case "OBSOLETE" -> "Obsoleted";
+            // the other columns already name the module and the record: the action is the verb alone (owner 2026-12-11)
+            case "OBSOLETE", "TRAINING_ASSESSMENT_OBSOLETED" -> "Obsoleted";
             case "REOPEN" -> "Reopened";
             case "SIGNATURE_SUCCESS" -> "E-Signature Success";
             case "SIGNATURE_FAILED" -> "E-Signature Failed";

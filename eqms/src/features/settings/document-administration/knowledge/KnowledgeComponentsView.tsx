@@ -1,9 +1,8 @@
-import { optionText } from "@/components/ui/select/Select";
 import { useViewState } from "@/hooks/useViewState";
 import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
 import { ConfiguredDesktopFilters } from '@/components/ui/filter/ConfiguredDesktopFilters';
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Check, ChevronDown, ChevronUp, MoreVertical, Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { ChevronDown, ChevronUp, MoreVertical, Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { IconFilter2 } from "@tabler/icons-react";
 import { useNavigate } from "react-router-dom";
 import { PageHeader } from "@/components/ui/page/PageHeader";
@@ -13,7 +12,8 @@ import { flagColor } from "@/utils/status";
 import { Select } from "@/components/ui/select/Select";
 import { DateRangePicker } from "@/components/ui/datetime-picker/DateRangePicker";
 import { AlertModal } from "@/components/ui/modal/AlertModal";
-import { FilterDrawer, FilterAccordionItem } from "@/components/ui/filter/FilterDrawer";
+import { FilterDrawer } from "@/components/ui/filter/FilterDrawer";
+import { rangeSummary, selectionSummary } from "@/components/ui/filter/filterSummary";
 import { SectionLoading } from "@/components/ui/loading/Loading";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { TablePagination } from "@/components/ui/table/TablePagination";
@@ -79,7 +79,6 @@ export const KnowledgeComponentsView: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [deleteTarget, setDeleteTarget] = useState<KnowledgeComponent | null>(null);
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
-  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(["status", "updated"]));
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -107,11 +106,6 @@ export const KnowledgeComponentsView: React.FC = () => {
     else { setSortKey(key); setSortDir("asc"); }
     setPage(1);
   };
-  const toggleSection = (section: string) =>
-    setExpandedSections((prev) => { const next = new Set(prev); if (next.has(section)) next.delete(section); else next.add(section); return next; });
-  const optionClass = (active: boolean) =>
-    cn("w-full flex items-center justify-between px-3 py-2.5 rounded-lg border text-left transition-all",
-      active ? "bg-emerald-50 border-emerald-200 text-emerald-700" : "bg-white border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50");
 
   const confirmDelete = async () => {
     if (!deleteTarget) return;
@@ -325,26 +319,15 @@ export const KnowledgeComponentsView: React.FC = () => {
         confirmText={tr("Yes, Delete")} cancelText="Cancel" showCancel
       />
 
-      <FilterDrawer isOpen={isFilterDrawerOpen} onClose={() => setIsFilterDrawerOpen(false)} onClear={clearFilters} onApply={() => setIsFilterDrawerOpen(false)}>
-        <FilterAccordionItem label={tr("Status")} isExpanded={expandedSections.has("status")} onToggle={() => toggleSection("status")}>
-          <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-            {STATUS_OPTIONS.map((opt) => (
-              <button key={opt.value} onClick={() => { setStatus(opt.value); setPage(1); }} className={optionClass(status === opt.value)}>
-                <span className="text-xs">{optionText(opt)}</span>
-                {status === opt.value && <Check size={16} className="text-emerald-500" />}
-              </button>
-            ))}
-          </div>
-        </FilterAccordionItem>
-        <FilterAccordionItem label={tr("Last Updated Range")} isExpanded={expandedSections.has("updated")} onToggle={() => toggleSection("updated")}>
-          <div className="pt-2 pb-4">
-            <DateRangePicker label="" startDate={updatedFrom} endDate={updatedTo}
-              onStartDateChange={(value) => { setUpdatedFrom(value); setPage(1); }}
-              onEndDateChange={(value) => { setUpdatedTo(value); setPage(1); }}
-              placeholder={tr("Select date range")} autoApply />
-          </div>
-        </FilterAccordionItem>
-      </FilterDrawer>
+      <FilterDrawer isOpen={isFilterDrawerOpen}
+        onClose={() => setIsFilterDrawerOpen(false)}
+        onClear={clearFilters}
+        fields={[
+          { id: "status", label: tr("Status"), value: status, options: STATUS_OPTIONS, onChange: (value: string) => setStatus(value) },
+          { id: "updatedFrom", type: "dateRange", label: tr("Last Updated Range"), from: updatedFrom, to: updatedTo, onChange: (from, to) => { setUpdatedFrom(from); setUpdatedTo(to); }, placeholder: tr("Select date range") },
+        ]}
+        onApplied={() => setPage(1)}
+      />
     </div>
   );
 };

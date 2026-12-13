@@ -3058,3 +3058,131 @@ DEC-CI-2026-12-09-01 (owner, 2026-12-09: "làm số 1 và 2 đi"; the details ar
 DEC-MONITORING-2026-12-09-01 (owner, 2026-12-09; the thresholds and recipients are the implementer's proposal). **Prometheus, Alertmanager and Grafana behind the compose profile `monitoring`** (`deploy/monitoring`). The backend serves `/api/actuator/prometheus` only to its own scrape token; no token configured means closed; every other actuator path is unchanged. Alerts go to Mailhog on DEV: the SMTP server and recipients of TEST/PROD are not decided. Monitoring data is not a GMP record.
 
 OPEN-STORAGE-IMAGE-2026-12-09 (found by the first CI run; **needs an owner decision**). The object storage image `minio/minio:RELEASE.2025-04-22T22-12-26Z`, used by `docker-compose.yml` and by the backup restore script, can no longer be downloaded (Docker Hub refuses; quay.io has no such tag). Machines that still hold it work; a new server, or this one after an image clean-up, cannot start storage or restore it. Not decided: where the image is kept or what replaces it.
+
+DEC-TRAINING-2026-12-12-01 (owner, 2026-12-12: "tôi chọn B"; the two assumptions below are the implementer's proposal, not yet confirmed). **Senior management without a department is trained under the QA department.** A holder of a senior-management position (Production Manager, Quality Manager) whose account has no department is managed in Training Management under the department set as "QA department" in Training Properties (SOP.0003 5.3.1: QA prepares the senior matrices; 5.3.10: QA keeps the training records). The account keeps its department blank. The senior matrix, its hidden role and the position record carry that department (V996, migrated); creating a senior matrix for such a holder without the QA setting is refused (`TRAINING_SENIOR_QA_DEPARTMENT_REQUIRED`). Such a person receives plant-wide topics and the topics of their own senior matrix, but not the "general of the department" topics of the QA department. Compliance, completion grid, gap list, required list, personnel review, participant lists, reminders, retention, suspension and record delivery include them. The two assumptions first written here were replaced by DEC-TRAINING-2026-12-12-02 (below). Known limits: lists that filter by the account's department name (reviews, events, records, specimens) do not show a department-less director to a viewer limited to the QA department; viewers with all-department scope do; if the director later receives a department, the hidden role stays under the old one. Evidence: TrainingSeniorUnderQaIntegrationTest (13 tests), full backend suite 3728 run, 0 failures, 0 errors; DEV screens checked.
+
+DEC-PQC-2026-12-12-01 (owner, 2026-12-12: "thực thi kế hoạch PQC_READINESS_RESEARCH cho toàn dự án, đảm bảo khi deploy lên PRODUCTION cũng áp dụng tương tự"; the details below are the implementer's proposal, not an EU-GMP requirement). **Post-quantum protection in three parts.** (1) *Transport:* the GMP deployment overlay (TEST and PROD) terminates TLS 1.3 on nginx 1.29 (OpenSSL 3.5) with the hybrid key exchange X25519MLKEM768 first, then X25519 and secp384r1; TLS 1.2 is refused; plain HTTP only redirects; HSTS two years. A certificate folder (`TLS_CERT_DIR`) is mandatory in the overlay. The certificate itself stays ECDSA/RSA (no public CA issues post-quantum certificates). `NGINX_CONF=nginx.conf` (plain HTTP) is only for a host whose TLS is terminated by an approved edge in front. (2) *Evidence:* once a day each new audit row is hashed into a Merkle root, chained to the previous seal and signed with ML-DSA-65 (FIPS 204, Bouncy Castle) (V997, tables `integrity_seals`, `integrity_seal_keys`, append-only by trigger). It ADDS evidence; no audit record, electronic signature or its meaning changes. The private key is a file in a volume, never in the database; losing it never invalidates an earlier seal. Failures raise Prometheus alerts. (3) *Inventory:* the cryptography inventory is kept in docs/PQC_READINESS_RESEARCH_2026_12_12.md and reviewed each release. **Not decided (QA/owner):** whether the seals count as GMP evidence for inspection; key custody in PROD (HSM/KMS or the secret-store file); how long seals must stay verifiable; the move of the backend from Java 21 to a JDK with native ML-KEM/ML-DSA; hybrid TLS for the OnlyOffice/MinIO browser URLs; a screen for the seals. Evidence: PQC_2026_12_12_CHANGE_RECORD.md. Not committed.
+
+DEC-TRAINING-2026-12-12-02 (owner, 2026-12-12; read against SOP.0003.02 5.3.8, 5.3.10 and APD.0024). **Job assignment and visibility of senior management.** (1) APD.0024 is not waived for senior management: SOP.0003 5.3.8 gives it to every employee and the form footnote names the head of unit, QM and QP as receivers. The Position written on it is the **Position** (job title, e.g. Production Manager); a senior manager's Work Position is the hidden one made from that title, so the two read the same. The assignor is not enforced by the software (owner chose option C: the signed paper may be kept outside the system); nothing in Training blocks a senior manager for lack of an assignment. Open: the software has no place to attach a signed APD.0024 (for any employee); building one needs a decision. (2) The training status of a person who holds a senior management Position (Compliance, Matrix Completion, Personnel Review, their cell detail and open reviews) is shown only to a person with the new permission `training.senior_status.view` ("View Training of Senior Management", V998, given to the sample profile Training - QA Manager) and to the person themselves; without it they are left out of those lists and a direct request is refused. Acting on the data is unchanged. A viewer with this permission and the QA scope also sees the director in the Personnel Review list (the earlier limit for that list is closed). Not covered (limits): the Training Compliance report type, activity rosters and required-list pickers still include them, as organizers must be able to train them. Evidence: TrainingSeniorUnderQaIntegrationTest (16 tests, mutation-checked), AuthorizationAppendixBaselineTest baseline, full backend suite.
+
+DEC-PQC-2026-12-13-01 (owner: "làm tiếp 3 điểm chưa có"; details are the implementer's proposal). Follow-up of DEC-PQC-2026-12-12-01: (1) the document editor is served through the same TLS 1.3 hybrid edge; (2) the backend runs on Java 25 LTS (Temurin 25.0.5.1), which was measured to negotiate the hybrid TLS group by default, and reports it (a metric, a log line); (3) a read-only screen Audit Trail > Integrity Seals for everyone who may view the Audit Trail (**no new permission; QA/owner to confirm who may see it**). Not checked: which of the servers the backend calls offer the hybrid group. Evidence: PQC_2026_12_12_CHANGE_RECORD.md. Not committed.
+
+## NOTIFICATION-MONITORING-AND-CHANNELS-2026-12-13 (owner request 2026-12-13)
+
+- Monitoring alerts are told through the notification registry (event `system.monitoring_alert`, webhook `/monitoring/alerts`, scrape token; blocked at the reverse proxy). Alerts that mean the application cannot send (backend down, database connections exhausted, figures unreadable) are e-mailed by Alertmanager in a copy of the e-mail frame.
+- Audience of `system.monitoring_alert`: holders of `security.access_profiles.assign` (the administrators). Proposed by the developer; change it in Notifications Administration.
+- Every event that supports both channels is sent on both (V999), replacing the choice of 2026-11-12 and the e-mail-only choices of 2026-11-24 to 2026-12-06. The account e-mails that carry a secret stay e-mail only. The on/off state of events is unchanged.
+- Open: some notices now arrive twice to the same people (for example `document.training_completed` and `document.ready_for_publishing`), and `document.my_action_done` now e-mails a confirmation for every action. Owner to decide which to turn off.
+- Vietnamese wording added for `online_record.*` and `training.makeup_pending_head` carries the English text the module composes.
+
+## REVIEW-SNAPSHOT-STUCK-2026-12-13
+
+- Cause: the former review-PDF job lost its save to a concurrent review action (fixed 2026-09-28); the job was later removed, so the row left in GENERATING could never finish. DEV: APD.0036 rev 0.0.1.
+- V1000 sets `snapshot_status` and `snapshot_request_id` to NULL where GENERATING (technical state only; lifecycle status, files and signatures unchanged). The unused worker, event, repository methods and queue measurement are removed.
+
+## ASSISTANT-CHAT-TOOLS-2026-12-13 (owner request 2026-12-13)
+
+Six functions of the assistant window: search in the open conversation, shortcuts (Ctrl+J opens or closes, Ctrl+F searches inside the assistant, up arrow edits the last
+question), export, rename and pin (V1002), answer length, and links to the screens whose data was read.
+
+- Export (Markdown, Word, PDF) is of the person's own conversation only, built by the server from the same filtered turns the screen reads, so what the person may no longer
+  see is not in the file. It is a convenience copy, not a controlled record, carries no signature and is not written to the Audit Trail (as deleting a conversation is not).
+  **Decided (owner, 2026-12-13):** export needs no permission of its own (security.assistant.use is enough) and is not written to the Audit Trail.
+- Rename and pin change only the person's own list; a name the person gave is kept when the first question is edited. Not audited.
+- Answer length adds one instruction to the question sent to the AI service; only the two fixed values are taken. It does not change what may be read.
+
+## REVIEW-APPROVE-FLOWS-2026-12-13 — training requirement, training matrix, report template (built, not committed)
+
+Owner request and decisions given in this conversation (2026-12-13). Plan: `docs/plans/KE_HOACH_LUONG_REVIEW_APPROVE_2026_12_13.md`. Change record: `eqms-backend/docs/validation/REVIEW_APPROVE_FLOWS_2026_12_13_CHANGE_RECORD.md`.
+
+**Training requirement** (V1001)
+- Draft → Pending Review → Pending Approval → Effective; Reject at either step returns to Draft; every step is signed, Reject included.
+- One reviewer and one approver, chosen by the preparer. Only the person named in the flow acts on the record; a person already in one role is not offered for the next.
+- QA prepares; rights are given by the owner to the persons concerned, several holders allowed. New permission `training.requirement.review`.
+- The blocking Segregation of Duties rule between preparing and approving a requirement is removed: the flow itself keeps the three persons apart on each record.
+
+**Training matrix** (V1003)
+- One review step (owner: "Một bước Review"): Draft → Pending Review → Effective. The reviewer holds `training.matrix.approve`.
+- A department matrix is created, edited and upgraded only inside the department of the person. A senior management matrix needs `training.matrix.manage_senior`, one person at a time.
+- The tick "Senior management" on the user account (owner: "Tick trên user quyết định") is the source of the list of senior persons.
+- The signature meaning is still "Training Matrix Approved" although the button says Complete Review (APD.0011 says "prepared and approved"). Decided later the same day: see `TEMPLATE-END-OF-LIFE-2026-12-13`.
+
+**Report template** (V1004)
+- Only the person who created a template changes it (owner: "Chỉ người tạo mẫu"): edit, submit, upgrade, discard, delete. A template nobody owns is taken by the first person who works on it.
+- Ownership is handed over by a holder of `reports.definition.transfer_owner` (given to the Administrator profile), with a reason, audited with old and new owner.
+- Approve Report Template is a page of its own (Complete Approval / Reject, signed, the reason given in the signature). The approver is not sent to the edit page.
+- A discarded revision reads "Closed - Cancelled". Signatures and Audit Trail tabs on the template pages; whoever may open a template may read its Audit Trail.
+
+**Segregation of Duties on screen**
+- In the permission editors, the other side of a blocking rule cannot be ticked once one side is ticked. The server rules are unchanged.
+
+**Not decided**
+- A function to obsolete a whole report template and to cancel a template that was never approved (today: Disable, and Delete for non-GMP templates only). Decided later the same day: see `TEMPLATE-END-OF-LIFE-2026-12-13`.
+- This records product decisions and what was built. It is not a GMP compliance sign-off.
+
+## TEMPLATE-END-OF-LIFE-2026-12-13 — report template cancel/obsolete, matrix signature wording (built, not committed)
+
+Owner decisions given in this conversation (2026-12-13). Change record: the second part of `eqms-backend/docs/validation/REVIEW_APPROVE_FLOWS_2026_12_13_CHANGE_RECORD.md`.
+
+**Owner decisions**
+- A report template is cancelled only while it is Draft, and obsoleted once it has been Effective. Both actions notify the persons concerned and are written to the Audit Trail. Each has its own permission.
+- Disable only stops use; the template can be enabled again.
+- The training matrix signature says Reviewed, not Approved.
+- The Report Type filter of All Revisions must list the types for a person who only approves.
+- Saving a template that is Pending Approval must not return it to Draft.
+
+**Choices made while building (not stated by the owner; to be confirmed)**
+- Cancel: permission `reports.definition.cancel`, only by the owner of the template, only for a template that was never effective and is not Pending Approval. It reads "Closed - Cancelled".
+- Obsolete: permission `reports.definition.obsolete`, not limited to the owner, only when no revision is open. It reads "Obsoleted".
+- Both are signed electronically with a reason. Neither can be undone. The record, its revisions, signatures and Audit Trail are kept.
+- A disabled template can still be obsoleted.
+- Permission Sets: cancel goes to the report author profile, obsolete to the report approver profile, both also to the Administrator profile.
+- Notified: the owner of the template, holders of the report template approval permission, and owners of schedules that use the template.
+- Matrix signatures made before this change keep their stored meaning "Training Matrix Approved". The permission code `training.matrix.approve` is unchanged; only its name reads "Review Training Matrices".
+
+This records product decisions and what was built. It is not a GMP compliance sign-off.
+
+## SCREEN-ACTIONS-AND-LISTS-2026-12-13 — action buttons, requirement screens, template recipients (built, not committed)
+
+Owner decisions given in this conversation (2026-12-13, with screenshots).
+
+- On the report template, training requirement and training matrix pages the header holds Back only; every command stands in the row under the card. Reject stands before Complete Review / Complete Approval, both outlined emerald.
+- Training Requirement: Select Reviewer / Select Approver appear after the lines are saved; the Reviewers and Approvers tabs stand under the command row; Submit for Review appears after both are chosen and saved.
+- Training Requirements list: tabs All Requirements, Pending Review, Pending Approval in place of the "Waiting for me" button; Reviewer and Approver filters, filled with the signed-in person on the pending tabs.
+- User profile: no helper text under Senior Management.
+- The template that waits for approval is returned by the approver (wording corrected).
+- Obsolete goes with Cancel: the report author profile holds both; the report approver keeps Obsolete. Obsolete is not limited to the owner of the template.
+- The recipients of the template notifications are shown in Notification Administration, where recipients can be added.
+
+Choice made while building: Cancel and Obsolete buttons are outlined emerald like the other commands. "People with a schedule on the record" is a row of its own; it shares one list of named people with "Owner of the record", as the other named rows of the system do.
+
+## TRAINING-REQUIREMENT-QA-PLANT-2026-12-14 — QA prepares the training requirements of the whole plant (built, not committed)
+
+Owner decision given in this conversation (2026-12-14), after reading SOP.0003 5.3.2 and APD.0118: the Quality Assurance department prepares the training requirements; the owner assigns the permission to the users.
+
+- `training.requirement.prepare` covers the annual and the periodic SOP requirements of the whole plant (V1006). It is taken out of the TRN_DEPT_COORDINATOR access profile.
+- Every new requirement is of the whole plant. Annual: one per year, due on the day set in Training Properties in the year before. Periodic: due on the last day of the month in which the review of the SOPs was completed.
+- Requirements that existed before stay as departmental requirements with their due dates.
+- The Lines tab shows the columns of APD.0118 (Month, Training Topic, Training Code, Execution Date, Sign by QA, Comment from QA), then Status and Action.
+
+Choice made while building: the yearly reminder goes to everyone who holds the permission, until the plant requirement of the next year is effective.
+
+Open: the periodic requirement is not yet filled from the periodic reviews of Document Control (the review date is typed, Add SOP offers any document).
+
+## DOCUMENT-VALIDITY-2026-12-14 — Review is due by Valid Until; what follows the document moves with it (phases 1-3, built, not committed)
+
+Owner approved phase 1 of docs/plans/KE_HOACH_VALID_UNTIL_REVIEW_DATE_2026_12_14.md in this conversation (2026-12-14).
+
+- When a revision takes effect (publishing, training completion, legacy import) the Review Date is set to Valid Until. A document with no review cycle keeps the date it was given.
+- A periodic review without change moves the Valid Until of the controlled copies that are in use and follow the document; a copy that was given a shorter life keeps it (SOP.0001 5.3.6).
+- Expiry is processed once for each Valid Until, not once in the life of a document.
+- V1007 gives Active documents with an empty Review Date their Valid Until.
+
+Phases 2 and 3 were approved by the owner on 2026-12-14 ("làm hết giai đoạn 2 và 3"), following the proposed column of the four open questions:
+
+- The periodic review reminder goes to Document Control, the Author, the Co-Authors and the Department Head. The system has no document Owner.
+- Document Control (documents.workspace.operate) changes only the Review Date of an effective document: from today up to Valid Until, with a reason and an e-signature. Preparing an upgrade no longer asks for a Review Date.
+- A periodic requirement is started from the month of the recorded reviews; the preparer ticks the reviewed SOPs and each line keeps its review. A newly added document must be effective. Reviewed SOPs left out are a reminder, not a block.
+- QA sees the code and name of the reviewed SOPs without a permission to open the document. Uncontrolled copies are not extended.
+
+Change record: docs/validation/DOCUMENT_VALIDITY_2026_12_14_CHANGE_RECORD.md.

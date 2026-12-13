@@ -1,5 +1,6 @@
 import React, { useRef } from "react";
 import { Check, Circle, Loader2, QrCode, X } from "lucide-react";
+import { SuccessCheck } from "@/components/ui/success-check/SuccessCheck";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/utils";
 import { gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
@@ -155,7 +156,7 @@ export const RecallScanPanel: React.FC<{
           {queue.map((file, position) => (
             <li key={`${file.name}-${position}`} className="flex items-center gap-2 px-2.5 py-1.5 text-xs text-slate-700">
               {file.state === "done" ? (
-                <Check className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-label={tr("Uploaded")} />
+                <SuccessCheck className="h-3.5 w-3.5" label={tr("Uploaded")} />
               ) : file.state === "active" ? (
                 <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-emerald-600" aria-label={tr("Uploading")} />
               ) : file.state === "failed" ? (

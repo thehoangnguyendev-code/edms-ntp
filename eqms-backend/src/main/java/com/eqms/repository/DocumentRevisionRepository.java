@@ -23,8 +23,6 @@ public interface DocumentRevisionRepository extends JpaRepository<DocumentRevisi
     List<DocumentRevisionRecord> findAllByDocument_IdOrderByCreatedAtDesc(UUID documentId);
     List<DocumentRevisionRecord> findAllByDocument_IdOrderByCreatedAtAsc(UUID documentId);
 
-    /** Candidates for {@code RevisionSnapshotRetryScheduler}: generation failed and retry budget remains. */
-    List<DocumentRevisionRecord> findAllBySnapshotStatusAndSnapshotRetryCountLessThan(String snapshotStatus, int maxRetryCount);
     Optional<DocumentRevisionRecord> findByIdAndDocument_Id(UUID id, UUID documentId);
 
     /** Row-locked lookup for the narrow window where "Complete Editing" (locks the source +
@@ -83,31 +81,6 @@ public interface DocumentRevisionRepository extends JpaRepository<DocumentRevisi
             @Param("statusCodes") Collection<String> statusCodes,
             @Param("participantTypes") Collection<String> participantTypes,
             @Param("search") String search, org.springframework.data.domain.Pageable pageable);
-
-    /**
-     * The async snapshot workers must not write through a stale managed entity: the multi-second
-     * conversion overlaps with workflow actions that bump the revision's lock version, and a plain
-     * save() then failed with an optimistic-lock error that the async handler swallowed, leaving the
-     * snapshot GENERATING forever. Guarded by request id + source checksum so a superseded task is a no-op.
-     */
-    @org.springframework.data.jpa.repository.Modifying(flushAutomatically = true, clearAutomatically = true)
-    @org.springframework.data.jpa.repository.Query("""
-            update DocumentRevisionRecord r
-               set r.previewFilePath = :path, r.storagePdfUrl = :path, r.snapshotStatus = 'READY',
-                   r.snapshotSourceChecksum = :checksum, r.snapshotError = null, r.lockVersion = r.lockVersion + 1
-             where r.id = :id and r.snapshotRequestId = :requestId
-               and r.sourceFileChecksum = :checksum and r.snapshotStatus = 'GENERATING'
-            """)
-    int markReviewSnapshotReady(@Param("id") UUID id, @Param("requestId") UUID requestId,
-                                @Param("checksum") String checksum, @Param("path") String path);
-
-    @org.springframework.data.jpa.repository.Modifying(flushAutomatically = true, clearAutomatically = true)
-    @org.springframework.data.jpa.repository.Query("""
-            update DocumentRevisionRecord r
-               set r.snapshotStatus = 'FAILED', r.snapshotError = :error, r.lockVersion = r.lockVersion + 1
-             where r.id = :id and r.snapshotRequestId = :requestId and r.snapshotStatus = 'GENERATING'
-            """)
-    int markReviewSnapshotFailed(@Param("id") UUID id, @Param("requestId") UUID requestId, @Param("error") String error);
 
     @org.springframework.data.jpa.repository.Modifying(flushAutomatically = true, clearAutomatically = true)
     @org.springframework.data.jpa.repository.Query("""

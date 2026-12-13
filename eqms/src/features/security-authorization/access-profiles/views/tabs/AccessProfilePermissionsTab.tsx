@@ -6,6 +6,7 @@ import { useToast } from "@/components/ui/toast";
 import { settingsApi } from "@/api/settings";
 import type { PermissionSetResponse } from "@/api/settings";
 import { PermissionSplitExplorer } from "@/features/security-authorization/shared/explorer/PermissionSplitExplorer";
+import { useSodBlockedCodes } from "@/features/security-authorization/shared/useSodBlockedCodes";
 import { usePermissionCatalog } from "@/features/security-authorization/shared/usePermissionCatalog";
 import { DOCUMENT_CONTROL_VIEW_ALL_CODES, applyVisibilityChoice, type DocumentControlVisibilityChoice } from "@/features/security-authorization/access-profiles/shared/documentControlVisibility";
 import { RecordVisibilityForModule, hasRecordVisibility } from "@/features/security-authorization/access-profiles/shared/RecordVisibilityForModule";
@@ -79,6 +80,9 @@ export const AccessProfilePermissionsTab: React.FC<{
     directCodes.forEach((c) => union.add(c));
     return union;
   }, [lockedCodes, directCodes]);
+
+  // What the explorer keeps from being ticked: the shared-set permissions, and the other side of a blocking Segregation of Duties rule.
+  const explorerLocks = useSodBlockedCodes(selectedCodes, lockedCodes, lockedNotes);
 
   // Generic across every module AND every resource within it, not hardcoded to Documents or to
   // "module.view" specifically. The app's own convention is that a ".view" permission gates the
@@ -205,8 +209,8 @@ export const AccessProfilePermissionsTab: React.FC<{
         readOnly={!canEdit}
         selectedOnly={!canEdit}
         isLoading={catalogLoading}
-        lockedCodes={lockedCodes}
-        lockedNotes={lockedNotes}
+        lockedCodes={explorerLocks.lockedCodes}
+        lockedNotes={explorerLocks.lockedNotes}
         moduleExtras={(moduleName) => !hasRecordVisibility(moduleName) ? null : (
           <RecordVisibilityForModule
             moduleName={moduleName}

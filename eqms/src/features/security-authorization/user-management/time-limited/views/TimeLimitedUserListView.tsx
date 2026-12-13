@@ -1,4 +1,3 @@
-import { optionText } from "@/components/ui/select/Select";
 import { useViewState } from "@/hooks/useViewState";
 import { ClearFiltersButton, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
 import { ConfiguredDesktopFilters } from '@/components/ui/filter/ConfiguredDesktopFilters';
@@ -13,7 +12,7 @@ import { Badge } from "@/components/ui/badge/Badge";
 import { Select } from "@/components/ui/select/Select";
 import { Checkbox } from "@/components/ui/checkbox/Checkbox";
 import { DateRangePicker } from "@/components/ui/datetime-picker/DateRangePicker";
-import { FilterDrawer, FilterAccordionItem } from "@/components/ui/filter/FilterDrawer";
+import { FilterDrawer } from "@/components/ui/filter/FilterDrawer";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { DataTable, useCustomColumnLayout, type DataTableAction, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
@@ -72,17 +71,6 @@ export const TimeLimitedUserListView: React.FC = () => {
   const [createdFrom, setCreatedFrom] = useViewState("TimeLimitedUserListView.createdFrom", "");
   const [createdTo, setCreatedTo] = useViewState("TimeLimitedUserListView.createdTo", "");
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
-  const [expandedSections, setExpandedSections] = useState<Set<string>>(
-    new Set(["status", "startDate", "endDate", "created"]),
-  );
-  const toggleSection = (section: string) => {
-    setExpandedSections((prev) => {
-      const next = new Set(prev);
-      if (next.has(section)) next.delete(section);
-      else next.add(section);
-      return next;
-    });
-  };
 
   const {
     searchQuery, setSearchQuery, currentPage, setCurrentPage, itemsPerPage, setItemsPerPage,
@@ -497,102 +485,19 @@ export const TimeLimitedUserListView: React.FC = () => {
         isOpen={isFilterDrawerOpen}
         onClose={() => setIsFilterDrawerOpen(false)}
         onClear={clearFilters}
-        onApply={() => setIsFilterDrawerOpen(false)}
-      >
-        <FilterAccordionItem
-          label={tr("Status")}
-          isExpanded={expandedSections.has("status")}
-          onToggle={() => toggleSection("status")}
-        >
-          <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-            {[
+        fields={[
+          { id: "statusFilter", label: tr("Status"), value: statusFilter, options: [
               { label: "All", value: "All" },
               { label: "Active", value: "ACTIVE" },
               { label: "Cancelled", value: "CANCELLED" },
               { label: "Expired", value: "EXPIRED" },
-            ].map((opt) => (
-              <button
-                key={opt.value}
-                onClick={() => { setStatusFilter(opt.value); setCurrentPage(1); }}
-                className={cn(
-                  "w-full flex items-center justify-between px-3 py-2.5 rounded-lg border text-left transition-all",
-                  statusFilter === opt.value
-                    ? "bg-emerald-50 border-emerald-200 text-emerald-700"
-                    : "bg-white border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50",
-                )}
-              >
-                <span className="text-xs">{optionText(opt)}</span>
-              </button>
-            ))}
-          </div>
-        </FilterAccordionItem>
-
-        <FilterAccordionItem
-          label={tr("Start Date Range")}
-          isExpanded={expandedSections.has("startDate")}
-          onToggle={() => toggleSection("startDate")}
-        >
-          <div className="pt-2 pb-4">
-            <DateRangePicker
-              label=""
-              startDate={startDateFrom}
-              endDate={startDateTo}
-              onStartDateChange={(value) => setStartDateFrom(toApiDate(value))}
-              onEndDateChange={(value) => setStartDateTo(toApiDate(value))}
-              onApply={({ startDate, endDate }) => {
-                setStartDateFrom(toApiDate(startDate));
-                setStartDateTo(toApiDate(endDate));
-                setCurrentPage(1);
-              }}
-              placeholder={tr("Select date range")}
-            />
-          </div>
-        </FilterAccordionItem>
-
-        <FilterAccordionItem
-          label={tr("End Date Range")}
-          isExpanded={expandedSections.has("endDate")}
-          onToggle={() => toggleSection("endDate")}
-        >
-          <div className="pt-2 pb-4">
-            <DateRangePicker
-              label=""
-              startDate={endDateFrom}
-              endDate={endDateTo}
-              onStartDateChange={(value) => setEndDateFrom(toApiDate(value))}
-              onEndDateChange={(value) => setEndDateTo(toApiDate(value))}
-              onApply={({ startDate, endDate }) => {
-                setEndDateFrom(toApiDate(startDate));
-                setEndDateTo(toApiDate(endDate));
-                setCurrentPage(1);
-              }}
-              placeholder={tr("Select date range")}
-            />
-          </div>
-        </FilterAccordionItem>
-
-        <FilterAccordionItem
-          label={tr("Created Range")}
-          isExpanded={expandedSections.has("created")}
-          onToggle={() => toggleSection("created")}
-        >
-          <div className="pt-2 pb-4">
-            <DateRangePicker
-              label=""
-              startDate={createdFrom}
-              endDate={createdTo}
-              onStartDateChange={(value) => setCreatedFrom(toApiDate(value))}
-              onEndDateChange={(value) => setCreatedTo(toApiDate(value))}
-              onApply={({ startDate, endDate }) => {
-                setCreatedFrom(toApiDate(startDate));
-                setCreatedTo(toApiDate(endDate));
-                setCurrentPage(1);
-              }}
-              placeholder={tr("Select date range")}
-            />
-          </div>
-        </FilterAccordionItem>
-      </FilterDrawer>
+            ], onChange: (value: string) => setStatusFilter(value) },
+          { id: "startDate", type: "dateRange", label: tr("Start Date Range"), from: startDateFrom, to: startDateTo, onChange: (from, to) => { setStartDateFrom(toApiDate(from)); setStartDateTo(toApiDate(to)); } },
+          { id: "endDate", type: "dateRange", label: tr("End Date Range"), from: endDateFrom, to: endDateTo, onChange: (from, to) => { setEndDateFrom(toApiDate(from)); setEndDateTo(toApiDate(to)); } },
+          { id: "created", type: "dateRange", label: tr("Created Range"), from: createdFrom, to: createdTo, onChange: (from, to) => { setCreatedFrom(toApiDate(from)); setCreatedTo(toApiDate(to)); } },
+        ]}
+        onApplied={() => setCurrentPage(1)}
+      />
     </div>
   );
 };

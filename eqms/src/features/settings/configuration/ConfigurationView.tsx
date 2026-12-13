@@ -25,6 +25,8 @@ import { securityTabFromParam } from './tabs/securityTabs';
 import { INTEGRATION_TAB_IDS, NOTIFICATION_TAB_IDS, PREVIEW_TAB_IDS, WATERMARK_TAB_IDS, pageTabFromParam } from './tabs/pageTabs';
 import { tr, trFormat } from "@/i18n";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
+import { RadioGroup } from '@/components/ui/radio/Radio';
+import { normalizeButtonAppearance } from '@/config/button-appearance';
 
 const IntegrationsTabs = lazy(() => import('./tabs/IntegrationsTabs').then(m => ({ default: m.IntegrationsTabs })));
 const GeneralTab = lazy(() => import('./tabs/GeneralTab').then(m => ({ default: m.GeneralTab })));
@@ -70,6 +72,9 @@ const ConfigurationPageBody: React.FC<{ page: ConfigurationPage }> = ({ page }) 
   const [isOnlyOfficeValid, setIsOnlyOfficeValid] = useState(true);
   const [showSaveModal, setShowSaveModal] = useState(false);
   const [showResetModal, setShowResetModal] = useState(false);
+  const [resetTarget, setResetTarget] = useState<'discard' | 'buttons'>('discard');
+  const isButtonAppearanceTab = page.id === 'general' && generalTabFromParam(searchParams.get('tab')) === 'appearance';
+  const canResetButtons = isButtonAppearanceTab && Object.keys(normalizeButtonAppearance(config?.general.appearance?.buttonAppearance)).length > 0;
   const { showToast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -206,10 +211,17 @@ const ConfigurationPageBody: React.FC<{ page: ConfigurationPage }> = ({ page }) 
   };
 
   const handleResetClick = () => {
+    setResetTarget(canResetButtons ? 'buttons' : 'discard');
     setShowResetModal(true);
   };
 
   const handleResetConfirm = () => {
+    if (resetTarget === 'buttons' && canResetButtons && canManageConfiguration) {
+      setConfig(current => current ? { ...current, general: { ...current.general, appearance: { ...current.general.appearance, buttonAppearance: null } } } : current);
+      setIsDirty(true);
+      setShowResetModal(false);
+      return;
+    }
     network.reset();
     storagePolicy.reset();
     aiProviders.reset();
@@ -336,7 +348,7 @@ const ConfigurationPageBody: React.FC<{ page: ConfigurationPage }> = ({ page }) 
         actions={
           canManageConfiguration ? (
             <>
-              <Button variant="outline-emerald" onClick={handleResetClick} disabled={!hasUnsavedChanges || isSaving} size="sm" className="gap-2">
+              <Button variant="outline-emerald" onClick={handleResetClick} disabled={(!hasUnsavedChanges && !canResetButtons) || isSaving} size="sm" className="gap-2">
                 {tr("Reset")}
               </Button>
               <Button variant="outline-emerald" onClick={handleSaveClick} disabled={!hasUnsavedChanges || !isGeneralValid || !isOnlyOfficeValid || !storagePolicy.isValid || !aiProviders.isValid || isSaving} size="sm" className="gap-2" loading={isSaving}>
@@ -392,18 +404,22 @@ const ConfigurationPageBody: React.FC<{ page: ConfigurationPage }> = ({ page }) 
         onConfirm={handleResetConfirm}
         mode="discard"
         currentPageTitle="System Configuration"
-        title={tr("Discard Unsaved Changes?")}
+        title={canResetButtons ? tr('Reset Configuration') : tr("Discard Unsaved Changes?")}
         description={
           <div className="space-y-2">
+            {canResetButtons && <RadioGroup name="configuration-reset-target" label={tr('Reset action')} value={resetTarget} onChange={v => setResetTarget(v as 'discard' | 'buttons')} options={[
+              { value: 'buttons', label: tr('Restore button defaults') },
+              { value: 'discard', label: tr('Discard unsaved changes'), disabled: !hasUnsavedChanges },
+            ]} />}
             <p className="text-sm text-slate-600">
-              {tr("All unsaved changes will be lost and the configuration will be reset to the last saved state.")}
+              {canResetButtons && resetTarget === 'buttons' ? tr('Only button appearance is reset. Other edits are kept. Save to apply to every user.') : tr("All unsaved changes will be lost and the configuration will be reset to the last saved state.")}
             </p>
-            <p className="text-sm font-medium text-amber-700">
+            {resetTarget === 'discard' && <p className="text-sm font-medium text-amber-700">
               {tr("This action cannot be undone.")}
-            </p>
+            </p>}
           </div>
         }
-        primaryActionLabel={tr("Discard Changes")}
+        primaryActionLabel={canResetButtons && resetTarget === 'buttons' ? tr('Restore button defaults') : tr("Discard Changes")}
         secondaryActionLabel={tr("Keep Editing")}
       />
 

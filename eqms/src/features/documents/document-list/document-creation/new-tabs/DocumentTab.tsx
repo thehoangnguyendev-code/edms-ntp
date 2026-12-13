@@ -1,6 +1,7 @@
 import React, { useState, useRef } from "react";
-import { File, CheckCircle2, AlertCircle, Check, AlertTriangle, FileText } from "lucide-react";
+import { File, AlertCircle, Check, AlertTriangle, FileText } from "lucide-react";
 import { IconCloudUpload } from "@tabler/icons-react";
+import { SuccessCheck } from "@/components/ui/success-check/SuccessCheck";
 import { cn } from "@/components/ui/utils";
 import { getFileIconSrc } from "@/utils/fileIcons";
 import filePlaceholder from "@/assets/images/image-file/file.png";
@@ -201,7 +202,7 @@ export const DocumentTab: React.FC<DocumentTabProps> = ({
 
                             <div className="flex items-center gap-1">
                               {uploadedFile.status === "success" && (
-                                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                                <SuccessCheck className="h-3.5 w-3.5" />
                               )}
                               {uploadedFile.status === "error" && (
                                 <AlertCircle className="h-3.5 w-3.5 text-red-600" />

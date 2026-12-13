@@ -29,9 +29,7 @@ import org.springframework.util.StringUtils;
 /**
  * Regenerates the Publishing preview PDF (RevisionService#regenerateSnapshot and its three
  * fire-and-forget callers after a review/approval workflow transition) off the request thread.
- * Mirrors {@link RevisionSnapshotAsyncService}'s AFTER_COMMIT + REQUIRES_NEW + stale-request-guard
- * shape for the separate pre-publish review-snapshot pipeline -- see that class for the same
- * rationale (the composition round trip is a multi-minute-capable Microsoft Graph call that must
+ * It runs AFTER_COMMIT in a transaction of its own with a stale-request guard (the composition round trip is a multi-minute-capable Microsoft Graph call that must
  * never hold the triggering transaction's DB connection open for its duration).
  */
 @Service

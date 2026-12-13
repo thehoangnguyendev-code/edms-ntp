@@ -14,6 +14,12 @@ describe("isReviewOverdue", () => {
     expect(isReviewOverdue("ACTIVE", null, "2026-12-01")).toBe(false);
     expect(isReviewOverdue(undefined, "2020-01-01", "2026-12-01")).toBe(false);
   });
+
+  it("reads the date the way the server sends it to the screen (dd/MM/yyyy)", () => {
+    expect(isReviewOverdue("ACTIVE", "13/12/2029", "2026-12-14")).toBe(false);
+    expect(isReviewOverdue("ACTIVE", "30/11/2026", "2026-12-14")).toBe(true);
+    expect(isReviewOverdue("ACTIVE", "14/12/2026", "2026-12-14")).toBe(false);
+  });
 });
 
 describe("OverdueReviewNotice", () => {

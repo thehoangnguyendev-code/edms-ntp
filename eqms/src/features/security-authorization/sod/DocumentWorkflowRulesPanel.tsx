@@ -17,7 +17,7 @@ import { tr } from "@/i18n";
 // (that screen's "Document Workflow Roles" tab was retired in favor of the
 // Workflow Roles catalog under Access Profiles — see Workflow Security).
 //
-// Edit/Cancel/Reset/Save Changes live in the parent's PageHeader (same row as
+// Edit/Cancel/Reset/Save live in the parent's PageHeader (same row as
 // every other screen's primary actions) — this component only renders the rule
 // checklist body; state and handlers are owned by SegregationOfDutiesView.
 export const DocumentWorkflowRulesPanel: React.FC<{
@@ -28,12 +28,11 @@ export const DocumentWorkflowRulesPanel: React.FC<{
   setSodRules: React.Dispatch<React.SetStateAction<Record<string, boolean>>>;
   sodRuleDefinitions: DocumentAdministrationRule[];
   setIsDirty: (dirty: boolean) => void;
-  actions?: React.ReactNode;
-}> = ({ isLoading, isEditing, canManage, sodRules, setSodRules, sodRuleDefinitions, setIsDirty, actions }) => {
+}> = ({ isLoading, isEditing, canManage, sodRules, setSodRules, sodRuleDefinitions, setIsDirty }) => {
   return (
     <div>
       {isLoading && <FullPageLoading text={tr("Loading document workflow rules...")} />}
-      <FormSection title={`${tr("Document Control")} · ${tr("When people are assigned")}`} headerRight={actions} contentClassName="px-4 py-2 md:px-5">
+      <FormSection title={`${tr("Document Control")} · ${tr("When people are assigned")}`} contentClassName="px-4 py-2 md:px-5">
         <p className="text-xs text-slate-500 py-1">
           {tr("Server-enforced controls for revision participants and workflow transitions. Access Profile labels never grant these actions; canonical permissions and the assigned participant determine access.")}
         </p>

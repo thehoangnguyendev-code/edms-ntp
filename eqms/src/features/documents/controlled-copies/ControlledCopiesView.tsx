@@ -1,5 +1,4 @@
 import { useUrlStateSync } from "@/hooks/useUrlStateSync";
-import { optionText } from "@/components/ui/select/Select";
 import { trFormat as __ariaTrFormat } from "@/i18n";
 import { downloadTableExport, type TableExportOptions } from '@/api/tableExport';
 import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
@@ -10,13 +9,13 @@ import { PortalDropdownMenu, DropdownMenuItem } from "@/components/ui/dropdown";
 import { motion, useReducedMotion } from "framer-motion";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { ROUTES } from '@/config/routes';
-import { Download, Search, Check, X, MoreVertical, FileX, RefreshCw, ScanLine } from "lucide-react";
+import { Download, Search, X, MoreVertical, FileX, RefreshCw, ScanLine } from "lucide-react";
 import { IconHandClick, IconX } from '@tabler/icons-react';
 import { Button } from "@/components/ui/button/Button";
 import { cn } from "@/components/ui/utils";
 import { Select } from "@/components/ui/select/Select";
 import { DateRangePicker } from "@/components/ui/datetime-picker/DateRangePicker";
-import { FilterDrawer, FilterAccordionItem } from "@/components/ui/filter/FilterDrawer";
+import { FilterDrawer } from "@/components/ui/filter/FilterDrawer";
 import { CopyDesktopFilters } from '@/components/ui/filter/CopyDesktopFilters';
 import { useBranding } from '@/components/branding/BrandLogo';
 import { ESignatureModal } from "@/components/ui/esign-modal/ESignatureModal";
@@ -281,6 +280,13 @@ export const ControlledCopiesView: React.FC<ControlledCopiesViewProps> = ({ view
   const [statusFilter, setStatusFilter] = useState<string>(() => searchParams.get("status") ?? "All");
   const [usagePurposeFilter, setUsagePurposeFilter] = useState<string>(() => usagePurposeFilterFromParam(searchParams.get("usagePurpose")));
   const [statusOptions, setStatusOptions] = useState<Array<{ label: string; value: string }>>([{ label: "All", value: "All" }]);
+  const statusChoices = viewType === "all"
+    ? statusOptions
+    : statusOptions.filter(
+      (opt) => opt.label === (viewType === "ready" ? tr("Ready for Distribution") : "Distributed")
+        || opt.value === (viewType === "ready" ? "READY_FOR_DISTRIBUTION" : "DISTRIBUTED")
+        || opt.value === (viewType === "ready" ? tr("Ready for Distribution") : "Distributed"),
+    );
   const [createdFromDate, setCreatedFromDate] = useState(() => searchParams.get("createdFrom") ?? "");
   const [createdToDate, setCreatedToDate] = useState(() => searchParams.get("createdTo") ?? "");
   const [validFromDate, setValidFromDate] = useState(() => searchParams.get("validFrom") ?? "");
@@ -290,7 +296,6 @@ export const ControlledCopiesView: React.FC<ControlledCopiesViewProps> = ({ view
   const [recallFromDate, setRecallFromDate] = useState(() => searchParams.get("recallFrom") ?? "");
   const [recallToDate, setRecallToDate] = useState(() => searchParams.get("recallTo") ?? "");
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
-  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(["status", "dates"]));
 
   const [isLoading, setIsLoading] = useState(true);
   // Whether the very first fetch (for the current filters/paging/sort) has completed, and what that
@@ -926,17 +931,6 @@ export const ControlledCopiesView: React.FC<ControlledCopiesViewProps> = ({ view
     selectedCapabilities,
     "replaceLostDamaged",
   );
-  const toggleSection = (section: string) => {
-    setExpandedSections((prev) => {
-      const next = new Set(prev);
-      if (next.has(section)) {
-        next.delete(section);
-      } else {
-        next.add(section);
-      }
-      return next;
-    });
-  };
 
   const clearFilters = () => {
     setSearchQuery("");
@@ -953,13 +947,6 @@ export const ControlledCopiesView: React.FC<ControlledCopiesViewProps> = ({ view
     setCurrentPage(1);
   };
 
-  const getOptionClassName = (isActive: boolean) =>
-    cn(
-      "flex items-center justify-between px-4 py-2.5 rounded-xl border transition-all text-left w-full",
-      isActive
-        ? "bg-white border-emerald-500 text-emerald-700 font-semibold shadow-sm shadow-emerald-100/50"
-        : "bg-white border-slate-200 text-slate-500 font-medium hover:border-slate-200"
-    );
 
   const hasActiveFilters =
     !!searchQuery ||
@@ -1820,145 +1807,16 @@ export const ControlledCopiesView: React.FC<ControlledCopiesViewProps> = ({ view
               isOpen={isFilterDrawerOpen}
               onClose={() => setIsFilterDrawerOpen(false)}
               onClear={clearFilters}
-              onApply={() => setIsFilterDrawerOpen(false)}
-              
-            >
-              <FilterAccordionItem
-                label={tr("Status")}
-                isExpanded={expandedSections.has("status")}
-                onToggle={() => toggleSection("status")}
-                disabled={viewType !== "all"}
-              >
-                <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-                  {(viewType === "all"
-                    ? statusOptions
-                    : statusOptions.filter(
-                      (opt) => opt.label === (viewType === "ready" ? tr("Ready for Distribution") : "Distributed")
-                        || opt.value === (viewType === "ready" ? "READY_FOR_DISTRIBUTION" : "DISTRIBUTED")
-                        || opt.value === (viewType === "ready" ? tr("Ready for Distribution") : "Distributed")
-                    )
-                  ).map((opt) => (
-                    <button
-                      key={opt.value}
-                      onClick={() => {
-                        if (viewType === "all") {
-                          setStatusFilter(opt.value);
-                          setCurrentPage(1);
-                        }
-                      }}
-                      className={getOptionClassName(viewType === "all" ? statusFilter === opt.value : true)}
-                    >
-                      <span className="text-xs">{optionText(opt)}</span>
-                      {(viewType === "all" ? statusFilter === opt.value : true) && (
-                        <Check size={16} className="text-emerald-500" />
-                      )}
-                    </button>
-                  ))}
-                </div>
-              </FilterAccordionItem>
-
-              <FilterAccordionItem
-                label={tr("Purpose")}
-                isExpanded={expandedSections.has("purpose")}
-                onToggle={() => toggleSection("purpose")}
-              >
-                <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-                  {usagePurposeFilterOptions().map((opt) => (
-                    <button
-                      key={opt.value}
-                      onClick={() => {
-                        setUsagePurposeFilter(usagePurposeFilterFromParam(opt.value === USAGE_PURPOSE_ALL ? null : opt.value));
-                        setCurrentPage(1);
-                      }}
-                      className={getOptionClassName(usagePurposeFilter === opt.value)}
-                    >
-                      <span className="text-xs">{optionText(opt)}</span>
-                      {usagePurposeFilter === opt.value && <Check size={16} className="text-emerald-500" />}
-                    </button>
-                  ))}
-                </div>
-              </FilterAccordionItem>
-
-              <FilterAccordionItem
-                label={tr("Created Date Range")}
-                isExpanded={expandedSections.has("createdDates")}
-                onToggle={() => toggleSection("createdDates")}
-              >
-                <div className="pt-2 pb-4">
-                  <DateRangePicker
-                    label={tr("Created Date Range")}
-                    startDate={createdFromDate}
-                    endDate={createdToDate}
-                    onStartDateChange={(val) => {
-                      setCreatedFromDate(val);
-                      setCurrentPage(1);
-                    }}
-                    onEndDateChange={(val) => {
-                      setCreatedToDate(val);
-                      setCurrentPage(1);
-                    }}
-                    placeholder={tr("Select date range")}
-                  />
-                </div>
-              </FilterAccordionItem>
-
-              <FilterAccordionItem
-                label={tr("Valid Until Date Range")}
-                isExpanded={expandedSections.has("validDates")}
-                onToggle={() => toggleSection("validDates")}
-              >
-                <div className="pt-2 pb-4">
-                  <DateRangePicker
-                    label={tr("Valid Until Date Range")}
-                    startDate={validFromDate}
-                    endDate={validToDate}
-                    onStartDateChange={(val) => {
-                      setValidFromDate(val);
-                      setCurrentPage(1);
-                    }}
-                    onEndDateChange={(val) => {
-                      setValidToDate(val);
-                      setCurrentPage(1);
-                    }}
-                    placeholder={tr("Select date range")}
-                  />
-                </div>
-              </FilterAccordionItem>
-
-              <FilterAccordionItem
-                label={tr("Expiry Date Range")}
-                isExpanded={expandedSections.has("expiryDates")}
-                onToggle={() => toggleSection("expiryDates")}
-              >
-                <div className="pt-2 pb-4">
-                  <DateRangePicker
-                    label={tr("Expiry Date Range")}
-                    startDate={expiryFromDate}
-                    endDate={expiryToDate}
-                    onStartDateChange={(val) => { setExpiryFromDate(val); setCurrentPage(1); }}
-                    onEndDateChange={(val) => { setExpiryToDate(val); setCurrentPage(1); }}
-                    placeholder={tr("Select date range")}
-                  />
-                </div>
-              </FilterAccordionItem>
-
-              <FilterAccordionItem
-                label={tr("Recall Date Range")}
-                isExpanded={expandedSections.has("recallDates")}
-                onToggle={() => toggleSection("recallDates")}
-              >
-                <div className="pt-2 pb-4">
-                  <DateRangePicker
-                    label={tr("Recall Date Range")}
-                    startDate={recallFromDate}
-                    endDate={recallToDate}
-                    onStartDateChange={(val) => { setRecallFromDate(val); setCurrentPage(1); }}
-                    onEndDateChange={(val) => { setRecallToDate(val); setCurrentPage(1); }}
-                    placeholder={tr("Select date range")}
-                  />
-                </div>
-              </FilterAccordionItem>
-            </FilterDrawer>
+              fields={[
+                { id: "usagePurposeFilter", label: tr("Purpose"), value: usagePurposeFilter, options: usagePurposeFilterOptions(), onChange: (value: string) => setUsagePurposeFilter(usagePurposeFilterFromParam(value === USAGE_PURPOSE_ALL ? null : value)) },
+                { id: "createdFromDate", type: "dateRange", label: tr("Created Date Range"), from: createdFromDate, to: createdToDate, onChange: (from, to) => { setCreatedFromDate(from); setCreatedToDate(to); }, placeholder: tr("Select date range") },
+                { id: "validFromDate", type: "dateRange", label: tr("Valid Until Date Range"), from: validFromDate, to: validToDate, onChange: (from, to) => { setValidFromDate(from); setValidToDate(to); }, placeholder: tr("Select date range") },
+                { id: "expiryFromDate", type: "dateRange", label: tr("Expiry Date Range"), from: expiryFromDate, to: expiryToDate, onChange: (from, to) => { setExpiryFromDate(from); setExpiryToDate(to); }, placeholder: tr("Select date range") },
+                { id: "recallFromDate", type: "dateRange", label: tr("Recall Date Range"), from: recallFromDate, to: recallToDate, onChange: (from, to) => { setRecallFromDate(from); setRecallToDate(to); }, placeholder: tr("Select date range") },
+                { id: "statusFilter", label: tr("Status"), value: viewType === "all" ? statusFilter : String(statusChoices[0]?.value ?? ""), options: statusChoices, disabled: viewType !== "all", onChange: (value: string) => setStatusFilter(value) },
+              ]}
+              onApplied={() => setCurrentPage(1)}
+            />
           </div>
 
           {/* Table Section */}

@@ -48,13 +48,12 @@ describe('Desktop filter drafts', () => {
     expect(screen.getByRole('radio', { name: 'Active' })).toHaveAttribute('aria-checked', 'true');
     expect(apply).not.toHaveBeenCalled();
   });
-  it('retains an inert surface for the exit animation, then removes it', async () => {
+  it('keeps the surface for the exit animation, out of reach of the pointer, then removes it', async () => {
     const { apply } = setup();
     const surface = screen.getByRole('dialog', { name: 'Advanced filters' });
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(surface).toBeInTheDocument();
-    expect(surface).toHaveAttribute('inert');
-    expect(surface).toHaveAttribute('aria-hidden', 'true');
+    await waitFor(() => expect(surface).toHaveStyle({ pointerEvents: 'none' }));
     await waitFor(() => expect(surface).not.toBeInTheDocument());
     expect(apply).not.toHaveBeenCalled();
   });
@@ -63,7 +62,7 @@ describe('Desktop filter drafts', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     fireEvent.click(screen.getByRole('button', { name: 'Filter' }));
     const surface = screen.getByRole('dialog', { name: 'Advanced filters' });
-    expect(surface).not.toHaveAttribute('inert');
+    expect(surface).not.toHaveStyle({ pointerEvents: 'none' });
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(surface).not.toBeInTheDocument());
   });
@@ -75,11 +74,11 @@ describe('Desktop filter drafts', () => {
     const actions = screen.getByRole('button', { name: 'Apply' }).closest('[data-filter-actions]');
     expect(actions?.parentElement).not.toContainElement(screen.getByRole('navigation', { name: 'Filter fields' }));
   });
-  it('outside clicks discard the draft', () => {
+  it('outside clicks discard the draft', async () => {
     const { apply } = setup();
     fireEvent.change(screen.getByLabelText('value-status'), { target: { value: 'Active' } });
     fireEvent.mouseDown(document.body);
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     fireEvent.click(screen.getByRole('button', { name: 'Filter' }));
     expect(screen.getByLabelText('value-status')).toHaveValue('Pending');
     expect(apply).not.toHaveBeenCalled();
@@ -115,10 +114,10 @@ describe('Desktop filter drafts', () => {
     expect(apply).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'Filter' })).toHaveFocus();
   });
-  it('closes a stale draft when committed filters change via Back/Forward', () => {
+  it('closes a stale draft when committed filters change via Back/Forward', async () => {
     const { apply, view } = setup();
     view.rerender(<DesktopFilterPanel search={null} fields={fields} values={{ ...values, status: 'Closed' }} defaults={defaults} onApply={apply} />);
-    expect(screen.queryByRole('button', { name: 'Apply' })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Apply' })).not.toBeInTheDocument());
     expect(apply).not.toHaveBeenCalled();
   });
 });

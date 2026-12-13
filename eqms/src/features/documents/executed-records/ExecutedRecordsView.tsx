@@ -14,7 +14,7 @@ import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { FullPageLoading, SectionLoading } from "@/components/ui/loading/Loading";
-import { FilterDrawer, FilterAccordionItem } from "@/components/ui/filter/FilterDrawer";
+import { FilterDrawer } from "@/components/ui/filter/FilterDrawer";
 import { ConfiguredDesktopFilters } from "@/components/ui/filter/ConfiguredDesktopFilters";
 import { FilterSearchInput } from "@/components/ui/filter/FilterSearchInput";
 import { PortalDropdownMenu, DropdownMenuItem } from "@/components/ui/dropdown";
@@ -67,7 +67,6 @@ export const ExecutedRecordsView: React.FC = () => {
   const [recordedFrom, setRecordedFrom] = useViewState("ExecutedRecordsView.recordedFrom", "");
   const [recordedTo, setRecordedTo] = useViewState("ExecutedRecordsView.recordedTo", "");
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
-  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(["received"]));
 
   const [currentPage, setCurrentPage] = useViewState("ExecutedRecordsView.currentPage", 1);
   const [itemsPerPage, setItemsPerPage] = useViewState("ExecutedRecordsView.itemsPerPage", 20);
@@ -117,13 +116,6 @@ export const ExecutedRecordsView: React.FC = () => {
     setCurrentPage(1);
   }, [debouncedSearch, receivedFrom, receivedTo, recordedFrom, recordedTo]);
 
-  const toggleSection = (id: string) =>
-    setExpandedSections((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
 
   const clearFilters = () => {
     setSearchQuery("");
@@ -394,41 +386,12 @@ export const ExecutedRecordsView: React.FC = () => {
               isOpen={isFilterDrawerOpen}
               onClose={() => setIsFilterDrawerOpen(false)}
               onClear={clearFilters}
-              onApply={() => setIsFilterDrawerOpen(false)}
-            >
-              <FilterAccordionItem
-                label={tr("Received Date Range")}
-                isExpanded={expandedSections.has("received")}
-                onToggle={() => toggleSection("received")}
-              >
-                <div className="pt-2 pb-4">
-                  <DateRangePicker
-                    label={tr("Received Date Range")}
-                    startDate={receivedFrom}
-                    endDate={receivedTo}
-                    onStartDateChange={setReceivedFrom}
-                    onEndDateChange={setReceivedTo}
-                    placeholder={tr("Select date range")}
-                  />
-                </div>
-              </FilterAccordionItem>
-              <FilterAccordionItem
-                label={tr("Recorded Date Range")}
-                isExpanded={expandedSections.has("recorded")}
-                onToggle={() => toggleSection("recorded")}
-              >
-                <div className="pt-2 pb-4">
-                  <DateRangePicker
-                    label={tr("Recorded Date Range")}
-                    startDate={recordedFrom}
-                    endDate={recordedTo}
-                    onStartDateChange={setRecordedFrom}
-                    onEndDateChange={setRecordedTo}
-                    placeholder={tr("Select date range")}
-                  />
-                </div>
-              </FilterAccordionItem>
-            </FilterDrawer>
+              fields={[
+                { id: "receivedFrom", type: "dateRange", label: tr("Received Date Range"), from: receivedFrom, to: receivedTo, onChange: (from, to) => { setReceivedFrom(from); setReceivedTo(to); }, placeholder: tr("Select date range") },
+                { id: "recordedFrom", type: "dateRange", label: tr("Recorded Date Range"), from: recordedFrom, to: recordedTo, onChange: (from, to) => { setRecordedFrom(from); setRecordedTo(to); }, placeholder: tr("Select date range") },
+              ]}
+              onApplied={() => setCurrentPage(1)}
+            />
           </div>
 
           <div className="flex-1 flex flex-col relative">

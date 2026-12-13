@@ -3,6 +3,7 @@ import { useToast } from "@/components/ui/toast";
 import { trPlural } from "@/i18n";
 import { settingsApi } from "@/api/settings";
 import { dictionaryApi } from "@/api/dictionary";
+import type { PositionItem } from "@/types/dictionaries.types";
 import type { User, Certification, EducationItem } from "@/types/userManagement.types";
 import type { SectionKey } from "@/features/security-authorization/user-management/profile/components/profileSectionCard";
 import { useAuth } from "@/contexts/AuthContext";
@@ -49,6 +50,7 @@ const SECTION_FIELDS: Record<SectionKey, (keyof User)[]> = {
     "businessUnit",
     "department",
     "position",
+    "seniorManagement",
     "employmentType",
     "startDate",
     "managerName",
@@ -102,6 +104,7 @@ export function useUserProfile(userId: string | undefined) {
       businessUnit: string;
       department: string;
       isActive?: boolean;
+      seniorManagement?: boolean;
     }[]
   >([]);
   const [languages, setLanguages] = useState<
@@ -131,7 +134,7 @@ export function useUserProfile(userId: string | undefined) {
         settingsApi.getUserCertifications(userId).catch(() => []),
         dictionaryApi.getBusinessUnits().catch(() => []),
         dictionaryApi.getDepartments().catch(() => []),
-        dictionaryApi.getPositions().catch(() => []),
+        dictionaryApi.getPositions().catch((): PositionItem[] => []),
         dictionaryApi.getLanguages().catch(() => []),
       ]);
 
@@ -193,6 +196,7 @@ export function useUserProfile(userId: string | undefined) {
             businessUnit: item.businessUnit,
             department: item.department,
             isActive: item.isActive,
+            seniorManagement: item.seniorManagement,
           })),
       );
       setLanguages(dictionaryLanguages);
@@ -225,12 +229,13 @@ export function useUserProfile(userId: string | undefined) {
 
   const lookupPositions = useMemo(
     () =>
-      draft.businessUnit && draft.department
+      draft.businessUnit
         ? positions
             .filter(
               (position) =>
                 position.businessUnit === draft.businessUnit &&
-                position.department === draft.department &&
+                // without a department only the senior management positions that have none are offered (a director)
+                (position.department || "") === (draft.department || "") &&
                 position.isActive !== false,
             )
             .map((position) => ({ raw: true, label: position.name, value: position.name }))
@@ -432,6 +437,10 @@ export function useUserProfile(userId: string | undefined) {
     setDraft((prev) => ({ ...prev, mfaRequiredByAdmin: value }));
   };
 
+  const updateSeniorManagement = (value: boolean) => {
+    setDraft((prev) => ({ ...prev, seniorManagement: value }));
+  };
+
   const updateField = (key: keyof User, value: string) => {
     if (key === "phone") {
       const normalized = normalizeDigitsOnly(value);
@@ -468,6 +477,8 @@ export function useUserProfile(userId: string | undefined) {
       if (key === "department") {
         updated.position = "";
       }
+      // the job title pre-fills the tick; the person who edits can still change it
+      if (key === "position") updated.seniorManagement = Boolean(positions.find((position) => position.name === value)?.seniorManagement);
       return updated;
     });
   };
@@ -748,6 +759,7 @@ export function useUserProfile(userId: string | undefined) {
     resetEdit,
     updateField,
     updateMfaRequiredByAdmin,
+    updateSeniorManagement,
     saveCert,
     deleteCert,
     educationList,

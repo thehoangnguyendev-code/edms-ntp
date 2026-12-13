@@ -41,8 +41,8 @@ const STATUS_ORDER: Record<string, string[]> = {
   CONTROLLED_COPY: ["READY_FOR_DISTRIBUTION", "DISTRIBUTED", "OBSOLETED", "CLOSED_CANCELLED"],
   // Report template review: the only state from which an action starts is Pending Approval
   REPORT_TEMPLATE: ["DRAFT", "PENDING_APPROVAL", "EFFECTIVE", "OBSOLETE", "DISCARDED"],
-  TRAINING_REQUIREMENT: ["DRAFT", "PENDING_REVIEW", "PENDING_APPROVAL", "APPROVED"],
-  TRAINING_MATRIX_VERSION: ["DRAFT", "PENDING_APPROVAL", "EFFECTIVE", "OBSOLETED"],
+  TRAINING_REQUIREMENT: ["DRAFT", "PENDING_REVIEW", "EFFECTIVE"],
+  TRAINING_MATRIX_VERSION: ["DRAFT", "PENDING_REVIEW", "EFFECTIVE", "OBSOLETED"],
   TRAINING_ACTIVITY: ["PLANNED", "NOTIFIED", "IN_PROGRESS", "PENDING_QA_CONFIRMATION", "COMPLETED", "CANCELLED"],
   TRAINING_ASSESSMENT: ["DRAFT", "PENDING_APPROVAL", "EFFECTIVE"],
   TRAINING_JOB_ASSIGNMENT: ["DRAFT", "PENDING_RECEIVER"],
@@ -81,7 +81,7 @@ const OBJECT_TYPE_LABELS: Record<string, string> = {
 const moduleOf = (policy: { moduleKey?: string | null }) => moduleDisplayName(policy.moduleKey);
 
 const prettify = (code: string) =>
-  code.toLowerCase().split("_").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+  code.toLowerCase().split("_").map((w, i) => (w === "for" && i > 0 ? w : w.charAt(0).toUpperCase() + w.slice(1))).join(" ");
 
 /** State-policy rows are retained only while older configuration records exist.
  * New Document Master actions are ordinary workflow action policies. */

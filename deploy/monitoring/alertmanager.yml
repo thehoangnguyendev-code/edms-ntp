@@ -1,18 +1,40 @@
-# DEV: alerts go to Mailhog (http://localhost:8025). For TEST/PROD set the company SMTP server and the real recipients here.
+# Alerts are told through the application (webhook to the backend), so their wording, recipients, in-app notice and e-mail are set in Notifications Administration
+# (event "System Monitoring Alert"). Only the alerts that mean the application cannot send are e-mailed from here, in the same frame as the application's e-mail.
+# DEV: those go to Mailhog (http://localhost:8025). For TEST/PROD set the company SMTP server and the real recipients here.
 global:
   smtp_smarthost: "mailhog:1025"
   smtp_from: "eqms-monitoring@localhost"
   smtp_require_tls: false
 
+templates:
+  - /etc/alertmanager/templates/*.tmpl
+
 route:
-  receiver: administrators
+  receiver: application
   group_by: [alertname]
   group_wait: 30s
   group_interval: 5m
   repeat_interval: 12h
+  routes:
+    - matchers: ['alertname=~"EqmsBackendDown|EqmsDatabaseConnectionsExhausted|EqmsMeasurementsUnavailable"']
+      receiver: administrators
 
 receivers:
+  - name: application
+    webhook_configs:
+      - url: "http://backend:5000/api/monitoring/alerts"
+        send_resolved: true
+        http_config:
+          # the same secret the figures are read with (MetricsScrapeToken)
+          authorization:
+            type: Scrape
+            credentials_file: /run/secrets/metrics_scrape_token
+
   - name: administrators
     email_configs:
       - to: "eqms-admin@localhost"
         send_resolved: true
+        headers:
+          subject: '[EQMS] {{ if eq .Status "firing" }}Cảnh báo hệ thống{{ else }}Đã hết cảnh báo{{ end }}: {{ .CommonLabels.alertname }}'
+        html: '{{ template "eqms.html" . }}'
+        text: '{{ range .Alerts }}{{ .Annotations.summary }} / {{ .Annotations.summary_en }}{{ "\n" }}{{ end }}'

@@ -32,6 +32,13 @@ public class KnowledgeShareOversightController {
         return ResponseEntity.ok(service.list(page, limit, search, departmentId, effect, sortBy, sortDir));
     }
 
+    @GetMapping("/{ruleId}/grantees")
+    public ResponseEntity<PageResponse<String>> grantees(
+            @PathVariable UUID ruleId, @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "20") int limit,
+            @RequestParam(required = false) String search) {
+        return ResponseEntity.ok(service.grantees(ruleId, page, limit, search));
+    }
+
     @DeleteMapping("/{ruleId}")
     public ResponseEntity<Void> revoke(@PathVariable UUID ruleId) {
         service.revoke(ruleId);

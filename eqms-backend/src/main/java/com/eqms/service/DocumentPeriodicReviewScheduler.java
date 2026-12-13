@@ -18,7 +18,8 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Reminds the author and the owner of an effective document that its periodic review is due. The milestones before the review date are set by the Admin in Document Properties (default:
+ * Reminds Document Control (who records the review), the Author, the Co-Authors and the Department Head of an effective document that its periodic review is due (owner decision 2026-12-14; the
+ * system has no document Owner). The milestones before the review date are set by the Admin in Document Properties (default:
  * 3 months, 7 days and 1 day before; a document can add its own number of days). Each milestone is sent once for each review date: it is claimed in {@code document_review_reminder_log} before
  * the e-mail goes, so two servers or two passes never send it twice, and moving the review date to the next cycle starts the reminders again. A document that is already inside a later
  * milestone when it is first seen gets one reminder (the nearest), not one for each milestone that has passed. Once more when the date has passed without the review. The notice is the registry
@@ -34,7 +35,7 @@ public class DocumentPeriodicReviewScheduler {
     private final NotificationDispatcher dispatcher;
     private final DistributedSchedulerLockService lockService;
     private final SystemConfigurationService configuration;
-    /** The Document Control Officers, who are also told when a review is overdue; absent in a unit test. */
+    /** Says who the Document Control Officers are; absent in a unit test. */
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private DocumentAuthorizationService documentAuthorization;
 
@@ -104,8 +105,9 @@ public class DocumentPeriodicReviewScheduler {
             if (at.isAfter(far)) far = at;
         }
         int reminded = 0;
+        List<UserAccount> officers = null;
         for (Map<String, Object> row : jdbc.queryForList("""
-                select id, document_number, document_name, author_user_id, owner_user_id, review_date, coalesce(periodic_review_notification, 0) as own_days from documents
+                select id, document_number, document_name, author_user_id, review_date, coalesce(periodic_review_notification, 0) as own_days from documents
                 where status_code = 'ACTIVE' and review_date is not null and review_date >= ? and review_date <= ?
                 order by review_date limit 5000
                 """, java.sql.Date.valueOf(today), java.sql.Date.valueOf(far))) {
@@ -124,7 +126,9 @@ public class DocumentPeriodicReviewScheduler {
                 if (n == 0 && claimed == 1) nearestIsNew = true;
             }
             try {
-                if (nearestIsNew && notifyPeople(row, reviewDate, false)) reminded++;
+                if (!nearestIsNew) continue;
+                if (officers == null) officers = documentControlOfficers();
+                if (notifyPeople(row, reviewDate, false, officers)) reminded++;
             } catch (RuntimeException failure) {
                 log.warn("The periodic review reminder of the document {} could not be sent: {}", id, failure.getMessage());
             }
@@ -133,14 +137,14 @@ public class DocumentPeriodicReviewScheduler {
     }
 
     /**
-     * The review date has passed without the review being recorded (SOP.0001 5.3.6; the deviation form is not built yet, so this is only a notice): the Author, the Owner and the Document
-     * Control Officers are told, again every week until the Officer records the review. Each week is claimed in the log, so a pass or a server never sends it twice.
+     * The review date has passed without the review being recorded (SOP.0001 5.3.6; the deviation form is not built yet, so this is only a notice): the same people are told, again every week
+     * until the Officer records the review. Each week is claimed in the log, so a pass or a server never sends it twice.
      */
     private int remindOverdue(LocalDate today) {
         int reminded = 0;
         List<UserAccount> officers = null;
         for (Map<String, Object> row : jdbc.queryForList("""
-                select id, document_number, document_name, author_user_id, owner_user_id, review_date from documents
+                select id, document_number, document_name, author_user_id, review_date from documents
                 where status_code = 'ACTIVE' and not is_template and review_date is not null and review_date < ?
                 order by review_date limit 2000
                 """, java.sql.Date.valueOf(today))) {
@@ -168,20 +172,24 @@ public class DocumentPeriodicReviewScheduler {
         return out;
     }
 
-    /** Sends the notice to the author and the owner; false when nobody active could be told. */
-    private boolean notifyPeople(Map<String, Object> row, LocalDate reviewDate, boolean overdue) {
-        return notifyPeople(row, reviewDate, overdue, List.of());
-    }
-
-    private boolean notifyPeople(Map<String, Object> row, LocalDate reviewDate, boolean overdue, List<UserAccount> also) {
+    /** Sends the notice to Document Control, the Author, the Co-Authors and the Department Head; false when nobody active could be told. */
+    private boolean notifyPeople(Map<String, Object> row, LocalDate reviewDate, boolean overdue, List<UserAccount> officers) {
         UUID id = (UUID) row.get("id");
         LinkedHashMap<UUID, UserAccount> people = new LinkedHashMap<>();
-        for (String column : List.of("author_user_id", "owner_user_id")) {
-            UUID personId = (UUID) row.get(column);
+        for (UserAccount officer : officers) people.putIfAbsent(officer.getId(), officer);
+        List<UUID> others = new java.util.ArrayList<>();
+        others.add((UUID) row.get("author_user_id"));
+        // the co-authors (of the document and of its effective revision) and the head of the department the document belongs to
+        others.addAll(jdbc.queryForList("""
+                select p.user_id from revision_workflow_participants p join document_revisions r on r.id = p.revision_id
+                 where r.document_id = ? and r.status_code = 'EFFECTIVE' and p.participant_type = 'CO_AUTHOR'
+                union select user_id from document_workflow_participants where document_id = ? and participant_type = 'CO_AUTHOR'
+                union select d.department_head_id from documents x join departments d on d.id = x.department_id where x.id = ? and d.department_head_id is not null
+                """, UUID.class, id, id, id));
+        for (UUID personId : others) {
             if (personId == null) continue;
             users.findById(personId).filter(u -> u.getStatus() == UserStatus.Active).ifPresent(u -> people.putIfAbsent(u.getId(), u));
         }
-        for (UserAccount extra : also) people.putIfAbsent(extra.getId(), extra);
         if (people.isEmpty()) return false;
         Map<String, String> variables = new LinkedHashMap<>();
         variables.put("documentNumber", String.valueOf(row.get("document_number")));

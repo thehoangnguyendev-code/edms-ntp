@@ -1,5 +1,4 @@
 import { dataText } from "@/components/ui/dataText";
-import { optionText } from "@/components/ui/select/Select";
 import { browserQuery } from "@/lib/navigation/publicBrowserRouter";
 import { useViewState } from "@/hooks/useViewState";
 import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
@@ -22,7 +21,8 @@ import { Badge } from "@/components/ui/badge/Badge";
 import { flagColor } from "@/utils/status";
 import { Select, type SelectOption } from "@/components/ui/select/Select";
 import { DateRangePicker } from "@/components/ui/datetime-picker/DateRangePicker";
-import { FilterDrawer, FilterAccordionItem } from "@/components/ui/filter/FilterDrawer";
+import { FilterDrawer } from "@/components/ui/filter/FilterDrawer";
+import { rangeSummary, selectionSummary } from "@/components/ui/filter/filterSummary";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { DataTable, useCustomColumnLayout, type DataTableAction, type DataTableColumn } from "@/components/ui/table/DataTable";
@@ -100,7 +100,6 @@ export const WorkflowTransitionsView = React.forwardRef<WorkflowTransitionsViewH
   const [updatedFrom, setUpdatedFrom] = useViewState("WorkflowTransitionsView.updatedFrom", "");
   const [updatedTo, setUpdatedTo] = useViewState("WorkflowTransitionsView.updatedTo", "");
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
-  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(["active"]));
   const [sortKey, setSortKey] = useViewState<SortKey>("WorkflowTransitionsView.sortKey", "actionCode");
   const [sortDir, setSortDir] = useViewState<"asc" | "desc">("WorkflowTransitionsView.sortDir", "asc");
   const [currentPage, setCurrentPage] = useViewState("WorkflowTransitionsView.currentPage", 1);
@@ -172,13 +171,6 @@ export const WorkflowTransitionsView = React.forwardRef<WorkflowTransitionsViewH
     setCurrentPage(1);
   };
 
-  const toggleSection = (id: string) => {
-    setExpandedSections((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id); else next.add(id);
-      return next;
-    });
-  };
 
   const workflowFilterOptions: SelectOption[] = useMemo(() => [
     { label: "All", value: "ALL" },
@@ -784,133 +776,18 @@ export const WorkflowTransitionsView = React.forwardRef<WorkflowTransitionsViewH
         isOpen={isFilterDrawerOpen}
         onClose={() => setIsFilterDrawerOpen(false)}
         onClear={clearFilters}
-        onApply={() => setIsFilterDrawerOpen(false)}
-      >
-        <FilterAccordionItem label={tr("Created Date Range")} isExpanded={expandedSections.has("createdDate")} onToggle={() => toggleSection("createdDate")}>
-          <div className="pt-1 pb-4">
-            <DateRangePicker label={tr("Created Date Range")} startDate={createdFrom} endDate={createdTo} onStartDateChange={(value) => { setCreatedFrom(value); setCurrentPage(1); }} onEndDateChange={(value) => { setCreatedTo(value); setCurrentPage(1); }} placeholder={tr("Select created date range")} autoApply />
-          </div>
-        </FilterAccordionItem>
-        <FilterAccordionItem label={tr("Last Updated Range")} isExpanded={expandedSections.has("updatedDate")} onToggle={() => toggleSection("updatedDate")}>
-          <div className="pt-1 pb-4">
-            <DateRangePicker label={tr("Last Updated Range")} startDate={updatedFrom} endDate={updatedTo} onStartDateChange={(value) => { setUpdatedFrom(value); setCurrentPage(1); }} onEndDateChange={(value) => { setUpdatedTo(value); setCurrentPage(1); }} placeholder={tr("Select last updated range")} autoApply />
-          </div>
-        </FilterAccordionItem>
-        <FilterAccordionItem label={tr("Workflow")} isExpanded={expandedSections.has("workflow")} onToggle={() => toggleSection("workflow")}>
-          <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-            {workflowFilterOptions.map((opt) => (
-              <button
-                key={String(opt.value)}
-                onClick={() => { setWorkflowFilter(String(opt.value)); setCurrentPage(1); }}
-                className={cn(
-                  "flex items-center justify-between px-4 py-2.5 rounded-lg border transition-all",
-                  workflowFilter === opt.value
-                    ? "bg-white border-emerald-500 text-emerald-700 font-semibold shadow-sm"
-                    : "bg-white border-slate-200 text-slate-500 font-medium hover:border-slate-300",
-                )}
-              >
-                <span className="text-xs">{optionText(opt)}</span>
-                {workflowFilter === opt.value && <span className="text-emerald-500">✓</span>}
-              </button>
-            ))}
-          </div>
-        </FilterAccordionItem>
-        <FilterAccordionItem label={tr("Action")} isExpanded={expandedSections.has("action")} onToggle={() => toggleSection("action")}>
-          <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-            {actionOptions.map((opt) => (
-              <button
-                key={String(opt.value)}
-                onClick={() => { setActionFilter(String(opt.value)); setCurrentPage(1); }}
-                className={cn(
-                  "flex items-center justify-between px-4 py-2.5 rounded-lg border transition-all",
-                  actionFilter === opt.value
-                    ? "bg-white border-emerald-500 text-emerald-700 font-semibold shadow-sm"
-                    : "bg-white border-slate-200 text-slate-500 font-medium hover:border-slate-300",
-                )}
-              >
-                <span className="text-xs">{optionText(opt)}</span>
-                {actionFilter === opt.value && <span className="text-emerald-500">✓</span>}
-              </button>
-            ))}
-          </div>
-        </FilterAccordionItem>
-        <FilterAccordionItem label={tr("From Status")} isExpanded={expandedSections.has("fromStatus")} onToggle={() => toggleSection("fromStatus")}>
-          <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-            {fromStatusOptions.map((opt) => (
-              <button
-                key={String(opt.value)}
-                onClick={() => { setStatusFilter(String(opt.value)); setCurrentPage(1); }}
-                className={cn(
-                  "flex items-center justify-between px-4 py-2.5 rounded-lg border transition-all",
-                  statusFilter === opt.value
-                    ? "bg-white border-emerald-500 text-emerald-700 font-semibold shadow-sm"
-                    : "bg-white border-slate-200 text-slate-500 font-medium hover:border-slate-300",
-                )}
-              >
-                <span className="text-xs">{optionText(opt)}</span>
-                {statusFilter === opt.value && <span className="text-emerald-500">✓</span>}
-              </button>
-            ))}
-          </div>
-        </FilterAccordionItem>
-        <FilterAccordionItem label={tr("Document Type")} isExpanded={expandedSections.has("docType")} onToggle={() => toggleSection("docType")}>
-          <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-            {docTypeOptions.map((opt) => (
-              <button
-                key={String(opt.value)}
-                onClick={() => { setDocTypeFilter(String(opt.value)); setCurrentPage(1); }}
-                className={cn(
-                  "flex items-center justify-between px-4 py-2.5 rounded-lg border transition-all",
-                  docTypeFilter === opt.value
-                    ? "bg-white border-emerald-500 text-emerald-700 font-semibold shadow-sm"
-                    : "bg-white border-slate-200 text-slate-500 font-medium hover:border-slate-300",
-                )}
-              >
-                <span className="text-xs">{optionText(opt)}</span>
-                {docTypeFilter === opt.value && <span className="text-emerald-500">✓</span>}
-              </button>
-            ))}
-          </div>
-        </FilterAccordionItem>
-        <FilterAccordionItem label={tr("Active")} isExpanded={expandedSections.has("active")} onToggle={() => toggleSection("active")}>
-          <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-            {[{ label: "All", value: "ALL" }, { label: "Active", value: "ACTIVE" }, { label: "Inactive", value: "INACTIVE" }].map((opt) => (
-              <button
-                key={opt.value}
-                onClick={() => { setActiveFilter(opt.value); setCurrentPage(1); }}
-                className={cn(
-                  "flex items-center justify-between px-4 py-2.5 rounded-lg border transition-all",
-                  activeFilter === opt.value
-                    ? "bg-white border-emerald-500 text-emerald-700 font-semibold shadow-sm"
-                    : "bg-white border-slate-200 text-slate-500 font-medium hover:border-slate-300",
-                )}
-              >
-                <span className="text-xs">{optionText(opt)}</span>
-                {activeFilter === opt.value && <span className="text-emerald-500">✓</span>}
-              </button>
-            ))}
-          </div>
-        </FilterAccordionItem>
-        <FilterAccordionItem label={tr("Type")} isExpanded={expandedSections.has("type")} onToggle={() => toggleSection("type")}>
-          <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-            {[{ label: "All", value: "ALL" }, { label: "System", value: "SYSTEM" }, { label: "Custom", value: "CUSTOM" }].map((opt) => (
-              <button
-                key={opt.value}
-                onClick={() => { setSystemFilter(opt.value); setCurrentPage(1); }}
-                className={cn(
-                  "flex items-center justify-between px-4 py-2.5 rounded-lg border transition-all",
-                  systemFilter === opt.value
-                    ? "bg-white border-emerald-500 text-emerald-700 font-semibold shadow-sm"
-                    : "bg-white border-slate-200 text-slate-500 font-medium hover:border-slate-300",
-                )}
-              >
-                <span className="text-xs">{optionText(opt)}</span>
-                {systemFilter === opt.value && <span className="text-emerald-500">✓</span>}
-              </button>
-            ))}
-          </div>
-        </FilterAccordionItem>
-      </FilterDrawer>
+        fields={[
+          { id: "createdFrom", type: "dateRange", label: tr("Created Date Range"), from: createdFrom, to: createdTo, onChange: (from, to) => { setCreatedFrom(from); setCreatedTo(to); }, placeholder: tr("Select created date range") },
+          { id: "updatedFrom", type: "dateRange", label: tr("Last Updated Range"), from: updatedFrom, to: updatedTo, onChange: (from, to) => { setUpdatedFrom(from); setUpdatedTo(to); }, placeholder: tr("Select last updated range") },
+          { id: "workflowFilter", label: tr("Workflow"), value: workflowFilter, options: workflowFilterOptions, onChange: (value: string) => setWorkflowFilter(String(value)) },
+          { id: "actionFilter", label: tr("Action"), value: actionFilter, options: actionOptions, onChange: (value: string) => setActionFilter(String(value)) },
+          { id: "statusFilter", label: tr("From Status"), value: statusFilter, options: fromStatusOptions, onChange: (value: string) => setStatusFilter(String(value)) },
+          { id: "docTypeFilter", label: tr("Document Type"), value: docTypeFilter, options: docTypeOptions, onChange: (value: string) => setDocTypeFilter(String(value)) },
+          { id: "activeFilter", label: tr("Active"), value: activeFilter, options: [{ label: "All", value: "ALL" }, { label: "Active", value: "ACTIVE" }, { label: "Inactive", value: "INACTIVE" }], onChange: (value: string) => setActiveFilter(value) },
+          { id: "systemFilter", label: tr("Type"), value: systemFilter, options: [{ label: "All", value: "ALL" }, { label: "System", value: "SYSTEM" }, { label: "Custom", value: "CUSTOM" }], onChange: (value: string) => setSystemFilter(value) },
+        ]}
+        onApplied={() => setCurrentPage(1)}
+      />
 
 
       {/* Activate confirm */}

@@ -24,7 +24,7 @@ import { trainingError, trainingLegacyApi, type TrainingLegacyRow } from "@/api/
 import { TrainingFileDropzone } from "@/components/files/TrainingFileDropzone";
 import { day, trainingBreadcrumbs, TRAINING_PAGES, statusChange } from "@/utils/labels/trainingLabels";
 import { resettingDates, useDateRange, useDepartmentOptions } from "@/hooks/listFilters";
-import { tr } from "@/i18n";
+import { tr, trFormat } from "@/i18n";
 import { useWaitingForMe } from "@/hooks/useWaitingForMe";
 import { statusColors } from "@/components/ui/badge/statusColors";
 import type { BadgeColor } from "@/components/ui/badge/Badge";
@@ -122,8 +122,8 @@ export function TrainingLegacyEvidenceView() {
     { id: "docRevision", header: tr("Document Revision"), sort: sorted("revision"), cell: (r) => <Link className={LINK} to={ROUTES.DOCUMENTS.REVISIONS.DETAIL(r.revisionId)}>{r.revisionNumber}</Link> },
     { id: "completion", header: tr("Paper Training Completed On"), sort: sorted("completion"), cell: (r) => day(r.completionDate) },
     { id: "trained", header: tr("Persons Trained"), cell: (r) => (r.traineeCount ? r.traineeCount : "—") },
-    { id: "state", header: "Evidence", sort: sorted("evidence"), cell: (r) => <Badge color={STATE_COLOR[stateOf(r)]}>{STATE_LABEL[stateOf(r)]}</Badge> },
-    { id: "detail", header: "Detail", sort: sorted("detail"), cell: (r) => <div className="max-w-60 whitespace-normal">{r.notEvidenced ? `No evidence: ${r.notEvidencedReason}` : r.originalName ?? "—"}</div> },
+    { id: "state", header: "Evidence", sort: sorted("evidence"), cell: (r) => <Badge color={STATE_COLOR[stateOf(r)]}>{tr(STATE_LABEL[stateOf(r)])}</Badge> },
+    { id: "detail", header: "Detail", sort: sorted("detail"), cell: (r) => <div className="max-w-60 whitespace-normal">{r.notEvidenced ? trFormat("No evidence: {reason}", { reason: r.notEvidencedReason ?? "" }) : r.originalName ?? "—"}</div> },
     { id: "by", header: tr("Submitted By"), sort: sorted("submittedBy"), cell: (r) => r.submittedByName ?? "—" },
     { id: "submittedOn", header: tr("Submitted On"), sort: sorted("submittedOn"), cell: (r) => (r.submittedAt ? day(r.submittedAt) : "—") },
     { id: "verified", header: tr("Verified By"), sort: sorted("verifiedBy"), cell: (r) => r.verifiedByName ?? "—" },

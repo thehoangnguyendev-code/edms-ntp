@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { CheckCircle2, ServerCrash } from 'lucide-react';
+import { ServerCrash } from 'lucide-react';
+import { SuccessCheck } from "@/components/ui/success-check/SuccessCheck";
 import { Button } from '@/components/ui/button/Button';
 import { systemHealthApi, type DependencyStatus } from '@/api/systemHealth';
 import { tr } from "@/i18n";
@@ -179,7 +180,7 @@ export const ServiceStatusMonitor: React.FC = () => {
           <div className="fixed top-4 right-4 z-[9997] animate-in slide-in-from-top-2 fade-in duration-300" role="status">
             <div className="bg-white rounded-lg border border-emerald-200 px-4 py-3 flex items-center gap-3 min-w-[300px]">
               <div className="flex-shrink-0 w-10 h-10 rounded-full bg-emerald-50 flex items-center justify-center">
-                <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+                <SuccessCheck className="h-6 w-6" />
               </div>
               <div className="flex-1">
                 <p className="text-sm font-semibold text-slate-900">{tr("Services Restored")}</p>

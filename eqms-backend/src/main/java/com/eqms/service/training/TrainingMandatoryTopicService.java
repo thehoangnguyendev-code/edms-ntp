@@ -19,7 +19,7 @@ import java.util.UUID;
  */
 @Service
 public class TrainingMandatoryTopicService {
-    public record Write(String name, String nameVi, String keyword, Boolean active, String reason) {}
+    public record Write(String name, String keyword, Boolean active, String reason) {}
 
     private final JdbcTemplate jdbc;
     private final TrainingAccess access;
@@ -34,7 +34,7 @@ public class TrainingMandatoryTopicService {
     @Transactional(readOnly = true)
     public List<Map<String, Object>> list(UserAccount actor) {
         access.require(actor, "training.admin.manage", "training.settings.view", "training.requirement.prepare");
-        return TrainingRows.camel(jdbc.queryForList("select id, name, name_vi, keyword, active from training_annual_mandatory_topics order by name"));
+        return TrainingRows.camel(jdbc.queryForList("select id, name, keyword, active from training_annual_mandatory_topics order by name"));
     }
 
     @Transactional
@@ -51,7 +51,7 @@ public class TrainingMandatoryTopicService {
         if (id == null) {
             if (jdbc.queryForObject("select count(*) from training_annual_mandatory_topics where lower(name) = lower(?)", Integer.class, name) > 0) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_MANDATORY_TOPIC_EXISTS");
             target = UUID.randomUUID();
-            jdbc.update("insert into training_annual_mandatory_topics(id, name, name_vi, keyword, active) values (?,?,?,?,?)", target, name, clean(request.nameVi(), 200), keyword, request.active() == null || request.active());
+            jdbc.update("insert into training_annual_mandatory_topics(id, name, keyword, active) values (?,?,?,?)", target, name, keyword, request.active() == null || request.active());
             changes.add(new AuditTrailChangeResponse("Mandatory Content Added", null, name));
         } else {
             Map<String, Object> current = jdbc.queryForList("select * from training_annual_mandatory_topics where id = ?", id).stream().findFirst().orElseThrow(() -> new SecurityException(TrainingAccess.DENIED));
@@ -59,14 +59,14 @@ public class TrainingMandatoryTopicService {
             if (!name.equals(current.get("name"))) changes.add(new AuditTrailChangeResponse("Name", String.valueOf(current.get("name")), name));
             if (!keyword.equals(current.get("keyword"))) changes.add(new AuditTrailChangeResponse("Keyword", String.valueOf(current.get("keyword")), keyword));
             if (active != Boolean.TRUE.equals(current.get("active"))) changes.add(new AuditTrailChangeResponse("Active", String.valueOf(current.get("active")), String.valueOf(active)));
-            jdbc.update("update training_annual_mandatory_topics set name = ?, name_vi = ?, keyword = ?, active = ? where id = ?", name, clean(request.nameVi(), 200), keyword, active, id);
+            jdbc.update("update training_annual_mandatory_topics set name = ?, keyword = ?, active = ? where id = ?", name, keyword, active, id);
         }
         if (!changes.isEmpty()) {
             changes.add(new AuditTrailChangeResponse("Reason", null, reason));
             audit.logAs(actor, "TRAINING_REQUIREMENT", "Mandatory contents", target, "TRAINING_MANDATORY_TOPIC_" + (id == null ? "ADDED" : "CHANGED"), null, null, reason, changes);
         }
         UUID row = target;
-        return TrainingRows.camel(jdbc.queryForList("select id, name, name_vi, keyword, active from training_annual_mandatory_topics where id = ?", row)).getFirst();
+        return TrainingRows.camel(jdbc.queryForList("select id, name, keyword, active from training_annual_mandatory_topics where id = ?", row)).getFirst();
     }
 
     private static String clean(String value, int max) {

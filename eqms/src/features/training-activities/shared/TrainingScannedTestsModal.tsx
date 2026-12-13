@@ -79,8 +79,8 @@ export function TrainingScannedTestsModal({ personId, activityId, onClose }: { p
       sort: sorted("kind"),
       cell: (e) => (
         <div>
-          <div>{KIND_LABEL[e.kind] ?? e.kind}</div>
-          <div className="text-xs text-slate-500">{e.wholeSession ? "Whole session" : "This person"}</div>
+          <div>{tr(KIND_LABEL[e.kind] ?? e.kind)}</div>
+          <div className="text-xs text-slate-500">{tr(e.wholeSession ? "Whole session" : "This person")}</div>
         </div>
       ),
     },

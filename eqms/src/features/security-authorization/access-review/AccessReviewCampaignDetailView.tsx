@@ -1,9 +1,8 @@
-import { optionText } from "@/components/ui/select/Select";
 import { useViewState } from "@/hooks/useViewState";
 import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
 import React, { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { Check, ChevronDown, ChevronUp, ClipboardCheck, MoreVertical, Search, X } from "lucide-react";
+import { ChevronDown, ChevronUp, ClipboardCheck, MoreVertical, Search, X } from "lucide-react";
 import { IconFilter2 } from "@tabler/icons-react";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { Button } from "@/components/ui/button/Button";
@@ -14,7 +13,7 @@ import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { SectionLoading } from "@/components/ui/loading/Loading";
 import { cn } from "@/components/ui/utils";
 import { Avatar } from "@/components/ui/avatar";
-import { FilterDrawer, FilterAccordionItem } from "@/components/ui/filter/FilterDrawer";
+import { FilterDrawer } from "@/components/ui/filter/FilterDrawer";
 import { AlertModal } from "@/components/ui/modal/AlertModal";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { useToast } from "@/components/ui/toast/Toast";
@@ -182,7 +181,6 @@ export const AccessReviewCampaignDetailView: React.FC = () => {
   const [listOptions, setListOptions] = useState<Record<string, AccessReviewListOption[]>>({});
   const { scrollerRef, isDragging, dragEvents } = useTableDragScroll();
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
-  const [expandedFilterSections, setExpandedFilterSections] = useState<Set<string>>(new Set(["userStatus", "decision"]));
   const [loading, setLoading] = useState(true);
   const [decisionTarget, setDecisionTarget] = useState<{
     item: AccessReviewItem;
@@ -245,20 +243,6 @@ export const AccessReviewCampaignDetailView: React.FC = () => {
     setDecisionFilter("ALL");
     setItemPage(1);
   };
-  const toggleFilterSection = (section: string) =>
-    setExpandedFilterSections((prev) => {
-      const next = new Set(prev);
-      if (next.has(section)) next.delete(section);
-      else next.add(section);
-      return next;
-    });
-  const filterOptionClass = (active: boolean) =>
-    cn(
-      "w-full flex items-center justify-between px-3 py-2.5 rounded-lg border text-left transition-all",
-      active
-        ? "bg-emerald-50 border-emerald-200 text-emerald-700"
-        : "bg-white border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50",
-    );
   const toOptions = (key: string, allLabel: string): SelectOption[] => [
     { label: allLabel, value: "ALL" },
     ...(listOptions[key] ?? []).map((option) => ({ label: option.label, value: option.value })),
@@ -816,45 +800,12 @@ export const AccessReviewCampaignDetailView: React.FC = () => {
         isOpen={isFilterDrawerOpen}
         onClose={() => setIsFilterDrawerOpen(false)}
         onClear={clearFilters}
-        onApply={() => setIsFilterDrawerOpen(false)}
-      >
-        <FilterAccordionItem
-          label={tr("User Status")}
-          isExpanded={expandedFilterSections.has("userStatus")}
-          onToggle={() => toggleFilterSection("userStatus")}
-        >
-          <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-            {toOptions("userStatuses", "All").map((opt) => (
-              <button
-                key={opt.value}
-                onClick={() => { setUserStatusFilter(String(opt.value)); setItemPage(1); }}
-                className={filterOptionClass(userStatusFilter === opt.value)}
-              >
-                <span className="text-xs">{optionText(opt)}</span>
-                {userStatusFilter === opt.value && <Check size={16} className="text-emerald-500" />}
-              </button>
-            ))}
-          </div>
-        </FilterAccordionItem>
-        <FilterAccordionItem
-          label={tr("Decision")}
-          isExpanded={expandedFilterSections.has("decision")}
-          onToggle={() => toggleFilterSection("decision")}
-        >
-          <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-            {toOptions("decisions", "All").map((opt) => (
-              <button
-                key={opt.value}
-                onClick={() => { setDecisionFilter(String(opt.value)); setItemPage(1); }}
-                className={filterOptionClass(decisionFilter === opt.value)}
-              >
-                <span className="text-xs">{optionText(opt)}</span>
-                {decisionFilter === opt.value && <Check size={16} className="text-emerald-500" />}
-              </button>
-            ))}
-          </div>
-        </FilterAccordionItem>
-      </FilterDrawer>
+        onApplied={() => setItemPage(1)}
+        fields={[
+          { id: "userStatusFilter", label: tr("User Status"), value: userStatusFilter, options: toOptions("userStatuses", "All"), onChange: (value: string) => setUserStatusFilter(value) },
+          { id: "decisionFilter", label: tr("Decision"), value: decisionFilter, options: toOptions("decisions", "All"), onChange: (value: string) => setDecisionFilter(value) },
+        ]}
+      />
 
       <DecisionModal
         item={decisionTarget?.item ?? null}

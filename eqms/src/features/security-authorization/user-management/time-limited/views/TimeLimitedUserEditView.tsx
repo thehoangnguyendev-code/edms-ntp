@@ -55,7 +55,7 @@ export const TimeLimitedUserEditView: React.FC = () => {
 
   const startAt = toTimeLimitedUserIsoInstant(startDisplay);
   const endAt = toTimeLimitedUserIsoInstant(endDisplay);
-  const isDirty = useMemo(() => Boolean(grant) && (startAt !== grant.startAt || endAt !== grant.endAt || notifyEmailOnExpiry !== grant.notifyEmailOnExpiry || reason.trim() !== (grant.reason ?? "")), [endAt, grant, notifyEmailOnExpiry, reason, startAt]);
+  const isDirty = useMemo(() => !!grant && (startAt !== grant.startAt || endAt !== grant.endAt || notifyEmailOnExpiry !== grant.notifyEmailOnExpiry || reason.trim() !== (grant.reason ?? "")), [endAt, grant, notifyEmailOnExpiry, reason, startAt]);
   const canSave = Boolean(grant && grant.status === "ACTIVE" && startAt && endAt && startAt <= endAt && isDirty && !saving);
   // Leaving with a change that was not saved asks first (Cancel, the breadcrumb, the sidebar, a reload); the move after a successful Save is not a leave.
   const { go, modal: leaveModal } = useLeaveGuard(isDirty, "Edit Time-Limited User", "the previous page");

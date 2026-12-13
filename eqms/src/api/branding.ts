@@ -71,6 +71,7 @@ export function slideTexts(slide: LoginCarouselSlide, language: string): { label
 }
 
 export interface PublicBranding {
+  buttonAppearance?: import('@/config/button-appearance').ButtonAppearance;
   loadingStyle?: import('@/config/loading').LoadingStyle;
   loadingColor?: string;
   compactDesktopFilters?: boolean;
@@ -108,6 +109,10 @@ export interface PublicBranding {
   notificationInboxLayout?: 'TABS' | 'TIMELINE';
   /** How the stat cards of every screen are drawn. */
   statCardStyle?: 'STRIP' | 'TINT';
+  /** How the filter drawer of a list is drawn on a phone or tablet: ACCORDION (default) or RAIL. Chosen by the administrator. */
+  mobileFilterLayout?: 'ACCORDION' | 'RAIL';
+  /** How the assistant shows that it is reading the screen: TRACE (default), RIPPLE, COMET or FLOW. Chosen by the administrator. */
+  assistantScanStyle?: 'TRACE' | 'RIPPLE' | 'COMET' | 'FLOW';
   auditTabTimelineStyle?: 'RAIL' | 'CENTER' | 'COMPACT' | 'SCROLL_LIT';
   /** How the folders of the Knowledge Base are named: FULL (the name, default) or ABBREVIATION. Chosen by the administrator. */
   knowledgeFolderNames?: 'FULL' | 'ABBREVIATION';

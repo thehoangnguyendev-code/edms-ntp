@@ -2286,8 +2286,8 @@ const selectedPlaceholderType = inferPlaceholderType(selectedStylePlaceholder);
                           className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-slate-100/70"
                         >
                           <div className="min-w-0">
-                            <p className={TYPOGRAPHY.cardSectionTitle}>{tr(group.title)}</p>
-                            <p className={cn(TYPOGRAPHY.helpText, "hidden sm:block mt-0.5")}>{tr(group.description)}</p>
+                            <p className={TYPOGRAPHY.cardSectionTitle}>{tr(group.title ?? "")}</p>
+                            <p className={cn(TYPOGRAPHY.helpText, "hidden sm:block mt-0.5")}>{tr(group.description ?? "")}</p>
                           </div>
                           <div className="flex shrink-0 items-center gap-2">
                             <Badge color="slate">{(group.items || []).length}</Badge>

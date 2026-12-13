@@ -177,3 +177,37 @@ describe("CompletionHeatmap", () => {
     await waitFor(() => expect(onNearEnd).toHaveBeenCalled());
   });
 });
+
+describe("TrainingMatrixGrid for the matrix of one person", () => {
+  const person: TrainingPosition[] = [{ id: "r1", code: "SM-QM", name: "Quality Manager (Do Anh Tuan)" }];
+  const own: TrainingMatrixRow[] = [
+    { rowGroup: "DEPARTMENT_GENERAL", topicText: "Orientation", annualRequired: false, positionIds: ["r1"] },
+    { rowGroup: "SOP", documentId: "d1", documentNumber: "SOP.0003", documentName: "Training", annualRequired: false, positionIds: ["r1"] },
+  ];
+  const show = (editing: boolean, onToggle = vi.fn()) =>
+    render(<TrainingMatrixGrid person rows={own} positions={person} editing={editing} onToggle={onToggle} onAnnual={vi.fn()} onRemove={vi.fn()} />);
+
+  it("shows the department table with one column for the person, in one list numbered through", () => {
+    show(false);
+    expect(screen.getByText("Work Position")).toBeTruthy();
+    expect(screen.getByRole("columnheader", { name: "Quality Manager (Do Anh Tuan)" })).toBeTruthy();
+    expect(screen.queryByRole("columnheader", { name: /All\s*employees/ })).toBeNull();
+    expect(screen.queryByText("General training of the department")).toBeNull();
+    expect(screen.queryByText("SOP for each Work Position")).toBeNull();
+    expect(screen.queryByText("Only Work Positions with a requirement")).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Work Position" })).toBeNull();
+    const body = screen.getAllByRole("row").filter((r) => r.hasAttribute("data-table-row"));
+    expect(body.map((r) => within(r).getAllByRole("cell")[0].textContent)).toEqual(["1", "2"]);
+  });
+
+  it("keeps every tick of the person fixed while editing, and still removes a row", () => {
+    const onToggle = vi.fn();
+    show(true, onToggle);
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.getAllByLabelText("Required")).toHaveLength(2);
+    fireEvent.click(screen.getAllByRole("button", { name: "More actions" })[0]);
+    expect(screen.getByText("Remove row")).toBeTruthy();
+    expect(screen.queryByText(/Training unit:/)).toBeNull();
+    expect(onToggle).not.toHaveBeenCalled();
+  });
+});

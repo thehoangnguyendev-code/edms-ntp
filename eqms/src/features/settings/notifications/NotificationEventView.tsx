@@ -131,8 +131,8 @@ const EMPTY: Form = {
 const FIELD_LABEL: Record<Field, string> = {
   get title() { return tr("In-app title"); },
   get summary() { return tr("In-app message"); },
-  subject: "Email subject",
-  body: "Email message",
+  get subject() { return tr("Email subject"); },
+  get body() { return tr("Email message"); },
   get label() { return tr("Button label"); },
 };
 

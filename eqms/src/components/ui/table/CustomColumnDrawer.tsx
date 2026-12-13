@@ -11,6 +11,10 @@ import { IconLock, IconPin, IconPinnedOff } from "@tabler/icons-react";
 import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { useLanguage, tr, trFormat } from "@/i18n";
 
+/** Every row of the drawer, movable or fixed, is this high, whatever it holds (a switch, a pin button or only a lock). */
+const ROW_HEIGHT = "min-h-[50px]";
+const FIXED_ROW = `flex ${ROW_HEIGHT} items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3`;
+
 interface CustomColumnDrawerProps {
   columns: CustomizableColumn[];
   onApply: (columns: CustomizableColumn[]) => void | Promise<void>;
@@ -175,18 +179,18 @@ export const CustomColumnDrawer: React.FC<CustomColumnDrawerProps> = ({
             items={visibleMovable}
             onReorder={reorder}
             header={visibleLocked.map((column) => (
-              <div key={column.id} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
+              <div key={column.id} className={FIXED_ROW}>
                 <IconLock aria-label={tr("Always visible")} className="h-4 w-4 shrink-0 text-slate-400" />
                 <span className="min-w-0 flex-1 truncate text-sm text-slate-800">{tr(column.label)}</span>
-                {allowPin && (column.id === "no" || column.id === "expand") && (
+                {allowPin && (column.rowNumber || column.id === "expand") && (
                   <Button
                     type="button"
                     variant="ghost"
                     size="icon-sm"
+                    className={cn("h-7 w-7 md:h-7 md:w-7", column.pinned ? "text-emerald-600" : "text-slate-400")}
                     aria-label={`${column.pinned ? tr("Unpin") : tr("Pin")} ${tr(column.label)}`}
                     aria-pressed={Boolean(column.pinned)}
                     onClick={() => update(column.id, { pinned: !column.pinned })}
-                    className={column.pinned ? "text-emerald-600" : "text-slate-400"}
                   >
                     {column.pinned ? <IconPin className="h-4 w-4" /> : <IconPinnedOff className="h-4 w-4" />}
                   </Button>
@@ -196,6 +200,7 @@ export const CustomColumnDrawer: React.FC<CustomColumnDrawerProps> = ({
             footer={visibleFixed.map((column) => (
               <LockedRow key={column.id} label={tr(column.label)} />
             ))}
+            rowClassName={ROW_HEIGHT}
             renderRow={(column) => (
               <div className="flex items-center gap-2">
                 {allowPin && <button
@@ -238,7 +243,7 @@ export const CustomColumnDrawer: React.FC<CustomColumnDrawerProps> = ({
 
 /** A row the user cannot change: it shows a lock and no switch. */
 const LockedRow: React.FC<{ label: string }> = ({ label }) => (
-  <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
+  <div className={FIXED_ROW}>
     <IconLock aria-label={tr("Fixed column")} className="h-4 w-4 shrink-0 text-slate-400" />
     <span className="min-w-0 flex-1 truncate text-sm text-slate-800">{label}</span>
   </div>

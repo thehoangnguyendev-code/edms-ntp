@@ -83,7 +83,7 @@ export const FUNCTIONS: [string, string, string, string?, string?, string[]?][] 
   ["sec-access-explorer", "Who Has This Permission", "Ai đang có quyền này", "tra quyền who can"],
   ["sec-access-profiles", "Create Access Profile", "Tạo hồ sơ truy cập", "vai trò role phân quyền gán quyền"],
   ["sec-permission-sets", "Create Permission Set", "Tạo bộ quyền", "nhóm quyền permission group", "sets"],
-  ["sec-sod", "Edit Revision Integrity Rules", "Sửa quy tắc toàn vẹn bản sửa đổi", "toàn vẹn bản sửa đổi tài liệu document revision integrity tách nhiệm vụ", "same-record"],
+  ["sec-sod", "Edit Separation Rules", "Sửa quy tắc phân tách nhiệm vụ", "toàn vẹn bản sửa đổi tài liệu document revision integrity tách nhiệm vụ", "same-record"],
   ["sec-sod", "Create Conflict Rule", "Tạo quy tắc xung đột", "tách nhiệm vụ segregation of duties", "constraints"],
   ["sec-sod-violation-review", "Review SoD Violations", "Rà soát vi phạm tách nhiệm vụ", "xung đột quyền conflict"],
   ["sec-access-review", "Start Access Review Campaign", "Tạo đợt rà soát quyền", "rà soát định kỳ recertification", "campaigns"],

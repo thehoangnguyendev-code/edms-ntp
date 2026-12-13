@@ -88,6 +88,8 @@ public class TrainingAssessmentLibraryService {
     }
     public record ApproveRequest(String signatureToken, String reason) {}
     public record ReasonRequest(String reason) {}
+    /** The signature is needed for an effective assessment only. */
+    public record ObsoleteRequest(String reason, String signatureToken) {}
     public record ChooseRequest(UUID assessmentId, UUID sessionId) {
         public ChooseRequest(UUID assessmentId) { this(assessmentId, null); }
     }
@@ -136,7 +138,7 @@ public class TrainingAssessmentLibraryService {
     /** Who may create an assessment: a person who manages their own, or all of them. */
     private boolean designer(UserAccount actor) { return access.has(actor, MANAGE, MANAGE_ALL); }
 
-    /** Who may change, delete, send for approval or give a new revision to ONE assessment: manage_all, or manage and the person created it. Managing never approves. */
+    /** Who may change, obsolete a draft of, send for approval or give a new revision to ONE assessment: manage_all, or manage and the person created it. Managing never approves. */
     private boolean canManage(UserAccount actor, Object createdBy) {
         return access.has(actor, MANAGE_ALL) || (access.has(actor, MANAGE) && actor != null && actor.getId() != null && actor.getId().equals(createdBy));
     }
@@ -186,6 +188,8 @@ public class TrainingAssessmentLibraryService {
         args.add((safePage - 1) * safeLimit);
         List<Map<String, Object>> rows = jdbc.queryForList("""
             select d.id, d.created_by, d.code, d.version_no, d.revision_number, d.name, d.kind, d.status, d.created_at, d.updated_at, u.full_name as updated_by_name, d.approved_at, a.full_name as approved_by_name,
+                   (select count(*) from training_activities t where t.assessment_def_id = d.id) as used_by_activities,
+                   exists (select 1 from training_assessment_defs o where o.code = d.code and o.status in ('DRAFT', 'PENDING_APPROVAL')) as has_open,
                    (select count(*) from training_assessment_def_items i where i.def_id = d.id) as item_count,
                    case when d.kind = 'CHECKLIST' then null else (select coalesce(sum(i.points), 0) from training_assessment_def_items i where i.def_id = d.id) end as max_score
             """ + from + where + TrainingRows.orderBy(sortBy, sortDirection, Map.of("code", "d.code", "name", "d.name", "kind", "d.kind", "status", "d.status", "updatedAt", "d.updated_at", "updatedBy", "u.full_name", "revision", "d.version_no", "versionNo", "d.version_no", "itemCount", "item_count", "maxScore", "max_score"), "d.updated_at desc") + " limit ? offset ?", args.toArray());
@@ -197,8 +201,9 @@ public class TrainingAssessmentLibraryService {
             boolean mine = canManage(actor, row.get("created_by"));
             actions.put("continueDraft", mine && "DRAFT".equals(row.get("status")));
             actions.put("review", approve && "PENDING_APPROVAL".equals(row.get("status")));
-            // the same rule as the Delete Draft button of the detail page (the server checks it again on the delete)
-            actions.put("delete", mine && "DRAFT".equals(row.get("status")));
+            // the same rule as the Obsolete button of the detail page (the server checks it again)
+            actions.put("obsolete", (mine && "DRAFT".equals(row.get("status"))) || (approve && "EFFECTIVE".equals(row.get("status")) && !Boolean.TRUE.equals(row.remove("has_open"))));
+            row.remove("has_open");
             // the same rule as the Submit for Approval button of the detail page: a draft with at least one question or line
             actions.put("submit", mine && "DRAFT".equals(row.get("status")) && row.get("item_count") instanceof Number n && n.longValue() > 0);
             row.put("actions", actions);
@@ -269,7 +274,14 @@ public class TrainingAssessmentLibraryService {
     }
 
     static String nextDraftRevision(String effectiveRevision) {
-        return major(effectiveRevision) + ".0.1";
+        return nextDraftRevision(effectiveRevision, List.of());
+    }
+
+    /** {@code used}: every revision number of the assessment. An obsoleted draft keeps its number, so the next draft takes the one after it. */
+    static String nextDraftRevision(String effectiveRevision, List<String> used) {
+        String prefix = major(effectiveRevision) + ".0.";
+        int last = used.stream().filter(r -> r.startsWith(prefix)).mapToInt(r -> Integer.parseInt(r.substring(prefix.length()))).max().orElse(0);
+        return prefix + (last + 1);
     }
 
     private static int major(String revision) {
@@ -292,7 +304,7 @@ public class TrainingAssessmentLibraryService {
     /** The buttons follow the decision of the Hybrid engine (EngineCapabilities); the keys that name no action stay as the hints were. */
     private Map<String, Object> withEngine(UserAccount actor, Map<String, Object> row, Map<String, Object> caps) {
         return engineCapabilities == null ? caps : engineCapabilities.apply(actor, "TRAINING_ASSESSMENT", (UUID) row.get("id"), caps,
-                Map.of("edit", "UPDATE", "delete", "DELETE", "returnToDraft", "RETURN_TO_DRAFT", "approve", "APPROVE"), Map.of("submit", "SUBMIT", "upgradeRevision", "UPGRADE_REVISION"));
+                Map.of("edit", "UPDATE", "obsolete", "OBSOLETE", "returnToDraft", "RETURN_TO_DRAFT", "approve", "APPROVE"), Map.of("submit", "SUBMIT", "upgradeRevision", "UPGRADE_REVISION"));
     }
 
     private Map<String, Object> detail(UserAccount actor, Map<String, Object> def) {
@@ -309,23 +321,24 @@ public class TrainingAssessmentLibraryService {
         out.put("essayNumbering", def.get("essay_numbering"));
         out.put("instructions", def.get("instructions"));
         out.put("approvedByName", name(def.get("approved_by")));
+        out.put("obsoletedByName", name(def.get("obsoleted_by")));
         Integer used = jdbc.queryForObject("select count(*) from training_activities where assessment_def_id = ?", Integer.class, id);
         out.put("usedByActivities", used == null ? 0 : used);
         String status = String.valueOf(def.get("status"));
         boolean draft = "DRAFT".equals(status);
         boolean pending = "PENDING_APPROVAL".equals(status);
-        boolean open = Integer.valueOf(1).equals(jdbc.queryForObject("select count(*) from training_assessment_defs where code = ? and status in ('DRAFT', 'PENDING_APPROVAL')", Integer.class, def.get("code")));
+        boolean open = openRevision(def.get("code"));
         boolean apart = !actor.getId().equals(def.get("created_by")) && !actor.getId().equals(def.get("updated_by")) && !actor.getId().equals(def.get("submitted_by"));
         Map<String, Object> caps = new LinkedHashMap<>();
         boolean mine = canManage(actor, def.get("created_by"));
         caps.put("edit", mine && draft);
-        caps.put("delete", mine && draft);
+        caps.put("obsolete", (mine && draft) || (approver(actor) && "EFFECTIVE".equals(status) && !open));
         caps.put("submit", mine && draft && !items.isEmpty());
         caps.put("returnToDraft", (mine || approver(actor)) && pending);
         caps.put("approve", approver(actor) && pending && apart);
         caps.put("upgradeRevision", mine && "EFFECTIVE".equals(status) && !open);
         out.put("capabilities", withEngine(actor, def, caps));
-        out.put("workflow", TrainingWorkflows.assessment(status));
+        out.put("workflow", TrainingWorkflows.assessment(status, def.get("approved_at") != null));
         // Why the approval is not offered to a person who may approve in general (shown instead of hiding the button without a word).
         out.put("approveBlocker", approver(actor) && pending && !apart ? TrainingApprovalService.SEGREGATION : null);
         return out;
@@ -588,23 +601,42 @@ public class TrainingAssessmentLibraryService {
         return values;
     }
 
-    /** A draft that is not wanted any more. Approved versions are never deleted. */
+    /**
+     * An assessment is never deleted. A draft that is not wanted any more is obsoleted by who may manage it; an effective one, with no draft or pending revision of its number, by who may approve,
+     * with a signature. Its number and revision stay used.
+     */
     @Transactional
-    public Map<String, Object> delete(UserAccount actor, UUID id, ReasonRequest request) {
-        return shadow.around(actor, "TRAINING_ASSESSMENT", id, "DELETE", true, () -> deleteInner(actor, id, request));
+    public Map<String, Object> obsolete(UserAccount actor, UUID id, ObsoleteRequest request) {
+        return shadow.around(actor, "TRAINING_ASSESSMENT", id, "OBSOLETE", true, () -> obsoleteInner(actor, id, request));
     }
 
-    private Map<String, Object> deleteInner(UserAccount actor, UUID id, ReasonRequest request) {
-        // who may do this (permission, and for the approval a person other than the author, the updater and the submitter) is decided by the Hybrid engine (TrainingShadow, TRAINING_ASSESSMENT)
+    private Map<String, Object> obsoleteInner(UserAccount actor, UUID id, ObsoleteRequest request) {
         Map<String, Object> def = lock(id);
-        requireCanManage(actor, def);
-        if (!"DRAFT".equals(def.get("status"))) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_ASSESSMENT_NOT_DRAFT");
-        if (request == null || request.reason() == null || request.reason().isBlank()) throw new IllegalArgumentException("TRAINING_REASON_REQUIRED");
-        Map<String, Object> removed = recorded(id);
-        jdbc.update("delete from training_assessment_defs where id = ?", id);
-        audit.logAs(actor, TYPE, def.get("code") + " " + def.get("revision_number"), id, "TRAINING_ASSESSMENT_DELETED", "DRAFT", null, def.get("code") + " " + def.get("revision_number") + ": " + request.reason().trim(),
-                com.eqms.util.AuditChanges.with("Reason for Deleting", request.reason(), com.eqms.util.AuditChanges.diff(removed, null).toArray(com.eqms.dto.audittrail.AuditTrailChangeResponse[]::new)));
-        return Map.of("deleted", true);
+        String status = String.valueOf(def.get("status"));
+        boolean effective = "EFFECTIVE".equals(status);
+        if (!effective && !"DRAFT".equals(status)) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_ASSESSMENT_CANNOT_OBSOLETE");
+        if (!effective) requireCanManage(actor, def);
+        else if (!approver(actor)) throw new SecurityException(TrainingAccess.DENIED);
+        if (effective && openRevision(def.get("code"))) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_ASSESSMENT_CANNOT_OBSOLETE");
+        if (request == null || request.reason() == null || request.reason().isBlank() || request.reason().length() > 2000) throw new IllegalArgumentException("TRAINING_REASON_REQUIRED");
+        String label = def.get("code") + " " + def.get("revision_number");
+        String reason = request.reason().trim();
+        UUID signature = null;
+        if (effective) {
+            if (request.signatureToken() == null || request.signatureToken().isBlank()) throw new IllegalArgumentException("TRAINING_SIGNATURE_REQUIRED");
+            signature = signatures.createEntitySignature(TYPE, id, label, actor, request.signatureToken(), "TRAINING_ASSESSMENT_OBSOLETED", reason, null, null, null).getId();
+        }
+        jdbc.update("update training_assessment_defs set status = 'OBSOLETED', obsoleted_by = ?, obsoleted_at = now(), obsolete_reason = ?, obsolete_signature_id = ?, version = version + 1 where id = ?",
+                actor.getId(), reason, signature, id);
+        audit.logAs(actor, TYPE, label, id, "TRAINING_ASSESSMENT_OBSOLETED", status, "OBSOLETED", label + ": " + reason,
+                List.of(TrainingStore.change("Reason for Obsoleting", null, reason)));
+        return detail(actor, row(id));
+    }
+
+    /** A draft or pending revision of this number. */
+    private boolean openRevision(Object code) {
+        Integer count = jdbc.queryForObject("select count(*) from training_assessment_defs where code = ? and status in ('DRAFT', 'PENDING_APPROVAL')", Integer.class, code);
+        return count != null && count > 0;
     }
 
     /** The designer sends the draft for approval; it can no longer be changed until it is returned. */
@@ -657,7 +689,8 @@ public class TrainingAssessmentLibraryService {
         String label = def.get("code") + " " + approvedRevision;
         String reason = request.reason() == null || request.reason().isBlank() ? "Training Management: assessment approved" : request.reason().trim();
         UUID signature = signatures.createEntitySignature(TYPE, id, label, actor, request.signatureToken(), "TRAINING_ASSESSMENT_APPROVED", reason, null, null, null).getId();
-        jdbc.update("update training_assessment_defs set status = 'OBSOLETED' where code = ? and status = 'EFFECTIVE'", def.get("code"));
+        jdbc.update("update training_assessment_defs set status = 'OBSOLETED', obsoleted_by = ?, obsoleted_at = now(), obsolete_reason = ? where code = ? and status = 'EFFECTIVE'",
+                actor.getId(), "Replaced by revision " + approvedRevision, def.get("code"));
         jdbc.update("update training_assessment_defs set status = 'EFFECTIVE', revision_number = ?, approved_by = ?, approved_at = now(), approval_signature_id = ?, version = version + 1 where id = ?", approvedRevision, actor.getId(), signature, id);
         audit.logAs(actor, TYPE, label, id, "TRAINING_ASSESSMENT_APPROVED", "PENDING_APPROVAL", "EFFECTIVE", label + ": " + def.get("name"));
         return detail(actor, row(id));
@@ -678,14 +711,16 @@ public class TrainingAssessmentLibraryService {
         if (drafts != null && drafts > 0) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_ASSESSMENT_DRAFT_EXISTS");
         Integer next = jdbc.queryForObject("select max(version_no) + 1 from training_assessment_defs where code = ?", Integer.class, def.get("code"));
         UUID created = UUID.randomUUID();
+        String draftRevision = nextDraftRevision(String.valueOf(def.get("revision_number")),
+                jdbc.queryForList("select revision_number from training_assessment_defs where code = ?", String.class, def.get("code")));
         jdbc.update("insert into training_assessment_defs(id, code, version_no, revision_number, name, kind, duration_minutes, essay_numbering, created_by, updated_by, instructions) values (?,?,?,?,?,?,?,?,?,?,?)",
-                created, def.get("code"), next, nextDraftRevision(String.valueOf(def.get("revision_number"))), def.get("name"), def.get("kind"), def.get("duration_minutes"), def.get("essay_numbering"), actor.getId(), actor.getId(), def.get("instructions"));
+                created, def.get("code"), next, draftRevision, def.get("name"), def.get("kind"), def.get("duration_minutes"), def.get("essay_numbering"), actor.getId(), actor.getId(), def.get("instructions"));
         jdbc.update("""
             insert into training_assessment_def_items(id, def_id, item_no, kind, prompt, options, correct, points, model_answer, option_layout, answer_lines, image, section_title)
             select gen_random_uuid(), ?, item_no, kind, prompt, options, correct, points, model_answer, option_layout, answer_lines, image, section_title from training_assessment_def_items where def_id = ?
             """, created, id);
-        audit.logAs(actor, TYPE, def.get("code") + " " + nextDraftRevision(String.valueOf(def.get("revision_number"))), created, "TRAINING_ASSESSMENT_NEW_VERSION", "EFFECTIVE", "DRAFT", def.get("code") + " " + nextDraftRevision(String.valueOf(def.get("revision_number"))) + " from " + def.get("revision_number"),
-                List.of(TrainingStore.change("Revision", def.get("revision_number"), nextDraftRevision(String.valueOf(def.get("revision_number"))))));
+        audit.logAs(actor, TYPE, def.get("code") + " " + draftRevision, created, "TRAINING_ASSESSMENT_NEW_VERSION", "EFFECTIVE", "DRAFT", def.get("code") + " " + draftRevision + " from " + def.get("revision_number"),
+                List.of(TrainingStore.change("Revision", def.get("revision_number"), draftRevision)));
         return detail(actor, row(created));
     }
 

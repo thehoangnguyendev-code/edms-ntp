@@ -6,7 +6,10 @@ import { tr } from "@/i18n";
 /** Today is read in the time zone of the site (UTC+7), so that the screen and the server agree on what "overdue" means.
  * An Effective document whose periodic review date is before today (SOP.0001 5.3.6). The server holds the same rule in its overdue reminder. */
 export const isReviewOverdue = (statusCode: string | undefined | null, reviewDate: string | undefined | null, today: string = todayInSiteZone()): boolean =>
-  statusCode === "ACTIVE" && !!reviewDate && reviewDate.slice(0, 10) < today;
+  statusCode === "ACTIVE" && !!reviewDate && asIso(reviewDate) < today;
+
+/** The screen receives the date as dd/MM/yyyy and the lists as yyyy-MM-dd; both are compared as yyyy-MM-dd. */
+const asIso = (date: string): string => date.replace(/^(\d{2})\/(\d{2})\/(\d{4}).*$/, "$3-$2-$1").slice(0, 10);
 
 /**
  * DC-DUTY-REMINDERS-2026-12-01 (owner decision): when somebody opens an Effective document whose periodic review is overdue, a warning says so. It is only a warning: the person closes it and reads on

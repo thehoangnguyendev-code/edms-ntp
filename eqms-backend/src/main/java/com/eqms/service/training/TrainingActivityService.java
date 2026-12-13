@@ -582,8 +582,12 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         args.add(sessionId);
         String scope = "";
         if (!access.allDepartments(actor)) {
-            scope = " and lower(trim(u.department)) = lower(trim(?))";
+            // also the people kept under the department of the organizer without one of their own (senior management under QA, DEC-TRAINING-2026-12-12-01)
+            scope = " and (lower(trim(u.department)) = lower(trim(?)) or exists (select 1 from training_person_positions sp join training_job_roles sr on sr.id = sp.position_id and sr.holder_user_id = u.id"
+                    + " where sp.person_user_id = u.id and sp.valid_to is null and sr.department_id = ?))";
             args.add(actor.getDepartment() == null ? "" : actor.getDepartment());
+            UUID ownDepartment = access.departmentOf(actor);
+            args.add(ownDepartment == null ? new UUID(0L, 0L) : ownDepartment);
         }
         String sql = """
             select * from (
@@ -597,7 +601,10 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
                    where c.row_id = r.id
                   union
                   select u2.id, null::varchar from departments dp join app_users u2 on lower(trim(u2.department)) = lower(trim(dp.name))
-                   where dp.id = r.department_id and r.all_employees) rp on true
+                   where dp.id = r.department_id and r.all_employees
+                  union
+                  select hp.person_user_id, null::varchar from training_person_positions hp join training_job_roles hr on hr.id = hp.position_id and hr.holder_user_id is not null join app_users u4 on u4.id = hp.person_user_id
+                   where hp.valid_to is null and hr.department_id = r.department_id and r.all_employees and (r.row_group <> 'DEPARTMENT_GENERAL' or nullif(trim(u4.department), '') is not null)) rp on true
                 join app_users u on u.id = rp.person_id and u.status = 'Active'
                 left join documents md on md.id = r.document_id
                 cross join lateral training_requirement_state(u.id, md.document_number, r.topic_text, r.annual_required) st

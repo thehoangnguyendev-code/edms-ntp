@@ -66,7 +66,7 @@ export const formatAuditActionLabel = (action: string) => {
     .replace(/[_\s-]+/g, " ")
     .split(" ")
     .filter(Boolean)
-    .map((word) => LABEL_WORDS[word] ?? word.charAt(0).toUpperCase() + word.slice(1))
+    .map((word, index) => (word === "for" && index > 0 ? word : LABEL_WORDS[word] ?? word.charAt(0).toUpperCase() + word.slice(1)))
     .join(" "));
 };
 

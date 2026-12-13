@@ -1,12 +1,16 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { IconTrash } from "@tabler/icons-react";
+import { IconPencil, IconPin, IconPinned, IconPinnedOff, IconTrash } from "@tabler/icons-react";
 import { assistantApi, type AssistantConversation } from "@/api/assistant";
 import { AlertModal } from "@/components/ui/modal/AlertModal";
+import { Tooltip } from "@/components/ui/tooltip/Tooltip";
 import { useDebounce } from "@/hooks/useDebounce";
 import { tr, trFormat } from "@/i18n";
 import { formatDateTime } from "@/utils/format";
 
 const PAGE = 20;
+/** As long as the server takes. */
+const MAX_NAME = 80;
+const ROW_BUTTON = "grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700";
 
 /** The person's earlier conversations: searched and paged by the server. */
 export const AssistantHistory: React.FC<{ current: string | null; onOpen: (id: string) => void; onDeleted: (id: string) => void }> = ({ current, onOpen, onDeleted }) => {
@@ -16,6 +20,8 @@ export const AssistantHistory: React.FC<{ current: string | null; onOpen: (id: s
   const [page, setPage] = useState({ number: 0, total: 0 });
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
   const [deleting, setDeleting] = useState<AssistantConversation | null>(null);
+  /** The conversation whose name is being typed. */
+  const [renaming, setRenaming] = useState<{ id: string; title: string } | null>(null);
   // an answer to an earlier search that comes late is dropped
   const latest = useRef(0);
 
@@ -48,6 +54,22 @@ export const AssistantHistory: React.FC<{ current: string | null; onOpen: (id: s
     }
   };
 
+  // read again after a change: a pin moves the row
+  const change = async (id: string, body: { title?: string; pinned?: boolean }) => {
+    try {
+      await assistantApi.change(id, body);
+      await load(1);
+    } catch {
+      setState("failed");
+    }
+  };
+
+  const rename = (conversation: AssistantConversation) => {
+    const title = renaming?.title.trim();
+    setRenaming(null);
+    if (title && title !== conversation.title) void change(conversation.id, { title });
+  };
+
   return (
     <div className="space-y-2">
       <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr("Search conversations")} aria-label={tr("Search conversations")}
@@ -57,14 +79,43 @@ export const AssistantHistory: React.FC<{ current: string | null; onOpen: (id: s
         {rows.map((conversation) => (
           <li key={conversation.id} data-table-row={conversation.id}
             className={`flex items-center gap-1 rounded-lg border bg-white ${conversation.id === current ? "border-emerald-500" : "border-slate-200"}`}>
-            <button type="button" onClick={() => onOpen(conversation.id)} className="min-w-0 flex-1 rounded-lg px-3 py-2 text-left hover:bg-slate-50">
-              <span className="block truncate text-xs font-medium text-slate-800">{name(conversation)}</span>
-              <span className="block text-2xs text-slate-500">{formatDateTime(conversation.updatedAt)}</span>
-            </button>
-            <button type="button" aria-label={trFormat("Delete {name}", { name: name(conversation) })} onClick={() => setDeleting(conversation)}
-              className="mr-1 grid h-8 w-8 shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-600">
-              <IconTrash className="h-4 w-4" />
-            </button>
+            {renaming?.id === conversation.id ? (
+              <input autoFocus value={renaming.title} maxLength={MAX_NAME} aria-label={tr("Conversation name")}
+                onChange={(event) => setRenaming({ id: conversation.id, title: event.target.value })}
+                onBlur={() => setRenaming(null)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && !event.nativeEvent.isComposing) { event.preventDefault(); rename(conversation); }
+                  if (event.key === "Escape") { event.stopPropagation(); setRenaming(null); }
+                }}
+                className="m-1 h-9 min-w-0 flex-1 rounded-lg border border-emerald-500 bg-white px-2 text-xs text-slate-800 focus:outline-none" />
+            ) : (
+              <button type="button" onClick={() => onOpen(conversation.id)} className="min-w-0 flex-1 rounded-lg px-3 py-2 text-left hover:bg-slate-50">
+                <span className="flex min-w-0 items-center gap-1 text-xs font-medium text-slate-800">
+                  {conversation.pinned && <IconPinned className="h-3 w-3 shrink-0 text-emerald-600" aria-label={tr("Pinned")} />}
+                  <span className="truncate">{name(conversation)}</span>
+                </span>
+                <span className="block text-2xs text-slate-500">{formatDateTime(conversation.updatedAt)}</span>
+              </button>
+            )}
+            <div className="mr-1 flex shrink-0">
+              <Tooltip label={conversation.pinned ? tr("Unpin") : tr("Pin")}>
+                <button type="button" aria-label={trFormat(conversation.pinned ? "Unpin {name}" : "Pin {name}", { name: name(conversation) })}
+                  onClick={() => void change(conversation.id, { pinned: !conversation.pinned })} className={ROW_BUTTON}>
+                  {conversation.pinned ? <IconPinnedOff className="h-4 w-4" /> : <IconPin className="h-4 w-4" />}
+                </button>
+              </Tooltip>
+              <Tooltip label={tr("Rename")}>
+                <button type="button" aria-label={trFormat("Rename {name}", { name: name(conversation) })} onClick={() => setRenaming({ id: conversation.id, title: conversation.title })} className={ROW_BUTTON}>
+                  <IconPencil className="h-4 w-4" />
+                </button>
+              </Tooltip>
+              <Tooltip label={tr("Delete")}>
+                <button type="button" aria-label={trFormat("Delete {name}", { name: name(conversation) })} onClick={() => setDeleting(conversation)}
+                  className={`${ROW_BUTTON} hover:!bg-red-50 hover:!text-red-600`}>
+                  <IconTrash className="h-4 w-4" />
+                </button>
+              </Tooltip>
+            </div>
           </li>
         ))}
       </ul>

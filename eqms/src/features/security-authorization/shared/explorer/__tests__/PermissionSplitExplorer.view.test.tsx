@@ -1,9 +1,10 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // the filtered catalog comes from the server; here it is unreachable, so the explorer keeps the groups it was given
 vi.mock("@/api/settings", () => ({ settingsApi: { getPermissionCatalog: vi.fn().mockRejectedValue(new Error("offline")) } }));
 
+import { setCatalogLanguage } from "@/i18n";
 import { PermissionSplitExplorer } from "@/features/security-authorization/shared/explorer/PermissionSplitExplorer";
 import type { Permission, PermissionGroup } from "@/features/security-authorization/shared/permission-types";
 
@@ -127,5 +128,19 @@ describe("Permission explorer: cards and table", () => {
     expect(screen.getByRole("columnheader", { name: "No." })).toBeTruthy(); // the numbers stay
     expect(screen.getAllByRole("row")).toHaveLength(1 + 1); // only the granted permission of the module
     expect(screen.queryByText("Manage Business Units")).toBeNull();
+  });
+});
+
+describe("Permission explorer: search", () => {
+  it("finds a permission by the Vietnamese words the screen shows, not only by the English ones", async () => {
+    await renderExplorer();
+    setCatalogLanguage("vi"); // after opening the module: the chips are translated too
+    try {
+      fireEvent.change(screen.getByRole("textbox"), { target: { value: "xem đơn vị" } });
+      await waitFor(() => expect(screen.queryByText("settings.business_unit.manage")).toBeNull());
+      expect(screen.getByText("settings.business_unit.view", { selector: "button *" })).toBeTruthy();
+    } finally {
+      setCatalogLanguage("en");
+    }
   });
 });

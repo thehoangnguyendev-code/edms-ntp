@@ -13,7 +13,8 @@ import { TablePagination } from "@/components/ui/table/TablePagination";
 import { TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { FullPageLoading, SectionLoading } from "@/components/ui/loading/Loading";
 import { ClearFiltersButton, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
-import { FilterDrawer, FilterAccordionItem } from "@/components/ui/filter/FilterDrawer";
+import { FilterDrawer } from "@/components/ui/filter/FilterDrawer";
+import { rangeSummary, selectionSummary } from "@/components/ui/filter/filterSummary";
 import { ConfiguredDesktopFilters } from "@/components/ui/filter/ConfiguredDesktopFilters";
 import { FilterSearchInput } from "@/components/ui/filter/FilterSearchInput";
 import { DateRangePicker } from "@/components/ui/datetime-picker/DateRangePicker";
@@ -67,7 +68,6 @@ export const OnlineRecordsView: React.FC = () => {
   const [totalPages, setTotalPages] = useState(1);
   const [sort, setSort] = useViewState<{ key: SortKey; direction: "asc" | "desc" }>("OnlineRecordsView.sort", { key: "recordNo", direction: "desc" });
   const [drawer, setDrawer] = useState(false);
-  const [expanded, setExpanded] = useState<Set<string>>(new Set(["status"]));
   const set = (key: keyof Filters) => (value: string) => setFilters((all) => ({ ...all, [key]: value }));
 
   // the record may have moved on in the tab of the editor
@@ -200,13 +200,6 @@ export const OnlineRecordsView: React.FC = () => {
     setFilters(EMPTY);
     setPage(1);
   };
-  const toggleSection = (id: string) =>
-    setExpanded((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
   const searchInput = <FilterSearchInput aria-label={tr("Search records")} placeholder={tr("Record or document number, name...")} value={search} onChange={setSearch} />;
 
   return (
@@ -242,16 +235,16 @@ export const OnlineRecordsView: React.FC = () => {
               </div>
             </div>
           </ConfiguredDesktopFilters>
-          <FilterDrawer isOpen={drawer} onClose={() => setDrawer(false)} onClear={clear} onApply={() => setDrawer(false)}>
-            {selects.map((s) => (
-              <FilterAccordionItem key={s.id} label={s.label} isExpanded={expanded.has(s.id)} onToggle={() => toggleSection(s.id)}>
-                <div className="pb-4 pt-2">{select(s)}</div>
-              </FilterAccordionItem>
-            ))}
-            <FilterAccordionItem label={tr("Last Approved Date Range")} isExpanded={expanded.has("approved")} onToggle={() => toggleSection("approved")}>
-              <div className="pb-4 pt-2">{dateRange}</div>
-            </FilterAccordionItem>
-          </FilterDrawer>
+          <FilterDrawer
+            isOpen={drawer}
+            onClose={() => setDrawer(false)}
+            onClear={clear}
+            onApplied={() => setPage(1)}
+            fields={[
+              ...selects.map((s) => ({ id: s.id, label: s.label, value: filters[s.id], options: s.options, onChange: (value: string) => set(s.id)(value) })),
+              { id: "approved", type: "dateRange", label: tr("Last Approved Date Range"), from: filters.approvedFrom, to: filters.approvedTo, onChange: (from, to) => { set("approvedFrom")(from); set("approvedTo")(to); } },
+            ]}
+          />
           <div className="relative flex flex-1 flex-col">
             {loading && hasLoaded && (
               <div className="absolute inset-0 z-20 flex items-center justify-center rounded-xl bg-white/40 backdrop-blur-[4px]"><SectionLoading text={tr("Searching...")} minHeight="150px" /></div>

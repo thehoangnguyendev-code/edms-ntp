@@ -1,4 +1,3 @@
-import { optionText } from "@/components/ui/select/Select";
 import { useViewState } from "@/hooks/useViewState";
 import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
 import React, { useEffect, useState } from "react";
@@ -6,7 +5,6 @@ import { useNavigate } from "react-router-dom";
 import { PortalDropdownMenu } from "@/components/ui/dropdown";
 import {
   AlertTriangle,
-  Check,
   ChevronDown,
   ChevronUp,
   Lock,
@@ -17,13 +15,12 @@ import {
 } from "lucide-react";
 import { AlertModal } from "@/components/ui/modal/AlertModal";
 import { Badge } from "@/components/ui/badge/Badge";
-import { FilterAccordionItem, FilterDrawer } from "@/components/ui/filter/FilterDrawer";
+import { FilterDrawer } from "@/components/ui/filter/FilterDrawer";
 import { Button } from "@/components/ui/button/Button";
 import { Select } from "@/components/ui/select/Select";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { DataTable, useCustomColumnLayout, type DataTableAction, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
-import { cn } from "@/components/ui/utils";
 import { IconFilter2, IconPencilMinus, IconToggleLeft, IconToggleRight } from "@tabler/icons-react";
 import { documentNameFormatApi } from "@/features/settings/api/documentNameFormats";
 import { usePortalDropdown } from "@/hooks/usePortalDropdown";
@@ -51,7 +48,6 @@ export const DocumentComponentsTab: React.FC = () => {
   const [showToggleModal, setShowToggleModal] = useState(false);
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
   const [statusFilter, setStatusFilter] = useViewState<"All" | "Active" | "Inactive">("DocumentComponentsTab.statusFilter", "All");
-  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(["status"]));
   const { showToast } = useToast();
 
   const {
@@ -101,19 +97,7 @@ export const DocumentComponentsTab: React.FC = () => {
   };
   const hasActiveFilters = searchQuery.length > 0 || statusFilter !== "All";
 
-  const toggleSection = (section: string) => {
-    setExpandedSections((prev) => {
-      const next = new Set(prev);
-      next.has(section) ? next.delete(section) : next.add(section);
-      return next;
-    });
-  };
 
-  const getOptionClassName = (isActive: boolean) =>
-    cn(
-      "w-full flex items-center justify-between px-3 py-2.5 rounded-lg border text-left transition-all",
-      isActive ? "bg-emerald-50 border-emerald-200 text-emerald-700" : "bg-white border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50"
-    );
 
   type Row = (typeof items)[number];
   const docComponentsColumns: DataTableColumn<Row>[] = [
@@ -261,22 +245,14 @@ export const DocumentComponentsTab: React.FC = () => {
         showCancel
       />
 
-      <FilterDrawer isOpen={isFilterDrawerOpen} onClose={() => setIsFilterDrawerOpen(false)} onClear={clearFilters} onApply={() => setIsFilterDrawerOpen(false)}>
-        <FilterAccordionItem label={tr("Status")} isExpanded={expandedSections.has("status")} onToggle={() => toggleSection("status")}>
-          <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-            {[{ label: "All", value: "All" }, { label: "Active", value: "Active" }, { label: "Inactive", value: "Inactive" }].map((opt) => (
-              <button
-                key={opt.value}
-                onClick={() => { setStatusFilter(opt.value as "All" | "Active" | "Inactive"); setCurrentPage(1); }}
-                className={getOptionClassName(statusFilter === opt.value)}
-              >
-                <span className="text-xs">{optionText(opt)}</span>
-                {statusFilter === opt.value && <Check size={16} className="text-emerald-500" />}
-              </button>
-            ))}
-          </div>
-        </FilterAccordionItem>
-      </FilterDrawer>
+      <FilterDrawer isOpen={isFilterDrawerOpen}
+        onClose={() => setIsFilterDrawerOpen(false)}
+        onClear={clearFilters}
+        fields={[
+          { id: "statusFilter", label: tr("Status"), value: statusFilter, options: [{ label: "All", value: "All" }, { label: "Active", value: "Active" }, { label: "Inactive", value: "Inactive" }], onChange: (value: string) => setStatusFilter(value as "All" | "Active" | "Inactive") },
+        ]}
+        onApplied={() => setCurrentPage(1)}
+      />
     </div>
   );
 };

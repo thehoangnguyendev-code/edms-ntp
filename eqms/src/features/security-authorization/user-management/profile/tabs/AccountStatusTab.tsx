@@ -6,6 +6,7 @@ import { formatDate } from "@/utils/format";
 import { InfoField, FieldGroup } from "@/features/security-authorization/user-management/profile/components/profileSectionCard";
 import { AccountActionList } from "@/features/security-authorization/user-management/profile/components/AccountActionList";
 import { buildAccountActions } from "@/features/security-authorization/user-management/profile/components/buildAccountActions";
+import { MfaStatus } from "@/features/security-authorization/user-management/profile/components/MfaStatus";
 import type { User } from "@/types/userManagement.types";
 import { tr } from "@/i18n";
 
@@ -104,6 +105,7 @@ export const AccountStatusTab: React.FC<Props> = (props) => {
           label={tr("Last Login")}
           value={`${user.lastLogin !== "Never" ? user.lastLogin : tr("Never signed in")}${typeof user.inactiveDays === "number" ? ` — ${user.inactiveDays === 0 ? tr("Signed in today") : `${user.inactiveDays} ${tr("days since the last sign-in")}`}` : ""}${user.inactive ? ` ${tr("(the account is still Active; this is only a reminder that it has not been used for a long time)")}` : ""}`}
         />
+        <InfoField label={tr("Multi-Factor Authentication")} value={<MfaStatus user={user} />} />
       </FieldGroup>
 
       {actions.length > 0 && (

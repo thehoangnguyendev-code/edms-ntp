@@ -68,11 +68,11 @@ public class TrainingNotifier {
         return switch (objectType == null ? "" : objectType) {
             case "TRAINING_ACTIVITY" -> "/training-management/activities/" + id;
             case "DOCUMENT_REVISION_TRAINING" -> "/documents/revisions/training/" + id;
-            case "TRAINING_MATRIX_VERSION" -> "/training-management/matrix/" + id;
+            case "TRAINING_MATRIX_VERSION" -> "/training-management/matrix/" + id + "/task";
             case "TRAINING_JOB_ASSIGNMENT" -> "/training-management/job-assignments/" + id;
             case "TRAINING_SPECIMEN_SIGNATURE" -> "/training-management/specimen-signatures";
             case "TRAINING_RECORD_EXPORT" -> "/training-management/record-exports";
-            case "TRAINING_REQUIREMENT" -> "/training-management/requirements/" + id;
+            case "TRAINING_REQUIREMENT" -> "/training-management/requirements/" + id + "/task";
             case "TRAINING_LEGACY_EVIDENCE" -> "/training-management/legacy-evidence";
             case "TRAINING_PERSONNEL_REVIEW" -> "/training-management/personnel-reviews/" + id;
             case "TRAINING_PERSONNEL_EVENTS" -> "/training-management/personnel-reviews";
@@ -94,7 +94,7 @@ public class TrainingNotifier {
             case "CONTENT_APPROVE" -> "approve the training content and test (second approval)";
             case "ACTIVITY_COMPLETE" -> "confirm that the training is completed";
             case "MATRIX_REVIEW" -> "review a training matrix";
-            case "MATRIX_APPROVE" -> "approve a training matrix";
+            case "MATRIX_APPROVE" -> "review a training matrix";
             case "JOB_ASSIGN_EXCEPTION" -> "approve an exception to a job assignment";
             case "SPECIMEN_CONFIRM" -> "confirm a specimen signature";
             case "RECORD_EXPORT_APPROVE" -> "approve an export of a training record";

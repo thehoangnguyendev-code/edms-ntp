@@ -24,7 +24,7 @@ export const GlobalSearchButton: React.FC = () => {
       ? window.requestIdleCallback(() => prefetchQuickPlaces(), { timeout: 3000 })
       : window.setTimeout(prefetchQuickPlaces, 1500);
     return () => {
-      if (window.requestIdleCallback) window.cancelIdleCallback(idle);
+      if (typeof window.requestIdleCallback === "function") window.cancelIdleCallback(idle);
       else window.clearTimeout(idle);
     };
   }, []);

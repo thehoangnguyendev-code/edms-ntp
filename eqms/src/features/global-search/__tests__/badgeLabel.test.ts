@@ -16,7 +16,7 @@ const BADGES: Record<string, string[]> = {
   'controlled-copies': ['Ready for Distribution', 'Distributed', 'Obsoleted', 'Closed - Cancelled'],
   'uncontrolled-copies': ['Ready for Distribution', 'Distributed', 'Closed - Cancelled'],
   training: ['RESERVED', 'PLANNED', 'PENDING_APPROVAL', 'NOTIFIED', 'IN_PROGRESS', 'PENDING_QA_CONFIRMATION', 'COMPLETED', 'CANCELLED'],
-  'training-requirements': ['DRAFT', 'PENDING_REVIEW', 'PENDING_APPROVAL', 'APPROVED'],
+  'training-requirements': ['DRAFT', 'PENDING_REVIEW', 'EFFECTIVE'],
   'training-assessments': ['DRAFT', 'PENDING_APPROVAL', 'EFFECTIVE', 'OBSOLETED'],
   'training-job-assignments': ['DRAFT', 'PENDING_RECEIVER', 'EFFECTIVE', 'OBSOLETED', 'CANCELLED'],
   users: ['Active', 'Inactive', 'Pending', 'Suspended', 'Terminated'],

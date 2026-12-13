@@ -28,7 +28,7 @@ public class TrainingRequiredListService {
      * Who may be on the list of a department: the people of that department; for Quality Assurance also the Head of its Business Unit (owner decision 2026-11-29). Two parameters, both the id
      * of the department; the table of the people is {@code u}.
      */
-    static final String OF_THE_DEPARTMENT = "(u.department_id = ? or u.id = (select b.head_of_unit_id from departments d join business_units b on b.id = d.business_unit_id where d.id = ? and d.code = 'QA'))";
+    static final String OF_THE_DEPARTMENT = "(coalesce(u.department_id, (select hr.department_id from training_person_positions hp join training_job_roles hr on hr.id = hp.position_id and hr.holder_user_id = u.id where hp.person_user_id = u.id and hp.valid_to is null limit 1)) = ? or u.id = (select b.head_of_unit_id from departments d join business_units b on b.id = d.business_unit_id where d.id = ? and d.code = 'QA'))";
 
     private final JdbcTemplate jdbc;
     private final TrainingAccess access;

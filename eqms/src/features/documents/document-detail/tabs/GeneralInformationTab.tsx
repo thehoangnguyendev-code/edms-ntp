@@ -43,8 +43,6 @@ interface WorkflowUserSelectOption {
 interface GeneralInformationTabProps {
   document: DocumentDetail;
   isReadOnly?: boolean;
-  canEditReviewDate?: boolean;
-  reviewDateInputValue?: string;
   onDocumentChange?: (document: DocumentDetail) => void;
   /** Gates Author/Co-Author(s)/Periodic Review Cycle/Periodic Review Notification/Description --
    *  separate from canEditReviewDate for clarity, though both currently map to the same
@@ -60,8 +58,6 @@ interface GeneralInformationTabProps {
 export const GeneralInformationTab: React.FC<GeneralInformationTabProps> = ({
   document,
   isReadOnly = false,
-  canEditReviewDate = false,
-  reviewDateInputValue,
   onDocumentChange,
   canEditMetadata = false,
   onAuthorChange,
@@ -364,18 +360,10 @@ export const GeneralInformationTab: React.FC<GeneralInformationTabProps> = ({
         <div className="flex flex-col gap-1.5">
           <label className="text-xs sm:text-sm font-medium text-slate-700 capitalize">
             {tLabel("Review Date")}
-            {/* Required while preparing an upgrade (Edit Revision for Upgrade unlocked the field). */}
-            {canEditReviewDate && <span className="text-red-500 ml-1">*</span>}
           </label>
-          <DateTimePicker
-            value={reviewDateInputValue ?? document.reviewDate}
-            onChange={(value) => onDocumentChange?.({ ...document, reviewDate: value })}
-            showTime={false}
-            disabled={isReadOnly || !canEditReviewDate}
-            placeholder={tLabel("Select review date")}
-          />
+          <input type="text" value={document.reviewDate ?? ""} readOnly className={CONTROL_STATE_CLASSES.readonlyField} />
           <p className="text-xs text-slate-500">
-            {t("documents.reviewDateHint", "Enter manually when preparing an upgraded revision. The system does not calculate this date automatically.")}
+            {t("documents.reviewDateHint", "Set to Valid Until by the system when the revision takes effect.")}
           </p>
         </div>
 

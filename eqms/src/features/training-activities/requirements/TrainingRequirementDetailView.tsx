@@ -14,23 +14,26 @@ import { ESignatureModal } from "@/components/ui/esign-modal/ESignatureModal";
 import { Select } from "@/components/ui/select/Select";
 import { DataTable, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { SectionLoading } from "@/components/ui/loading/Loading";
-import type { TabItem } from "@/components/ui/tabs/TabNav";
+import { TabNav, type TabItem } from "@/components/ui/tabs/TabNav";
 import { useToast } from "@/components/ui/toast/Toast";
 import { AuditTrailTab } from "@/components/audit-trail/AuditTrailTab";
 import { SignaturesTab } from "@/components/signatures/SignaturesTab";
 import { documentApi } from "@/api/documents";
 import {
-  trainingError, trainingFormsApi, trainingMatrixApi, trainingRequirementsApi, type TrainingPerson, type TrainingRequirementDetail, type TrainingRequirementLine, type TrainingSuggestion, type TrainingTopic,
+  trainingError, trainingFormsApi, trainingMatrixApi, trainingRequirementsApi, type TrainingPerson, type TrainingRequirementDetail, type TrainingRequirementLine, type TrainingReviewedDocument, type TrainingSuggestion, type TrainingTopic,
 } from "@/api/trainingActivities";
 import { day, trainingBreadcrumbs, when, statusChange, STATUS_LABEL, STATUS_COLOR } from "@/utils/labels/trainingLabels";
 import { FormDownloadButtons } from "@/features/training-activities/shared/FormDownloadButtons";
 import { ReadonlyField, ReadonlyGrid, TrainingDetailLayout } from "@/features/training-activities/shared/TrainingDetailLayout";
 import { TrainingCopiesPanel } from "@/features/training-activities/shared/TrainingCopiesPanel";
 import { REQUIREMENT_STATUS_LABEL } from "@/features/training-activities/requirements/TrainingRequirementListView";
+import { TransferPreparerDialog } from "@/features/training-activities/shared/TransferPreparerDialog";
 import { useTrainingBack } from "@/features/training-activities/shared/useTrainingBack";
 import { tr, trFormat, getCatalogLanguage } from "@/i18n";
 import { removeRow } from "@/lib/rowRemoval";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
+import { Checkbox } from "@/components/ui/checkbox/Checkbox";
+import { ParticipantSelectDialog, TrainingParticipantTab, type ParticipantRole } from "@/components/training/TrainingParticipantTab";
 
 const LINE_LABEL: Record<string, string> = { PLANNED: "Planned", POSTPONED: "Postponed", IN_PROGRESS: "In Progress", DONE: "Done", OVERDUE: "Overdue" };
 const LINE_COLOR: Record<string, "blue" | "amber" | "emerald" | "red"> = { PLANNED: "blue", POSTPONED: "amber", IN_PROGRESS: "amber", DONE: "emerald", OVERDUE: "red" };
@@ -38,7 +41,7 @@ const LINE_COLOR: Record<string, "blue" | "amber" | "emerald" | "red"> = { PLANN
 export function LineStatus({ line }: { line: { lineStatus: string; activityId?: string | null; activityStatus?: string | null } }) {
   const activity = line.activityId && line.activityStatus && line.activityStatus !== "CANCELLED" ? line.activityStatus : null;
   if (activity) return <Badge color={STATUS_COLOR[activity] ?? "slate"}>{STATUS_LABEL[activity] ?? activity}</Badge>;
-  return <Badge color={LINE_COLOR[line.lineStatus]}>{LINE_LABEL[line.lineStatus]}</Badge>;
+  return <Badge color={LINE_COLOR[line.lineStatus]}>{tr(LINE_LABEL[line.lineStatus])}</Badge>;
 }
 /** A month as MM/yyyy (the planned month of a line). */
 const monthText = (value: string) => `${value.slice(5, 7)}/${value.slice(0, 4)}`;
@@ -50,39 +53,49 @@ const nextMonthText = (value: string) => {
 };
 
 
-type DraftLine = { plannedMonth: string; topicText?: string | null; documentId?: string | null; title: string; code?: string | null };
-type Dialog = "addTopic" | "addDocument" | "submit" | "review" | "reject" | { postpone: string } | { qa: string } | undefined;
+type DraftLine = { plannedMonth: string; topicText?: string | null; documentId?: string | null; periodicReviewId?: string | null; title: string; code?: string | null };
+type Dialog = "addTopic" | "addDocument" | "addReviewed" | "transfer" | { postpone: string } | { qa: string } | undefined;
 /** The toast of a done action: a title and one sentence with the number of the requirement, never an empty body. */
 const doneNotice = (title: string, template: string) => (r: TrainingRequirementDetail) => ({ title: tr(title), message: trFormat(template, { number: r.requestNo }) });
-interface SignRequest { title: string; message: string; code: string; name: string; changes: ReturnType<typeof statusChange>; run: (token: string) => Promise<TrainingRequirementDetail> }
+interface SignRequest { title: string; message: string; code: string; name: string; changes: ReturnType<typeof statusChange>; run: (token: string, reason: string) => Promise<TrainingRequirementDetail> }
 
-export type RequirementMode = "view" | "edit" | "review" | "approve" | "track";
-const MODE_TITLE: Record<RequirementMode, string> = { view: "Training Requirement Details", edit: "Edit Training Requirement", review: "Review Training Requirement", approve: "Approve Training Requirement", track: "Follow Training Requirement" };
+export type RequirementMode = "view" | "new" | "edit" | "review" | "approve" | "track" | "task";
+const MODE_TITLE: Record<RequirementMode, string> = { view: "Training Requirement Details", new: "New Training Requirement", edit: "Edit Training Requirement", review: "Review Training Requirement", approve: "Approve Training Requirement", track: "Follow Training Requirement", task: "Training Requirement Details" };
 /** What each screen may do. Details only shows; the server still decides every action. */
-const MODE_CAPS: Record<RequirementMode, string[]> = { view: [], edit: ["edit", "submit"], review: ["review", "reject"], approve: ["approve", "reject"], track: ["postpone", "openActivity", "qaSign"] };
+const MODE_CAPS: Record<RequirementMode, string[]> = { view: ["transfer"], new: ["edit", "submit", "transfer"], edit: ["edit", "submit", "transfer"], review: ["review", "reject"], approve: ["approve", "reject"], track: ["postpone", "openActivity", "qaSign"], task: [] };
 const limitCaps = (raw: TrainingRequirementDetail["capabilities"], mode: RequirementMode) => {
   const allowed = new Set(MODE_CAPS[mode]);
-  return Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, allowed.has(k) && v])) as TrainingRequirementDetail["capabilities"];
+  const caps = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, allowed.has(k) && v])) as TrainingRequirementDetail["capabilities"];
+  // Reject belongs to the step of the screen: the reviewer's screen never rejects for the approver, and the other way round.
+  if (mode === "review") caps.reject = caps.reject && raw.review;
+  if (mode === "approve") caps.reject = caps.reject && raw.approve;
+  return caps;
 };
 
-/** One training requirement: the lines (a month and a topic or document), the three signatures, and what was done after approval. */
+/** One training requirement: the lines (a month and a topic or document), the signatures of the preparer and the approver, and what was done after approval. */
 export function TrainingRequirementDetailView({ mode = "view" }: { mode?: RequirementMode }) {
   const { requirementId = "" } = useParams();
   const goBack = useTrainingBack("/training-management/requirements");
   const { showToast } = useToast();
   const [req, setReq] = useState<TrainingRequirementDetail>();
   const [lines, setLines] = useState<DraftLine[]>([]);
+  const [reviewer, setReviewer] = useState<TrainingPerson | null>(null);
+  const [approver, setApprover] = useState<TrainingPerson | null>(null);
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState("");
-  const [tab, setTab] = useViewState("TrainingRequirementDetailView.tab", mode === "edit" || mode === "track" ? "lines" : "overview");
+  const [tab, setTab] = useViewState("TrainingRequirementDetailView.tab", mode === "new" || mode === "edit" || mode === "track" ? "lines" : "overview");
   const [dialog, setDialog] = useState<Dialog>();
+  const [participantTab, setParticipantTab] = useState<ParticipantRole>("Reviewer");
+  const [selecting, setSelecting] = useState<ParticipantRole>();
   const [sign, setSign] = useState<SignRequest>();
   const [busy, setBusy] = useState(false);
   const [qaComment, setQaComment] = useState("");
 
   const apply = useCallback((r: TrainingRequirementDetail) => {
     setReq(r);
-    setLines(r.lines.map((l) => ({ plannedMonth: l.plannedMonth.slice(0, 10), topicText: l.topicText, documentId: l.documentId, title: l.title, code: l.code })));
+    setLines(r.lines.map((l) => ({ plannedMonth: l.plannedMonth.slice(0, 10), topicText: l.topicText, documentId: l.documentId, periodicReviewId: l.periodicReviewId, title: l.title, code: l.code })));
+    setReviewer(r.reviewerUser ?? null);
+    setApprover(r.approverUser ?? null);
     setDirty(false);
   }, []);
   const refetch = useCallback(() => { trainingRequirementsApi.get(requirementId).then(apply).catch((e) => setError(trainingError(e))); }, [requirementId, apply]);
@@ -113,6 +126,12 @@ export function TrainingRequirementDetailView({ mode = "view" }: { mode?: Requir
   // Leaving with lines that were not saved asks first (Back, the breadcrumb, a link, the sidebar, a reload).
   const { go, confirmLeave, modal: leaveModal } = useLeaveGuard(dirty, title, "the previous page");
   const crumbs = trainingBreadcrumbs(go, "requirements", title);
+  // where a notice leads: the screen of what the person has to do with this requirement
+  useEffect(() => {
+    if (mode !== "task" || !req || req.id !== requirementId) return;
+    const screen = req.capabilities.review ? "/review" : req.capabilities.approve ? "/approve" : req.capabilities.edit ? "/edit" : "";
+    go(`/training-management/requirements/${req.id}${screen}`, { replace: true });
+  }, [mode, req, requirementId, go]);
   const tabs: TabItem[] = [{ id: "overview", label: tr("General Information") }, { id: "lines", label: "Lines", count: req?.lines.length }, { id: "signatures", label: tr("Signatures") }, { id: "audit", label: tr("Audit Trail") }];
 
   const lineColumns: DataTableColumn<TrainingRequirementLine>[] = useMemo(() => {
@@ -120,7 +139,7 @@ export function TrainingRequirementDetailView({ mode = "view" }: { mode?: Requir
     const caps = limitCaps(req.capabilities, mode);
     return [
       { id: "no", header: "No.", cell: (l) => l.lineNo },
-      { id: "month", header: tr("Planned month"), cell: (l) => (
+      { id: "month", header: tr("Month"), cell: (l) => (
         <div className="whitespace-normal">
               {l.postponedFrom ? <div className="text-xs text-slate-500">{tr("Approved month:")} {monthText(l.postponedFrom)}</div> : null}
           <div>{l.postponedFrom ? "Current month: " : ""}{monthText(l.plannedMonth)}</div>
@@ -128,10 +147,13 @@ export function TrainingRequirementDetailView({ mode = "view" }: { mode?: Requir
           {l.beyondSopWindow ? <Badge color="amber">{tr("Beyond SOP window")}</Badge> : null}
         </div>
       ) },
-      { id: "title", header: tr("Training Topic or SOP"), cell: (l) => <div className="max-w-80 whitespace-normal">{l.code ? `${l.code} — ` : ""}{l.title}</div> },
-      { id: "activity", header: tr("Training Number"), cell: (l) => (l.activityId ? <button type="button" className="font-medium text-emerald-600 hover:underline" onClick={() => go(`/training-management/activities/${l.activityId}`)}>{l.trainingNumber}</button> : "—") },
+      { id: "title", header: tr("Training Topic"), cell: (l) => <div className="max-w-80 whitespace-normal">{l.code ? `${l.code} — ` : ""}{l.title}</div> },
+      // the columns marked * are recorded by Quality Assurance after the training (APD.0118)
+      { id: "activity", header: `${tr("Training Code")} *`, cell: (l) => (l.activityId ? <button type="button" className="font-medium text-emerald-600 hover:underline" onClick={() => go(`/training-management/activities/${l.activityId}`)}>{l.trainingNumber}</button> : "—") },
+      { id: "executed", header: `${tr("Execution Date")} *`, cell: (l) => (l.executedOn ? day(l.executedOn) : "—") },
+      { id: "qaSign", header: `${tr("Sign by QA")} *`, cell: (l) => (l.qaSignedAt ? <div className="max-w-48 whitespace-normal">{l.qaSignedByName} ({when(l.qaSignedAt)})</div> : "—") },
+      { id: "qaComment", header: `${tr("Comment from QA")} *`, cell: (l) => <div className="max-w-60 whitespace-normal">{l.qaComment || "—"}</div> },
       { id: "status", header: "Status", cell: (l) => <LineStatus line={l} /> },
-      { id: "qa", header: "QA", cell: (l) => (l.qaSignedAt ? <div className="max-w-60 whitespace-normal">{l.qaSignedByName} ({day(l.qaSignedAt)}){l.qaComment ? `: ${l.qaComment}` : ""}</div> : "—") },
       {
         id: "actions",
         header: "Action",
@@ -162,12 +184,19 @@ export function TrainingRequirementDetailView({ mode = "view" }: { mode?: Requir
     );
   }
   const caps = limitCaps(req.capabilities, mode);
-  const body = () => ({ version: req.version, lines: lines.map((l) => ({ plannedMonth: l.plannedMonth, topicText: l.topicText ?? null, documentId: l.documentId ?? null })) });
-  // Each pair is filled by the server only when the signed action succeeded: the preparer when the requirement is sent for review, then the reviewer, then the approver.
+  // The reviewer and the approver are chosen on lines that are saved; a later change of the lines is saved first.
+  // the training that follows a review late in the year may be planned in the next year (periodic SOP requirement)
+  const lastYear = req.kind === "SOP_PERIODIC" ? req.year + 1 : req.year;
+  const lineKey = (list: { plannedMonth: string; topicText?: string | null; documentId?: string | null }[]) => JSON.stringify(list.map((l) => [l.plannedMonth.slice(0, 10), l.topicText ?? null, l.documentId ?? null]));
+  const linesSaved = req.lines.length > 0 && lineKey(lines) === lineKey(req.lines);
+  const mainTab = tabs.some((t) => t.id === tab) ? tab : "overview";
+  const body = () => ({ version: req.version, lines: lines.map((l) => ({ plannedMonth: l.plannedMonth, topicText: l.topicText ?? null, documentId: l.documentId ?? null, periodicReviewId: l.periodicReviewId ?? null })), reviewerUserId: reviewer?.id ?? null, approverUserId: approver?.id ?? null });
+  // Each pair is filled by the server only when the signed action succeeded. A rejection stays on the draft until it is submitted again.
   const signatureRecords = [
-    { actionBy: "Prepared By", actionByName: req.preparedAt && req.status !== "DRAFT" ? req.preparedByName ?? "" : "", actionOn: "Prepared On (Date - Time)", actionOnValue: req.preparedAt && req.status !== "DRAFT" ? req.preparedAt : "" },
+    { actionBy: "Prepared By", actionByName: req.preparedAt ? req.preparedByName ?? "" : "", actionOn: "Prepared On (Date - Time)", actionOnValue: req.preparedAt ?? "" },
     { actionBy: "Reviewed By", actionByName: req.reviewedAt ? req.reviewedByName ?? "" : "", actionOn: "Reviewed On (Date - Time)", actionOnValue: req.reviewedAt ?? "" },
     { actionBy: "Approved By", actionByName: req.approvedAt ? req.approvedByName ?? "" : "", actionOn: "Approved On (Date - Time)", actionOnValue: req.approvedAt ?? "" },
+    { actionBy: "Rejected By", actionByName: req.rejectedAt ? req.rejectedByName ?? "" : "", actionOn: "Rejected On (Date - Time)", actionOnValue: req.rejectedAt ?? "" },
   ];
   const postponing = typeof dialog === "object" && "postpone" in dialog ? req.lines.find((x) => x.id === dialog.postpone) : undefined;
   const postponeHelp = postponing
@@ -176,29 +205,34 @@ export function TrainingRequirementDetailView({ mode = "view" }: { mode?: Requir
   const pending = req.approvers.filter((a) => a.status === "PENDING").map((a) => a.assigneeName).join(", ");
   const editLineColumns: DataTableColumn<DraftLine>[] = [
     { id: "no", header: "No.", locked: true, cell: (_l, i) => i + 1 },
-    { id: "month", header: tr("Planned month"), cell: (l, i) => (
+    { id: "month", header: tr("Month"), cell: (l, i) => (
       <div className="w-44">
         <TrainingMonthField
           value={l.plannedMonth}
           min={`${req.year}-01`}
-          max={`${req.year}-12`}
+          max={`${lastYear}-12`}
           onChange={(next) => { if (!next) return; setLines(lines.map((x, k) => (k === i ? { ...x, plannedMonth: next } : x))); setDirty(true); }}
         />
       </div>
     ) },
-    { id: "title", header: tr("Training Topic or SOP"), cell: (l) => <div className="max-w-xl whitespace-normal">{l.code ? `${l.code} — ` : ""}{l.title}</div> },
+    { id: "title", header: tr("Training Topic"), cell: (l) => <div className="max-w-xl whitespace-normal">{l.code ? `${l.code} — ` : ""}{l.title}</div> },
   ];
 
+  const submit = () => setSign({ title: tr("Submit for Review"), message: "Requirement {number} was sent for review.", code: "TRAINING_REQUIREMENT_PREPARED", name: "Training Requirement Prepared", changes: statusChange("Draft", "Pending Review"), run: (t) => trainingRequirementsApi.submit(req.id, req.version, t) });
+  const rejectFrom = req.status === "PENDING_APPROVAL" ? "Pending Approval" : "Pending Review";
   const footer = (
     <>
-      {caps.edit && <Button size="sm" variant="outline-emerald" className="whitespace-nowrap" loading={busy} disabled={!dirty} onClick={() => void run(() => trainingRequirementsApi.save(req.id, body()), doneNotice("Draft saved", "The lines of requirement {number} were saved. Send it for review when it is ready."))}>{tr("Save draft")}</Button>}
-      {caps.submit && <Button size="sm" variant="default" className="whitespace-nowrap" disabled={dirty || lines.length === 0} onClick={() => setDialog("submit")}>{tr("Send for review")}</Button>}
-      {caps.review && <Button size="sm" variant="default" className="whitespace-nowrap" onClick={() => setDialog("review")}>{tr("Review")}</Button>}
-      {caps.approve && <Button size="sm" variant="default" className="whitespace-nowrap" onClick={() => setSign({ title: tr("Complete Approval of the Requirement"), message: "Requirement {number} was approved. Its lines can now be opened as trainings.", code: "TRAINING_REQUIREMENT_APPROVED", name: "Training Requirement Approved", changes: statusChange("Pending Approval", "Approved"), run: (t) => trainingRequirementsApi.approve(req.id, req.version, t) })}>{tr("Complete Approval")}</Button>}
-      {req.status === "APPROVED" && (
+      {caps.edit && <Button size="sm" variant="outline-emerald" className="whitespace-nowrap" loading={busy} disabled={!dirty} onClick={() => void run(() => trainingRequirementsApi.save(req.id, body()), doneNotice("Draft saved", "Requirement {number} was saved. Submit it for review when it is ready."))}>{tr("Save Draft")}</Button>}
+      {caps.edit && linesSaved && <Button size="sm" variant="outline-emerald" className="whitespace-nowrap" onClick={() => setSelecting("Reviewer")}>{tr("Select Reviewer")}</Button>}
+      {caps.edit && linesSaved && <Button size="sm" variant="outline-emerald" className="whitespace-nowrap" onClick={() => setSelecting("Approver")}>{tr("Select Approver")}</Button>}
+      {caps.submit && !dirty && linesSaved && req.reviewerUser && req.approverUser && <Button size="sm" variant="default" className="whitespace-nowrap" onClick={submit}>{tr("Submit for Review")}</Button>}
+      {caps.transfer && <Button size="sm" variant="outline-emerald" className="whitespace-nowrap" onClick={() => setDialog("transfer")}>{tr("Transfer Preparer")}</Button>}
+      {caps.reject && <Button size="sm" variant="outline-emerald" className="whitespace-nowrap" onClick={() => setSign({ title: tr("Sent back to draft"), message: "Requirement {number} went back to draft with your reason.", code: "TRAINING_REQUIREMENT_REJECTED", name: "Training Requirement Rejected", changes: statusChange(rejectFrom, "Draft"), run: (t, reason) => trainingRequirementsApi.reject(req.id, req.version, reason, t) })}>{tr("Reject")}</Button>}
+      {caps.review && <Button size="sm" variant="outline-emerald" className="whitespace-nowrap" onClick={() => setSign({ title: tr("Complete Review"), message: "Requirement {number} was reviewed and sent for approval.", code: "TRAINING_REQUIREMENT_REVIEWED", name: "Training Requirement Reviewed", changes: statusChange("Pending Review", "Pending Approval"), run: (t) => trainingRequirementsApi.review(req.id, req.version, t) })}>{tr("Complete Review")}</Button>}
+      {caps.approve && <Button size="sm" variant="outline-emerald" className="whitespace-nowrap" onClick={() => setSign({ title: tr("Complete Approval of the Requirement"), message: "Requirement {number} was approved. Its lines can now be opened as trainings.", code: "TRAINING_REQUIREMENT_APPROVED", name: "Training Requirement Approved", changes: statusChange("Pending Approval", "Effective"), run: (t) => trainingRequirementsApi.approve(req.id, req.version, t) })}>{tr("Complete Approval")}</Button>}
+      {req.status === "EFFECTIVE" && (
         <FormDownloadButtons label={tr("The requirement")} load={(format) => trainingFormsApi.requirement(req.id, format)} />
       )}
-      {caps.reject && <Button size="sm" variant="destructive" className="whitespace-nowrap" onClick={() => setDialog("reject")}>{tr("Reject")}</Button>}
     </>
   );
 
@@ -210,14 +244,30 @@ export function TrainingRequirementDetailView({ mode = "view" }: { mode?: Requir
         onBack={() => confirmLeave(goBack)}
         workflow={req.workflow}
         tabs={tabs}
-        activeTab={tab}
+        activeTab={mainTab}
         onTab={setTab}
         tabLayoutId="training-requirement-detail-tab"
         footer={footer}
-        repeatFooterInHeader
-        afterFooter={tab === "overview" && req.status === "APPROVED" ? <TrainingCopiesPanel type="requirement" objectId={req.id} /> : undefined}
+        afterFooter={
+          <>
+            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+              <TabNav
+                tabs={[{ id: "Reviewer", label: tr("Reviewers"), count: reviewer ? 1 : 0 }, { id: "Approver", label: tr("Approvers"), count: approver ? 1 : 0 }]}
+                activeTab={participantTab}
+                onChange={(id) => setParticipantTab(id as ParticipantRole)}
+                layoutId="training-requirement-participant-tab"
+              />
+              <div className="p-4 md:p-5">
+                {participantTab === "Reviewer"
+                  ? <TrainingParticipantTab role="Reviewer" value={reviewer} editable={caps.edit} onChange={(person) => { setReviewer(person); setDirty(true); }} />
+                  : <TrainingParticipantTab role="Approver" value={approver} editable={caps.edit} onChange={(person) => { setApprover(person); setDirty(true); }} />}
+              </div>
+            </div>
+            {mainTab === "overview" && req.status === "EFFECTIVE" && <TrainingCopiesPanel type="requirement" objectId={req.id} />}
+          </>
+        }
       >
-        {tab === "overview" && (
+        {mainTab === "overview" && (
           <ReadonlyGrid>
             <ReadonlyField label={tr("Request Number")} value={req.requestNo} />
             <ReadonlyField label={tr("Status")} value={tr(REQUIREMENT_STATUS_LABEL[req.status])} />
@@ -226,18 +276,23 @@ export function TrainingRequirementDetailView({ mode = "view" }: { mode?: Requir
             <ReadonlyField label={tr("Year")} value={String(req.year)} />
             <ReadonlyField label={tr("Department")} value={req.plantWide ? trFormat("Whole plant (prepared by {department})", { department: req.departmentName }) : req.departmentName} />
             <ReadonlyField label={tr("Due By")} value={day(req.dueBy)} />
+            <ReadonlyField label={tr("Prepared By")} value={req.preparedByName} />
             {pending && <ReadonlyField label={tr("Pending With")} value={pending} wide />}
             {req.rejectReason && req.status === "DRAFT" && <ReadonlyField label={tr("Last rejection")} value={req.rejectReason} wide />}
           </ReadonlyGrid>
         )}
-        {tab === "lines" && (req.missingMandatory?.length ?? 0) > 0 && !["APPROVED"].includes(req.status) && (
+        {!dirty && req.status === "DRAFT" && (req.reviewedNotIncluded?.length ?? 0) > 0 && (
+          <WarningBanner variant="warning" role="status" className="mb-3">{trFormat("Reviewed SOPs of the month that are not in the requirement: {list}. This is a reminder; it does not stop you.", { list: req.reviewedNotIncluded?.join("; ") ?? "" })}</WarningBanner>
+        )}
+        {mainTab === "lines" && (req.missingMandatory?.length ?? 0) > 0 && req.status !== "EFFECTIVE" && (
           <WarningBanner variant="warning" role="status" className="mb-3">{trFormat("The annual requirement should include: {list}. No line covers it yet. This is a reminder; it does not stop you.", { list: req.missingMandatory?.map((n) => tr(n)).join(", ") ?? "" })}</WarningBanner>
         )}
-        {tab === "lines" && (caps.edit ? (
+        {mainTab === "lines" && (caps.edit ? (
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-end gap-2">
               <Button size="sm" variant="outline-emerald" onClick={() => setDialog("addTopic")}>{tr("Add Topic")}</Button>
               <Button size="sm" variant="outline-emerald" onClick={() => setDialog("addDocument")}>{tr("Add SOP")}</Button>
+              {req.kind === "SOP_PERIODIC" && req.reviewCompletedOn && <Button size="sm" variant="default" onClick={() => setDialog("addReviewed")}>{tr("Add Reviewed SOPs")}</Button>}
             </div>
             <DataTable
               rows={lines}
@@ -251,23 +306,33 @@ export function TrainingRequirementDetailView({ mode = "view" }: { mode?: Requir
             />
           </div>
         ) : (
-          <DataTable rows={req.lines} getRowKey={(l) => l.id} columns={lineColumns} emptyState={<p className="p-6 text-center text-sm text-slate-500">{tr("No line.")}</p>} />
+          <div className="space-y-2">
+            <DataTable rows={req.lines} getRowKey={(l) => l.id} columns={lineColumns} emptyState={<p className="p-6 text-center text-sm text-slate-500">{tr("No line.")}</p>} />
+            <p className="text-xs text-slate-500">{tr("(*) Recorded by the training coordinator of the QA department after the training is completed.")}</p>
+          </div>
         ))}
-        {tab === "signatures" && <SignaturesTab records={signatureRecords} />}
-        {tab === "audit" && <AuditTrailTab entityId={req.id} entityType="TRAINING_REQUIREMENT" />}
+        {mainTab === "signatures" && <SignaturesTab records={signatureRecords} />}
+        {mainTab === "audit" && <AuditTrailTab entityId={req.id} entityType="TRAINING_REQUIREMENT" />}
       </TrainingDetailLayout>
 
-      {(dialog === "addTopic") && <AddTopicDialog plantWide={Boolean(req.plantWide)} year={req.year} lines={lines} onClose={() => setDialog(undefined)} onAdd={(l) => { setLines([...lines, l]); setDirty(true); setDialog(undefined); }} requirementId={req.id} departmentId={req.departmentId} />}
-      {dialog === "addDocument" && <AddDocumentDialog year={req.year} onClose={() => setDialog(undefined)} onAdd={(l) => { setLines([...lines, l]); setDirty(true); setDialog(undefined); }} />}
-      {(dialog === "submit" || dialog === "review") && (
-        <NextPersonDialog requirementId={req.id} step={dialog === "submit" ? "REQUIREMENT_REVIEW" : "REQUIREMENT_APPROVE"} busy={busy} onClose={() => setDialog(undefined)}
-          onPick={(personId) => {
-            setDialog(undefined);
-            if (dialog === "submit") setSign({ title: tr("Send Requirement for Review"), message: "Requirement {number} was sent for review.", code: "TRAINING_REQUIREMENT_PREPARED", name: "Training Requirement Prepared", changes: statusChange("Draft", "Pending Review"), run: (t) => trainingRequirementsApi.submit(req.id, req.version, t, personId) });
-            else setSign({ title: tr("Review Requirement"), message: "Requirement {number} was reviewed and sent for approval.", code: "TRAINING_REQUIREMENT_REVIEWED", name: "Training Requirement Reviewed", changes: statusChange("Pending Review", "Pending Approval"), run: (t) => trainingRequirementsApi.review(req.id, req.version, t, personId) });
-          }} />
+      {selecting && (
+        <ParticipantSelectDialog
+          role={selecting}
+          description={selecting === "Reviewer" ? tr("Select the user who will review this requirement.") : tr("Select the user who will approve this requirement.")}
+          load={(search) => trainingRequirementsApi.eligibleApprovers(req.id, selecting === "Reviewer" ? "REQUIREMENT_REVIEW" : "REQUIREMENT_APPROVE", selecting === "Reviewer" ? approver?.id : reviewer?.id, search).then((page) => page.data)}
+          initial={selecting === "Reviewer" ? reviewer : approver}
+          warning={(person) => selecting === "Approver" && !person.role ? tr("Usually the Quality Manager approves the training requirement. You can choose another person; the choice is recorded.") : null}
+          onClose={() => setSelecting(undefined)}
+          onSelect={(person) => { (selecting === "Reviewer" ? setReviewer : setApprover)(person); setParticipantTab(selecting); setDirty(true); }}
+        />
       )}
-      <ReasonDialog open={dialog === "reject"} title={tr("Reject Requirement")} help={tr("It goes back to draft with your reason.")} confirmText="Reject" destructive busy={busy} onClose={() => setDialog(undefined)} onSave={(reason) => run(() => trainingRequirementsApi.reject(req.id, req.version, reason), doneNotice("Sent back to draft", "Requirement {number} went back to draft with your reason."))} />
+      {(dialog === "addTopic") && <AddTopicDialog plantWide={Boolean(req.plantWide)} year={req.year} lastYear={lastYear} lines={lines} onClose={() => setDialog(undefined)} onAdd={(l) => { setLines([...lines, l]); setDirty(true); setDialog(undefined); }} requirementId={req.id} departmentId={req.departmentId} />}
+      {dialog === "addReviewed" && req.reviewCompletedOn && <AddReviewedDialog month={req.reviewCompletedOn.slice(0, 7)} year={req.year} lastYear={lastYear} lines={lines} onClose={() => setDialog(undefined)} onAdd={(added) => { setLines([...lines, ...added]); setDirty(true); setDialog(undefined); }} />}
+      {dialog === "addDocument" && <AddDocumentDialog periodic={req.kind === "SOP_PERIODIC"} year={req.year} lastYear={lastYear} onClose={() => setDialog(undefined)} onAdd={(l) => { setLines([...lines, l]); setDirty(true); setDialog(undefined); }} />}
+      {dialog === "transfer" && (
+        <TransferPreparerDialog load={(search) => trainingRequirementsApi.eligiblePreparers(req.id, search)} busy={busy} onClose={() => setDialog(undefined)}
+          onTransfer={(userId, reason) => void run(() => trainingRequirementsApi.transfer(req.id, req.version, userId, reason), doneNotice("Preparer changed", "Requirement {number} has a new preparer."))} />
+      )}
       <ReasonDialog open={typeof dialog === "object" && "postpone" in dialog} title={tr("Postpone to the Next Month")} help={postponeHelp} confirmText="Postpone" busy={busy} onClose={() => setDialog(undefined)}
         onSave={(reason) => { const lineId = (dialog as { postpone: string }).postpone; return run(() => trainingRequirementsApi.postpone(lineId, reason), (r) => {
           const moved = r.lines.find((x) => x.id === lineId);
@@ -277,44 +342,23 @@ export function TrainingRequirementDetailView({ mode = "view" }: { mode?: Requir
         onConfirm={() => { const lineId = (dialog as { qa: string }).qa; setDialog(undefined); setSign({ title: tr("Sign the Line"), message: "The line of requirement {number} was signed by QA.", code: "TRAINING_COMPLETED", name: "Training Completed", changes: statusChange("Not signed by QA", "Signed by QA", "QA signature of the line"), run: (t) => trainingRequirementsApi.qaSign(lineId, t, qaComment.trim() || undefined) }); }}>
         <FormField label={tr("Comment")}><Textarea rows={3} value={qaComment} onChange={(e) => setQaComment(e.target.value)} /></FormField>
       </FormModal>
-      <ESignatureModal isOpen={!!sign} onClose={() => setSign(undefined)} onConfirm={async (d: { signatureToken: string }) => { if (sign) { const ok = await run(() => sign.run(d.signatureToken), (r) => ({ title: sign.title, message: trFormat(sign.message, { number: r.requestNo }) })); if (ok) setSign(undefined); } }}
-        actionTitle={sign?.title} changes={sign?.changes} meaningDisplayName={sign?.name} meaningCode={sign?.code} targetDetails={{ code: req.requestNo, title: `Training requirement ${req.year}`, revision: "" }} />
+      <ESignatureModal isOpen={!!sign} onClose={() => setSign(undefined)} onConfirm={async (d: { signatureToken: string; reason: string }) => { if (sign) { const ok = await run(() => sign.run(d.signatureToken, d.reason), (r) => ({ title: sign.title, message: trFormat(sign.message, { number: r.requestNo }) })); if (ok) setSign(undefined); } }}
+        actionTitle={sign?.code === "TRAINING_REQUIREMENT_REJECTED" ? tr("Reject Requirement") : sign?.title} changes={sign?.changes} meaningDisplayName={sign?.name} meaningCode={sign?.code} targetDetails={{ code: req.requestNo, title: `Training requirement ${req.year}`, revision: "" }} />
       {leaveModal}
     </>
   );
 }
 
-function ReasonDialog({ open, title, help, confirmText, destructive, busy, onClose, onSave }: { open: boolean; title: string; help: string; confirmText: string; destructive?: boolean; busy: boolean; onClose: () => void; onSave: (reason: string) => void }) {
+function ReasonDialog({ open, title, help, confirmText, busy, onClose, onSave }: { open: boolean; title: string; help: string; confirmText: string; busy: boolean; onClose: () => void; onSave: (reason: string) => void }) {
   const [reason, setReason] = useState("");
   return (
-    <FormModal isOpen={open} onClose={onClose} onConfirm={() => onSave(reason.trim())} title={title} description={help} confirmText={confirmText} confirmVariant={destructive ? "destructive" : "default"} isLoading={busy} confirmDisabled={!reason.trim()} size="md">
+    <FormModal isOpen={open} onClose={onClose} onConfirm={() => onSave(reason.trim())} title={title} description={help} confirmText={confirmText} isLoading={busy} confirmDisabled={!reason.trim()} size="md">
       <FormField label={tr("Reason")} required><Textarea rows={3} value={reason} onChange={(e) => setReason(e.target.value)} /></FormField>
     </FormModal>
   );
 }
 
-function NextPersonDialog({ requirementId, step, busy, onClose, onPick }: { requirementId: string; step: "REQUIREMENT_REVIEW" | "REQUIREMENT_APPROVE"; busy: boolean; onClose: () => void; onPick: (id: string) => void }) {
-  const [people, setPeople] = useState<TrainingPerson[]>([]);
-  const [loaded, setLoaded] = useState(false);
-  const [id, setId] = useState("");
-  const search = useCallback(async (query: string) => {
-    const page = await trainingRequirementsApi.eligibleApprovers(requirementId, step, query);
-    setPeople(page.data);
-    setLoaded(true);
-    return page.data.map((p) => ({ label: `${p.fullName}${p.position ? ` — ${p.position}` : ""}`, value: p.id }));
-  }, [requirementId, step]);
-  useEffect(() => { void search(""); }, [search]);
-  const review = step === "REQUIREMENT_REVIEW";
-  return (
-    <FormModal isOpen onClose={onClose} onConfirm={() => onPick(id)} title={review ? tr("Choose who reviews") : tr("Choose who approves")}
-      description={review ? tr("The reviewer is not you. Only people the system found eligible are listed.") : tr("The approver is neither the preparer nor you.")} confirmText={tr("Continue to Signature")} isLoading={busy} confirmDisabled={!id} size="md">
-      {step === "REQUIREMENT_APPROVE" && id && !people.find((p) => p.id === id)?.role && <WarningBanner variant="warning" role="status" className="mb-3">{tr("Usually the Quality Manager approves the training requirement. You can choose another person; the choice is recorded.")}</WarningBanner>}
-      {loaded && people.length === 0 ? <p className="text-sm text-amber-700">{tr("No eligible person was found.")}</p> : <Select label={tr("Person")} value={id} onChange={setId} options={people.map((p) => ({ label: `${p.fullName}${p.position ? ` — ${p.position}` : ""}`, value: p.id }))} onSearch={search} placeholder={tr("Search by name")} />}
-    </FormModal>
-  );
-}
-
-function AddTopicDialog({ plantWide, year, lines, requirementId, departmentId, onClose, onAdd }: { plantWide: boolean; year: number; lines: DraftLine[]; requirementId: string; departmentId: string; onClose: () => void; onAdd: (l: DraftLine) => void }) {
+function AddTopicDialog({ plantWide, year, lastYear, lines, requirementId, departmentId, onClose, onAdd }: { plantWide: boolean; year: number; lastYear: number; lines: DraftLine[]; requirementId: string; departmentId: string; onClose: () => void; onAdd: (l: DraftLine) => void }) {
   const [suggestions, setSuggestions] = useState<TrainingSuggestion[]>([]);
   const [text, setText] = useState("");
   const [month, setMonth] = useState(`${year}-01-01`);
@@ -327,7 +371,7 @@ function AddTopicDialog({ plantWide, year, lines, requirementId, departmentId, o
   return (
     <FormModal isOpen onClose={onClose} title={tr("Add a Training Topic")} confirmText="Add" confirmDisabled={!clean || lines.some((l) => same(l.topicText, clean))} size="md" onConfirm={() => onAdd({ plannedMonth: month, topicText: clean, title: clean, code: undefined })}>
       <div className="grid gap-4">
-        <TrainingMonthField label={`${tr("Month")} *`} value={month} min={`${year}-01`} max={`${year}-12`} onChange={(v) => v && setMonth(v)} />
+        <TrainingMonthField label={`${tr("Month")} *`} value={month} min={`${year}-01`} max={`${lastYear}-12`} onChange={(v) => v && setMonth(v)} />
         <FormField label={tr("Training Topic")} required><Input value={text} maxLength={500} onChange={(e) => setText(e.target.value)} /></FormField>
         {fromSuggestion.length > 0 && (
           <div className="rounded-lg border border-slate-200 p-3 text-sm">
@@ -347,26 +391,59 @@ function AddTopicDialog({ plantWide, year, lines, requirementId, departmentId, o
   );
 }
 
-function AddDocumentDialog({ year, onClose, onAdd }: { year: number; onClose: () => void; onAdd: (l: DraftLine) => void }) {
+function AddDocumentDialog({ periodic, year, lastYear, onClose, onAdd }: { periodic: boolean; year: number; lastYear: number; onClose: () => void; onAdd: (l: DraftLine) => void }) {
   const [options, setOptions] = useState<{ label: string; value: string }[]>([]);
   const [docs, setDocs] = useState<Record<string, { id: string; documentNumber: string; documentName: string }>>({});
   const [id, setId] = useState("");
   const [month, setMonth] = useState(`${year}-01-01`);
   const search = useCallback(async (query: string) => {
-    const page = await documentApi.getDocumentsPage({ search: query, page: 1, limit: 20 } as never);
+    const page = await documentApi.getDocumentsPage({ search: query, page: 1, limit: 20, ...(periodic ? { status: "ACTIVE" } : {}) } as never);
     const list = page.data as unknown as { id: string; documentNumber: string; documentName: string }[];
     setDocs((old) => ({ ...old, ...Object.fromEntries(list.map((d) => [d.id, d])) }));
     const mapped = list.map((d) => ({ label: `${d.documentNumber} — ${d.documentName}`, value: d.id }));
     setOptions(mapped);
     return mapped;
-  }, []);
+  }, [periodic]);
   useEffect(() => { void search(""); }, [search]);
   const doc = docs[id];
   return (
     <FormModal isOpen onClose={onClose} title={tr("Add a SOP")} confirmText="Add" confirmDisabled={!doc} size="md" onConfirm={() => doc && onAdd({ plannedMonth: month, documentId: doc.id, title: doc.documentName, code: doc.documentNumber })}>
       <div className="grid gap-4">
-        <TrainingMonthField label={`${tr("Month")} *`} value={month} min={`${year}-01`} max={`${year}-12`} onChange={(v) => v && setMonth(v)} />
+        <TrainingMonthField label={`${tr("Month")} *`} value={month} min={`${year}-01`} max={`${lastYear}-12`} onChange={(v) => v && setMonth(v)} />
         <FormField label={tr("Document")} required><Select value={id} onChange={setId} options={options} onSearch={search} placeholder={tr("Search a document")} /></FormField>
+      </div>
+    </FormModal>
+  );
+}
+
+/** The SOPs whose periodic review of the month was recorded without change: tick those to train and choose the month they are trained in (SOP.0003 5.3.2). */
+function AddReviewedDialog({ month, year, lastYear, lines, onClose, onAdd }: { month: string; year: number; lastYear: number; lines: DraftLine[]; onClose: () => void; onAdd: (added: DraftLine[]) => void }) {
+  const [rows, setRows] = useState<TrainingReviewedDocument[]>();
+  const [ticked, setTicked] = useState<Set<string>>(new Set());
+  const [plannedMonth, setPlannedMonth] = useState(`${month}-01`);
+  const [error, setError] = useState("");
+  useEffect(() => { trainingRequirementsApi.reviewedDocuments(month).then(setRows).catch((e) => setError(trainingError(e))); }, [month]);
+  const waiting = (rows ?? []).filter((row) => !lines.some((l) => l.documentId === row.documentId));
+  const chosen = waiting.filter((row) => ticked.has(row.documentId));
+  const tick = (ids: string[], on: boolean) => setTicked((old) => { const next = new Set(old); ids.forEach((id) => (on ? next.add(id) : next.delete(id))); return next; });
+  const columns: DataTableColumn<TrainingReviewedDocument>[] = [
+    { id: "tick", header: <Checkbox aria-label={tr("Select all")} checked={waiting.length > 0 && chosen.length === waiting.length} indeterminate={chosen.length > 0 && chosen.length < waiting.length} onChange={(on) => tick(waiting.map((r) => r.documentId), on)} />, locked: true,
+      cell: (r) => <Checkbox aria-label={`${r.code} — ${r.name}`} checked={ticked.has(r.documentId)} onChange={(on) => tick([r.documentId], on)} /> },
+    { id: "code", header: tr("Code"), cell: (r) => r.code },
+    { id: "name", header: tr("Document Name"), cell: (r) => <div className="max-w-xs whitespace-normal">{r.name}</div> },
+    { id: "version", header: tr("Version"), cell: (r) => r.version ?? "" },
+    { id: "reviewed", header: tr("Reviewed On"), cell: (r) => day(r.reviewedOn) },
+    { id: "validUntil", header: tr("Valid Until"), cell: (r) => (r.validUntil ? day(r.validUntil) : "") },
+  ];
+  return (
+    <FormModal isOpen onClose={onClose} title={tr("Add Reviewed SOPs")} confirmText="Add" confirmDisabled={chosen.length === 0} size="2xl"
+      onConfirm={() => onAdd(chosen.map((r) => ({ plannedMonth, documentId: r.documentId, periodicReviewId: r.reviewId, title: r.name, code: r.code })))}>
+      <div className="grid gap-4">
+        <TrainingMonthField label={`${tr("Month")} *`} value={plannedMonth} min={`${year}-01`} max={`${lastYear}-12`} onChange={(v) => v && setPlannedMonth(v)} />
+        {error && <p className="text-xs text-red-600">{error}</p>}
+        {!rows && !error ? <SectionLoading /> : (
+          <DataTable rows={waiting} getRowKey={(r) => r.documentId} columns={columns} emptyState={<p className="p-6 text-center text-sm text-slate-500">{tr("No reviewed SOP is waiting for this month.")}</p>} />
+        )}
       </div>
     </FormModal>
   );

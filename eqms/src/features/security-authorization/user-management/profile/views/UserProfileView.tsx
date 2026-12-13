@@ -67,6 +67,7 @@ export const UserProfileView: React.FC<{ renderAuditTrail?: (userId: string) => 
     resetEdit,
     updateField,
     updateMfaRequiredByAdmin,
+    updateSeniorManagement,
     saveCert,
     deleteCert,
     suspendUser,
@@ -151,7 +152,7 @@ export const UserProfileView: React.FC<{ renderAuditTrail?: (userId: string) => 
   // The tab that holds a field changed in the edit that is not saved yet carries the amber dot.
   const TAB_FIELDS: Partial<Record<ProfileTabId, ReadonlyArray<keyof User>>> = {
     personal: ["address", "dateOfBirth", "email", "employeeCode", "fullName", "gender", "idNumber", "language", "nationality", "phone", "username"],
-    employment: ["businessUnit", "department", "employmentType", "managerName", "position", "startDate"],
+    employment: ["businessUnit", "department", "employmentType", "managerName", "position", "seniorManagement", "startDate"],
     qualifications: ["areaOfExpertise", "previousEmployer", "professionalLevel", "yearsOfExperience"],
     security: ["mfaRequiredByAdmin"],
   };
@@ -329,6 +330,7 @@ export const UserProfileView: React.FC<{ renderAuditTrail?: (userId: string) => 
               positionOptions={lookupPositions}
               yearsOfService={yearsOfService}
               onDraftChange={updateField}
+              onSeniorChange={updateSeniorManagement}
               fieldErrors={fieldErrors}
             />
           )}

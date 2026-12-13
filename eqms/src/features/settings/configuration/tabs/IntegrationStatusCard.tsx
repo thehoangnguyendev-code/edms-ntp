@@ -1,5 +1,6 @@
 import React from 'react';
-import { IconCircleCheck, IconCircleDashed, IconCircleX } from '@tabler/icons-react';
+import { IconCircleDashed } from '@tabler/icons-react';
+import { SuccessCheck } from "@/components/ui/success-check/SuccessCheck";
 import { Badge } from '@/components/ui/badge/Badge';
 import { formatDateTime } from '@/utils/format';
 import type { IntegrationCheck, IntegrationCheckStep } from '@/api/settings';
@@ -25,8 +26,8 @@ interface IntegrationStatusCardProps {
 }
 
 const STEP_ICON: Record<IntegrationCheckStep['status'], React.ReactNode> = {
-  get OK() { return <IconCircleCheck className="h-4 w-4 text-emerald-600" aria-label={tr("Passed")} />; },
-  get FAILED() { return <IconCircleX className="h-4 w-4 text-red-600" aria-label={tr("Failed")} />; },
+  get OK() { return <SuccessCheck label={tr("Passed")} />; },
+  get FAILED() { return <SuccessCheck failed label={tr("Failed")} />; },
   get NOT_CHECKED() { return <IconCircleDashed className="h-4 w-4 text-slate-400" aria-label={tr("Not checked")} />; },
 };
 

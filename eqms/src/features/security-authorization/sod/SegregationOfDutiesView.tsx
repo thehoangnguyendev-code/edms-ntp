@@ -1,10 +1,9 @@
-import { optionText } from "@/components/ui/select/Select";
 import { useViewState } from "@/hooks/useViewState";
 import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
 import { ConfiguredDesktopFilters } from '@/components/ui/filter/ConfiguredDesktopFilters';
 import React, { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus, Search, AlertTriangle, Ban, MoreVertical, X, Check, ChevronUp, ChevronDown } from "lucide-react";
+import { Plus, Search, AlertTriangle, Ban, MoreVertical, X, ChevronUp, ChevronDown } from "lucide-react";
 import { IconFilter2, IconPencilMinus, IconTrash } from "@tabler/icons-react";
 import { NavigationGuardModal } from "@/components/ui/modal/NavigationGuardModal";
 import { ESignatureModal } from "@/components/ui/esign-modal/ESignatureModal";
@@ -15,7 +14,8 @@ import { FormSection } from "@/components/ui/form/FormSection";
 import { Badge } from "@/components/ui/badge/Badge";
 import { Select, type SelectOption } from "@/components/ui/select/Select";
 import { DateRangePicker } from "@/components/ui/datetime-picker/DateRangePicker";
-import { FilterDrawer, FilterAccordionItem } from "@/components/ui/filter/FilterDrawer";
+import { FilterDrawer } from "@/components/ui/filter/FilterDrawer";
+import { rangeSummary, selectionSummary } from "@/components/ui/filter/filterSummary";
 import { AlertModal } from "@/components/ui/modal/AlertModal";
 import { useToast } from "@/components/ui/toast/Toast";
 import { SectionLoading } from "@/components/ui/loading/Loading";
@@ -86,10 +86,9 @@ export const SegregationOfDutiesView: React.FC = () => {
   const { openId, position, getRef, toggle, close } = usePortalDropdown();
   const { requestSignature, signatureModal } = useSecurityESign();
 
-  // Document Workflow Rules tab — state lifted here so Edit/Cancel/Reset/Save
-  // Changes render in the shared PageHeader (same row as every other screen's
-  // primary actions) instead of inside the tab panel itself.
-  const [isEditingDocRules, setIsEditingDocRules] = useState(false);
+  // Same Record Rules: one Edit in the page header opens every rule on the screen — the document revision rules and the separation rules of the other modules.
+  // They are two records on the server, each saved under its own reason and signature (a signature is used once).
+  const [isEditingRules, setIsEditingRules] = useState(false);
   const {
     isLoading: isDocRulesLoading,
     isDirty: isDocRulesDirty,
@@ -100,28 +99,32 @@ export const SegregationOfDutiesView: React.FC = () => {
     resetAdministration,
     saveAdministration,
   } = useDocumentAdministration();
-  const [showDocRulesResetModal, setShowDocRulesResetModal] = useState(false);
 
-  // Separation rules of every module: Edit / Cancel / Reset / Save in the page header, one reason and one signature for all the ticks.
   const separation = useSeparationRules();
-  const [isEditingSeparation, setIsEditingSeparation] = useState(false);
-  const [showSeparationResetModal, setShowSeparationResetModal] = useState(false);
+  const [showResetModal, setShowResetModal] = useState(false);
   const [showSeparationESignModal, setShowSeparationESignModal] = useState(false);
-  const handleCancelSeparationEdit = () => {
-    if (separation.isDirty) setShowSeparationResetModal(true);
-    else setIsEditingSeparation(false);
+  const [showDocRulesESignModal, setShowDocRulesESignModal] = useState(false);
+  const isRulesDirty = separation.isDirty || isDocRulesDirty;
+  const canEditRules = (canManageSeparationRules && !separation.isLoading && separation.rules.length > 0) || (canManageDocumentWorkflowRules && !isDocRulesLoading);
+  const handleCancelRulesEdit = () => {
+    if (isRulesDirty) setShowResetModal(true);
+    else setIsEditingRules(false);
   };
-  const handleSeparationReset = () => {
+  const handleRulesReset = () => {
     separation.reset();
-    setShowSeparationResetModal(false);
-    setIsEditingSeparation(false);
+    resetAdministration();
+    setShowResetModal(false);
+    setIsEditingRules(false);
   };
+  // Save asks for the signature of the separation rules first, then of the revision rules when those changed too.
+  const handleRulesSave = () => (separation.isDirty ? setShowSeparationESignModal(true) : setShowDocRulesESignModal(true));
   const handleSeparationSave = async (data: { reason: string; signatureToken: string }) => {
     try {
       await separation.save(data.reason, data.signatureToken);
       setShowSeparationESignModal(false);
-      setIsEditingSeparation(false);
       showToast({ type: "success", message: tr("Separation rules updated.") });
+      if (isDocRulesDirty) setShowDocRulesESignModal(true);
+      else setIsEditingRules(false);
     } catch (error: any) {
       showToast({ type: "error", message: error?.response?.data?.error?.message ?? error?.response?.data?.message ?? tr("Unable to update the separation rules.") });
     }
@@ -132,21 +135,11 @@ export const SegregationOfDutiesView: React.FC = () => {
     newValue: separation.draft[rule.id] ? "Rule on" : "Rule off",
     category: "metadata" as const,
   }));
-  const [showDocRulesESignModal, setShowDocRulesESignModal] = useState(false);
-  const handleCancelDocRulesEdit = () => {
-    if (isDocRulesDirty) setShowDocRulesResetModal(true);
-    else setIsEditingDocRules(false);
-  };
-  const handleDocRulesReset = () => {
-    resetAdministration();
-    setShowDocRulesResetModal(false);
-    setIsEditingDocRules(false);
-  };
   const handleDocRulesSave = async (data: { reason: string; signatureToken: string }) => {
     try {
       await saveAdministration(data.reason, data.signatureToken);
       setShowDocRulesESignModal(false);
-      setIsEditingDocRules(false);
+      setIsEditingRules(false);
       showToast({ type: "success", message: tr("Document revision integrity rules updated.") });
     } catch (error: any) {
       showToast({ type: "error", message: error?.response?.data?.message ?? "Unable to update revision integrity rules." });
@@ -158,26 +151,6 @@ export const SegregationOfDutiesView: React.FC = () => {
     newValue: docWorkflowRules[rule.code] ? "Enabled" : "Disabled",
     category: "metadata" as const,
   }));
-
-  // The revision rules are saved separately (their own permission and signature), so their buttons sit on their own card.
-  const documentRuleActions = !isEditingDocRules ? (
-    <Button
-      size="xs"
-      variant="outline-emerald"
-      className="whitespace-nowrap gap-2"
-      onClick={() => canManageDocumentWorkflowRules && setIsEditingDocRules(true)}
-      disabled={!canManageDocumentWorkflowRules}
-    >
-      <IconPencilMinus className="h-4 w-4" />
-      {tr("Edit Revision Integrity Rules")}
-    </Button>
-  ) : (
-    <>
-      <Button size="xs" variant="outline-emerald" onClick={handleCancelDocRulesEdit}>{tr("Cancel")}</Button>
-      <Button size="xs" variant="outline-emerald" onClick={() => setShowDocRulesResetModal(true)} disabled={!isDocRulesDirty}>{tr("Reset")}</Button>
-      <Button size="xs" variant="outline-emerald" onClick={() => setShowDocRulesESignModal(true)} disabled={!isDocRulesDirty}>{tr("Save")}</Button>
-    </>
-  );
 
   const [constraints, setConstraints] = useState<SodConstraintResponse[]>([]);
   const [totalItems, setTotalItems] = useState(0);
@@ -204,7 +177,6 @@ export const SegregationOfDutiesView: React.FC = () => {
   const [severities, setSeverities] = useState<string[]>([]);
 
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
-  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(["severity"]));
 
   const load = useCallback(async () => {
     if (!canViewSod) {
@@ -271,11 +243,6 @@ export const SegregationOfDutiesView: React.FC = () => {
     setCurrentPage(1);
   };
 
-  const toggleSection = (id: string) => setExpandedSections((prev) => {
-    const next = new Set(prev);
-    if (next.has(id)) next.delete(id); else next.add(id);
-    return next;
-  });
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
@@ -291,13 +258,6 @@ export const SegregationOfDutiesView: React.FC = () => {
     }
   };
 
-  const filterOptionClass = (isActive: boolean) =>
-    cn(
-      "flex items-center justify-between px-4 py-2.5 rounded-lg border transition-all",
-      isActive
-        ? "bg-white border-emerald-500 text-emerald-700 font-semibold shadow-sm shadow-emerald-100/50"
-        : "bg-white border-slate-200 text-slate-500 font-medium hover:border-slate-300",
-    );
 
   const sortableTh = (key: string, label: string) => (
     <TableMarkup.HeaderCell
@@ -429,15 +389,15 @@ export const SegregationOfDutiesView: React.FC = () => {
                 {tr("New Constraint")}
               </Button>
             ) : undefined
-          ) : isEditingSeparation ? (
+          ) : isEditingRules ? (
             <div className="flex items-center gap-2 flex-wrap">
-              <Button size="sm" variant="outline-emerald" className="whitespace-nowrap" onClick={handleCancelSeparationEdit}>
+              <Button size="sm" variant="outline-emerald" className="whitespace-nowrap" onClick={handleCancelRulesEdit}>
                 {tr("Cancel")}
               </Button>
-              <Button size="sm" variant="outline-emerald" className="whitespace-nowrap" onClick={() => setShowSeparationResetModal(true)} disabled={!separation.isDirty}>
+              <Button size="sm" variant="outline-emerald" className="whitespace-nowrap" onClick={() => setShowResetModal(true)} disabled={!isRulesDirty}>
                 {tr("Reset")}
               </Button>
-              <Button size="sm" variant="outline-emerald" className="whitespace-nowrap" onClick={() => setShowSeparationESignModal(true)} disabled={!separation.isDirty}>
+              <Button size="sm" variant="outline-emerald" className="whitespace-nowrap" onClick={handleRulesSave} disabled={!isRulesDirty}>
                 {tr("Save")}
               </Button>
             </div>
@@ -445,8 +405,8 @@ export const SegregationOfDutiesView: React.FC = () => {
             <Button
               size="sm"
               className="whitespace-nowrap gap-2"
-              onClick={() => canManageSeparationRules && setIsEditingSeparation(true)}
-              disabled={!canManageSeparationRules || separation.isLoading || separation.rules.length === 0}
+              onClick={() => canEditRules && setIsEditingRules(true)}
+              disabled={!canEditRules}
             >
               <IconPencilMinus className="h-4 w-4" />
               {tr("Edit Separation Rules")}
@@ -470,20 +430,19 @@ export const SegregationOfDutiesView: React.FC = () => {
           onModuleChange={setModuleFilter}
           isLoading={separation.isLoading}
           failed={separation.failed}
-          isEditing={isEditingSeparation}
+          isEditing={isEditingRules}
           canManage={canManageSeparationRules}
           rules={separation.rules}
           draft={separation.draft}
           onToggle={separation.toggle}
           documentRules={{
             isLoading: isDocRulesLoading,
-            isEditing: isEditingDocRules,
+            isEditing: isEditingRules,
             canManage: canManageDocumentWorkflowRules,
             sodRules: docWorkflowRules,
             setSodRules: setDocWorkflowRules,
             sodRuleDefinitions: docWorkflowRuleDefinitions,
             setIsDirty: setIsDocRulesDirty,
-            actions: documentRuleActions,
           }}
         />
       ) : !canViewSod ? (
@@ -672,45 +631,15 @@ export const SegregationOfDutiesView: React.FC = () => {
         isOpen={isFilterDrawerOpen}
         onClose={() => setIsFilterDrawerOpen(false)}
         onClear={clearFilters}
-        onApply={() => setIsFilterDrawerOpen(false)}
-      >
-        <FilterAccordionItem label={tr("Created Date Range")} isExpanded={expandedSections.has("createdDate")} onToggle={() => toggleSection("createdDate")}>
-          <div className="pt-1 pb-4"><DateRangePicker label={tr("Created Date Range")} startDate={createdFrom} endDate={createdTo} onStartDateChange={(value) => { setCreatedFrom(value); setCurrentPage(1); }} onEndDateChange={(value) => { setCreatedTo(value); setCurrentPage(1); }} placeholder={tr("Select created date range")} autoApply /></div>
-        </FilterAccordionItem>
-        <FilterAccordionItem label={tr("Last Updated Range")} isExpanded={expandedSections.has("updatedDate")} onToggle={() => toggleSection("updatedDate")}>
-          <div className="pt-1 pb-4"><DateRangePicker label={tr("Last Updated Range")} startDate={updatedFrom} endDate={updatedTo} onStartDateChange={(value) => { setUpdatedFrom(value); setCurrentPage(1); }} onEndDateChange={(value) => { setUpdatedTo(value); setCurrentPage(1); }} placeholder={tr("Select last updated range")} autoApply /></div>
-        </FilterAccordionItem>
-        <FilterAccordionItem label={tr("Severity")} isExpanded={expandedSections.has("severity")} onToggle={() => toggleSection("severity")}>
-          <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-            {severityOptions.map((opt) => (
-              <button key={String(opt.value)} onClick={() => { setSeverityFilter(String(opt.value)); setCurrentPage(1); }} className={filterOptionClass(severityFilter === opt.value)}>
-                <span className="text-xs">{optionText(opt)}</span>
-                {severityFilter === opt.value && <Check className="h-4 w-4 text-emerald-500" />}
-              </button>
-            ))}
-          </div>
-        </FilterAccordionItem>
-        <FilterAccordionItem label={tr("Type")} isExpanded={expandedSections.has("type")} onToggle={() => toggleSection("type")}>
-          <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-            {TYPE_OPTIONS.map((opt) => (
-              <button key={String(opt.value)} onClick={() => { setTypeFilter(String(opt.value)); setCurrentPage(1); }} className={filterOptionClass(typeFilter === opt.value)}>
-                <span className="text-xs">{optionText(opt)}</span>
-                {typeFilter === opt.value && <Check className="h-4 w-4 text-emerald-500" />}
-              </button>
-            ))}
-          </div>
-        </FilterAccordionItem>
-        <FilterAccordionItem label={tr("Status")} isExpanded={expandedSections.has("status")} onToggle={() => toggleSection("status")}>
-          <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-            {STATUS_OPTIONS.map((opt) => (
-              <button key={String(opt.value)} onClick={() => { setStatusFilter(String(opt.value)); setCurrentPage(1); }} className={filterOptionClass(statusFilter === opt.value)}>
-                <span className="text-xs">{optionText(opt)}</span>
-                {statusFilter === opt.value && <Check className="h-4 w-4 text-emerald-500" />}
-              </button>
-            ))}
-          </div>
-        </FilterAccordionItem>
-      </FilterDrawer>
+        fields={[
+          { id: "createdFrom", type: "dateRange", label: tr("Created Date Range"), from: createdFrom, to: createdTo, onChange: (from, to) => { setCreatedFrom(from); setCreatedTo(to); }, placeholder: tr("Select created date range") },
+          { id: "updatedFrom", type: "dateRange", label: tr("Last Updated Range"), from: updatedFrom, to: updatedTo, onChange: (from, to) => { setUpdatedFrom(from); setUpdatedTo(to); }, placeholder: tr("Select last updated range") },
+          { id: "severityFilter", label: tr("Severity"), value: severityFilter, options: severityOptions, onChange: (value: string) => setSeverityFilter(String(value)) },
+          { id: "typeFilter", label: tr("Type"), value: typeFilter, options: TYPE_OPTIONS, onChange: (value: string) => setTypeFilter(String(value)) },
+          { id: "statusFilter", label: tr("Status"), value: statusFilter, options: STATUS_OPTIONS, onChange: (value: string) => setStatusFilter(String(value)) },
+        ]}
+        onApplied={() => setCurrentPage(1)}
+      />
 
       <AlertModal
         isOpen={Boolean(deleteTarget)}
@@ -725,27 +654,11 @@ export const SegregationOfDutiesView: React.FC = () => {
       />
 
       <NavigationGuardModal
-        isOpen={showDocRulesResetModal}
-        onClose={() => setShowDocRulesResetModal(false)}
-        onConfirm={handleDocRulesReset}
+        isOpen={showResetModal}
+        onClose={() => setShowResetModal(false)}
+        onConfirm={handleRulesReset}
         mode="discard"
-        currentPageTitle="Document Revision Integrity Rules"
-        title={tr("Discard Unsaved Changes?")}
-        primaryActionLabel="Discard changes"
-        secondaryActionLabel={tr("Keep editing")}
-        description={
-          <div className="text-sm text-slate-600">
-            {tr("All unsaved changes to document revision integrity rules will be lost.")}
-          </div>
-        }
-      />
-
-      <NavigationGuardModal
-        isOpen={showSeparationResetModal}
-        onClose={() => setShowSeparationResetModal(false)}
-        onConfirm={handleSeparationReset}
-        mode="discard"
-        currentPageTitle={tr("Separation Rules")}
+        currentPageTitle={tr("Same Record Rules")}
         title={tr("Discard Unsaved Changes?")}
         primaryActionLabel="Discard changes"
         secondaryActionLabel={tr("Keep editing")}

@@ -167,7 +167,7 @@ export const SharePeopleTab: React.FC<SharePeopleTabProps> = ({ node, entries, o
       ) : p.inherited ? (
         <span className="shrink-0 text-2xs text-slate-400">{tr("Inherited")}</span>
       ) : (
-        <span className="inline-flex shrink-0 items-center gap-1 text-2xs text-slate-400" title={`Made by ${LEVEL_LABEL[p.createdByLevel]}: only the same or a higher level can remove it`}>
+        <span className="inline-flex shrink-0 items-center gap-1 text-2xs text-slate-400" title={trFormat("Made by {level}: only the same or a higher level can remove it", { level: tr(LEVEL_LABEL[p.createdByLevel] ?? p.createdByLevel) })}>
           <Lock className="h-3 w-3" /> {tr("Locked")}
         </span>
       )}

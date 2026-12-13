@@ -1,4 +1,5 @@
 import { ClearFiltersButton, clearSearchAndFilters, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
+import { rangeSummary, selectionSummary } from "@/components/ui/filter/filterSummary";
 import React, { useState } from "react";
 import { Search, X } from "lucide-react";
 import { IconFilter2 } from "@tabler/icons-react";
@@ -9,8 +10,7 @@ import { DataTable, useCustomColumnLayout, type DataTableAction, type DataTableC
 import { TableEmptyState } from "@/components/ui/table";
 import { TablePagination } from "@/components/ui/table";
 import { SectionLoading } from "@/components/ui/loading/Loading";
-import { FilterDrawer, FilterAccordionItem } from "@/components/ui/filter/FilterDrawer";
-import { FilterOptionButton } from "@/components/ui/filter/FilterOptionButton";
+import { FilterDrawer } from "@/components/ui/filter/FilterDrawer";
 import { ConfiguredDesktopFilters } from "@/components/ui/filter/ConfiguredDesktopFilters";
 import { FilterSearchInput } from "@/components/ui/filter/FilterSearchInput";
 import { tr } from "@/i18n";
@@ -90,16 +90,8 @@ export function ServerListPanel<T>({
 }: Props<T>) {
   const { layout, control } = useCustomColumnLayout(tableKey, columns, action);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [expanded, setExpanded] = useState<Set<string>>(new Set([filters[0]?.id ?? ""]));
   const tableLoading = loading && hasLoaded;
 
-  const toggle = (id: string) =>
-    setExpanded((previous) => {
-      const next = new Set(previous);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
 
   const searchInput = <FilterSearchInput aria-label={searchLabel} placeholder={searchPlaceholder} value={search} onChange={onSearch} />;
 
@@ -178,32 +170,15 @@ export function ServerListPanel<T>({
             </div>
           </ConfiguredDesktopFilters>
 
-          <FilterDrawer isOpen={drawerOpen} onClose={() => setDrawerOpen(false)} onClear={clearSearchAndFilters(() => onSearch(""), onClear)} onApply={() => setDrawerOpen(false)}>
-            {filters.map((f) => (
-              <FilterAccordionItem key={f.id} label={f.label} isExpanded={expanded.has(f.id)} onToggle={() => toggle(f.id)}>
-                <div className="flex flex-wrap gap-2 pb-3">
-                  {f.options.map((option) => (
-                    <FilterOptionButton key={String(option.value)} label={option.label} isSelected={f.value === String(option.value)} onClick={() => !f.disabled && f.onChange(String(option.value))} />
-                  ))}
-                </div>
-              </FilterAccordionItem>
-            ))}
-            {dates.map((d) => (
-              <FilterAccordionItem key={d.id} label={d.label} isExpanded={expanded.has(d.id)} onToggle={() => toggle(d.id)}>
-                <div className="pb-4 pt-2">
-                  <DateRangePicker
-                    label={d.label}
-                    startDate={d.from}
-                    endDate={d.to}
-                    onStartDateChange={d.onFromChange}
-                    onEndDateChange={d.onToChange}
-                    includeTime={d.includeTime}
-                    placeholder={tr("Select date range")}
-                  />
-                </div>
-              </FilterAccordionItem>
-            ))}
-          </FilterDrawer>
+          <FilterDrawer
+            isOpen={drawerOpen}
+            onClose={() => setDrawerOpen(false)}
+            onClear={clearSearchAndFilters(() => onSearch(""), onClear)}
+            fields={[
+              ...filters.map((f) => ({ id: f.id, label: f.label, value: f.value, options: f.options, disabled: f.disabled, onChange: f.onChange })),
+              ...dates.map((d) => ({ id: d.id, type: "dateRange" as const, label: d.label, from: d.from, to: d.to, includeTime: d.includeTime, onChange: (from: string, to: string) => { d.onFromChange(from); d.onToChange(to); } })),
+            ]}
+          />
         </div>
 
         <div className="relative flex flex-1 flex-col">

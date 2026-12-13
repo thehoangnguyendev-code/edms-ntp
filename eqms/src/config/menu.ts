@@ -474,6 +474,12 @@ const SYSTEM_MODULES: NavItem[] = [
         path: ROUTES.AUDIT_TRAIL_REVIEW,
         allowedPermissions: ["audit.review.view"],
       },
+      {
+        id: "audit-trail-integrity",
+        label: "Integrity Seals",
+        path: ROUTES.AUDIT_TRAIL_INTEGRITY,
+        allowedPermissions: ["audittrail.module.view"],
+      },
     ],
   },
   {
@@ -754,7 +760,6 @@ const SYSTEM_MODULES: NavItem[] = [
       "documents.admin.controlled_copies_policy.manage",
       "documents.admin.uncontrolled_copies_policy.view",
       "documents.admin.uncontrolled_copies_policy.manage",
-      "training.admin.view",
       "backup.admin.manage",
     ],
     children: [

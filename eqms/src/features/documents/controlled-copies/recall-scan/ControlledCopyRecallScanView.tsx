@@ -608,7 +608,7 @@ export const ControlledCopyRecallScanView: React.FC = () => {
           item.virusStatus === "INFECTED" ? (
             <Badge color="red" size="sm">{tr("Virus found")}</Badge>
           ) : (
-            <Badge color={item.qrStatus === "DECODED" ? "emerald" : "amber"} size="sm">{QR_LABEL[item.qrStatus] ?? item.qrStatus}</Badge>
+            <Badge color={item.qrStatus === "DECODED" ? "emerald" : "amber"} size="sm">{tr(QR_LABEL[item.qrStatus] ?? item.qrStatus)}</Badge>
           ),
       },
       {
@@ -950,7 +950,7 @@ export const ControlledCopyRecallScanView: React.FC = () => {
                           {item.virusStatus === "INFECTED" ? (
                             <Badge color="red" size="sm">{tr("Virus found")}</Badge>
                           ) : (
-                            <Badge color={item.qrStatus === "DECODED" ? "emerald" : "amber"} size="sm">{QR_LABEL[item.qrStatus] ?? item.qrStatus}</Badge>
+                            <Badge color={item.qrStatus === "DECODED" ? "emerald" : "amber"} size="sm">{tr(QR_LABEL[item.qrStatus] ?? item.qrStatus)}</Badge>
                           )}
                         </div>
                         {item.copy && (

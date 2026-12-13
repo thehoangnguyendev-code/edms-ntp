@@ -3,7 +3,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { BreadcrumbProvider } from "@/contexts/BreadcrumbContext";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const api = vi.hoisted(() => ({ get: vi.fn(), create: vi.fn(), update: vi.fn(), submit: vi.fn(), returnToDraft: vi.fn(), approve: vi.fn(), upgradeRevision: vi.fn(), remove: vi.fn(), list: vi.fn(), approved: vi.fn(), preview: vi.fn(), revisions: vi.fn() }));
+const api = vi.hoisted(() => ({ get: vi.fn(), create: vi.fn(), update: vi.fn(), submit: vi.fn(), returnToDraft: vi.fn(), approve: vi.fn(), upgradeRevision: vi.fn(), obsolete: vi.fn(), list: vi.fn(), approved: vi.fn(), preview: vi.fn(), revisions: vi.fn() }));
 // The stepper of an assessment that is being created comes from the server (GET /training/workflows/new/ASSESSMENT); this is what it answers.
 const NEW_ASSESSMENT_WORKFLOW = {
   steps: [
@@ -25,17 +25,17 @@ vi.mock("@/components/document-viewer/DocumentPdfViewer", () => ({
   DocumentPdfViewer: ({ fileUrl }: { fileUrl: string }) => <span data-testid="pdf">{fileUrl}</span>,
 }));
 vi.mock("@/components/ui/esign-modal/ESignatureModal", () => ({
-  ESignatureModal: ({ isOpen, onConfirm }: { isOpen: boolean; onConfirm: (d: { signatureToken: string }) => void }) => (isOpen ? <button onClick={() => onConfirm({ signatureToken: "tok" })}>SIGN</button> : null),
+  ESignatureModal: ({ isOpen, onConfirm }: { isOpen: boolean; onConfirm: (d: { signatureToken: string; reason: string }) => void }) => (isOpen ? <button onClick={() => onConfirm({ signatureToken: "tok", reason: "retired" })}>SIGN</button> : null),
 }));
 
 import { TrainingAssessmentDetailView, distributePoints, itemIssues, itemValid, reorderAnswers, type Draft } from "@/features/training-activities/assessments/TrainingAssessmentDetailView";
 
-const NO_CAPS = { edit: false, delete: false, submit: false, returnToDraft: false, approve: false, upgradeRevision: false };
+const NO_CAPS = { edit: false, obsolete: false, submit: false, returnToDraft: false, approve: false, upgradeRevision: false };
 const detail = (over: Record<string, unknown> = {}, caps: Record<string, boolean> = {}) => ({
   id: "d1", code: "TAS-0001", versionNo: 1, revisionNumber: "0.0.1", name: "Kiểm tra SOP.0006", kind: "QUESTIONS", status: "DRAFT", version: 3, itemCount: 1, maxScore: 2,
   updatedAt: "2026-10-24T07:00:00Z", updatedByName: "Designer", approvedAt: null, approvedByName: null, createdByName: "Designer", usedByActivities: 0,
   items: [{ no: 1, kind: "SINGLE", prompt: "Câu 1", options: [{ id: "A", text: "Một" }, { id: "B", text: "Hai" }], correct: ["A"], points: 2, modelAnswer: null }],
-  capabilities: { ...NO_CAPS, edit: true, delete: true, submit: true, ...caps }, approveBlocker: null, ...over,
+  capabilities: { ...NO_CAPS, edit: true, obsolete: true, submit: true, ...caps }, approveBlocker: null, ...over,
 });
 const draftOf = (points: string): Draft => ({ id: "x", kind: "ESSAY", prompt: "q", options: [], correct: [], points, modelAnswer: "", optionLayout: "VERTICAL", answerLines: "" });
 
@@ -44,6 +44,8 @@ const renderPage = (path: string, isNew = false) =>
     <BreadcrumbProvider>
       <MemoryRouter initialEntries={[path]}>
         <Routes>
+          <Route path="/training-management/tests-library/:assessmentId/edit" element={<TrainingAssessmentDetailView mode="edit" />} />
+          <Route path="/training-management/tests-library/:assessmentId" element={<TrainingAssessmentDetailView />} />
           <Route path="/training-management/assessments/new" element={<TrainingAssessmentDetailView isNew />} />
           <Route path="/training-management/assessments/:assessmentId/edit" element={<TrainingAssessmentDetailView mode="edit" />} />
           <Route path="/training-management/assessments/:assessmentId" element={<TrainingAssessmentDetailView isNew={isNew} />} />
@@ -247,8 +249,12 @@ describe("the flow of the assessment", () => {
     api.submit.mockResolvedValue(detail({ status: "PENDING_APPROVAL", submittedByName: "Designer" }, { ...NO_CAPS, returnToDraft: true, approve: true }));
     api.approve.mockResolvedValue(detail({ status: "EFFECTIVE", approvedByName: "Approver", approvedAt: "2026-10-24T08:00:00Z" }, { ...NO_CAPS, upgradeRevision: true }));
     renderPage("/training-management/assessments/d1/edit");
-    expect((await screen.findAllByRole("button", { name: "Save Draft" })).length).toBe(2);
-    expect(screen.getAllByRole("button", { name: "Delete Draft" })[0]).toBeTruthy();
+    expect((await screen.findAllByRole("button", { name: "Save Draft" })).length).toBe(1);
+    // save, submit and delete are at the foot of the page only; Preview is beside Back too
+    expect(screen.getAllByRole("button", { name: "Obsolete" }).length).toBe(1);
+    expect(screen.queryByRole("button", { name: "Delete Draft" })).toBeNull();
+    expect(screen.getAllByRole("button", { name: "Submit for Approval" }).length).toBe(1);
+    expect(screen.getAllByRole("button", { name: "Preview" }).length).toBe(2);
     expect(screen.queryByRole("button", { name: "Complete Approval" })).toBeNull();
     fireEvent.click(screen.getAllByRole("button", { name: "Submit for Approval" })[0]);
     await waitFor(() => expect(api.submit).toHaveBeenCalledWith("d1"));
@@ -263,6 +269,44 @@ describe("the flow of the assessment", () => {
     expect((await screen.findAllByRole("button", { name: "Upgrade Revision" })).length).toBe(2);
     expect(screen.queryByRole("button", { name: "Complete Approval" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Submit for Approval" })).toBeNull();
+  });
+
+  it("Upgrade Revision opens the edit screen of the new draft", async () => {
+    const draft = detail({ id: "d2", revisionNumber: "1.0.1" });
+    api.get.mockImplementation(async (id: string) => (id === "d2" ? draft : detail({ status: "EFFECTIVE" }, { ...NO_CAPS, upgradeRevision: true })));
+    api.upgradeRevision.mockResolvedValue(draft);
+    renderPage("/training-management/tests-library/d1");
+    fireEvent.click((await screen.findAllByRole("button", { name: "Upgrade Revision" }))[0]);
+    await waitFor(() => expect(api.upgradeRevision).toHaveBeenCalledWith("d1"));
+    expect((await screen.findAllByRole("button", { name: "Save Draft" })).length).toBe(1);
+    expect(screen.getAllByText("Edit Training Test").length).toBeGreaterThan(0);
+  });
+
+  it("a draft is obsoleted with a reason, not deleted", async () => {
+    api.get.mockResolvedValue(detail());
+    api.obsolete.mockResolvedValue(detail({ status: "OBSOLETED", obsoletedByName: "Designer", obsoletedAt: "2026-12-11T08:00:00Z", obsoleteReason: "Không dùng nữa" }, NO_CAPS));
+    renderPage("/training-management/assessments/d1/edit");
+    fireEvent.click(await screen.findByRole("button", { name: "Obsolete" }));
+    const confirm = (await screen.findAllByRole("button", { name: "Obsolete" })).at(-1) as HTMLButtonElement;
+    expect(confirm.disabled).toBe(true);
+    fireEvent.change(document.querySelector("textarea") as HTMLTextAreaElement, { target: { value: "Không dùng nữa" } });
+    await waitFor(() => expect(confirm.disabled).toBe(false));
+    fireEvent.click(confirm);
+    await waitFor(() => expect(api.obsolete).toHaveBeenCalledWith("d1", { reason: "Không dùng nữa" }));
+    expect(await screen.findByDisplayValue("Không dùng nữa")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Save Draft" })).toBeNull();
+  });
+
+  it("an effective test in use is obsoleted after the person is told, with a signature", async () => {
+    api.get.mockResolvedValue(detail({ status: "EFFECTIVE", usedByActivities: 2 }, { ...NO_CAPS, obsolete: true }));
+    api.obsolete.mockResolvedValue(detail({ status: "OBSOLETED" }, NO_CAPS));
+    renderPage("/training-management/assessments/d1");
+    fireEvent.click(await screen.findByRole("button", { name: "Obsolete" }));
+    expect(await screen.findByText(/2 training activities use this test/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "SIGN" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(await screen.findByRole("button", { name: "SIGN" }));
+    await waitFor(() => expect(api.obsolete).toHaveBeenCalledWith("d1", { reason: "retired", signatureToken: "tok" }));
   });
 
   it("Return to Draft needs a reason", async () => {

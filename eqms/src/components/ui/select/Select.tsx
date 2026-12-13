@@ -255,8 +255,11 @@ export const Select: React.FC<SelectProps> = ({
         e.preventDefault();
         setFocusedIndex(filteredOptions.length - 1);
         break;
-      case 'Enter':
       case ' ':
+        // In the search box a space is part of the words searched for, not a choice.
+        if (e.target instanceof HTMLInputElement) break;
+      // falls through
+      case 'Enter':
         e.preventDefault();
         if (focusedIndex >= 0 && focusedIndex < filteredOptions.length) {
           handleSelect(filteredOptions[focusedIndex].value);

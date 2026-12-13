@@ -48,6 +48,7 @@ class TrainingMatrixAuditDetailTest {
     private final UUID versionId = UUID.randomUUID();
     private final UUID matrixId = UUID.randomUUID();
     private final UUID signatureId = UUID.randomUUID();
+    private final UUID departmentId = UUID.randomUUID();
     private final UserAccount actor = mock(UserAccount.class);
     private TrainingMatrixService service;
 
@@ -58,8 +59,11 @@ class TrainingMatrixAuditDetailTest {
         ElectronicSignature signature = mock(ElectronicSignature.class);
         when(signature.getId()).thenReturn(signatureId);
         when(signatures.createEntitySignature(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())).thenReturn(signature);
-        when(jdbc.queryForList(contains("from training_matrices where id=?"), eq(matrixId))).thenReturn(List.of(Map.of("id", matrixId, "code", "TM-QA", "department_id", UUID.randomUUID())));
-        service = spy(new TrainingMatrixService(jdbc, access, store, approvals, signatures, audit, users, notifier, com.eqms.service.authorization.TestGuards.allowingTraining()));
+        when(jdbc.queryForList(contains("from training_matrices where id=?"), eq(matrixId))).thenReturn(List.of(Map.of("id", matrixId, "code", "TM-QA", "department_id", departmentId)));
+        // the people of these tests belong to the department of the matrix and hold the permission to manage it
+        org.mockito.Mockito.lenient().when(access.departmentOf(actor)).thenReturn(departmentId);
+        org.mockito.Mockito.lenient().when(access.has(any(), any(String[].class))).thenReturn(true);
+        service = spy(new TrainingMatrixService(jdbc, access, store, approvals, signatures, audit, users, notifier, com.eqms.service.authorization.TestGuards.allowingTraining(), mock(TrainingPreparers.class)));
         doReturn(Map.of()).when(service).version(any(), any());
     }
 
@@ -89,22 +93,22 @@ class TrainingMatrixAuditDetailTest {
     }
 
     @Test
-    void approvalRecordsTheStatusTheApproverAndTheVersionItMakesObsoleteLinkedToTheSignature() {
-        version("PENDING_APPROVAL", 3);
+    void reviewRecordsTheStatusTheReviewerAndTheVersionItMakesObsoleteLinkedToTheSignature() {
+        version("PENDING_REVIEW", 3);
         when(jdbc.queryForList(contains("select version_no from training_matrix_versions where matrix_id=? and status='EFFECTIVE'"), eq(Integer.class), any())).thenReturn(List.of(2));
 
         service.approve(actor, versionId, new TrainingMatrixService.SignRequest(7, "token"));
 
-        List<AuditTrailChangeResponse> changes = captured("TRAINING_MATRIX_APPROVED", "PENDING_APPROVAL", "EFFECTIVE");
-        assertThat(changes).extracting(AuditTrailChangeResponse::field).containsExactly("Status", "Approved by", "Version 2 status");
-        assertThat(changes.get(0).oldValue()).isEqualTo("Pending Approval");
+        List<AuditTrailChangeResponse> changes = captured("TRAINING_MATRIX_REVIEWED", "PENDING_REVIEW", "EFFECTIVE");
+        assertThat(changes).extracting(AuditTrailChangeResponse::field).containsExactly("Status", "Reviewed by", "Version 2 status");
+        assertThat(changes.get(0).oldValue()).isEqualTo("Pending Review");
         assertThat(changes.get(0).newValue()).isEqualTo("Effective");
         assertThat(changes.get(1).newValue()).isEqualTo("Approver Test");
         assertThat(changes.get(2).newValue()).isEqualTo("Obsoleted");
     }
 
     @Test
-    void submissionRecordsThePreparerTheDesignatedApproverAndTheReasonLinkedToTheSignature() {
+    void submissionRecordsThePreparerTheDesignatedReviewerAndTheReasonLinkedToTheSignature() {
         version("DRAFT", 3);
         UUID approverId = UUID.randomUUID();
         UserAccount approver = mock(UserAccount.class);
@@ -123,6 +127,9 @@ class TrainingMatrixAuditDetailTest {
 
     @Test
     void aSaveRecordsTheRowThatWasRemovedWithItsPositionsAndYearlyRule() {
+        // the person who saves holds the matrix permission and the matrix is of their department
+        when(access.has(any(), any(String[].class))).thenReturn(true);
+        when(access.inScope(any(), any())).thenReturn(true);
         version("DRAFT", 3);
         UUID rowId = UUID.randomUUID();
         when(jdbc.queryForList(contains("from training_matrix_rows r left join documents"), eq(versionId)))

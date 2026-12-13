@@ -132,7 +132,7 @@ export const ShareLinksTab: React.FC<ShareLinksTabProps> = ({ node, active, regi
             <div className="flex w-full min-w-0 items-center justify-between gap-3">
               <div className="min-w-0">
                 <div className="flex min-w-0 items-center gap-1.5">
-                  <Badge color={STATUS_COLOR[link.status]} size="xs" className="shrink-0">{STATUS_LABEL[link.status]}</Badge>
+                  <Badge color={STATUS_COLOR[link.status]} size="xs" className="shrink-0">{tr(STATUS_LABEL[link.status])}</Badge>
                   <span className="truncate text-xs font-medium text-slate-700">{link.inherited ? `From ${link.scopeLabel}: ${link.label}` : link.label}</span>
                 </div>
                 <p className="truncate text-2xs text-slate-500" title={`Made by ${link.createdBy ?? "-"} on ${link.createdAt}`}>
@@ -160,7 +160,7 @@ export const ShareLinksTab: React.FC<ShareLinksTabProps> = ({ node, active, regi
         title={tr("Revoke this link?")}
         description={
           <p className="text-sm text-slate-600">
-            {trFormat("The link to {label} stops opening anything at once, even for people who saved it. People who already have access through a share keep it. This is recorded in the Audit Trail.", { label: revokeTarget?.label })}
+            {trFormat("The link to {label} stops opening anything at once, even for people who saved it. People who already have access through a share keep it. This is recorded in the Audit Trail.", { label: revokeTarget?.label ?? "" })}
           </p>
         }
         confirmText="Revoke"

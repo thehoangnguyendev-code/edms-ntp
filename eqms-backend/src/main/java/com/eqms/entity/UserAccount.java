@@ -134,6 +134,18 @@ public class UserAccount {
     @Column(name = "mfa_required_by_admin", nullable = false)
     private boolean mfaRequiredByAdmin;
 
+    /** Senior management person: the only source of the list of the senior management training matrix (owner 2026-12-13). */
+    @Column(name = "senior_management", nullable = false)
+    private boolean seniorManagement;
+
+    public boolean isSeniorManagement() {
+        return seniorManagement;
+    }
+
+    public void setSeniorManagement(boolean seniorManagement) {
+        this.seniorManagement = seniorManagement;
+    }
+
     @Column(name = "email_notifications_enabled", nullable = false)
     private boolean emailNotificationsEnabled = true;
 

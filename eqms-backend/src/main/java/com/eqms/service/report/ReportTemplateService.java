@@ -43,6 +43,8 @@ public class ReportTemplateService {
     public static final String MEANING_TEMPLATE_APPROVAL = "REPORT_TEMPLATE_APPROVAL";
     /** Seeded by V583: a version returned to draft. */
     public static final String MEANING_TEMPLATE_REJECTION = "REPORT_TEMPLATE_REJECTION";
+    public static final String MEANING_TEMPLATE_CANCELLATION = "REPORT_TEMPLATE_CANCELLATION";
+    public static final String MEANING_TEMPLATE_OBSOLETION = "REPORT_TEMPLATE_OBSOLETION";
     @org.springframework.beans.factory.annotation.Autowired
     public void configureSignatures(SecurityChangeSignatureService signatures) { this.signatures = signatures; }
     private ReportTemplateNumberService numbers;
@@ -134,8 +136,9 @@ public class ReportTemplateService {
                     switch (val) {
                         case "ACTIVE" -> where.append(" and d.active=true and exists(select 1 from report_template_revisions rv where rv.definition_code=d.code and rv.status='EFFECTIVE')");
                         case "DISABLED" -> where.append(" and d.active=false and exists(select 1 from report_template_revisions rv where rv.definition_code=d.code and rv.status='EFFECTIVE')");
-                        case "DRAFT" -> where.append(" and not exists(select 1 from report_template_revisions rv where rv.definition_code=d.code and rv.status='EFFECTIVE') and d.approval_status<>'PENDING_APPROVAL'");
-                        case "PENDING_APPROVAL" -> where.append(" and not exists(select 1 from report_template_revisions rv where rv.definition_code=d.code and rv.status='EFFECTIVE') and d.approval_status='PENDING_APPROVAL'");
+                        case "CANCELLED", "OBSOLETE" -> { where.append(" and d.retired_status=?"); args.add(val); }
+                        case "DRAFT" -> where.append(" and d.retired_status is null and not exists(select 1 from report_template_revisions rv where rv.definition_code=d.code and rv.status='EFFECTIVE') and d.approval_status<>'PENDING_APPROVAL'");
+                        case "PENDING_APPROVAL" -> where.append(" and d.retired_status is null and not exists(select 1 from report_template_revisions rv where rv.definition_code=d.code and rv.status='EFFECTIVE') and d.approval_status='PENDING_APPROVAL'");
                         default -> throw new IllegalArgumentException("REPORT_FILTER_NOT_ALLOWED");
                     }
                 }
@@ -237,7 +240,8 @@ public class ReportTemplateService {
             retention_policy_id as "retentionPolicyId",layout,created_at as "createdAt",updated_at as "updatedAt",deleted_at as "deletedAt",
             gmp_use as "gmpUse", approval_status as "approvalStatus", approved_version as "approvedVersion", approved_by_user_id as "approvedByUserId",
             approved_at as "approvedAt", submitted_version as "submittedVersion", submitted_by_user_id as "submittedByUserId", submitted_at as "submittedAt",
-            approval_comment as "approvalComment", name_format_id as "nameFormatId", name_values::text as "nameValues"
+            approval_comment as "approvalComment", name_format_id as "nameFormatId", name_values::text as "nameValues",
+            retired_status as "retiredStatus", retired_at as "retiredAt", retired_reason as "retiredReason"
             from report_definitions where code=?
             """, code);
         if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "REPORT_TEMPLATE_NOT_FOUND");
@@ -376,6 +380,19 @@ public class ReportTemplateService {
         return jdbc.queryForList("select id,name,code from roles where is_active=true order by name,id");
     }
 
+    /**
+     * The Report Types of the templates on record, for the filter of the revision lists: whoever reads those lists, also a person who only approves, may
+     * choose among them ({@link #sources} is what the author of a template may build with).
+     */
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> revisionTypes(UserAccount actor) {
+        require(actor, "reports.definition.view", "reports.definition.manage", PERMISSION_APPROVE);
+        return jdbc.queryForList("select distinct source_code from report_definitions where source_code is not null", String.class).stream()
+                .filter(providers::containsKey).map(providers::get)
+                .map(provider -> Map.<String, Object>of("code", provider.code(), "name", provider.name()))
+                .sorted(java.util.Comparator.comparing(type -> String.valueOf(type.get("name")))).toList();
+    }
+
     public List<Map<String, Object>> sources(UserAccount actor) {
         require(actor, "reports.definition.manage");
         return providers.values().stream().filter(provider -> types == null || (types.isEnabled(provider.code()) && types.mayUse(actor, provider.code()))).map(provider -> {
@@ -428,6 +445,7 @@ public class ReportTemplateService {
     @Transactional
     public Map<String, Object> save(UserAccount actor, String code, TemplateWrite request, boolean create) {
         require(actor, "reports.definition.manage");
+        if (!create) requireOwner(actor, code);
         request = withDescriptionAsReason(request);
         // An existing template keeps the format that named it; a request cannot move it to another rule.
         if (!create && request != null) request = withNameFormat(request, storedNameFormatId(code));
@@ -486,10 +504,14 @@ public class ReportTemplateService {
                 values(?,?,?,'METADATA','REGULATED',?,?,cast(? as jsonb),?,?,cast(? as jsonb),'DRAFT')
                 """, code, displayName.trim(), request.description(), true, provider.code(), write(request.formats()), gmp,
                     request.nameFormatId(), write(request.nameFormatId() == null ? Map.of() : nameValuesOf(request.nameValues())));
+            jdbc.update("update report_definitions set owner_user_id=? where code=?", actor.getId(), code);
         } else {
+            claimOwnership(actor, code);
             var before = jdbc.queryForList("select definition_version,source_code,deleted_at from report_definitions where code=? for update", code);
             if (before.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "REPORT_TEMPLATE_NOT_FOUND");
             if(before.getFirst().get("deleted_at")!=null)throw new ResponseStatusException(HttpStatus.CONFLICT,"REPORT_TEMPLATE_DELETED");
+            requireNotRetired(code);
+            requireNotPending(code);
             if (!Objects.equals(((Number) before.getFirst().get("definition_version")).intValue(), request.version())) throw new ResponseStatusException(HttpStatus.CONFLICT, "REPORT_TEMPLATE_VERSION_CHANGED");
             if (!Objects.equals(before.getFirst().get("source_code"), provider.code())) throw new IllegalArgumentException("REPORT_SOURCE_IMMUTABLE");
             jdbc.update("""
@@ -533,6 +555,8 @@ public class ReportTemplateService {
         var before = jdbc.queryForList("select definition_version,source_code,deleted_at,active from report_definitions where code=? for update", code);
         if (before.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "REPORT_TEMPLATE_NOT_FOUND");
         if (before.getFirst().get("deleted_at") != null) throw new ResponseStatusException(HttpStatus.CONFLICT, "REPORT_TEMPLATE_DELETED");
+        requireNotRetired(code);
+        requireNotPending(code);
         int liveVersion = ((Number) before.getFirst().get("definition_version")).intValue();
         int expected = open == null ? liveVersion : ReportTemplateRevisionService.versionOf(open);
         if (!Objects.equals(expected, request.version())) throw new ResponseStatusException(HttpStatus.CONFLICT, "REPORT_TEMPLATE_VERSION_CHANGED");
@@ -621,7 +645,7 @@ public class ReportTemplateService {
 
     private ResourceCapabilitiesResponse capabilitiesOf(UserAccount actor, Set<String> held, String code) {
         if (Stream.of("reports.catalog.view", "report.module.view", "reports.definition.view").noneMatch(held::contains)) throw new SecurityException("REPORT_SCOPE_DENIED");
-        var rows = jdbc.queryForList("select active, deleted_at, gmp_use, approval_status from report_definitions where code=?", code);
+        var rows = jdbc.queryForList("select active, deleted_at, gmp_use, approval_status, owner_user_id, retired_status from report_definitions where code=?", code);
         if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "REPORT_TEMPLATE_NOT_FOUND");
         var row = rows.getFirst();
         boolean deleted = row.get("deleted_at") != null;
@@ -633,23 +657,35 @@ public class ReportTemplateService {
         boolean hasEffective = effective != null;
         String me = actor.getId().toString();
         boolean mine = open != null && (me.equals(String.valueOf(open.get("last_changed_by_user_id"))) || me.equals(String.valueOf(open.get("submitted_by_user_id"))));
+        // Only the person who created a template changes it (owner 2026-12-13); a template nobody owns yet is taken by the first one who works on it.
+        boolean owned = row.get("owner_user_id") == null || me.equals(String.valueOf(row.get("owner_user_id")));
+        String retired = row.get("retired_status") == null ? null : String.valueOf(row.get("retired_status"));
+        // What waits for approval is not changed: the approver returns it first (owner 2026-12-13).
+        boolean pending = open != null ? "PENDING_APPROVAL".equals(openStatus) : "PENDING_APPROVAL".equals(row.get("approval_status"));
         Map<String, ResourceActionCapabilityResponse> actions = new LinkedHashMap<>();
-        actions.put("viewAuditTrail", decide(held, List.of("audit.view", "audittrail.module.view"), true, null, false));
+        // The Audit Trail tab is part of the page of the template: whoever may open the page reads it (the rule of every other Audit Trail tab).
+        actions.put("viewAuditTrail", decide(held, List.of("reports.definition.view", "reports.definition.manage", PERMISSION_APPROVE, "audit.view", "audittrail.module.view"), true, null, false));
+        actions.put("transferOwner", decide(held, List.of("reports.definition.transfer_owner"), !deleted, "REPORT_TEMPLATE_DELETED", false));
         actions.put("viewRevisions", decide(held, List.of("reports.definition.view"), true, null, false));
-        actions.put("edit", decide(held, MANAGE, !deleted && (!hasEffective || open != null), deleted ? "REPORT_TEMPLATE_DELETED" : "REPORT_UPGRADE_REQUIRED", false));
-        actions.put("submitForApproval", decide(held, MANAGE, !deleted && open != null && "DRAFT".equals(openStatus) && active,
-                deleted ? "REPORT_TEMPLATE_DELETED" : !active ? "REPORT_TEMPLATE_DISABLED" : "REPORT_TEMPLATE_NOT_DRAFT", false));
-        boolean pending = open != null && "PENDING_APPROVAL".equals(openStatus);
+        actions.put("edit", decide(held, MANAGE, !deleted && owned && !pending && (!hasEffective || open != null),
+                deleted ? "REPORT_TEMPLATE_DELETED" : !owned ? "REPORT_NOT_OWNER" : pending ? "REPORT_PENDING_APPROVAL" : "REPORT_UPGRADE_REQUIRED", false));
+        actions.put("submitForApproval", decide(held, MANAGE, !deleted && owned && open != null && "DRAFT".equals(openStatus) && active,
+                deleted ? "REPORT_TEMPLATE_DELETED" : !owned ? "REPORT_NOT_OWNER" : !active ? "REPORT_TEMPLATE_DISABLED" : "REPORT_TEMPLATE_NOT_DRAFT", false));
         String reviewPermission = reviewPermissionFor(gmp, open);
         actions.put("approve", decide(held, List.of(reviewPermission), pending && !mine, !pending ? "REPORT_TEMPLATE_NOT_PENDING" : "REPORT_APPROVER_IS_AUTHOR", true));
         actions.put("reject", decide(held, List.of(reviewPermission), pending && !mine, !pending ? "REPORT_TEMPLATE_NOT_PENDING" : "REPORT_APPROVER_IS_AUTHOR", true));
-        actions.put("upgrade", decide(held, List.of("reports.definition.upgrade"), !deleted && hasEffective && open == null,
-                deleted ? "REPORT_TEMPLATE_DELETED" : !hasEffective ? "REPORT_NO_EFFECTIVE_REVISION" : "REPORT_REVISION_ALREADY_OPEN", false));
-        actions.put("discardRevision", decide(held, List.of("reports.definition.discard_revision"), !deleted && hasEffective && open != null && open.get("snapshot") != null && "DRAFT".equals(openStatus),
-                !hasEffective ? "REPORT_NO_EFFECTIVE_REVISION" : open == null ? "REPORT_NO_OPEN_REVISION" : "REPORT_TEMPLATE_NOT_DRAFT", false));
+        actions.put("upgrade", decide(held, List.of("reports.definition.upgrade"), !deleted && owned && hasEffective && open == null,
+                deleted ? "REPORT_TEMPLATE_DELETED" : !owned ? "REPORT_NOT_OWNER" : !hasEffective ? "REPORT_NO_EFFECTIVE_REVISION" : "REPORT_REVISION_ALREADY_OPEN", false));
+        actions.put("discardRevision", decide(held, List.of("reports.definition.discard_revision"), !deleted && owned && hasEffective && open != null && open.get("snapshot") != null && "DRAFT".equals(openStatus),
+                !owned ? "REPORT_NOT_OWNER" : !hasEffective ? "REPORT_NO_EFFECTIVE_REVISION" : open == null ? "REPORT_NO_OPEN_REVISION" : "REPORT_TEMPLATE_NOT_DRAFT", false));
         actions.put("disable", decide(held, List.of("reports.definition.set_enabled"), !deleted && hasEffective && active, !hasEffective ? "REPORT_NO_EFFECTIVE_REVISION" : "REPORT_TEMPLATE_ALREADY_DISABLED", false));
         actions.put("enable", decide(held, List.of("reports.definition.set_enabled"), !deleted && hasEffective && !active, !hasEffective ? "REPORT_NO_EFFECTIVE_REVISION" : "REPORT_TEMPLATE_ALREADY_ENABLED", false));
-        actions.put("delete", decide(held, MANAGE, !deleted && !gmp, deleted ? "REPORT_TEMPLATE_DELETED" : "REPORT_GMP_TEMPLATE_CANNOT_BE_DELETED", false));
+        actions.put("delete", decide(held, MANAGE, !deleted && owned && !gmp, deleted ? "REPORT_TEMPLATE_DELETED" : !owned ? "REPORT_NOT_OWNER" : "REPORT_GMP_TEMPLATE_CANNOT_BE_DELETED", false));
+        // Cancel ends a draft that was never effective, by its owner; Obsolete ends an effective template once no revision of it is open.
+        actions.put("cancel", decide(held, List.of("reports.definition.cancel"), !deleted && owned && !hasEffective && !pending,
+                !owned ? "REPORT_NOT_OWNER" : hasEffective ? "REPORT_ALREADY_EFFECTIVE" : "REPORT_TEMPLATE_NOT_DRAFT", true));
+        actions.put("obsolete", decide(held, List.of("reports.definition.obsolete"), !deleted && hasEffective && open == null,
+                !hasEffective ? "REPORT_NO_EFFECTIVE_REVISION" : "REPORT_REVISION_ALREADY_OPEN", true));
         boolean hasScope = !deleted && hasEffective && active && !jdbc.queryForList("""
             select 1 from report_template_role_scopes g join user_access_profiles u on u.access_profile_id=g.role_id join roles r on r.id=g.role_id
             where g.definition_code=? and u.user_id=? and r.is_active=true limit 1
@@ -657,8 +693,11 @@ public class ReportTemplateService {
         actions.put("createReport", decide(held, List.of("reports.run.create", "report.module.export"), hasScope,
                 !hasEffective ? "REPORT_NOT_APPROVED" : !active ? "REPORT_TEMPLATE_DISABLED" : "REPORT_SCOPE_DENIED", false));
         withEngine(actor, code, actions, Map.of("submitForApproval", "SUBMIT", "approve", ReportTemplateResourceAdapter.ACTION_APPROVE, "reject", ReportTemplateResourceAdapter.ACTION_REJECT, "upgrade", "UPGRADE",
-                "discardRevision", "DISCARD_REVISION", "disable", "SET_ENABLED", "enable", "SET_ENABLED", "delete", ReportTemplateResourceAdapter.ACTION_DELETE));
-        return new ResourceCapabilitiesResponse("REPORT_TEMPLATE", code, lifecycleOf(Map.of("active", active, "approvalStatus", String.valueOf(row.get("approval_status")))),
+                "discardRevision", "DISCARD_REVISION", "disable", "SET_ENABLED", "enable", "SET_ENABLED", "delete", ReportTemplateResourceAdapter.ACTION_DELETE, "cancel", "CANCEL", "obsolete", "OBSOLETE"));
+        // Nothing is done with a cancelled or obsoleted template any more; it is only read.
+        if (retired != null) actions.replaceAll((key, hint) -> key.startsWith("view") || !hint.allowed() ? hint
+                : new ResourceActionCapabilityResponse(false, "REPORT_TEMPLATE_RETIRED", "REPORT_TEMPLATE_RETIRED", hint.requiredPermissionCode(), hint.requiresESignature()));
+        return new ResourceCapabilitiesResponse("REPORT_TEMPLATE", code, retired != null ? retired : lifecycleOf(Map.of("active", active, "approvalStatus", String.valueOf(row.get("approval_status")))),
                 Instant.now().toString(), actions);
     }
 
@@ -704,6 +743,7 @@ public class ReportTemplateService {
     @Transactional
     public Map<String, Object> upgrade(UserAccount actor, String code, Integer version, String reason) {
         requireByPolicy(actor, code, "UPGRADE", "reports.definition.upgrade");
+        requireOwner(actor, code);
         if (reason == null || reason.isBlank() || reason.length() > 1000) throw new IllegalArgumentException("REPORT_CHANGE_REASON_REQUIRED");
         if (revisions == null) throw new IllegalStateException("REPORT_REVISIONS_UNAVAILABLE");
         var rows = jdbc.queryForList("select definition_version, deleted_at from report_definitions where code=? for update", code);
@@ -718,6 +758,7 @@ public class ReportTemplateService {
         Map<String, Object> payload = new LinkedHashMap<>();
         for (String key : List.of("displayName", "description", "sourceCode", "gmpUse", "allowedFormats", "nameValues", "layout", "fields", "roleScopes")) payload.put(key, live.get(key));
         payload.put("nameFormatId", live.get("nameFormatId") == null ? null : String.valueOf(live.get("nameFormatId")));
+        claimOwnership(actor, code);
         revisions.startRevision(code, actor.getId(), liveVersion, payload, reason.trim());
         var started = revisions.open(code);
         audit.logAs(actor, "REPORT_DEFINITION", code, UUID.nameUUIDFromBytes(code.getBytes(StandardCharsets.UTF_8)), "REPORT_TEMPLATE_UPGRADED", "EFFECTIVE_REV" + effective.get("revision"),
@@ -755,6 +796,7 @@ public class ReportTemplateService {
     @Transactional
     public Map<String, Object> discardRevision(UserAccount actor, String code, Integer version, String reason) {
         requireByPolicy(actor, code, "DISCARD_REVISION", "reports.definition.discard_revision");
+        requireOwner(actor, code);
         if (reason == null || reason.isBlank() || reason.length() > 1000) throw new IllegalArgumentException("REPORT_CHANGE_REASON_REQUIRED");
         if (revisions == null) throw new IllegalStateException("REPORT_REVISIONS_UNAVAILABLE");
         var rows = jdbc.queryForList("select deleted_at from report_definitions where code=? for update", code);
@@ -844,6 +886,8 @@ public class ReportTemplateService {
         if (revisions == null) return definition;
         var result = definition instanceof LinkedHashMap ? definition : new LinkedHashMap<>(definition);
         String code = String.valueOf(result.get("code"));
+        var owner = jdbc.queryForList("select u.full_name from report_definitions d join app_users u on u.id=d.owner_user_id where d.code=?", code);
+        result.put("ownerName", owner.isEmpty() ? null : owner.getFirst().get("full_name"));
         Integer effective = revisions.effectiveNumber(code);
         var open = revisions.open(code);
         // On what basis the revision in force is in force (a revision that was in force without approval before REPORT-ALL-TEMPLATES-APPROVED-2026-11-15 says so), and since when.
@@ -854,8 +898,14 @@ public class ReportTemplateService {
         result.put("openRevision", open == null ? null : open.get("revision"));
         result.put("openRevisionStatus", open == null ? null : open.get("status"));
         result.put("revision", open != null ? open.get("revision") : effective);
+        String retired = retiredStatusOf(code);
         // The lifecycle stepper of the revision that matters on the screens, worked out here; the screen only draws it.
         result.put("workflow", ReportRevisionWorkflow.ofTemplate(result.get("openRevision"), result.get("openRevisionStatus"), effective, result.get("approvalStatus")));
+        if (retired != null) {
+            result.put("lifecycleStatus", retired);
+            result.put("revision", jdbc.queryForObject("select max(revision) from report_template_revisions where definition_code=?", Integer.class, code));
+            result.put("workflow", ReportRevisionWorkflow.of("CANCELLED".equals(retired) ? "DISCARDED" : "OBSOLETE"));
+        }
         return result;
     }
 
@@ -866,6 +916,7 @@ public class ReportTemplateService {
     @Transactional
     public Map<String, Object> submitForApproval(UserAccount actor, String code, Integer version, String note) {
         requireByPolicy(actor, code, "SUBMIT", "reports.definition.manage");
+        requireOwner(actor, code);
         var row = lockedForReview(code, version);
         if (!"DRAFT".equals(row.get("approval_status"))) throw new ResponseStatusException(HttpStatus.CONFLICT, "REPORT_TEMPLATE_NOT_DRAFT");
         if (!Boolean.TRUE.equals(row.get("active"))) throw new ResponseStatusException(HttpStatus.CONFLICT, "REPORT_TEMPLATE_DISABLED");
@@ -921,14 +972,68 @@ public class ReportTemplateService {
         signatures.requireValidToken(actor, signatureToken);
         ElectronicSignature signature = signatures.record(actor, signatureToken, MEANING_TEMPLATE_REJECTION, "REPORT_DEFINITION",
                 UUID.nameUUIDFromBytes(code.getBytes(StandardCharsets.UTF_8)), code, reason.trim(), "PENDING_APPROVAL", "DRAFT_V" + version);
-        if (row.containsKey("open_revision")) revisions.markReturned(code, reason.trim());
+        if (row.containsKey("open_revision")) revisions.markReturned(code, reason.trim(), actor.getId());
         else {
             jdbc.update("update report_definitions set approval_status='DRAFT', approval_comment=?, submitted_version=null, submitted_by_user_id=null, submitted_at=null where code=?",
                     reason.trim(), code);
-            if (revisions != null) revisions.markReturned(code, reason.trim());
+            if (revisions != null) revisions.markReturned(code, reason.trim(), actor.getId());
         }
         audit.logAs(actor, "REPORT_DEFINITION", code, UUID.nameUUIDFromBytes(code.getBytes(StandardCharsets.UTF_8)), "REPORT_TEMPLATE_REJECTED", "PENDING_APPROVAL", "DRAFT", reason.trim() + " [signature " + signature.getSignatureId() + "]", com.eqms.util.AuditChanges.reason("Reason for Rejection", reason));
         return withRevisionInfo(overlay(definition(code), revisions == null ? null : revisions.open(code)));
+    }
+
+    /** Cancel: ends a template that was never effective, from Draft only (owner 2026-12-13). Its record stays; it cannot be used or changed again. */
+    @Transactional
+    public Map<String, Object> cancel(UserAccount actor, String code, Integer version, String reason, String signatureToken) {
+        requireByPolicy(actor, code, "CANCEL", "reports.definition.cancel");
+        requireOwner(actor, code);
+        var row = lockedForEnd(actor, code, version, reason, signatureToken);
+        if (revisions.effective(code) != null) throw new ResponseStatusException(HttpStatus.CONFLICT, "REPORT_ALREADY_EFFECTIVE");
+        requireNotPending(code);
+        if (!"DRAFT".equals(row.get("approval_status"))) throw new ResponseStatusException(HttpStatus.CONFLICT, "REPORT_TEMPLATE_NOT_DRAFT");
+        revisions.discard(code, actor.getId(), reason.trim());
+        return retire(actor, code, "CANCELLED", reason.trim(), signatureToken, MEANING_TEMPLATE_CANCELLATION, "REPORT_TEMPLATE_CANCELLED", "DRAFT",
+                com.eqms.util.AuditChanges.with("Reason for Cancelling", reason, com.eqms.util.AuditChanges.of("Status", "Draft", "Closed - Cancelled")));
+    }
+
+    /** Obsolete: ends an effective template for good (owner 2026-12-13). To stop it for a while it is disabled instead. */
+    @Transactional
+    public Map<String, Object> obsolete(UserAccount actor, String code, Integer version, String reason, String signatureToken) {
+        requireByPolicy(actor, code, "OBSOLETE", "reports.definition.obsolete");
+        lockedForEnd(actor, code, version, reason, signatureToken);
+        if (revisions.effective(code) == null) throw new ResponseStatusException(HttpStatus.CONFLICT, "REPORT_NO_EFFECTIVE_REVISION");
+        if (revisions.open(code) != null) throw new ResponseStatusException(HttpStatus.CONFLICT, "REPORT_REVISION_ALREADY_OPEN");
+        revisions.obsolete(code);
+        return retire(actor, code, "OBSOLETE", reason.trim(), signatureToken, MEANING_TEMPLATE_OBSOLETION, "REPORT_TEMPLATE_OBSOLETED", "EFFECTIVE",
+                com.eqms.util.AuditChanges.with("Reason for Obsoleting", reason, com.eqms.util.AuditChanges.of("Status", "Effective", "Obsoleted")));
+    }
+
+    private Map<String, Object> lockedForEnd(UserAccount actor, String code, Integer version, String reason, String signatureToken) {
+        if (reason == null || reason.isBlank() || reason.length() > 1000) throw new IllegalArgumentException("REPORT_CHANGE_REASON_REQUIRED");
+        if (revisions == null) throw new IllegalStateException("REPORT_REVISIONS_UNAVAILABLE");
+        if (signatures == null) throw new IllegalStateException("REPORT_SIGNATURE_UNAVAILABLE");
+        var rows = jdbc.queryForList("select definition_version, deleted_at, approval_status from report_definitions where code=? for update", code);
+        if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "REPORT_TEMPLATE_NOT_FOUND");
+        var row = rows.getFirst();
+        if (row.get("deleted_at") != null) throw new ResponseStatusException(HttpStatus.CONFLICT, "REPORT_TEMPLATE_DELETED");
+        // under the lock: another person may have ended it since the check of the gate
+        requireNotRetired(code);
+        var open = revisions.open(code);
+        int current = open != null && open.get("snapshot") != null ? ReportTemplateRevisionService.versionOf(open) : ((Number) row.get("definition_version")).intValue();
+        if (!Objects.equals(current, version)) throw new ResponseStatusException(HttpStatus.CONFLICT, "REPORT_TEMPLATE_VERSION_CHANGED");
+        signatures.requireValidToken(actor, signatureToken);
+        return row;
+    }
+
+    private Map<String, Object> retire(UserAccount actor, String code, String status, String reason, String signatureToken, String meaning, String action, String from,
+                                       List<com.eqms.dto.audittrail.AuditTrailChangeResponse> changes) {
+        ElectronicSignature signature = signatures.record(actor, signatureToken, meaning, "REPORT_DEFINITION", UUID.nameUUIDFromBytes(code.getBytes(StandardCharsets.UTF_8)), code, reason, from, status);
+        jdbc.update("update report_definitions set retired_status=?,retired_at=now(),retired_by_user_id=?,retired_reason=?,retired_signature_id=?,active=false,definition_version=definition_version+1,updated_at=now() where code=?",
+                status, actor.getId(), reason, signature.getSignatureId(), code);
+        var after = definition(code);
+        jdbc.update("insert into report_definition_versions(definition_code,version,snapshot,reason,changed_by_user_id) values(?,?,cast(? as jsonb),?,?)", code, after.get("definitionVersion"), write(after), reason, actor.getId());
+        audit.logAs(actor, "REPORT_DEFINITION", code, UUID.nameUUIDFromBytes(code.getBytes(StandardCharsets.UTF_8)), action, from, status, reason + " [signature " + signature.getSignatureId() + "]", changes);
+        return withRevisionInfo(after);
     }
 
     private AuthorizationEngineService engine;
@@ -998,11 +1103,84 @@ public class ReportTemplateService {
             return;
         }
         if (!decision.allowed()) throw new SecurityException("REPORT_SCOPE_DENIED");
+        requireNotRetired(code);
+    }
+
+    private String retiredStatusOf(String code) {
+        var rows = jdbc.queryForList("select retired_status from report_definitions where code=?", code);
+        Object status = rows.isEmpty() ? null : rows.getFirst().get("retired_status");
+        return status == null ? null : status.toString();
+    }
+
+    private void requireNotRetired(String code) {
+        if (retiredStatusOf(code) != null) throw new ResponseStatusException(HttpStatus.CONFLICT, "REPORT_TEMPLATE_RETIRED");
+    }
+
+    /** What waits for approval is not saved over: the approver returns it first, so that what is reviewed is what was submitted. Called under the row lock. */
+    private void requireNotPending(String code) {
+        var open = revisions == null ? null : revisions.open(code);
+        boolean pending = open != null ? "PENDING_APPROVAL".equals(open.get("status"))
+                : !jdbc.queryForList("select 1 from report_definitions where code=? and approval_status='PENDING_APPROVAL'", code).isEmpty();
+        if (pending) throw new ResponseStatusException(HttpStatus.CONFLICT, "REPORT_PENDING_APPROVAL");
+    }
+
+    private String ownerOf(String code) {
+        var rows = jdbc.queryForList("select owner_user_id from report_definitions where code=?", code);
+        Object owner = rows.isEmpty() ? null : rows.getFirst().get("owner_user_id");
+        return owner == null ? null : owner.toString();
+    }
+
+    private void requireOwner(UserAccount actor, String code) {
+        String owner = ownerOf(code);
+        if (owner != null && !owner.equals(actor.getId().toString())) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "REPORT_NOT_OWNER");
+    }
+
+    private void claimOwnership(UserAccount actor, String code) {
+        jdbc.update("update report_definitions set owner_user_id=? where code=? and owner_user_id is null", actor.getId(), code);
+    }
+
+    private static final String OWNER_CANDIDATES = """
+             from app_users u where u.status='Active' and exists (select 1 from user_access_profiles a
+                  join access_profile_permission_sets s on s.access_profile_id=a.access_profile_id
+                  join permission_set_items i on i.permission_set_id=s.permission_set_id
+                  join permissions p on p.id=i.permission_id
+                 where a.user_id=u.id and p.code='reports.definition.manage')""";
+
+    /** Who a template can be handed to: active people who may write report templates, other than the present owner. */
+    @Transactional(readOnly = true)
+    public Map<String, Object> eligibleOwners(UserAccount actor, String code, String search) {
+        require(actor, "reports.definition.transfer_owner");
+        String term = "%" + (search == null ? "" : search.trim()) + "%";
+        var rows = jdbc.queryForList("select u.id, u.full_name as \"fullName\", u.position " + OWNER_CANDIDATES
+                + " and eqms_fold(u.full_name) like eqms_fold(?) and cast(u.id as text) <> coalesce(?, '') order by u.full_name limit 50", term, ownerOf(code));
+        return Map.of("data", rows);
+    }
+
+    /** Hands a template over (the person who created it left, or cannot look after it). The reason is required and both persons are on record. */
+    @Transactional
+    public Map<String, Object> transferOwner(UserAccount actor, String code, UUID newOwnerId, String reason) {
+        require(actor, "reports.definition.transfer_owner");
+        if (reason == null || reason.isBlank() || reason.length() > 1000) throw new IllegalArgumentException("REPORT_CHANGE_REASON_REQUIRED");
+        var rows = jdbc.queryForList("select deleted_at from report_definitions where code=? for update", code);
+        if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "REPORT_TEMPLATE_NOT_FOUND");
+        if (rows.getFirst().get("deleted_at") != null) throw new ResponseStatusException(HttpStatus.CONFLICT, "REPORT_TEMPLATE_DELETED");
+        requireNotRetired(code);
+        var next = newOwnerId == null ? List.<Map<String, Object>>of()
+                : jdbc.queryForList("select u.full_name " + OWNER_CANDIDATES + " and u.id=?", newOwnerId);
+        String previous = ownerOf(code);
+        if (next.isEmpty() || newOwnerId.toString().equals(previous)) throw new IllegalArgumentException("REPORT_OWNER_NOT_ELIGIBLE");
+        String previousName = previous == null ? null
+                : jdbc.queryForList("select full_name from app_users where id=?", String.class, UUID.fromString(previous)).stream().findFirst().orElse(null);
+        jdbc.update("update report_definitions set owner_user_id=?, updated_at=now() where code=?", newOwnerId, code);
+        audit.logAs(actor, "REPORT_DEFINITION", code, UUID.nameUUIDFromBytes(code.getBytes(StandardCharsets.UTF_8)), "REPORT_TEMPLATE_OWNER_CHANGED", null, null, reason.trim(),
+                com.eqms.util.AuditChanges.with("Reason", reason, com.eqms.util.AuditChanges.of("Owner", previousName, next.getFirst().get("full_name"))));
+        return adminDetail(actor, code);
     }
 
     /** Locks the template and checks that the version named by the caller is the current one. */
     private Map<String, Object> lockedForReview(String code, Integer version) {
         var rows = jdbc.queryForList("select definition_version, active, deleted_at, approval_status, submitted_version, submitted_by_user_id from report_definitions where code=? for update", code);
+        requireNotRetired(code);
         if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "REPORT_TEMPLATE_NOT_FOUND");
         var row = rows.getFirst();
         if (row.get("deleted_at") != null) throw new ResponseStatusException(HttpStatus.CONFLICT, "REPORT_TEMPLATE_DELETED");
@@ -1032,6 +1210,8 @@ public class ReportTemplateService {
      * enabled again goes back through Draft and approval. Inactive is shown whatever the approval state.
      */
     static String lifecycleOf(Map<String, Object> definition) {
+        // A cancelled or obsoleted template has ended; nothing else about it is shown as its state.
+        if (definition.get("retiredStatus") != null) return String.valueOf(definition.get("retiredStatus"));
         // Active and Inactive are states of a template that has been approved; a template still being written is Draft or Pending Approval.
         if (!Boolean.TRUE.equals(definition.get("active")) && "APPROVED".equals(String.valueOf(definition.get("approvalStatus")))) return "INACTIVE";
         return switch (String.valueOf(definition.get("approvalStatus"))) {
@@ -1091,6 +1271,7 @@ public class ReportTemplateService {
     @Transactional
     public void delete(UserAccount actor,String code,Integer version,String reason) {
         requireByPolicy(actor, code, "DELETE", "reports.definition.manage");
+        requireOwner(actor, code);
         if(reason==null||reason.isBlank()||reason.length()>1000)throw new IllegalArgumentException("REPORT_CHANGE_REASON_REQUIRED");
         var before=jdbc.queryForList("select definition_version,deleted_at,gmp_use from report_definitions where code=? and source_code is not null for update",code);
         if(before.isEmpty())throw new ResponseStatusException(HttpStatus.NOT_FOUND,"REPORT_TEMPLATE_NOT_FOUND");

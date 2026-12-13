@@ -150,7 +150,7 @@ public class TrainingFormExportService {
     public Map<String, Object> requirement(UserAccount actor, UUID id, String format) {
         TrainingFormTemplates.isPdf(format);
         Map<String, Object> r = requirements.get(actor, id);
-        if (!"APPROVED".equals(r.get("status"))) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_PRINT_NOT_APPROVED");
+        if (!"EFFECTIVE".equals(r.get("status"))) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_PRINT_NOT_APPROVED");
         TrainingFormTemplates.Template template = templates.enabledFor("APD.0118", "REQUIREMENT", id, actor, format, true);
         byte[] annexed = TrainingAnnexEngine.isTokenized(template.bytes()) ? annexWrite(template, annexRequirement(r, template.versionLabel()), null) : null;
         byte[] docx = annexed != null ? annexed : write(template, true, doc -> {

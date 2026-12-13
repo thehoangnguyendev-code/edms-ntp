@@ -28,6 +28,7 @@ import {
 } from "@/api/reportTemplates";
 import { REVISION_STATUS, whenText } from "@/features/report/templates/ReportTemplateRevisions";
 import { ReportRevisionStepper } from "@/features/report/shared/ReportRevisionStepper";
+import { SignaturesTab } from "@/components/signatures/SignaturesTab";
 import { ReadonlyField } from "@/features/report/shared/ReadonlyField";
 import { tr, getCatalogLanguage } from "@/i18n";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
@@ -153,7 +154,7 @@ export function ReportTemplateRevisionView({
     {
       id: "scope",
       header: tr("Data scope"),
-      cell: (row) => SCOPE_LABEL[row.scope] ?? row.scope,
+      cell: (row) => tr(SCOPE_LABEL[row.scope] ?? row.scope),
     },
   ];
   const changeColumns: DataTableColumn<ReportRevisionChange>[] = [
@@ -165,7 +166,7 @@ export function ReportTemplateRevisionView({
         <span className="font-medium text-slate-900">{row.item}</span>
       ),
     },
-      { id: "kind", header: tr("Change"), cell: (row) => KIND_LABEL[row.kind] },
+      { id: "kind", header: tr("Change"), cell: (row) => tr(KIND_LABEL[row.kind]) },
     {
       id: "from",
       header: "Before",
@@ -196,6 +197,7 @@ export function ReportTemplateRevisionView({
         label: tr("Role Scopes"),
         count: content?.roleScopes?.length ?? 0,
       });
+    list.push({ id: "signatures", label: tr("Signatures") });
     return list;
   }, [comparison, content, inAdministration, getCatalogLanguage()]);
   const shownTab = tabs.some((tab) => tab.id === activeTab)
@@ -323,7 +325,7 @@ export function ReportTemplateRevisionView({
                     value={whenText(detail.effectiveAt)}
                   />
                   <ReadonlyField
-                    label="Discarded"
+                    label="Closed - Cancelled"
                     value={
                       detail.discardedAt
                         ? `${whenText(detail.discardedAt)}: ${detail.discardReason ?? ""}`
@@ -424,6 +426,7 @@ export function ReportTemplateRevisionView({
                   }
                 />
               )}
+              {shownTab === "signatures" && <SignaturesTab records={detail.signatureRecords ?? []} />}
               {shownTab === "scopes" && inAdministration && (
                 <DataTable
                   rows={content?.roleScopes ?? []}

@@ -13,7 +13,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * A training requirement (SOP) as a resource of the Hybrid engine: Draft, Pending Review, Pending Approval, Approved. The relations of the actor are the ones the service keeps apart or
+ * A training requirement (SOP) as a resource of the Hybrid engine: Draft, Pending Review, Effective. The relations of the actor are the ones the service keeps apart or
  * asks for: {@code PREPARER}, {@code REVIEWED_BY} (done), {@code REVIEW_ASSIGNEE} (designated, not yet done) and {@code APPROVAL_ASSIGNEE}, as {@code TrainingRequirementService.kept} computes them.
  */
 @Component
@@ -32,14 +32,14 @@ public class TrainingRequirementResourceAdapter extends PolicyBackedAdapter {
         return "training_requirements";
     }
 
-    /** The department of the record limits the action (a person acts in their own department unless they hold training.scope.all), and a step that chooses the next person also needs the right to designate (the service checks both before it moves the record). */
+    /** The department of the record limits the action (a person acts in their own department unless they hold training.scope.all), and a submission also needs the right to designate the approver (the service checks both before it moves the record). */
     @Override
     public boolean isWithinObjectScope(UserAccount actor, UUID resourceId, String action) {
         Facts facts = facts(actor, resourceId);
         if (facts == null) return false;
-        if (!access.inScope(actor, facts.departmentId())) return false;
-        boolean designates = "SUBMIT".equals(action) || "REVIEW".equals(action);
-        return !designates || access.has(actor, "training.approval.designate", "training.requirement.prepare");
+        // a requirement of the whole plant is not limited to the department that keeps it: the permission and the persons named on it decide
+        if (!access.inScope(actor, facts.departmentId()) && !Boolean.TRUE.equals(jdbc.queryForObject("select plant_wide from training_requirements where id = ?", Boolean.class, resourceId))) return false;
+        return !"SUBMIT".equals(action) || access.has(actor, "training.approval.designate", "training.requirement.prepare");
     }
 
     @Override

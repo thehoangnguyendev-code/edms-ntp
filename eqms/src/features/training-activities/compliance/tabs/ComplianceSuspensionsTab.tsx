@@ -50,7 +50,7 @@ export function ComplianceSuspensionsTab({ departmentId, departmentFilter }: { d
       id: "cleared", header: tr("How it ended"), sort: sorted("clearedAt"),
       cell: (s) => (s.status === "OPEN" ? "—" : (
         <div className="max-w-72 whitespace-normal">
-          <div>{BASIS_LABEL[s.clearBasis ?? ""] ?? s.clearBasis}{s.clearTrainingNumber ? ` (${s.clearTrainingNumber})` : ""}</div>
+          <div>{tr(BASIS_LABEL[s.clearBasis ?? ""] ?? s.clearBasis ?? "")}{s.clearTrainingNumber ? ` (${s.clearTrainingNumber})` : ""}</div>
           <div className="text-xs text-slate-500">{when(s.clearedAt)}{s.clearedByName ? ` · ${s.clearedByName}` : ""}{s.clearReason ? ` · ${s.clearReason}` : ""}</div>
         </div>
       )),

@@ -24,3 +24,8 @@ Rồi chạy:
 - E-mail cảnh báo trên DEV đi vào Mailhog. Máy chủ SMTP và người nhận thật: sửa `alertmanager.yml`.
 - Prometheus giữ 30 ngày số liệu, tối đa 2 GB. Đây không phải hồ sơ GMP và không thay cho Audit Trail.
 - Cảnh báo "đĩa gần đầy" đo đĩa mà backend nhìn thấy, không đo NAS (NAS có kiểm tra riêng trong Backup & Restore).
+
+## Cảnh báo đi đâu
+
+- Phần lớn cảnh báo: Alertmanager gọi backend (`/api/monitoring/alerts`, cùng mã `METRICS_SCRAPE_TOKEN`), backend gửi in-app và e-mail theo sự kiện **System Monitoring Alert** trong Notifications Administration.
+- `EqmsBackendDown`, `EqmsDatabaseConnectionsExhausted`, `EqmsMeasurementsUnavailable`: Alertmanager tự gửi e-mail (`templates/eqms-email.tmpl`), vì ứng dụng có thể không gửi được. Khi đổi Email Design thì sửa cả mẫu này.

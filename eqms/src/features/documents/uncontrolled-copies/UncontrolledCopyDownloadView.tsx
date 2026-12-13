@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
-import { CheckCircle2, Download, FileWarning, Loader2 } from "lucide-react";
+import { Download, FileWarning, Loader2 } from "lucide-react";
+import { SuccessCheck } from "@/components/ui/success-check/SuccessCheck";
 import { uncontrolledCopyApi } from "@/features/documents/api/uncontrolledCopy";
 import { extractApiMessage } from "@/utils/dictionaries";
 import { saveBlob } from "./useUncontrolledCopyActions";
@@ -44,7 +45,7 @@ export const UncontrolledCopyDownloadView: React.FC = () => {
         )}
         {state === "done" && (
           <>
-            <CheckCircle2 className="mx-auto h-9 w-9 text-emerald-600" />
+            <SuccessCheck className="mx-auto grid h-9 w-9" />
             <h1 className="mt-4 text-base font-semibold text-slate-900">{tr("Download started")}</h1>
             <p className="mt-1 text-sm text-slate-500">
               {tr("This copy is for reference only and is not tracked or recalled -- always check the current revision before use.")}

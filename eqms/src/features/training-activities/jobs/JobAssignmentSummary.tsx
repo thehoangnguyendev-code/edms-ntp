@@ -1,4 +1,5 @@
-import { AlertTriangle, CheckCircle2, CircleAlert, ClipboardCheck, ListChecks, X } from "lucide-react";
+import { AlertTriangle, CircleAlert, ClipboardCheck, ListChecks, X } from "lucide-react";
+import { SuccessCheck } from "@/components/ui/success-check/SuccessCheck";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge/Badge";
 import { Button } from "@/components/ui/button/Button";
@@ -59,7 +60,7 @@ export function TrainingCheck({ state, check, onRetry }: { state: CheckState; ch
   return (
     <div role="status" className="space-y-2">
       <div className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-sm ${missing ? "border-amber-200 bg-amber-50 text-amber-900" : "border-emerald-200 bg-emerald-50 text-emerald-900"}`}>
-        {missing ? <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> : <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />}
+        {missing ? <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> : <SuccessCheck className="mt-0.5" />}
         <div className="min-w-0">
           {check.matrixMissing ? (
             tr("The department has no effective matrix: an exception is needed to go ahead.")

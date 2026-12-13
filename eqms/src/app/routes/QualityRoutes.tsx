@@ -9,6 +9,7 @@ const ReportTemplatesView = lazy(() => import('@/features/report/templates/Repor
 const ReportHistoryView = lazy(() => import('@/features/report/history/ReportHistoryView').then(m => ({ default: m.ReportHistoryView })));
 const ReportConfigurationView = lazy(() => import('@/features/report/templates/ReportTemplateCatalog').then(m => ({ default: () => <m.ReportTemplateCatalog inAdministration /> })));
 const ReportDefinitionEditView = lazy(() => import('@/features/report/templates/ReportTemplateEditor').then(m => ({ default: m.ReportTemplateEditor })));
+const ReportDefinitionApproveView = lazy(() => import('@/features/report/templates/ReportTemplateEditor').then(m => ({ default: () => <m.ReportTemplateEditor approve /> })));
 const ReportRetentionView = lazy(() => import('@/features/report/analytics/admin/reportAdminScreens').then(m => ({ default: m.ReportRetentionView })));
 const ReportDeliveryView = lazy(() => import('@/features/report/analytics/admin/reportAdminScreens').then(m => ({ default: m.ReportDeliveryView })));
 const ReportTemplateRevisionsView = lazy(() => import('@/features/report/templates/ReportTemplateRevisionsView').then(m => ({ default: () => <m.ReportTemplateRevisionsView /> })));
@@ -27,6 +28,7 @@ const RestoreRecordsView = lazy(() => import('@/features/backup-monitoring/views
 const RestoreRecordDetailView = lazy(() => import('@/features/backup-monitoring/views/RestoreRecordDetailView').then(m => ({ default: m.RestoreRecordDetailView })));
 const AuditTrailView = lazy(() => import('@/features/audit-trail/AuditTrailView').then(m => ({ default: m.AuditTrailView })));
 const AuditTrailDetailView = lazy(() => import('@/features/audit-trail/AuditTrailDetailView').then(m => ({ default: m.AuditTrailDetailView })));
+const AuditTrailIntegrityView = lazy(() => import('@/features/audit-trail/integrity/AuditTrailIntegrityView').then(m => ({ default: m.AuditTrailIntegrityView })));
 const AuditTrailReviewView = lazy(() => import('@/features/audit-trail/review/AuditTrailReviewView').then(m => ({ default: m.AuditTrailReviewView })));
 const AuditTrailReviewCampaignDetailView = lazy(() => import('@/features/audit-trail/review/AuditTrailReviewCampaignDetailView').then(m => ({ default: m.AuditTrailReviewCampaignDetailView })));
 
@@ -57,6 +59,7 @@ export function qualityRoutes() {
       <Route path="report/template-management" element={managementElement(<ReportConfigurationView />)} />
       <Route path="report/template-management/:code/revisions/:revision" element={managementElement(<ReportTemplateRevisionManagementPage />)} />
       <Route path="report/template-management/:code/details" element={managementElement(<ReportTemplateDetailManagementPage />)} />
+      <Route path="report/template-management/:code/approve" element={managementElement(<ReportDefinitionApproveView />)} />
       <Route path="report/template-management/:code" element={managementElement(<ReportDefinitionEditView />)} />
       <Route path="report/template-revisions" element={managementElement(<ReportTemplateRevisionsView />)} />
       <Route path="report/template-revisions/pending-approval" element={managementElement(<ReportTemplateRevisionsPendingView />)} />
@@ -80,6 +83,7 @@ export function qualityRoutes() {
       <Route path="backup-restore/restore-records/:recordNumber" element={protectedElement("backup.module.view", <RestoreRecordDetailView />)} />
       <Route path="backup-restore/*" element={<Navigate to="/backup-restore/overview" replace />} />
       <Route path="audit-trail" element={protectedElement("audittrail.module.view", <AuditTrailView />)} />
+      <Route path="audit-trail/integrity" element={protectedElement("audittrail.module.view", <AuditTrailIntegrityView />)} />
       <Route path="audit-trail/:recordId" element={protectedElement("audittrail.module.view", <AuditTrailDetailView />)} />
       <Route path="audit-trail/reviews" element={protectedElement("audit.review.view", <AuditTrailReviewView />)} />
       <Route path="audit-trail/reviews/:id" element={protectedElement("audit.review.view", <AuditTrailReviewCampaignDetailView />)} />

@@ -19,6 +19,7 @@ import { useDebounce } from "@/hooks/useDebounce";
 import { usePermissions } from "@/hooks/usePermissions";
 import { getApiErrorMessage } from "@/utils/apiError";
 import { PermissionSplitExplorer } from "@/features/security-authorization/shared/explorer/PermissionSplitExplorer";
+import { useSodBlockedCodes } from "@/features/security-authorization/shared/useSodBlockedCodes";
 import { usePermissionCatalog } from "@/features/security-authorization/shared/usePermissionCatalog";
 import { useSecurityESign } from "@/hooks/useSecurityESign";
 import { applyVisibilityChoice, classifyVisibility, DOCUMENT_CONTROL_VISIBILITY_LABEL, withKnowledgePermission, type DocumentControlVisibilityChoice } from "@/features/security-authorization/access-profiles/shared/documentControlVisibility";
@@ -98,6 +99,7 @@ export const RoleSetupWizardView: React.FC = () => {
   const [selectedSetDetails, setSelectedSetDetails] = useState<Map<string, PermissionSetResponse>>(new Map());
   const { permissionGroups, isLoading: catalogLoading } = usePermissionCatalog();
   const [customCodes, setCustomCodes] = useState<Set<string>>(new Set());
+  const blocked = useSodBlockedCodes(customCodes);
   // Direct permissions added next to the chosen Permission Sets (the record-visibility choice); in "custom" mode the visibility lives in customCodes.
   const [setModeCodes, setSetModeCodes] = useState<Set<string>>(new Set());
   // Every user must reach the Knowledge Base (the server refuses it without the permission), so a new profile has it unless the administrator unticks it.
@@ -287,10 +289,10 @@ export const RoleSetupWizardView: React.FC = () => {
   };
   // What the review step says about who sees which records: one line for each module that has the choice and that the profile holds a permission of.
   const reviewVisibility = modulesWithRecordVisibility.map((moduleName) => {
-    if (moduleName === DOCUMENT_CONTROL_MODULE) return { module: moduleName, level: DOCUMENT_CONTROL_VISIBILITY_LABEL[classifyVisibility(effectiveVisibilityCodes)] };
+    if (moduleName === DOCUMENT_CONTROL_MODULE) return { module: moduleName, level: tr(DOCUMENT_CONTROL_VISIBILITY_LABEL[classifyVisibility(effectiveVisibilityCodes)]) };
     const def = MODULE_VISIBILITY.find((candidate) => candidate.moduleName === moduleName);
     const value = def ? classifyModuleVisibility(def, effectiveVisibilityCodes) : null;
-    return { module: moduleName, level: def?.levels.find((level) => level.value === value)?.label ?? "No access to these records" };
+    return { module: moduleName, level: def?.levels.find((level) => level.value === value)?.label ?? tr("No access to these records") };
   });
   // The review counts distinct permissions (one that two sets both grant counts once), by the module the catalogue puts it in.
   const reviewPermissionsByModule: Record<string, number> = {};
@@ -520,6 +522,8 @@ export const RoleSetupWizardView: React.FC = () => {
                 groups={permissionGroups}
                 selectedCodes={customCodes}
                 onToggle={handleCustomToggle}
+                lockedCodes={blocked.lockedCodes}
+                lockedNotes={blocked.lockedNotes}
                 isLoading={catalogLoading}
                 moduleExtras={recordVisibilityOf}
               />

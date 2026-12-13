@@ -72,6 +72,11 @@ public class ReportTemplateRevisionService {
         return ((Number) open.get("base_version")).intValue() + ((Number) open.get("draft_version")).intValue();
     }
 
+    private static Map<String, String> signature(String step, Object name, Object at) {
+        String when = at instanceof java.sql.Timestamp t ? t.toInstant().toString() : at == null ? "" : at.toString();
+        return Map.of("actionBy", step + " By", "actionByName", name == null ? "" : name.toString(), "actionOn", step + " On (Date - Time)", "actionOnValue", when);
+    }
+
     // ---- writes used by the template service ------------------------------------------------------------------------------------------------
 
     /** Revision 1 of a new template; its content is in the live rows. */
@@ -91,12 +96,12 @@ public class ReportTemplateRevisionService {
             """, code, next, write(payload), baseVersion, reason, actorId, actorId);
     }
 
-    /** A further save of the open revision. It goes back to Draft, so a submission has to be made again. */
+    /** A further save of the revision being written; what waits for approval is not saved over. */
     public void saveDraft(String code, UUID actorId, Map<String, Object> payload, String reason) {
         jdbc.update("""
             update report_template_revisions set snapshot=cast(? as jsonb),status='DRAFT',draft_version=draft_version+1,change_reason=?,
               last_changed_by_user_id=?,last_changed_at=now(),submitted_by_user_id=null,submitted_at=null,approval_comment=null
-             where definition_code=? and status in ('DRAFT','PENDING_APPROVAL')
+             where definition_code=? and status='DRAFT'
             """, write(payload), reason, actorId, code);
     }
 
@@ -120,12 +125,17 @@ public class ReportTemplateRevisionService {
                 actorId, reason, code) > 0;
     }
 
-    public void markSubmitted(String code, UUID actorId) {
-        jdbc.update("update report_template_revisions set status='PENDING_APPROVAL',submitted_by_user_id=?,submitted_at=now(),approval_comment=null where definition_code=? and status='DRAFT'", actorId, code);
+    /** The effective revision of a template that is made obsolete; no revision takes its place. */
+    public void obsolete(String code) {
+        jdbc.update("update report_template_revisions set status='OBSOLETE',superseded_at=now() where definition_code=? and status='EFFECTIVE'", code);
     }
 
-    public void markReturned(String code, String reason) {
-        jdbc.update("update report_template_revisions set status='DRAFT',approval_comment=?,submitted_by_user_id=null,submitted_at=null where definition_code=? and status='PENDING_APPROVAL'", reason, code);
+    public void markSubmitted(String code, UUID actorId) {
+        jdbc.update("update report_template_revisions set status='PENDING_APPROVAL',submitted_by_user_id=?,submitted_at=now(),approval_comment=null,rejected_by_user_id=null,rejected_at=null where definition_code=? and status='DRAFT'", actorId, code);
+    }
+
+    public void markReturned(String code, String reason, UUID actorId) {
+        jdbc.update("update report_template_revisions set status='DRAFT',approval_comment=?,rejected_by_user_id=?,rejected_at=now() where definition_code=? and status='PENDING_APPROVAL'", reason, actorId, code);
     }
 
     /**
@@ -264,9 +274,15 @@ public class ReportTemplateRevisionService {
     public Map<String, Object> detail(UserAccount actor, String code, int revision, Map<String, Object> liveContent) {
         requireView(actor);
         var rows = jdbc.queryForList("""
-            select r.*, c.full_name as created_by_name, l.full_name as last_changed_by_name, a.full_name as approved_by_name, s.full_name as submitted_by_name
+            select r.*, c.full_name as created_by_name, l.full_name as last_changed_by_name, a.full_name as approved_by_name, s.full_name as submitted_by_name,
+                   j.full_name as rejected_by_name, x.full_name as discarded_by_name,
+                   coalesce(o.full_name, case when r.status='OBSOLETE' and r.superseded_by_revision is null then z.full_name end) as obsoleted_by_name
               from report_template_revisions r left join app_users c on c.id=r.created_by_user_id left join app_users l on l.id=r.last_changed_by_user_id
               left join app_users a on a.id=r.approved_by_user_id left join app_users s on s.id=r.submitted_by_user_id
+              left join app_users j on j.id=r.rejected_by_user_id left join app_users x on x.id=r.discarded_by_user_id
+              left join report_template_revisions n on n.definition_code=r.definition_code and n.revision=r.superseded_by_revision
+              left join app_users o on o.id=n.approved_by_user_id
+              left join report_definitions d on d.code=r.definition_code left join app_users z on z.id=d.retired_by_user_id
              where r.definition_code=? and r.revision=?
             """, code, revision);
         if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "REPORT_TEMPLATE_REVISION_NOT_FOUND");
@@ -293,6 +309,13 @@ public class ReportTemplateRevisionService {
         result.put("discardReason", row.get("discard_reason"));
         result.put("obsoletedAt", row.get("superseded_at"));
         result.put("obsoletedByRevision", row.get("superseded_by_revision"));
+        // The rows of the Signatures tab, in the words and order of the Signatures tab of Document Control.
+        result.put("signatureRecords", List.of(
+                signature("Submitted", row.get("submitted_by_name"), row.get("submitted_at")),
+                signature("Rejected", row.get("rejected_by_name"), row.get("rejected_at")),
+                signature("Approved", row.get("approved_by_name"), row.get("approved_at")),
+                signature("Obsoleted", row.get("obsoleted_by_name"), row.get("superseded_at")),
+                signature("Cancelled", row.get("discarded_by_name"), row.get("discarded_at"))));
         result.put("content", contentOf(row, liveContent));
         result.put("workflow", ReportRevisionWorkflow.of(row.get("status")));
         return result;

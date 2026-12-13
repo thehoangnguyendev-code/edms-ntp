@@ -85,7 +85,7 @@ export function TrainingExamView() {
             {done.status === "SUBMITTED" && <span className="text-2xl font-semibold text-slate-900">{done.percent}%</span>}
           </div>
           {done.status === "SUBMITTED" ? (
-            <p className="mt-3 text-sm text-slate-600">{trFormat("You scored {score} of {max} points, attempt {attempt}, submitted {submittedAt}. The result is in your training record when QA confirms the training.", { score: done.scoreObtained, max: done.scoreMax, attempt: done.attemptNo, submittedAt: when(done.submittedAt) })}{mine.result === "FAILED" ? ` ${tr("Your trainer will arrange the retraining.")}` : ""}</p>
+            <p className="mt-3 text-sm text-slate-600">{trFormat("You scored {score} of {max} points, attempt {attempt}, submitted {submittedAt}. The result is in your training record when QA confirms the training.", { score: done.scoreObtained ?? "", max: done.scoreMax ?? "", attempt: done.attemptNo, submittedAt: when(done.submittedAt) })}{mine.result === "FAILED" ? ` ${tr("Your trainer will arrange the retraining.")}` : ""}</p>
           ) : (
             <p className="mt-3 text-sm text-slate-600">{trFormat("The time for attempt {attempt} ran out. Ask your trainer to release the test again.", { attempt: done.attemptNo })}</p>
           )}

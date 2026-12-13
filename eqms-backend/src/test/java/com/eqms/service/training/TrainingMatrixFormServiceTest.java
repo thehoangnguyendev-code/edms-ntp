@@ -155,4 +155,16 @@ class TrainingMatrixFormServiceTest {
             assertTrue(t.contains("Position 1") && t.contains("Position 2") && t.contains("Tổng quan về GMP") && t.contains("SOP.0003"));
         }
     }
+
+    @Test
+    void theMatrixOfOnePersonIsPrintedInTheSameFormWithOneColumn() throws Exception {
+        Map<String, Object> v = version(1);
+        v.put("positions", List.of(position("p1", "Production Manager (Cao Thị Kim)")));
+        byte[] tokenized = java.nio.file.Files.readAllBytes(java.nio.file.Path.of("../docs/training_docs/annex-tokenized/APD.0011.docx"));
+        byte[] out = TrainingAnnexEngine.render(tokenized, TrainingMatrixFormService.annex(v, List.of(), "2"));
+        try (XWPFDocument doc = new XWPFDocument(new ByteArrayInputStream(out))) {
+            String t = text(doc.getTables().get(0));
+            assertTrue(t.contains("Production Manager (Cao Thị Kim)") && t.contains("Tổng quan về GMP"), t);
+        }
+    }
 }

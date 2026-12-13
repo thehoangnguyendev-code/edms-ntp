@@ -48,20 +48,17 @@ class TrainingPolicyAdaptersTest {
     private static final Map<String, List<String>> FORBIDDEN = new HashMap<>();
 
     static {
-        String rq = "TRAINING_REQUIREMENT|";
-        REQUIRED.put(rq + "REVIEW|PENDING_REVIEW", List.of("REVIEW_ASSIGNEE"));
-        FORBIDDEN.put(rq + "REVIEW|PENDING_REVIEW", List.of("PREPARER"));
-        REQUIRED.put(rq + "REJECT|PENDING_REVIEW", List.of("REVIEW_ASSIGNEE"));
-        FORBIDDEN.put(rq + "REJECT|PENDING_REVIEW", List.of("PREPARER"));
-        REQUIRED.put(rq + "APPROVE|PENDING_APPROVAL", List.of("APPROVAL_ASSIGNEE"));
-        FORBIDDEN.put(rq + "APPROVE|PENDING_APPROVAL", List.of("PREPARER", "REVIEWED_BY", "REVIEW_ASSIGNEE"));
-        REQUIRED.put(rq + "REJECT|PENDING_APPROVAL", List.of("APPROVAL_ASSIGNEE"));
-        FORBIDDEN.put(rq + "REJECT|PENDING_APPROVAL", List.of("PREPARER", "REVIEWED_BY", "REVIEW_ASSIGNEE"));
-        String mx = "TRAINING_MATRIX|";
-        REQUIRED.put(mx + "APPROVE|PENDING_APPROVAL", List.of("APPROVAL_ASSIGNEE"));
-        FORBIDDEN.put(mx + "APPROVE|PENDING_APPROVAL", List.of("PREPARER"));
-        REQUIRED.put(mx + "REJECT|PENDING_APPROVAL", List.of("APPROVAL_ASSIGNEE"));
-        FORBIDDEN.put(mx + "REJECT|PENDING_APPROVAL", List.of("PREPARER"));
+        for (String type : List.of("TRAINING_REQUIREMENT|", "TRAINING_MATRIX|")) REQUIRED.put(type + "SUBMIT|DRAFT", List.of("PREPARER"));
+        for (String action : List.of("APPROVE", "REJECT")) {
+            REQUIRED.put("TRAINING_MATRIX|" + action + "|PENDING_REVIEW", List.of("APPROVAL_ASSIGNEE"));
+            FORBIDDEN.put("TRAINING_MATRIX|" + action + "|PENDING_REVIEW", List.of("PREPARER"));
+            REQUIRED.put("TRAINING_REQUIREMENT|" + action + "|PENDING_APPROVAL", List.of("APPROVAL_ASSIGNEE"));
+            FORBIDDEN.put("TRAINING_REQUIREMENT|" + action + "|PENDING_APPROVAL", List.of("PREPARER", "REVIEWED_BY"));
+        }
+        for (String action : List.of("REVIEW", "REJECT")) {
+            REQUIRED.put("TRAINING_REQUIREMENT|" + action + "|PENDING_REVIEW", List.of("REVIEW_ASSIGNEE"));
+            FORBIDDEN.put("TRAINING_REQUIREMENT|" + action + "|PENDING_REVIEW", List.of("PREPARER"));
+        }
     }
 
     private static UserAccount user(UUID id) {
@@ -138,34 +135,36 @@ class TrainingPolicyAdaptersTest {
     }
 
     private static final List<String> REQ_RELATIONS = List.of("PREPARER", "REVIEWED_BY", "REVIEW_ASSIGNEE", "APPROVAL_ASSIGNEE");
-    private static final List<String> REQ_PERMS = List.of("training.requirement.prepare", "training.requirement.review", "training.requirement.approve");
+    private static final List<String> REQ_PERMS = List.of("training.requirement.prepare", "training.requirement.approve", "training.requirement.review");
 
-    /** The rule the owner approved, for a requirement. */
+    /** Owner 2026-12-13: the preparer sends a draft, the named reviewer (not the preparer) reviews, the named approver (neither of the two) approves; either of them may send it back at their own step. */
     private static boolean expectedRequirement(String action, String state, Set<String> perms, Set<String> rel, boolean inScope, boolean designate) {
         if (!inScope) return false;
-        boolean preparerSteps = action.equals("SUBMIT");
-        switch (action) {
-            case "SUBMIT":
-                return state.equals("DRAFT") && perms.contains("training.requirement.prepare") && designate;
-            case "REVIEW":
-                return state.equals("PENDING_REVIEW") && perms.contains("training.requirement.review") && designate && rel.contains("REVIEW_ASSIGNEE") && !rel.contains("PREPARER");
-            case "APPROVE":
-                return state.equals("PENDING_APPROVAL") && perms.contains("training.requirement.approve") && rel.contains("APPROVAL_ASSIGNEE")
-                        && !rel.contains("PREPARER") && !rel.contains("REVIEWED_BY") && !rel.contains("REVIEW_ASSIGNEE");
-            case "REJECT":
-                if (state.equals("PENDING_REVIEW")) return perms.contains("training.requirement.review") && rel.contains("REVIEW_ASSIGNEE") && !rel.contains("PREPARER");
-                if (state.equals("PENDING_APPROVAL")) return perms.contains("training.requirement.approve") && rel.contains("APPROVAL_ASSIGNEE")
-                        && !rel.contains("PREPARER") && !rel.contains("REVIEWED_BY") && !rel.contains("REVIEW_ASSIGNEE");
-                return false;
-            default:
-                return preparerSteps;
+        boolean reviews = state.equals("PENDING_REVIEW") && perms.contains("training.requirement.review") && rel.contains("REVIEW_ASSIGNEE") && !rel.contains("PREPARER");
+        boolean approves = state.equals("PENDING_APPROVAL") && perms.contains("training.requirement.approve") && rel.contains("APPROVAL_ASSIGNEE") && !rel.contains("PREPARER") && !rel.contains("REVIEWED_BY");
+        return switch (action) {
+            case "SUBMIT" -> state.equals("DRAFT") && perms.contains("training.requirement.prepare") && designate && rel.contains("PREPARER");
+            case "REVIEW" -> reviews;
+            case "APPROVE" -> approves;
+            case "REJECT" -> reviews || approves;
+            default -> false;
+        };
+    }
+
+    /** The rule of a matrix version: only the preparer sends a draft, and the designated approver, never the preparer, decides it. */
+    private static boolean expected(String action, String state, Set<String> perms, Set<String> rel, boolean inScope, boolean designate, String prepare, String approve) {
+        if (!inScope) return false;
+        if (action.equals("SUBMIT")) return state.equals("DRAFT") && perms.contains(prepare) && designate && rel.contains("PREPARER");
+        if (action.equals("APPROVE") || action.equals("REJECT")) {
+            return state.equals("PENDING_REVIEW") && perms.contains(approve) && rel.contains("APPROVAL_ASSIGNEE") && !rel.contains("PREPARER");
         }
+        return false;
     }
 
     @Test
     void everyCellOfTheRequirementMatrixIsDecidedAsTheApprovedRulesSay() {
         int cells = 0;
-        for (String state : List.of("DRAFT", "PENDING_REVIEW", "PENDING_APPROVAL", "APPROVED"))
+        for (String state : List.of("DRAFT", "PENDING_REVIEW", "PENDING_APPROVAL", "EFFECTIVE"))
             for (int permMask = 0; permMask < 8; permMask++)
                 for (int relMask = 0; relMask < 16; relMask++)
                     for (boolean inScope : new boolean[] {false, true})
@@ -185,16 +184,10 @@ class TrainingPolicyAdaptersTest {
     private static final List<String> MX_RELATIONS = List.of("PREPARER", "APPROVAL_ASSIGNEE");
     private static final List<String> MX_PERMS = List.of("training.matrix.manage", "training.matrix.approve");
 
-    private static boolean expectedMatrix(String action, String state, Set<String> perms, Set<String> rel, boolean inScope, boolean designate) {
-        if (!inScope) return false;
-        if (action.equals("SUBMIT")) return state.equals("DRAFT") && perms.contains("training.matrix.manage") && designate;
-        return state.equals("PENDING_APPROVAL") && perms.contains("training.matrix.approve") && rel.contains("APPROVAL_ASSIGNEE") && !rel.contains("PREPARER");
-    }
-
     @Test
     void everyCellOfTheMatrixVersionMatrixIsDecidedAsTheApprovedRulesSay() {
         int cells = 0;
-        for (String state : List.of("DRAFT", "PENDING_APPROVAL", "EFFECTIVE", "OBSOLETED"))
+        for (String state : List.of("DRAFT", "PENDING_REVIEW", "EFFECTIVE", "OBSOLETED"))
             for (int permMask = 0; permMask < 4; permMask++)
                 for (int relMask = 0; relMask < 4; relMask++)
                     for (boolean inScope : new boolean[] {false, true})
@@ -205,7 +198,7 @@ class TrainingPolicyAdaptersTest {
                                 var decision = engine("TRAINING_MATRIX", "TRAINING_MATRIX_VERSION", state, rel, perms, inScope, designate)
                                         .authorize(AuthorizationRequest.of(user(ME), "TRAINING_MATRIX_VERSION", RECORD, action));
                                 assertThat(decision.allowed()).as("%s in %s perms=%s relations=%s inScope=%s designate=%s", action, state, perms, rel, inScope, designate)
-                                        .isEqualTo(expectedMatrix(action, state, perms, rel, inScope, designate));
+                                        .isEqualTo(expected(action, state, perms, rel, inScope, designate, "training.matrix.manage", "training.matrix.approve"));
                                 cells++;
                             }
         assertThat(cells).isEqualTo(4 * 4 * 4 * 2 * 2 * 3);
@@ -213,10 +206,14 @@ class TrainingPolicyAdaptersTest {
 
     @Test
     void theMigrationSaysWhatTheRegistryAndTheRelationTableSay() throws Exception {
-        String migration = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/db/migration/V810__training_requirement_and_matrix_in_workflow_authorization.sql"))
-                + java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/db/migration/V878__training_matrix_review_step.sql"));
+        String migration = "";
+        for (String file : List.of("V810__training_requirement_and_matrix_in_workflow_authorization", "V878__training_matrix_review_step",
+                "V987__training_matrix_requirement_three_statuses", "V988__training_preparer_only", "V1001__training_requirement_review_then_approve",
+                "V1006__training_requirement_prepared_by_qa_for_the_plant")) {
+            migration += java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/db/migration/" + file + ".sql"));
+        }
         var requirementAndMatrix = WorkflowActionDefaultPolicyRegistry.allTraining().stream().filter(d -> !d.workflowKey().equals("TRAINING_ACTIVITY")).toList();
-        assertThat(requirementAndMatrix).hasSize(10);
+        assertThat(requirementAndMatrix).hasSize(8);
         for (var d : requirementAndMatrix) {
             String row = "('" + d.objectType() + "', '" + d.objectType() + "', '" + d.policy().actionCode() + "',";
             String rowMatrix = "('" + d.workflowKey() + "',      '" + d.objectType() + "', '" + d.policy().actionCode() + "',";
@@ -224,15 +221,20 @@ class TrainingPolicyAdaptersTest {
                     .as(d.workflowKey() + " " + d.policy().actionCode() + " " + d.policy().fromStatus()).isTrue();
             assertThat(migration).contains("'" + d.policy().requiredPermissionCode() + "'").contains(d.policy().description());
         }
-        // every relation of the table above is a row of the migration
-        REQUIRED.forEach((key, codes) -> codes.forEach(code -> assertThat(relationRow(migration, key, code, false)).as("required " + key + " " + code).isTrue()));
-        FORBIDDEN.forEach((key, codes) -> codes.forEach(code -> assertThat(relationRow(migration, key, code, true)).as("forbidden " + key + " " + code).isTrue()));
+        // every relation of the table above is a row of V810 (written before Pending Approval became Pending Review) or, for Submit, the statement of V988
+        assertThat(migration).contains("d.code = 'PREPARER'").contains("p.action_code = 'SUBMIT'")
+                .contains("SET from_status = 'PENDING_REVIEW'").contains("from_status = 'PENDING_APPROVAL'");
+        String written = migration;
+        REQUIRED.forEach((key, codes) -> codes.stream().filter(code -> !key.contains("|SUBMIT|"))
+                .forEach(code -> assertThat(relationRow(written, key, code, false)).as("required " + key + " " + code).isTrue()));
+        FORBIDDEN.forEach((key, codes) -> codes.forEach(code -> assertThat(relationRow(written, key, code, true)).as("forbidden " + key + " " + code).isTrue()));
     }
 
     private static boolean relationRow(String migration, String key, String code, boolean forbidden) {
         String[] parts = key.split("\\|");
         String objectType = parts[0].equals("TRAINING_MATRIX") ? "TRAINING_MATRIX_VERSION" : parts[0];
         String normalized = migration.replaceAll("\\s+", " ");
+        if (parts[0].equals("TRAINING_MATRIX")) parts[2] = "PENDING_APPROVAL";
         return normalized.contains("('" + objectType + "', '" + parts[1] + "', '" + parts[2] + "', '" + code + "', " + (forbidden ? "TRUE" : "FALSE") + ")")
                 || normalized.contains("('" + objectType + "', '" + parts[1] + "', '" + parts[2] + "', '" + code + "', " + (forbidden ? "TRUE" : "FALSE") + "),");
     }

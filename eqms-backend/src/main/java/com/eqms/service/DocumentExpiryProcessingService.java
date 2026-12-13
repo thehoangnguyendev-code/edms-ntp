@@ -80,7 +80,7 @@ public class DocumentExpiryProcessingService {
                 "SELECT d.id FROM documents d "
                         + "WHERE d.status_code = 'ACTIVE' AND d.is_template = FALSE "
                         + "AND d.valid_until IS NOT NULL AND d.valid_until <= ? "
-                        + "AND NOT EXISTS (SELECT 1 FROM document_expiry_processing p WHERE p.document_id = d.id) "
+                        + "AND NOT EXISTS (SELECT 1 FROM document_expiry_processing p WHERE p.document_id = d.id AND p.valid_until = d.valid_until) "
                         + "ORDER BY d.valid_until LIMIT 200",
                 UUID.class, java.sql.Date.valueOf(today));
     }
@@ -101,9 +101,11 @@ public class DocumentExpiryProcessingService {
     @Transactional
     public Optional<ExpiryOutcome> processDocument(UUID documentId, Instant now) {
         int inserted = jdbcTemplate.update(
-                "INSERT INTO document_expiry_processing (document_id, outcome, processed_at) "
-                        + "VALUES (?, ?, ?) ON CONFLICT (document_id) DO NOTHING",
-                documentId, OUTCOME_PROCESSED, java.sql.Timestamp.from(now));
+                // once for each Valid Until: a document that was extended is processed again when the new day comes
+                "INSERT INTO document_expiry_processing (document_id, valid_until, outcome, processed_at) "
+                        + "SELECT id, valid_until, ?, ? FROM documents WHERE id = ? AND valid_until IS NOT NULL "
+                        + "ON CONFLICT (document_id, valid_until) DO NOTHING",
+                OUTCOME_PROCESSED, java.sql.Timestamp.from(now), documentId);
         if (inserted == 0) {
             return Optional.empty();
         }
@@ -112,7 +114,7 @@ public class DocumentExpiryProcessingService {
                 || document.getStatus() == null || !"ACTIVE".equalsIgnoreCase(document.getStatus().getCode())) {
             // Changed by someone else before this run (e.g. obsoleted by hand): nothing left to expire,
             // and no expiry notification is due for it.
-            jdbcTemplate.update("UPDATE document_expiry_processing SET notified_at = ? WHERE document_id = ?",
+            jdbcTemplate.update("UPDATE document_expiry_processing SET notified_at = ? WHERE document_id = ? AND notified_at IS NULL",
                     java.sql.Timestamp.from(now), documentId);
             return Optional.empty();
         }
@@ -148,7 +150,7 @@ public class DocumentExpiryProcessingService {
 
         jdbcTemplate.update(
                 "UPDATE document_expiry_processing SET electronic_copies_voided = ?, uncontrolled_copies_expired = ? "
-                        + "WHERE document_id = ?",
+                        + "WHERE document_id = ? AND valid_until = (SELECT valid_until FROM documents WHERE id = document_expiry_processing.document_id)",
                 controlledVoided, uncontrolledExpired, documentId);
         return Optional.of(new ExpiryOutcome(documentId, document.getDocumentNumber(), document.getDocumentName(),
                 controlledVoided, uncontrolledExpired));
@@ -182,7 +184,7 @@ public class DocumentExpiryProcessingService {
 
     @Transactional
     public void markNotified(UUID documentId, Instant now) {
-        jdbcTemplate.update("UPDATE document_expiry_processing SET notified_at = ? WHERE document_id = ?",
+        jdbcTemplate.update("UPDATE document_expiry_processing SET notified_at = ? WHERE document_id = ? AND notified_at IS NULL",
                 java.sql.Timestamp.from(now), documentId);
     }
 

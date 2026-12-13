@@ -22,6 +22,8 @@ import { ReportRevisionStepper } from "@/features/report/shared/ReportRevisionSt
 import { ReportTemplateUpgradeModal } from "@/features/report/templates/ReportTemplateUpgradeModal";
 import { ReportTemplateReasonModal } from "@/features/report/templates/ReportTemplateReasonModal";
 import { useReportTemplateCapabilities } from "@/features/report/templates/useReportTemplateCapabilities";
+import { ReportTemplateSignatures } from "@/features/report/templates/ReportTemplateSignatures";
+import { ReportTemplateTransferOwnerModal } from "@/features/report/templates/ReportTemplateTransferOwnerModal";
 import {
   codeLabel,
   humanize,
@@ -36,6 +38,7 @@ import {
 } from "@/api/reportTemplates";
 import { tr, getCatalogLanguage } from "@/i18n";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
+import { ESignatureModal } from "@/components/ui/esign-modal/ESignatureModal";
 
 type FieldRow = ReportTemplate["fields"][number];
 type ScopeRow = NonNullable<ReportTemplate["roleScopes"]>[number];
@@ -48,6 +51,8 @@ const LIFECYCLE: Record<
   PENDING_APPROVAL: { get label() { return tr("Pending Approval"); }, color: "amber" },
   DRAFT: { label: "Draft", color: "slate" },
   INACTIVE: { label: "Inactive", color: "slate" },
+  CANCELLED: { label: "Closed - Cancelled", color: "slate" },
+  OBSOLETE: { label: "Obsoleted", color: "slate" },
 };
 const SCOPE_LABEL: Record<string, string> = {
   PERSONAL: "Personal",
@@ -73,12 +78,14 @@ export function ReportTemplateDetailView({
   const [error, setError] = useState("");
   const [upgrading, setUpgrading] = useState(false);
   const [action, setAction] = useState<"disable" | "enable" | "discard">();
+  const [transferring, setTransferring] = useState(false);
+  const [retiring, setRetiring] = useState<"cancel" | "obsolete">();
   const [activeTab, setActiveTab] = useViewState("ReportTemplateDetailView.activeTab", "general");
   // What may be done to this template is decided by the server from the viewer's permissions and the state of the template.
   const { can, loaded } = useReportTemplateCapabilities(
     code,
     template
-      ? `${template.definitionVersion}|${template.active}|${template.effectiveRevision}|${template.openRevision}|${template.openRevisionStatus}`
+      ? `${template.definitionVersion}|${template.lifecycleStatus}|${template.active}|${template.effectiveRevision}|${template.openRevision}|${template.openRevisionStatus}`
       : "",
   );
   // The row menu of All Revisions opens the page with ?action=upgrade: the dialog of Upgrade opens at once, when the server lets this person upgrade, and the address is cleaned.
@@ -179,6 +186,7 @@ export function ReportTemplateDetailView({
         label: tr("Role Scopes"),
         count: template?.roleScopes?.length ?? 0,
       });
+    if (inAdministration) list.push({ id: "signatures", label: tr("Signatures") });
     if (can("viewAuditTrail") && template?.auditEntityId)
       list.push({ id: "audit", label: tr("Audit Trail") });
     return list;
@@ -206,68 +214,6 @@ export function ReportTemplateDetailView({
               onClick={() => navigateBack(navigate, location.state, inAdministration ? ROUTES.REPORT.TEMPLATE_MANAGEMENT : "/report/templates")}
             >
               {tr("Back")}</Button>
-            {template &&
-              inAdministration &&
-              (can("disable") || can("enable")) && (
-                <Button
-                  size="sm"
-                  variant="outline-emerald"
-                  className="whitespace-nowrap touch-manipulation"
-                  onClick={() =>
-                    setAction(can("disable") ? "disable" : "enable")
-                  }
-                >
-                  {can("disable")
-                    ? tr("Disable Report Template")
-                    : tr("Enable Report Template")}
-                </Button>
-              )}
-            {template && inAdministration && can("discardRevision") && (
-              <Button
-                size="sm"
-                variant="outline-emerald"
-                className="whitespace-nowrap touch-manipulation"
-                onClick={() => setAction("discard")}
-              >
-                {tr("Discard Revision")}</Button>
-            )}
-            {template && inAdministration && can("upgrade") && (
-              <Button
-                size="sm"
-                variant="outline-emerald"
-                className="whitespace-nowrap touch-manipulation"
-                onClick={() => setUpgrading(true)}
-              >
-                {tr("Upgrade Report Template")}</Button>
-            )}
-            {template && inAdministration && can("edit") && (
-              <Button
-                size="sm"
-                variant="outline-emerald"
-                className="whitespace-nowrap touch-manipulation"
-                onClick={() =>
-                  navigate(
-                    `${ROUTES.REPORT.TEMPLATE_MANAGEMENT}/${encodeURIComponent(template.code)}`,
-                    comingFrom(location.pathname),
-                  )
-                }
-              >
-                {tr("Edit Report Template")}
-              </Button>
-            )}
-            {template && !inAdministration && can("createReport") && (
-              <Button
-                size="sm"
-                variant="outline-emerald"
-                className="whitespace-nowrap touch-manipulation"
-                onClick={() =>
-                  navigate(
-                    `/report/templates/${encodeURIComponent(template.code)}/run`,
-                  )
-                }
-              >
-                {tr("Create Report")}</Button>
-            )}
           </>
         }
       />
@@ -317,6 +263,7 @@ export function ReportTemplateDetailView({
                     label={tr("Report Type")}
                     value={humanize(template.sourceCode)}
                   />
+                  {inAdministration && <ReadonlyField label={tr("Owner")} value={template.ownerName ?? "—"} />}
                   <ReadonlyField
                     label="Status"
                     value={
@@ -324,6 +271,12 @@ export function ReportTemplateDetailView({
                       (template.active ? "Active" : "Disabled"))
                     }
                   />
+                  {template.retiredAt && (
+                    <>
+                      <ReadonlyField label={template.lifecycleStatus === "CANCELLED" ? tr("Cancelled On") : tr("Obsoleted On")} value={when(template.retiredAt)} />
+                      <ReadonlyField label={template.lifecycleStatus === "CANCELLED" ? tr("Reason for Cancelling") : tr("Reason for Obsoleting")} value={template.retiredReason ?? "—"} />
+                    </>
+                  )}
                   <ReadonlyField
                     label={tr("Effective Revision")}
                     value={
@@ -463,6 +416,13 @@ export function ReportTemplateDetailView({
                   </div>
                 </>
               )}
+              {shownTab === "signatures" && inAdministration && (
+                <ReportTemplateSignatures
+                  code={template.code}
+                  revision={template.openRevision ?? template.effectiveRevision ?? template.revision}
+                  refreshKey={`${template.definitionVersion}|${template.openRevisionStatus}`}
+                />
+              )}
               {shownTab === "audit" &&
                 can("viewAuditTrail") &&
                 template.auditEntityId && (
@@ -475,7 +435,77 @@ export function ReportTemplateDetailView({
             </div>
           </div>
           {/* Footer actions, then the sub-tab card, as in the Document details */}
-          <div className="flex flex-wrap items-center gap-2 md:gap-3">
+          <div className="flex flex-wrap items-center gap-2 md:gap-3 empty:hidden">
+            {template &&
+              inAdministration &&
+              (can("disable") || can("enable")) && (
+                <Button
+                  size="sm"
+                  variant="outline-emerald"
+                  className="whitespace-nowrap touch-manipulation"
+                  onClick={() =>
+                    setAction(can("disable") ? "disable" : "enable")
+                  }
+                >
+                  {can("disable")
+                    ? tr("Disable Report Template")
+                    : tr("Enable Report Template")}
+                </Button>
+              )}
+            {template && inAdministration && can("discardRevision") && (
+              <Button
+                size="sm"
+                variant="outline-emerald"
+                className="whitespace-nowrap touch-manipulation"
+                onClick={() => setAction("discard")}
+              >
+                {tr("Discard Revision")}</Button>
+            )}
+            {template && inAdministration && can("upgrade") && (
+              <Button
+                size="sm"
+                variant="outline-emerald"
+                className="whitespace-nowrap touch-manipulation"
+                onClick={() => setUpgrading(true)}
+              >
+                {tr("Upgrade Report Template")}</Button>
+            )}
+            {template && inAdministration && can("transferOwner") && (
+              <Button size="sm" variant="outline-emerald" className="whitespace-nowrap touch-manipulation" onClick={() => setTransferring(true)}>
+                {tr("Transfer Owner")}</Button>
+            )}
+            {template && inAdministration && can("cancel") && (
+              <Button size="sm" variant="outline-emerald" className="whitespace-nowrap touch-manipulation" onClick={() => setRetiring("cancel")}>
+                {tr("Cancel Report Template")}</Button>
+            )}
+            {template && inAdministration && can("obsolete") && (
+              <Button size="sm" variant="outline-emerald" className="whitespace-nowrap touch-manipulation" onClick={() => setRetiring("obsolete")}>
+                {tr("Obsolete Report Template")}</Button>
+            )}
+            {template && inAdministration && can("approve") && (
+              <Button
+                size="sm"
+                variant="outline-emerald"
+                className="whitespace-nowrap touch-manipulation"
+                onClick={() => navigate(`${ROUTES.REPORT.TEMPLATE_MANAGEMENT}/${encodeURIComponent(template.code)}/approve`, comingFrom(location.pathname))}
+              >
+                {tr("Approve Report Template")}</Button>
+            )}
+            {template && inAdministration && can("edit") && (
+              <Button
+                size="sm"
+                variant="outline-emerald"
+                className="whitespace-nowrap touch-manipulation"
+                onClick={() =>
+                  navigate(
+                    `${ROUTES.REPORT.TEMPLATE_MANAGEMENT}/${encodeURIComponent(template.code)}`,
+                    comingFrom(location.pathname),
+                  )
+                }
+              >
+                {tr("Edit Report Template")}
+              </Button>
+            )}
             {!inAdministration && can("createReport") && (
               <Button
                 size="sm"
@@ -500,12 +530,32 @@ export function ReportTemplateDetailView({
               />
               <div className="p-4 md:p-5">
                 <ReportTemplateRevisions
+                  // Read again when a revision is discarded, submitted or approved: the list is a record of what just happened.
+                  key={`${template.lifecycleStatus}|${template.definitionVersion}|${template.openRevision}|${template.openRevisionStatus}`}
                   code={template.code}
                   inAdministration={inAdministration}
                 />
               </div>
             </div>
           )}
+          <ESignatureModal
+            isOpen={!!retiring}
+            onClose={() => setRetiring(undefined)}
+            deferConfirm
+            onConfirm={(data) => {
+              const kind = retiring!;
+              setRetiring(undefined);
+              setError("");
+              reportTemplatesApi
+                .retire(template.code, kind, template.definitionVersion, data.reason, data.signatureToken)
+                .then(setTemplate)
+                .catch((e) => setError(reportError(e)));
+            }}
+            actionTitle={retiring === "cancel" ? tr("Cancel Report Template") : tr("Obsolete Report Template")}
+            targetDetails={{ code: template.code, title: template.displayName, revision: reportRevisionLabel(template.openRevision ?? template.effectiveRevision ?? 1, template.openRevisionStatus ?? "EFFECTIVE") }}
+            meaningDisplayName={retiring === "cancel" ? "Report Template Cancelled" : "Report Template Obsoleted"}
+            meaningCode={retiring === "cancel" ? "REPORT_TEMPLATE_CANCELLATION" : "REPORT_TEMPLATE_OBSOLETION"}
+          />
           <ReportTemplateReasonModal
             isOpen={action === "disable" || action === "enable"}
             title={
@@ -535,7 +585,7 @@ export function ReportTemplateDetailView({
           <ReportTemplateReasonModal
             isOpen={action === "discard"}
             title={tr("Discard Revision")}
-            description={`Revision ${reportRevisionLabel(template.openRevision, "DRAFT")} is discarded and stays on record as Discarded. Revision ${reportRevisionLabel(template.effectiveRevision)} remains the effective revision.`}
+            description={`Revision ${reportRevisionLabel(template.openRevision, "DRAFT")} is discarded and stays on record as Closed - Cancelled. Revision ${reportRevisionLabel(template.effectiveRevision)} remains the effective revision.`}
             confirmText="Discard"
             reasonRequired
             onClose={() => setAction(undefined)}
@@ -548,6 +598,15 @@ export function ReportTemplateDetailView({
                 ),
               );
               setAction(undefined);
+            }}
+          />
+          <ReportTemplateTransferOwnerModal
+            code={template.code}
+            isOpen={transferring}
+            onClose={() => setTransferring(false)}
+            onTransferred={(updated) => {
+              setTemplate(updated);
+              setTransferring(false);
             }}
           />
           <ReportTemplateUpgradeModal

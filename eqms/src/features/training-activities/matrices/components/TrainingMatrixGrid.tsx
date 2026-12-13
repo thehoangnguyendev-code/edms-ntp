@@ -56,7 +56,7 @@ const STICKY_TITLE = { left: W_NO + W_CODE };
  * heading, and "Annual training required (Yes / No)". Rows are in the three groups of SOP.0003 5.3.1. The first three columns and the headings stay in
  * view while the table scrolls; pointing at a cell lights its row and its position so that the crossing is easy to read.
  */
-export function TrainingMatrixGrid({ rows, positions: allPositions, editing, onToggle, onAnnual, onRemove, onAllEmployees, onUnit, lockedPositionIds, baseline, baselineNo, unitFilter, actions }: {
+export function TrainingMatrixGrid({ rows, positions: allPositions, editing, onToggle, onAnnual, onRemove, onAllEmployees, person = false, onUnit, baseline, baselineNo, unitFilter, actions }: {
   /** Training Unit filter applied by the server (a version that is read, never a DRAFT); shown with the other filters. */
   unitFilter?: { value: string; onChange: (value: string) => void };
   /** Commands that add rows; they sit on the line right above the table. */
@@ -70,10 +70,13 @@ export function TrainingMatrixGrid({ rows, positions: allPositions, editing, onT
   /** Quality Assurance marks a row as the GMP training a trainer must have had. */
   /** Who teaches the topic in the initial training: the button of a row goes through none, HR, QA and the related department. */
   onUnit?: (index: number, unit: TrainingUnit | null) => void;
+  /**
+   * The matrix of one person of senior management (QM, Production Manager): the same table with one column, the person, whose ticks are fixed because every row of it is
+   * the person's; the rows are one list numbered through, without the headings of the department's groups and without the column All employees.
+   */
+  person?: boolean;
   /** Ticks or unticks the column All employees of a row (a row that Quality Assurance requires cannot be unticked). */
   onAllEmployees?: (index: number, value: boolean) => void;
-  /** The Work Positions whose column the person cannot change (senior management: built by QA, SOP.0003 5.3.1). */
-  lockedPositionIds?: string[];
   /** The rows of the version this one replaces. When given, what was added, removed or changed since then is marked. */
   baseline?: TrainingMatrixRow[];
   baselineNo?: number;
@@ -124,7 +127,7 @@ export function TrainingMatrixGrid({ rows, positions: allPositions, editing, onT
     && (!onlyAnnual || x.row.annualRequired)
     && (!onlyChanged || diff?.changes.has(keyOf(x.row))));
   const filters: ReportSelectFilter[] = [
-    { id: "jobRole", label: tr("Work Position"), value: onlyPosition, options: [{ label: "All", value: "" }, ...allPositions.map((p) => ({ raw: true, label: p.name, value: p.id }))], onChange: setOnlyPosition },
+    ...(person ? [] : [{ id: "jobRole", label: tr("Work Position"), value: onlyPosition, options: [{ label: "All", value: "" }, ...allPositions.map((p) => ({ raw: true, label: p.name, value: p.id }))], onChange: setOnlyPosition }]),
     { id: "annual", label: tr("Annual Training"), value: onlyAnnual, options: [{ label: "All", value: "" }, { label: tr("Annual only"), value: "yes" }], onChange: setOnlyAnnual },
     ...(unitFilter ? [{ id: "unit", label: tr("Training Unit"), value: unitFilter.value, options: [{ label: "All", value: "" }, ...TRAINING_UNITS.map((u) => ({ label: TRAINING_UNIT_LABEL[u], value: u })), { label: "No training unit", value: "NONE" }], onChange: unitFilter.onChange }] : []),
     ...(diff ? [{ id: "changes", label: "Changes", value: onlyChanged, options: [{ label: "All", value: "" }, { label: tr("Changed since the previous version"), value: "yes" }], onChange: setOnlyChanged }] : []),
@@ -132,7 +135,10 @@ export function TrainingMatrixGrid({ rows, positions: allPositions, editing, onT
   const filtered = Boolean(needle || onlyPosition || onlyAnnual || onlyChanged || unitFilter?.value);
   const shownNo = new Map(GROUPS.flatMap((g) => visible.filter((x) => x.row.rowGroup === g.id)).map((x, i) => [x.index, i + 1]));
   const perPosition = useMemo(() => Object.fromEntries(positions.map((p) => [p.id, rows.filter((r) => r.positionIds.includes(p.id)).length])), [rows, positions]);
-  const span = 5 + positions.length + (editing ? 1 : 0);
+  // The one column of a person stays narrow, so the title takes the rest of the width.
+  const titleWidth = person ? "w-36 min-w-36 md:min-w-[260px]" : "w-36 min-w-36 md:w-[260px] md:min-w-[260px]";
+  const positionWidth = person ? "w-40 min-w-40 md:w-52" : "w-20 min-w-20 md:w-28 md:min-w-28";
+  const span = (person ? 4 : 5) + positions.length + (editing ? 1 : 0);
   const colTint = (id: string) => (hotCol === id ? "bg-slate-100" : "");
 
   // The rows of each group, built once and reused while a group is only opened or closed: drawing a thousand cells again on every press made the motion start late.
@@ -143,8 +149,8 @@ export function TrainingMatrixGrid({ rows, positions: allPositions, editing, onT
                     <TableMarkup.Row key={keyOf(x.row)} data-table-row={keyOf(x.row)} data-matrix-group={g.id} className="group">
                       <TableMarkup.Cell style={STICKY_NO} className="w-8 min-w-8 md:w-12 md:min-w-12 md:sticky z-20 border-b border-r border-slate-200 bg-white px-2 text-center text-xs tabular-nums text-slate-500 group-hover:bg-slate-50"><div className="py-1.5">{shownNo.get(x.index)}</div></TableMarkup.Cell>
                       <TableMarkup.Cell style={STICKY_CODE} className="w-[84px] min-w-[84px] md:w-[120px] md:min-w-[120px] md:sticky z-20 border-b border-r border-slate-200 bg-white px-2 text-[11px] font-medium text-slate-700 md:px-3 md:text-xs group-hover:bg-slate-50"><div className="py-1.5">{rowCode(x.row) || <span aria-hidden="true" className="text-slate-400">—</span>}</div></TableMarkup.Cell>
-                      <TableMarkup.Cell style={STICKY_TITLE} className="w-36 min-w-36 md:w-[260px] md:min-w-[260px] md:sticky matrix-edge-left z-20 border-b border-r border-slate-200 bg-white px-2 text-[11px] font-medium text-slate-900 md:px-3 md:text-xs group-hover:bg-slate-50"><div className="whitespace-normal py-1.5 leading-snug">{x.row.trainingUnit && <span className="mb-0.5 mr-1.5 inline-block max-w-full rounded-lg bg-violet-100 px-2 py-0.5 text-left align-middle text-[10px] font-semibold leading-snug text-violet-800">{tr(TRAINING_UNIT_LABEL[x.row.trainingUnit])}</span>}{change?.kind === "added" && <span className="mr-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-800">{tr("New")}</span>}{rowName(x.row)}</div></TableMarkup.Cell>
-                      <TableMarkup.Cell className="border-b border-r border-slate-200 bg-white p-0 text-center group-hover:bg-slate-50">
+                      <TableMarkup.Cell style={STICKY_TITLE} className={`${titleWidth} md:sticky matrix-edge-left z-20 border-b border-r border-slate-200 bg-white px-2 text-[11px] font-medium text-slate-900 md:px-3 md:text-xs group-hover:bg-slate-50`}><div className="whitespace-normal py-1.5 leading-snug">{x.row.trainingUnit && <span className="mb-0.5 mr-1.5 inline-block max-w-full rounded-lg bg-violet-100 px-2 py-0.5 text-left align-middle text-[10px] font-semibold leading-snug text-violet-800">{tr(TRAINING_UNIT_LABEL[x.row.trainingUnit])}</span>}{change?.kind === "added" && <span className="mr-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-800">{tr("New")}</span>}{rowName(x.row)}</div></TableMarkup.Cell>
+                      {!person && <TableMarkup.Cell className="border-b border-r border-slate-200 bg-white p-0 text-center group-hover:bg-slate-50">
                         {editing ? (
                           <button type="button" role="checkbox" aria-checked={Boolean(x.row.allEmployees)} aria-label={trFormat("All employees: {code} {name}", { code: rowCode(x.row), name: rowName(x.row) })} onClick={() => onAllEmployees?.(x.index, !x.row.allEmployees)}
                             className="mx-auto flex h-8 w-9 md:h-9 md:w-11 items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">
@@ -155,12 +161,12 @@ export function TrainingMatrixGrid({ rows, positions: allPositions, editing, onT
                             {x.row.allEmployees ? <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500 text-white"><Check className="h-3 w-3" strokeWidth={3} /></span> : <span className="h-1 w-1 rounded-full bg-slate-300" />}
                           </span>
                         )}
-                      </TableMarkup.Cell>
+                      </TableMarkup.Cell>}
                       {positions.map((p) => {
                         const on = x.row.positionIds.includes(p.id);
                         return (
                           <TableMarkup.Cell key={p.id} onMouseEnter={() => setHotCol(p.id)} className={`border-b border-r border-slate-200 p-0 text-center group-hover:bg-slate-50 ${colTint(p.id)} ${change?.kind === "changed" && change.positions.has(p.id) ? "outline outline-2 -outline-offset-2 outline-amber-400" : ""}`}>
-                            {editing && !x.row.allEmployees && !lockedPositionIds?.includes(p.id) ? (
+                            {editing && !x.row.allEmployees && !person ? (
                               <button
                                 type="button"
                                 role="checkbox"
@@ -194,7 +200,7 @@ export function TrainingMatrixGrid({ rows, positions: allPositions, editing, onT
                     );
   })])) as Record<string, ReactNode>,
   // eslint-disable-next-line react-hooks/exhaustive-deps -- everything a row is drawn from; `visible` and `shownNo` follow from rows and the filters listed here
-  [rows, positions, diff, editing, hotCol, needle, onlyPosition, onlyAnnual, onlyChanged, lockedPositionIds, onToggle, onAnnual, onAllEmployees, menu.openId, menu.toggle, menu.getRef, language]);
+  [rows, positions, diff, editing, hotCol, needle, onlyPosition, onlyAnnual, onlyChanged, onToggle, onAnnual, onAllEmployees, person, menu.openId, menu.toggle, menu.getRef, language]);
 
   return (
     <ReportListToolbar
@@ -213,26 +219,28 @@ export function TrainingMatrixGrid({ rows, positions: allPositions, editing, onT
         <div className="min-w-0 flex-1">
           {diff && (
             <>
-              <p>{trFormat("Compared with version {version}: {added} added, {removed} removed, {changed} changed. Changed cells have an amber ring.", { version: baselineNo, added: [...diff.changes.values()].filter((c) => c.kind === "added").length, removed: diff.removed.length, changed: [...diff.changes.values()].filter((c) => c.kind === "changed").length })}</p>
+              <p>{trFormat("Compared with version {version}: {added} added, {removed} removed, {changed} changed. Changed cells have an amber ring.", { version: baselineNo ?? "", added: [...diff.changes.values()].filter((c) => c.kind === "added").length, removed: diff.removed.length, changed: [...diff.changes.values()].filter((c) => c.kind === "changed").length })}</p>
               {diff.removed.length > 0 && <p className="mt-1">{trFormat("Removed: {list}", { list: diff.removed.map((r) => `${rowCode(r)} ${rowName(r)}`.trim()).join("; ") })}</p>}
             </>
           )}
         </div>
         <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
-          <label className="flex shrink-0 items-center gap-2 text-slate-700">
-            <Checkbox checked={requiredOnly} onChange={setRequiredChoice} />
-            {tr("Only Work Positions with a requirement")}
-          </label>
+          {!person && (
+            <label className="flex shrink-0 items-center gap-2 text-slate-700">
+              <Checkbox checked={requiredOnly} onChange={setRequiredChoice} />
+              {tr("Only Work Positions with a requirement")}
+            </label>
+          )}
           {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
         </div>
       </div>
 
       <div ref={scrollerRef} {...dragEvents} className={`max-h-[70vh] overflow-auto rounded-xl border border-slate-200 bg-white shadow-sm [container-type:inline-size] ${isDragging ? "cursor-grabbing select-none" : "cursor-grab"}`} onMouseLeave={() => { dragEvents.onMouseLeave(); setHotCol(undefined); }}>
-        <TableMarkup.Root className={`w-max min-w-full border-separate border-spacing-0 text-sm ${editing ? "[--matrix-fixed-width:460px] md:[--matrix-fixed-width:648px]" : "[--matrix-fixed-width:420px] md:[--matrix-fixed-width:608px]"}`} style={{ "--matrix-role-count": Math.max(positions.length, 1) } as React.CSSProperties}>
+        <TableMarkup.Root className={`${person ? "w-full" : "w-max"} min-w-full border-separate border-spacing-0 text-sm ${editing ? "[--matrix-fixed-width:460px] md:[--matrix-fixed-width:648px]" : "[--matrix-fixed-width:420px] md:[--matrix-fixed-width:608px]"}`} style={{ "--matrix-role-count": Math.max(positions.length, 1) } as React.CSSProperties}>
           <TableMarkup.ColumnGroup>
-            <TableMarkup.Column /><TableMarkup.Column /><TableMarkup.Column /><TableMarkup.Column />
+            <TableMarkup.Column /><TableMarkup.Column /><TableMarkup.Column />{!person && <TableMarkup.Column />}
             {Array.from({ length: Math.max(positions.length, 1) }, (_, index) => (
-              <TableMarkup.Column key={index} className="w-[max(80px,calc((100cqw-var(--matrix-fixed-width))/var(--matrix-role-count)))] md:w-[max(112px,calc((100cqw-var(--matrix-fixed-width))/var(--matrix-role-count)))]" />
+              <TableMarkup.Column key={index} className={person ? "w-40 md:w-52" : "w-[max(80px,calc((100cqw-var(--matrix-fixed-width))/var(--matrix-role-count)))] md:w-[max(112px,calc((100cqw-var(--matrix-fixed-width))/var(--matrix-role-count)))]"} />
             ))}
             <TableMarkup.Column />
             {editing && <TableMarkup.Column />}
@@ -241,24 +249,24 @@ export function TrainingMatrixGrid({ rows, positions: allPositions, editing, onT
             <TableMarkup.Row>
               <TableMarkup.HeaderCell rowSpan={2} style={STICKY_NO} className="w-8 min-w-8 md:w-12 md:min-w-12 md:sticky z-40 border-b border-r border-slate-200 bg-slate-50 px-1 py-2 text-center text-[10px] font-semibold uppercase tracking-wide md:px-2 md:text-xs text-slate-600">{tr("No.")}</TableMarkup.HeaderCell>
               <TableMarkup.HeaderCell rowSpan={2} style={STICKY_CODE} className="w-[84px] min-w-[84px] md:w-[120px] md:min-w-[120px] md:sticky z-40 border-b border-r border-slate-200 bg-slate-50 px-2 py-2 text-center text-[10px] font-semibold uppercase tracking-wide md:px-3 md:text-xs text-slate-600">{tr("Code")}</TableMarkup.HeaderCell>
-              <TableMarkup.HeaderCell rowSpan={2} style={STICKY_TITLE} className="w-36 min-w-36 md:w-[260px] md:min-w-[260px] md:sticky matrix-edge-left z-40 border-b border-r border-slate-200 bg-slate-50 px-2 py-2 text-center text-[10px] font-semibold uppercase tracking-wide md:px-3 md:text-xs text-slate-600">{tr("Subject / Title")}</TableMarkup.HeaderCell>
-              <TableMarkup.HeaderCell rowSpan={2} title={tr("Every employee of the department, with or without a Work Position")} className="w-24 min-w-24 max-w-24 border-b border-r border-slate-200 bg-blue-50 px-1 py-2 text-center text-[10px] font-semibold uppercase tracking-normal text-blue-900 md:text-xs">{tr("All")}<br />{tr("employees")}</TableMarkup.HeaderCell>
-              <TableMarkup.HeaderCell colSpan={Math.max(positions.length, 1)} className="border-b border-r border-slate-200 bg-emerald-100 py-1.5 text-center text-xs font-semibold uppercase tracking-wide text-emerald-900"><span className={`sticky left-0 block w-[min(100%,100cqw)] whitespace-nowrap text-center md:left-[428px] ${editing ? "md:w-[min(100%,calc(100cqw-580px))]" : "md:w-[min(100%,calc(100cqw-540px))]"}`}>{tr("Work Position")}</span></TableMarkup.HeaderCell>
+              <TableMarkup.HeaderCell rowSpan={2} style={STICKY_TITLE} className={`${titleWidth} md:sticky matrix-edge-left z-40 border-b border-r border-slate-200 bg-slate-50 px-2 py-2 text-center text-[10px] font-semibold uppercase tracking-wide md:px-3 md:text-xs text-slate-600`}>{tr("Subject / Title")}</TableMarkup.HeaderCell>
+              {!person && <TableMarkup.HeaderCell rowSpan={2} title={tr("Every employee of the department, with or without a Work Position")} className="w-24 min-w-24 max-w-24 border-b border-r border-slate-200 bg-blue-50 px-1 py-2 text-center text-[10px] font-semibold uppercase tracking-normal text-blue-900 md:text-xs">{tr("All")}<br />{tr("employees")}</TableMarkup.HeaderCell>}
+              <TableMarkup.HeaderCell colSpan={Math.max(positions.length, 1)} className="border-b border-r border-slate-200 bg-emerald-100 py-1.5 text-center text-xs font-semibold uppercase tracking-wide text-emerald-900"><span className={person ? "block text-center" : `sticky left-0 block w-[min(100%,100cqw)] whitespace-nowrap text-center md:left-[428px] ${editing ? "md:w-[min(100%,calc(100cqw-580px))]" : "md:w-[min(100%,calc(100cqw-540px))]"}`}>{tr("Work Position")}</span></TableMarkup.HeaderCell>
               <TableMarkup.HeaderCell rowSpan={2} style={stickyAnnual(editing)} className="w-16 min-w-16 md:w-[84px] md:min-w-[84px] md:sticky md:shadow-[inset_1px_0_0_0_#e2e8f0] matrix-edge-right z-40 border-b border-r border-slate-200 bg-amber-50 px-0.5 py-2 text-center text-[10px] font-semibold uppercase tracking-wide md:px-1 md:text-xs text-amber-900">{tr("Annual training required")}</TableMarkup.HeaderCell>
               {editing && <TableMarkup.HeaderCell rowSpan={2} style={STICKY_REMOVE} className="w-10 min-w-10 md:sticky md:shadow-[inset_1px_0_0_0_#e2e8f0] z-40 border-b border-r border-slate-200 bg-slate-50 px-2"><span className="sr-only">{tr("Actions")}</span></TableMarkup.HeaderCell>}
             </TableMarkup.Row>
             <TableMarkup.Row>
               {positions.map((p) => (
-                <TableMarkup.HeaderCell key={p.id} onMouseEnter={() => setHotCol(p.id)} title={p.name} className={`w-20 min-w-20 border-b border-r border-slate-200 px-1 py-2 align-middle md:w-28 md:min-w-28 md:px-2 ${hotCol === p.id ? "bg-emerald-100" : "bg-emerald-50"}`}>
+                <TableMarkup.HeaderCell key={p.id} onMouseEnter={() => setHotCol(p.id)} title={p.name} className={`${positionWidth} border-b border-r border-slate-200 px-1 py-2 align-middle md:px-2 ${hotCol === p.id ? "bg-emerald-100" : "bg-emerald-50"}`}>
                   <div className="flex min-h-12 w-full md:min-h-14 items-center justify-center">
-                    <span className="whitespace-normal break-words text-center text-[10px] font-semibold leading-4 text-emerald-900 md:text-[11px] [overflow-wrap:anywhere]">{p.name}{p.seniorManagement ? " (QA)" : ""}</span>
+                    <span className="whitespace-normal break-words text-center text-[10px] font-semibold leading-4 text-emerald-900 md:text-[11px] [overflow-wrap:anywhere]">{p.name}</span>
                   </div>
                 </TableMarkup.HeaderCell>
               ))}
             </TableMarkup.Row>
           </TableMarkup.Head>
           <TableMarkup.Body>
-            {GROUPS.map((g) => {
+            {person ? GROUPS.map((g) => <Fragment key={g.id}>{groupRows[g.id]}</Fragment>) : GROUPS.map((g) => {
               const part = visible.filter((x) => x.row.rowGroup === g.id);
               if (part.length === 0 && (filtered || rows.length > 0)) return null;
               const closed = collapsed.includes(g.id);
@@ -288,7 +296,7 @@ export function TrainingMatrixGrid({ rows, positions: allPositions, editing, onT
           <TableMarkup.Foot className="sticky bottom-0 z-30">
             <TableMarkup.Row>
               <TableMarkup.Cell colSpan={3} style={{ left: 0 }} className="md:sticky matrix-edge-left z-40 shadow-[0_-1px_0_0_#e2e8f0] border-r border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600">{tr("Rows required of the Work Position")}</TableMarkup.Cell>
-              <TableMarkup.Cell aria-hidden="true" className="shadow-[0_-1px_0_0_#e2e8f0] border-r border-slate-200 bg-slate-50" />
+              {!person && <TableMarkup.Cell aria-hidden="true" className="shadow-[0_-1px_0_0_#e2e8f0] border-r border-slate-200 bg-slate-50" />}
               {positions.map((p) => <TableMarkup.Cell key={p.id} className={`shadow-[0_-1px_0_0_#e2e8f0] border-r border-slate-200 py-2 text-center text-xs font-semibold tabular-nums text-slate-700 ${hotCol === p.id ? "bg-slate-200" : "bg-slate-50"}`}>{perPosition[p.id]}</TableMarkup.Cell>)}
               <TableMarkup.Cell style={stickyAnnual(editing)} className="w-16 min-w-16 md:w-[84px] md:min-w-[84px] md:sticky shadow-[0_-1px_0_0_#e2e8f0] md:shadow-[inset_1px_0_0_0_#e2e8f0,0_-1px_0_0_#e2e8f0] matrix-edge-right z-20 border-r border-slate-200 bg-slate-50 px-3 py-2 text-center text-xs font-semibold tabular-nums text-slate-600">{rows.filter((r) => r.annualRequired).length}</TableMarkup.Cell>
               {editing && <TableMarkup.Cell style={STICKY_REMOVE} className="w-10 min-w-10 md:sticky shadow-[0_-1px_0_0_#e2e8f0] md:shadow-[inset_1px_0_0_0_#e2e8f0,0_-1px_0_0_#e2e8f0] z-20 border-r border-slate-200 bg-slate-50" />}
@@ -297,7 +305,7 @@ export function TrainingMatrixGrid({ rows, positions: allPositions, editing, onT
         </TableMarkup.Root>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-slate-500">
-        <p>{rows.length === 1 ? trFormat("{count} row", { count: rows.length }) : trFormat("{count} rows", { count: rows.length })} × {positions.length < allPositions.length ? trFormat("{shown} of {total} work positions shown", { shown: positions.length, total: allPositions.length }) : allPositions.length === 1 ? trFormat("{count} work position", { count: allPositions.length }) : trFormat("{count} work positions", { count: allPositions.length })}</p>
+        <p>{rows.length === 1 ? trFormat("{count} row", { count: rows.length }) : trFormat("{count} rows", { count: rows.length })}{!person && <> × {positions.length < allPositions.length ? trFormat("{shown} of {total} work positions shown", { shown: positions.length, total: allPositions.length }) : allPositions.length === 1 ? trFormat("{count} work position", { count: allPositions.length }) : trFormat("{count} work positions", { count: allPositions.length })}</>}</p>
         <span className="inline-flex items-center gap-1.5 text-slate-600"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500 text-white"><Check className="h-3 w-3" strokeWidth={3} /></span>{tr("The Work Position must be trained on this row")}</span>
       </div>
       {filtered && visible.length === 0 && <p className="text-sm text-slate-500">{tr("Nothing matches the search or the filters.")}</p>}

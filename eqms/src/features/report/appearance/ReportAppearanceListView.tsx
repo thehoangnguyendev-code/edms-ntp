@@ -241,7 +241,7 @@ export function ReportAppearanceListView() {
         description={
           <div className="space-y-2 text-sm text-slate-600">
             <p>
-              {trFormat("{name} becomes the Active appearance: every new report is drawn with it. The appearance that is Active now becomes Inactive. Reports that are already made are not changed.", { name: activating?.name })}
+              {trFormat("{name} becomes the Active appearance: every new report is drawn with it. The appearance that is Active now becomes Inactive. Reports that are already made are not changed.", { name: activating?.name ?? "" })}
             </p>
             <p>{tr("This is recorded in the Audit Trail.")}</p>
             {modalError && <WarningBanner variant="error" description={modalError} />}

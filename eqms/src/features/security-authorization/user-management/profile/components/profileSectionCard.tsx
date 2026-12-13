@@ -22,7 +22,7 @@ export type FieldDef =
 // ── Info Field — clean label / bold value, no box ─────────────────────────────
 export const InfoField: React.FC<{
   label: string;
-  value?: string | null;
+  value?: React.ReactNode;
   className?: string;
 }> = ({ label, value, className }) => (
   <div className={cn("flex flex-col gap-1 min-w-0", className)}>

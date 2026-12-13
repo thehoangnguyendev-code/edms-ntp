@@ -34,4 +34,9 @@ public class DocumentPeriodicReviewController {
     public ResponseEntity<?> record(@PathVariable UUID documentId, @RequestBody DocumentPeriodicReviewService.Request request) {
         return ResponseEntity.ok(reviews.record(users.requireCurrentUser(), documentId, request));
     }
+
+    @org.springframework.web.bind.annotation.PutMapping("/documents/{documentId}/review-date")
+    public ResponseEntity<?> changeReviewDate(@PathVariable UUID documentId, @RequestBody DocumentPeriodicReviewService.ReviewDateRequest request) {
+        return ResponseEntity.ok(reviews.changeReviewDate(users.requireCurrentUser(), documentId, request));
+    }
 }

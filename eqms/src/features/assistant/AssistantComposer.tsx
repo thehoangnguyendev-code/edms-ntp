@@ -1,13 +1,16 @@
 import React, { useEffect, useRef, useState } from "react";
-import { IconArrowUp, IconBooks, IconFileInfo, IconFileText, IconKeyboard, IconMicrophone, IconPaperclip, IconPlayerStopFilled, IconScan, IconX } from "@tabler/icons-react";
+import { IconArrowUp, IconBooks, IconFileInfo, IconFileText, IconKeyboard, IconMicrophone, IconTextSize, IconCheck, IconPaperclip, IconPlayerStopFilled, IconScan, IconX } from "@tabler/icons-react";
 import { getCatalogLanguage, tr, trFormat } from "@/i18n";
-import { AssistantMenu } from "./AssistantMenu";
+import { AssistantMenu, MENU_ITEM, MENU_TITLE } from "./AssistantMenu";
+import type { AssistantLength } from "@/api/assistant";
 import { ImageLightbox } from "@/components/ui/image-lightbox/ImageLightbox";
+import { Tooltip } from "@/components/ui/tooltip/Tooltip";
 import { ATTACHABLE, MAX_ATTACHMENTS, prepareFile, prepareImage, type PreparedFile, type PreparedImage } from "./imageFile";
 import type { ScreenContent } from "./screenText";
 import { useSpeech } from "./useSpeech";
 
-const MAX_QUESTION = 300;
+export const MAX_QUESTION = 300;
+const LENGTHS = [[null, "Standard"], ["SHORT", "Short"], ["DETAILED", "Detailed"]] as const;
 const WARNING_MS = 5000;
 const TOO_MANY = "No more than 20 images and files may be added to a question";
 const IMAGE_OFF = "Sending images to the AI service is turned off. An administrator turns it on in the configuration, under Integrations, API Key.";
@@ -43,7 +46,11 @@ export const AssistantComposer: React.FC<{
   record: { on: boolean; toggle: () => void } | null;
   /** Answering from the documents: null where it is not offered. */
   documents: { on: boolean; toggle: () => void } | null;
-}> = ({ inputRef, busy, images, files, screenAllowed, screen, scanning, model, onRecheck, onScan, onDropScreen, onSend, onStop, record, documents }) => {
+  length: AssistantLength | null;
+  onLength: (length: AssistantLength | null) => void;
+  /** Opens the last question for editing; not given when it cannot be edited. */
+  onEditLast?: () => void;
+}> = ({ inputRef, busy, images, files, screenAllowed, screen, scanning, model, onRecheck, onScan, onDropScreen, onSend, onStop, record, documents, length, onLength, onEditLast }) => {
   const [text, setText] = useState("");
   const [pictures, setPictures] = useState<(PreparedImage & { name: string })[]>([]);
   const [papers, setPapers] = useState<PreparedFile[]>([]);
@@ -216,15 +223,19 @@ export const AssistantComposer: React.FC<{
           onKeyDown={(event) => {
             // the Enter that ends a Vietnamese or other composed word is not "send"
             if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); submit(); }
+            // the up arrow in an empty box takes the last question back for editing
+            if (event.key === "ArrowUp" && !text && !busy && onEditLast) { event.preventDefault(); onEditLast(); }
             if (event.key === "Escape" && speech.listening) { event.stopPropagation(); speech.cancel(); setText(before.current); }
           }}
           className="max-h-[120px] min-h-7 min-w-0 flex-1 resize-none self-center bg-transparent py-1 text-sm leading-5 text-slate-900 outline-none placeholder:text-slate-400" />
         {speech.supported && (
-          <button type="button" aria-label={speech.listening ? tr("Stop listening") : tr("Speak")} title={speech.listening ? tr("Stop listening") : tr("Speak")} aria-pressed={speech.listening}
-            onClick={() => { if (speech.listening) speech.stop(); else { before.current = text ? `${text.trimEnd()} ` : ""; speech.start(); } }}
-            className={`grid h-8 w-8 shrink-0 place-items-center rounded-xl transition-colors ${speech.listening ? "animate-pulse bg-red-50 text-red-600 motion-reduce:animate-none" : "text-slate-400 hover:bg-slate-100 hover:text-slate-700"}`}>
-            {speech.listening ? <IconPlayerStopFilled className="h-4 w-4" /> : <IconMicrophone className="h-4 w-4" />}
-          </button>
+          <Tooltip label={speech.listening ? tr("Stop listening") : tr("Speak")} side="top">
+            <button type="button" aria-label={speech.listening ? tr("Stop listening") : tr("Speak")} aria-pressed={speech.listening}
+              onClick={() => { if (speech.listening) speech.stop(); else { before.current = text ? `${text.trimEnd()} ` : ""; speech.start(); } }}
+              className={`grid h-8 w-8 shrink-0 place-items-center rounded-xl transition-colors ${speech.listening ? "animate-pulse bg-red-50 text-red-600 motion-reduce:animate-none" : "text-slate-400 hover:bg-slate-100 hover:text-slate-700"}`}>
+              {speech.listening ? <IconPlayerStopFilled className="h-4 w-4" /> : <IconMicrophone className="h-4 w-4" />}
+            </button>
+          </Tooltip>
         )}
         {busy ? (
           // its own key: a click on Stop must not become the click that sends what has been typed meanwhile
@@ -245,7 +256,7 @@ export const AssistantComposer: React.FC<{
         {/* the column is narrow: the model's name is shown, and what the answers are limited to is in the tip and the question box */}
         <p className="min-w-0 truncate text-2xs text-slate-400" title={[model, tr("This system only")].filter(Boolean).join(" · ")}>{model?.split("/").pop() ?? tr("This system only")}</p>
         <div className="flex shrink-0 items-center gap-0.5">
-          <button type="button" className={`${TOOL} ${screen ? "text-emerald-700" : ""}`} aria-pressed={Boolean(screen)} disabled={scanning}
+          <button type="button" className={`${TOOL} ${screen ? "text-emerald-700" : ""}`} data-scan-button aria-pressed={Boolean(screen)} disabled={scanning}
             onClick={() => whenAllowed("screen", screenAllowed, onScan)}>
             <IconScan className="h-3.5 w-3.5" />{scanning ? tr("Scanning…") : tr("Scan screen")}
           </button>
@@ -254,10 +265,23 @@ export const AssistantComposer: React.FC<{
           <button type="button" aria-label={tr("Add images or files")} title={tr("Add images or files")} className={TOOL} onClick={attach}>
             <IconPaperclip className="h-3.5 w-3.5" />{tr("Attach")}
           </button>
-          <AssistantMenu label={tr("Shortcuts")} className={TOOL} up width="w-56" button={<IconKeyboard className="h-3.5 w-3.5" />}>
+          <AssistantMenu tooltip label={tr("Answer length")} className={`${TOOL} ${length ? "text-emerald-700" : ""}`} up width="w-44"
+            button={<><IconTextSize className="h-3.5 w-3.5" />{length && tr(length === "SHORT" ? "Short" : "Detailed")}</>}>
+            {(close) => (
+              <>
+                <p className={MENU_TITLE}>{tr("Answer length")}</p>
+                {LENGTHS.map(([value, label]) => (
+                  <button key={label} type="button" role="radio" aria-checked={length === value} className={MENU_ITEM} onClick={() => { onLength(value); close(); }}>
+                    {tr(label)}<IconCheck className={`h-4 w-4 shrink-0 text-emerald-600 ${length === value ? "" : "invisible"}`} />
+                  </button>
+                ))}
+              </>
+            )}
+          </AssistantMenu>
+          <AssistantMenu tooltip label={tr("Shortcuts")} className={TOOL} up width="w-64" button={<IconKeyboard className="h-3.5 w-3.5" />}>
             {() => (
               <dl className="space-y-0.5 text-xs text-slate-700">
-                {([["Send", ["Enter"]], ["New line", ["Shift", "Enter"]], ["Paste an image or a file", ["Ctrl", "V"]], ["Cancel recording", ["Esc"]]] as const).map(([what, keys]) => (
+                {([["Send", ["Enter"]], ["New line", ["Shift", "Enter"]], ["Paste an image or a file", ["Ctrl", "V"]], ["Open or close the assistant", ["Ctrl", "J"]], ["Search in conversation", ["Ctrl", "F"]], ["Edit the last question", ["↑"]], ["Cancel recording", ["Esc"]]] as const).map(([what, keys]) => (
                   <div key={what} className="flex items-center justify-between gap-3 px-2 py-1.5">
                     <dt>{tr(what)}</dt>
                     <dd className="flex gap-1">{keys.map((key) => <Key key={key}>{key}</Key>)}</dd>

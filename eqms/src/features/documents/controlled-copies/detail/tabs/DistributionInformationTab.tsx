@@ -48,12 +48,12 @@ export const DistributionInformationTab: React.FC<DistributionInformationTabProp
   isBatchParent = false,
   onNavigateToLinkedCopy,
 }) => {
-  const mode = getControlledCopyDistributionModeLabel(controlledCopy) || "None";
+  const mode = tr(getControlledCopyDistributionModeLabel(controlledCopy) || "None");
   const scope = (controlledCopy.distributionScope || "").toLowerCase();
   // Only meaningful for Internal -- External has no further scope to distinguish, and a single
   // (non-batch) record's mode is already unambiguous on its own.
   const distributionMode = mode === "Internal" && SCOPE_LABELS[scope]
-    ? `${mode} — ${SCOPE_LABELS[scope]}`
+    ? `${mode} — ${tr(SCOPE_LABELS[scope])}`
     : mode;
 
   const batchId = controlledCopy.distributionBatchId || controlledCopy.id;

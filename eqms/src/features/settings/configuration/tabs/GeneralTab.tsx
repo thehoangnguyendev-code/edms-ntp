@@ -14,6 +14,9 @@ import { AppShortcutSection } from './AppShortcutSection';
 import { AuditTabViewSection } from './AuditTabViewSection';
 import { NotificationInboxLayoutSection } from './NotificationInboxLayoutSection';
 import { StatCardStyleSection } from './StatCardStyleSection';
+import { ButtonAppearanceSection } from './ButtonAppearanceSection';
+import { FilterDrawerLayoutSection } from './FilterDrawerLayoutSection';
+import { AssistantScanStyleSection } from './AssistantScanStyleSection';
 import { ColorPickerInput } from '@/components/ui/color-picker/ColorPickerInput';
 import { DEFAULT_ALTERNATING_RECORD_COLOR } from '@/config/record-stripes';
 import { PageBackgroundEditor } from './PageBackgroundEditor';
@@ -112,7 +115,7 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({ config, onChange, onVali
     onChange({ ...config, [key]: value });
   };
 
-  const handleAppearanceChange = (key: keyof GeneralConfig['appearance'], value: boolean | string | PageBackground | LoginCarouselConfig | null) => {
+  const handleAppearanceChange = (key: keyof GeneralConfig['appearance'], value: boolean | string | PageBackground | LoginCarouselConfig | import('@/config/button-appearance').ButtonAppearance | null) => {
     onChange({
       ...config,
       appearance: {
@@ -404,6 +407,8 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({ config, onChange, onVali
                 onChange={(checked) => handleAppearanceChange('compactDesktopFilters',checked)} />
               <FieldHint indent className="mt-1">{tr("Shows a Search box and a Filter button. Pick a field, set its values, then click Apply. Desktop only. Applies after Save.")}</FieldHint>
             </div>
+            <FilterDrawerLayoutSection config={config} onChange={(key, value) => handleAppearanceChange(key, value)} />
+            <AssistantScanStyleSection config={config} onChange={(key, value) => handleAppearanceChange(key, value)} />
             <div className="border-t border-slate-200 pt-6">
               <h3 className="mb-3 text-sm font-semibold text-slate-900">{tr("Record Lists")}</h3>
               <Checkbox id="alternatingRecordColors" label={tr("Use alternating record colors")}
@@ -448,6 +453,7 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({ config, onChange, onVali
                 </div>
               </div>
             </div>
+            <ButtonAppearanceSection value={config.appearance?.buttonAppearance} onChange={value => handleAppearanceChange('buttonAppearance', value)} />
             <StatCardStyleSection config={config} onChange={(key, value) => handleAppearanceChange(key, value)} />
             <div className="border-t border-slate-200 pt-6">
               <h3 className="mb-3 text-sm font-semibold text-slate-900">{tr("Page Backgrounds")}</h3>

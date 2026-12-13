@@ -65,12 +65,14 @@ class TrainingWorkflowsTest {
 
     @Test
     void assessmentFollowsItsStatusAndAnObsoletedOneWasEffective() {
-        assertThat(labels(TrainingWorkflows.assessment("DRAFT"))).containsExactly("Draft", "Pending Approval", "Effective", "Obsoleted");
-        assertThat(TrainingWorkflows.assessment(null).currentStepIndex()).isZero();
-        assertThat(TrainingWorkflows.assessment("PENDING_APPROVAL").currentStepIndex()).isEqualTo(1);
-        assertThat(TrainingWorkflows.assessment("EFFECTIVE").currentStepIndex()).isEqualTo(2);
-        assertThat(ended(TrainingWorkflows.assessment("EFFECTIVE"))).isFalse();
-        WorkflowProgressResponse obsoleted = TrainingWorkflows.assessment("OBSOLETED");
+        assertThat(labels(TrainingWorkflows.assessment("DRAFT", false))).containsExactly("Draft", "Pending Approval", "Effective", "Obsoleted");
+        assertThat(TrainingWorkflows.assessment(null, false).currentStepIndex()).isZero();
+        assertThat(TrainingWorkflows.assessment("PENDING_APPROVAL", false).currentStepIndex()).isEqualTo(1);
+        assertThat(TrainingWorkflows.assessment("EFFECTIVE", true).currentStepIndex()).isEqualTo(2);
+        assertThat(ended(TrainingWorkflows.assessment("EFFECTIVE", true))).isFalse();
+        // a draft that was obsoleted never went through Effective
+        assertThat(TrainingWorkflows.assessment("OBSOLETED", false).terminalProgressStep()).isEqualTo("Draft");
+        WorkflowProgressResponse obsoleted = TrainingWorkflows.assessment("OBSOLETED", true);
         assertThat(obsoleted.currentStepIndex()).isEqualTo(3);
         assertThat(ended(obsoleted)).isTrue();
         assertThat(obsoleted.terminalProgressStep()).isEqualTo("Effective");
@@ -102,10 +104,10 @@ class TrainingWorkflowsTest {
 
     @Test
     void matrixVersionFollowsItsStatus() {
-        assertThat(labels(TrainingWorkflows.matrixVersion("DRAFT"))).containsExactly("Draft", "Pending Review", "Pending Approval", "Effective", "Obsoleted");
-        assertThat(TrainingWorkflows.matrixVersion("EFFECTIVE").currentStepIndex()).isEqualTo(3);
+        assertThat(labels(TrainingWorkflows.matrixVersion("DRAFT"))).containsExactly("Draft", "Pending Review", "Effective", "Obsoleted");
+        assertThat(TrainingWorkflows.matrixVersion("EFFECTIVE").currentStepIndex()).isEqualTo(2);
         WorkflowProgressResponse obsoleted = TrainingWorkflows.matrixVersion("OBSOLETED");
-        assertThat(obsoleted.currentStepIndex()).isEqualTo(4);
+        assertThat(obsoleted.currentStepIndex()).isEqualTo(3);
         assertThat(ended(obsoleted)).isTrue();
         assertThat(obsoleted.terminalProgressStep()).isEqualTo("Effective");
     }
@@ -135,11 +137,11 @@ class TrainingWorkflowsTest {
 
     @Test
     void requirementFollowsItsStatus() {
-        assertThat(labels(TrainingWorkflows.requirement("DRAFT"))).containsExactly("Draft", "Pending Review", "Pending Approval", "Approved");
+        assertThat(labels(TrainingWorkflows.requirement("DRAFT"))).containsExactly("Draft", "Pending Review", "Pending Approval", "Effective");
         assertThat(TrainingWorkflows.requirement("PENDING_REVIEW").currentStepIndex()).isEqualTo(1);
         assertThat(TrainingWorkflows.requirement("PENDING_APPROVAL").currentStepIndex()).isEqualTo(2);
-        assertThat(TrainingWorkflows.requirement("APPROVED").currentStepIndex()).isEqualTo(3);
-        assertThat(ended(TrainingWorkflows.requirement("APPROVED"))).isFalse();
+        assertThat(TrainingWorkflows.requirement("EFFECTIVE").currentStepIndex()).isEqualTo(3);
+        assertThat(ended(TrainingWorkflows.requirement("EFFECTIVE"))).isFalse();
     }
 
     @Test

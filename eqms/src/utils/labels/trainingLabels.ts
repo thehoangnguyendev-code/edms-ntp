@@ -94,7 +94,7 @@ export const STEP_LABEL: Record<string, string> = localized({
   CONTENT_REVIEW: "Review of content and test",
   CONTENT_APPROVE: "Approval of content and test",
   ACTIVITY_COMPLETE: "QA confirmation of completion",
-  MATRIX_APPROVE: "Approval of the training matrix",
+  MATRIX_APPROVE: "Review of the training matrix",
   LEGACY_EVIDENCE_VERIFY: "Verification of the training evidence of an imported document",
   TRAINER_EXCEPTION: "Exception for a trainer who is not yet qualified",
   REQUIREMENT_REVIEW: "Review of the training requirement",

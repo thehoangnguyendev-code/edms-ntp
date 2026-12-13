@@ -10,6 +10,8 @@ export interface CustomizableColumn {
   order: number;
   pinned?: boolean;
   locked?: boolean;
+  /** The row-number column ("No."): pinned by default, and the user may unpin it. */
+  rowNumber?: boolean;
 }
 
 /**

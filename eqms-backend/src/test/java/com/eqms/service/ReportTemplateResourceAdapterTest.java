@@ -187,8 +187,8 @@ class ReportTemplateResourceAdapterTest {
     @Test
     void theMigrationsThatSeedThePoliciesSayWhatTheRegistryOfDefaultsSays() throws Exception {
         String review = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/db/migration/V807__report_template_review_in_workflow_authorization.sql")) + java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/db/migration/V938__report_one_approval_permission_and_clean_appearance.sql"));
-        String lifecycle = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/db/migration/V809__report_template_lifecycle_actions_in_workflow_authorization.sql"));
-        assertThat(WorkflowActionDefaultPolicyRegistry.allReportTemplate()).hasSize(9);
+        String lifecycle = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/db/migration/V809__report_template_lifecycle_actions_in_workflow_authorization.sql")) + java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/db/migration/V1005__report_template_cancel_obsolete_and_matrix_reviewed.sql"));
+        assertThat(WorkflowActionDefaultPolicyRegistry.allReportTemplate()).hasSize(11);
         for (var d : WorkflowActionDefaultPolicyRegistry.allReportTemplate()) {
             boolean isReview = d.fromStatus().equals("PENDING_APPROVAL");
             String migration = isReview ? review : lifecycle;
@@ -231,7 +231,7 @@ class ReportTemplateResourceAdapterTest {
         var definition = definitions.getFirst();
         assertThat(definition.moduleKey()).isEqualTo("REPORT");
         assertThat(definition.workflowKey()).isEqualTo("REPORT_TEMPLATE");
-        assertThat(definition.actions()).extracting(a -> a.actionCode()).containsExactlyInAnyOrder("APPROVE", "APPROVE_GMP", "REJECT", "REJECT_GMP", "SUBMIT", "UPGRADE", "SET_ENABLED", "DISCARD_REVISION", "DELETE");
+        assertThat(definition.actions()).extracting(a -> a.actionCode()).containsExactlyInAnyOrder("APPROVE", "APPROVE_GMP", "REJECT", "REJECT_GMP", "SUBMIT", "UPGRADE", "SET_ENABLED", "DISCARD_REVISION", "DELETE", "CANCEL", "OBSOLETE");
         assertThat(definition.actions()).allSatisfy(a -> {
             assertThat(a.objectType()).isEqualTo("REPORT_TEMPLATE");
             assertThat(a.defaultFromStatuses()).hasSize(1);

@@ -221,7 +221,7 @@ class DictionaryManagementServiceAuthorizationTest {
     void createPosition_withoutManage_isDenied() {
         denyManage();
         assertThrows(AccessDeniedException.class, () ->
-                service.createPosition(new PositionDictionaryRequest("Pos", "Unit", "Dept", null, true)));
+                service.createPosition(new PositionDictionaryRequest("Pos", "Unit", "Dept", null, true, null)));
         verifyNoInteractions(businessUnitRepository, departmentRepository, positionRepository);
     }
 
@@ -230,7 +230,7 @@ class DictionaryManagementServiceAuthorizationTest {
         denyManage();
         UUID id = UUID.randomUUID();
         assertThrows(AccessDeniedException.class, () ->
-                service.updatePosition(id, new PositionDictionaryRequest("Pos", "Unit", "Dept", null, true)));
+                service.updatePosition(id, new PositionDictionaryRequest("Pos", "Unit", "Dept", null, true, null)));
         verifyNoInteractions(positionRepository);
     }
 

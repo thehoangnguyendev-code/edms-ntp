@@ -362,13 +362,52 @@ public class UserManagementService {
             String lastUpdatedTo,
             String gender
     ) {
-        String genderFilter = gender == null || gender.isBlank() || "All".equalsIgnoreCase(gender) ? null : gender.trim();
+        return getUsers(page, limit, search, role, status, online, businessUnit, department, position,
+                dateFrom, dateTo, suspendFrom, suspendTo, terminateFrom, terminateTo,
+                sortBy, sortDirection, includeTerminated, lastUpdatedFrom, lastUpdatedTo, gender, null);
+    }
+
+    /** What the MFA filter of the user list accepts besides All: the authenticator app, the e-mail code, neither, no authenticator app (what the Dashboard card counts),
+     *  or required but not set up (the same test as UserManagementResponse#mfaSetupRequired). */
+    private static final Set<String> MFA_FILTERS = Set.of("app", "email", "none", "noapp", "required");
+
+    public PageResponse<UserManagementResponse> getUsers(
+            int page,
+            int limit,
+            String search,
+            String role,
+            String status,
+            String online,
+            String businessUnit,
+            String department,
+            String position,
+            String dateFrom,
+            String dateTo,
+            String suspendFrom,
+            String suspendTo,
+            String terminateFrom,
+            String terminateTo,
+            String sortBy,
+            String sortDirection,
+            boolean includeTerminated,
+            String lastUpdatedFrom,
+            String lastUpdatedTo,
+            String gender,
+            String mfa
+    ) {
+        String mfaFilter = mfa == null || mfa.isBlank() || "All".equalsIgnoreCase(mfa) ? null : mfa.trim().toLowerCase(java.util.Locale.ROOT);
+        if (mfaFilter != null && !MFA_FILTERS.contains(mfaFilter)) throw new IllegalArgumentException("Invalid MFA filter");
+        String genderFilter =gender == null || gender.isBlank() || "All".equalsIgnoreCase(gender) ? null : gender.trim();
         if (genderFilter != null && !GENDERS.contains(genderFilter)) throw new IllegalArgumentException("Invalid gender");
         int safePage = Math.max(page, 1);
         int safeLimit = Math.max(limit, 1);
         String sortProperty = resolveSortProperty(sortBy);
         Sort.Direction direction = "desc".equalsIgnoreCase(sortDirection) ? Sort.Direction.DESC : Sort.Direction.ASC;
-        PageRequest pageable = PageRequest.of(safePage - 1, safeLimit, Sort.by(direction, sortProperty).and(Sort.by("id")));
+        // The MFA column is two flags; sorting by it orders by the authenticator app first, then by the e-mail code.
+        Sort primarySort = "mfa".equals(sortBy)
+                ? Sort.by(direction, "mfaEnabled").and(Sort.by(direction, "mfaEmailFallbackEnabled"))
+                : Sort.by(direction, sortProperty);
+        PageRequest pageable = PageRequest.of(safePage - 1, safeLimit, primarySort.and(Sort.by("id")));
         LocalDate updatedFrom = parseDate(lastUpdatedFrom);
         LocalDate updatedTo = parseDate(lastUpdatedTo);
         if ((lastUpdatedFrom != null && !lastUpdatedFrom.isBlank() && updatedFrom == null)
@@ -384,6 +423,18 @@ public class UserManagementService {
             if (updatedFrom != null) dates.add(cb.greaterThanOrEqualTo(root.get("updatedAt"), updatedFrom.atStartOfDay(DateTimeFormatUtils.ZONE).toInstant()));
             if (updatedTo != null) dates.add(cb.lessThan(root.get("updatedAt"), updatedTo.plusDays(1).atStartOfDay(DateTimeFormatUtils.ZONE).toInstant()));
             if (genderFilter != null) dates.add(cb.equal(root.get("gender"), genderFilter));
+            // The same two flags the list shows in its MFA column: the authenticator app (mfaEnabled) and the code sent by e-mail.
+            if ("app".equals(mfaFilter)) dates.add(cb.isTrue(root.get("mfaEnabled")));
+            if ("email".equals(mfaFilter)) dates.add(cb.isTrue(root.get("mfaEmailFallbackEnabled")));
+            if ("noapp".equals(mfaFilter)) dates.add(cb.isFalse(root.get("mfaEnabled")));
+            if ("required".equals(mfaFilter)) {
+                dates.add(cb.isFalse(root.get("mfaEnabled")));
+                if (!systemConfigurationService.isMfaRequiredGlobally()) dates.add(cb.isTrue(root.get("mfaRequiredByAdmin")));
+            }
+            if ("none".equals(mfaFilter)) {
+                dates.add(cb.isFalse(root.get("mfaEnabled")));
+                dates.add(cb.isFalse(root.get("mfaEmailFallbackEnabled")));
+            }
             return cb.and(dates.toArray(jakarta.persistence.criteria.Predicate[]::new));
         });
         Page<UserAccount> result = userRepository.findAll(specification, pageable);
@@ -1977,7 +2028,8 @@ public class UserManagementService {
                 user.isMfaRequiredByAdmin(),
                 capabilities,
                 daysWithoutSignIn(user),
-                isInactive(user)
+                isInactive(user),
+                user.isSeniorManagement()
         );
     }
 
@@ -2276,7 +2328,7 @@ public class UserManagementService {
         user.setPhone(normalizePhone(request.phone()));
         user.setRoleName(LEGACY_ROLE_NAME_MARKER);
         user.setBusinessUnit(requireBusinessUnit(request.businessUnit()));
-        user.setDepartment(requireDepartment(request.businessUnit(), request.department()));
+        user.setDepartment(resolveDepartment(request.businessUnit(), request.department(), request.position()));
         syncDepartmentId(user);
         user.setPosition(requirePosition(request.businessUnit(), request.department(), request.position()));
         user.setStatus(requireStatus(request.status()));
@@ -2294,6 +2346,7 @@ public class UserManagementService {
         user.setYearsOfExperience(blankToNull(request.yearsOfExperience()));
         user.setPreviousEmployer(blankToNull(request.previousEmployer()));
         user.setMfaRequiredByAdmin(Boolean.TRUE.equals(request.mfaRequiredByAdmin()));
+        user.setSeniorManagement(Boolean.TRUE.equals(request.seniorManagement()));
     }
 
     private void applyUpdate(UserAccount user, UpdateUserRequest request) {
@@ -2306,7 +2359,8 @@ public class UserManagementService {
         if (request.phone() != null) user.setPhone(normalizePhone(request.phone()));
         if (request.businessUnit() != null) user.setBusinessUnit(requireBusinessUnit(request.businessUnit()));
         if (request.department() != null) {
-            user.setDepartment(requireDepartment(request.businessUnit() != null ? request.businessUnit() : user.getBusinessUnit(), request.department()));
+            user.setDepartment(resolveDepartment(request.businessUnit() != null ? request.businessUnit() : user.getBusinessUnit(), request.department(),
+                    request.position() != null ? request.position() : user.getPosition()));
             syncDepartmentId(user);
         }
         if (request.position() != null) user.setPosition(requirePosition(
@@ -2332,6 +2386,7 @@ public class UserManagementService {
         if (request.mfaRequiredByAdmin() != null) {
             user.setMfaRequiredByAdmin(request.mfaRequiredByAdmin());
         }
+        if (request.seniorManagement() != null) user.setSeniorManagement(request.seniorManagement());
     }
 
     private void validateCreateRequest(CreateUserRequest request) {
@@ -2341,7 +2396,7 @@ public class UserManagementService {
         normalizeRequired(request.email(), "Email");
         validatePhone(request.phone());
         requireBusinessUnit(request.businessUnit());
-        requireDepartment(request.businessUnit(), request.department());
+        resolveDepartment(request.businessUnit(), request.department(), request.position());
         requirePosition(request.businessUnit(), request.department(), request.position());
         requireStatus(request.status());
         validateDateOfBirth(request.dateOfBirth());
@@ -2715,7 +2770,20 @@ public class UserManagementService {
 
     /** Keeps the Department foreign key in step with the validated Department name just stored on the user. */
     private void syncDepartmentId(UserAccount user) {
-        user.setDepartmentId(departmentRepository.findByNameIgnoreCase(user.getDepartment()).map(Department::getId).orElse(null));
+        user.setDepartmentId(user.getDepartment() == null ? null
+                : departmentRepository.findByNameIgnoreCase(user.getDepartment()).map(Department::getId).orElse(null));
+    }
+
+    /** The department of an account. Blank is allowed only for a senior management position that has no department (a director), in the same business unit. */
+    private String resolveDepartment(String businessUnitValue, String departmentValue, String positionValue) {
+        if (departmentValue != null && !departmentValue.isBlank()) return requireDepartment(businessUnitValue, departmentValue);
+        if (positionValue == null || positionValue.isBlank()) throw new IllegalArgumentException("Department is required");
+        Position position = positionRepository.findByNameIgnoreCase(positionValue.trim())
+                .or(() -> positionRepository.findByCodeIgnoreCase(positionValue.trim()))
+                .orElseThrow(() -> new IllegalArgumentException("Invalid position"));
+        if (position.getDepartment() != null || !position.isSeniorManagement()) throw new IllegalArgumentException("Department is required");
+        requireBusinessUnit(businessUnitValue);
+        return null;
     }
 
     private String requireDepartment(String businessUnitValue, String value) {
@@ -2737,11 +2805,13 @@ public class UserManagementService {
                 .or(() -> positionRepository.findByCodeIgnoreCase(normalized))
                 .orElseThrow(() -> new IllegalArgumentException("Invalid position"));
         String effectiveBusinessUnit = requireBusinessUnit(businessUnitValue);
-        String effectiveDepartment = requireDepartment(businessUnitValue, departmentValue);
+        String effectiveDepartment = resolveDepartment(businessUnitValue, departmentValue, value);
+        boolean departmentMatches = effectiveDepartment == null
+                ? position.getDepartment() == null
+                : position.getDepartment() != null && position.getDepartment().getName() != null && effectiveDepartment.equalsIgnoreCase(position.getDepartment().getName());
         if (position.getBusinessUnit() == null || position.getBusinessUnit().getName() == null
-                || position.getDepartment() == null || position.getDepartment().getName() == null
                 || !effectiveBusinessUnit.equalsIgnoreCase(position.getBusinessUnit().getName())
-                || !effectiveDepartment.equalsIgnoreCase(position.getDepartment().getName())) {
+                || !departmentMatches) {
             throw new IllegalArgumentException("Position does not match selected Business Unit / Department");
         }
         return position.getName();
@@ -2787,9 +2857,6 @@ public class UserManagementService {
     private void validateHierarchy(String businessUnitValue, String departmentValue, String positionValue) {
         if (businessUnitValue == null || businessUnitValue.isBlank()) {
             throw new IllegalArgumentException("Business Unit is required");
-        }
-        if (departmentValue == null || departmentValue.isBlank()) {
-            throw new IllegalArgumentException("Department is required");
         }
         if (positionValue == null || positionValue.isBlank()) {
             throw new IllegalArgumentException("Position is required");
@@ -2871,6 +2938,9 @@ public class UserManagementService {
         compareField(changes, "businessUnit", user.getBusinessUnit(), blankToNull(request.businessUnit()));
         compareField(changes, "department", user.getDepartment(), blankToNull(request.department()));
         compareField(changes, "position", user.getPosition(), blankToNull(request.position()));
+        if (request.seniorManagement() != null) {
+            compareField(changes, "seniorManagement", user.isSeniorManagement() ? "Yes" : "No", request.seniorManagement() ? "Yes" : "No");
+        }
         
         if (request.status() != null) {
             compareField(changes, "status", user.getStatus() != null ? user.getStatus().name() : null, request.status());

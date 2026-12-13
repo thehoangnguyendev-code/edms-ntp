@@ -42,15 +42,15 @@ describe('Drawer content appears from top to bottom', () => {
 });
 
 describe('FilterDrawer is the shared drawer', () => {
-  const handlers = () => ({ onClose: vi.fn(), onClear: vi.fn(), onApply: vi.fn() });
+  const handlers = () => ({ onClose: vi.fn(), onClear: vi.fn() });
 
-  it('is a small-screen sheet with its two buttons', () => {
+  it('is a small-screen sheet with its two buttons, and Show Results closes it', async () => {
     const calls = handlers();
     render(<FilterDrawer isOpen {...calls}><div>Status</div></FilterDrawer>);
     expect(screen.getByRole('dialog', { name: 'Filter Options' }).closest('[data-drawer-overlay]')).toHaveClass('md:hidden');
     fireEvent.click(screen.getByRole('button', { name: 'Show Results' }));
-    expect(calls.onApply).toHaveBeenCalledOnce();
-    expect(calls.onClose).not.toHaveBeenCalled();
+    await waitFor(() => expect(calls.onClose).toHaveBeenCalledOnce(), EXIT_WAIT);
+    expect(calls.onClear).not.toHaveBeenCalled();
   });
 
   it('Clear All clears, then closes once', async () => {

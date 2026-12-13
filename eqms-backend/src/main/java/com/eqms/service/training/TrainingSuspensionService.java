@@ -120,7 +120,7 @@ public class TrainingSuspensionService {
             for (int i = 0; i < 5; i++) args.add(like);
         }
         String from = " from training_work_suspensions s join app_users u on u.id = s.person_user_id join training_activities a on a.id = s.activity_id"
-                + " join departments d on lower(trim(d.name)) = lower(trim(u.department)) and d.id = ? left join app_users cu on cu.id = s.cleared_by left join training_activities ca on ca.id = s.clear_activity_id";
+                + " join departments d on d.id = ? and " + TrainingPeople.IN_DEPARTMENT_JOINED + " left join app_users cu on cu.id = s.cleared_by left join training_activities ca on ca.id = s.clear_activity_id";
         int safeLimit = Math.min(Math.max(limit, 1), 100), safePage = Math.max(page, 1);
         Long total = jdbc.queryForObject("select count(*)" + from + where, Long.class, args.toArray());
         args.add(safeLimit);

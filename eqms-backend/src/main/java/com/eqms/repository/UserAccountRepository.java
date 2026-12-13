@@ -29,6 +29,10 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, UUID>,
     @Modifying
     @Query("update UserAccount u set u.roleName = :newRoleName where u.roleName = :previousRoleName")
     int replaceRoleName(@Param("previousRoleName") String previousRoleName, @Param("newRoleName") String newRoleName);
+    /** A senior management job title was renamed: the accounts keep the name of their Position, so the new name is written on them. */
+    @Modifying
+    @Query("update UserAccount u set u.position = :newName where u.position = :previousName")
+    int renamePosition(@Param("previousName") String previousName, @Param("newName") String newName);
     long countByStatus(UserStatus status);
     /** The people of a Department who still work there: every account of it except the Terminated ones. */
     long countByDepartmentIdAndStatusNot(java.util.UUID departmentId, UserStatus status);

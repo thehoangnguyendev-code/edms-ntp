@@ -77,7 +77,7 @@ export function CompletionCellDrawer({ departmentId, personId, rowId, onClose }:
       {detail && (
         <div className="space-y-5">
           <section className="rounded-xl border border-slate-200 bg-white p-4">
-            <Badge color={STATE_COLOR[detail.state]}>{STATE_LABEL[detail.state]}</Badge>
+            <Badge color={STATE_COLOR[detail.state]}>{tr(STATE_LABEL[detail.state])}</Badge>
             <p className="mt-2 text-sm text-slate-700">{reasonOf(detail)}</p>
           </section>
 
@@ -119,7 +119,7 @@ export function CompletionCellDrawer({ departmentId, personId, rowId, onClose }:
                   <li key={a.id} className="py-3 text-sm">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <button type="button" className={LINK} onClick={() => open(a.id)}>{a.trainingNumber}</button>
-                      <Badge color={STATUS_COLOR[a.status as keyof typeof STATUS_COLOR] ?? "slate"}>{STATUS_LABEL[a.status] ?? a.status}</Badge>
+                      <Badge color={STATUS_COLOR[a.status as keyof typeof STATUS_COLOR] ?? "slate"}>{tr(STATUS_LABEL[a.status] ?? a.status)}</Badge>
                     </div>
                     <div className="mt-1 text-slate-700">{a.trainingTopics}</div>
                     <div className="mt-1 text-xs text-slate-500">{a.scheduledOn ? trFormat("Session on {date}", { date: day(a.scheduledOn) }) : tr("No date yet")}{a.dueDate ? ` · ${trFormat("due {date}", { date: day(a.dueDate) })}` : ""}</div>
@@ -138,7 +138,7 @@ export function CompletionCellDrawer({ departmentId, personId, rowId, onClose }:
                   <li key={r.id} className={`py-3 text-sm ${r.voided ? "text-slate-500" : ""}`}>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       {r.activityId ? <button type="button" className={`font-medium hover:underline ${r.voided ? "text-slate-500 line-through" : "text-emerald-600"}`} onClick={() => open(r.activityId)}>{r.trainingNumber}</button> : <span className="font-medium">{r.trainingNumber}</span>}
-                      {r.voided ? <Badge color="red">{tr("Voided")}</Badge> : <Badge color="emerald">{RESULT_LABEL[r.result] ?? r.result}</Badge>}
+                      {r.voided ? <Badge color="red">{tr("Voided")}</Badge> : <Badge color="emerald">{tr(RESULT_LABEL[r.result] ?? r.result)}</Badge>}
                     </div>
                     <div className="mt-1 text-xs text-slate-500">{day(r.completedOn)} · {METHOD_LABEL[r.method] ?? r.method}{r.documentRevision ? ` · ${tr("revision")} ${r.documentRevision}` : ""} · {tr("record")} {r.recordNo}</div>
                     {r.voided && r.voidReason && <div className="mt-1 text-xs">{tr("Voided:")} {r.voidReason}</div>}

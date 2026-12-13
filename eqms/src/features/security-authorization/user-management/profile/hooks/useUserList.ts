@@ -17,6 +17,7 @@ type UserQueryState = {
   role: UserRoleLabel | "All";
   position: string;
   gender: string;
+  mfa: string;
   status: UserStatus | "All";
   online: "All" | "online" | "offline";
   businessUnit: string;
@@ -39,6 +40,7 @@ const DEFAULT_QUERY: UserQueryState = {
   role: "All",
   position: "",
   gender: "All",
+  mfa: "All",
   status: "All",
   online: "All",
   businessUnit: "All",
@@ -74,6 +76,7 @@ const parseQueryState = (params: URLSearchParams) => ({
   role: (params.get("role") as UserRoleLabel | "All") ?? DEFAULT_QUERY.role,
   position: params.get("position") ?? DEFAULT_QUERY.position,
   gender: params.get("gender") ?? DEFAULT_QUERY.gender,
+  mfa: params.get("mfa") ?? DEFAULT_QUERY.mfa,
   status: (params.get("status") as UserStatus | "All") ?? DEFAULT_QUERY.status,
   online: (params.get("online") as "All" | "online" | "offline") ?? DEFAULT_QUERY.online,
   businessUnit: params.get("businessUnit") ?? DEFAULT_QUERY.businessUnit,
@@ -98,6 +101,7 @@ const buildQueryParams = (state: {
   role: UserRoleLabel | "All";
   position: string;
   gender: string;
+  mfa: string;
   status: UserStatus | "All";
   online: "All" | "online" | "offline";
   businessUnit: string;
@@ -122,6 +126,7 @@ const buildQueryParams = (state: {
   if (state.role !== "All") params.set("role", state.role);
   if (state.position.trim()) params.set("position", state.position.trim());
   if (state.gender !== "All") params.set("gender", state.gender);
+  if (state.mfa !== "All") params.set("mfa", state.mfa);
   if (state.status !== "All") params.set("status", state.status);
   if (state.online !== "All") params.set("online", state.online);
   if (state.businessUnit !== "All") params.set("businessUnit", state.businessUnit);
@@ -158,6 +163,7 @@ export function useUserList() {
   const [roleFilter, setRoleFilter] = useState<UserRoleLabel | "All">(urlState.role);
   const [positionFilter, setPositionFilter] = useState(urlState.position);
   const [genderFilter, setGenderFilter] = useState(urlState.gender);
+  const [mfaFilter, setMfaFilter] = useState(urlState.mfa);
   const [statusFilter, setStatusFilter] = useState<UserStatus | "All">(urlState.status);
   const [onlineFilter, setOnlineFilter] = useState<"All" | "online" | "offline">(urlState.online);
   const [businessUnitFilter, setBusinessUnitFilter] = useState(urlState.businessUnit);
@@ -223,6 +229,7 @@ export function useUserList() {
         role: roleFilter === "All" ? undefined : roleFilter,
         position: positionFilter || undefined,
         gender: genderFilter === "All" ? undefined : genderFilter,
+        mfa: mfaFilter === "All" ? undefined : mfaFilter,
         status: statusFilter === "All" ? undefined : statusFilter,
         online: onlineFilter === "All" ? undefined : onlineFilter,
         businessUnit: businessUnitFilter === "All" ? undefined : businessUnitFilter,
@@ -268,6 +275,7 @@ export function useUserList() {
     roleFilter,
     positionFilter,
     genderFilter,
+    mfaFilter,
     statusFilter,
     onlineFilter,
     businessUnitFilter,
@@ -296,6 +304,7 @@ export function useUserList() {
       role: roleFilter,
       position: positionFilter,
       gender: genderFilter,
+      mfa: mfaFilter,
       status: statusFilter,
       online: onlineFilter,
       businessUnit: businessUnitFilter,
@@ -320,6 +329,7 @@ export function useUserList() {
     roleFilter,
     positionFilter,
     genderFilter,
+    mfaFilter,
     statusFilter,
     onlineFilter,
     businessUnitFilter,
@@ -347,6 +357,7 @@ export function useUserList() {
     setRoleFilter(named.role);
     setPositionFilter(named.position);
     setGenderFilter(named.gender);
+    setMfaFilter(named.mfa);
     setStatusFilter(named.status);
     setOnlineFilter(named.online);
     setBusinessUnitFilter(named.businessUnit);
@@ -397,6 +408,11 @@ export function useUserList() {
 
   const updateGenderFilter = (value: string) => {
     setGenderFilter(value);
+    setCurrentPage(1);
+  };
+
+  const updateMfaFilter = (value: string) => {
+    setMfaFilter(value);
     setCurrentPage(1);
   };
 
@@ -497,6 +513,7 @@ export function useUserList() {
     setRoleFilter("All");
     setPositionFilter("");
     setGenderFilter("All");
+    setMfaFilter("All");
     setStatusFilter("All");
     setOnlineFilter("All");
     setBusinessUnitFilter("All");
@@ -524,6 +541,7 @@ export function useUserList() {
         role: roleFilter === "All" ? undefined : roleFilter,
         position: positionFilter || undefined,
         gender: genderFilter === "All" ? undefined : genderFilter,
+        mfa: mfaFilter === "All" ? undefined : mfaFilter,
         status: statusFilter === "All" ? undefined : statusFilter,
         online: onlineFilter === "All" ? undefined : onlineFilter,
         businessUnit: businessUnitFilter === "All" ? undefined : businessUnitFilter,
@@ -585,8 +603,9 @@ export function useUserList() {
 
   const terminatedCount = useMemo(() => users.filter((u) => u.status === "Terminated").length, [users]);
 
-  const availableDepartments = useMemo(() => {
-    if (businessUnitFilter === "All") {
+  /** The departments a business unit offers (all of them for "All"); the filter drawer asks it for the unit that is picked, not yet applied. */
+  const departmentsFor = useCallback((businessUnit: string) => {
+    if (businessUnit === "All") {
       const depts = lookupDepartments.length > 0
         ? lookupDepartments.map((d) => d.value)
         : Array.from(new Set(allDepartments.map((dept) => dept.name)));
@@ -594,10 +613,12 @@ export function useUserList() {
     }
 
     const depts = allDepartments
-      .filter((dept) => dept.businessUnit === businessUnitFilter)
+      .filter((dept) => dept.businessUnit === businessUnit)
       .map((dept) => dept.name);
     return ["All", ...depts];
-  }, [businessUnitFilter, lookupDepartments, allDepartments]);
+  }, [lookupDepartments, allDepartments]);
+
+  const availableDepartments = useMemo(() => departmentsFor(businessUnitFilter), [departmentsFor, businessUnitFilter]);
 
   return {
     users,
@@ -608,6 +629,7 @@ export function useUserList() {
     startIndex,
     terminatedCount,
     availableDepartments,
+    departmentsFor,
     showTerminated,
     setShowTerminated,
     searchQuery,
@@ -618,6 +640,8 @@ export function useUserList() {
     setPositionFilter: updatePositionFilter,
     genderFilter,
     setGenderFilter: updateGenderFilter,
+    mfaFilter,
+    setMfaFilter: updateMfaFilter,
     statusFilter,
     setStatusFilter: updateStatusFilter,
     onlineFilter,

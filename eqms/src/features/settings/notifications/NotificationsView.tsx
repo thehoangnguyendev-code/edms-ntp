@@ -176,7 +176,7 @@ const NotificationsList: React.FC<{ tab: TabId; canManage: boolean }> = ({ tab, 
           <span className="block truncate font-mono text-xs text-slate-500">{row.code}</span>
           {/* on a narrow screen the channel and the status columns are not shown: they are said here */}
           <span className="mt-1 flex flex-wrap gap-1 md:hidden">
-            <Badge color={channelColor(row.channel)} size="sm">{CHANNEL_LABEL[row.channel]}</Badge>
+            <Badge color={channelColor(row.channel)} size="sm">{tr(CHANNEL_LABEL[row.channel])}</Badge>
             <Badge color={STATUS_COLOR[row.status] ?? "gray"} size="sm">{STATUS_OPTIONS.find((o) => o.value === row.status)?.label ?? row.status}</Badge>
           </span>
         </div>

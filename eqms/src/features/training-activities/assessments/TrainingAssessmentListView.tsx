@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { IconChecks, IconEye, IconInfoCircle, IconPencilMinus, IconPlus, IconSend, IconTrash } from "@tabler/icons-react";
+import { IconChecks, IconEye, IconInfoCircle, IconArchive, IconPencilMinus, IconPlus, IconSend } from "@tabler/icons-react";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { Button } from "@/components/ui/button/Button";
 import { Badge } from "@/components/ui/badge/Badge";
@@ -15,12 +15,10 @@ import { resettingDates, useDateRange } from "@/hooks/listFilters";
 import { trainingAssessmentsApi, trainingError, type TrainingAssessmentDetail, type TrainingAssessmentSummary } from "@/api/trainingActivities";
 import { localized, when, trainingBreadcrumbs, TRAINING_PAGES } from "@/utils/labels/trainingLabels";
 import { useTrainingRowMenu } from "@/components/training/useTrainingRowMenu";
-import { FormField } from "@/components/ui/form/responsiveForm";
-import { FormModal } from "@/components/ui/modal/FormModal";
 import { AlertModal } from "@/components/ui/modal/AlertModal";
 import { useToast } from "@/components/ui/toast/Toast";
-import { Textarea } from "@/components/training/trainingFields";
 import { AssessmentPreviewModal } from "./AssessmentPreviewModal";
+import { ObsoleteAssessmentDialog } from "./ObsoleteAssessmentDialog";
 import { tr } from "@/i18n";
 import { statusColors } from "@/components/ui/badge/statusColors";
 import type { BadgeColor } from "@/components/ui/badge/Badge";
@@ -46,10 +44,8 @@ export function TrainingAssessmentListView() {
   }, []);
   const [error, setError] = useState("");
   const { showToast } = useToast();
-  // Delete Draft, as on the detail page: a reason is asked, the server deletes the draft and the reason stays in the Audit Trail.
-  const [deleting, setDeleting] = useState<TrainingAssessmentSummary | null>(null);
-  const [reason, setReason] = useState("");
-  const [deleteBusy, setDeleteBusy] = useState(false);
+  // Obsolete, as on the detail page
+  const [obsoleting, setObsoleting] = useState<TrainingAssessmentSummary | null>(null);
   // Preview, as on the detail page: the paper is drawn by the document server from the saved assessment and shown in the same window.
   const [preview, setPreview] = useState<{ detail: TrainingAssessmentDetail; url: string }>();
   const [submitting, setSubmitting] = useState<TrainingAssessmentSummary | null>(null);
@@ -126,20 +122,6 @@ export function TrainingAssessmentListView() {
       setSubmitBusy(false);
     }
   };
-  const confirmDelete = async () => {
-    if (!deleting) return;
-    setDeleteBusy(true);
-    try {
-      await trainingAssessmentsApi.remove(deleting.id, reason.trim());
-      showToast({ type: "success", title: tr("Draft deleted"), message: deleting.code });
-      setDeleting(null);
-      table.reload();
-    } catch (e) {
-      showToast({ type: "error", title: tr("The draft was not deleted"), message: trainingError(e) });
-    } finally {
-      setDeleteBusy(false);
-    }
-  };
   const columns: DataTableColumn<TrainingAssessmentSummary>[] = [
     { id: "rowNo", header: "No.", locked: true, cell: (_r, i) => (table.currentPage - 1) * table.itemsPerPage + i + 1 },
     { id: "code", header: tr("Test Number"), sort: sorted("code"), cell: (r) => <button type="button" className="font-medium text-emerald-700 hover:underline" onClick={() => open(r.id)}>{r.code}</button> },
@@ -158,7 +140,7 @@ export function TrainingAssessmentListView() {
     ...(r.actions?.continueDraft ? [{ label: tr("Edit Test"), icon: <IconPencilMinus className="h-4 w-4" />, onClick: () => navigate(`/training-management/tests-library/${r.id}/edit`) }] : []),
     ...(r.actions?.review ? [{ label: tr("Review and Approve"), icon: <IconChecks className="h-4 w-4" />, onClick: () => open(r.id) }] : []),
     ...(r.actions?.submit ? [{ label: tr("Submit for Approval"), icon: <IconSend className="h-4 w-4" />, onClick: () => setSubmitting(r) }] : []),
-    ...(r.actions?.delete ? [{ label: tr("Delete Draft"), icon: <IconTrash className="h-4 w-4" />, onClick: () => { setReason(""); setDeleting(r); } }] : []),
+    ...(r.actions?.obsolete ? [{ label: tr("Obsolete"), icon: <IconArchive className="h-4 w-4" />, onClick: () => setObsoleting(r) }] : []),
   ]);
   const { layout, control } = useCustomColumnLayout("training.assessments", columns, rowMenu.action);
   const filters: ReportSelectFilter[] = [
@@ -237,22 +219,7 @@ export function TrainingAssessmentListView() {
         showCancel
         isLoading={submitBusy}
       />
-      <FormModal
-        isOpen={!!deleting}
-        onClose={() => setDeleting(null)}
-        onConfirm={() => void confirmDelete()}
-        title={tr("Delete Draft")}
-        description={tr("Only a draft can be deleted. The reason stays in the Audit Trail.")}
-        confirmText="Delete"
-        confirmVariant="destructive"
-        isLoading={deleteBusy}
-        confirmDisabled={!reason.trim()}
-        size="md"
-      >
-        <FormField label={tr("Reason")} required>
-          <Textarea rows={3} value={reason} onChange={(e) => setReason(e.target.value)} />
-        </FormField>
-      </FormModal>
+      <ObsoleteAssessmentDialog target={obsoleting} onClose={() => setObsoleting(null)} onDone={() => table.reload()} />
     </div>
   );
 }

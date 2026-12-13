@@ -29,9 +29,7 @@ import {
 } from "@/components/ui/loading/Loading";
 import {
   FilterDrawer,
-  FilterAccordionItem,
 } from "@/components/ui/filter/FilterDrawer";
-import { FilterOptionButton } from "@/components/ui/filter/FilterOptionButton";
 import { ConfiguredDesktopFilters } from "@/components/ui/filter/ConfiguredDesktopFilters";
 import { FilterSearchInput } from "@/components/ui/filter/FilterSearchInput";
 import { PortalDropdownMenu, DropdownMenuItem } from "@/components/ui/dropdown";
@@ -105,9 +103,6 @@ export const AnnouncementsView: React.FC = () => {
   const [endsFrom, setEndsFrom] = useViewState("AnnouncementsView.endsFrom", "");
   const [endsTo, setEndsTo] = useViewState("AnnouncementsView.endsTo", "");
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
-  const [expandedSections, setExpandedSections] = useState<Set<string>>(
-    new Set(["state"]),
-  );
 
   const [currentPage, setCurrentPage] = useViewState("AnnouncementsView.currentPage", 1);
   const [itemsPerPage, setItemsPerPage] = useViewState("AnnouncementsView.itemsPerPage", 10);
@@ -192,13 +187,6 @@ export const AnnouncementsView: React.FC = () => {
     itemsPerPage,
   ]);
 
-  const toggleSection = (id: string) =>
-    setExpandedSections((previous) => {
-      const next = new Set(previous);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
 
   const clearFilters = () => {
     setSearchQuery("");
@@ -328,7 +316,7 @@ export const AnnouncementsView: React.FC = () => {
       sort: sort("severity"),
       cell: (row) => (
         <Badge color={SEVERITY_BADGE[row.severity]}>
-          {SEVERITY_LABEL[row.severity]}
+                    {tr(SEVERITY_LABEL[row.severity])}
         </Badge>
       ),
     },
@@ -485,7 +473,7 @@ export const AnnouncementsView: React.FC = () => {
                   value: stateFilter,
                   options: STATE_FILTER_OPTIONS,
                   defaultValue: "ALL",
-                  onChange: (value) => setStateFilter(value as StateFilter),
+                  onChange: (value: string) => setStateFilter(value as StateFilter),
                 },
                 {
                   id: "severity",
@@ -575,73 +563,14 @@ export const AnnouncementsView: React.FC = () => {
               isOpen={isFilterDrawerOpen}
               onClose={() => setIsFilterDrawerOpen(false)}
               onClear={clearFilters}
-              onApply={() => setIsFilterDrawerOpen(false)}
-            >
-              <FilterAccordionItem
-                label={tr("Status")}
-                isExpanded={expandedSections.has("state")}
-                onToggle={() => toggleSection("state")}
-              >
-                <div className="flex flex-wrap gap-2 pb-3">
-                  {STATE_FILTER_OPTIONS.map((option) => (
-                    <FilterOptionButton
-                      key={option.value}
-                      label={option.label}
-                      isSelected={stateFilter === option.value}
-                      onClick={() => setStateFilter(option.value)}
-                    />
-                  ))}
-                </div>
-              </FilterAccordionItem>
-              <FilterAccordionItem
-                label={tr("Severity")}
-                isExpanded={expandedSections.has("severity")}
-                onToggle={() => toggleSection("severity")}
-              >
-                <div className="flex flex-wrap gap-2 pb-3">
-                  {SEVERITY_FILTER_OPTIONS.map((option) => (
-                    <FilterOptionButton
-                      key={option.value}
-                      label={option.label}
-                      isSelected={severityFilter === option.value}
-                      onClick={() => setSeverityFilter(option.value)}
-                    />
-                  ))}
-                </div>
-              </FilterAccordionItem>
-              <FilterAccordionItem
-                label={tr("Starts")}
-                isExpanded={expandedSections.has("starts")}
-                onToggle={() => toggleSection("starts")}
-              >
-                <div className="pb-4 pt-2">
-                  <DateRangePicker
-                    label={tr("Starts")}
-                    startDate={startsFrom}
-                    endDate={startsTo}
-                    onStartDateChange={setStartsFrom}
-                    onEndDateChange={setStartsTo}
-                    placeholder={tr("Select date range")}
-                  />
-                </div>
-              </FilterAccordionItem>
-              <FilterAccordionItem
-                label={tr("Ends")}
-                isExpanded={expandedSections.has("ends")}
-                onToggle={() => toggleSection("ends")}
-              >
-                <div className="pb-4 pt-2">
-                  <DateRangePicker
-                    label={tr("Ends")}
-                    startDate={endsFrom}
-                    endDate={endsTo}
-                    onStartDateChange={setEndsFrom}
-                    onEndDateChange={setEndsTo}
-                    placeholder={tr("Select date range")}
-                  />
-                </div>
-              </FilterAccordionItem>
-            </FilterDrawer>
+              fields={[
+                { id: "stateFilter", label: tr("Status"), value: stateFilter, options: STATE_FILTER_OPTIONS, onChange: (value: string) => setStateFilter(value as StateFilter) },
+                { id: "severityFilter", label: tr("Severity"), value: severityFilter, options: SEVERITY_FILTER_OPTIONS, onChange: (value: string) => setSeverityFilter(value as SeverityFilter) },
+                { id: "starts", type: "dateRange", label: tr("Starts"), from: startsFrom, to: startsTo, onChange: (from, to) => { setStartsFrom(from); setStartsTo(to); }, placeholder: tr("Select date range") },
+                { id: "ends", type: "dateRange", label: tr("Ends"), from: endsFrom, to: endsTo, onChange: (from, to) => { setEndsFrom(from); setEndsTo(to); }, placeholder: tr("Select date range") },
+              ]}
+              onApplied={() => setCurrentPage(1)}
+            />
           </div>
 
           <div className="relative flex flex-1 flex-col">

@@ -74,7 +74,7 @@ export function TrainingAssessmentChoiceBlock({ activity, session, editable, onC
               <Badge color="slate">{ASSESSMENT_KIND_LABEL[chosen.kind] ?? chosen.kind}</Badge>
               {chosen.shared && <Badge color="amber">{tr("Chosen for all sessions")}</Badge>}
             </div>
-            <div className="text-slate-600">{chosen.kind === "CHECKLIST" ? trFormat("{count} line(s), no score. Chosen by {name}{when}.", { count: chosen.itemCount, name: chosen.chosenByName ?? "—", when: chosen.chosenAt ? `, ${when(chosen.chosenAt)}` : "" }) : trFormat("{count} question(s), total {score} point(s). Chosen by {name}{when}.", { count: chosen.itemCount, score: chosen.maxScore, name: chosen.chosenByName ?? "—", when: chosen.chosenAt ? `, ${when(chosen.chosenAt)}` : "" })}</div>
+            <div className="text-slate-600">{chosen.kind === "CHECKLIST" ? trFormat("{count} line(s), no score. Chosen by {name}{when}.", { count: chosen.itemCount, name: chosen.chosenByName ?? "—", when: chosen.chosenAt ? `, ${when(chosen.chosenAt)}` : "" }) : trFormat("{count} question(s), total {score} point(s). Chosen by {name}{when}.", { count: chosen.itemCount, score: chosen.maxScore ?? "", name: chosen.chosenByName ?? "—", when: chosen.chosenAt ? `, ${when(chosen.chosenAt)}` : "" })}</div>
             <div className="text-xs text-slate-500">{tr("Its content was written into the form APD.0009 as the exam file and the answer key below (training topic from this activity). They cannot be edited here; a later version of the test in the library does not change them. Remove takes both files off.")}</div>
           </div>
         ) : (
@@ -95,7 +95,7 @@ export function TrainingAssessmentChoiceBlock({ activity, session, editable, onC
         <FormField label={tr("Assessment")} required>
           <Select value={picked} onChange={setPicked} options={options.map((o) => ({ value: o.id, label: `${o.name} (${o.code} ${o.revisionNumber})` }))} onSearch={search} placeholder={tr("Search by test name or number")} />
         </FormField>
-            {pick && <p className="mt-3 text-xs text-slate-600">{ASSESSMENT_KIND_LABEL[pick.kind]} · {trFormat("{count} items", { count: pick.itemCount })}{pick.kind === "CHECKLIST" ? "" : trFormat(" · total {score} points", { score: pick.maxScore })}</p>}
+            {pick && <p className="mt-3 text-xs text-slate-600">{ASSESSMENT_KIND_LABEL[pick.kind]} · {trFormat("{count} items", { count: pick.itemCount })}{pick.kind === "CHECKLIST" ? "" : trFormat(" · total {score} points", { score: pick.maxScore ?? "" })}</p>}
         {choosing && options.length === 0 && <p className="mt-3 text-sm text-amber-700">{tr("No effective test of the right type was found. It is written and approved in Training Programme, Training Tests Library.")}</p>}
       </FormModal>
     </>

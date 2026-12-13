@@ -2,7 +2,7 @@ import { LayoutGrid, LogIn, Palette, PanelLeft, SlidersHorizontal } from 'lucide
 import type { TabItem } from '@/components/ui/tabs';
 import type { GeneralConfig } from '@/features/settings/configuration/configuration.types';
 import { HISTORY_TAB } from './ConfigTabs';
-import { IconBlocks, IconLogin2 } from '@tabler/icons-react';
+import { IconBlocks, IconBrowser, IconColorSwatch, IconLogin2 } from '@tabler/icons-react';
 
 /** The tabs of the General page, in order. The id is what the address carries (?tab=...). */
 export const GENERAL_TAB_IDS = ['branding', 'sign-in', 'appearance', 'module-display', 'system', 'history'] as const;
@@ -10,9 +10,9 @@ export type GeneralTabId = (typeof GENERAL_TAB_IDS)[number];
 export const DEFAULT_GENERAL_TAB: GeneralTabId = 'branding';
 
 export const GENERAL_TABS: ReadonlyArray<TabItem & { id: GeneralTabId }> = [
-  { id: 'branding', label: 'Branding', icon: Palette },
+  { id: 'branding', label: 'Branding', icon: IconColorSwatch },
   { id: 'sign-in', label: 'Sign-in Screen', icon: IconLogin2 },
-  { id: 'appearance', label: 'Appearance', icon: PanelLeft },
+  { id: 'appearance', label: 'Appearance', icon: IconBrowser },
   { id: 'module-display', label: 'Module Display', icon: IconBlocks },
   { id: 'system', label: 'System', icon: SlidersHorizontal },
   HISTORY_TAB,
@@ -36,7 +36,7 @@ const FIELDS: Record<GeneralTabId, TabFields> = {
   'sign-in': { top: [], appearance: ['loginLayout', 'loginPanelSide', 'loginSplitFrame', 'loginCarousel', 'authBackground'] },
   appearance: {
     top: [],
-    appearance: ['showSidebarUserProfile', 'compactDesktopFilters', 'alternatingRecordColors', 'alternatingRecordColor', 'tableColumnDividers', 'menuTextColor', 'menuIconColor', 'mainBackground', 'knowledgeBackground', 'statCardStyle'],
+    appearance: ['showSidebarUserProfile', 'compactDesktopFilters', 'alternatingRecordColors', 'alternatingRecordColor', 'tableColumnDividers', 'menuTextColor', 'menuIconColor', 'mainBackground', 'knowledgeBackground', 'statCardStyle', 'mobileFilterLayout', 'assistantScanStyle', 'buttonAppearance'],
   },
   'module-display': {
     top: [],

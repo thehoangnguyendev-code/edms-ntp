@@ -54,7 +54,7 @@ const ACTIONS_BY_RESOURCE_TYPE: Record<string, SelectOption[]> = {
   CONTROLLED_COPY_BATCH: ["DISTRIBUTE_BATCH", "RECALL_BATCH", "CANCEL_REQUEST"].map((v) => ({ label: v, value: v })),
   // the GMP variant is chosen by the engine from the template itself: the simulator asks for APPROVE or REJECT
   REPORT_TEMPLATE: ["APPROVE", "REJECT"].map((v) => ({ label: v, value: v })),
-  TRAINING_REQUIREMENT: ["SUBMIT", "REVIEW", "APPROVE", "REJECT"].map((v) => ({ label: v, value: v })),
+  TRAINING_REQUIREMENT: ["SUBMIT", "APPROVE", "REJECT"].map((v) => ({ label: v, value: v })),
   TRAINING_MATRIX_VERSION: ["SUBMIT", "APPROVE", "REJECT"].map((v) => ({ label: v, value: v })),
   TRAINING_ACTIVITY: ["UPDATE", "ADD_SESSION", "ADD_PARTICIPANTS", "CONFIRM_LIST", "NOTIFY", "CANCEL", "REOPEN_CONTENT", "SUPPLEMENTARY", "CONTENT_REVIEW", "CONTENT_APPROVE", "SEND_ATTENDANCE_LIST", "FINISH", "CONFIRM_COMPLETION", "HOLD_SESSION", "RECORD_ATTENDANCE", "POSTPONE_SESSION", "UPDATE_SESSION", "SET_CONTENT_EXEMPTIONS", "RECORD_ASSESSMENT", "DESIGNATE"].map((v) => ({ label: v, value: v })),
   TRAINING_PARTICIPANT: ["REMIND_TO_READ", "EXCUSE_READER", "CORRECT_ATTENDANCE", "SET_PARTICIPATION", "REMOVE_PARTICIPANT", "SET_PLANNED_ABSENCE", "CONFIRM_READ"].map((v) => ({ label: v, value: v })),

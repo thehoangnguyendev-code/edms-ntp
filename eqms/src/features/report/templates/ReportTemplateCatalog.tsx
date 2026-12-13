@@ -1,7 +1,7 @@
 import { tr, trFormat } from "@/i18n";
 import { useEffect, useMemo, useState } from "react";
 import { useViewState } from "@/hooks/useViewState";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { ROUTES } from "@/config/routes";
 import {
   Eye,
@@ -12,7 +12,8 @@ import {
   FilePlus2,
   MoreVertical,
 } from "lucide-react";
-import { IconFilter2, IconInfoCircle, IconPencilMinus } from "@tabler/icons-react";
+import { IconChecks, IconFilter2, IconInfoCircle, IconPencilMinus } from "@tabler/icons-react";
+import { comingFrom } from "@/features/report/shared/reportRevisionParent";
 import { Button } from "@/components/ui/button/Button";
 import { Badge } from "@/components/ui/badge/Badge";
 import { PageHeader } from "@/components/ui/page/PageHeader";
@@ -43,7 +44,7 @@ import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { readableCode } from "@/utils/machineText";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
-const LIFECYCLE_TEXT: Record<string, string> = { ACTIVE: "Active", INACTIVE: "Disabled", DRAFT: "Draft", PENDING_APPROVAL: "Pending Approval" };
+const LIFECYCLE_TEXT: Record<string, string> = { ACTIVE: "Active", INACTIVE: "Disabled", DRAFT: "Draft", PENDING_APPROVAL: "Pending Approval", CANCELLED: "Closed - Cancelled", OBSOLETE: "Obsoleted" };
 const defaults = { status: "", sourceCode: "", format: "", orientation: "", gmp: "" };
 type Filters = typeof defaults;
 const date = (value?: string) =>
@@ -51,6 +52,7 @@ const date = (value?: string) =>
 
 export function ReportTemplateCatalog({ inAdministration = false }: { inAdministration?: boolean }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const { hasAnyPermission } = usePermissions();
   // Authoring a new template is a permission of the person; what may be done to a given template comes from the server (see the row menu).
   const canManage = hasAnyPermission([
@@ -184,6 +186,8 @@ export function ReportTemplateCatalog({ inAdministration = false }: { inAdminist
               { value: "DISABLED", label: "Disabled" },
               { value: "DRAFT", label: "Draft" },
               { value: "PENDING_APPROVAL", label: tr("Pending Approval") },
+              { value: "CANCELLED", label: tr("Closed - Cancelled") },
+              { value: "OBSOLETE", label: tr("Obsoleted") },
             ]
           : []),
       ],
@@ -489,7 +493,7 @@ export function ReportTemplateCatalog({ inAdministration = false }: { inAdminist
                 close();
               }}
             >
-              {tr("View Detail")}</DropdownMenuItem>
+              {tr("View Details")}</DropdownMenuItem>
             {!inAdministration && rowCan("createReport") && (
               <DropdownMenuItem
                 icon={<FilePlus2 className="h-4 w-4" />}
@@ -499,6 +503,16 @@ export function ReportTemplateCatalog({ inAdministration = false }: { inAdminist
                 }}
               >
                 {tr("Create Report")}</DropdownMenuItem>
+            )}
+            {inAdministration && rowCan("approve") && (
+              <DropdownMenuItem
+                icon={<IconChecks className="h-4 w-4" />}
+                onClick={() => {
+                  navigate(`${ROUTES.REPORT.TEMPLATE_MANAGEMENT}/${encodeURIComponent(openTemplate.code)}/approve`, comingFrom(location.pathname));
+                  close();
+                }}
+              >
+                {tr("Approve Report Template")}</DropdownMenuItem>
             )}
             {/* Changing a template belongs to Report Templates; an effective revision is changed by Upgrade, on its details page. */}
             {inAdministration && (rowCan("edit") || rowCan("delete")) && (

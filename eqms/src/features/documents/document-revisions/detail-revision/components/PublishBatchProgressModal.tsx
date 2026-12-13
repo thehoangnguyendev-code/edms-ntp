@@ -1,5 +1,6 @@
 import React from "react";
-import { AlertCircle, CheckCircle2 } from "lucide-react";
+import { AlertCircle } from "lucide-react";
+import { SuccessCheck } from "@/components/ui/success-check/SuccessCheck";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { Progress } from "@/components/ui/progress/Progress";
 import { tr } from "@/i18n";
@@ -41,7 +42,7 @@ export const PublishBatchProgressModal: React.FC<PublishBatchProgressModalProps>
       <div className="py-1">
         <div className="flex items-center gap-2.5 mb-4">
           {isCompleted ? (
-            <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+            <SuccessCheck className="h-5 w-5" />
           ) : hasErrors ? (
             <AlertCircle className="h-5 w-5 text-red-600" />
           ) : (

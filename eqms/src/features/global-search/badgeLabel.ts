@@ -9,7 +9,7 @@ import { readableCode } from '@/utils/machineText';
  */
 const SCREEN_WORDS: Record<string, (code: string) => string | undefined> = {
   training: (code) => TRAINING_STATUS_LABEL[code],
-  'training-requirements': (code) => ({ DRAFT: 'Draft', PENDING_REVIEW: 'Pending Review', PENDING_APPROVAL: 'Pending Approval', APPROVED: 'Approved' } as Record<string, string>)[code],
+  'training-requirements': (code) => ({ DRAFT: 'Draft', PENDING_REVIEW: 'Pending Review', EFFECTIVE: 'Effective' } as Record<string, string>)[code],
   'training-assessments': (code) => ({ DRAFT: 'Draft', PENDING_APPROVAL: 'Pending Approval', EFFECTIVE: 'Effective', OBSOLETED: 'Obsoleted' } as Record<string, string>)[code],
   'training-job-assignments': (code) => ({ DRAFT: 'Draft', PENDING_RECEIVER: 'Pending Employee Acceptance', EFFECTIVE: 'Effective', OBSOLETED: 'Obsoleted', CANCELLED: 'Cancelled' } as Record<string, string>)[code],
   'report-runs': (code) => runStatusLabel(code),

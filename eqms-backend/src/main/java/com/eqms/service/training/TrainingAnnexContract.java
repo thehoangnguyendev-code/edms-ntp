@@ -149,11 +149,11 @@ public final class TrainingAnnexContract {
                     .slot("REVIEWED", "M1 QA manager reviews", "TRAINING_REQUIREMENT_REVIEWED")
                     .slot("APPROVED", "M1 QM approves", "TRAINING_REQUIREMENT_APPROVED")
                     .slot("LINE.QA", "M2 QA records a line after the training", "TRAINING_COMPLETED")
-                    .optional("LINE.CODE", "LINE.EXECUTION_DATE", "LINE.QA_COMMENT", "SIGNATURE:LINE.QA");
+                    .optional("LINE.CODE", "LINE.EXECUTION_DATE", "LINE.QA_COMMENT", "SIGNATURE:LINE.QA", "SIGNATURE:REVIEWED");
             case "APD.0011" -> new TrainingAnnexContract(code)
                     .scalar("DEPARTMENT", "MATRIX_CODE", "MATRIX_VERSION")
                     .block("MATRIX")
-                    .slot("MATRIX", "M1 the matrix is prepared and approved", "TRAINING_MATRIX_PREPARED", "TRAINING_MATRIX_APPROVED");
+                    .slot("MATRIX", "M1 the matrix is prepared and reviewed", "TRAINING_MATRIX_PREPARED", "TRAINING_MATRIX_REVIEWED", "TRAINING_MATRIX_APPROVED");
             case "APD.0024" -> new TrainingAnnexContract(code)
                     .scalar("EMPLOYEE_CODE", "EMPLOYEE_NAME", "ISSUANCE_NO", "MATRIX_CODE_VERSION", "JURISDICTION", "ASSIGNOR_TITLE",
                             "DEPARTMENT", "POSITION", "SUPERIOR", "SUBORDINATES", "SUBSTITUTE", "CURRENT_POSITION", "CHANGE_REASON", "NEW_POSITION")

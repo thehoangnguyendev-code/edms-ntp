@@ -71,6 +71,8 @@ export interface PositionItem {
   isActive: boolean;
   createdDate: string;
   modifiedDate: string;
+  /** Whoever holds a senior management job title has a training matrix of their own (SOP.0003 5.3.1). */
+  seniorManagement?: boolean;
   /** The people who hold this Position (every account with it except the Terminated ones). */
   employeeCount?: number;
 }

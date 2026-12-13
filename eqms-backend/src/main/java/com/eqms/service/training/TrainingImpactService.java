@@ -407,11 +407,13 @@ public class TrainingImpactService {
         UUID documentId = (UUID) line.get("document_id");
         List<Map<String, Object>> matrix = jdbc.queryForList("select v.id, v.version_no from training_matrix_versions v join training_matrices m on m.id = v.matrix_id where m.department_id = ? and m.scope = 'DEPARTMENT' and v.status = 'EFFECTIVE'", department);
         out.put("effectiveMatrix", matrix.isEmpty() ? null : TrainingRows.camel(matrix.getFirst()));
-        List<String> inMatrix = matrix.isEmpty() ? List.of() : jdbc.queryForList("""
-            select p.name from training_matrix_rows r join training_matrix_cells c on c.row_id = r.id join training_job_roles p on p.id = c.position_id
-             where r.version_id = ? and r.document_id = ? order by p.name
-            """, String.class, matrix.getFirst().get("id"), documentId);
-        boolean rowExists = !matrix.isEmpty() && Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from training_matrix_rows r where r.version_id = ? and r.document_id = ?)", Boolean.class, matrix.getFirst().get("id"), documentId));
+        List<String> inMatrix = jdbc.queryForList("""
+            select distinct p.name from training_matrix_rows r join training_matrix_cells c on c.row_id = r.id join training_job_roles p on p.id = c.position_id
+              join training_matrix_versions v on v.id = r.version_id and v.status = 'EFFECTIVE' join training_matrices m on m.id = v.matrix_id and m.scope in ('DEPARTMENT','POSITION')
+             where m.department_id = ? and r.document_id = ? order by p.name
+            """, String.class, department, documentId);
+        // the document may be only in the matrix of a senior management position of the department
+        boolean rowExists = !inMatrix.isEmpty() || !matrix.isEmpty() && Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from training_matrix_rows r where r.version_id = ? and r.document_id = ?)", Boolean.class, matrix.getFirst().get("id"), documentId));
         out.put("inEffectiveMatrix", rowExists);
         out.put("positionsInMatrix", inMatrix);
         out.put("positions", TrainingRows.camel(jdbc.queryForList("select id, name from training_job_roles where is_active and department_id = ? order by name", department)));
@@ -479,7 +481,7 @@ public class TrainingImpactService {
     private UUID matrixVersionToOpen(UUID department) {
         List<UUID> ids = jdbc.queryForList("""
             select v.id from training_matrix_versions v join training_matrices m on m.id = v.matrix_id
-             where m.department_id = ? and m.scope = 'DEPARTMENT' and v.status in ('DRAFT', 'PENDING_REVIEW', 'PENDING_APPROVAL', 'EFFECTIVE')
+             where m.department_id = ? and m.scope = 'DEPARTMENT' and v.status in ('DRAFT', 'PENDING_REVIEW', 'EFFECTIVE')
              order by case when v.status = 'EFFECTIVE' then 1 else 0 end, v.created_at desc limit 1
             """, UUID.class, department);
         return ids.isEmpty() ? null : ids.getFirst();
@@ -563,7 +565,7 @@ public class TrainingImpactService {
         List<Object> args = new ArrayList<>();
         String inMatrix = """
             exists (select 1 from training_matrix_cells c join training_matrix_rows r on r.id = c.row_id join training_matrix_versions v on v.id = r.version_id
-                     where v.status = 'EFFECTIVE' and v.matrix_id in (select m.id from training_matrices m where m.department_id = p.department_id and m.scope = 'DEPARTMENT') and r.document_id = ? and c.position_id = p.id)
+                     where v.status = 'EFFECTIVE' and v.matrix_id in (select m.id from training_matrices m where m.department_id = p.department_id and m.scope in ('DEPARTMENT','POSITION')) and r.document_id = ? and c.position_id = p.id)
             """;
         args.add(line.get("document_id"));
         List<Object> filterArgs = new ArrayList<>();
@@ -626,7 +628,7 @@ public class TrainingImpactService {
             for (Map<String, Object> position : chosen) args.add(UUID.fromString(String.valueOf(position.get("id"))));
             Long covered = jdbc.queryForObject("""
                 select count(distinct c.position_id) from training_matrix_cells c join training_matrix_rows r on r.id = c.row_id join training_matrix_versions v on v.id = r.version_id
-                 where v.status = 'EFFECTIVE' and v.matrix_id in (select m.id from training_matrices m where m.department_id = ? and m.scope = 'DEPARTMENT') and r.document_id = ? and c.position_id in (""" + marks + ")", Long.class, args.toArray());
+                 where v.status = 'EFFECTIVE' and v.matrix_id in (select m.id from training_matrices m where m.department_id = ? and m.scope in ('DEPARTMENT','POSITION')) and r.document_id = ? and c.position_id in (""" + marks + ")", Long.class, args.toArray());
             outcome = covered != null && covered == chosen.size() ? "MATRIX_ALREADY_COVERS" : "MATRIX_UPDATE_NEEDED";
         }
         if ("MATRIX_UPDATE_NEEDED".equals(outcome) && chosen.isEmpty()) throw new IllegalArgumentException("TRAINING_IMPACT_POSITION_REQUIRED");

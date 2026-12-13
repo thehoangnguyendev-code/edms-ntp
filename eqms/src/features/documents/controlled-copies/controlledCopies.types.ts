@@ -39,7 +39,7 @@ export interface ControlledCopy {
   distributionRecipients?: string;
   statusCode?: string;
   statusInfo?: {
-    id: string;
+    id?: string;
     name: string;
   };
   distributionMode?: string;

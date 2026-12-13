@@ -1,11 +1,11 @@
-import { optionText } from "@/components/ui/select/Select";
 import { ClearFiltersButton, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
 import React from "react";
-import { Search, X, Check } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { Select, type SelectOption } from "@/components/ui/select/Select";
 import { DateRangePicker } from "@/components/ui/datetime-picker/DateRangePicker";
 import { Button } from "@/components/ui/button/Button";
-import { FilterDrawer, FilterAccordionItem } from "@/components/ui/filter/FilterDrawer";
+import { FilterDrawer } from "@/components/ui/filter/FilterDrawer";
+import type { FilterDrawerField } from "@/components/ui/filter/FilterDrawerFields";
 import { cn } from "@/components/ui/utils";
 import type { DocumentStatus } from "@/types/document";
 import { IconFilter2 } from "@tabler/icons-react";
@@ -151,27 +151,6 @@ export const DocumentFilters: React.FC<DocumentFiltersProps> = ({
   const { tLabel } = useLanguage();
   const { compactDesktopFilters = false } = useBranding();
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = React.useState(false);
-  const [expandedSections, setExpandedSections] = React.useState<Set<string>>(
-    new Set(["status", "type"])
-  );
-
-  const toggleSection = (id: string) => {
-    setExpandedSections((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
-
-  const getOptionClassName = (isActive: boolean) =>
-    cn(
-      "flex items-center justify-between px-4 py-2.5 rounded-lg border transition-all",
-      isActive
-        ? "bg-white border-emerald-500 text-emerald-700 font-semibold shadow-sm shadow-emerald-100/50"
-        : "bg-white border-slate-200 text-slate-500 font-medium hover:border-slate-200"
-    );
-
   const resolvedStatusOptions = React.useMemo<SelectOption[]>(() => {
     if (statusOptions?.length) return statusOptions;
     if (allowedStatuses?.length) {
@@ -205,7 +184,12 @@ export const DocumentFilters: React.FC<DocumentFiltersProps> = ({
   if (disableStatusFilter) defaults.status = committed.status;
   if (authorFilterDisabled) defaults.authorId = committed.authorId;
   const fields: DesktopFilterField[] = [];
+  // what the mobile drawer picks is written here at Show Results and then handed to the screen in one batch
+  const pending = React.useRef<Record<string, string>>({});
+  const drawerFields: FilterDrawerField[] = [];
   const addSelect = (id: string, label: string, options: SelectOption[], visible = true, disabled = false) => {
+    if (visible) drawerFields.push({ id, label, value: committed[id as keyof typeof committed] ?? "All", options, disabled,
+      onChange: (value) => { pending.current[id] = value; } });
     if (visible) fields.push({ id, label, render: (draft, change, active) =>
       <FilterOptionList label={label} value={draft[id]} options={options} disabled={disabled} active={active}
         onChange={value => { if (!disabled) change(id, String(value)); }}
@@ -221,8 +205,10 @@ export const DocumentFilters: React.FC<DocumentFiltersProps> = ({
   addSelect('isTemplate', 'Is Template', binaryOptions, showTemplateFilter);
   addSelect('reviewerId', 'Reviewers', resolvedParticipantOptions, showReviewerFilter);
   addSelect('approverId', 'Approvers', resolvedParticipantOptions, showApproverFilter);
-  for (const [id, label] of [['created', 'Created Date Range'], ['effective', 'Effective Date Range'], ['valid', 'Valid Date Range'],
+  for (const [id, label] of [['created', 'Created Date Range'], ['effective', 'Effective Date Range'], ['valid', 'Valid Until Date Range'],
     ...(onReviewFromDateChange && onReviewToDateChange ? [['review', 'Review Date Range']] : [])]) {
+    drawerFields.push({ id, type: 'dateRange', label, from: committed[`${id}From` as keyof typeof committed] ?? '', to: committed[`${id}To` as keyof typeof committed] ?? '',
+      onChange: (from, to) => { pending.current[`${id}From`] = from; pending.current[`${id}To`] = to; } });
     fields.push({ id, label, render: (draft, change, active) => active ? <DateRangePicker inline label={label}
       startDate={draft[`${id}From`]} endDate={draft[`${id}To`]}
       onStartDateChange={value => change(`${id}From`, value)} onEndDateChange={value => change(`${id}To`, value)} /> : null });
@@ -248,6 +234,10 @@ export const DocumentFilters: React.FC<DocumentFiltersProps> = ({
     if (onApplyFilters) onApplyFilters(changes);
     else Object.entries(changes).forEach(([key, value]) => setters[key]?.(value));
   };
+
+  const DRAWER_ORDER = ['status', 'documentType', 'businessUnit', 'department', 'authorId', 'reviewerId', 'approverId',
+    'relatedDocument', 'correlatedDocument', 'isTemplate', 'created', 'effective', 'valid', 'review'];
+  drawerFields.sort((x, y) => DRAWER_ORDER.indexOf(x.id) - DRAWER_ORDER.indexOf(y.id));
 
   const filterContent = (
     <div className="flex flex-col w-full">
@@ -463,7 +453,7 @@ export const DocumentFilters: React.FC<DocumentFiltersProps> = ({
 
         <div className="w-full">
           <DateRangePicker
-            label={tr("Valid Date Range")}
+            label={tr("Valid Until Date Range")}
             startDate={validFromDate}
             endDate={validToDate}
             onStartDateChange={onValidFromDateChange}
@@ -507,286 +497,13 @@ export const DocumentFilters: React.FC<DocumentFiltersProps> = ({
         isOpen={isFilterDrawerOpen}
         onClose={() => setIsFilterDrawerOpen(false)}
         onClear={onClearFilters}
-        onApply={() => setIsFilterDrawerOpen(false)}
-      >
-        <FilterAccordionItem
-          label={tr("Status")}
-          isExpanded={expandedSections.has("status")}
-          onToggle={() => toggleSection("status")}
-          disabled={disableStatusFilter}
-        >
-          <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-            {resolvedStatusOptions.map((opt) => (
-              <button
-                key={String(opt.value)}
-                onClick={() => onStatusChange(opt.value as DocumentStatus | "All")}
-                className={getOptionClassName(statusFilter === opt.value)}
-              >
-                <span className="text-xs">{optionText(opt)}</span>
-                {statusFilter === opt.value && <Check size={16} className="text-emerald-500" />}
-              </button>
-            ))}
-          </div>
-        </FilterAccordionItem>
-
-        {showTypeFilter && (
-          <FilterAccordionItem
-            label={tr("Document Type")}
-            isExpanded={expandedSections.has("type")}
-            onToggle={() => toggleSection("type")}
-          >
-            <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-              {resolvedTypeOptions.map((opt) => (
-                <button
-                  key={String(opt.value)}
-                  onClick={() => onTypeChange(opt.value as string)}
-                  className={getOptionClassName(typeFilter === opt.value)}
-                >
-                  <span className="text-xs">{optionText(opt)}</span>
-                  {typeFilter === opt.value && <Check size={16} className="text-emerald-500" />}
-                </button>
-              ))}
-            </div>
-          </FilterAccordionItem>
-        )}
-
-        {showBusinessUnitFilter && (
-          <FilterAccordionItem
-            label={tr("Business Unit")}
-            isExpanded={expandedSections.has("bu")}
-            onToggle={() => toggleSection("bu")}
-          >
-            <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-              {resolvedBusinessUnitOptions.map((opt) => (
-                <button
-                  key={String(opt.value)}
-                  onClick={() => onBusinessUnitChange(opt.value as string)}
-                  className={getOptionClassName(businessUnitFilter === opt.value)}
-                >
-                  <span className="text-xs">{optionText(opt)}</span>
-                  {businessUnitFilter === opt.value && <Check size={16} className="text-emerald-500" />}
-                </button>
-              ))}
-            </div>
-          </FilterAccordionItem>
-        )}
-
-        {showDepartmentFilter && (
-          <FilterAccordionItem
-            label={tr("Department")}
-            isExpanded={expandedSections.has("dept")}
-            onToggle={() => toggleSection("dept")}
-          >
-            <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-              {resolvedDepartmentOptions.map((opt) => (
-                <button
-                  key={String(opt.value)}
-                  onClick={() => onDepartmentChange(opt.value as string)}
-                  className={getOptionClassName(departmentFilter === opt.value)}
-                >
-                  <span className="text-xs">{optionText(opt)}</span>
-                  {departmentFilter === opt.value && <Check size={16} className="text-emerald-500" />}
-                </button>
-              ))}
-            </div>
-          </FilterAccordionItem>
-        )}
-
-        <FilterAccordionItem
-          label={tr("Author")}
-          isExpanded={expandedSections.has("author")}
-          onToggle={() => toggleSection("author")}
-          disabled={authorFilterDisabled}
-        >
-          <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-            {resolvedAuthorOptions.map((opt) => (
-              <button
-                key={String(opt.value)}
-                onClick={() => !authorFilterDisabled && onAuthorChange(opt.value as string)}
-                className={getOptionClassName(authorFilter === opt.value)}
-              >
-                <span className="text-xs">{optionText(opt)}</span>
-                {authorFilter === opt.value && <Check size={16} className="text-emerald-500" />}
-              </button>
-            ))}
-          </div>
-        </FilterAccordionItem>
-
-        {showReviewerFilter && (
-          <FilterAccordionItem
-            label={tr("Reviewers")}
-            isExpanded={expandedSections.has("reviewer")}
-            onToggle={() => toggleSection("reviewer")}
-          >
-            <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-              {resolvedParticipantOptions.map((opt) => (
-                <button
-                  key={String(opt.value)}
-                  onClick={() => onReviewerChange(opt.value as string)}
-                  className={getOptionClassName(reviewerFilter === opt.value)}
-                >
-                  <span className="text-xs">{optionText(opt)}</span>
-                  {reviewerFilter === opt.value && <Check size={16} className="text-emerald-500" />}
-                </button>
-              ))}
-            </div>
-          </FilterAccordionItem>
-        )}
-
-        {showApproverFilter && (
-          <FilterAccordionItem
-            label={tr("Approvers")}
-            isExpanded={expandedSections.has("approver")}
-            onToggle={() => toggleSection("approver")}
-          >
-            <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-              {resolvedParticipantOptions.map((opt) => (
-                <button
-                  key={String(opt.value)}
-                  onClick={() => onApproverChange(opt.value as string)}
-                  className={getOptionClassName(approverFilter === opt.value)}
-                >
-                  <span className="text-xs">{optionText(opt)}</span>
-                  {approverFilter === opt.value && <Check size={16} className="text-emerald-500" />}
-                </button>
-              ))}
-            </div>
-          </FilterAccordionItem>
-        )}
-
-        {showRelatedDocumentFilter && (
-          <FilterAccordionItem
-            label={tr("Related Document")}
-            isExpanded={expandedSections.has("related")}
-            onToggle={() => toggleSection("related")}
-          >
-            <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-              {binaryOptions.map((opt) => (
-                <button
-                  key={String(opt.value)}
-                  onClick={() => onRelatedDocumentFilterChange(opt.value)}
-                  className={getOptionClassName(relatedDocumentFilter === opt.value)}
-                >
-                  <span className="text-xs">{optionText(opt)}</span>
-                  {relatedDocumentFilter === opt.value && <Check size={16} className="text-emerald-500" />}
-                </button>
-              ))}
-            </div>
-          </FilterAccordionItem>
-        )}
-
-        {showCorrelatedDocumentFilter && (
-          <FilterAccordionItem
-            label={tr("Correlated Document")}
-            isExpanded={expandedSections.has("correlated")}
-            onToggle={() => toggleSection("correlated")}
-          >
-            <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-              {binaryOptions.map((opt) => (
-                <button
-                  key={String(opt.value)}
-                  onClick={() => onCorrelatedDocumentFilterChange(opt.value)}
-                  className={getOptionClassName(correlatedDocumentFilter === opt.value)}
-                >
-                  <span className="text-xs">{optionText(opt)}</span>
-                  {correlatedDocumentFilter === opt.value && <Check size={16} className="text-emerald-500" />}
-                </button>
-              ))}
-            </div>
-          </FilterAccordionItem>
-        )}
-
-        {showTemplateFilter && (
-          <FilterAccordionItem
-            label={tr("Is Template")}
-            isExpanded={expandedSections.has("template")}
-            onToggle={() => toggleSection("template")}
-          >
-            <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-              {binaryOptions.map((opt) => (
-                <button
-                  key={String(opt.value)}
-                  onClick={() => onTemplateFilterChange(opt.value)}
-                  className={getOptionClassName(templateFilter === opt.value)}
-                >
-                  <span className="text-xs">{optionText(opt)}</span>
-                  {templateFilter === opt.value && <Check size={16} className="text-emerald-500" />}
-                </button>
-              ))}
-            </div>
-          </FilterAccordionItem>
-        )}
-
-        <FilterAccordionItem
-          label={tr("Created Date Range")}
-          isExpanded={expandedSections.has("createdDate")}
-          onToggle={() => toggleSection("createdDate")}
-        >
-          <div className="pt-2 pb-4">
-            <DateRangePicker
-              label={tr("Created Date Range")}
-              startDate={createdFromDate}
-              endDate={createdToDate}
-              onStartDateChange={onCreatedFromDateChange}
-              onEndDateChange={onCreatedToDateChange}
-              placeholder={tr("Select date range")}
-            />
-          </div>
-        </FilterAccordionItem>
-
-        <FilterAccordionItem
-          label={tr("Effective Date Range")}
-          isExpanded={expandedSections.has("effectiveDate")}
-          onToggle={() => toggleSection("effectiveDate")}
-        >
-          <div className="pt-2 pb-4">
-            <DateRangePicker
-              label={tr("Effective Date Range")}
-              startDate={effectiveFromDate}
-              endDate={effectiveToDate}
-              onStartDateChange={onEffectiveFromDateChange}
-              onEndDateChange={onEffectiveToDateChange}
-              placeholder={tr("Select date range")}
-            />
-          </div>
-        </FilterAccordionItem>
-
-        <FilterAccordionItem
-          label={tr("Valid Date Range")}
-          isExpanded={expandedSections.has("validDate")}
-          onToggle={() => toggleSection("validDate")}
-        >
-          <div className="pt-2 pb-4">
-            <DateRangePicker
-              label={tr("Valid Date Range")}
-              startDate={validFromDate}
-              endDate={validToDate}
-              onStartDateChange={onValidFromDateChange}
-              onEndDateChange={onValidToDateChange}
-              placeholder={tr("Select date range")}
-            />
-          </div>
-        </FilterAccordionItem>
-
-        {onReviewFromDateChange && onReviewToDateChange && (
-          <FilterAccordionItem
-            label={tr("Review Date Range")}
-            isExpanded={expandedSections.has("reviewDate")}
-            onToggle={() => toggleSection("reviewDate")}
-          >
-            <div className="pt-2 pb-4">
-              <DateRangePicker
-                label={tr("Review Date Range")}
-                startDate={reviewFromDate}
-                endDate={reviewToDate}
-                onStartDateChange={onReviewFromDateChange}
-                onEndDateChange={onReviewToDateChange}
-                placeholder={tr("Select date range")}
-              />
-            </div>
-          </FilterAccordionItem>
-        )}
-      </FilterDrawer>
+        onApplied={() => {
+          const changes = pending.current;
+          pending.current = {};
+          applyCompactFilters(changes);
+        }}
+        fields={drawerFields}
+      />
     </>
   );
 };

@@ -2,7 +2,7 @@ import { useViewState } from "@/hooks/useViewState";
 import { tr as __ariaTr } from "@/i18n";
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { AppWindow, Coffee, Database, GitBranch, HardDrive, Layers, Route, Scale, Server, ShieldCheck, Stamp, Zap } from "lucide-react";
+import { AppWindow, Coffee, Database, GitBranch, HardDrive, KeyRound, Layers, Lock, Route, Scale, Server, ShieldCheck, Stamp, Zap } from "lucide-react";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { Badge } from "@/components/ui/badge/Badge";
 import { TabNav, type TabItem } from "@/components/ui/tabs/TabNav";
@@ -88,7 +88,14 @@ const CATEGORY_ICON: Record<string, React.ComponentType<{ className?: string }>>
   "Embedded Web Server": Server,
   "Cache / Rate Limiting": Zap,
   "Object Storage": HardDrive,
+  "Post-Quantum Signature": ShieldCheck,
+  "Post-Quantum Key Exchange": KeyRound,
+  "Token Signing": KeyRound,
+  "Password Hashing": Lock,
 };
+
+/** Categories shown under the Security heading of the Technology Stack tab. */
+const SECURITY_CATEGORIES = new Set(["Security", "Post-Quantum Signature", "Post-Quantum Key Exchange", "Token Signing", "Password Hashing"]);
 
 /* ------------------------------------------------------------------ */
 /*  Building blocks                                                   */
@@ -262,14 +269,19 @@ export const SystemInformationView: React.FC = () => {
             ))}
           </div>
         </div>
-        <div>
-          <p className="mb-2 text-2xs font-semibold uppercase tracking-wide text-slate-500">{tr("Backend")}</p>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {data.techStack.map((t) => (
-              <TechTile key={t.id} name={t.name} category={t.category} version={t.version} Mark={BACKEND_MARKS[t.id]} FallbackIcon={CATEGORY_ICON[t.category] ?? Layers} />
-            ))}
+        {[
+          { key: "backend", title: tr("Backend"), items: data.techStack.filter((t) => !SECURITY_CATEGORIES.has(t.category)) },
+          { key: "security", title: tr("Security"), items: data.techStack.filter((t) => SECURITY_CATEGORIES.has(t.category)) },
+        ].map((group) => (
+          <div key={group.key}>
+            <p className="mb-2 text-2xs font-semibold uppercase tracking-wide text-slate-500">{group.title}</p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {group.items.map((t) => (
+                <TechTile key={t.id} name={t.name} category={t.category} version={t.version} Mark={BACKEND_MARKS[t.id]} FallbackIcon={CATEGORY_ICON[t.category] ?? Layers} />
+              ))}
+            </div>
           </div>
-        </div>
+        ))}
       </div>
     );
   })();

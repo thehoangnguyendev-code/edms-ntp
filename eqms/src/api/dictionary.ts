@@ -86,6 +86,7 @@ type ApiPosition = {
   isActive: boolean;
   createdDate: string;
   modifiedDate: string;
+  seniorManagement?: boolean;
   employeeCount?: number;
 };
 
@@ -171,6 +172,7 @@ export type DictionaryDepartmentPayload = {
 };
 
 export type DictionaryPositionPayload = {
+  seniorManagement?: boolean;
   name: string;
   businessUnit: string;
   department: string;
@@ -255,6 +257,7 @@ const mapPosition = (item: ApiPosition): PositionItem => ({
   createdDate: item.createdDate,
   modifiedDate: item.modifiedDate,
   employeeCount: item.employeeCount ?? 0,
+  seniorManagement: Boolean(item.seniorManagement),
 });
 
 const mapDocumentType = (item: ApiDocumentType): DocumentTypeItem => ({

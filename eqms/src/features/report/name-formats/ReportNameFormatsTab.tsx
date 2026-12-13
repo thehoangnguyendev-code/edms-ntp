@@ -1,14 +1,14 @@
-import { optionText } from "@/components/ui/select/Select";
 import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
 import { ConfiguredDesktopFilters } from "@/components/ui/filter/ConfiguredDesktopFilters";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { PortalDropdownMenu } from "@/components/ui/dropdown";
-import { AlertTriangle, Check, ChevronRight, MoreVertical, Search, X } from "lucide-react";
+import { AlertTriangle, ChevronRight, MoreVertical, Search, X } from "lucide-react";
 import { AlertModal } from "@/components/ui/modal/AlertModal";
 import { Badge } from "@/components/ui/badge/Badge";
 import { DateRangePicker } from "@/components/ui/datetime-picker/DateRangePicker";
-import { FilterAccordionItem, FilterDrawer } from "@/components/ui/filter/FilterDrawer";
+import { FilterDrawer } from "@/components/ui/filter/FilterDrawer";
+import { rangeSummary, selectionSummary } from "@/components/ui/filter/filterSummary";
 import { Button } from "@/components/ui/button/Button";
 import { Select } from "@/components/ui/select/Select";
 import { TablePagination } from "@/components/ui/table/TablePagination";
@@ -57,7 +57,6 @@ export const ReportNameFormatsTab: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("All");
   const [modifiedFromDate, setModifiedFromDate] = useState("");
   const [modifiedToDate, setModifiedToDate] = useState("");
-  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(["status", "date"]));
   const [expandedFormatId, setExpandedFormatId] = useState<string | null>(null);
 
   const handleExpandFormat = (id: string) => setExpandedFormatId((prev) => (prev === id ? null : id));
@@ -136,20 +135,7 @@ export const ReportNameFormatsTab: React.FC = () => {
   };
   const hasActiveFilters = searchQuery.length > 0 || statusFilter !== "All" || modifiedFromDate.length > 0 || modifiedToDate.length > 0;
 
-  const toggleSection = (section: string) => {
-    setExpandedSections((prev) => {
-      const next = new Set(prev);
-      if (next.has(section)) next.delete(section);
-      else next.add(section);
-      return next;
-    });
-  };
 
-  const getOptionClassName = (isActive: boolean) =>
-    cn(
-      "w-full flex items-center justify-between px-3 py-2.5 rounded-lg border text-left transition-all",
-      isActive ? "bg-emerald-50 border-emerald-200 text-emerald-700" : "bg-white border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50",
-    );
 
   const sortOf = (key: string) => ({ direction: sortConfig.key === key ? sortConfig.direction : undefined, onSort: () => handleSort(key) });
   const nameFormatsColumns: DataTableColumn<ReportNameFormatListItem>[] = [
@@ -429,34 +415,15 @@ export const ReportNameFormatsTab: React.FC = () => {
         showCancel
       />
 
-      <FilterDrawer isOpen={isFilterDrawerOpen} onClose={() => setIsFilterDrawerOpen(false)} onClear={clearFilters} onApply={() => setIsFilterDrawerOpen(false)}>
-        <FilterAccordionItem label={tr("Status")} isExpanded={expandedSections.has("status")} onToggle={() => toggleSection("status")}>
-          <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-            {statusOptions.map((opt) => (
-              <button
-                key={opt.value}
-                onClick={() => { setStatusFilter(opt.value as StatusFilter); setCurrentPage(1); }}
-                className={getOptionClassName(statusFilter === opt.value)}
-              >
-                <span className="text-xs">{optionText(opt)}</span>
-                {statusFilter === opt.value && <Check size={16} className="text-emerald-500" />}
-              </button>
-            ))}
-          </div>
-        </FilterAccordionItem>
-        <FilterAccordionItem label={tr("Modified Date Range")} isExpanded={expandedSections.has("date")} onToggle={() => toggleSection("date")}>
-          <div className="pt-2 pb-4">
-            <DateRangePicker
-              label=""
-              startDate={modifiedFromDate}
-              endDate={modifiedToDate}
-              onStartDateChange={(v) => { setModifiedFromDate(v); setCurrentPage(1); }}
-              onEndDateChange={(v) => { setModifiedToDate(v); setCurrentPage(1); }}
-              placeholder={tr("Select range")}
-            />
-          </div>
-        </FilterAccordionItem>
-      </FilterDrawer>
+      <FilterDrawer isOpen={isFilterDrawerOpen}
+        onClose={() => setIsFilterDrawerOpen(false)}
+        onClear={clearFilters}
+        fields={[
+          { id: "statusFilter", label: tr("Status"), value: statusFilter, options: statusOptions, onChange: (value: string) => setStatusFilter(value as StatusFilter) },
+          { id: "modifiedFromDate", type: "dateRange", label: tr("Modified Date Range"), from: modifiedFromDate, to: modifiedToDate, onChange: (from, to) => { setModifiedFromDate(from); setModifiedToDate(to); }, placeholder: tr("Select range") },
+        ]}
+        onApplied={() => setCurrentPage(1)}
+      />
     </div>
   );
 };

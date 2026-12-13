@@ -1,14 +1,14 @@
-import { optionText } from "@/components/ui/select/Select";
 import { useViewState } from "@/hooks/useViewState";
 import React, { useCallback, useEffect, useState } from "react";
-import { Check, MoreVertical, Search, ShieldCheck, ShieldX, X } from "lucide-react";
+import { MoreVertical, Search, X } from "lucide-react";
 import { IconFilter2, IconTrash } from "@tabler/icons-react";
 import { Badge } from "@/components/ui/badge/Badge";
+import { ShareGranteesPreview } from "./ShareGranteesPreview";
 import { Button } from "@/components/ui/button/Button";
 import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
 import { FilterSearchInput } from "@/components/ui/filter/FilterSearchInput";
 import { ConfiguredDesktopFilters } from "@/components/ui/filter/ConfiguredDesktopFilters";
-import { FilterAccordionItem, FilterDrawer } from "@/components/ui/filter/FilterDrawer";
+import { FilterDrawer } from "@/components/ui/filter/FilterDrawer";
 import { Select, type SelectOption } from "@/components/ui/select/Select";
 import { SectionLoading } from "@/components/ui/loading/Loading";
 import { AlertModal } from "@/components/ui/modal/AlertModal";
@@ -17,7 +17,6 @@ import { TablePagination } from "@/components/ui/table/TablePagination";
 import { DataTable, useCustomColumnLayout, type DataTableAction, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { PortalDropdownMenu, DropdownMenuItem } from "@/components/ui/dropdown";
-import { cn } from "@/components/ui/utils";
 import { useToast } from "@/components/ui/toast/Toast";
 import { useDebounce } from "@/hooks/useDebounce";
 import { usePortalDropdown } from "@/hooks/usePortalDropdown";
@@ -70,17 +69,8 @@ export const KnowledgeSharesPanel: React.FC = () => {
   const departmentOptions: SelectOption[] = [{ value: "", label: tr("All Departments") }, ...departments];
 
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
-  const [expandedFilterSections, setExpandedFilterSections] = useState<Set<string>>(() => new Set(["department"]));
   const [revokeTarget, setRevokeTarget] = useState<KnowledgeShareRow | null>(null);
 
-  const toggleFilterSection = (section: string) => {
-    setExpandedFilterSections((previous) => {
-      const next = new Set(previous);
-      if (next.has(section)) next.delete(section);
-      else next.add(section);
-      return next;
-    });
-  };
 
   useEffect(() => {
     dictionaryApi.getDepartments()
@@ -149,8 +139,7 @@ export const KnowledgeSharesPanel: React.FC = () => {
       label: "Effect",
       sort: sortOf("effect"),
       cell: (r) => (
-        <Badge color={r.effect === "ALLOW" ? "emerald" : "red"} size="sm" pill className="gap-1">
-          {r.effect === "ALLOW" ? <ShieldCheck className="h-3 w-3" /> : <ShieldX className="h-3 w-3" />}
+        <Badge color={r.effect === "ALLOW" ? "emerald" : "red"} size="sm" pill>
           {r.effect === "ALLOW" ? "Shared" : "Excluded"}
         </Badge>
       ),
@@ -159,12 +148,7 @@ export const KnowledgeSharesPanel: React.FC = () => {
       id: "people",
       header: "People",
       label: "People",
-      cell: (r) => (
-        <div className="flex max-w-[24rem] flex-wrap gap-1">
-          {r.grantees.slice(0, 4).map((g) => <Badge key={g} color={g === "Everyone" ? "amber" : "slate"} size="xs">{g}</Badge>)}
-          {r.grantees.length > 4 && <Badge color="slate" size="xs" title={r.grantees.join(", ")}>+{r.grantees.length - 4}</Badge>}
-        </div>
-      ),
+      cell: (r) => <ShareGranteesPreview share={r} />,
     },
     { id: "createdBy", header: "Shared by", label: "Shared by", sort: sortOf("createdBy"), cellClassName: "text-slate-600", cell: (r) => r.createdBy ?? "-" },
     { id: "createdAt", header: "Date", label: "Date", sort: sortOf("createdAt"), cellClassName: "text-slate-600", cell: (r) => (r.createdAt ? formatDateTime(r.createdAt) : "-") },
@@ -197,25 +181,6 @@ export const KnowledgeSharesPanel: React.FC = () => {
 
   const { layout, control } = useCustomColumnLayout("access-review.knowledge-shares", columns, rowAction);
 
-  const optionButtons = (options: SelectOption[], value: string, onPick: (v: string) => void) => (
-    <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-      {options.map((opt) => (
-        <button
-          key={String(opt.value)}
-          onClick={() => { onPick(String(opt.value)); setCurrentPage(1); }}
-          className={cn(
-            "flex items-center justify-between rounded-lg border px-4 py-2.5 transition-all",
-            value === opt.value
-              ? "border-emerald-500 bg-white font-semibold text-emerald-700 shadow-sm shadow-emerald-100/50"
-              : "border-slate-200 bg-white font-medium text-slate-500 hover:border-slate-300",
-          )}
-        >
-          <span className="text-xs">{optionText(opt)}</span>
-          {value === opt.value && <Check className="h-4 w-4 text-emerald-500" />}
-        </button>
-      ))}
-    </div>
-  );
 
   return (
     <div className="flex flex-1 flex-col">
@@ -355,15 +320,12 @@ export const KnowledgeSharesPanel: React.FC = () => {
         isOpen={isFilterDrawerOpen}
         onClose={() => setIsFilterDrawerOpen(false)}
         onClear={clearFilters}
-        onApply={() => setIsFilterDrawerOpen(false)}
-      >
-        <FilterAccordionItem label={tr("Department")} isExpanded={expandedFilterSections.has("department")} onToggle={() => toggleFilterSection("department")}>
-          {optionButtons(departmentOptions, departmentId, setDepartmentId)}
-        </FilterAccordionItem>
-        <FilterAccordionItem label={tr("Effect")} isExpanded={expandedFilterSections.has("effect")} onToggle={() => toggleFilterSection("effect")}>
-          {optionButtons(EFFECT_OPTIONS, effect, setEffect)}
-        </FilterAccordionItem>
-      </FilterDrawer>
+        onApplied={() => setCurrentPage(1)}
+        fields={[
+          { id: "departmentId", label: tr("Department"), value: departmentId, options: departmentOptions, onChange: (value: string) => setDepartmentId(value) },
+          { id: "effect", label: tr("Effect"), value: effect, options: EFFECT_OPTIONS, onChange: (value: string) => setEffect(value) },
+        ]}
+      />
 
       <AlertModal
         isOpen={revokeTarget !== null}
@@ -373,7 +335,7 @@ export const KnowledgeSharesPanel: React.FC = () => {
         title={tr("Remove this share?")}
         description={
           <p className="text-sm text-slate-600">
-            {trFormat("The {kind} of {scope} in {department} is removed on behalf of the Department Head. The Audit Trail records who removed it.", { kind: revokeTarget?.effect === "DENY" ? tr("exclusion") : tr("share"), scope: revokeTarget?.scopeLabel, department: revokeTarget?.departmentName })}
+            {trFormat("The {kind} of {scope} in {department} is removed on behalf of the Department Head. The Audit Trail records who removed it.", { kind: revokeTarget?.effect === "DENY" ? tr("exclusion") : tr("share"), scope: revokeTarget?.scopeLabel ?? "", department: revokeTarget?.departmentName ?? "" })}
           </p>
         }
         confirmText="Remove"

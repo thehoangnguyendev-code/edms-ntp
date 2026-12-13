@@ -38,7 +38,7 @@ public class TrainingCopyService {
         this.audit = audit;
     }
 
-    private record Subject(UUID department, String name, boolean sendable) {}
+    private record Subject(UUID department, String name, boolean sendable, boolean plantWide) {}
 
     private String viewPermission(String type) { return REQUIREMENT.equals(type) ? "training.requirement.view" : "training.job_assignment.view"; }
 
@@ -46,12 +46,12 @@ public class TrainingCopyService {
 
     private Subject subject(String type, UUID id) {
         if (REQUIREMENT.equals(type)) {
-            return jdbc.queryForList("select department_id, request_no, status from training_requirements where id = ?", id).stream().findFirst()
-                    .map(r -> new Subject((UUID) r.get("department_id"), String.valueOf(r.get("request_no")), "APPROVED".equals(r.get("status")))).orElseThrow(() -> new SecurityException(TrainingAccess.DENIED));
+            return jdbc.queryForList("select department_id, request_no, status, plant_wide from training_requirements where id = ?", id).stream().findFirst()
+                    .map(r -> new Subject((UUID) r.get("department_id"), String.valueOf(r.get("request_no")), "EFFECTIVE".equals(r.get("status")), Boolean.TRUE.equals(r.get("plant_wide")))).orElseThrow(() -> new SecurityException(TrainingAccess.DENIED));
         }
         if (JOB.equals(type)) {
             return jdbc.queryForList("select department_id, issue_no, status from training_job_assignments where id = ?", id).stream().findFirst()
-                    .map(r -> new Subject((UUID) r.get("department_id"), "JA #" + r.get("issue_no"), "EFFECTIVE".equals(r.get("status")))).orElseThrow(() -> new SecurityException(TrainingAccess.DENIED));
+                    .map(r -> new Subject((UUID) r.get("department_id"), "JA #" + r.get("issue_no"), "EFFECTIVE".equals(r.get("status")), false)).orElseThrow(() -> new SecurityException(TrainingAccess.DENIED));
         }
         throw new IllegalArgumentException("TRAINING_COPY_TYPE_INVALID");
     }
@@ -60,7 +60,8 @@ public class TrainingCopyService {
     public Map<String, Object> list(UserAccount actor, String type, UUID id) {
         access.require(actor, viewPermission(type));
         Subject subject = subject(type, id);
-        access.requireScope(actor, subject.department());
+        // the departments that receive an effective requirement of the whole plant open it, and so see where its copies went
+        if (!(subject.plantWide() && (subject.sendable() || access.has(actor, sendPermission(type))))) access.requireScope(actor, subject.department());
         UUID own = access.departmentOf(actor);
         List<Map<String, Object>> rows = TrainingRows.camel(jdbc.queryForList("""
             select c.id, c.recipient_department as department_id, d.name as department_name, c.sent_at, su.full_name as sent_by_name, c.note, c.received_at, ru.full_name as received_by_name
@@ -70,7 +71,7 @@ public class TrainingCopyService {
         for (Map<String, Object> row : rows) row.put("canReceive", row.get("receivedAt") == null && own != null && own.equals(row.get("departmentId")));
         Map<String, Object> out = new java.util.LinkedHashMap<>();
         out.put("rows", rows);
-        out.put("canSend", subject.sendable() && access.has(actor, sendPermission(type)) && access.inScope(actor, subject.department()));
+        out.put("canSend", subject.sendable() && access.has(actor, sendPermission(type)) && (subject.plantWide() || access.inScope(actor, subject.department())));
         return out;
     }
 
@@ -120,7 +121,7 @@ public class TrainingCopyService {
     public Map<String, Object> send(UserAccount actor, String type, UUID id, SendRequest request) {
         access.require(actor, sendPermission(type));
         Subject subject = subject(type, id);
-        access.requireScope(actor, subject.department());
+        if (!subject.plantWide()) access.requireScope(actor, subject.department());
         if (!subject.sendable()) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_COPY_NOT_APPROVED");
         List<UUID> departments = request == null || request.departmentIds() == null ? List.of() : request.departmentIds();
         Set<UUID> unique = new HashSet<>(departments);

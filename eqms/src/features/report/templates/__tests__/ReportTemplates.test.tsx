@@ -43,7 +43,7 @@ describe("Report Template server-owned flow",()=>{
     expect(screen.queryByRole("dialog", { name: "Template Details" })).not.toBeInTheDocument();
   });
   it("deletes only after a reason, pinning the server version", async () => {
-    vi.mocked(reportTemplatesApi.delete).mockResolvedValue(undefined);
+    vi.mocked(reportTemplatesApi.delete).mockResolvedValue(undefined as never);
     render(<ToastProvider><MemoryRouter><ReportTemplateCatalog inAdministration /></MemoryRouter></ToastProvider>);
     await screen.findByRole("button", { name: "DOCUMENT_STATUS" });
     fireEvent.click(screen.getByRole("button", { name: "More actions" }));
@@ -170,7 +170,7 @@ describe("Report Template server-owned flow",()=>{
     vi.mocked(reportTemplatesApi.sources).mockResolvedValue([{code:"DOCUMENT_STATUS",name:"Document Register",fields:{documentNumber:"Document Number",documentName:"Document Name"},requiredFields:["documentNumber","documentName"]}]);
     vi.mocked(reportTemplatesApi.roles).mockResolvedValue([{id:"role",name:"QA",code:"QA"}]);
     vi.mocked(reportTemplatesApi.save).mockResolvedValue({...template,definitionVersion:2});
-    render(<MemoryRouter initialEntries={["/report/template-management/DOCUMENT_STATUS"]}><Routes><Route path="/report/template-management/:code" element={<ReportTemplateEditor />} /></Routes></MemoryRouter>);
+    render(<ToastProvider><MemoryRouter initialEntries={["/report/template-management/DOCUMENT_STATUS"]}><Routes><Route path="/report/template-management/:code" element={<ReportTemplateEditor />} /></Routes></MemoryRouter></ToastProvider>);
     await screen.findByDisplayValue("Document Register");expect(screen.getAllByRole("button",{name:"Save"})[0]).toBeDisabled();
     fireEvent.change(screen.getByPlaceholderText("Enter template description"),{target:{value:"Approved scope correction"}});
     fireEvent.click(screen.getByRole("tab", {name: "Fields & Defaults"}));
@@ -218,30 +218,34 @@ describe("Titles of the revision pages (REPORT-REVISION-TITLES-2026-11-15)",()=>
     open("/report/template-management/new");
     expect(await screen.findByRole("heading",{name:"Create Report Template"})).toBeInTheDocument();
   });
-  it("a Draft the person may edit is Edit Revision, and the old names are gone",async()=>{
+  it("a Draft the person may edit is Edit Report Template, and the old names are gone",async()=>{
     vi.mocked(reportTemplatesApi.detail).mockResolvedValue({...template,lifecycleStatus:"DRAFT",approvalStatus:"DRAFT",gmpUse:false,definitionVersion:3} as never);
     open("/report/template-management/DOCUMENT_STATUS");
-    expect(await screen.findByRole("heading",{name:"Edit Revision"})).toBeInTheDocument();
+    expect(await screen.findByRole("heading",{name:"Edit Report Template"})).toBeInTheDocument();
     expect(screen.queryByRole("heading",{name:"Report Template Configuration"})).not.toBeInTheDocument();
     expect(screen.queryByRole("heading",{name:"New Report Template"})).not.toBeInTheDocument();
   });
 });
-describe("Reject a report template",()=>{
-  it("is called Reject, asks for a reason first, and tells the author by the application and by e-mail",async()=>{
+describe("Decide a report template",()=>{
+  it("has Reject and Complete Approval on Approve Report Template only, each going straight to the signature",async()=>{
     vi.mocked(reportTemplatesApi.detail).mockResolvedValue({...template,lifecycleStatus:"PENDING_APPROVAL",approvalStatus:"PENDING_APPROVAL",gmpUse:false,definitionVersion:3} as never);
     vi.mocked(reportTemplatesApi.sources).mockResolvedValue([{code:"DOCUMENT_STATUS",name:"Document Register",fields:{documentNumber:"Document Number",documentName:"Document Name"},requiredFields:["documentNumber","documentName"]}]);
     vi.mocked(reportTemplatesApi.roles).mockResolvedValue([]);
-    render(<ToastProvider><MemoryRouter initialEntries={["/report/template-management/DOCUMENT_STATUS"]}><Routes><Route path="/report/template-management/:code" element={<ReportTemplateEditor />} /></Routes></MemoryRouter></ToastProvider>);
+    render(<ToastProvider><MemoryRouter initialEntries={["/report/template-management/DOCUMENT_STATUS/approve"]}><Routes><Route path="/report/template-management/:code/approve" element={<ReportTemplateEditor approve />} /></Routes></MemoryRouter></ToastProvider>);
     const reject=(await screen.findAllByRole("button",{name:"Reject"}))[0];
-    expect(screen.queryByText(/Return to Draft/i)).not.toBeInTheDocument();
+    expect(screen.getByRole("heading",{name:"Approve Report Template"})).toBeInTheDocument();
+    expect(screen.getAllByRole("button",{name:"Complete Approval"}).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("button",{name:"Save"})).not.toBeInTheDocument();
     fireEvent.click(reject);
-    expect(await screen.findByText("Reject Revision")).toBeInTheDocument();
-    // The page is named by the work: a revision waiting for this person's decision is "Approve Revision".
-    expect(screen.getByRole("heading",{name:"Approve Revision"})).toBeInTheDocument();
-    expect(screen.getByText(/by e-mail/)).toBeInTheDocument();
-    // no reason, no way on to the signature
-    expect(screen.getByRole("button",{name:"Continue to Sign"})).toBeDisabled();
-    fireEvent.change(screen.getByLabelText(/^Reason/),{target:{value:"Add the department column"}});
-    expect(screen.getByRole("button",{name:"Continue to Sign"})).toBeEnabled();
+    expect(await screen.findByLabelText(/password/i,{selector:"input"})).toBeInTheDocument();
+  });
+  it("shows no decision buttons on Edit Report Template",async()=>{
+    vi.mocked(reportTemplatesApi.detail).mockResolvedValue({...template,lifecycleStatus:"PENDING_APPROVAL",approvalStatus:"PENDING_APPROVAL",gmpUse:false,definitionVersion:3} as never);
+    vi.mocked(reportTemplatesApi.sources).mockResolvedValue([] as never);
+    vi.mocked(reportTemplatesApi.roles).mockResolvedValue([]);
+    render(<ToastProvider><MemoryRouter initialEntries={["/report/template-management/DOCUMENT_STATUS"]}><Routes><Route path="/report/template-management/:code" element={<ReportTemplateEditor />} /></Routes></MemoryRouter></ToastProvider>);
+    expect(await screen.findByRole("heading",{name:"Edit Report Template"})).toBeInTheDocument();
+    expect(screen.queryByRole("button",{name:"Reject"})).not.toBeInTheDocument();
+    expect(screen.queryByRole("button",{name:"Complete Approval"})).not.toBeInTheDocument();
   });
 });

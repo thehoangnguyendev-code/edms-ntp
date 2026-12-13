@@ -12,7 +12,7 @@ vi.mock("@/components/ui/page/PageHeader", () => ({ PageHeader: ({ title, breadc
 vi.mock("@/components/branding/BrandLogo", () => ({ useBranding: () => ({ compactDesktopFilters: false }) }));
 vi.mock("@/api/reportTemplates", async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  reportTemplatesApi: { allRevisions: vi.fn(), sources: vi.fn() },
+  reportTemplatesApi: { allRevisions: vi.fn(), revisionTypes: vi.fn() },
 }));
 
 const pagination = { page: 1, limit: 10, total: 2, totalPages: 1 };
@@ -29,6 +29,7 @@ function show(pendingApproval = false) {
         <Route path="/report/template-management/:code/revisions/:revision" element={<h2>Revision page</h2>} />
         <Route path="/report/template-management/:code/details" element={<h2>Template page</h2>} />
         <Route path="/report/template-management/:code" element={<h2>Template editor</h2>} />
+        <Route path="/report/template-management/:code/approve" element={<h2>Template approval</h2>} />
       </Routes>
     </MemoryRouter></ToastProvider>,
   );
@@ -36,7 +37,7 @@ function show(pendingApproval = false) {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.mocked(reportTemplatesApi.sources).mockResolvedValue([{ code: "DOCUMENT_STATUS", name: "Document status", fields: {}, requiredFields: [] }, { code: "AUDIT_TRAIL", name: "Audit trail", fields: {}, requiredFields: [] }] as never);
+  vi.mocked(reportTemplatesApi.revisionTypes).mockResolvedValue([{ code: "DOCUMENT_STATUS", name: "Document status", fields: {}, requiredFields: [] }, { code: "AUDIT_TRAIL", name: "Audit trail", fields: {}, requiredFields: [] }] as never);
   vi.mocked(reportTemplatesApi.allRevisions).mockResolvedValue({ data: rows, pagination } as never);
 });
 
@@ -87,7 +88,7 @@ describe("Report Template Revisions list", () => {
     expect(await screen.findByText("Template editor")).toBeInTheDocument();
   });
 
-  it("has a row menu built from the status and what the server allows: View Details for all, Approve Revision on a pending one, Upgrade on the one in force", async () => {
+  it("has a row menu built from the status and what the server allows: View Details for all, Approve Report Template on a pending one, Upgrade on the one in force", async () => {
     const can = (...names: string[]) => ({ resourceType: "REPORT_TEMPLATE", resourceId: "x", state: "ACTIVE", actions: Object.fromEntries(names.map((name) => [name, { allowed: true }])) });
     vi.mocked(reportTemplatesApi.allRevisions).mockResolvedValue({ data: [{ ...rows[0], capabilities: can("approve") }, { ...rows[1], capabilities: can("upgrade") }], pagination } as never);
     show();
@@ -95,10 +96,10 @@ describe("Report Template Revisions list", () => {
     expect(menus).toHaveLength(2);
     fireEvent.click(menus[0]);
     expect(await screen.findByText("View Details")).toBeInTheDocument();
-    expect(screen.getByText("Approve Revision")).toBeInTheDocument();
+    expect(screen.getByText("Approve Report Template")).toBeInTheDocument();
     expect(screen.queryByText("Upgrade Report Template")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByText("Approve Revision"));
-    expect(await screen.findByText("Template editor")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Approve Report Template"));
+    expect(await screen.findByText("Template approval")).toBeInTheDocument();
   });
 
   it("opens the details page of the template with the Upgrade dialog asked for, from the revision in force", async () => {
@@ -114,8 +115,8 @@ describe("Report Template Revisions list", () => {
     show();
     fireEvent.click((await screen.findAllByRole("button", { name: "More actions" }))[0]);
     expect(await screen.findByText("View Details")).toBeInTheDocument();
-    expect(screen.queryByText("Approve Revision")).not.toBeInTheDocument();
-    expect(screen.queryByText("Edit Revision")).not.toBeInTheDocument();
+    expect(screen.queryByText("Approve Report Template")).not.toBeInTheDocument();
+    expect(screen.queryByText("Edit Report Template")).not.toBeInTheDocument();
     fireEvent.click(screen.getByText("View Details"));
     expect(await screen.findByText("Revision page")).toBeInTheDocument();
   });

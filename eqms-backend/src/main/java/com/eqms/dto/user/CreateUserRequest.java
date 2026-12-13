@@ -25,7 +25,8 @@ public record CreateUserRequest(
          *  (UserManagementService.createUser), never trusting the FE's own real-time check alone. */
         List<String> accessProfileIds,
         @NotBlank String businessUnit,
-        @NotBlank String department,
+        /** Blank only for a senior management position that has no department. */
+        String department,
         @NotBlank String position,
         @NotBlank String status,
         String dateOfBirth,
@@ -49,6 +50,8 @@ public record CreateUserRequest(
         /** Admin-mandated MFA requirement for this user, independent of the global "Enforce
          *  Two-Factor Authentication" setting and of the user's own self-service mfaEnabled
          *  toggle. Null/omitted means false (not required). */
-        Boolean mfaRequiredByAdmin
+        Boolean mfaRequiredByAdmin,
+        /** Senior management person. Null/omitted means false. */
+        Boolean seniorManagement
 ) {
 }

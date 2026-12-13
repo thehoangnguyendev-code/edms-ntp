@@ -64,6 +64,8 @@ public final class NotificationValueWords {
             Map.entry("REPORT_TEMPLATE_ENABLED", "Đã bật mẫu báo cáo"),
             Map.entry("REPORT_TEMPLATE_REJECTED", "Đã từ chối mẫu báo cáo"),
             Map.entry("REPORT_TEMPLATE_SUBMITTED", "Đã trình mẫu báo cáo"),
+            Map.entry("REPORT_TEMPLATE_CANCELLED", "Đã huỷ mẫu báo cáo"),
+            Map.entry("REPORT_TEMPLATE_OBSOLETED", "Đã cho mẫu báo cáo lỗi thời"),
             Map.entry("REPORT_TYPE_DISABLED", "Đã tắt loại báo cáo"),
             Map.entry("REPORT_TYPE_ENABLED", "Đã bật loại báo cáo"),
             Map.entry("REQUEST", "Đã gửi yêu cầu"),

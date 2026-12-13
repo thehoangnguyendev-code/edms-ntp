@@ -37,6 +37,8 @@ public record UpdateUserRequest(
         @Size(max = 2_000_000, message = "Avatar image is too large") String avatar,
         /** Admin-mandated MFA requirement for this user (see CreateUserRequest#mfaRequiredByAdmin).
          *  Null/omitted means "leave unchanged". */
-        Boolean mfaRequiredByAdmin
+        Boolean mfaRequiredByAdmin,
+        /** Senior management person. Null/omitted means "leave unchanged". */
+        Boolean seniorManagement
 ) {
 }

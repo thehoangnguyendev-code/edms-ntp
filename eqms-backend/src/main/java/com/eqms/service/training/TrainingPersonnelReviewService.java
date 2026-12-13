@@ -86,8 +86,12 @@ public class TrainingPersonnelReviewService {
         """;
 
     private boolean inScope(UserAccount actor, UUID personId) {
+        // the people of senior management are shown only to a person who holds training.senior_status.view (and to themselves)
+        boolean senior = Boolean.TRUE.equals(jdbc.queryForObject("select " + TrainingPeople.HOLDS_SENIOR.formatted("?::uuid"), Boolean.class, personId));
+        if (senior && !personId.equals(actor.getId()) && !access.seesSeniorStatus(actor)) return false;
         if (access.allDepartments(actor)) return true;
         UUID department = access.departmentOf(users.findById(personId).orElseThrow());
+        if (department == null && senior) department = heldDepartment(personId);
         return department != null && access.inScope(actor, department);
     }
 
@@ -102,9 +106,11 @@ public class TrainingPersonnelReviewService {
         List<Object> args = new ArrayList<>();
         StringBuilder where = new StringBuilder(" where 1=1");
         if (!access.allDepartments(actor)) {
-            where.append(" and lower(trim(u.department)) = lower(trim(?))");
+            where.append(" and ").append(TrainingPeople.IN_DEPARTMENT_NAMED);
+            args.add(actor.getDepartment() == null ? "" : actor.getDepartment());
             args.add(actor.getDepartment() == null ? "" : actor.getDepartment());
         }
+        where.append(TrainingPeople.withoutSenior("u.id", actor, access.seesSeniorStatus(actor)));
         if (status != null && !status.isBlank()) {
             if (!Set.of("OPEN", "CLOSED", "CANCELLED", "READY_TO_CLOSE").contains(status)) throw new IllegalArgumentException("TRAINING_STATUS_INVALID");
             // "Ready to close" is an open review whose every item is settled: it waits for the signature of the person chosen to close it.
@@ -454,8 +460,20 @@ public class TrainingPersonnelReviewService {
     /** The department whose matrix the review reads: the receiving one in a transfer, the department of the person otherwise. */
     private UUID matrixDepartment(Map<String, Object> r) {
         String name = r.get("department_to") != null ? (String) r.get("department_to") : users.findById((UUID) r.get("person_user_id")).map(UserAccount::getDepartment).orElse(null);
-        if (name == null) return null;
+        if (name == null || name.isBlank()) return heldDepartment((UUID) r.get("person_user_id"));
         return jdbc.queryForList("select id from departments where lower(trim(name)) = lower(trim(?))", UUID.class, name).stream().findFirst().orElse(null);
+    }
+
+    /** The department a person of senior management without a department of their own is kept under (the QA department of Training Properties, DEC-TRAINING-2026-12-12-01). */
+    private UUID heldDepartment(UUID person) {
+        return jdbc.queryForList("select hr.department_id from training_person_positions hp join training_job_roles hr on hr.id = hp.position_id and hr.holder_user_id = ? where hp.person_user_id = ? and hp.valid_to is null and hr.department_id is not null limit 1",
+                UUID.class, person, person).stream().findFirst().orElse(null);
+    }
+
+    /** Whether the review reads the matrix of a department the person belongs to: the general rows of a department are not for a person kept under it without belonging to it. */
+    private boolean ownDepartment(Map<String, Object> r) {
+        if (r.get("department_to") != null) return true;
+        return users.findById((UUID) r.get("person_user_id")).map(u -> u.getDepartment() != null && !u.getDepartment().isBlank()).orElse(false);
     }
 
     private List<Map<String, Object>> requirements(UUID id, Map<String, Object> r) {
@@ -465,10 +483,10 @@ public class TrainingPersonnelReviewService {
             select coalesce(d.document_number, training_topic_key(e.topic_text)) as key, coalesce(e.topic_text, d.document_name) as title, e.topic_text, d.document_number, e.annual_required, e.row_group, e.row_no
               from training_effective_requirements e left join documents d on d.id = e.document_id
              where e.department_id = ?
-               and (e.all_employees or exists (select 1 from training_matrix_cells c join training_job_roles jr on jr.id = c.position_id
+               and ((e.all_employees and (e.row_group <> 'DEPARTMENT_GENERAL' or ?)) or exists (select 1 from training_matrix_cells c join training_job_roles jr on jr.id = c.position_id
                                                  where c.row_id = e.id and jr.department_id = e.department_id and c.position_id in (select training_review_job_roles(?))))
              order by case e.row_group when 'FACTORY_GENERAL' then 0 when 'DEPARTMENT_GENERAL' then 1 else 2 end, e.row_no
-            """, department, id);
+            """, department, ownDepartment(r), id);
     }
 
     private static String trainingCode(String key) {
@@ -590,7 +608,7 @@ public class TrainingPersonnelReviewService {
         UUID person = (UUID) r.get("person_user_id");
         // One session for each training unit (SOP.0003 5.1: HR teaches the company rules and safety, QA the general principles of GMP, the related department the job itself); a topic
         // whose row of the matrix has no unit stays with the others of its group, as before the unit existed.
-        UUID departmentId = jdbc.queryForList("select d.id from departments d join app_users u on lower(trim(u.department)) = lower(trim(d.name)) where u.id = ?", UUID.class, person).stream().findFirst().orElse(null);
+        UUID departmentId = jdbc.queryForList("select d.id from departments d join app_users u on lower(trim(u.department)) = lower(trim(d.name)) where u.id = ?", UUID.class, person).stream().findFirst().orElseGet(() -> heldDepartment(person));
         Map<String, List<TrainingActivityService.TopicRequest>> byUnit = new java.util.LinkedHashMap<>();
         for (String key : List.of("HR", "QA", "RELATED", "G:FACTORY_GENERAL", "G:DEPARTMENT_GENERAL", "G:SOP")) byUnit.put(key, new ArrayList<>());
         for (String group : List.of("FACTORY_GENERAL", "DEPARTMENT_GENERAL", "SOP")) {

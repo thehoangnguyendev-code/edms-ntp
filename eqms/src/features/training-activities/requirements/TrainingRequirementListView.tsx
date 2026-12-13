@@ -1,11 +1,13 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useViewState } from "@/hooks/useViewState";
+import { useAuth } from "@/contexts/AuthContext";
+import { TabNav } from "@/components/ui/tabs/TabNav";
 import { usePersistedState } from "@/hooks/usePersistedState";
 import { resettingDates, useDateRange, useDepartmentOptions } from "@/hooks/listFilters";
 import { useNavigate } from "react-router-dom";
 import { MoreVertical } from "lucide-react";
 import {
   IconCheck,
-  IconChecklist,
   IconChecks,
   IconFileTypeDocx,
   IconFileTypePdf,
@@ -26,7 +28,6 @@ import { FormModal } from "@/components/ui/modal/FormModal";
 import { FormField } from "@/components/ui/form/responsiveForm";
 import { Input } from "@/components/training/trainingFields";
 import { Select } from "@/components/ui/select/Select";
-import { Checkbox } from "@/components/ui/checkbox/Checkbox";
 import { MandatoryTopicsDialog } from "./MandatoryTopicsDialog";
 import {
   DataTable,
@@ -36,7 +37,6 @@ import {
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { useToast } from "@/components/ui/toast/Toast";
-import { TrainingDateField } from "@/components/training/TrainingDateField";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useServerTable } from "@/hooks/useServerTable";
 import {
@@ -46,7 +46,7 @@ import {
 import {
   trainingError,
   trainingFormsApi,
-  trainingRequirementsApi,
+  trainingRequirementsApi, type TrainingReviewMonth,
   type TrainingFormFormat,
   type TrainingRequirementSummary,
 } from "@/api/trainingActivities";
@@ -58,8 +58,7 @@ import {
   TRAINING_PAGES,
   when,
 } from "@/utils/labels/trainingLabels";
-import { tr } from "@/i18n";
-import { useWaitingForMe } from "@/hooks/useWaitingForMe";
+import { tr, trFormat } from "@/i18n";
 import { statusColors } from "@/components/ui/badge/statusColors";
 import type { BadgeColor } from "@/components/ui/badge/Badge";
 
@@ -67,15 +66,15 @@ export const REQUIREMENT_STATUS_LABEL: Record<string, string> = localized({
   DRAFT: "Draft",
   PENDING_REVIEW: "Pending Review",
   PENDING_APPROVAL: "Pending Approval",
-  APPROVED: "Approved",
+  EFFECTIVE: "Effective",
 });
-export const REQUIREMENT_STATUS_COLOR = statusColors("DRAFT", "PENDING_REVIEW", "PENDING_APPROVAL", "APPROVED") as Record<string, BadgeColor>;
+export const REQUIREMENT_STATUS_COLOR = statusColors("DRAFT", "PENDING_REVIEW", "PENDING_APPROVAL", "EFFECTIVE") as Record<string, BadgeColor>;
 const KIND_LABEL: Record<string, string> = {
-  ANNUAL: "Annual",
-  SOP_PERIODIC: "SOP periodic review",
+  ANNUAL: "Annual training",
+  SOP_PERIODIC: "Periodic SOP training",
 };
 
-/** Training requirements (APD.0118): the plan of the trainings of a year, reviewed and approved with signatures. */
+/** Training requirements (APD.0118): the plan of the trainings of a year, submitted and approved with signatures. */
 export function TrainingRequirementListView() {
   const navigate = useNavigate();
   const { showToast } = useToast();
@@ -90,11 +89,18 @@ export function TrainingRequirementListView() {
   const createdRange = useDateRange("training.requirements.created", "Created Date Range");
   const [error, setError] = useState("");
   const [creating, setCreating] = useState(false);
-  const [year, setYear] = useState(String(new Date().getFullYear()));
+  // the annual requirement is prepared in one year for the next
+  const [year, setYear] = useState(String(new Date().getFullYear() + 1));
   const [kind, setKind] = useState("ANNUAL");
-  const [plantWide, setPlantWide] = useState(false);
   const [mandatory, setMandatory] = useState(false);
   const [reviewDone, setReviewDone] = useState("");
+  // the months that have reviewed SOPs waiting; the value of an option is the day of the last review of the month
+  const [reviewMonths, setReviewMonths] = useState<TrainingReviewMonth[]>([]);
+  useEffect(() => {
+    if (!creating || kind !== "SOP_PERIODIC") return;
+    setReviewDone("");
+    trainingRequirementsApi.reviewMonths().then(setReviewMonths).catch((e) => setError(trainingError(e)));
+  }, [creating, kind]);
   const [busy, setBusy] = useState(false);
   const menu = usePortalDropdown();
 
@@ -106,19 +112,44 @@ export function TrainingRequirementListView() {
       }),
     [],
   );
-  const waiting = useWaitingForMe("training-requirements", () => table.setCurrentPage(1));
+  const { user } = useAuth() as { user?: { id?: string; fullName?: string } };
+  const me = user?.id ?? "";
+  const [tab, setTab] = useViewState<"all" | "review" | "approve">("TrainingRequirementListView.tab", "all");
+  // On a Pending tab the filter of that step starts with the signed-in person; choosing another person, or All, replaces it until the tab changes.
+  const [pickedReviewer, setPickedReviewer] = useState<string>();
+  const [pickedApprover, setPickedApprover] = useState<string>();
+  const reviewerId = pickedReviewer ?? (tab === "review" ? me : "");
+  const approverId = pickedApprover ?? (tab === "approve" ? me : "");
+  const tabStatus = tab === "review" ? "PENDING_REVIEW" : tab === "approve" ? "PENDING_APPROVAL" : "";
+  const [people, setPeople] = useState<Awaited<ReturnType<typeof trainingRequirementsApi.listPeople>>>();
   const extra = useMemo(() => ({
-    status: status || undefined, kind: kindFilter || undefined, departmentId: departmentId || undefined, year: yearFilter || undefined,
+    status: (tabStatus || status) || undefined, reviewerId: reviewerId || undefined, approverId: approverId || undefined, kind: kindFilter || undefined, departmentId: departmentId || undefined, year: yearFilter || undefined,
     ...dueRange.params("dueFrom", "dueTo"), ...createdRange.params("createdFrom", "createdTo"),
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [status, kindFilter, departmentId, yearFilter, dueRange.from, dueRange.to, createdRange.from, createdRange.to]);
+  }), [tabStatus, status, reviewerId, approverId, kindFilter, departmentId, yearFilter, dueRange.from, dueRange.to, createdRange.from, createdRange.to]);
   const table = useServerTable<TrainingRequirementSummary>({ persistKey: "training.requirements", liveTypes: ["TRAINING"],
     fetcher,
     defaultSortBy: "year",
     defaultSortDirection: "desc",
-    extraParams: { ...extra, ...waiting.params },
+    extraParams: extra,
     initialItemsPerPage: 10,
   });
+
+  useEffect(() => {
+    trainingRequirementsApi.listPeople().then(setPeople).catch(() => setPeople(undefined));
+  }, [table.items]);
+  const changeTab = (next: string) => {
+    setTab(next as "all" | "review" | "approve");
+    setPickedReviewer(undefined);
+    setPickedApprover(undefined);
+    table.setCurrentPage(1);
+  };
+  const personOptions = (list: { id: string; name: string }[] | undefined) => {
+    const options = (list ?? []).map((p) => ({ label: p.name, value: p.id }));
+    // the signed-in person is offered even before anything names them, so the filter shows a name and never an id
+    if (me && !options.some((o) => o.value === me)) options.push({ label: user?.fullName ?? "", value: me });
+    return [{ label: "All", value: "" }, ...options];
+  };
 
   const sorted = (key: string) => ({ direction: table.sortConfig.key === key ? table.sortConfig.direction : undefined, onSort: () => table.handleSort(key) });
 
@@ -144,7 +175,7 @@ export function TrainingRequirementListView() {
     },
     { id: "year", header: "Year", sort: sorted("year"), cell: (r) => r.year },
     { id: "kind", header: "Type", sort: sorted("kind"), cell: (r) => (KIND_LABEL[r.kind] ? tr(KIND_LABEL[r.kind]) : r.kind) },
-    { id: "department", header: "Department", sort: sorted("department"), cell: (r) => r.departmentName },
+    { id: "department", header: "Department", sort: sorted("department"), cell: (r) => (r.plantWide ? tr("Whole plant") : r.departmentName) },
     { id: "lines", header: "Lines", sort: sorted("lines"), cell: (r) => r.lineCount },
     { id: "due", header: "Due Date", sort: sorted("dueBy"), cell: (r) => day(r.dueBy) },
     { id: "createdBy", header: "Opened By", sort: sorted("createdByName"), cell: (r) => r.createdByName ?? "—" },
@@ -192,8 +223,9 @@ export function TrainingRequirementListView() {
   const filters: ReportSelectFilter[] = [
     {
       id: "status",
+      disabled: Boolean(tabStatus),
       label: "Status",
-      value: status,
+      value: tabStatus || status,
       options: [
         { label: "All", value: "" },
         ...Object.entries(REQUIREMENT_STATUS_LABEL).map(([value, label]) => ({
@@ -206,6 +238,8 @@ export function TrainingRequirementListView() {
         table.setCurrentPage(1);
       },
     },
+    { id: "reviewer", label: "Reviewer", value: reviewerId, options: personOptions(people?.reviewers), onChange: (v) => { setPickedReviewer(v); table.setCurrentPage(1); } },
+    { id: "approver", label: "Approver", value: approverId, options: personOptions(people?.approvers), onChange: (v) => { setPickedApprover(v); table.setCurrentPage(1); } },
     { id: "kind", label: "Type", value: kindFilter, options: [{ label: "All", value: "" }, ...Object.entries(KIND_LABEL).map(([value, label]) => ({ label, value }))], onChange: (v) => { setKindFilter(v); table.setCurrentPage(1); } },
     { id: "department", label: "Department", value: departmentId, options: [{ label: "All", value: "" }, ...departments], onChange: (v) => { setDepartmentId(v); table.setCurrentPage(1); } },
     { id: "year", label: "Year", value: yearFilter, options: [{ label: "All", value: "" }, ...Array.from({ length: 6 }, (_x, i) => String(new Date().getFullYear() + 1 - i)).map((y) => ({ label: y, value: y }))], onChange: (v) => { setYearFilter(v); table.setCurrentPage(1); } },
@@ -215,10 +249,9 @@ export function TrainingRequirementListView() {
     setBusy(true);
     try {
       const created = await trainingRequirementsApi.create({
-        year: Number(year),
+        year: kind === "ANNUAL" ? Number(year) : undefined,
         kind,
         reviewCompletedOn: kind === "SOP_PERIODIC" ? reviewDone || undefined : undefined,
-        plantWide: kind === "ANNUAL" && plantWide ? true : undefined,
       });
       showToast({
         type: "success",
@@ -226,7 +259,7 @@ export function TrainingRequirementListView() {
         message: created.requestNo,
       });
       setCreating(false);
-      navigate(`/training-management/requirements/${created.id}`);
+      navigate(`/training-management/requirements/${created.id}/new`);
     } catch (e) {
       showToast({
         type: "error",
@@ -262,9 +295,20 @@ export function TrainingRequirementListView() {
           {error}
         </p>
       )}
-      {waiting.node}
       {mandatory && <MandatoryTopicsDialog onClose={() => setMandatory(false)} />}
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <TabNav
+          tabs={[{ id: "all", label: tr("All Requirements") }, { id: "review", label: tr("Pending Review"), count: people?.pendingReview }, { id: "approve", label: tr("Pending Approval"), count: people?.pendingApproval }]}
+          activeTab={tab}
+          onChange={changeTab}
+          variant="underline"
+          ariaLabel={tr("Training Requirements")}
+          tabIdPrefix="requirements-tab"
+          panelIdPrefix="requirements-panel"
+        />
+        <div id={`requirements-panel-${tab}`} role="tabpanel" aria-labelledby={`requirements-tab-${tab}`} className="min-w-0">
       <ReportListToolbar
+        framed={false}
         searchPlaceholder={tr("Search request number…")}
         search={table.searchQuery}
         onSearch={(v) => {
@@ -273,9 +317,11 @@ export function TrainingRequirementListView() {
         }}
         filters={filters}
         dates={resettingDates([dueRange.filter, createdRange.filter], () => table.setCurrentPage(1))}
-        hasActiveFilters={Boolean(status || kindFilter || departmentId || yearFilter || dueRange.isSet || createdRange.isSet || table.searchQuery)}
+        hasActiveFilters={Boolean(status || pickedReviewer !== undefined || pickedApprover !== undefined || kindFilter || departmentId || yearFilter || dueRange.isSet || createdRange.isSet || table.searchQuery)}
         onClear={() => {
           setStatus("");
+          setPickedReviewer(undefined);
+          setPickedApprover(undefined);
           setKindFilter("");
           setDepartmentId("");
           setYearFilter("");
@@ -313,6 +359,8 @@ export function TrainingRequirementListView() {
           }
         />
       </ReportListToolbar>
+        </div>
+      </div>
       <PortalDropdownMenu
         isOpen={!!actionRow}
         onClose={menu.close}
@@ -341,7 +389,7 @@ export function TrainingRequirementListView() {
               {
                 show: actionRow.actions?.review,
                 icon: <IconCheck className="h-4 w-4" />,
-                label: tr("Review Training Requirement"),
+                label: tr("Review Requirement"),
                 run: () =>
                   navigate(
                     `/training-management/requirements/${actionRow.id}/review`,
@@ -350,7 +398,7 @@ export function TrainingRequirementListView() {
               {
                 show: actionRow.actions?.approve,
                 icon: <IconChecks className="h-4 w-4" />,
-                label: tr("Approve Training Requirement"),
+                label: tr("Approve Requirement"),
                 run: () =>
                   navigate(
                     `/training-management/requirements/${actionRow.id}/approve`,
@@ -399,22 +447,13 @@ export function TrainingRequirementListView() {
         onClose={() => setCreating(false)}
         onConfirm={() => void create()}
         title={tr("New Training Requirement")}
-        description={tr("A draft for your department. The request number is issued by the system.")}
+        description={tr("Quality Assurance prepares it for the whole plant. The request number is issued by the system.")}
         confirmText={tr("Create draft")}
         isLoading={busy}
-        confirmDisabled={!year || (kind === "SOP_PERIODIC" && !reviewDone)}
+        confirmDisabled={kind === "SOP_PERIODIC" ? !reviewDone : !year}
         size="md"
       >
         <div className="grid gap-4">
-          <FormField label={tr("Year")} required>
-            <Input
-              type="number"
-              min={2000}
-              max={2100}
-              value={year}
-              onChange={(e) => setYear(e.target.value)}
-            />
-          </FormField>
           <FormField label={tr("Type")} required>
             <Select
               value={kind}
@@ -426,12 +465,28 @@ export function TrainingRequirementListView() {
               }))}
             />
           </FormField>
-          {kind === "ANNUAL" && hasPermission("training.code.allocate") && (
-            <Checkbox id="requirement-plant-wide" label={tr("One requirement for the whole plant")} checked={plantWide} onChange={setPlantWide} />
+          {kind === "ANNUAL" && (
+            <FormField label={tr("Year")} required hint={tr("It is approved by the due date set in Training Properties (31 December by default) of the year before.")}>
+              <Input
+                type="number"
+                min={2000}
+                max={2100}
+                value={year}
+                onChange={(e) => setYear(e.target.value)}
+              />
+            </FormField>
           )}
           {kind === "SOP_PERIODIC" && (
-            <FormField label={tr("Date the review of the SOPs was completed")} required hint={tr("The requirement is prepared and approved at the latest on the last day of that month. The due date is set from it.")}>
-              <TrainingDateField value={reviewDone} onChange={setReviewDone} label="" />
+            <FormField label={tr("Month the review of the SOPs was completed")} required hint={reviewMonths.length === 0
+              ? tr("No reviewed SOP is waiting for a periodic requirement. Record the periodic review of a SOP first.")
+              : tr("The requirement is prepared and approved at the latest on the last day of that month. The due date is set from it.")}>
+              <Select
+                value={reviewDone}
+                enableSearch={false}
+                onChange={(value) => setReviewDone(String(value))}
+                placeholder={tr("Choose")}
+                options={reviewMonths.map((m) => ({ value: m.lastReviewedOn, label: trFormat("{month}: {count} reviewed SOP(s)", { month: `${m.month.slice(5, 7)}/${m.month.slice(0, 4)}`, count: m.count }) }))}
+              />
             </FormField>
           )}
         </div>

@@ -11,7 +11,7 @@ const TrainingActivityCreateView = lazy(() => import('@/features/training-activi
 const TrainingActivityDetailView = lazy(() => import('@/features/training-activities/activities/TrainingActivityDetailView').then(m => ({ default: m.TrainingActivityDetailView })));
 const TrainingAssessmentListView = lazy(() => import('@/features/training-activities/assessments/TrainingAssessmentListView').then(m => ({ default: m.TrainingAssessmentListView })));
 const TrainingAssessmentDetailView = lazy(() => import('@/features/training-activities/assessments/TrainingAssessmentDetailView').then(m => ({ default: m.TrainingAssessmentDetailView })));
-const TrainingMatrixLandingView = lazy(() => import('@/features/training-activities/matrices/TrainingMatrixLandingView').then(m => ({ default: m.TrainingMatrixLandingView })));
+const TrainingMatrixListView = lazy(() => import('@/features/training-activities/matrices/TrainingMatrixListView').then(m => ({ default: m.TrainingMatrixListView })));
 const TrainingMatrixVersionView = lazy(() => import('@/features/training-activities/matrices/TrainingMatrixVersionView').then(m => ({ default: m.TrainingMatrixVersionView })));
 const DocumentImpactAssessmentView = lazy(() => import('@/features/training-activities/matrices/DocumentImpactAssessmentView').then(m => ({ default: m.DocumentImpactAssessmentView })));
 const TrainingRecordsView = lazy(() => import('@/features/training-activities/records/TrainingRecordsView').then(m => ({ default: m.TrainingRecordsView })));
@@ -95,8 +95,11 @@ export function trainingRoutes() {
       <Route path="tests-library/new" element={guardedTrainingElement(ASSESSMENT_MANAGE_PERMISSIONS, <TrainingAssessmentDetailView isNew />)} />
       <Route path="tests-library/:assessmentId" element={guardedTrainingElement(ASSESSMENT_PERMISSIONS, <TrainingAssessmentDetailView />)} />
       <Route path="tests-library/:assessmentId/edit" element={guardedTrainingElement(ASSESSMENT_MANAGE_PERMISSIONS, <TrainingAssessmentDetailView mode="edit" />)} />
-      <Route path="matrix" element={guardedTrainingElement("training.matrix.view", <TrainingMatrixLandingView />)} />
+      <Route path="matrix" element={guardedTrainingElement("training.matrix.view", <TrainingMatrixListView />)} />
       <Route path="matrix/:versionId" element={guardedTrainingElement("training.matrix.view", <TrainingMatrixVersionView />)} />
+      {(["new", "edit", "upgrade", "review", "task"] as const).map((mode) => (
+        <Route key={mode} path={`matrix/:versionId/${mode}`} element={guardedTrainingElement("training.matrix.view", <TrainingMatrixVersionView mode={mode} />)} />
+      ))}
       <Route path="document-impact-assessment" element={guardedTrainingElement("training.matrix.view", <DocumentImpactAssessmentView />)} />
       <Route path="document-impact-assessment/:distributionId" element={guardedTrainingElement("training.matrix.view", <DocumentImpactAssessmentDetailView />)} />
       {/* The screen was called Document Trainings: the address in notifications already sent, in bookmarks and in the last route of a person still works. */}
@@ -114,9 +117,11 @@ export function trainingRoutes() {
       <Route path="record-exports" element={guardedTrainingElement("training.record.export", <TrainingRecordExportsView />)} />
       <Route path="requirements" element={guardedTrainingElement("training.requirement.view", <TrainingRequirementListView />)} />
       <Route path="requirements/:requirementId" element={<Suspense fallback={<LoadingFallback />}><TrainingRequirementDetailView /></Suspense>} />
-      <Route path="requirements/:requirementId/edit" element={<Suspense fallback={<LoadingFallback />}><TrainingRequirementDetailView mode="edit" /></Suspense>} />
+      <Route path="requirements/:requirementId/new" element={<Suspense fallback={<LoadingFallback />}><TrainingRequirementDetailView mode="new" /></Suspense>} />
       <Route path="requirements/:requirementId/review" element={<Suspense fallback={<LoadingFallback />}><TrainingRequirementDetailView mode="review" /></Suspense>} />
+      <Route path="requirements/:requirementId/edit" element={<Suspense fallback={<LoadingFallback />}><TrainingRequirementDetailView mode="edit" /></Suspense>} />
       <Route path="requirements/:requirementId/approve" element={<Suspense fallback={<LoadingFallback />}><TrainingRequirementDetailView mode="approve" /></Suspense>} />
+      <Route path="requirements/:requirementId/task" element={<Suspense fallback={<LoadingFallback />}><TrainingRequirementDetailView mode="task" /></Suspense>} />
       <Route path="requirements/:requirementId/track" element={<Suspense fallback={<LoadingFallback />}><TrainingRequirementDetailView mode="track" /></Suspense>} />
       <Route path="legacy-evidence" element={guardedTrainingElement("training.activity.view", <TrainingLegacyEvidenceView />)} />
       <Route path="compliance" element={guardedTrainingElement("training.compliance.view", <TrainingComplianceView />)} />

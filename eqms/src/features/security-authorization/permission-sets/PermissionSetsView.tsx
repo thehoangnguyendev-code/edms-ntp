@@ -1,10 +1,9 @@
 import { useUrlStateSync } from "@/hooks/useUrlStateSync";
-import { optionText } from "@/components/ui/select/Select";
 import { useViewState } from "@/hooks/useViewState";
 import { downloadTableExport, type TableExportOptions } from '@/api/tableExport';
 import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Copy, Download, Import, Plus, Search, Trash2, X, Check, MoreVertical, ChevronUp, ChevronDown } from "lucide-react";
+import { Copy, Download, Import, Plus, Search, Trash2, X, MoreVertical, ChevronUp, ChevronDown } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { DesktopSelectFilters } from '@/components/ui/filter/DesktopSelectFilters';
 import { useBranding } from '@/components/branding/BrandLogo';
@@ -17,7 +16,8 @@ import { Badge } from "@/components/ui/badge/Badge";
 import { flagColor } from "@/utils/status";
 import { Select, type SelectOption } from "@/components/ui/select/Select";
 import { DateRangePicker } from "@/components/ui/datetime-picker/DateRangePicker";
-import { FilterDrawer, FilterAccordionItem } from "@/components/ui/filter/FilterDrawer";
+import { FilterDrawer } from "@/components/ui/filter/FilterDrawer";
+import { rangeSummary, selectionSummary } from "@/components/ui/filter/filterSummary";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { DataTable, useCustomColumnLayout, type DataTableAction, type DataTableColumn } from "@/components/ui/table/DataTable";
@@ -132,7 +132,6 @@ export const PermissionSetsView: React.FC = () => {
   const [listOptions, setListOptions] = useState<Record<string, string[]>>({});
 
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
-  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(["status"]));
   const importInputRef = useRef<HTMLInputElement | null>(null);
 
   const handleSort = (key: string) => {
@@ -189,14 +188,6 @@ export const PermissionSetsView: React.FC = () => {
       .catch(() => setListOptions({}));
   }, [canViewPermissionSets]);
 
-  const toggleSection = (id: string) => {
-    setExpandedSections((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
 
   const moduleOptions: SelectOption[] = [
     { label: "All", value: "ALL" },
@@ -304,13 +295,6 @@ export const PermissionSetsView: React.FC = () => {
     }
   };
 
-  const getOptionClassName = (isActive: boolean) =>
-    cn(
-      "flex items-center justify-between px-4 py-2.5 rounded-lg border transition-all",
-      isActive
-        ? "bg-white border-emerald-500 text-emerald-700 font-semibold shadow-sm shadow-emerald-100/50"
-        : "bg-white border-slate-200 text-slate-500 font-medium hover:border-slate-200"
-    );
 
   const isInitialLoading = loading && !initialLoaded;
   const isTableLoading = loading && initialLoaded;
@@ -615,80 +599,16 @@ export const PermissionSetsView: React.FC = () => {
         isOpen={isFilterDrawerOpen}
         onClose={() => setIsFilterDrawerOpen(false)}
         onClear={clearFilters}
-        onApply={() => setIsFilterDrawerOpen(false)}
-      >
-        <FilterAccordionItem label={tr("Status")} isExpanded={expandedSections.has("status")} onToggle={() => toggleSection("status")}>
-          <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-            {STATUS_OPTIONS.map((opt) => (
-              <button key={String(opt.value)} onClick={() => { setStatusFilter(String(opt.value)); setCurrentPage(1); }} className={getOptionClassName(statusFilter === opt.value)}>
-                <span className="text-xs">{optionText(opt)}</span>
-                {statusFilter === opt.value && <Check size={16} className="text-emerald-500" />}
-              </button>
-            ))}
-          </div>
-        </FilterAccordionItem>
-
-        <FilterAccordionItem label={tr("Type")} isExpanded={expandedSections.has("type")} onToggle={() => toggleSection("type")}>
-          <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-            {TYPE_OPTIONS.map((opt) => (
-              <button key={String(opt.value)} onClick={() => { setTypeFilter(String(opt.value)); setCurrentPage(1); }} className={getOptionClassName(typeFilter === opt.value)}>
-                <span className="text-xs">{optionText(opt)}</span>
-                {typeFilter === opt.value && <Check size={16} className="text-emerald-500" />}
-              </button>
-            ))}
-          </div>
-        </FilterAccordionItem>
-
-        <FilterAccordionItem label={tr("Module")} isExpanded={expandedSections.has("module")} onToggle={() => toggleSection("module")}>
-          <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-            {moduleOptions.map((opt) => (
-              <button key={String(opt.value)} onClick={() => { setModuleFilter(String(opt.value)); setCurrentPage(1); }} className={getOptionClassName(moduleFilter === opt.value)}>
-                <span className="text-xs">{optionText(opt)}</span>
-                {moduleFilter === opt.value && <Check size={16} className="text-emerald-500" />}
-              </button>
-            ))}
-          </div>
-        </FilterAccordionItem>
-
-        <FilterAccordionItem label={tr("Category")} isExpanded={expandedSections.has("category")} onToggle={() => toggleSection("category")}>
-          <div className="grid grid-cols-1 gap-2 pt-1 pb-4">
-            {categoryOptions.map((opt) => (
-              <button key={String(opt.value)} onClick={() => { setCategoryFilter(String(opt.value)); setCurrentPage(1); }} className={getOptionClassName(categoryFilter === opt.value)}>
-                <span className="text-xs">{optionText(opt)}</span>
-                {categoryFilter === opt.value && <Check size={16} className="text-emerald-500" />}
-              </button>
-            ))}
-          </div>
-        </FilterAccordionItem>
-
-        <FilterAccordionItem label={tr("Created Date Range")} isExpanded={expandedSections.has("created")} onToggle={() => toggleSection("created")}>
-          <div className="pt-2 pb-4">
-            <DateRangePicker
-              label={tr("Created Date Range")}
-              startDate={createdFrom}
-              endDate={createdTo}
-              onStartDateChange={(value) => { setCreatedFrom(value); setCurrentPage(1); }}
-              onEndDateChange={(value) => { setCreatedTo(value); setCurrentPage(1); }}
-              placeholder={tr("Select created date range")}
-              autoApply
-            />
-          </div>
-        </FilterAccordionItem>
-
-        <FilterAccordionItem label={tr("Last Updated Range")} isExpanded={expandedSections.has("updated")} onToggle={() => toggleSection("updated")}>
-          <div className="pt-2 pb-4">
-            <DateRangePicker
-              label={tr("Last Updated Range")}
-              startDate={updatedFrom}
-              endDate={updatedTo}
-              onStartDateChange={(value) => { setUpdatedFrom(value); setCurrentPage(1); }}
-              onEndDateChange={(value) => { setUpdatedTo(value); setCurrentPage(1); }}
-              placeholder={tr("Select last updated range")}
-              autoApply
-            />
-          </div>
-        </FilterAccordionItem>
-      </FilterDrawer>
+        fields={[
+          { id: "statusFilter", label: tr("Status"), value: statusFilter, options: STATUS_OPTIONS, onChange: (value: string) => setStatusFilter(String(value)) },
+          { id: "typeFilter", label: tr("Type"), value: typeFilter, options: TYPE_OPTIONS, onChange: (value: string) => setTypeFilter(String(value)) },
+          { id: "moduleFilter", label: tr("Module"), value: moduleFilter, options: moduleOptions, onChange: (value: string) => setModuleFilter(String(value)) },
+          { id: "categoryFilter", label: tr("Category"), value: categoryFilter, options: categoryOptions, onChange: (value: string) => setCategoryFilter(String(value)) },
+          { id: "createdFrom", type: "dateRange", label: tr("Created Date Range"), from: createdFrom, to: createdTo, onChange: (from, to) => { setCreatedFrom(from); setCreatedTo(to); }, placeholder: tr("Select created date range") },
+          { id: "updatedFrom", type: "dateRange", label: tr("Last Updated Range"), from: updatedFrom, to: updatedTo, onChange: (from, to) => { setUpdatedFrom(from); setUpdatedTo(to); }, placeholder: tr("Select last updated range") },
+        ]}
+        onApplied={() => setCurrentPage(1)}
+      />
 
       {cloneTarget && (
         <PermissionSetCloneModal

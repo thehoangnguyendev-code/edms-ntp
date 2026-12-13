@@ -76,8 +76,8 @@ public final class TrainingWorkflows {
             end("OBSOLETED", "Obsoleted"));
 
     /** An obsoleted assessment was effective before; an assessment that is being created (no status) is a draft. */
-    public static WorkflowProgressResponse assessment(String status) {
-        return new WorkflowProgressResponse(ASSESSMENT, indexOf(ASSESSMENT, status), List.of(), "OBSOLETED".equals(status) ? "Effective" : "");
+    public static WorkflowProgressResponse assessment(String status, boolean wasEffective) {
+        return new WorkflowProgressResponse(ASSESSMENT, indexOf(ASSESSMENT, status), List.of(), "OBSOLETED".equals(status) ? (wasEffective ? "Effective" : "Draft") : "");
     }
 
     // ---- Job assignment ----
@@ -103,7 +103,6 @@ public final class TrainingWorkflows {
     private static final List<WorkflowStepResponse> MATRIX_VERSION = List.of(
             step("DRAFT", "Draft"),
             step("PENDING_REVIEW", "Pending Review"),
-            step("PENDING_APPROVAL", "Pending Approval"),
             step("EFFECTIVE", "Effective"),
             end("OBSOLETED", "Obsoleted"));
 
@@ -131,7 +130,7 @@ public final class TrainingWorkflows {
             step("DRAFT", "Draft"),
             step("PENDING_REVIEW", "Pending Review"),
             step("PENDING_APPROVAL", "Pending Approval"),
-            step("APPROVED", "Approved"));
+            step("EFFECTIVE", "Effective"));
 
     public static WorkflowProgressResponse requirement(String status) {
         return running(REQUIREMENT, indexOf(REQUIREMENT, status));
