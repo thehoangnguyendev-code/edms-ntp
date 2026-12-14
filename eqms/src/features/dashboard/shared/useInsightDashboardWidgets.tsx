@@ -241,7 +241,7 @@ const SPECS: InsightSpec[] = [
   {
     key: 'training-gaps', title: 'Training gaps', width: 'half',
     headline: (d) => ({ value: d.value, caption: tr('to redo after a new revision'), tone: (d.value ?? 0) > 0 ? 'warn' : 'good' }),
-    buckets: [{ code: 'UPDATE_NEEDED', label: 'Update needed', tone: 'warn' }, { code: 'MISSING', label: 'Never done', tone: 'bad' }, { code: 'DUE', label: 'Yearly training due', tone: 'info' }],
+    buckets: [{ code: 'UPDATE_NEEDED', label: 'Update needed', tone: 'warn' }, { code: 'MISSING', label: 'Never done', tone: 'bad' }, { code: 'DUE', label: 'Training due again', tone: 'info' }],
     row: (item) => ({ id: item.id ?? item.label ?? '', title: item.label ?? '', badge: countBadge(item.count, '{count} people') }),
     notice: noDepartment, open: ROUTES.TRAINING.COMPLIANCE, empty: 'Nobody in your department owes a training.',
   },

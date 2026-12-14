@@ -47,7 +47,7 @@ const LIFECYCLE: Record<
   string,
   { label: string; color: "emerald" | "amber" | "slate" }
 > = {
-  ACTIVE: { label: "Active", color: "emerald" },
+  ACTIVE: { label: "Effective", color: "emerald" },
   PENDING_APPROVAL: { get label() { return tr("Pending Approval"); }, color: "amber" },
   DRAFT: { label: "Draft", color: "slate" },
   INACTIVE: { label: "Inactive", color: "slate" },
@@ -268,7 +268,7 @@ export function ReportTemplateDetailView({
                     label="Status"
                     value={
                       tr(lifecycle?.label ??
-                      (template.active ? "Active" : "Disabled"))
+                      (template.active ? "Effective" : "Disabled"))
                     }
                   />
                   {template.retiredAt && (
@@ -476,11 +476,11 @@ export function ReportTemplateDetailView({
             )}
             {template && inAdministration && can("cancel") && (
               <Button size="sm" variant="outline-emerald" className="whitespace-nowrap touch-manipulation" onClick={() => setRetiring("cancel")}>
-                {tr("Cancel Report Template")}</Button>
+                {tr("Cancel")}</Button>
             )}
             {template && inAdministration && can("obsolete") && (
-              <Button size="sm" variant="outline-emerald" className="whitespace-nowrap touch-manipulation" onClick={() => setRetiring("obsolete")}>
-                {tr("Obsolete Report Template")}</Button>
+              <Button size="sm" variant="default" className="whitespace-nowrap touch-manipulation" onClick={() => setRetiring("obsolete")}>
+                {tr("Obsolete")}</Button>
             )}
             {template && inAdministration && can("approve") && (
               <Button

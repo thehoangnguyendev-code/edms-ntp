@@ -67,7 +67,7 @@ const template = {
 
 /** The server's decision for the template: the listed actions are allowed, the others are not. */
 function allow(...allowed: string[]) {
-  const every = ["viewAuditTrail", "viewRevisions", "edit", "submitForApproval", "approve", "reject", "upgrade", "discardRevision", "disable", "enable", "delete", "createReport"];
+  const every = ["viewAuditTrail", "viewRevisions", "edit", "submitForApproval", "approve", "reject", "upgrade", "discardRevision", "disable", "enable", "delete", "createReport", "cancel", "obsolete"];
   vi.mocked(reportTemplatesApi.capabilities).mockResolvedValue({
     resourceType: "REPORT_TEMPLATE", resourceId: "DOCUMENT_STATUS", state: "ACTIVE",
     actions: Object.fromEntries(every.map((action) => [action, { allowed: allowed.includes(action) }])),
@@ -303,3 +303,14 @@ it("every template, whatever its use, shows the steps of its revision", async ()
     cleanup();
   }
 });
+
+it("names the commands that end a template by their verb, and shows an approved template as Effective", async () => {
+  allow("cancel", "obsolete");
+  vi.mocked(reportTemplatesApi.detail).mockResolvedValue({ ...template } as never);
+  renderAt("/report/template-management/DOCUMENT_STATUS/details", <ReportTemplateDetailView inAdministration />, "/report/template-management/:code/details");
+
+  expect((await screen.findByRole("button", { name: "Cancel" })).className).toContain("border-emerald-600");
+  expect(screen.getByRole("button", { name: "Obsolete" }).className).toContain("bg-emerald-600");
+  expect(screen.getByDisplayValue("Effective")).toBeInTheDocument();
+});
+

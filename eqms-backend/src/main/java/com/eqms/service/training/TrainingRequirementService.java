@@ -172,7 +172,25 @@ public class TrainingRequirementService {
 
     @Transactional(readOnly = true)
     public Map<String, Object> get(UserAccount actor, UUID id) {
-        Map<String, Object> r = visible(actor, id);
+        return detail(actor, visible(actor, id));
+    }
+
+    /**
+     * The requirement for reading on screen and as a printed form: also by a department that was sent a copy of it (SOP.0003 5.3.2). Everything else (the changes,
+     * the Audit Trail) keeps asking {@link #get}, which a copy does not open.
+     */
+    @Transactional(readOnly = true)
+    public Map<String, Object> open(UserAccount actor, UUID id) {
+        Map<String, Object> r = jdbc.queryForList("select * from training_requirements where id=?", id).stream().findFirst().orElseThrow(() -> new SecurityException(TrainingAccess.DENIED));
+        boolean own = access.has(actor, "training.requirement.view", "training.requirement.prepare", "training.requirement.review", "training.requirement.approve") && withinReach(actor, r);
+        if (!own && !TrainingCopyService.sentTo(jdbc, access, actor, TYPE, id)) throw new SecurityException(TrainingAccess.DENIED);
+        Map<String, Object> out = detail(actor, r);
+        if (!own) out.put("copyReader", true);
+        return out;
+    }
+
+    private Map<String, Object> detail(UserAccount actor, Map<String, Object> r) {
+        UUID id = (UUID) r.get("id");
         Map<String, Object> out = TrainingRows.camel(r);
         out.put("departmentName", jdbc.queryForObject("select name from departments where id=?", String.class, r.get("department_id")));
         for (String column : List.of("created_by", "prepared_by", "reviewed_by", "approved_by", "rejected_by")) {

@@ -64,24 +64,33 @@ public class TrainingMatrixCompletionService {
      */
     public static final UUID ALL_EMPLOYEES = new UUID(0L, 1L);
 
+    /** A row that comes from the matrix of one senior manager (%s is the version id of the row). */
+    private static final String SENIOR_MATRIX_ROW = """
+        exists (select 1 from training_matrix_versions sv join training_matrices sm on sm.id = sv.matrix_id and sm.scope = 'POSITION'
+                  join training_job_roles sp on sp.id = sm.position_id and sp.senior_management where sv.id = %s)""";
+
     /** Takes the department three times. */
     private static final String EVERY_PERSON = """
-        u.status = 'Active' and exists (select 1 from training_effective_requirements r where r.department_id = ? and (
+        u.status = 'Active' and not EXISTS_SENIOR and exists (select 1 from training_effective_requirements r where r.department_id = ? and not SENIOR_ROW and (
               exists (select 1 from training_matrix_cells c join training_person_positions tp on tp.position_id = c.position_id where c.row_id = r.id and tp.person_user_id = u.id and tp.valid_to is null)
            or (((r.all_employees and (r.row_group <> 'DEPARTMENT_GENERAL' or nullif(trim(u.department), '') is not null)) or r.factory) and (lower(trim(u.department)) = lower(trim((select name from departments where id = ?)))
                 or exists (select 1 from training_person_positions tp join training_job_roles p on p.id = tp.position_id where tp.person_user_id = u.id and tp.valid_to is null and p.department_id = ?)))))
-        """;
+        """.replace("EXISTS_SENIOR", TrainingPeople.HOLDS_SENIOR.formatted("u.id")).replace("SENIOR_ROW", SENIOR_MATRIX_ROW.formatted("r.version_id"));
 
-    /** The positions that have at least one row in the effective matrix of the department, and first the choice "All". */
+    /**
+     * The choices of the Work Position filter. For a department: the positions that have a row in its effective matrix, and first "All". For senior management:
+     * each senior manager's own matrix (SOP.0003 5.3.1), named by the title; the holder is added only when two share a title.
+     */
     @Transactional(readOnly = true)
-    public List<Map<String, Object>> positions(UserAccount actor, UUID departmentId) {
+    public List<Map<String, Object>> positions(UserAccount actor, UUID departmentId, boolean senior) {
+        if (senior) return seniorPositions(actor);
         UUID department = department(actor, departmentId);
         List<Map<String, Object>> out = new java.util.ArrayList<>();
         Map<String, Object> all = new LinkedHashMap<>();
         all.put("id", ALL_EMPLOYEES);
         all.put("code", "ALL");
         all.put("name", "All Work Positions");
-        all.put("rowCount", jdbc.queryForObject("select count(*) from training_effective_requirements r where r.department_id = ?", Integer.class, department));
+        all.put("rowCount", jdbc.queryForObject("select count(*) from training_effective_requirements r where r.department_id = ? and not " + SENIOR_MATRIX_ROW.formatted("r.version_id"), Integer.class, department));
         all.put("peopleCount", jdbc.queryForObject("select count(*) from app_users u where " + EVERY_PERSON + TrainingPeople.withoutSenior("u.id", actor, access.seesSeniorStatus(actor)), Integer.class, department, department, department));
         out.add(all);
         out.addAll(TrainingRows.camel(jdbc.queryForList("""
@@ -89,8 +98,31 @@ public class TrainingMatrixCompletionService {
                    (select count(*) from training_person_positions tp join app_users u on u.id = tp.person_user_id where tp.position_id = p.id and tp.valid_to is null and u.status = 'Active' /*SENIOR*/) as people_count
               from training_matrices m join training_matrix_versions v on v.matrix_id = m.id and v.status = 'EFFECTIVE'
               join training_matrix_rows r on r.version_id = v.id join training_matrix_cells c on c.row_id = r.id join training_job_roles p on p.id = c.position_id
-             where m.department_id = ? and m.scope in ('DEPARTMENT','POSITION') group by p.id, p.code, p.name order by p.name
+             where m.department_id = ? and m.scope in ('DEPARTMENT','POSITION') and not p.senior_management group by p.id, p.code, p.name order by p.name
             """.replace("/*SENIOR*/", TrainingPeople.withoutSenior("u.id", actor, access.seesSeniorStatus(actor))), department)));
+        return out;
+    }
+
+    private List<Map<String, Object>> seniorPositions(UserAccount actor) {
+        access.require(actor, "training.compliance.view");
+        boolean sees = access.seesSeniorStatus(actor);
+        List<Map<String, Object>> found = TrainingRows.camel(jdbc.queryForList("""
+            select p.id, p.code, coalesce(h.name, p.name) as name, p.name as full_name, p.department_id, count(distinct r.id) as row_count, 1 as people_count, p.holder_user_id
+              from training_matrices m join training_matrix_versions v on v.matrix_id = m.id and v.status = 'EFFECTIVE'
+              join training_matrix_rows r on r.version_id = v.id
+              join training_job_roles p on p.id = m.position_id and p.senior_management and p.is_active left join positions h on h.id = p.hr_position_id
+             where m.scope = 'POSITION' group by p.id, p.code, h.name, p.name, p.department_id, p.holder_user_id order by 3, 4
+            """));
+        List<Map<String, Object>> out = found.stream()
+                .filter(x -> sees || actor.getId().equals(x.get("holderUserId")))
+                .filter(x -> access.inScope(actor, (UUID) x.get("departmentId")))
+                .toList();
+        Map<Object, Long> titles = out.stream().collect(java.util.stream.Collectors.groupingBy(x -> x.get("name"), java.util.stream.Collectors.counting()));
+        out.forEach(x -> {
+            if (titles.get(x.get("name")) > 1) x.put("name", x.get("fullName"));
+            x.remove("fullName");
+            x.remove("holderUserId");
+        });
         return out;
     }
 
@@ -105,9 +137,9 @@ public class TrainingMatrixCompletionService {
         Map<String, Object> out = new LinkedHashMap<>();
         Map<String, Object> version = jdbc.queryForList("""
             select v.id, v.version_no, v.effective_at from training_matrix_versions v join training_matrices m on m.id = v.matrix_id
-             where m.department_id = ? and v.status = 'EFFECTIVE' and (m.scope = 'DEPARTMENT' or m.position_id = ? or (m.scope = 'POSITION' and ?::boolean))
+             where m.department_id = ? and v.status = 'EFFECTIVE' and (m.scope = 'DEPARTMENT' or m.position_id = ?)
              order by (m.position_id is null), m.code limit 1
-            """, department, positionId, ALL_EMPLOYEES.equals(positionId)).stream().findFirst().orElse(null);
+            """, department, positionId).stream().findFirst().orElse(null);
         out.put("hasEffectiveMatrix", version != null);
         if (version == null) return empty(out, safePage, safeLimit, safeColumnPage, safeColumnLimit);
         out.put("matrixVersionNo", version.get("version_no"));
@@ -121,9 +153,9 @@ public class TrainingMatrixCompletionService {
                    (select dr.requires_training from document_revisions dr where dr.document_id = d.id and dr.status_code = 'EFFECTIVE' order by dr.effective_date desc nulls last limit 1) as eff_requires
               from training_effective_requirements r left join training_matrix_cells c on c.row_id = r.id and c.position_id = ?
               left join documents d on d.id = r.document_id
-             where r.department_id = ? and (?::boolean or c.row_id is not null or r.factory)
+             where r.department_id = ? and (?::boolean or c.row_id is not null or r.factory) and not (?::boolean and SENIOR_ROW)
              order by case r.row_group when 'FACTORY_GENERAL' then 0 when 'DEPARTMENT_GENERAL' then 1 else 2 end, r.row_no
-            """, positionId, department, ALL_EMPLOYEES.equals(positionId));
+            """.replace("SENIOR_ROW", SENIOR_MATRIX_ROW.formatted("r.version_id")), positionId, department, ALL_EMPLOYEES.equals(positionId), ALL_EMPLOYEES.equals(positionId));
         if (rows.size() > MAX_ROWS) throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "TRAINING_MATRIX_TOO_LARGE");
 
         List<Object> args = new ArrayList<>();
@@ -248,6 +280,7 @@ public class TrainingMatrixCompletionService {
             data.add(entry);
         }
 
+        out.put("positionColumns", positionColumns(department, positionId, rows, people, data, (search != null && !search.isBlank()) || (status != null && !status.isBlank()) || gapsOnly));
         int from = (safePage - 1) * safeLimit;
         out.put("data", data.subList(Math.min(from, data.size()), Math.min(from + safeLimit, data.size())));
         out.put("pagination", Map.of("page", safePage, "limit", safeLimit, "total", data.size(), "totalPages", Math.max(1, (data.size() + safeLimit - 1) / safeLimit)));
@@ -272,6 +305,95 @@ public class TrainingMatrixCompletionService {
         out.put("summary", summary);
         out.put("columnPagination", Map.of("page", safeColumnPage, "limit", safeColumnLimit, "total", rows.size(), "totalPages", Math.max(1, (rows.size() + safeColumnLimit - 1) / safeColumnLimit)));
         return out;
+    }
+
+    /** The states of the people of one Work Position on one row, the one that most needs work first. */
+    private static final List<String> WORST_FIRST = List.of("REQUIRED", "UPDATE_NEEDED", "DUE", "IN_PROGRESS", "QUALIFIED");
+
+    /**
+     * The columns of the matrix as the forms of APD.0011 and APD.0118 lay it out: one per Work Position, not one per person. A cell says how the people who hold
+     * the position stand on the row. A row asks a position when it is ticked for it, is for all employees, or is a general row of the whole plant.
+     */
+    @SuppressWarnings("unchecked")
+    private List<Map<String, Object>> positionColumns(UUID department, UUID chosen, List<Map<String, Object>> rows, List<Map<String, Object>> people, List<Map<String, Object>> shown, boolean filtered) {
+        if (rows.isEmpty()) return List.of();
+        boolean all = ALL_EMPLOYEES.equals(chosen);
+        Map<UUID, Map<String, Object>> byId = new LinkedHashMap<>();
+        shown.forEach(e -> byId.put((UUID) e.get("personId"), e));
+        Map<UUID, List<UUID>> holders = new java.util.HashMap<>();
+        if (!byId.isEmpty()) {
+            for (Map<String, Object> held : jdbc.queryForList("select tp.person_user_id, tp.position_id from training_person_positions tp join app_users u on u.id = tp.person_user_id"
+                    + " where tp.valid_to is null and tp.person_user_id in (" + String.join(",", java.util.Collections.nCopies(byId.size(), "?")) + ") order by u.full_name", byId.keySet().toArray())) {
+                holders.computeIfAbsent((UUID) held.get("position_id"), k -> new ArrayList<>()).add((UUID) held.get("person_user_id"));
+            }
+        }
+        java.util.Set<String> ticked = new java.util.HashSet<>();
+        java.util.Set<UUID> wanted = new java.util.LinkedHashSet<>();
+        for (Map<String, Object> c : jdbc.queryForList("select position_id, row_id from training_matrix_cells where row_id in (" + String.join(",", java.util.Collections.nCopies(rows.size(), "?")) + ")",
+                rows.stream().map(r -> r.get("row_id")).toArray())) {
+            ticked.add(c.get("position_id") + "|" + c.get("row_id"));
+            wanted.add((UUID) c.get("position_id"));
+        }
+        wanted.addAll(holders.keySet());
+        if (!all) wanted = new java.util.LinkedHashSet<>(List.of(chosen));
+        if (wanted.isEmpty()) return List.of();
+        List<Object> args = new ArrayList<>(wanted);
+        String where = " where p.id in (" + String.join(",", java.util.Collections.nCopies(wanted.size(), "?")) + ")";
+        if (all) {
+            where += " and p.department_id = ? and not p.senior_management";
+            args.add(department);
+        }
+        List<Map<String, Object>> columns = new ArrayList<>();
+        for (Map<String, Object> position : jdbc.queryForList("select p.id, coalesce(h.name, p.name) as name from training_job_roles p left join positions h on h.id = p.hr_position_id and p.senior_management" + where + " order by p.name", args.toArray())) {
+            UUID positionId = (UUID) position.get("id");
+            List<UUID> members = holders.getOrDefault(positionId, List.of());
+            if (filtered && members.isEmpty()) continue;
+            Map<String, Object> cells = new LinkedHashMap<>();
+            int required = 0, done = 0;
+            for (Map<String, Object> row : rows) {
+                String rowId = String.valueOf(row.get("row_id"));
+                boolean tickedHere = ticked.contains(positionId + "|" + row.get("row_id"));
+                if (!tickedHere && !Boolean.TRUE.equals(row.get("all_employees")) && !Boolean.TRUE.equals(row.get("factory"))) continue;
+                List<Map<String, Object>> standing = new ArrayList<>();
+                int qualified = 0;
+                String worst = null;
+                for (UUID personId : members) {
+                    Map<String, Object> entry = byId.get(personId);
+                    String state = String.valueOf(((Map<String, Map<String, Object>>) entry.get("cells")).get(rowId).get("status"));
+                    if ("NOT_REQUIRED".equals(state)) continue;
+                    if ("QUALIFIED".equals(state)) qualified++;
+                    if (worst == null || WORST_FIRST.indexOf(state) < WORST_FIRST.indexOf(worst)) worst = state;
+                    Map<String, Object> named = new LinkedHashMap<>();
+                    named.put("personId", personId);
+                    named.put("fullName", entry.get("fullName"));
+                    named.put("employeeCode", entry.get("employeeCode"));
+                    named.put("status", state);
+                    standing.add(named);
+                }
+                Map<String, Object> cell = new LinkedHashMap<>();
+                // nobody holds the position: the row still asks it, as the tick on the form does
+                cell.put("status", worst);
+                cell.put("done", qualified);
+                cell.put("total", standing.size());
+                cell.put("people", standing);
+                cells.put(rowId, cell);
+                if (!standing.isEmpty()) {
+                    required++;
+                    if (qualified == standing.size()) done++;
+                }
+            }
+            Map<String, Object> column = new LinkedHashMap<>();
+            column.put("positionId", positionId);
+            column.put("name", position.get("name"));
+            column.put("peopleCount", members.size());
+            // whether the matrix itself asks anything of this position, apart from its rows for all employees
+            column.put("ticked", rows.stream().anyMatch(r -> ticked.contains(positionId + "|" + r.get("row_id"))));
+            column.put("done", done);
+            column.put("required", required);
+            column.put("cells", cells);
+            columns.add(column);
+        }
+        return columns;
     }
 
     private static Map<String, Object> newRowSummary() {
@@ -359,6 +481,9 @@ public class TrainingMatrixCompletionService {
         // The sentence that explains the state is written by the screen, in its language, from these facts.
         out.put("requiredRevision", standing.get("required_revision"));
         out.put("periodMonths", periodMonths);
+        out.put("dueRequestNo", "DUE".equals(state) && lastDone != null && row.get("dnum") != null
+                ? jdbc.queryForList("select request_no from training_periodic_requirement_due(?, ?, ?)", String.class, personId, row.get("dnum"), java.sql.Date.valueOf(lastDone)).stream().findFirst().orElse(null)
+                : null);
         out.put("lastDoneOn", lastDone == null ? null : lastDone.toString());
         out.put("lastRevision", lastRevision);
         out.put("lastTrainingNumber", last == null ? null : last.get("trainingNumber"));
@@ -379,6 +504,7 @@ public class TrainingMatrixCompletionService {
     private static Map<String, Object> empty(Map<String, Object> out, int page, int limit, int columnPage, int columnLimit) {
         out.put("data", List.of());
         out.put("columns", List.of());
+        out.put("positionColumns", List.of());
         out.put("summary", Map.of("people", 0, "ready", 0, "withGap", 0, "rows", Map.of()));
         out.put("pagination", Map.of("page", page, "limit", limit, "total", 0, "totalPages", 1));
         out.put("columnPagination", Map.of("page", columnPage, "limit", columnLimit, "total", 0, "totalPages", 1));

@@ -3186,3 +3186,55 @@ Phases 2 and 3 were approved by the owner on 2026-12-14 ("làm hết giai đoạ
 - QA sees the code and name of the reviewed SOPs without a permission to open the document. Uncontrolled copies are not extended.
 
 Change record: docs/validation/DOCUMENT_VALIDITY_2026_12_14_CHANGE_RECORD.md.
+
+## TRAINING-DUE-2026-12-14 — DEC-TRAINING-2026-12-14: when a SOP training falls due again, and two points of the training requirement
+
+Owner decisions, given in this conversation (2026-12-14: "đồng ý, làm đi"), from the reading of SOP.0003 (TRAINING_2.0.0), APD.0011 and APD.0118.
+
+- **D-1:** a matrix row marked "Annual training required = Yes" falls due twelve months after the last training of the person. Before, the period was the
+  periodic review cycle of the document.
+- **D-2:** a row marked "No" does not fall due by time. It falls due when an approved periodic training requirement (SOP_PERIODIC) of the person's
+  department (or of the whole plant) includes the SOP and the person has not been trained on it since the approval. Training clears it.
+- **D-3:** a training opened from a line of a requirement knows the SOP or topic of the line; its first session starts with it.
+- **D-4:** when a copy of an approved training requirement is sent to departments, the Department Head of each one gets an in-app notice and an e-mail
+  (SOP.0003 5.3.2). A department without an active head is named in the Audit Trail entry.
+- **Implementation judgment, to confirm:** D-2 also applies to rows marked "Yes" (a periodic requirement can make them due before the twelve months).
+- **Not decided, not built:** moving the training matrix into Document Control as a TRN document.
+
+Owner follow-up, the same day (screens of Matrix completion):
+
+- **D-5:** the matrix is read by Work Position, as the form of APD.0118: no employee name or code on the matrix itself. A person is named only after a cell is
+  pressed.
+- **D-6:** each senior manager has a matrix of their own, shown on its own ("Senior management"), not inside the matrix of the QA department. This changes
+  what the completion grid of a department showed under DEC-TRAINING-2026-12-12-01; the Compliance Summary and the Gap list still count those managers under QA.
+- **D-7:** on the requirement, the copies sent to departments are a tab beside Reviewers and Approvers, and stand first.
+- **Implementation judgments, to confirm:** a department matrix shows by default only the positions a row ticks (the others that somebody holds come back
+  with "Only Work Positions with a requirement" unticked); a cell held by several people shows the weakest of their states.
+
+- **D-8** (owner, 2026-12-14: "check how the SOP describes it and adjust"): SOP.0003 5.3.2 sends copies of the approved requirement to the relevant
+  departments "to serve as the basis for training implementation". A department that was sent a copy therefore reads that requirement (screen and printed
+  form), even when it belongs to another department: a person of that department who may view training requirements, and its Department Head without that
+  permission, who also confirms receipt. Read only: changes and the Audit Trail are not opened by a copy.
+
+Owner follow-ups on copies, commands and wording, the same day:
+
+- **D-9** (existing behaviour, kept): "Send a Copy" sends a requirement once to a department. The database refuses a second sending
+  (`ux_training_copy_once`); choosing a department again adds nothing. The sending and its Audit Trail entry are saved together, so a failed sending leaves
+  no half record and can simply be sent again.
+- **D-10** (owner): Copies Received shows Sent By, Sent On, Status, Received By and Received On as separate columns, and filters like the other lists (search,
+  Type, Status, From department, sent and received date ranges). The server applies them; they only narrow what the person may already see.
+- **D-11** (owner: "đồng ý với 2 đề xuất của bạn, làm đi"): **Remind** tells the current Department Head again about a copy that is not yet received. It does
+  not send a second copy. Recorded in the Audit Trail (verb "Send").
+- **D-12** (owner, same approval): a department without an active Department Head is not blocked. The sender is warned before sending, the row reads "No
+  Department Head", and it can be reminded once a head is set.
+- **D-13** (owner): "Send a Copy" stands with the command buttons at the foot of the requirement. Report Templates say "Cancel" and "Obsolete", and an
+  approved template reads "Effective" (display only; the stored code is unchanged).
+- **Implementation judgments, to confirm:** there is no automatic or periodic reminder of a copy and no limit on how often Remind is pressed; a copy of a job
+  assignment has no notification and no Remind.
+- **DEV only, not a rule for other environments** (owner approved): five Department Heads without access to the Training menu were given the profile
+  "Training Trainee (DEV test)", and the password of approver.test1 was reset. Before TEST/PROD, decide which access profile a Department Head needs:
+  "Training - Employee" alone opens no Training menu.
+- **Not in this commit:** the single-column alignment of the sidebar counts. It is built on DEV on top of another change of the sidebar that is not yet
+  committed, and goes in with that change.
+
+Change record: docs/validation/TRAINING_DUE_2026_12_14_CHANGE_RECORD.md.

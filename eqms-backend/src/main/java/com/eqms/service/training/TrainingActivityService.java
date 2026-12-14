@@ -384,6 +384,7 @@ public class TrainingActivityService {
             }
         }
         out.put("sessions", sessions);
+        if (activity.get("requirement_line_id") != null) out.put("requirementTopic", requirementTopic((UUID) activity.get("requirement_line_id")));
         out.put("participants", TrainingRows.camel(jdbc.queryForList(PARTICIPANT_SELECT + " order by p.full_name", id)));
         out.put("confirmations", TrainingRows.camel(jdbc.queryForList("""
             select c.id, c.kind, c.confirmed_at, c.remark, u.full_name as confirmed_by_name, c.department_id, d.name as department_name
@@ -977,6 +978,16 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
                 com.eqms.util.AuditChanges.diff(activityValues(activity.get("due_date"), activity.get("remarks"), activity.get("training_unit_name"), activity.get("vendor_ref")),
                         activityValues(request.dueDate(), request.remarks(), unit, vendor)));
         return get(actor, id);
+    }
+
+    /** What the line of the training requirement the activity was opened from is about: the first session starts with it, linked to the Effective revision of the SOP. */
+    private Map<String, Object> requirementTopic(UUID lineId) {
+        return jdbc.queryForList("""
+            select r.request_no, coalesce(l.topic_text, d.document_number || ' ' || d.document_name) as topic_text,
+                   (select dr.id from document_revisions dr where dr.document_id = l.document_id and dr.status_code = 'EFFECTIVE' limit 1) as document_revision_id
+              from training_requirement_lines l join training_requirements r on r.id = l.requirement_id left join documents d on d.id = l.document_id
+             where l.id = ?
+            """, lineId).stream().findFirst().map(TrainingRows::camel).orElse(null);
     }
 
     @Transactional

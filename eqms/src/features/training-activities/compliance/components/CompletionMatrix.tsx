@@ -1,6 +1,6 @@
-import { Fragment, useCallback, useEffect, useLayoutEffect, type ReactNode } from "react";
+import { Fragment, useEffect, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronDown, RefreshCw } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { EXPAND_CONTENT_MOTION, useExpandTransition } from "@/components/ui/table/expandMotion";
 import { TableMarkup } from "@/components/ui/table/tablePrimitives";
 import { useTableDragScroll } from "@/hooks/useTableDragScroll";
@@ -9,26 +9,27 @@ import { useGroupMotion, useMatrixFrame } from "@/features/training-activities/m
 import type { CompletionColumn } from "@/api/trainingActivities";
 import { tr } from "@/i18n";
 
-/** The next page of columns is asked for when the sideways scroll is this close to the end. */
-const NEAR_END = 360;
-
 const TH = "border-b border-r border-slate-200 px-2 py-2 text-center text-[10px] font-semibold uppercase tracking-wide md:text-xs";
 const TD = "border-b border-r border-slate-200 bg-white px-2 group-hover:bg-slate-50";
 // The same widths and pinning as the matrix of a Training Matrix version: below md nothing is pinned, three columns would fill a phone.
 const COL_NO = "w-8 min-w-8 md:w-12 md:min-w-12 md:sticky md:left-0";
 const COL_CODE = "w-[84px] min-w-[84px] md:w-[120px] md:min-w-[120px] md:sticky md:left-12";
 const COL_TITLE = "w-36 min-w-36 md:w-[260px] md:min-w-[260px] md:sticky md:left-[168px] matrix-edge-left";
+// The last column of the form of APD.0011 / APD.0118, pinned to the right so that it stays in view however many people stand before it.
+const COL_ANNUAL = "w-[88px] min-w-[88px] border-l md:w-[104px] md:min-w-[104px] md:sticky md:right-0";
 
 export interface MatrixHeader { key: string; className: string; content: ReactNode; title?: string; onMouseEnter?: () => void }
 
 /**
  * The frame of Matrix completion. It borrows the reading aids of the matrix of a Training Matrix version (pinned No, Code and Subject / Title, the three groups of
- * SOP.0003 5.3.1 that open and close) but shows only what completion needs (SOP.0003 5.3.8): who has done each item and who has not. An item that is trained
- * again every year carries a small mark. What stands to the right is the caller's. Nothing is calculated here.
+ * SOP.0003 5.3.1 that open and close) but shows only what completion needs (SOP.0003 5.3.8): who has done each item and who has not. What stands between the
+ * subject and the last column, "Annual training required", is the caller's. Nothing is calculated here.
  */
-export function CompletionMatrix({ rows, headers, renderCells, expandedRow, footer, tableClassName, columnClassName, loading, onNearEnd, listKey }: {
+export function CompletionMatrix({ rows, headers, groupHeader, renderCells, expandedRow, footer, tableClassName, columnClassName, loading, listKey }: {
   rows: CompletionColumn[];
   headers: MatrixHeader[];
+  /** One cell over all the headers of the caller ("Work Position" over the people). */
+  groupHeader?: ReactNode;
   /** The cells of one row of the matrix, one per header. */
   renderCells: (row: CompletionColumn) => ReactNode;
   /** A line under a row, for the row that is opened. */
@@ -39,8 +40,6 @@ export function CompletionMatrix({ rows, headers, renderCells, expandedRow, foot
   /** Width of each column of the caller, when they share the room left by the pinned columns. */
   columnClassName?: string;
   loading?: boolean;
-  /** The sideways scroll is near the end of the columns loaded: the caller loads more if there are more. */
-  onNearEnd?: () => void;
   /** Changes when the columns are another list, which then starts at its left edge. */
   listKey?: string;
 }) {
@@ -49,32 +48,33 @@ export function CompletionMatrix({ rows, headers, renderCells, expandedRow, foot
   useMatrixFrame(scrollerRef);
   const transition = useExpandTransition();
 
-  const askForMore = useCallback(() => {
-    const el = scrollerRef.current;
-    if (el && el.scrollLeft + el.clientWidth >= el.scrollWidth - NEAR_END) onNearEnd?.();
-  }, [onNearEnd, scrollerRef]);
   useEffect(() => { if (scrollerRef.current) scrollerRef.current.scrollLeft = 0; }, [listKey, scrollerRef]);
-  // Columns that do not fill the frame cannot be scrolled, so the next ones are asked for at once.
-  useLayoutEffect(() => { askForMore(); }, [askForMore, headers.length]);
 
-  const span = 3 + headers.length;
+  const span = 4 + headers.length;
+  const headerCells = headers.map((h) => <TableMarkup.HeaderCell key={h.key} title={h.title} onMouseEnter={h.onMouseEnter} className={`border-b border-r border-slate-200 px-1 py-2 align-middle md:px-2 ${h.className}`}>{h.content}</TableMarkup.HeaderCell>);
+  const rowSpan = groupHeader ? 2 : undefined;
   const numbered = new Map(GROUPS.flatMap((g) => rows.filter((r) => r.group === g.id)).map((r, i) => [r.rowId, i + 1]));
   return (
-    <div ref={scrollerRef} {...dragEvents} onScroll={askForMore} aria-busy={loading} className={`max-h-[70vh] overflow-auto rounded-xl border border-slate-200 bg-white shadow-sm [container-type:inline-size] transition-opacity ${isDragging ? "cursor-grabbing select-none" : "cursor-grab"} ${loading ? "opacity-60" : ""}`}>
+    <div ref={scrollerRef} {...dragEvents} aria-busy={loading} className={`max-h-[70vh] overflow-auto rounded-xl border border-slate-200 bg-white shadow-sm [container-type:inline-size] transition-opacity ${isDragging ? "cursor-grabbing select-none" : "cursor-grab"} ${loading ? "opacity-60" : ""}`}>
       <TableMarkup.Root className={`border-separate border-spacing-0 text-sm ${tableClassName}`} style={{ "--matrix-role-count": Math.max(headers.length, 1) } as React.CSSProperties}>
         {columnClassName && (
           <TableMarkup.ColumnGroup>
             <TableMarkup.Column /><TableMarkup.Column /><TableMarkup.Column />
             {headers.map((h) => <TableMarkup.Column key={h.key} className={columnClassName} />)}
+            <TableMarkup.Column />
           </TableMarkup.ColumnGroup>
         )}
         <TableMarkup.Head className="sticky top-0 z-30">
           <TableMarkup.Row>
-            <TableMarkup.HeaderCell className={`${TH} ${COL_NO} z-40 bg-slate-50 text-slate-600`}>{tr("No.")}</TableMarkup.HeaderCell>
-            <TableMarkup.HeaderCell className={`${TH} ${COL_CODE} z-40 md:px-3 bg-slate-50 text-slate-600`}>{tr("Code")}</TableMarkup.HeaderCell>
-            <TableMarkup.HeaderCell className={`${TH} ${COL_TITLE} z-40 md:px-3 bg-slate-50 text-slate-600`}>{tr("Subject / Title")}</TableMarkup.HeaderCell>
-            {headers.map((h) => <TableMarkup.HeaderCell key={h.key} title={h.title} onMouseEnter={h.onMouseEnter} className={`border-b border-r border-slate-200 px-1 py-2 align-middle md:px-2 ${h.className}`}>{h.content}</TableMarkup.HeaderCell>)}
+            <TableMarkup.HeaderCell rowSpan={rowSpan} className={`${TH} ${COL_NO} z-40 bg-slate-50 text-slate-600`}>{tr("No.")}</TableMarkup.HeaderCell>
+            <TableMarkup.HeaderCell rowSpan={rowSpan} className={`${TH} ${COL_CODE} z-40 md:px-3 bg-slate-50 text-slate-600`}>{tr("Code")}</TableMarkup.HeaderCell>
+            <TableMarkup.HeaderCell rowSpan={rowSpan} className={`${TH} ${COL_TITLE} z-40 md:px-3 bg-slate-50 text-slate-600`}>{tr("Subject / Title")}</TableMarkup.HeaderCell>
+            {groupHeader
+              ? <TableMarkup.HeaderCell colSpan={headers.length} className={`${TH} bg-emerald-50 text-emerald-900`}><span className="sticky left-3 block w-[min(100%,calc(100cqw-var(--matrix-fixed-width)))] md:left-[428px]">{groupHeader}</span></TableMarkup.HeaderCell>
+              : headerCells}
+            <TableMarkup.HeaderCell rowSpan={rowSpan} className={`${TH} ${COL_ANNUAL} z-40 bg-slate-50 text-slate-600`}>{tr("Annual training required")}</TableMarkup.HeaderCell>
           </TableMarkup.Row>
+          {groupHeader && <TableMarkup.Row>{headerCells}</TableMarkup.Row>}
         </TableMarkup.Head>
         <TableMarkup.Body>
           {GROUPS.map((g) => {
@@ -101,8 +101,9 @@ export function CompletionMatrix({ rows, headers, renderCells, expandedRow, foot
                       <TableMarkup.Row data-matrix-group={g.id} className="group">
                         <TableMarkup.Cell className={`${TD} ${COL_NO} z-20 text-center text-xs font-medium text-slate-700`}><div className="py-1.5">{numbered.get(r.rowId)}</div></TableMarkup.Cell>
                         <TableMarkup.Cell className={`${TD} ${COL_CODE} z-20 text-[11px] font-medium text-slate-700 md:px-3 md:text-xs`}><div className="py-1.5">{r.code || <span aria-hidden="true" className="text-slate-400">—</span>}</div></TableMarkup.Cell>
-                        <TableMarkup.Cell className={`${TD} ${COL_TITLE} z-20 text-[11px] font-medium text-slate-900 md:px-3 md:text-xs`}><div className="whitespace-normal py-1.5 leading-snug">{r.title}{r.annual && <span className="ml-1.5 inline-block align-text-bottom text-emerald-700" title={tr("Annual training")}><RefreshCw className="h-3 w-3" aria-hidden="true" /><span className="sr-only">{tr("Annual training")}</span></span>}</div></TableMarkup.Cell>
+                        <TableMarkup.Cell className={`${TD} ${COL_TITLE} z-20 text-[11px] font-medium text-slate-900 md:px-3 md:text-xs`}><div className="whitespace-normal py-1.5 leading-snug">{r.title}</div></TableMarkup.Cell>
                         {renderCells(r)}
+                        <TableMarkup.Cell className={`${TD} ${COL_ANNUAL} z-20 text-center text-xs font-medium text-slate-700`}>{r.annual ? tr("Yes") : tr("No")}</TableMarkup.Cell>
                       </TableMarkup.Row>
                       {/* The motion of every expandable row of the application: the row fades while its content grows or closes. */}
                       <AnimatePresence initial={false}>
@@ -129,6 +130,7 @@ export function CompletionMatrix({ rows, headers, renderCells, expandedRow, foot
             <TableMarkup.Row>
               <TableMarkup.Cell colSpan={3} style={{ left: 0 }} className="md:sticky matrix-edge-left z-40 border-r border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600 shadow-[0_-1px_0_0_#e2e8f0]">{footer.label}</TableMarkup.Cell>
               {footer.cells.map((cell, i) => <TableMarkup.Cell key={headers[i]?.key ?? i} className="border-r border-slate-200 bg-slate-50 px-1 py-2 text-center text-xs font-semibold text-slate-700 shadow-[0_-1px_0_0_#e2e8f0]">{cell}</TableMarkup.Cell>)}
+              <TableMarkup.Cell className={`${COL_ANNUAL} z-30 bg-slate-50 shadow-[0_-1px_0_0_#e2e8f0]`} />
             </TableMarkup.Row>
           </TableMarkup.Foot>
         )}

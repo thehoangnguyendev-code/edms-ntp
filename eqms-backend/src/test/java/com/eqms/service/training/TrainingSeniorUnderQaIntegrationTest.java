@@ -169,23 +169,68 @@ class TrainingSeniorUnderQaIntegrationTest {
         assertThat(unnamed).isZero();
     }
 
+    private Map<String, Object> grid(UserAccount viewer, UUID position) {
+        return completion.completion(viewer, qa, position, null, null, false, 1, 50, 1, 50);
+    }
+
     @SuppressWarnings("unchecked")
-    private List<UUID> gridPeople(UserAccount viewer) {
-        Map<String, Object> grid = completion.completion(viewer, qa, TrainingMatrixCompletionService.ALL_EMPLOYEES, null, null, false, 1, 50, 1, 50);
+    private static List<UUID> people(Map<String, Object> grid) {
         return ((List<Map<String, Object>>) grid.get("data")).stream().map(e -> (UUID) e.get("personId")).toList();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<String> titles(Map<String, Object> grid) {
+        return ((List<Map<String, Object>>) grid.get("columns")).stream().map(c -> String.valueOf(c.get("title"))).toList();
+    }
+
+    @Test
+    void theGridOfADepartmentHoldsNeitherTheRowsNorThePeopleOfASeniorMatrix() {
+        seniorEffective("Leadership");
+        departmentGeneralTopic("QA general topic");
+        UserAccount viewer = new TrainingFlowFixture(jdbc, users).user(qa, "training.compliance.view", "training.matrix.view", "training.senior_status.view");
+
+        Map<String, Object> grid = grid(viewer, TrainingMatrixCompletionService.ALL_EMPLOYEES);
+
+        assertThat(titles(grid)).containsExactly("QA general topic");
+        assertThat(people(grid)).contains(colleague.getId()).doesNotContain(director.getId());
+        assertThat(completion.positions(viewer, qa, false)).noneMatch(p -> String.valueOf(p.get("name")).contains(director.getFullName()));
     }
 
     @Test
     @SuppressWarnings("unchecked")
-    void withoutThePermissionToSeeSeniorStatusTheDirectorIsLeftOutOfTheGridAndTheirCellIsRefused() {
+    void aSeniorManagerHasTheirOwnGridWithOneColumnNamedByTheTitle() {
         seniorEffective("Leadership");
         departmentGeneralTopic("QA general topic");
+        UserAccount viewer = new TrainingFlowFixture(jdbc, users).user(qa, "training.compliance.view", "training.matrix.view", "training.senior_status.view");
+        String titleName = jdbc.queryForObject("select name from positions where id = ?", String.class, title);
+        UUID role = jdbc.queryForObject("select id from training_job_roles where holder_user_id = ?", UUID.class, director.getId());
+
+        Map<String, Object> listed = completion.positions(viewer, null, true).stream().filter(p -> role.equals(p.get("id"))).findFirst().orElseThrow();
+        assertThat(listed.get("name")).isEqualTo(titleName);
+        assertThat(listed.get("departmentId")).isEqualTo(qa);
+
+        Map<String, Object> grid = grid(viewer, role);
+        assertThat(titles(grid)).containsExactly("Leadership");
+        List<Map<String, Object>> columns = (List<Map<String, Object>>) grid.get("positionColumns");
+        assertThat(columns).hasSize(1);
+        assertThat(columns.getFirst().get("name")).isEqualTo(titleName);
+        Map<String, Object> cell = (Map<String, Object>) ((Map<?, ?>) columns.getFirst().get("cells")).values().iterator().next();
+        assertThat(cell.get("status")).isEqualTo("REQUIRED");
+        assertThat(cell.get("total")).isEqualTo(1);
+        assertThat(((List<Map<String, Object>>) cell.get("people")).getFirst().get("personId")).isEqualTo(director.getId());
+    }
+
+    @Test
+    void withoutThePermissionToSeeSeniorStatusNoSeniorMatrixIsOfferedAndItsCellIsRefused() {
+        seniorEffective("Leadership");
         UserAccount plain = new TrainingFlowFixture(jdbc, users).user(qa, "training.compliance.view", "training.matrix.view");
         UserAccount allowed = new TrainingFlowFixture(jdbc, users).user(qa, "training.compliance.view", "training.matrix.view", "training.senior_status.view");
         UUID row = jdbc.queryForObject("select r.id from training_effective_requirements r where r.department_id = ? and r.topic_text = 'Leadership'", UUID.class, qa);
+        UUID role = jdbc.queryForObject("select id from training_job_roles where holder_user_id = ?", UUID.class, director.getId());
 
-        assertThat(gridPeople(plain)).doesNotContain(director.getId()).contains(colleague.getId());
-        assertThat(gridPeople(allowed)).contains(director.getId(), colleague.getId());
+        assertThat(completion.positions(plain, null, true)).noneMatch(p -> role.equals(p.get("id")));
+        assertThat(completion.positions(allowed, null, true)).anyMatch(p -> role.equals(p.get("id")));
+        assertThat(people(grid(plain, role))).doesNotContain(director.getId());
         assertThatThrownBy(() -> completion.cellDetail(plain, qa, director.getId(), row)).isInstanceOf(SecurityException.class);
         assertThat(completion.cellDetail(allowed, qa, director.getId(), row)).isNotEmpty();
     }
@@ -214,27 +259,6 @@ class TrainingSeniorUnderQaIntegrationTest {
                 select count(*) from roles r join access_profile_permission_sets aps on aps.access_profile_id = r.id join permission_set_items i on i.permission_set_id = aps.permission_set_id
                   join permissions p on p.id = i.permission_id where r.code = 'TRN_QA_MANAGER' and p.code = 'training.senior_status.view'
                 """, Integer.class)).isEqualTo(1);
-    }
-
-    @Test
-    void theCompletionGridOfQaAsksTheDirectorOnlyTheirOwnAndThePlantWideTopics() {
-        seniorEffective("Leadership");
-        departmentGeneralTopic("QA general topic");
-        UserAccount viewer = new TrainingFlowFixture(jdbc, users).user(qa, "training.compliance.view", "training.matrix.view", "training.senior_status.view");
-
-        Map<String, Object> grid = completion.completion(viewer, qa, TrainingMatrixCompletionService.ALL_EMPLOYEES, null, null, false, 1, 50, 1, 50);
-
-        Map<String, String> titleOf = new java.util.HashMap<>();
-        for (Map<String, Object> column : (List<Map<String, Object>>) grid.get("columns")) titleOf.put(String.valueOf(column.get("rowId")), String.valueOf(column.get("title")));
-        Map<UUID, Map<String, String>> status = new java.util.HashMap<>();
-        for (Map<String, Object> entry : (List<Map<String, Object>>) grid.get("data")) {
-            Map<String, String> byTitle = new java.util.HashMap<>();
-            ((Map<String, Map<String, Object>>) entry.get("cells")).forEach((row, cell) -> byTitle.put(titleOf.get(row), String.valueOf(cell.get("status"))));
-            status.put((UUID) entry.get("personId"), byTitle);
-        }
-        assertThat(status).containsKeys(director.getId(), colleague.getId());
-        assertThat(status.get(director.getId())).containsEntry("QA general topic", "NOT_REQUIRED").doesNotContainEntry("Leadership", "NOT_REQUIRED");
-        assertThat(status.get(colleague.getId())).doesNotContainEntry("QA general topic", "NOT_REQUIRED");
     }
 
     @Test

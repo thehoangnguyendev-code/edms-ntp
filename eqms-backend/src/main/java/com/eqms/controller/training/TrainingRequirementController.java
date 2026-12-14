@@ -56,7 +56,7 @@ public class TrainingRequirementController {
     public ResponseEntity<?> create(@RequestBody CreateRequest request) { return ResponseEntity.ok(requirements.create(users.requireCurrentUser(), request)); }
 
     @GetMapping("/{id}")
-    public ResponseEntity<?> get(@PathVariable UUID id) { return ResponseEntity.ok(requirements.get(users.requireCurrentUser(), id)); }
+    public ResponseEntity<?> get(@PathVariable UUID id) { return ResponseEntity.ok(requirements.open(users.requireCurrentUser(), id)); }
 
     @PutMapping("/{id}")
     public ResponseEntity<?> save(@PathVariable UUID id, @RequestBody SaveRequest request) { return ResponseEntity.ok(requirements.save(users.requireCurrentUser(), id, request)); }

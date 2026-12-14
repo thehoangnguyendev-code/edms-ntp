@@ -53,7 +53,9 @@ public class TrainingComplianceController {
     }
 
     @GetMapping("/positions")
-    public ResponseEntity<?> positions(@RequestParam(required = false) UUID departmentId) { return ResponseEntity.ok(completion.positions(users.requireCurrentUser(), departmentId)); }
+    public ResponseEntity<?> positions(@RequestParam(required = false) UUID departmentId, @RequestParam(defaultValue = "false") boolean senior) {
+        return ResponseEntity.ok(completion.positions(users.requireCurrentUser(), departmentId, senior));
+    }
 
     @GetMapping("/matrix-completion")
     public ResponseEntity<?> matrixCompletion(@RequestParam(required = false) UUID departmentId, @RequestParam UUID positionId, @RequestParam(required = false) String search,

@@ -28,7 +28,7 @@ import type { BadgeColor } from "@/components/ui/badge/Badge";
 import { StatGroup } from "@/components/ui/stat-card/StatCard";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
-const STATUS_LABEL: Record<string, string> = localized({ MISSING: "Not trained", UPDATE_NEEDED: "New revision not trained", DUE: "Annual training due", OK: "Trained" });
+const STATUS_LABEL: Record<string, string> = localized({ MISSING: "Not trained", UPDATE_NEEDED: "New revision not trained", DUE: "Training due again", OK: "Trained" });
 const STATUS_COLOR = statusColors("MISSING", "UPDATE_NEEDED", "DUE", "OK") as Record<string, BadgeColor>;
 const trainingKey =(g: TrainingGap) => `${g.code ?? ""}|${g.title}`;
 /** How many trainings of a mixed choice are offered to keep; "select all" can bring far more. */
@@ -189,7 +189,7 @@ export function ComplianceGapsTab({ departmentId, departmentFilter, registerPrin
             { label: tr("Required training with a gap"), value: trainings.data.length },
             { label: tr("not trained"), value: totalMissing, tone: totalMissing > 0 ? "danger" : "neutral" },
             { label: tr("new revision not trained"), value: totalUpdate, tone: totalUpdate > 0 ? "warning" : "neutral" },
-            { label: tr("annual training due"), value: totalDue, tone: totalDue > 0 ? "warning" : "neutral" },
+            { label: tr("training due again"), value: totalDue, tone: totalDue > 0 ? "warning" : "neutral" },
           ]}
         />
       )}

@@ -20,7 +20,7 @@ beforeEach(() => {
   access.organize = false;
   globalThis.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
   window.matchMedia = vi.fn().mockImplementation((query) => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
-  api.positions.mockResolvedValue([{ id: "dco", name: "DCO Staff", code: "DCO", peopleCount: 3, rowCount: 1 }]);
+  api.positions.mockImplementation((_department?: string, senior?: boolean) => Promise.resolve(senior ? [] : [{ id: "dco", name: "DCO Staff", code: "DCO", peopleCount: 3, rowCount: 1 }]));
   api.matrixCompletion.mockResolvedValue({ hasEffectiveMatrix: true, data: [], columns: [], pagination: { ...pagination, total: 0 }, columnPagination: pagination });
   api.gapTrainings.mockResolvedValue({ matrixVersionNo: 1, data: [{ id: "gmp", title: "GMP basics", people: 3, missing: 3, updateNeeded: 0, due: 0 }] });
   api.coverage.mockResolvedValue({ data: [{ pid: "p1", fullName: "Trainee One", employeeCode: "TEST-01", positionName: "DCO Staff", title: "GMP basics", status: "MISSING", annualRequired: true }], pagination });
@@ -32,7 +32,7 @@ describe("M1 / G1 preserve filter and authorization behavior", () => {
     render(<MemoryRouter><ComplianceCompletionTab departmentId="qa" departmentFilter={department} /></MemoryRouter>);
     await waitFor(() => expect(api.matrixCompletion).toHaveBeenCalledWith(expect.objectContaining({ departmentId: "qa", positionId: "dco", columnLimit: 200, page: 1 })));
     expect(screen.getByRole("combobox", { name: "State" })).toBeDisabled();
-    fireEvent.click(screen.getAllByRole("tab", { name: /By person/i })[0]);
+    fireEvent.click(screen.getAllByRole("tab", { name: /By position/i })[0]);
     expect(screen.getByRole("combobox", { name: "State" })).not.toBeDisabled();
     expect(screen.getByRole("combobox", { name: "Gap analysis" })).toBeTruthy();
     await waitFor(() => expect(api.matrixCompletion).toHaveBeenLastCalledWith(expect.objectContaining({ columnLimit: 200, page: 1 })));
@@ -46,6 +46,29 @@ describe("M1 / G1 preserve filter and authorization behavior", () => {
     fireEvent.click(screen.getByRole("button", { name: "Clear Filters" }));
     await waitFor(() => expect(api.matrixCompletion).toHaveBeenLastCalledWith(expect.objectContaining({ search: undefined, departmentId: "qa", positionId: "dco" })));
     expect(department.onChange).not.toHaveBeenCalled();
+  });
+
+  it("shows a senior manager's own matrix without the department, search, state and gap filters", async () => {
+    api.positions.mockImplementation((_department?: string, senior?: boolean) => Promise.resolve(senior ? [{ id: "sm-qm", code: "SM-QM", name: "Quality Manager", peopleCount: 1, rowCount: 3, departmentId: "qa-own" }] : [{ id: "dco", name: "DCO Staff", code: "DCO", peopleCount: 3, rowCount: 1 }]));
+    render(<MemoryRouter><ComplianceCompletionTab departmentId="qa" departmentFilter={department} /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole("combobox", { name: "Matrix" }));
+    fireEvent.click(screen.getByRole("option", { name: "Senior management" }));
+    await waitFor(() => expect(api.matrixCompletion).toHaveBeenLastCalledWith(expect.objectContaining({ positionId: "sm-qm", departmentId: "qa-own", search: undefined, status: undefined, gapsOnly: false })));
+    expect(screen.queryByRole("textbox", { name: "Search" })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Department" })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "State" })).toBeNull();
+    expect(screen.getByRole("combobox", { name: "Work Position" })).toBeTruthy();
+  });
+
+  it("leaves out the positions the matrix asks nothing of until the person wants them", async () => {
+    const column = (positionId: string, name: string, ticked: boolean) => ({ positionId, name, ticked, peopleCount: 1, done: 0, required: 0, cells: {} });
+    api.matrixCompletion.mockResolvedValue({ hasEffectiveMatrix: true, data: [], columns: [{ rowId: "r1", group: "SOP", code: "SOP.0003", title: "Training", annual: false }], positionColumns: [column("a", "DCO Staff", true), column("b", "Trial Role", false)], pagination, columnPagination: pagination });
+    render(<MemoryRouter><ComplianceCompletionTab departmentId="qa" departmentFilter={department} /></MemoryRouter>);
+    fireEvent.click(screen.getAllByRole("tab", { name: /By position/i })[0]);
+    expect(await screen.findByRole("columnheader", { name: "DCO Staff" })).toBeTruthy();
+    expect(screen.queryByRole("columnheader", { name: "Trial Role" })).toBeNull();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Only Work Positions with a requirement" }));
+    expect(screen.getByRole("columnheader", { name: "Trial Role" })).toBeTruthy();
   });
 
   it("filters by the required training on the server and does not offer selection without organize permission", async () => {

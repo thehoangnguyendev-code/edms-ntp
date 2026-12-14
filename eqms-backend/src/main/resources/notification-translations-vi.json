@@ -2322,5 +2322,20 @@
   "english": "4384728581e8593bae8ba3ef861b99494110f561a483fe8fc68fd8555ef24783",
   "title": "Mẫu báo cáo đã lỗi thời",
   "summary": "{{entityName}} đã bị {{actorName}} cho lỗi thời. Lý do: {{actionComment}}"
- }
+ },
+{
+ "eventCode": "training.requirement_copy_sent",
+ "channel": "EMAIL",
+ "english": "2b4e99cefaf9f2e383960e8758d3794c3adec7e9b064b109dd8ceec5184772f7",
+ "subject": "[EQMS] Bản sao yêu cầu đào tạo đã gửi đến bộ phận của bạn",
+ "body": "<p>Kính gửi {{recipientName}},</p><p>Bản sao yêu cầu đào tạo {{requestNo}} đã được gửi đến {{departmentName}}. Mở Bản sao đã nhận và xác nhận đã nhận (SOP.0003 5.3.2).</p>",
+ "actionLabel": "Mở trong EQMS"
+},
+{
+ "eventCode": "training.requirement_copy_sent",
+ "channel": "IN_APP",
+ "english": "5da2bee1152623b8fa7bb7cf58ea311bc8ffcf85c21b9ca469732dc82f14a820",
+ "title": "Bản sao yêu cầu đào tạo đã gửi đến bộ phận của bạn",
+ "summary": "Bản sao yêu cầu đào tạo {{requestNo}} đã được gửi đến {{departmentName}}. Mở \"Bản sao đã nhận\" và xác nhận đã nhận (SOP.0003 5.3.2)."
+}
 ]

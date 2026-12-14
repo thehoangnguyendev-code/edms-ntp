@@ -2142,14 +2142,16 @@ export function TrainingActivityDetailView({
                   canCopyPeople
                   addNote={activity.listPreparedBy ? tr("The attendee list is confirmed. Adding a session opens it again: add the people of the new session, then confirm the list again.") : undefined}
                   onRepeat={(sessionId, dates) => run(() => trainingActivitiesApi.repeatSession(sessionId, dates), "Sessions added")}
-                  initialTopic={activity.documentNumber ? `${activity.documentNumber} ${activity.documentName ?? ""}`.trim() : undefined}
-                  documentRevisionId={activity.documentNumber ? (activity.revisionId ?? undefined) : undefined}
+                  initialTopic={activity.documentNumber ? `${activity.documentNumber} ${activity.documentName ?? ""}`.trim() : activity.requirementTopic?.topicText}
+                  documentRevisionId={activity.documentNumber ? (activity.revisionId ?? undefined) : (activity.requirementTopic?.documentRevisionId ?? undefined)}
                   defaultForm={sessionDefaults ? { method: sessionDefaults.method, assessmentMethod: sessionDefaults.assessmentMethod, instructor: "INTERNAL", trainerUserId: sessionDefaults.trainerUserId ?? "" } : undefined}
                   defaultTrainerName={sessionDefaults?.trainerName ?? undefined}
                   emptyNote={
                     activity.kind === "LEGACY"
                       ? tr("This training was done on paper before the system and was imported with its document. It has no session; the scan of the paper record and the persons who were trained are in Legacy Training Evidence.")
-                      : tr("No session yet. Press Add session to add the first one.")
+                      : activity.requirementTopic
+                        ? trFormat("No session yet. Press Add session: it starts with the topic of training requirement {requestNo}.", { requestNo: activity.requirementTopic.requestNo })
+                        : tr("No session yet. Press Add session to add the first one.")
                   }
                   onSave={(body, options) => run(() => trainingActivitiesApi.addSession(activity.id, { ...body, copyPeopleFrom: options.copyPeopleFrom }), "Session added")}
                 >

@@ -1,7 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { TrainingMatrixRow, TrainingPosition } from "@/api/trainingActivities";
-import { CompletionHeatmap } from "@/features/training-activities/compliance/components/CompletionHeatmap";
 import { TrainingMatrixGrid } from "@/features/training-activities/matrices/components/TrainingMatrixGrid";
 
 afterEach(cleanup);
@@ -146,35 +145,6 @@ describe("TrainingMatrixGrid (APD.0011 layout)", () => {
     expect(label.className).toContain("md:w-[min(100%,calc(100cqw-540px))]");
     fireEvent.scroll(scroller);
     expect(label.style.left).toBe("");
-  });
-});
-
-describe("CompletionHeatmap", () => {
-  const columns = [
-    { rowId: "r1", group: "FACTORY_GENERAL" as const, code: "GMP", title: "GMP overview", annual: true },
-    { rowId: "r2", group: "SOP" as const, code: "SOP.0003", title: "Training", annual: false },
-  ];
-  const people = [{ personId: "u1", fullName: "Nguyen Van An", employeeCode: "NTP.0005", done: 1, required: 2, eligibleForAssignment: false, cells: { r1: { status: "QUALIFIED" as const }, r2: { status: "REQUIRED" as const } } }];
-
-  it("lays the matrix rows against the people, in the groups of the matrix, and opens the cell that is pressed", () => {
-    const onPick = vi.fn();
-    render(<CompletionHeatmap people={people} columns={columns} onPick={onPick} />);
-
-    expect(screen.getByText("Nguyen Van An")).toBeTruthy();
-    expect(screen.getByText("General training of the whole factory")).toBeTruthy();
-    expect(screen.getByText("SOP for each Work Position")).toBeTruthy();
-    expect(screen.getByText("GMP overview")).toBeTruthy();
-    expect(screen.getByText("1 / 2")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Required: Nguyen Van An, Training" }));
-    expect(onPick).toHaveBeenCalledWith(people[0], columns[1], { status: "REQUIRED" });
-    expect(screen.getByRole("button", { name: "Qualified: Nguyen Van An, GMP overview" })).toBeTruthy();
-  });
-
-  it("asks for the next people when those loaded do not fill the frame", async () => {
-    const onNearEnd = vi.fn();
-    render(<CompletionHeatmap people={people} columns={columns} onPick={vi.fn()} onNearEnd={onNearEnd} />);
-
-    await waitFor(() => expect(onNearEnd).toHaveBeenCalled());
   });
 });
 

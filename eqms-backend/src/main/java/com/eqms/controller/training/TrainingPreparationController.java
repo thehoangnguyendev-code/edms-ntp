@@ -51,9 +51,13 @@ public class TrainingPreparationController {
 
     @GetMapping("/copy-distributions/mine")
     public ResponseEntity<?> mine(@RequestParam(required = false) String sortBy, @RequestParam(required = false) String sortDirection,
-                                  @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "10") int limit) {
-        return ResponseEntity.ok(copies.mine(users.requireCurrentUser(), sortBy, sortDirection, page, limit));
+                                  @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "10") int limit,
+                                  @RequestParam java.util.Map<String, String> filters) {
+        return ResponseEntity.ok(copies.mine(users.requireCurrentUser(), sortBy, sortDirection, page, limit, filters));
     }
+
+    @PostMapping("/copy-distributions/{id}/remind")
+    public ResponseEntity<?> remind(@PathVariable UUID id) { return ResponseEntity.ok(copies.remind(users.requireCurrentUser(), id)); }
 
     @PostMapping("/copy-distributions/{id}/receive")
     public ResponseEntity<?> receive(@PathVariable UUID id) { return ResponseEntity.ok(copies.receive(users.requireCurrentUser(), id)); }

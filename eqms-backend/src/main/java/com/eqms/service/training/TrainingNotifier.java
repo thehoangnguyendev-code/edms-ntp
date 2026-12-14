@@ -79,6 +79,8 @@ public class TrainingNotifier {
             case "TRAINING_MATRIX_LIST" -> "/training-management/matrix";
             case "TRAINING_COMPLIANCE_SUSPENSIONS" -> "/training-management/compliance?tab=suspensions";
             case "TRAINING_REQUIREMENT_LIST" -> "/training-management/requirements";
+            // the department confirms the copy where it reads it: My Records, Copies Received
+            case "TRAINING_COPY" -> "/training-management/my-training/records?tab=copies";
             case IMPACT_LINE -> "/training-management/document-impact-assessment/" + id;
             // the earlier key of the same screen (the list) stays for the notifications that were already sent with it and for the weekly reminder, which names a department
             case "TRAINING_DOCUMENT_IMPACT_ASSESSMENT", "TRAINING_DOCUMENT_TRAININGS" -> "/training-management/document-impact-assessment";

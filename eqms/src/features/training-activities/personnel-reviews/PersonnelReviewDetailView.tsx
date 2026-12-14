@@ -104,7 +104,7 @@ export function PersonnelReviewDetailView() {
       cell: (i) => (i.checkType !== "TRAINING" ? "—" : (
         <div className="whitespace-nowrap">
           <div>{day(i.lastDone)}</div>
-          {(i.requirementStatus === "UPDATE_NEEDED" || i.requirementStatus === "DUE") && <Badge color="amber" size="sm">{tr(i.requirementStatus === "DUE" ? "Annual training due" : "New revision not trained")}</Badge>}
+          {(i.requirementStatus === "UPDATE_NEEDED" || i.requirementStatus === "DUE") && <Badge color="amber" size="sm">{tr(i.requirementStatus === "DUE" ? "Training due again" : "New revision not trained")}</Badge>}
         </div>
       )),
     },

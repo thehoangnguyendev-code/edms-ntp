@@ -18,15 +18,17 @@ const summary: CompletionSummary = {
 };
 
 describe("CompletionByRow (APD.0011 layout)", () => {
-  it("lists the rows in their groups with the SOP number and title, and marks the annual ones", () => {
+  it("lists the rows in their groups with the SOP number and title, and says in its own column whether each is trained every year", () => {
     render(<CompletionByRow columns={columns} summary={summary} />);
 
     expect(screen.getAllByText("General training of the whole factory").length).toBeGreaterThan(0);
     expect(screen.getAllByText("SOP for each Work Position").length).toBeGreaterThan(0);
     expect(screen.getAllByText("GMP overview").length).toBeGreaterThan(0);
     expect(screen.getAllByText("SOP.0003").length).toBeGreaterThan(0);
-    // only the row that is trained again every year carries the mark; there is no Annual column
-    expect(screen.getAllByText("Annual training")).toHaveLength(1);
+    // the "Annual training required (Yes/No)" column of APD.0011 and APD.0118
+    expect(screen.getByRole("columnheader", { name: "Annual training required" })).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "Yes" })).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "No" })).toBeInTheDocument();
   });
 
   it("shows how far the row is through, from the server counts, and says when everyone is done", () => {

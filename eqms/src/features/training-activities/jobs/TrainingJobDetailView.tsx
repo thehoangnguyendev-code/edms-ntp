@@ -251,7 +251,7 @@ export function TrainingJobDetailView() {
         i.status === "UPDATE_NEEDED" ? (
           <Badge color="amber">{tr("New revision not trained")}</Badge>
         ) : i.status === "DUE" ? (
-          <Badge color="amber">{tr("Annual training due")}</Badge>
+          <Badge color="amber">{tr("Training due again")}</Badge>
         ) : i.lastDone ? (
           <Badge color="emerald">{tr("Trained")}</Badge>
         ) : (

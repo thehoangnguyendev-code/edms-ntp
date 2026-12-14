@@ -77,6 +77,7 @@ export function ReportListToolbar({
   framed = true,
   flush = false,
   bare = false,
+  hideSearch = false,
   children,
 }: {
   searchPlaceholder: string;
@@ -92,6 +93,8 @@ export function ReportListToolbar({
   flush?: boolean;
   /** The content brings its own frame, so it is not put in the bordered box of the toolbar. */
   bare?: boolean;
+  /** True when there is nothing to search: only the filters are shown. */
+  hideSearch?: boolean;
   children: React.ReactNode;
 }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -101,11 +104,11 @@ export function ReportListToolbar({
     <div className={flush ? "compact-filter-section flex flex-col pb-4" : "compact-filter-section flex flex-col px-4 pt-4 md:p-5"}>
       <div className="-mx-1.5 -mb-1.5 px-1.5 pb-1.5">
         <div className="mb-4 flex w-full flex-col gap-1.5 md:hidden">
-          <label className="block text-xs font-medium text-slate-700 sm:text-sm capitalize">{tLabel("Search")}</label>
-          <div className="flex items-center gap-2">
-            <div className="min-w-0 flex-1">
+          {!hideSearch && <label className="block text-xs font-medium text-slate-700 sm:text-sm capitalize">{tLabel("Search")}</label>}
+          <div className="flex items-center justify-end gap-2">
+            {!hideSearch && <div className="min-w-0 flex-1">
               <PlainSearch value={search} onChange={onSearch} placeholder={searchPlaceholder} height="h-10" />
-            </div>
+            </div>}
             <Button variant="outline" onClick={() => setDrawerOpen(true)} className="gap-2 whitespace-nowrap">
               <IconFilter2 className="h-4 w-4" />
               {tLabel("Filters")}
@@ -114,7 +117,7 @@ export function ReportListToolbar({
         </div>
         <ConfiguredDesktopFilters
           trailing={<div className="hidden md:block">{customControl}</div>}
-          search={<FilterSearchInput aria-label={tr("Search")} value={search} onChange={onSearch} placeholder={searchPlaceholder} />}
+          search={hideSearch ? null : <FilterSearchInput aria-label={tr("Search")} value={search} onChange={onSearch} placeholder={searchPlaceholder} />}
           filters={filters.map((filter) => ({
             id: filter.id,
             label: filter.label,
@@ -136,10 +139,10 @@ export function ReportListToolbar({
           {/* User Management's grid: three columns at most (a wide screen never gets a row of six cramped boxes), fewer when the room is short
               (15rem each, measured on the card, not the screen: next to the open sidebar a tablet has far less room than its width). */}
           <div className="hidden items-end gap-4 md:grid [grid-template-columns:repeat(auto-fill,minmax(max(15rem,calc((100%-2rem)/3)),1fr))]">
-            <div className="w-full">
+            {!hideSearch && <div className="w-full">
               <label className="mb-1.5 block text-xs font-medium text-slate-700 transition-colors sm:text-sm capitalize">{tLabel("Search")}</label>
               <PlainSearch value={search} onChange={onSearch} placeholder={searchPlaceholder} height="h-9" />
-            </div>
+            </div>}
             {filters.map((filter) => (
               <Select key={filter.id} label={filter.label} value={filter.value} onChange={(value) => filter.onChange(String(value))} options={filter.options} disabled={filter.disabled} />
             ))}

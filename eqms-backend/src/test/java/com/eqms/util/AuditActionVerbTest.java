@@ -28,7 +28,8 @@ class AuditActionVerbTest {
             Map.entry("REPORT_ARTIFACT_VERIFIED", "Verify"), Map.entry("REPORT_ARTIFACT_VERIFY_MISMATCH", "Verify Failed"),
             Map.entry("REPORT_RUN_COMPLETED", "Complete"), Map.entry("REPORT_RUN_FAILED", "Fail"), Map.entry("REPORT_RUN_RETRY_SCHEDULED", "Retry"),
             Map.entry("WORKFLOW_ACCESS_DENIED", "Access Denied"), Map.entry("DOCUMENT_ELECTRONICALLY_SIGNED", "Sign"),
-            Map.entry("TRAINING_APPROVER_DESIGNATED", "Assign"), Map.entry("REVOKE_TRUSTED_DEVICES", "Revoke"), Map.entry("RECALL", "Recall"));
+            Map.entry("TRAINING_APPROVER_DESIGNATED", "Assign"), Map.entry("REVOKE_TRUSTED_DEVICES", "Revoke"), Map.entry("RECALL", "Recall"),
+            Map.entry("TRAINING_COPY_REMINDED", "Send"), Map.entry("TRAINING_READ_REMINDED", "Send"), Map.entry("REMIND_PARTICIPANT", "Send"));
 
     @Test
     void aCodeIsReadAsItsVerb() {

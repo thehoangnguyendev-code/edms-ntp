@@ -50,7 +50,7 @@ public final class AuditActionVerb {
             {"Export", "EXPORTED", "EXPORT", "PRINTED", "PRINT"},
             {"Download", "DOWNLOADED", "DOWNLOAD"},
             {"Upload", "UPLOADED", "UPLOAD", "IMPORTED", "IMPORT", "SYNCED", "REUPLOADED", "SCAN"},
-            {"Send", "SENT", "SEND", "NOTIFIED", "NOTIFY", "DELIVERED", "DISTRIBUTED", "DISTRIBUTE"},
+            {"Send", "SENT", "SEND", "NOTIFIED", "NOTIFY", "DELIVERED", "DISTRIBUTED", "DISTRIBUTE", "REMINDED", "REMIND"},
             {"Assign", "ASSIGNED", "ASSIGN", "UNASSIGNED", "UNASSIGN", "DESIGNATED", "DESIGNATE", "REASSIGNED", "JOINED", "LINKED", "LINK"},
             {"Sign", "SIGNED", "SIGN"},
             {"Start", "STARTED", "START"},

@@ -72,7 +72,7 @@ export function CompletionByRow({ columns, summary, loading }: { columns: Comple
     <CompletionMatrix
       rows={columns}
       loading={loading}
-      tableClassName="w-full min-w-[50rem] md:min-w-[64rem]"
+      tableClassName="w-full min-w-[56rem] md:min-w-[70rem]"
       headers={[
         { key: "completion", className: `w-56 min-w-56 ${head}`, content: tr("Completion") },
         { key: "open", className: `min-w-72 ${head}`, content: tr("Still to be trained") },

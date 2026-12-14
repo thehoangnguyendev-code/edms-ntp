@@ -48,7 +48,7 @@ public class TrainingPrintService {
         this.audit = audit;
     }
 
-    private static final Map<String, String> STATE = Map.of("NOT_REQUIRED", "Not required", "REQUIRED", "Required", "IN_PROGRESS", "In Progress", "QUALIFIED", "Qualified", "UPDATE_NEEDED", "Update needed", "DUE", "Annual training due");
+    private static final Map<String, String> STATE = Map.of("NOT_REQUIRED", "Not required", "REQUIRED", "Required", "IN_PROGRESS", "In Progress", "QUALIFIED", "Qualified", "UPDATE_NEEDED", "Update needed", "DUE", "Training due again");
 
     /**
      * The completion of one position as a list: each person, how many requirements are met, and what is still open. It is a working print, not an approved record, so it carries
@@ -106,11 +106,11 @@ public class TrainingPrintService {
         boolean every = TrainingComplianceService.ALL_DEPARTMENTS.equals(departmentId);
         String department = every ? "All departments" : departmentName(departmentId);
         List<String[]> body = new ArrayList<>();
-        body.add(new String[]{"1", every ? "All departments (all positions)" : "Department (all positions)", number(s.get("people")) + " people; " + number(s.get("missing")) + " not trained; " + number(s.get("due")) + " annual training due",
+        body.add(new String[]{"1", every ? "All departments (all positions)" : "Department (all positions)", number(s.get("people")) + " people; " + number(s.get("missing")) + " not trained; " + number(s.get("due")) + " training due again",
                 number(s.get("ok")) + " / " + number(s.get("required")) + (s.get("percentTrained") == null ? "" : " (" + s.get("percentTrained") + "%)")});
         int n = 1;
         for (Map<String, Object> p : (List<Map<String, Object>>) s.get("positions")) {
-            body.add(new String[]{String.valueOf(++n), (every ? p.get("departmentName") + " - " : "") + p.get("name"), number(p.get("people")) + " people; " + number(p.get("missing")) + " not trained; " + number(p.get("due")) + " annual training due",
+            body.add(new String[]{String.valueOf(++n), (every ? p.get("departmentName") + " - " : "") + p.get("name"), number(p.get("people")) + " people; " + number(p.get("missing")) + " not trained; " + number(p.get("due")) + " training due again",
                     number(p.get("ok")) + " / " + number(p.get("required")) + (p.get("percentTrained") == null ? "" : " (" + p.get("percentTrained") + "%)")});
         }
         List<String> head = List.of("Department: " + department + (every ? "    Effective matrix of each department" : "    Effective matrix v" + s.get("matrixVersionNo")) + (s.get("matrixEffectiveAt") == null ? "" : ", effective " + DateTimeFormatUtils.formatDate(instant(s.get("matrixEffectiveAt")))),
@@ -135,14 +135,14 @@ public class TrainingPrintService {
                 if ("OK".equals(g.get("status"))) continue;
                 String last = g.get("lastDone") == null ? "never" : DateTimeFormatUtils.display(g.get("lastDone"));
                 body.add(new String[]{String.valueOf(++n), g.get("fullName") + (g.get("employeeCode") == null ? "" : " (" + g.get("employeeCode") + ")") + (g.get("positionName") == null ? "" : ", " + g.get("positionName")),
-                        (g.get("code") == null ? "" : g.get("code") + " ") + g.get("title"), ("MISSING".equals(g.get("status")) ? "Not trained" : "UPDATE_NEEDED".equals(g.get("status")) ? "New revision not trained" : "Annual training due") + "; last trained " + last});
+                        (g.get("code") == null ? "" : g.get("code") + " ") + g.get("title"), ("MISSING".equals(g.get("status")) ? "Not trained" : "UPDATE_NEEDED".equals(g.get("status")) ? "New revision not trained" : "Training due again") + "; last trained " + last});
             }
             Map<String, Object> pg = (Map<String, Object>) r.get("pagination");
             if (page >= ((Number) pg.get("totalPages")).intValue()) break;
         }
         String department = departmentName(departmentId);
         List<String> head = List.of("Department: " + department + "    Effective matrix v" + trainings.get("matrixVersionNo") + (trainings.get("matrixEffectiveAt") == null ? "" : ", effective " + DateTimeFormatUtils.formatDate(instant(trainings.get("matrixEffectiveAt")))),
-                (rowId == null ? "All required trainings" : "One required training") + (newOnly ? "    New employees only" : "") + (status == null || status.isBlank() ? "" : "    Status: " + ("MISSING".equals(status) ? "Not trained" : "Annual training due")) + (search == null || search.isBlank() ? "" : "    Search: " + search),
+                (rowId == null ? "All required trainings" : "One required training") + (newOnly ? "    New employees only" : "") + (status == null || status.isBlank() ? "" : "    Status: " + ("MISSING".equals(status) ? "Not trained" : "Training due again")) + (search == null || search.isBlank() ? "" : "    Search: " + search),
                 "Data as of " + DateTimeFormatUtils.formatDateTime(instant(trainings.get("generatedAt"))) + "    Printed " + DateTimeFormatUtils.formatDateTime(java.time.Instant.now()) + " by " + actor.getFullName());
         audit.logAs(actor, "TRAINING_COMPLIANCE", department, departmentId, "TRAINING_COMPLIANCE_GAPS_PRINTED", null, null, body.size() + " line(s)");
         return file("Training gap list", head, List.of("No.", "Employee", "Required training", "Status"), body, List.of(), 3, ExportFileNames.of("Training Gap List", department));

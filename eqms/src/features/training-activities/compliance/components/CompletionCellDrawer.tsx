@@ -9,7 +9,7 @@ import { METHOD_LABEL, STATUS_COLOR, STATUS_LABEL, day } from "@/utils/labels/tr
 import { tr, trFormat } from "@/i18n";
 import { statusColors } from "@/components/ui/badge/statusColors";
 
-const STATE_LABEL: Record<CompletionState, string> = { NOT_REQUIRED: "Not required", REQUIRED: "Required", IN_PROGRESS: "In Progress", QUALIFIED: "Qualified", UPDATE_NEEDED: "Update needed", DUE: "Annual training due" };
+const STATE_LABEL: Record<CompletionState, string> = { NOT_REQUIRED: "Not required", REQUIRED: "Required", IN_PROGRESS: "In Progress", QUALIFIED: "Qualified", UPDATE_NEEDED: "Update needed", DUE: "Training due again" };
 const STATE_COLOR = statusColors("NOT_REQUIRED", "REQUIRED", "IN_PROGRESS", "QUALIFIED", "UPDATE_NEEDED", "DUE");
 const GROUP_LABEL = { FACTORY_GENERAL: "General training of the whole factory", DEPARTMENT_GENERAL: "General training of the department", SOP: "SOP of the Work Position" } as const;
 const RESULT_LABEL: Record<string, string> = { PASSED: "Qualified", READ: "Read and understood", ATTENDED: "Attended", TRAINER: "Trainer" };
@@ -46,7 +46,9 @@ function reasonOf(d: CompletionCellDetail): string {
       return d.nextDueOn ? `${trained} ${trFormat("The annual training falls due on {date}.", { date: day(d.nextDueOn) })}` : trained;
     }
     case "UPDATE_NEEDED": return trFormat("The last training was on revision {last}, but revision {required} needs training.", { last: d.lastRevision ?? "—", required: d.requiredRevision ?? "—" });
-    case "DUE": return trFormat("The periodic training is due again: the last training was on {date}, more than {months} months ago.", { date, months: d.periodMonths });
+    case "DUE": return d.dueRequestNo
+      ? trFormat("Training is due again: the periodic training requirement {requestNo} includes this SOP, and the last training was on {date}.", { requestNo: d.dueRequestNo, date })
+      : trFormat("The periodic training is due again: the last training was on {date}, more than {months} months ago.", { date, months: d.periodMonths });
     default: return tr("There is no valid training record of this person for this requirement.");
   }
 }

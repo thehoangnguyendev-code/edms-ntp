@@ -18,10 +18,10 @@ import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 const percent = (value: number | null | undefined) => (value == null ? "—" : `${Math.round(value)}%`);
 const BAR = { ok: "bg-emerald-500", due: "bg-amber-500", updateNeeded: "bg-amber-300", missing: "bg-red-500" };
 
-/** Trained, annual training due and not trained as shares of the requirement lines of one position, drawn from the numbers the server counted. */
+/** Trained, due again and not trained as shares of the requirement lines of one position, drawn from the numbers the server counted. */
 function CoverageBar({ position }: { position: TrainingComplianceSummaryPosition }) {
   const total = position.ok + position.due + (position.updateNeeded ?? 0) + position.missing;
-  const label = `${tr("Trained")}: ${position.ok}, ${tr("Annual training due")}: ${position.due}, ${tr("New revision not trained")}: ${position.updateNeeded ?? 0}, ${tr("Not trained")}: ${position.missing}`;
+  const label = `${tr("Trained")}: ${position.ok}, ${tr("Training due again")}: ${position.due}, ${tr("New revision not trained")}: ${position.updateNeeded ?? 0}, ${tr("Not trained")}: ${position.missing}`;
   return (
     <div role="img" aria-label={label} title={label} className="flex h-1 w-full gap-px overflow-hidden rounded-full bg-slate-100">
       {total > 0 && ([["ok", position.ok], ["due", position.due], ["updateNeeded", position.updateNeeded ?? 0], ["missing", position.missing]] as const).filter(([, n]) => n > 0).map(([key, n]) => (
@@ -107,7 +107,7 @@ export function ComplianceSummaryTab({ departmentId, everyDepartment = false, de
               { value: figure(percent(shown.summary?.percentTrained)), label: shown.summary ? trFormat("requirements met · {ok} / {required}", { ok: shown.summary.ok, required: shown.summary.required }) : tr("requirements met"), tone: "success" },
               { value: figure(shown.summary?.missing), label: tr("not trained"), tone: (shown.summary?.missing ?? 0) > 0 ? "danger" : "neutral" },
               { value: figure(shown.summary?.updateNeeded), label: tr("new revision not trained"), tone: (shown.summary?.updateNeeded ?? 0) > 0 ? "warning" : "neutral" },
-              { value: figure(shown.summary?.due), label: tr("annual training due"), tone: (shown.summary?.due ?? 0) > 0 ? "warning" : "neutral" },
+              { value: figure(shown.summary?.due), label: tr("training due again"), tone: (shown.summary?.due ?? 0) > 0 ? "warning" : "neutral" },
               { value: figure(shown.summary?.overdueActivities), label: tr("overdue trainings"), tone: (shown.summary?.overdueActivities ?? 0) > 0 ? "danger" : "neutral" },
             ]}
           />

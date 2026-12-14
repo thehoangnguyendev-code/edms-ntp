@@ -25,7 +25,7 @@ import {
 import { day, trainingBreadcrumbs, when, statusChange, STATUS_LABEL, STATUS_COLOR } from "@/utils/labels/trainingLabels";
 import { FormDownloadButtons } from "@/features/training-activities/shared/FormDownloadButtons";
 import { ReadonlyField, ReadonlyGrid, TrainingDetailLayout } from "@/features/training-activities/shared/TrainingDetailLayout";
-import { TrainingCopiesPanel } from "@/features/training-activities/shared/TrainingCopiesPanel";
+import { TrainingCopyBlock } from "@/features/training-activities/shared/TrainingCopyBlock";
 import { REQUIREMENT_STATUS_LABEL } from "@/features/training-activities/requirements/TrainingRequirementListView";
 import { TransferPreparerDialog } from "@/features/training-activities/shared/TransferPreparerDialog";
 import { useTrainingBack } from "@/features/training-activities/shared/useTrainingBack";
@@ -85,10 +85,14 @@ export function TrainingRequirementDetailView({ mode = "view" }: { mode?: Requir
   const [error, setError] = useState("");
   const [tab, setTab] = useViewState("TrainingRequirementDetailView.tab", mode === "new" || mode === "edit" || mode === "track" ? "lines" : "overview");
   const [dialog, setDialog] = useState<Dialog>();
-  const [participantTab, setParticipantTab] = useState<ParticipantRole>("Reviewer");
+  // The card below the command buttons. Nothing chosen yet: the copies of an effective requirement, else the reviewers.
+  const [cardTab, setCardTab] = useState<ParticipantRole | "copies">();
+  const [copyCount, setCopyCount] = useState(0);
   const [selecting, setSelecting] = useState<ParticipantRole>();
   const [sign, setSign] = useState<SignRequest>();
   const [busy, setBusy] = useState(false);
+  // "Send a Copy" belongs to the copies card but stands with the command buttons; this is its place there.
+  const [copySlot, setCopySlot] = useState<HTMLSpanElement | null>(null);
   const [qaComment, setQaComment] = useState("");
 
   const apply = useCallback((r: TrainingRequirementDetail) => {
@@ -132,7 +136,7 @@ export function TrainingRequirementDetailView({ mode = "view" }: { mode?: Requir
     const screen = req.capabilities.review ? "/review" : req.capabilities.approve ? "/approve" : req.capabilities.edit ? "/edit" : "";
     go(`/training-management/requirements/${req.id}${screen}`, { replace: true });
   }, [mode, req, requirementId, go]);
-  const tabs: TabItem[] = [{ id: "overview", label: tr("General Information") }, { id: "lines", label: "Lines", count: req?.lines.length }, { id: "signatures", label: tr("Signatures") }, { id: "audit", label: tr("Audit Trail") }];
+  const tabs: TabItem[] = [{ id: "overview", label: tr("General Information") }, { id: "lines", label: "Lines", count: req?.lines.length }, { id: "signatures", label: tr("Signatures") }, ...(req?.copyReader ? [] : [{ id: "audit", label: tr("Audit Trail") }])];
 
   const lineColumns: DataTableColumn<TrainingRequirementLine>[] = useMemo(() => {
     if (!req) return [];
@@ -233,8 +237,11 @@ export function TrainingRequirementDetailView({ mode = "view" }: { mode?: Requir
       {req.status === "EFFECTIVE" && (
         <FormDownloadButtons label={tr("The requirement")} load={(format) => trainingFormsApi.requirement(req.id, format)} />
       )}
+      <span ref={setCopySlot} className="contents" />
     </>
   );
+
+  const shownCardTab = cardTab ?? (req.status === "EFFECTIVE" ? "copies" : "Reviewer");
 
   return (
     <>
@@ -252,18 +259,18 @@ export function TrainingRequirementDetailView({ mode = "view" }: { mode?: Requir
           <>
             <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
               <TabNav
-                tabs={[{ id: "Reviewer", label: tr("Reviewers"), count: reviewer ? 1 : 0 }, { id: "Approver", label: tr("Approvers"), count: approver ? 1 : 0 }]}
-                activeTab={participantTab}
-                onChange={(id) => setParticipantTab(id as ParticipantRole)}
+                tabs={[...(req.status === "EFFECTIVE" ? [{ id: "copies", label: tr("Copies Sent To Departments"), count: copyCount }] : []), { id: "Reviewer", label: tr("Reviewers"), count: reviewer ? 1 : 0 }, { id: "Approver", label: tr("Approvers"), count: approver ? 1 : 0 }]}
+                activeTab={shownCardTab}
+                onChange={(id) => setCardTab(id as ParticipantRole | "copies")}
                 layoutId="training-requirement-participant-tab"
               />
               <div className="p-4 md:p-5">
-                {participantTab === "Reviewer"
-                  ? <TrainingParticipantTab role="Reviewer" value={reviewer} editable={caps.edit} onChange={(person) => { setReviewer(person); setDirty(true); }} />
-                  : <TrainingParticipantTab role="Approver" value={approver} editable={caps.edit} onChange={(person) => { setApprover(person); setDirty(true); }} />}
+                {/* Kept mounted while another tab is open: its "Send a Copy" stands in the command row. */}
+                {req.status === "EFFECTIVE" && <div hidden={shownCardTab !== "copies"}><TrainingCopyBlock type="requirement" objectId={req.id} title="" actionSlot={copySlot} onCount={setCopyCount} /></div>}
+                {shownCardTab === "Reviewer" && <TrainingParticipantTab role="Reviewer" value={reviewer} editable={caps.edit} onChange={(person) => { setReviewer(person); setDirty(true); }} />}
+                {shownCardTab === "Approver" && <TrainingParticipantTab role="Approver" value={approver} editable={caps.edit} onChange={(person) => { setApprover(person); setDirty(true); }} />}
               </div>
             </div>
-            {mainTab === "overview" && req.status === "EFFECTIVE" && <TrainingCopiesPanel type="requirement" objectId={req.id} />}
           </>
         }
       >
@@ -323,7 +330,7 @@ export function TrainingRequirementDetailView({ mode = "view" }: { mode?: Requir
           initial={selecting === "Reviewer" ? reviewer : approver}
           warning={(person) => selecting === "Approver" && !person.role ? tr("Usually the Quality Manager approves the training requirement. You can choose another person; the choice is recorded.") : null}
           onClose={() => setSelecting(undefined)}
-          onSelect={(person) => { (selecting === "Reviewer" ? setReviewer : setApprover)(person); setParticipantTab(selecting); setDirty(true); }}
+          onSelect={(person) => { (selecting === "Reviewer" ? setReviewer : setApprover)(person); setCardTab(selecting); setDirty(true); }}
         />
       )}
       {(dialog === "addTopic") && <AddTopicDialog plantWide={Boolean(req.plantWide)} year={req.year} lastYear={lastYear} lines={lines} onClose={() => setDialog(undefined)} onAdd={(l) => { setLines([...lines, l]); setDirty(true); setDialog(undefined); }} requirementId={req.id} departmentId={req.departmentId} />}

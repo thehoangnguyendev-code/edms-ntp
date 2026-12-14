@@ -80,6 +80,7 @@ public final class TrainingNotificationEvents {
             new Event("TRAINING_TRAINER_REMOVED", "Training Trainer Removed", "E-mail to the trainer who had been told of a session and is replaced when the training is notified again: the session and who takes it over.", "MEDIUM"),
             new Event("TRAINING_POSTPONED", "Training Session Postponed", "A session of a training that people and its trainer had already been told about was postponed to another day. To the people on the list of the session who had been told and to the trainer who had been told (not to the person who postponed it).", "HIGH"),
             new Event("TRAINING_RECORDED", "Training Recorded", "The training was recorded in the training record of the person.", "LOW"),
+            new Event("TRAINING_REQUIREMENT_COPY_SENT", "Requirement Copy Sent", "To the Department Head of each department a copy of an approved training requirement is sent to, and again each time the sender presses Remind (SOP.0003 5.3.2).", "MEDIUM"),
             new Event("TRAINING_REQUIREMENT_APPROVED", "Training Requirement Approved", "A training requirement was approved.", "MEDIUM"),
             new Event("TRAINING_REQUIREMENT_REJECTED", "Training Requirement Sent Back", "A training requirement was sent back.", "HIGH"),
             new Event("TRAINING_MATRIX_APPROVED", "Training Matrix Reviewed", "A training matrix was reviewed and is effective.", "MEDIUM"),

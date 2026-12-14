@@ -202,6 +202,8 @@ export interface TrainingActivityDetail extends Omit<TrainingActivitySummary, "p
   departmentName: string;
   organizerDepartmentId: string;
   revisionId?: string | null;
+  /** Set for a training opened from a line of a training requirement: what the first session starts with. */
+  requirementTopic?: { requestNo: string; topicText: string; documentRevisionId?: string | null } | null;
   remarks?: string | null;
   cancelReason?: string | null;
   completedOn?: string | null;
@@ -832,13 +834,14 @@ export const trainingDocumentSourcesApi = {
 };
 
 export type TrainingCopyType = "requirement" | "job-assignment";
-export interface TrainingCopyRow { id: string; departmentId: string; departmentName: string; sentAt: string; sentByName: string; note?: string | null; receivedAt?: string | null; receivedByName?: string | null; canReceive: boolean }
-export interface TrainingCopyLog { rows: TrainingCopyRow[]; canSend: boolean }
+export interface TrainingCopyRow { id: string; departmentId: string; departmentName: string; sentAt: string; sentByName: string; note?: string | null; receivedAt?: string | null; receivedByName?: string | null; canReceive: boolean; canRemind?: boolean; headMissing?: boolean }
+export interface TrainingCopyLog { rows: TrainingCopyRow[]; canSend: boolean; departmentsWithoutHead?: string[] }
 export interface TrainingMyCopy { id: string; objectType: "TRAINING_REQUIREMENT" | "TRAINING_JOB_ASSIGNMENT"; objectId: string; objectName: string; fromDepartment?: string | null; sentAt: string; sentByName: string; note?: string | null; receivedAt?: string | null; receivedByName?: string | null; canReceive: boolean }
 export const trainingCopyApi = {
   list: async (type: TrainingCopyType, id: string) => (await apiClient.get<TrainingCopyLog>(`/training/copies/${type}/${id}`)).data,
   send: async (type: TrainingCopyType, id: string, departmentIds: string[], note?: string) => (await apiClient.post<TrainingCopyLog>(`/training/copies/${type}/${id}`, { departmentIds, note })).data,
   receive: async (copyId: string) => (await apiClient.post(`/training/copy-distributions/${copyId}/receive`)).data,
+  remind: async (copyId: string) => (await apiClient.post<TrainingCopyLog>(`/training/copy-distributions/${copyId}/remind`)).data,
   /** The copies sent to the department of the person: sorted, paged and limited to the kinds the person may read by the server. */
   mine: async (params: Record<string, string | number | boolean | undefined>) => (await apiClient.get<TrainingPage<TrainingMyCopy>>("/training/copy-distributions/mine", { params })).data,
 };
@@ -952,7 +955,8 @@ export const trainingComplianceApi = {
   summaryPositions: async (params: Record<string, string | number | boolean | undefined>) => (await apiClient.get<TrainingPage<TrainingComplianceSummaryPosition>>("/training/compliance/summary/positions", { params })).data,
   coverage: async (params: Record<string, string | number | undefined>) => (await apiClient.get<TrainingPage<TrainingGap>>("/training/compliance/coverage", { params })).data,
   gapTrainings: async (departmentId?: string) => (await apiClient.get<TrainingGapTrainings>("/training/compliance/coverage/trainings", { params: { departmentId } })).data,
-  positions: async (departmentId?: string) => (await apiClient.get<CompletionPosition[]>("/training/compliance/positions", { params: { departmentId } })).data,
+  /** The Work Positions of the matrix of a department, or with `senior` the senior managers who have a matrix of their own. */
+  positions: async (departmentId?: string, senior?: boolean) => (await apiClient.get<CompletionPosition[]>("/training/compliance/positions", { params: { departmentId, senior: senior || undefined } })).data,
   cellDetail: async (params: { departmentId?: string; personId: string; rowId: string }) => (await apiClient.get<CompletionCellDetail>("/training/compliance/matrix-completion/cell", { params })).data,
   printCompletion: (params: Record<string, string | number | boolean | undefined>) => printedFile("/training/compliance/matrix-completion/print", params),
   printSummary: (params: Record<string, string | number | boolean | undefined>) => printedFile("/training/compliance/summary/print", params),
@@ -961,24 +965,27 @@ export const trainingComplianceApi = {
 };
 
 export type CompletionState = "NOT_REQUIRED" | "IN_PROGRESS" | "QUALIFIED" | "UPDATE_NEEDED" | "DUE" | "REQUIRED";
-export interface CompletionPosition { id: string; code: string; name: string; rowCount: number; peopleCount: number }
+export interface CompletionPosition { id: string; code: string; name: string; rowCount: number; peopleCount: number; /** Sent for a senior manager's own matrix. */ departmentId?: string }
 export interface CompletionColumn { rowId: string; group: "FACTORY_GENERAL" | "DEPARTMENT_GENERAL" | "SOP"; code?: string | null; title: string; annual: boolean; currentRevision?: string | null }
 export interface CompletionCellDetail {
   person: { id: string; fullName: string; employeeCode?: string | null; department?: string | null; positions?: string | null };
   requirement: { code?: string | null; title: string; group: "FACTORY_GENERAL" | "DEPARTMENT_GENERAL" | "SOP"; annual: boolean; sop: boolean; currentRevision?: string | null };
-  state: CompletionState; requiredRevision?: string | null; periodMonths: number; lastDoneOn?: string | null; lastRevision?: string | null; lastTrainingNumber?: string | null; lastActivityId?: string | null; nextDueOn?: string | null;
+  state: CompletionState; requiredRevision?: string | null; periodMonths: number; /** The approved periodic requirement that made the SOP due again. */ dueRequestNo?: string | null; lastDoneOn?: string | null; lastRevision?: string | null; lastTrainingNumber?: string | null; lastActivityId?: string | null; nextDueOn?: string | null;
   records: { id: string; recordNo: number; trainingNumber: string; activityId?: string | null; completedOn: string; documentRevision?: string | null; method: string; result: string; voided: boolean; voidReason?: string | null }[];
   openTrainings: { id: string; trainingNumber: string; trainingTopics: string; status: string; dueDate?: string | null; scheduledOn?: string | null }[];
 }
 export interface CompletionCell { status: CompletionState; lastDoneOn?: string | null; lastRevision?: string | null; activityId?: string | null }
 export interface CompletionPerson { openReviews?: string[]; personId: string; fullName: string; employeeCode?: string | null; done: number; required: number; eligibleForAssignment: boolean; cells: Record<string, CompletionCell> }
+/** One Work Position column of the matrix. A cell is there only when the row asks the position; its status is the worst of the holders, null when nobody holds it. */
+export interface CompletionPositionCell { status: CompletionState | null; done: number; total: number; people: { personId: string; fullName: string; employeeCode?: string | null; status: CompletionState }[] }
+export interface CompletionPositionColumn { positionId: string; name: string; /** A row of the matrix ticks this position; the others are there only because someone holds them. */ ticked: boolean; peopleCount: number; done: number; required: number; cells: Record<string, CompletionPositionCell> }
 interface PageInfo { page: number; limit: number; total: number; totalPages: number }
 /** Totals of the position over everyone who matches the search, before the state filter and the paging; "open" names those still to be trained on a row. */
 export interface CompletionSummary {
   people: number; ready: number; withGap: number;
   rows: Record<string, { counts: Partial<Record<CompletionState, number>>; open: { personId: string; fullName: string; employeeCode?: string | null; status: CompletionState }[]; moreOpen: number }>;
 }
-export interface MatrixCompletion { summary?: CompletionSummary; hasEffectiveMatrix: boolean; matrixVersionNo?: number; matrixEffectiveAt?: string | null; generatedAt?: string; data: CompletionPerson[]; columns: CompletionColumn[]; pagination: PageInfo; columnPagination: PageInfo }
+export interface MatrixCompletion { summary?: CompletionSummary; hasEffectiveMatrix: boolean; matrixVersionNo?: number; matrixEffectiveAt?: string | null; generatedAt?: string; data: CompletionPerson[]; positionColumns: CompletionPositionColumn[]; columns: CompletionColumn[]; pagination: PageInfo; columnPagination: PageInfo }
 
 export interface TrainingJobSummary { id: string; issueNo: number; caseType: "INITIAL" | "CHANGE" | "ADDITIONAL"; status: "DRAFT" | "PENDING_RECEIVER" | "EFFECTIVE" | "OBSOLETED" | "CANCELLED"; createdAt: string; effectiveAt?: string | null; fullName: string; avatar?: string | null; employeeCode?: string | null; positionName: string; positions?: { id: string; name: string; carried: boolean }[]; positionsCount?: number; departmentName: string; actions: { view: boolean; continueDraft: boolean; review: boolean } }
 /** One line of part 4 of APD.0024: the Vietnamese text and the English one under it (italic on the form); a box holds several lines. */
@@ -1066,6 +1073,7 @@ export interface TrainingRequirementLine {
   lineStatus: "PLANNED" | "POSTPONED" | "IN_PROGRESS" | "DONE" | "OVERDUE";
 }
 export interface TrainingRequirementDetail extends Omit<TrainingRequirementSummary, "lineCount"> {
+  /** Read only because a copy was sent to the department of the person: its Audit Trail is not offered. */ copyReader?: boolean;
   /** The contents SOP.0003 5.3.2 names that no line covers yet. */ missingMandatory?: string[];
   /** SOPs reviewed in the month of a periodic requirement that no requirement holds yet ("code — name"). */ reviewedNotIncluded?: string[];
   /** The day the review of the SOPs was completed (periodic requirement). */ reviewCompletedOn?: string | null;
@@ -1293,6 +1301,7 @@ const ERROR_TEXT: Record<string, string> = {
   TRAINING_COPY_NOT_APPROVED: "Only an effective requirement or a job assignment in force can be sent.",
   TRAINING_COPY_DEPARTMENTS_INVALID: "Choose at least one department.",
   TRAINING_COPY_ALREADY_RECEIVED: "This copy was already received.",
+  TRAINING_COPY_NO_HEAD: "This department has no active Department Head to remind.",
   TRAINING_NOTE_TOO_LONG: "The note is too long (500 characters).",
   TRAINING_EXPORT_BATCH_EMPTY: "Nobody in this department has records up to that year.",
   TRAINING_EXPORT_BATCH_TOO_LARGE: "A batch holds at most 150 people. Narrow the year.",

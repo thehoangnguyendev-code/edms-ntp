@@ -44,7 +44,7 @@ import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { readableCode } from "@/utils/machineText";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
-const LIFECYCLE_TEXT: Record<string, string> = { ACTIVE: "Active", INACTIVE: "Disabled", DRAFT: "Draft", PENDING_APPROVAL: "Pending Approval", CANCELLED: "Closed - Cancelled", OBSOLETE: "Obsoleted" };
+const LIFECYCLE_TEXT: Record<string, string> = { ACTIVE: "Effective", INACTIVE: "Disabled", DRAFT: "Draft", PENDING_APPROVAL: "Pending Approval", CANCELLED: "Closed - Cancelled", OBSOLETE: "Obsoleted" };
 const defaults = { status: "", sourceCode: "", format: "", orientation: "", gmp: "" };
 type Filters = typeof defaults;
 const date = (value?: string) =>
@@ -180,7 +180,7 @@ export function ReportTemplateCatalog({ inAdministration = false }: { inAdminist
       label: "Status",
       options: [
         { value: "", label: "All" },
-        { value: "ACTIVE", label: "Active" },
+        { value: "ACTIVE", label: "Effective" },
         ...(inAdministration
           ? [
               { value: "DISABLED", label: "Disabled" },
