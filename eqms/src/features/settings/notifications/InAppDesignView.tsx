@@ -135,15 +135,15 @@ export const InAppDesignView: React.FC = () => {
       setSeconds(String(saved.toastDurationSeconds));
       showToast({
         type: "success",
-        title: "Saved",
-        message: `The in-app notification design is now version ${saved.version}. Every signed-in user gets it.`,
+        title: tr("Design saved"),
+        message: trFormat("The in-app notification design is now version {version} for every user.", { version: saved.version }),
       });
     } catch (e) {
       if (isChangedByOthers(e)) setChangedByOthers(true);
       showToast({
         type: "error",
         title: isChangedByOthers(e)
-          ? tr("Not saved: changed by someone else")
+          ? tr("Changed by others")
           : "Not saved",
         message: getApiErrorMessage(
           e,

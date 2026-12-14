@@ -33,9 +33,9 @@ describe("navBadge", () => {
     expect(navBadge({ id: "queue" }, { counts: {}, shared: { queue: 5 } })).toBe(5);
   });
 
-  it("takes the number the server gives for a module instead of adding the same task twice", () => {
-    const module = { id: "training-management", children: [{ id: "my-tasks" }, { id: "training-activities" }] };
-    expect(navBadge(module, { counts: { "training-management": 2, "my-tasks": 2, "training-activities": 1 }, shared: {} })).toBe(2);
+  it("adds up the entries of a module, also when nothing waits in one of them", () => {
+    const module = { id: "training-management", children: [{ id: "my-tasks" }, { id: "training-activities" }, { id: "queue" }] };
+    expect(navBadge(module, { counts: { "my-tasks": 0, "training-activities": 55 }, shared: { queue: 28 } })).toBe(83);
   });
 
   it("shows nothing for an entry that has no number", () => {

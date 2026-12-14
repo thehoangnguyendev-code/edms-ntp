@@ -1,5 +1,5 @@
 import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { Link, MemoryRouter } from 'react-router-dom';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const state = vi.hoisted(() => ({ canManage: true, go: vi.fn(), load: vi.fn(), save: vi.fn(), duties: vi.fn() }));
@@ -23,6 +23,14 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('Document Properties tabs and contextual details', () => {
+  it('returns to Visibility on a fresh menu navigation without saving', async () => {
+    render(<MemoryRouter initialEntries={['/properties?tab=review']}><Link to="/properties">Menu</Link><DocumentPropertiesView /></MemoryRouter>);
+    await screen.findByRole('tab', { name: /^Document Review/, selected: true });
+    fireEvent.click(screen.getByText('Menu'));
+    expect(screen.getByRole('tab', { name: 'Visibility', selected: true })).toBeInTheDocument();
+    expect(state.save).not.toHaveBeenCalled();
+  });
+
   it('shows the six sections as tabs and retains unsaved edits across tabs', async () => {
     render(<DocumentPropertiesView />, { wrapper: MemoryRouter });
     await screen.findByRole('tab', { name: 'Visibility' });

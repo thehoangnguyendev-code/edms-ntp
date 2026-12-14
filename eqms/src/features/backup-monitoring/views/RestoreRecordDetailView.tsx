@@ -56,9 +56,9 @@ export const RestoreRecordDetailView: React.FC = () => {
         signatureToken: data.signatureToken,
       });
       setRecord(updated);
-      showToast({ type: "success", message: decision === "APPROVED" ? tr("Restore record approved") : tr("Restore record rejected") });
+      showToast({ type: "success", title: decision === "APPROVED" ? tr("Record approved") : tr("Record rejected"), message: decision === "APPROVED" ? tr("The restore record was approved and your signature was recorded.") : tr("The restore record was rejected and your signature was recorded.") });
     } catch (e) {
-      showToast({ type: "error", title: tr("Unable to record the decision"), message: errorOf(e, "The request was refused.") });
+      showToast({ type: "error", title: tr("Not recorded"), message: errorOf(e, "The request was refused.") });
       load();
     } finally {
       setDecision(null);

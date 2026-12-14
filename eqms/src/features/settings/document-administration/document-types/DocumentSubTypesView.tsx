@@ -236,21 +236,14 @@ export const DocumentSubTypesView: React.FC = () => {
         reload();
         showToast({
           type: "success",
-          title: updated.isActive
-            ? "Sub-Type Activated"
-            : "Sub-Type Deactivated",
-          message: trFormat(
-            updated.isActive
-              ? 'Sub-type "{name}" was activated successfully.'
-              : 'Sub-type "{name}" was deactivated successfully.',
-            { name: updated.name },
-          ),
+          title: updated.isActive ? tr("Sub-type activated") : tr("Sub-type deactivated"),
+          message: updated.isActive ? trFormat("Sub-type \"{name}\" can now be selected.", { name: updated.name }) : trFormat("Sub-type \"{name}\" can no longer be selected.", { name: updated.name }),
         });
       } catch (error) {
         setShowToggleModal(false);
         showToast({
           type: "error",
-          title: tr("Sub-Type Status Update Failed"),
+          title: tr("Status not changed"),
           message: extractApiMessage(
             error,
             tr("Unable to update sub-type status."),

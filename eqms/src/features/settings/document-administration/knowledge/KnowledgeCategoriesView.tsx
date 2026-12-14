@@ -187,13 +187,13 @@ export const KnowledgeCategoriesView: React.FC = () => {
       showToast({
         type: "success",
         title: tr("Default changed"),
-        message: `"${row.name}" now drives the Knowledge portal.`,
+        message: trFormat("The Knowledge portal now uses \"{name}\".", { name: row.name }),
       });
       await load();
     } catch (error) {
       showToast({
         type: "error",
-        title: tr("Could not change the default"),
+        title: tr("Default not changed"),
         message: errorMessage(error, "Unable to change the default hierarchy."),
       });
     }
@@ -206,7 +206,7 @@ export const KnowledgeCategoriesView: React.FC = () => {
       showToast({
         type: "success",
         title: tr("Hierarchy deleted"),
-        message: `"${deleteTarget.name}" was deleted.`,
+        message: trFormat("Hierarchy \"{name}\" was deleted.", { name: deleteTarget.name }),
       });
       setDeleteTarget(null);
       await load();

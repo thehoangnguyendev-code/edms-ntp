@@ -1,7 +1,7 @@
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 
 const api = vi.hoisted(() => ({ tasks: vi.fn(), approvals: vi.fn(), records: vi.fn() }));
 const toast = vi.hoisted(() => ({ showToast: vi.fn() }));
@@ -73,6 +73,30 @@ describe("My Training server tables", () => {
 });
 
 describe("My Tasks and My Records are two pages of the menu", () => {
+  it("selects and loads the first tab on each menu visit while honoring explicit tab links", async () => {
+    render(
+      <MemoryRouter initialEntries={["/tasks?tab=sign"]}>
+        <Link to="/tasks">Tasks menu</Link>
+        <Link to="/records">Records menu</Link>
+        <Routes>
+          <Route path="/tasks" element={<MyTrainingView section="tasks" />} />
+          <Route path="/records" element={<MyTrainingView section="records" />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await waitFor(() => expect(api.approvals).toHaveBeenCalled());
+    expect(api.tasks).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText("Records menu"));
+    expect(screen.getByRole("tab", { name: "My Records", selected: true })).toBeInTheDocument();
+    await waitFor(() => expect(api.records).toHaveBeenCalled());
+    fireEvent.click(screen.getByText("Tasks menu"));
+    expect(screen.getByRole("tab", { name: /To Do/, selected: true })).toBeInTheDocument();
+    await waitFor(() => expect(api.tasks).toHaveBeenCalled());
+    fireEvent.click(screen.getByRole("tab", { name: /Pending My Signature/ }));
+    fireEvent.click(screen.getByText("Tasks menu"));
+    expect(screen.getByRole("tabpanel", { name: /To Do/ })).toBeInTheDocument();
+  });
+
   it("My Tasks has To Do and Pending My Signature, and no records tabs", async () => {
     render(<MemoryRouter><MyTrainingView section="tasks" /></MemoryRouter>);
     expect(screen.getByRole("heading", { name: "My Tasks" })).toBeTruthy();

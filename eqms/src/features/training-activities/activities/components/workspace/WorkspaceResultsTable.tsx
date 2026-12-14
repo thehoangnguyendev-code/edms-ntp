@@ -21,6 +21,7 @@ import { TrainingScannedTestsModal } from "@/features/training-activities/shared
 import { PARTICIPANT_STATE_LABEL } from "@/utils/labels/trainingLabels";
 import { RowActionsMenu } from "./RowActionsMenu";
 import { tr, trFormat } from "@/i18n";
+import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 
 const SCAN_TYPES = ".pdf";
 
@@ -126,10 +127,10 @@ export function WorkspaceResultsTable({ activityId, people, passPercent, default
           return next;
         });
       }
-      showToast({ type: "success", title: rows.length === 1 ? tr("Result recorded") : tr("Results recorded"), message: rows.length === 1 ? rows[0].fullName : `${rows.length} results` });
+      showToast({ type: "success", title: rows.length === 1 ? tr("Result recorded") : tr("Results recorded"), message: rows.length === 1 ? trFormat("The result of {name} was saved.", { name: rows[0].fullName }) : trFormat("{count} results were saved.", { count: rows.length }) });
       return true;
     } catch (e) {
-      showToast({ type: "error", title: tr("The result was not recorded"), message: trainingError(e) });
+      showToast({ type: "error", title: tr("Result not recorded"), message: trainingError(e) });
       return false;
     } finally {
       setSaving(false);
@@ -142,9 +143,9 @@ export function WorkspaceResultsTable({ activityId, people, passPercent, default
     setUploading(p.id);
     try {
       setFiles(await trainingFilesApi.uploadEvidence(activityId, file, "ASSESSMENT", p.id));
-      showToast({ type: "success", title: tr("Scan added"), message: p.fullName });
+      showToast({ type: "success", title: tr("Scan added"), message: trFormat("The scan was added for {name}.", { name: p.fullName }) });
     } catch (e) {
-      showToast({ type: "error", title: tr("The file was not uploaded"), message: trainingError(e) });
+      showToast({ type: "error", title: tr("Upload failed"), message: trainingError(e) });
     } finally {
       setUploading(undefined);
       if (pick.current) pick.current.value = "";
@@ -348,7 +349,7 @@ export function WorkspaceResultsTable({ activityId, people, passPercent, default
       <input ref={pick} type="file" accept={SCAN_TYPES} className="hidden" onChange={(e) => void upload(e.target.files?.[0])} />
 
       <div className="order-2 flex flex-col gap-4">
-        {people.length === 0 && <p className="p-4 text-sm text-slate-500">{tr("No participant yet.")}</p>}
+        {people.length === 0 && <TableEmptyState title={tr("Nothing to show")} description={tr("No participant yet.")} />}
         {groups.map((g, gi) => (
           <section key={g.key} aria-label={GROUP_TITLE[g.key]}>
             <h4 className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-500">

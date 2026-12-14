@@ -15,7 +15,7 @@ import {
 } from "@/features/documents/api/uncontrolledCopy";
 import { UncontrolledCopyMarkingPreview } from "@/components/marking/UncontrolledCopyMarkingPreview";
 import { SEARCH_DEBOUNCE_MS } from "@/config/search";
-import { tr } from "@/i18n";
+import { tr, trFormat } from "@/i18n";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 /** The document part of the number of an Uncontrolled Copy, as the server writes it: cut at every dot, dash, underscore or space, an EXT part left out, joined with dots (SOP-0007 gives SOP.0007). */
@@ -156,8 +156,8 @@ export const RequestUncontrolledCopyModal: React.FC<{
     setIsSigning(false);
     showToast({
       type: "success",
-      title: "Requested",
-      message: `${created.uncontrolledCopyNumber} was created and is ready for distribution.`,
+      title: tr("Request created"),
+      message: trFormat("Uncontrolled copy {number} was created and is ready for distribution.", { number: created.uncontrolledCopyNumber }),
     });
     onCreated?.(created);
     onClose();

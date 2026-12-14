@@ -18,7 +18,7 @@ import { documentNameFormatCreate, documentNameFormatEdit } from "@/components/u
 import type { DocumentComponentItem, DocumentNameFormatItem } from "@/features/settings/document-administration/document-name-formats/documentNameFormat.types";
 import { IconInfoCircle } from "@tabler/icons-react";
 import { cn } from "@/components/ui/utils";
-import { tr } from "@/i18n";
+import { tr, trFormat } from "@/i18n";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 const labelClass = "text-xs sm:text-sm font-medium text-slate-700 mb-1.5 block";
@@ -241,8 +241,8 @@ export const DocumentNameFormatEditorView: React.FC = () => {
         : await documentNameFormatApi.createFormat(payload);
       showToast({
         type: "success",
-        title: isEdit ? tr("Document Name Format Updated") : tr("Document Name Format Created"),
-        message: `"${saved.name}" has been ${isEdit ? "updated" : "created"} successfully. Example: ${saved.previewExample || "-"}`,
+        title: isEdit ? tr("Format updated") : tr("Format created"),
+        message: trFormat("Document name format \"{name}\" was saved. Example: {example}", { name: saved.name, example: saved.previewExample || "-" }),
       });
       navigate(ROUTES.DOCUMENTS.ADMIN.NAME_FORMATS);
     } catch (error) {

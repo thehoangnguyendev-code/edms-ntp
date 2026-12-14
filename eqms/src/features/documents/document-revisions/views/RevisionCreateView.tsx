@@ -656,7 +656,7 @@ const RevisionCreateViewContent: React.FC = () => {
       await documentApi.resolveRevisionReviewComment(revisionDisplay.id, commentId, resolutionNote);
       await loadReviewComments();
     } catch (error) {
-      showToast({ type: "error", title: tr("Unable to resolve comment"), message: (error as any)?.response?.data?.message || "Please try again.", duration: 3000 });
+      showToast({ type: "error", title: tr("Comment not resolved"), message: (error as any)?.response?.data?.message || "Please try again.", duration: 3000 });
     }
   };
 
@@ -672,7 +672,7 @@ const RevisionCreateViewContent: React.FC = () => {
       }
       await loadReviewComments();
     } catch (error) {
-      showToast({ type: "error", title: tr("Unable to send reply"), message: (error as any)?.response?.data?.message || "Please try again.", duration: 3000 });
+      showToast({ type: "error", title: tr("Reply not sent"), message: (error as any)?.response?.data?.message || "Please try again.", duration: 3000 });
     }
   };
 
@@ -682,7 +682,7 @@ const RevisionCreateViewContent: React.FC = () => {
       await documentApi.deleteRevisionReviewComment(revisionDisplay.id, commentId, reason);
       await loadReviewComments();
     } catch (error) {
-      showToast({ type: "error", title: tr("Unable to delete comment"), message: (error as any)?.response?.data?.message || "Please try again.", duration: 3000 });
+      showToast({ type: "error", title: tr("Comment not deleted"), message: (error as any)?.response?.data?.message || "Please try again.", duration: 3000 });
     }
   };
   const handleEditReviewComment = async (commentId: string, content: string) => { if (revisionDisplay?.id) { await documentApi.updateRevisionReviewComment(revisionDisplay.id, commentId, content); await loadReviewComments(); } };
@@ -811,7 +811,7 @@ const RevisionCreateViewContent: React.FC = () => {
       showToast({
         type: "success",
         title: tr("File replaced"),
-        message: tr("The revision file has been updated."),
+        message: tr("The revision now uses the new file."),
         duration: 3000,
       });
     } catch (error) {
@@ -862,7 +862,7 @@ const RevisionCreateViewContent: React.FC = () => {
       showToast({
         type: "success",
         title: tr("File copied"),
-        message: tr("The revision now starts from the file of the effective revision."),
+        message: tr("The revision now starts from the file of the Effective revision."),
         duration: 3000,
       });
     } catch (error) {
@@ -1130,14 +1130,14 @@ const RevisionCreateViewContent: React.FC = () => {
         if (wasCurrentUserTheAuthor) {
           showToast({
             type: "warning",
-            title: tr("You are no longer the Author"),
-            message: `${live.author || "Someone else"} was assigned as the Author of this revision. You can no longer edit or submit it.`,
+            title: tr("Author changed"),
+            message: live.author ? trFormat("{name} is now the Author of this revision, so you can no longer edit or submit it.", { name: live.author }) : tr("Someone else is now the Author of this revision, so you can no longer edit or submit it."),
             duration: 6000,
           });
         } else if (live.editingStatus === "COMPLETED" || live.sourceLocked) {
           showToast({
             type: "success",
-            title: tr("Author completed editing"),
+            title: tr("Editing completed"),
             message: tr("The revision is ready to submit for review."),
             duration: 4000,
           });
@@ -1222,8 +1222,8 @@ const RevisionCreateViewContent: React.FC = () => {
     if (!revisionDisplay?.id) {
       showToast({
         type: "warning",
-        title: tr("Revision not ready"),
-        message: tr("Upload the revision file first before adding working notes."),
+        title: tr("Upload the file"),
+        message: tr("Upload the revision file before adding working notes."),
       });
       return;
     }
@@ -1237,7 +1237,7 @@ const RevisionCreateViewContent: React.FC = () => {
     } catch (error) {
       showToast({
         type: "error",
-        title: tr("Unable to add note"),
+        title: tr("Note not added"),
         message:
           (error as any)?.response?.data?.message ||
           "Working note could not be saved.",
@@ -1255,7 +1255,7 @@ const RevisionCreateViewContent: React.FC = () => {
     } catch (error) {
       showToast({
         type: "error",
-        title: tr("Unable to delete note"),
+        title: tr("Note not deleted"),
         message:
           (error as any)?.response?.data?.message ||
           "Working note could not be deleted.",
@@ -1325,7 +1325,7 @@ const RevisionCreateViewContent: React.FC = () => {
       showToast({
         type: "success",
         title: tr("Revision uploaded"),
-        message: tr("The revision file has been created successfully."),
+        message: tr("The revision file was created from your upload."),
         duration: 3000,
       });
       setShowUploadModal(false);
@@ -1349,8 +1349,8 @@ const RevisionCreateViewContent: React.FC = () => {
     if (!revisionDisplay?.id) {
       showToast({
         type: "warning",
-        title: tr("Revision not created"),
-        message: tr("Please upload the revision file first before saving."),
+        title: tr("Upload the file"),
+        message: tr("Upload the revision file before saving the revision."),
       });
       return;
     }
@@ -1361,7 +1361,7 @@ const RevisionCreateViewContent: React.FC = () => {
       showToast({
         type: "success",
         title: tr("Draft saved"),
-        message: tr("Revision draft has been saved successfully."),
+        message: tr("The revision draft was saved. Submit it for review when it is ready."),
         duration: 3000,
       });
     } catch (error) {
@@ -1393,8 +1393,8 @@ const RevisionCreateViewContent: React.FC = () => {
       setShowSubmitForReviewModal(false);
       showToast({
         type: "success",
-        title: tr("Submitted for review"),
-        message: tr("The revision has been submitted and is now pending review."),
+        title: tr("Sent for review"),
+        message: tr("The revision is now pending review."),
         duration: 3000,
       });
 
@@ -1419,7 +1419,7 @@ const RevisionCreateViewContent: React.FC = () => {
       console.error("Failed to submit revision for review", error);
       showToast({
         type: "error",
-        title: tr("Submit for review failed"),
+        title: tr("Not submitted"),
         message:
           (error as any)?.response?.data?.error?.message ||
           (error as any)?.response?.data?.message ||
@@ -1442,9 +1442,8 @@ const RevisionCreateViewContent: React.FC = () => {
     if (!revisionDisplay?.id) {
       showToast({
         type: "warning",
-        title: tr("Revision not ready"),
-        message:
-          tr("Upload the revision file before opening the publishing workspace."),
+        title: tr("Upload the file"),
+        message: tr("Upload the revision file before opening the publishing workspace."),
       });
       return;
     }
@@ -1470,8 +1469,8 @@ const RevisionCreateViewContent: React.FC = () => {
 
       showToast({
         type: "success",
-        title: tr("Publishing workspace opened"),
-        message: `Revision ${displayValue(nextRevision.documentNumber)} ${displayValue(nextRevision.revisionNumber)} is ready for review packaging.`,
+        title: tr("Workspace opened"),
+        message: trFormat("Revision {revision} of {document} is ready to be packaged for review.", { document: displayValue(nextRevision.documentNumber), revision: displayValue(nextRevision.revisionNumber) }),
         duration: 3000,
       });
 

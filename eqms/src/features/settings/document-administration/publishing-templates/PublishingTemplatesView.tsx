@@ -194,7 +194,7 @@ export const PublishingTemplatesView: React.FC = () => {
     try {
       await publishingTemplatesApi.duplicateTemplate(id);
       await refreshAfterMutation();
-      showToast({ type: "success", title: tr("Duplicated"), message: tr("Publishing template duplicated.") });
+      showToast({ type: "success", title: tr("Template duplicated"), message: tr("A copy of the publishing template was created.") });
     } catch (error) {
       console.error("Failed to duplicate publishing template", error);
       showToast({ type: "error", title: tr("Duplicate failed"), message: getApiErrorMessage(error, "Unable to duplicate publishing template.") });
@@ -208,7 +208,7 @@ export const PublishingTemplatesView: React.FC = () => {
     try {
       await publishingTemplatesApi.toggleStatus(id);
       await refreshAfterMutation();
-      showToast({ type: "success", title: tr("Status updated"), message: tr("Publishing template status updated. Any number of templates can be Active at once.") });
+      showToast({ type: "success", title: tr("Status updated"), message: tr("The publishing template status was changed. Several templates can be Active at once.") });
     } catch (error) {
       console.error("Failed to toggle publishing template status", error);
       showToast({ type: "error", title: tr("Update failed"), message: getApiErrorMessage(error, "Unable to update publishing template status.") });
@@ -222,7 +222,7 @@ export const PublishingTemplatesView: React.FC = () => {
     try {
       await publishingTemplatesApi.deleteTemplate(id);
       await refreshAfterMutation();
-      showToast({ type: "success", title: "Deleted", message: tr("Publishing template deleted.") });
+      showToast({ type: "success", title: tr("Template deleted"), message: tr("The publishing template was deleted.") });
     } catch (error) {
       console.error("Failed to delete publishing template", error);
       showToast({ type: "error", title: tr("Delete failed"), message: getApiErrorMessage(error, "Unable to delete publishing template.") });

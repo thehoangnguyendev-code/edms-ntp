@@ -11,20 +11,20 @@ export type UncontrolledCopyAction = "distribute" | "cancel";
 type SignedAction = UncontrolledCopyAction;
 
 /** Meaning codes match the backend's createEntitySignature meanings (UNCONTROLLED_COPY_*). */
-const SIGNED_ACTIONS: Record<SignedAction, { title: string; meaningDisplayName: string; meaningCode: string; toStatus: string; done: string }> = {
+const SIGNED_ACTIONS: Record<SignedAction, { title: string; meaningDisplayName: string; meaningCode: string; toStatus: string; done: [title: string, message: string] }> = {
   distribute: {
     get title() { return tr("Distribute Uncontrolled Copy"); },
     meaningDisplayName: "Uncontrolled Copy Distributed",
     meaningCode: "UNCONTROLLED_COPY_DISTRIBUTED",
     toStatus: "Distributed",
-    done: "Copy distributed. The recipient e-mail is being sent in the background.",
+    done: ["Copy distributed", "The e-mail to the recipient is being sent in the background."],
   },
   cancel: {
     get title() { return tr("Cancel Uncontrolled Copy Request"); },
     meaningDisplayName: "Uncontrolled Copy Cancelled",
     meaningCode: "UNCONTROLLED_COPY_CANCELLED",
     toStatus: "Closed - Cancelled",
-    done: "Request cancelled.",
+    done: ["Request cancelled", "The uncontrolled copy request was cancelled."],
   },
 };
 
@@ -84,7 +84,7 @@ export function useUncontrolledCopyActions(onChanged: () => void) {
           onChanged();
         }
       } catch (error) {
-        showToast({ type: "error", title: "Error", message: extractApiMessage(error, "Unable to open the uncontrolled copy file.") });
+        showToast({ type: "error", title: tr("Action failed"), message: extractApiMessage(error, "Unable to open the uncontrolled copy file.") });
       } finally {
         setBusyId(null);
       }
@@ -104,7 +104,7 @@ export function useUncontrolledCopyActions(onChanged: () => void) {
       if (action === "distribute") await uncontrolledCopyApi.distributeUncontrolledCopy(id, payload);
       else await uncontrolledCopyApi.cancelUncontrolledCopy(id, payload);
     }
-    showToast({ type: "success", title: "Success", message: SIGNED_ACTIONS[action].done });
+    showToast({ type: "success", title: tr(SIGNED_ACTIONS[action].done[0]), message: tr(SIGNED_ACTIONS[action].done[1]) });
     setPending(null);
     onChanged();
   };

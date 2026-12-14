@@ -94,12 +94,12 @@ export function OnlineRecordDetailView({ mode = "view" }: { mode?: "view" | "wor
   const { capabilities: can, currentVersion: current, workingVersion: working } = record;
   const back = () => navigateTo(ROUTES.DOCUMENTS.ONLINE_RECORDS);
 
-  const run = async (action: () => Promise<OnlineRecordDetail>, done: string) => {
+  const run = async (action: () => Promise<OnlineRecordDetail>, done: [title: string, message: string]) => {
     setBusy(true);
     try {
       const next = await action();
       setRecord(next);
-      showToast({ type: "success", title: tr(done), message: next.recordNo });
+      showToast({ type: "success", title: tr(done[0]), message: trFormat(done[1], { number: next.recordNo }) });
       return next;
     } catch (e) {
       showToast({ type: "error", title: tr("Not completed"), message: onlineRecordError(e) });
@@ -113,7 +113,7 @@ export function OnlineRecordDetailView({ mode = "view" }: { mode?: "view" | "wor
 
   const openForUpdate = async () => {
     const open = editorTab();
-    const next = await run(() => onlineRecordApi.open(record.id), "Working version opened");
+    const next = await run(() => onlineRecordApi.open(record.id), ["Working version opened", "Online record {number}: you can now edit the working version."]);
     open(Boolean(next?.workingVersion));
   };
 
@@ -122,14 +122,14 @@ export function OnlineRecordDetailView({ mode = "view" }: { mode?: "view" | "wor
     const action = signing;
     await run(
       () => (action === "approve" ? onlineRecordApi.approve(working.id, { reason, signatureToken }) : action === "sign" ? onlineRecordApi.sign(working.id, { reason, signatureToken }) : onlineRecordApi.reject(working.id, { reason, signatureToken })),
-      action === "approve" ? "Update approved" : action === "sign" ? "Signed" : "Update sent back",
+      action === "approve" ? ["Update approved", "Online record {number}: the update was approved."] : action === "sign" ? ["Signed", "Online record {number}: your signature was recorded."] : ["Update sent back", "Online record {number}: the update went back to the updater."],
     );
     setSigning(undefined);
   };
 
   const setUpSignatures = async () => {
     const open = editorTab();
-    const next = await run(() => onlineRecordApi.startChainSetup(record.id), "The file is open to put the signature boxes");
+    const next = await run(() => onlineRecordApi.startChainSetup(record.id), ["Ready for signature boxes", "Online record {number}: place the signature boxes in the file."]);
     setTab("signatures");
     open(Boolean(next?.workingVersion));
   };
@@ -284,7 +284,7 @@ export function OnlineRecordDetailView({ mode = "view" }: { mode?: "view" | "wor
           record={record}
           versionId={working.id}
           onClose={() => setSubmitting(false)}
-          onSubmitted={(next) => { setSubmitting(false); setRecord(next); showToast({ type: "success", title: tr("Submitted for approval"), message: next.recordNo }); }}
+          onSubmitted={(next) => { setSubmitting(false); setRecord(next); showToast({ type: "success", title: tr("Sent for approval"), message: trFormat("Online record {number} is waiting for approval.", { number: next.recordNo }) }); }}
         />
       )}
 
@@ -297,7 +297,7 @@ export function OnlineRecordDetailView({ mode = "view" }: { mode?: "view" | "wor
         confirmDisabled={!discardReason.trim() || busy}
         onConfirm={() => {
           if (!working) return;
-          void run(() => onlineRecordApi.discard(working.id, discardReason.trim()), "Working version discarded").then(() => { setDiscardOpen(false); setDiscardReason(""); });
+          void run(() => onlineRecordApi.discard(working.id, discardReason.trim()), ["Working version discarded", "Online record {number}: the unsubmitted changes were removed."]).then(() => { setDiscardOpen(false); setDiscardReason(""); });
         }}
       >
         <FormField label={tr("Reason")} required><Textarea rows={3} maxLength={1000} value={discardReason} onChange={(e) => setDiscardReason(e.target.value)} /></FormField>

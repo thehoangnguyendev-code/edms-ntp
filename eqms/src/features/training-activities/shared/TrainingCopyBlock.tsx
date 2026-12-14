@@ -46,7 +46,7 @@ export function TrainingCopyBlock({ type, objectId, title = "Copies Sent To Depa
       await trainingCopyApi.receive(row.id);
       load();
     } catch (e) {
-      showToast({ type: "error", title: tr("The action was not done"), message: trainingError(e) });
+      showToast({ type: "error", title: tr("Action failed"), message: trainingError(e) });
     } finally {
       setBusy(false);
     }
@@ -107,7 +107,7 @@ function SendDialog({ type, objectId, sentTo, withoutHead, onClose, onSent }: { 
     try {
       onSent(await trainingCopyApi.send(type, objectId, [...chosen], note.trim() || undefined));
     } catch (e) {
-      showToast({ type: "error", title: tr("The copy was not sent"), message: trainingError(e) });
+      showToast({ type: "error", title: tr("Copy not sent"), message: trainingError(e) });
     } finally {
       setBusy(false);
     }

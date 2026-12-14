@@ -50,10 +50,13 @@ public class MonitoringAlertNotifier {
 
         Map<String, String> variables = NotificationDispatcher.noticeVariables(
                 clip((resolved ? "Resolved: " : "System alert: ") + english),
-                english + ". Severity: " + (critical ? "critical" : "warning") + ". " + (resolved ? "Resolved at: " : "Since: ") + text(when, "-") + " (alert " + name + ").",
+                english + ". " + (resolved ? "Resolved at " : (critical ? "Critical" : "Warning") + ", since ") + text(when, "-") + ".",
                 name.startsWith("EqmsBackup") ? "/backup-restore/overview" : "/system-administration/system-info");
         variables.put("titleVi", clip((resolved ? "Đã hết cảnh báo: " : "Cảnh báo hệ thống: ") + vietnamese));
-        variables.put("messageVi", vietnamese + ". Mức độ: " + (critical ? "nghiêm trọng" : "cảnh báo") + ". " + (resolved ? "Hết lúc: " : "Bắt đầu: ") + text(when, "-") + " (cảnh báo " + name + ").");
+        // the bell and the pop-up say it once: what happened is the text
+        variables.put("inAppTitle", resolved ? "Alert resolved" : "System alert");
+        variables.put("inAppTitleVi", resolved ? "Đã hết cảnh báo" : "Cảnh báo hệ thống");
+        variables.put("messageVi", vietnamese + ". " + (resolved ? "Hết lúc " : (critical ? "Nghiêm trọng" : "Cảnh báo") + ", từ ") + text(when, "-") + ".");
         return variables;
     }
 

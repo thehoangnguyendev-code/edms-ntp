@@ -1,4 +1,4 @@
-import { tr as __ariaTr } from "@/i18n";
+import { tr as __ariaTr, trFormat } from "@/i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { IconCamera, IconCameraOff } from "@tabler/icons-react";
 import jsQR from "jsqr";
@@ -130,7 +130,7 @@ export function CheckInDialog({ isOpen, initialCode = "", onClose, onDone }: { i
     setBusy(true);
     try {
       const result = await trainingCheckInApi.checkIn({ code: value, signatureToken });
-      showToast({ type: "success", title: tr("Attendance recorded"), message: result.trainingNumber });
+      showToast({ type: "success", title: tr("Attendance recorded"), message: trFormat("Your attendance at training {number} was recorded.", { number: result.trainingNumber }) });
       setSigning("");
       onDone(result);
     } catch (e) {

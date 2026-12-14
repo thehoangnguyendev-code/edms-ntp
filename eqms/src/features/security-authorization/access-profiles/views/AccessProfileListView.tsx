@@ -304,7 +304,7 @@ export const AccessProfileListView: React.FC = () => {
     if (!sig) return;
     try {
       await settingsApi.deleteAccessProfile(deleteModal.profile.id, sig);
-      showToast({ type: "success", message: tr("Access profile deleted") });
+      showToast({ type: "success", title: tr("Profile deleted"), message: tr("The access profile was deleted.") });
       setDeleteModal({ open: false, profile: null });
       void fetchProfiles();
     } catch {
@@ -318,7 +318,7 @@ export const AccessProfileListView: React.FC = () => {
     if (!sig) return;
     try {
       await settingsApi.duplicateAccessProfile(duplicateModal.profile.id, name, sig);
-      showToast({ type: "success", message: "Access profile duplicated" });
+      showToast({ type: "success", title: tr("Profile duplicated"), message: tr("A copy of the access profile was created.") });
       setDuplicateModal({ open: false, profile: null });
       void fetchProfiles();
     } catch {
@@ -331,7 +331,7 @@ export const AccessProfileListView: React.FC = () => {
     if (!sig) return;
     try {
       await settingsApi.toggleAccessProfileStatus(profile.id, sig);
-      showToast({ type: "success", message: `Access profile ${profile.active ? "disabled" : "enabled"}` });
+      showToast({ type: "success", title: profile.active ? tr("Profile disabled") : tr("Profile enabled"), message: profile.active ? tr("The access profile no longer gives permissions to its users.") : tr("The access profile now gives its permissions to its users.") });
       void fetchProfiles();
     } catch {
       showToast({ type: "error", message: tr("Failed to update status") });

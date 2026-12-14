@@ -87,6 +87,7 @@ export interface AppearanceSettings {
   mobileFilterLayout?: 'ACCORDION' | 'RAIL';
   /** How the assistant shows that it is reading the screen: TRACE (default), RIPPLE, COMET or FLOW. Chosen by the administrator. */
   assistantScanStyle?: 'TRACE' | 'RIPPLE' | 'COMET' | 'FLOW';
+  sidebarLayout?: 'SINGLE' | 'DOUBLE';
   /** The look of the timeline: a rail with cards, a centre spine, a compact log (default) or a date gutter with a line that fills as the panel scrolls. */
   auditTabTimelineStyle?: 'RAIL' | 'CENTER' | 'COMPACT' | 'SCROLL_LIT';
   /** How the folders of the Knowledge Base are named: the full name (default) or its abbreviation. */

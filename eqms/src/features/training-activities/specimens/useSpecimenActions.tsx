@@ -24,7 +24,7 @@ export function useSpecimenActions(): {
       const blobs = [await trainingSpecimenApi.image(s.id, 1, variant), ...(s.hasSecond ? [await trainingSpecimenApi.image(s.id, 2, variant)] : [])];
       setViewing({ title: `${s.fullName}, version ${s.versionNo}`, urls: blobs.map((b) => URL.createObjectURL(b)), specimen: s, original });
     } catch (e) {
-      showToast({ type: "error", title: tr("The image could not be opened"), message: trainingError(e) });
+      showToast({ type: "error", title: tr("Cannot open"), message: trainingError(e) });
     }
   };
   const view = (s: TrainingSpecimen) => open(s, false);

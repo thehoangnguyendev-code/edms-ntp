@@ -32,7 +32,7 @@ import { folderColor } from "@/components/explorer/explorerModel";
 import { FolderColorField } from "@/features/settings/dictionaries/FolderColorField";
 import { userOptionLabel } from "@/features/settings/dictionaries/userOptionLabel";
 import { useResetPageOnChange } from "@/hooks/useResetPageOnChange";
-import { tr, trPlural } from "@/i18n";
+import { tr, trPlural, trFormat } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
@@ -158,8 +158,8 @@ export const BusinessUnitsTab = React.forwardRef<
         reload();
         showToast({
           type: "success",
-          title: updated.isActive ? "Business Unit Activated" : "Business Unit Deactivated",
-          message: `Business Unit "${updated.name}" was ${updated.isActive ? "activated" : "deactivated"} successfully.`,
+          title: updated.isActive ? tr("Business unit activated") : tr("Business unit deactivated"),
+          message: updated.isActive ? trFormat("Business unit \"{name}\" can now be selected.", { name: updated.name }) : trFormat("Business unit \"{name}\" can no longer be selected.", { name: updated.name }),
         });
       })
       .catch((error) => {
@@ -167,7 +167,7 @@ export const BusinessUnitsTab = React.forwardRef<
         setShowToggleModal(false);
         showToast({
           type: "error",
-          title: tr("Business Unit Status Update Failed"),
+          title: tr("Status not changed"),
           message: extractApiMessage(error, "Unable to update business unit status."),
         });
       })
@@ -182,8 +182,8 @@ export const BusinessUnitsTab = React.forwardRef<
         reload();
         showToast({
           type: "success",
-          title: tr("Business Unit Deleted"),
-          message: `Business Unit "${selectedItem.name}" has been deleted successfully.`,
+          title: tr("Business unit deleted"),
+          message: trFormat("Business unit \"{name}\" was deleted.", { name: selectedItem.name }),
         });
       }
       setShowDeleteModal(false);
@@ -192,7 +192,7 @@ export const BusinessUnitsTab = React.forwardRef<
       if (import.meta.env.DEV) console.error("Failed to delete business unit", error);
       showToast({
         type: "error",
-        title: tr("Business Unit Delete Failed"),
+        title: tr("Not deleted"),
         message: extractApiMessage(error, "Unable to delete business unit."),
       });
       setShowDeleteModal(false);

@@ -109,7 +109,7 @@ function DocumentImpactAssessment({ ownDepartmentId, canSeeAll }: { ownDepartmen
       setOutcome(""); setPositionIds([]);
       setAssessing({ row, context });
     } catch (e) {
-      showToast({ type: "error", title: tr("The assessment could not be opened"), message: trainingError(e) });
+      showToast({ type: "error", title: tr("Cannot open"), message: trainingError(e) });
     }
   };
   // the detail (and every action) is for the own department or for a person who may see all departments; another department is only listed
@@ -121,7 +121,7 @@ function DocumentImpactAssessment({ ownDepartmentId, canSeeAll }: { ownDepartmen
     if (!lineId) return;
     setSearchParams({}, { replace: true });
     trainingFollowUpApi.impactDetail(lineId).then((row) => { if (assessId) void open(row); else setListLine(row); })
-      .catch((e) => showToast({ type: "error", title: tr("The assessment could not be opened"), message: trainingError(e) }));
+      .catch((e) => showToast({ type: "error", title: tr("Cannot open"), message: trainingError(e) }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
   const rowMenu = useTrainingRowMenu(table.items, (r) => !r.canOpen ? [] : [
@@ -165,14 +165,14 @@ function DocumentImpactAssessment({ ownDepartmentId, canSeeAll }: { ownDepartmen
     try {
       await trainingFollowUpApi.assess(assessing.row.id, { outcome, reason: signingReason?.trim() || undefined, positionIds: needsPositions ? positionIds : [], signatureToken: token });
       // "Training is needed" is not finished here: the people go on the list and the department sends it to Document Control (the dialog opens next), so the message says so
-      showToast({ type: "success", title: tr("Impact assessed"), message: outcome === "NO_TRAINING_IMPACT" ? assessing.row.documentNumber ?? "" : `${assessing.row.documentNumber ?? ""}: ${tr("Next, check the people to be trained and send the list to Document Control.")}` });
+      showToast({ type: "success", title: tr("Impact assessed"), message: outcome === "NO_TRAINING_IMPACT" ? trFormat("{document} was recorded as needing no training.", { document: assessing.row.documentNumber ?? "" }) : trFormat("Next, check the people to be trained on {document} and send the list to Document Control.", { document: assessing.row.documentNumber ?? "" }) });
       setSigning(false);
       setAssessing(undefined);
       table.reload();
       // a department that needs training goes on to the list of the people to be trained, which it sends to Document Control
       if (outcome !== "NO_TRAINING_IMPACT") setListLine(assessing.row);
     } catch (e) {
-      showToast({ type: "error", title: tr("The action was not done"), message: trainingError(e) });
+      showToast({ type: "error", title: tr("Action failed"), message: trainingError(e) });
     } finally {
       setSaving(false);
     }

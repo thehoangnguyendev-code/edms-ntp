@@ -9,7 +9,7 @@ import { DEFAULT_PASSWORD_POLICY } from "@/hooks/usePasswordPolicy";
 import { evaluatePasswordPolicy } from "@/utils/passwordPolicyRules";
 import { generatePolicyPassword } from "./generatePolicyPassword";
 import { cn } from "@/components/ui/utils";
-import { tr, getCatalogLanguage } from "@/i18n";
+import { tr, getCatalogLanguage, trFormat } from "@/i18n";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 interface ResetPasswordModalProps {
@@ -101,7 +101,7 @@ export const ResetPasswordModal: React.FC<ResetPasswordModalProps> = ({ isOpen, 
                 textArea.remove();
                 if (!successful) throw new Error("Fallback copy failed");
             }
-            showToast({ type: "success", title: "Copied!", message: tr("Password copied to clipboard") });
+            showToast({ type: "success", title: tr("Copied"), message: tr("The password is on the clipboard.") });
         } catch {
             showToast({ type: "error", title: tr("Copy Failed"), message: tr("Failed to copy password") });
         }
@@ -118,7 +118,7 @@ export const ResetPasswordModal: React.FC<ResetPasswordModalProps> = ({ isOpen, 
             setServerError("");
             await settingsApi.resetPassword(userId, { newPassword: password, sendEmail: true });
             onSuccess?.(password);
-            showToast({ type: "success", title: tr("Password reset"), message: `The new password was set for ${userName} and is sent to them by e-mail. They must change it at the next sign-in.` });
+            showToast({ type: "success", title: tr("Password reset"), message: trFormat("The new password was e-mailed to {name}, who must change it at the next sign-in.", { name: userName }) });
             onClose();
         } catch (error) {
             // for example a password that was used before: the history is only known to the server

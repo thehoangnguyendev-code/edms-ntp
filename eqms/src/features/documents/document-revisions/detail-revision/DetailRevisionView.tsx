@@ -560,7 +560,7 @@ export const DetailRevisionView: React.FC<DetailRevisionViewProps> = ({
     if (!currentRevision || !canRequestControlledCopy) {
       showToast({
         type: "error",
-        title: tr("Controlled copy request unavailable"),
+        title: tr("Request not available"),
         message:
           tr("Request Controlled Copy is available only when the revision is Effective and the document master is Active."),
         duration: 3000,
@@ -643,9 +643,7 @@ export const DetailRevisionView: React.FC<DetailRevisionViewProps> = ({
       showToast({
         type: "success",
         title: tr("Revision cancelled"),
-        message:
-          updated.message ||
-          "The revision has been moved to Closed - Cancelled.",
+        message: updated.message || tr("The revision was cancelled and is now Closed - Cancelled."),
         duration: 3000,
       });
     } catch (error) {
@@ -715,7 +713,7 @@ export const DetailRevisionView: React.FC<DetailRevisionViewProps> = ({
       const queued = await documentApi.regenerateRevisionSnapshot(currentRevision.id);
       setRevision({ ...queued, signatures: queued.signatures || [] });
       await reloadRevisionPreview(queued);
-      showToast({ type: "success", title: tr("Regeneration Started"), message: "The PDF is being regenerated and will update automatically." });
+      showToast({ type: "success", title: tr("Regenerating PDF"), message: tr("The PDF is being made again. This page updates by itself when it is ready.") });
       pollSnapshotInBackground({
         detail: queued,
         fetchLive: () => documentApi.getRevisionByIdSnapshot(currentRevision.id, { force: true }),
@@ -746,8 +744,8 @@ export const DetailRevisionView: React.FC<DetailRevisionViewProps> = ({
       await reloadRevisionPreview(rawDetail);
       showToast({
         type: "success",
-        title: tr("Publish successful"),
-        message: tr("Revision has been published successfully."),
+        title: tr("Revision published"),
+        message: tr("The revision was published and is now Effective."),
       });
 
       // The published PDF regeneration round-trip can take 15-20s (two Microsoft Graph
@@ -807,7 +805,7 @@ export const DetailRevisionView: React.FC<DetailRevisionViewProps> = ({
     } catch (error) {
       showToast({
         type: "error",
-        title: tr("Unable to add note"),
+        title: tr("Note not added"),
         message:
           (error as any)?.response?.data?.message ||
           "Working note could not be saved.",
@@ -836,7 +834,7 @@ export const DetailRevisionView: React.FC<DetailRevisionViewProps> = ({
     } catch (error) {
       showToast({
         type: "error",
-        title: tr("Unable to delete note"),
+        title: tr("Note not deleted"),
         message:
           (error as any)?.response?.data?.message ||
           "Working note could not be deleted.",

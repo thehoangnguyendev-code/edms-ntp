@@ -295,7 +295,7 @@ export const AccessReviewCampaignDetailView: React.FC = () => {
       );
       showToast({
         type: "success",
-        message: tr("Access review completed and signed"),
+        title: tr("Review signed"), message: tr("The access review is complete and your signature was recorded."),
       });
       setDetail(updated);
       await load();
@@ -314,7 +314,7 @@ export const AccessReviewCampaignDetailView: React.FC = () => {
     try {
       setDetail(await settingsApi.cancelAccessReview(detail.campaign.id));
       await load();
-      showToast({ type: "success", message: tr("Campaign cancelled") });
+      showToast({ type: "success", title: tr("Campaign cancelled"), message: tr("The access review campaign was cancelled.") });
       setCancelConfirmOpen(false);
     } catch (e: any) {
       showToast({

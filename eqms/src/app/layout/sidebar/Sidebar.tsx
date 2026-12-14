@@ -16,6 +16,7 @@ import { NAV_CONFIG, QUALITY_NAV_CONFIG, findNodeByPath, ICON_MAP } from "@/conf
 import { isTransactionalRoute, ROUTES } from "@/config/routes";
 import { hasUnsavedScreen } from "@/hooks/useReportUnsavedChanges";
 import { NavCountBadge } from "@/app/layout/sidebar/NavCountBadge";
+import { PaneShift, PaneTitle, SidebarRail } from "@/app/layout/sidebar/SidebarRail";
 import { FavouriteStar } from "@/app/layout/sidebar/FavouriteStar";
 import { navigationApi } from "@/api/navigation";
 import { invalidateNavigationCache } from "@/api/navigation";
@@ -58,7 +59,7 @@ const NESTED_PADDING = 6;
  * A menu name that does not fit is cut with "…", and the full name appears as a tooltip only then
  * (a name that fits needs no tooltip).
  */
-const TruncatedLabel: React.FC<{ label: string; wrap?: boolean; children?: React.ReactNode }> = ({ label, wrap, children }) => {
+const TruncatedLabel: React.FC<{ label: string; wrap?: boolean }> = ({ label, wrap }) => {
   const [cut, setCut] = useState(false);
   const check = (element: HTMLSpanElement) => setCut(element.scrollWidth > element.clientWidth + 1 || element.scrollHeight > element.clientHeight + 1);
   return (
@@ -69,7 +70,6 @@ const TruncatedLabel: React.FC<{ label: string; wrap?: boolean; children?: React
       onFocus={(event) => check(event.currentTarget)}
     >
       {label}
-      {children}
     </span>
   );
 };
@@ -152,6 +152,28 @@ const containsCurrent = (item: NavItem, activeId: string, pathname: string): boo
   (Boolean(item.path) && item.path === pathname) ||
   Boolean(item.children?.some((child) => containsCurrent(child, activeId, pathname)));
 
+/**
+ * The module a page without a menu entry (a record, a form) belongs to: the one whose addresses share the most leading parts with it,
+ * and of those the one with the most such entries (a single entry elsewhere under /documents does not claim every document).
+ */
+const moduleOfAddress = (items: NavItem[], pathname: string): NavItem | undefined => {
+  const page = pathname.split("/");
+  const shared = (item: NavItem): number[] => {
+    const own = item.path?.split("/") ?? [];
+    let parts = 0;
+    while (parts + 1 < own.length && own[parts + 1] === page[parts + 1]) parts++;
+    return [parts, ...(item.children ?? []).flatMap(shared)];
+  };
+  let best: { item?: NavItem; depth: number; count: number } = { depth: 0, count: 0 };
+  for (const item of items) {
+    const depths = shared(item);
+    const depth = Math.max(...depths);
+    const count = depths.filter((value) => value === depth).length;
+    if (depth > 0 && (depth > best.depth || (depth === best.depth && count > best.count))) best = { item, depth, count };
+  }
+  return best.item;
+};
+
 /** The entry's own id followed by the ids of everything beneath it. */
 const branchIds = (item: NavItem): string[] => [item.id, ...(item.children ?? []).flatMap(branchIds)];
 
@@ -182,8 +204,9 @@ export const findParentIds = (
   return [];
 };
 
-/** The count of an entry: plain text like the name it follows. `inline-block` so that the bump of a rising count can scale it. */
-const COUNT_TEXT = "ml-1 inline-block whitespace-nowrap";
+/** The count of an entry: a red pill with white figures. `inline-flex` so that the bump of a rising count can scale it. 11px with pt-px keeps the digits centred at 100%, 125% and 150% zoom wherever the row lands. */
+const COUNT_BADGE =
+  "ml-1.5 inline-flex h-[18px] min-w-[18px] items-center justify-center whitespace-nowrap rounded-full bg-red-600 px-1.5 pt-px align-middle text-[11px] font-semibold leading-none tabular-nums text-white";
 
 interface SidebarProps {
   isCollapsed: boolean;
@@ -237,6 +260,8 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
     const [sidebarTab, setSidebarTab] = useState<"all" | "favorites">("all");
     const [menuSearch, setMenuSearch] = useState("");
     const [searchCollapsedItems, setSearchCollapsedItems] = useState<string[]>([]);
+    // Two levels: every group of the open module starts opened, so what is kept is what the person closed.
+    const [paneClosedItems, setPaneClosedItems] = useState<string[]>([]);
 
     // Empty until the real fetches below resolve -- a fabricated starting number (e.g. a fake
     // "12" for notifications) would be indistinguishable from real regulated-workflow counts.
@@ -245,7 +270,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
     const { user, logout } = useAuth();
     const { language, setLanguage, t, tLabel } = useLanguage();
     const favorites = useSidebarFavorites(user?.id);
-    const { showSidebarUserProfile, knowledgeOpenInNewTab } = useBranding();
+    const { showSidebarUserProfile, knowledgeOpenInNewTab, sidebarLayout } = useBranding();
     // the administrator chooses (Configuration > General): a new tab (also when nothing was set) or the current one
     const knowledgeInNewTab = knowledgeOpenInNewTab !== false;
     // Knowledge Base opens the Explorer in a new tab: the current page is not left,
@@ -461,6 +486,29 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
       asideRef.current?.style.setProperty("--sidebar-w", `${value}px`);
     }, []);
 
+    // Two levels: the modules as icons, the entries of one of them beside. Collapsed and phone sidebars stay as they are.
+    const twoLevel = sidebarLayout === "DOUBLE" && !isCollapsed && isWideScreen;
+    // The module whose icon was pressed; until then, and again after every move, the one of the current screen.
+    const [pressedModuleId, setPressedModuleId] = useState<string | null>(null);
+    useEffect(() => setPressedModuleId(null), [activeId, location.pathname]);
+    const railModule = useMemo(
+      () => localizedQualityNav.find((item) => item.id === pressedModuleId)
+        ?? localizedQualityNav.find((item) => containsCurrent(item, activeId, location.pathname))
+        ?? moduleOfAddress(localizedQualityNav, location.pathname)
+        // a page of no section: the module of the Dashboard
+        ?? localizedQualityNav.find((item) => containsCurrent(item, "dashboard", ""))
+        ?? localizedQualityNav[0],
+      [localizedQualityNav, pressedModuleId, activeId, location.pathname],
+    );
+
+    // Which way the list moves in: by the order of the icons, the favourites being the first of them.
+    const [paneShift, setPaneShift] = useState(0);
+    const showPane = (to: number) => {
+      const from = sidebarTab === "favorites" ? -1 : localizedQualityNav.findIndex((item) => item.id === railModule?.id);
+      setPaneShift(Math.sign(to - from));
+      scrollContainerRef.current?.scrollTo?.({ top: 0, behavior: "instant" });
+    };
+
     const currentScreenLabel = useMemo(() => {
       const item = findNodeByPath(NAV_CONFIG, location.pathname);
       return item?.label || "";
@@ -504,6 +552,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
     useEffect(() => {
       const parentIds = findParentIds(NAV_CONFIG, activeId);
       if (parentIds.length > 0) {
+        setPaneClosedItems((prev) => prev.filter((id) => !parentIds.includes(id)));
         setExpandedItems((prev) =>
           Array.from(new Set([...prev, ...parentIds])),
         );
@@ -695,7 +744,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
     const handleItemClick = useCallback(
       (item: NavItem) => {
         if (item.children && !isCollapsed) {
-          setExpandedItems((prev) =>
+          (twoLevel ? setPaneClosedItems : setExpandedItems)((prev) =>
             prev.includes(item.id)
               ? prev.filter((i) => i !== item.id)
               : [...prev, item.id],
@@ -731,7 +780,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
         onNavigate(item.id);
         onClose();
       },
-      [isCollapsed, location.pathname, onNavigate, opensInNewTab, onClose, getCurrentPageTitle, setPendingNavId, setPendingNavLabel, setPendingPageTitle, setShowLeaveModal],
+      [isCollapsed, twoLevel, location.pathname, onNavigate, opensInNewTab, onClose, getCurrentPageTitle, setPendingNavId, setPendingNavLabel, setPendingPageTitle, setShowLeaveModal],
     );
 
     // Handle tooltip show
@@ -759,20 +808,23 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
 
     // Memoized menu item renderer
     const renderMenuItem = useCallback(
-      (item: NavItem, level: number = 0, index: number = 0) => {
+      // `flat`: the entries listed beside the icon column, which have no parent above them to hang from.
+      (item: NavItem, level: number = 0, index: number = 0, flat: boolean = false) => {
         const hasChildren = Boolean(item.children?.length);
         const starred = favorites.isFavorite(item.id);
         // Collapsed, only the icon is left: the top-level entry that holds the current screen gets a filled tile.
         const collapsedCurrent = isCollapsed && level === 0 && containsCurrent(item, activeId, location.pathname);
-        const isExpanded = isSidebarSearching ? !searchCollapsedItems.includes(item.id) : expandedItems.includes(item.id);
+        const isExpanded = isSidebarSearching ? !searchCollapsedItems.includes(item.id)
+          : twoLevel ? !paneClosedItems.includes(item.id) : expandedItems.includes(item.id);
         const isActive = activeId === item.id || item.path === location.pathname;
+        const badge = badgeOf(item, isExpanded);
         const rawIcon = item.icon;
         const Icon = typeof rawIcon === "string" ? ICON_MAP[rawIcon] : rawIcon;
         const submenuId = `sidebar-submenu-${item.id}`;
         // Nested items sit beside the guide rail: the highlight starts just right of it, stops short of the
         // sidebar edge and has its own padding, so it reads as a pill rather than a full-width bar.
         const railLeft = level === 1 ? BASE_PADDING + 4 : BASE_PADDING + LEVEL_PADDING;
-        const nestedMarginLeft = railLeft + NESTED_RAIL_GAP;
+        const nestedMarginLeft = flat ? 8 : railLeft + NESTED_RAIL_GAP;
         const paddingLeft = isCollapsed
           ? 0
           : level === 0
@@ -786,7 +838,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
               <div className={cn("my-0.5 border-t border-slate-200 md:my-1", isCollapsed ? "mx-3" : "mx-3 md:mx-4")} />
             )}
             <div key={item.id} className="w-full relative group/navitem">
-              {!isCollapsed && level > 0 && (
+              {!isCollapsed && !flat && level > 0 && (
                 <div
                   className="absolute top-0 bottom-0 border-l border-slate-200 w-px z-0"
                   // Align level two with its parent icon axis; nest level three only as far as
@@ -922,7 +974,8 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
                     className={cn(
                       "flex items-center w-full text-left leading-tight",
                       isCollapsed && "whitespace-nowrap",
-                      !isCollapsed && (badgeOf(item, isExpanded) ?? 0) > 0 && (level === 0 ? (hasChildren ? "pr-12" : "pr-8") : hasChildren ? "pr-8" : "pr-4"),
+                      // the name stops before the column of the counts
+                      !isCollapsed && !twoLevel && (badge ?? 0) > 0 && ((level === 0 ? (hasChildren ? "pr-[92px]" : "pr-[116px]") : hasChildren ? "pr-[76px]" : "pr-[100px]")),
                       "overflow-hidden",
                       "text-sm",
                       isActive
@@ -932,12 +985,22 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
                           : "font-medium",
                     )}
                   >
-                    <TruncatedLabel label={item.label} wrap={!isCollapsed}>
-                      {/* It stays while the row is hovered: the favourite star has its own place beside it. */}
-                      <NavCountBadge value={badgeOf(item, isExpanded)} className={COUNT_TEXT} />
-                    </TruncatedLabel>
+                    {/* the panel of two levels is too narrow for a column of counts: the whole name, then the number */}
+                    {twoLevel ? (
+                      <span className="min-w-0 break-words">{item.label}<NavCountBadge value={badge} className={COUNT_BADGE} /></span>
+                    ) : <TruncatedLabel label={item.label} wrap={!isCollapsed} />}
                   </span>
                 </div>
+
+                {/* The counts of every entry stand in one column, left-aligned, just left of the favourite star: every row ends at the same right edge, whatever its level.
+                    It stays while the row is hovered: the star has its own place beside it. */}
+                {!isCollapsed && !twoLevel && (
+                  <span data-testid={`nav-count-${item.id}`} className={cn("pointer-events-none absolute top-1/2 z-10 flex w-[34px] -translate-y-1/2 justify-start",
+                    // a top row is pushed out by its own margin, so it takes that much more from the right
+                    level === 0 ? "right-[86px]" : "right-[70px]")}>
+                    <NavCountBadge value={badge} className={cn(COUNT_BADGE, "ml-0")} />
+                  </span>
+                )}
 
                 {/* Chevron or Star icon */}
                 {hasChildren && !isCollapsed && (
@@ -1014,6 +1077,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
       },
       [
         expandedItems,
+        paneClosedItems,
         isSidebarSearching,
         searchCollapsedItems,
         menuSourceIndex,
@@ -1031,6 +1095,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
         badgeOf,
         favorites,
         location.pathname,
+        twoLevel,
       ],
     );
 
@@ -1151,7 +1216,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
               >
                 <span className="min-w-0 break-words">
                   {item.label}
-                  <NavCountBadge value={badgeOf(item, isExpanded)} className={COUNT_TEXT} />
+                  <NavCountBadge value={badgeOf(item, isExpanded)} className={COUNT_BADGE} />
                 </span>
               </span>
               {hasChildren && (
@@ -1271,7 +1336,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
                       </span>
                       <NavCountBadge
                         value={badgeOf(hoverMenu.item, false)}
-                        className="shrink-0 text-sm font-semibold text-slate-900"
+                        className={cn(COUNT_BADGE, "ml-0 shrink-0")}
                       />
                     </div>
                   </div>
@@ -1342,7 +1407,8 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
           aria-label={isMobileOpen && isMobileViewport ? tr("Main menu") : undefined}
           aria-hidden={isMobileViewport && !isMobileOpen ? true : undefined}
           className={cn(
-            "bg-white border-r border-slate-200 flex flex-col sidebar-mobile",
+            "bg-white border-r border-slate-200 flex sidebar-mobile",
+            twoLevel ? "flex-row" : "flex-col",
             "fixed top-0 left-0 bottom-0 z-50",
             "md:sticky md:top-0 md:z-50 md:h-screen",
 
@@ -1375,6 +1441,27 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
             minHeight: "100vh",
           } as React.CSSProperties}
         >
+          {twoLevel && (
+            <SidebarRail
+              items={localizedQualityNav}
+              logo={<SidebarLoginLogo className="h-full w-full object-contain" variant="collapsedSidebar" />}
+              icons={ICON_MAP}
+              selectedId={sidebarTab === "all" ? railModule?.id ?? null : null}
+              favouritesLabel={t("shell.favourites", "Favourite")}
+              favouritesOpen={sidebarTab === "favorites"}
+              onFavourites={() => { showPane(-1); setSidebarTab("favorites"); setMenuSearch(""); }}
+              onSelect={(item) => {
+                showPane(localizedQualityNav.findIndex((entry) => entry.id === item.id));
+                setSidebarTab("all");
+                setMenuSearch("");
+                setPressedModuleId(item.id);
+                if (!item.children?.length) handleItemClick(item);
+              }}
+              isWaiting={(item) => (badgeOf(item, false) ?? 0) > 0}
+            />
+          )}
+          {/* One level: this wrapper does not exist for the layout. */}
+          <div className={twoLevel ? "flex min-h-0 min-w-0 flex-1 flex-col" : "contents"}>
           {/* Header / Logo Area */}
           <div
             className={cn(
@@ -1385,7 +1472,25 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
               isCollapsed ? "justify-center px-0" : "justify-between px-5",
             )}
           >
-            {/* Logo */}
+            {twoLevel ? (
+              <div className="flex min-w-0 flex-1 items-center gap-2 pr-3">
+                <PaneTitle direction={paneShift} text={sidebarTab === "favorites" ? t("shell.favourites", "Favourite") : railModule?.label ?? ""} />
+                {sidebarTab === "all" && railModule && (
+                  <FavouriteStar
+                    starred={favorites.isFavorite(railModule.id)}
+                    onToggle={() => favorites.toggle(branchIds(menuSourceIndex.get(railModule.id) ?? railModule))}
+                    ariaLabel={favorites.isFavorite(railModule.id)
+                      ? language === "vi" ? `Bỏ ${railModule.label} khỏi yêu thích` : `Remove ${railModule.label} from favourites`
+                      : language === "vi" ? `Thêm ${railModule.label} vào yêu thích` : `Add ${railModule.label} to favourites`}
+                    title={favorites.isFavorite(railModule.id) ? t("shell.removeWithChildren", "Remove with everything beneath it") : t("shell.addWithChildren", "Add with everything beneath it")}
+                    className={cn(
+                      "ml-auto grid h-7 w-7 shrink-0 place-items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-emerald-500",
+                      favorites.isFavorite(railModule.id) ? "text-amber-500" : "text-slate-300 hover:text-amber-500",
+                    )}
+                  />
+                )}
+              </div>
+            ) : (
             <div
               className={cn(
                 "flex items-center justify-center overflow-hidden",
@@ -1406,6 +1511,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
                 />
               </div>
             </div>
+            )}
 
             {/* Close button for mobile */}
             {!isCollapsed && (
@@ -1505,7 +1611,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
             </div>
           )}
 
-          {!isCollapsed && (
+          {!isCollapsed && !twoLevel && (
             <motion.div
               className="shrink-0 overflow-hidden px-3 pt-3"
               initial={shouldReduceMotion ? false : { opacity: 0, y: -4 }}
@@ -1554,7 +1660,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
             }}
           >
             <motion.nav
-              layout={shouldReduceMotion ? false : "position"}
+              layout={shouldReduceMotion || twoLevel ? false : "position"}
               transition={{
                 layout: shouldReduceMotion
                   ? { duration: 0 }
@@ -1577,19 +1683,27 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
                   transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
                 >
                   {isCollapsed || sidebarTab === "all" ? (
-                    <div role={isCollapsed ? undefined : "tabpanel"} id="sidebar-panel-all" aria-labelledby={isCollapsed ? undefined : "sidebar-tab-all"}>
+                    <div role={isCollapsed || twoLevel ? undefined : "tabpanel"} id="sidebar-panel-all" aria-labelledby={isCollapsed || twoLevel ? undefined : "sidebar-tab-all"}>
                       {visibleMenuItems.length === 0 && isSidebarSearching ? (
                         <p role="status" className="px-4 py-3 text-sm text-slate-500">{tr("No results found")}</p>
+                      ) : twoLevel && !isSidebarSearching ? (
+                        <PaneShift key={railModule?.id} direction={paneShift}>
+                          {(railModule?.children ?? (railModule ? [railModule] : [])).map((item, index) => renderMenuItem(item, 1, index, true))}
+                        </PaneShift>
                       ) : visibleMenuItems.map((item, index) => renderMenuItem(item, 0, index))}
                     </div>
                   ) : (
-                    <div role="tabpanel" id="sidebar-panel-favorites" aria-labelledby="sidebar-tab-favorites">
+                    <div role={twoLevel ? undefined : "tabpanel"} id="sidebar-panel-favorites" aria-labelledby={twoLevel ? undefined : "sidebar-tab-favorites"}>
                       {favoriteItems.length === 0 ? (
                         <p className="mx-4 mt-3 rounded-lg border border-dashed border-slate-300 px-3 py-3 text-xs text-slate-500">
-                          {t("shell.noFavourites", "No favourites yet. Press the star next to any menu in All Items to keep it here.")}
+                          {twoLevel ? tr("No favourites yet. Press the star next to any menu to keep it here.") : t("shell.noFavourites", "No favourites yet. Press the star next to any menu in All Items to keep it here.")}
                         </p>
                       ) : visibleMenuItems.length === 0 && isSidebarSearching ? (
                         <p role="status" className="px-4 py-3 text-sm text-slate-500">{tr("No results found")}</p>
+                      ) : twoLevel && !isSidebarSearching ? (
+                        <PaneShift direction={paneShift}>
+                          {visibleMenuItems.map((item, index) => renderMenuItem(item, 0, index))}
+                        </PaneShift>
                       ) : (
                         visibleMenuItems.map((item, index) => (
                           <React.Fragment key={item.id}>{renderMenuItem(item, 0, index)}</React.Fragment>
@@ -1720,6 +1834,8 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
               </button>
             </div>
           )}
+
+          </div>
 
           {!isCollapsed && (
             <SidebarResizeHandle

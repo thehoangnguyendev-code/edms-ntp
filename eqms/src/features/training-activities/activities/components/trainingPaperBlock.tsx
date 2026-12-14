@@ -38,7 +38,7 @@ export function useTrainingPaper(activity: TrainingActivityDetail, onChanged: ()
   /** Any numbered copy of the session, of any kind: the server asks for a reason to change the delivery after the first one, so the screen asks too. */
   const hasPrint = (sessionId: string) => packs.some((p) => p.sessionId === sessionId);
   const printedExam = (sessionId: string) => packs.filter((p) => p.sessionId === sessionId && p.packKind === "EXAM").length;
-  const fail = (e: unknown) => showToast({ type: "error", title: tr("The action was not done"), message: trainingError(e) });
+  const fail = (e: unknown) => showToast({ type: "error", title: tr("Action failed"), message: trainingError(e) });
 
   const print = async (session: TrainingSession, why?: string) => {
     setBusy(true);

@@ -152,13 +152,13 @@ export function TrainingMatrixListView() {
       showToast({
         type: "success",
         title: tr("Matrix created"),
-        message: v.matrixCode,
+        message: trFormat("Training matrix {code} is a draft. Add its rows, then send it for review.", { code: v.matrixCode }),
       });
       navigate(`/training-management/matrix/${v.id}/new`);
     } catch (e) {
       showToast({
         type: "error",
-        title: tr("The matrix was not created"),
+        title: tr("Matrix not created"),
         message: trainingError(e),
       });
     } finally {
@@ -172,10 +172,10 @@ export function TrainingMatrixListView() {
   const upgrade = async (m: TrainingMatrixSummary) => {
     try {
       const v = await trainingMatrixApi.upgrade(m.id);
-      showToast({ type: "success", title: tr("Matrix upgraded"), message: v.matrixCode });
+      showToast({ type: "success", title: tr("Matrix upgraded"), message: trFormat("A new draft version of matrix {code} is ready to edit.", { code: v.matrixCode }) });
       navigate(`/training-management/matrix/${v.id}/upgrade`);
     } catch (e) {
-      showToast({ type: "error", title: tr("The action was not done"), message: trainingError(e) });
+      showToast({ type: "error", title: tr("Action failed"), message: trainingError(e) });
     }
   };
   const rowMenu = useTrainingRowMenu(table.items, (m) => [

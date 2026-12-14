@@ -169,7 +169,7 @@ export const UncontrolledCopyPolicyView: React.FC = () => {
         setOriginalPolicy({ policy: next, validityText: String(next.validityHours) });
       })
       .catch((error) => {
-        if (active) showToast({ type: "error", title: "Error", message: extractApiMessage(error, "Unable to load the Uncontrolled Copies Policy.") });
+        if (active) showToast({ type: "error", title: tr("Action failed"), message: extractApiMessage(error, "Unable to load the Uncontrolled Copies Policy.") });
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -207,7 +207,7 @@ export const UncontrolledCopyPolicyView: React.FC = () => {
         setDraftRules(res);
         setRulesLoaded(true);
       })
-      .catch((error) => showToast({ type: "error", title: "Error", message: extractApiMessage(error, "Unable to load eligibility rules.") }))
+      .catch((error) => showToast({ type: "error", title: tr("Action failed"), message: extractApiMessage(error, "Unable to load eligibility rules.") }))
       .finally(() => setRulesLoading(false));
   }, [showToast]);
 
@@ -343,7 +343,7 @@ export const UncontrolledCopyPolicyView: React.FC = () => {
     const hours = Number(validityText);
     const minHours = validityMinHours(policy.validityBasis);
     if (validityText.trim() === "" || !Number.isInteger(hours) || hours < minHours || hours > VALIDITY_MAX_HOURS) {
-      showToast({ type: "error", title: "Error", message: `Validity must be a whole number of hours between ${minHours} and ${VALIDITY_MAX_HOURS}.` });
+      showToast({ type: "error", title: tr("Action failed"), message: `Validity must be a whole number of hours between ${minHours} and ${VALIDITY_MAX_HOURS}.` });
       return;
     }
     setSaving(true);
@@ -368,9 +368,9 @@ export const UncontrolledCopyPolicyView: React.FC = () => {
       setStoredRules(draftRules.filter((rule) => !rule.id.startsWith("draft-")));
       setRulesLoaded(false);
       await loadRules();
-      showToast({ type: "success", title: "Saved", message: tr("Uncontrolled Copies Policy updated.") });
+      showToast({ type: "success", title: tr("Policy saved"), message: tr("The uncontrolled copies policy was updated.") });
     } catch (error) {
-      showToast({ type: "error", title: "Error", message: extractApiMessage(error, "Unable to save the Uncontrolled Copies Policy.") });
+      showToast({ type: "error", title: tr("Action failed"), message: extractApiMessage(error, "Unable to save the Uncontrolled Copies Policy.") });
     } finally {
       setSaving(false);
     }

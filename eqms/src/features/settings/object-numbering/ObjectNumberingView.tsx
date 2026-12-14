@@ -17,7 +17,7 @@ import { ROUTES } from "@/config/routes";
 import { reportError } from "@/api/reportTemplates";
 import { objectNumberingApi, type ObjectNumberFormat } from "@/features/settings/api/objectNumbering";
 import { moduleDisplayName } from "@/utils/moduleDisplay";
-import { tr } from "@/i18n";
+import { tr, trFormat } from "@/i18n";
 
 const labelClass = "text-xs sm:text-sm font-medium text-slate-700 mb-1.5 block";
 const inputClass =
@@ -136,7 +136,7 @@ export const ObjectNumberingView: React.FC = () => {
       });
       setEditing(null);
       await load();
-      showToast({ type: "success", title: tr("Numbering Updated"), message: `"${editing.label}" now makes numbers like ${example}.` });
+      showToast({ type: "success", title: tr("Numbering updated"), message: trFormat("\"{name}\" now makes numbers like {example}.", { name: editing.label, example }) });
     } catch (e) {
       setFormError(reportError(e));
     } finally {

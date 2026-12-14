@@ -94,7 +94,7 @@ export const SharePeopleTab: React.FC<SharePeopleTabProps> = ({ node, entries, o
       });
       onChanged(access);
       setReloadKey((k) => k + 1);
-      showToast({ type: "success", title: effect === "DENY" ? "Excluded" : "Shared", message: `${node.label ?? "The item"} was updated.` });
+      showToast({ type: "success", title: effect === "DENY" ? tr("Person excluded") : tr("Access shared"), message: trFormat("Sharing of {name} was updated.", { name: node.label ?? tr("the item") }) });
       reset();
     } catch (error) {
       showToast({ type: "error", title: tr("Could not save"), message: errorMessage(error, "Please try again.") });
@@ -116,7 +116,7 @@ export const SharePeopleTab: React.FC<SharePeopleTabProps> = ({ node, entries, o
     try {
       await knowledgeApi.sharingRevokeGrantee(removeTarget.ruleId, removeTarget.granteeType, removeTarget.granteeId);
       await refresh();
-      showToast({ type: "success", title: "Removed", message: `${removeTarget.label} was taken out. The change was recorded in the Audit Trail.` });
+      showToast({ type: "success", title: tr("Access removed"), message: trFormat("{name} was taken out. The change is recorded in the Audit Trail.", { name: removeTarget.label }) });
     } catch (error) {
       showToast({ type: "error", title: tr("Could not remove"), message: errorMessage(error, "Please try again.") });
     } finally {
@@ -128,7 +128,7 @@ export const SharePeopleTab: React.FC<SharePeopleTabProps> = ({ node, entries, o
     try {
       for (const entry of removable) await knowledgeApi.sharingRevoke(entry.ruleId);
       await refresh();
-      showToast({ type: "success", title: "Removed", message: tr("Everything you may remove was taken away. The changes were recorded in the Audit Trail.") });
+      showToast({ type: "success", title: tr("Access removed"), message: tr("Everything you may remove was taken away. The changes are recorded in the Audit Trail.") });
     } catch (error) {
       await refresh().catch(() => undefined);
       showToast({ type: "error", title: tr("Could not remove"), message: errorMessage(error, "Please try again.") });

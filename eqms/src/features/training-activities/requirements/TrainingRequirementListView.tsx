@@ -216,7 +216,7 @@ export function TrainingRequirementListView() {
       .catch((e) =>
         showToast({
           type: "error",
-          title: tr("The requirement was not exported"),
+          title: tr("Export failed"),
           message: trainingError(e),
         }),
       );
@@ -256,14 +256,14 @@ export function TrainingRequirementListView() {
       showToast({
         type: "success",
         title: tr("Requirement created"),
-        message: created.requestNo,
+        message: trFormat("Requirement {number} is a draft. Add its lines, then send it for review.", { number: created.requestNo }),
       });
       setCreating(false);
       navigate(`/training-management/requirements/${created.id}/new`);
     } catch (e) {
       showToast({
         type: "error",
-        title: tr("The requirement was not created"),
+        title: tr("Requirement not created"),
         message: trainingError(e),
       });
     } finally {

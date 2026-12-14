@@ -63,9 +63,9 @@ export const AiProviderDialog: React.FC<Props> = ({ provider, presets, onClose, 
     try {
       const found = await aiProvidersApi.models(provider.id);
       setModels(found);
-      if (found.length === 0) showToast({ type: 'info', title: tr('No models'), message: tr('The service gave no list of models: type the model name.') });
+      if (found.length === 0) showToast({ type: 'info', title: tr("No models"), message: tr("The service returned no list of models. Type the model name yourself.") });
     } catch (error) {
-      showToast({ type: 'error', title: tr('The models could not be loaded'), message: tr(aiErrorMessage(error)) });
+      showToast({ type: 'error', title: tr("Models not loaded"), message: tr(aiErrorMessage(error)) });
     } finally {
       setLoadingModels(false);
     }
@@ -76,7 +76,7 @@ export const AiProviderDialog: React.FC<Props> = ({ provider, presets, onClose, 
     try {
       if (provider) await aiProvidersApi.update(provider.id, form);
       else await aiProvidersApi.create(form);
-      showToast({ type: 'success', title: tr('Changes saved'), message: tr('The AI provider was saved. Test the connection to check it.') });
+      showToast({ type: 'success', title: tr("Changes saved"), message: tr("The AI provider was saved. Test the connection to check it.") });
       onSaved();
       onClose();
     } catch (error) {

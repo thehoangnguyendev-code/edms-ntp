@@ -92,7 +92,7 @@ export function TrainingCheckInBlock({
     } catch (e) {
       showToast({
         type: "error",
-        title: tr("The action was not done"),
+        title: tr("Action failed"),
         message: trainingError(e),
       });
     } finally {

@@ -346,6 +346,9 @@ public class BackupMonitoringStatusService {
                 Map<String, String> variables = NotificationDispatcher.noticeVariables(title, String.valueOf(alert.get("detail")), url);
                 // the Vietnamese wording of backup.alert shows titleVi and messageVi (migration V923)
                 variables.put("titleVi", titleVi(String.valueOf(alert.get("code"))));
+                boolean decision = "RECORD_AWAITING_DECISION".equals(String.valueOf(alert.get("code")));
+                variables.put("inAppTitle", decision ? "Restore decision needed" : "Backup alert");
+                variables.put("inAppTitleVi", decision ? "Chờ bạn quyết định khôi phục" : "Cảnh báo sao lưu");
                 variables.put("messageVi", c == null ? variables.get("message") : DateTimeFormatUtils.normalizeText(c.detailVi()));
                 try {
                     dispatcher.dispatchIndependently(OperationalNotificationEvents.BACKUP_ALERT, to, variables);

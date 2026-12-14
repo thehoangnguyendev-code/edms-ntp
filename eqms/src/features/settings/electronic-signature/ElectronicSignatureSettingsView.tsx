@@ -103,8 +103,8 @@ export const ElectronicSignatureSettingsView: React.FC = () => {
       setSettings(normalized);
       setSavedSettings(normalized);
       showToast({
-        title: tr("Settings Saved"),
-        message: tr("Electronic signature settings saved successfully."),
+        title: tr("Settings saved"),
+        message: tr("The electronic signature settings were updated."),
         type: "success",
       });
     } catch (err: unknown) {

@@ -57,6 +57,7 @@ import { useTrainingBack } from "@/features/training-activities/shared/useTraini
 import { TableMarkup } from "@/components/ui/table/tablePrimitives";
 import { tr, trFormat } from "@/i18n";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
+import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 
 type Dialog = "exception" | "cancel" | undefined;
 interface SignRequest {
@@ -147,18 +148,18 @@ export function TrainingJobDetailView() {
 
   const run = async (
     action: () => Promise<TrainingJobDetail>,
-    done: string,
+    done: [title: string, message: string],
   ) => {
     setBusy(true);
     try {
       apply(await action());
-      showToast({ type: "success", title: done, message: "" });
+      showToast({ type: "success", title: tr(done[0]), message: tr(done[1]) });
       setDialog(undefined);
       return true;
     } catch (e) {
       showToast({
         type: "error",
-        title: tr("The action was not done"),
+        title: tr("Action failed"),
         message: trainingError(e),
       });
       return false;
@@ -273,7 +274,7 @@ export function TrainingJobDetailView() {
           onClick={() =>
             void run(
               () => trainingJobsApi.update(job.id, body()),
-              "Draft saved",
+              ["Draft saved", "The job assignment was saved. Assign it when it is ready."],
             )
           }
         >
@@ -522,7 +523,7 @@ export function TrainingJobDetailView() {
             }
           >
             {duties.length === 0 ? (
-              <p className="p-4 text-sm text-slate-500">{tr("No duty yet.")}</p>
+              <TableEmptyState title={tr("Nothing to show")} description={tr("No duty yet.")} />
             ) : editable ? (
               <div className="divide-y divide-slate-100">
                 <p className="p-3 text-xs text-slate-600">{tr("Part 4 of the form APD.0024. Write the Vietnamese text and, under it, the English one: the Word file has the English in italic under the Vietnamese. One box can hold several lines (one paragraph for each line).")}</p>
@@ -588,9 +589,7 @@ export function TrainingJobDetailView() {
                     getRowKey={(i) => `${i.code}|${i.title}`}
                     columns={itemColumns}
                     emptyState={
-                      <p className="p-4 text-sm text-slate-500">
-                        {tr("The matrix requires no training for this Work Position.")}
-                      </p>
+                      <TableEmptyState title={tr("Nothing to show")} description={tr("The matrix requires no training for this Work Position.")} />
                     }
                   />
                 )}
@@ -644,7 +643,7 @@ export function TrainingJobDetailView() {
           onSave={(reason, approver) =>
             run(
               () => trainingJobsApi.requestException(job.id, reason, approver),
-              "Exception requested",
+              ["Exception requested", "The exception of this job assignment is waiting for approval."],
             )
           }
         />
@@ -656,7 +655,7 @@ export function TrainingJobDetailView() {
         onSave={(reason) =>
           run(
             () => trainingJobsApi.cancel(job.id, job.version, reason),
-            "Assignment cancelled",
+            ["Assignment cancelled", "The job assignment was cancelled."],
           )
         }
       />
@@ -667,7 +666,7 @@ export function TrainingJobDetailView() {
           if (sign) {
             const ok = await run(
               () => sign.run(data.signatureToken),
-              sign.title,
+              [sign.title, "Your signature on the job assignment was recorded."],
             );
             if (ok) setSign(undefined);
           }

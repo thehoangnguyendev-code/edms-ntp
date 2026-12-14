@@ -27,7 +27,7 @@ import { pickerDateToIso } from "@/components/table/ReportListToolbar";
 import { ExpandedReportNameFormatRow } from "./ExpandedReportNameFormatRow";
 import { displayDateTime } from "@/utils/format";
 import { useResetPageOnChange } from "@/hooks/useResetPageOnChange";
-import { tr } from "@/i18n";
+import { tr, trFormat } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
@@ -116,8 +116,8 @@ export const ReportNameFormatsTab: React.FC = () => {
       reload();
       showToast({
         type: "success",
-        title: item.active ? tr("Format Deactivated") : tr("Format Activated"),
-        message: `"${item.name}" was ${item.active ? "deactivated" : "activated"} successfully.`,
+        title: item.active ? tr("Format deactivated") : tr("Format activated"),
+        message: item.active ? trFormat("\"{name}\" is no longer used for new report names.", { name: item.name }) : trFormat("\"{name}\" is now used for new report names.", { name: item.name }),
       });
     } catch (error) {
       setToggleError(reportError(error));

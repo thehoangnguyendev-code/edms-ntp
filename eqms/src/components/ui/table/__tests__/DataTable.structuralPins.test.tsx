@@ -87,7 +87,7 @@ describe("structural column pins", () => {
     fireEvent.click(screen.getByRole("button", { name: "Custom Column" }));
     fireEvent.click(await screen.findByRole("button", { name: "Pin No." }));
     fireEvent.click(screen.getByRole("button", { name: "Apply" }));
-    await screen.findByText("Column layout not saved");
+    await screen.findByText("Layout not saved");
     expect(screen.getByText("1").closest("td")).not.toHaveAttribute("data-pinned");
   });
 

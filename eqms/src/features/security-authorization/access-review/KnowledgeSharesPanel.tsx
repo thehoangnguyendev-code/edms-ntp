@@ -112,7 +112,7 @@ export const KnowledgeSharesPanel: React.FC = () => {
     if (!revokeTarget) return;
     try {
       await knowledgeSharesApi.revoke(revokeTarget.ruleId);
-      showToast({ type: "success", message: tr("Share removed. The Audit Trail records who removed it.") });
+      showToast({ type: "success", title: tr("Share removed"), message: tr("The share was removed. The Audit Trail records who removed it.") });
       setVersion((v) => v + 1);
     } catch (error) {
       showToast({ type: "error", message: errorMessage(error, tr("Unable to remove the share.")) });

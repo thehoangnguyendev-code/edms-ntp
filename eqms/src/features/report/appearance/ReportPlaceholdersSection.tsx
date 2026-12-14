@@ -9,6 +9,7 @@ import { DataTable, TABLE_STYLES, type DataTableColumn } from "@/components/ui/t
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { reportTokens } from "@/features/report/templates/reportTokens";
 import { tr } from "@/i18n";
+import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 
 type Token = (typeof reportTokens)[number];
 
@@ -68,7 +69,7 @@ export function ReportPlaceholdersSection() {
             {shown.length === 0 && <li className="py-3 text-xs text-slate-500">{tr("No field matches.")}</li>}
           </ul>
         ) : (
-          <DataTable rows={shown} columns={columns} getRowKey={(token) => token.code} emptyState={<p className="py-6 text-center text-sm text-slate-500">{tr("No field matches.")}</p>} />
+          <DataTable rows={shown} columns={columns} getRowKey={(token) => token.code} emptyState={<TableEmptyState title={tr("Nothing to show")} description={tr("No field matches.")} />} />
         )}
       </div>
     </FormSection>

@@ -219,7 +219,7 @@ export const AddUserView: React.FC = () => {
     } else {
      showToast({
       type: "error",
-      title: tr("Unable to Load User Options"),
+      title: tr("Options not loaded"),
       message: tr("User lookup options could not be loaded. Please refresh before creating a user."),
      });
     }
@@ -232,7 +232,7 @@ export const AddUserView: React.FC = () => {
     } else {
      showToast({
       type: "error",
-      title: tr("Unable to Load Access Profiles"),
+      title: tr("Profiles not loaded"),
       message: tr("Access Profiles could not be loaded. Please refresh before creating a user."),
      });
     }
@@ -432,7 +432,7 @@ export const AddUserView: React.FC = () => {
  } catch (error: any) {
  showToast({
  type: "error",
- title: "Error",
+ title: tr("Action failed"),
  message: error?.response?.data?.message || "Failed to regenerate password",
  });
  } finally {
@@ -442,11 +442,11 @@ export const AddUserView: React.FC = () => {
 
  const handleSubmit = async () => {
  if (!validateForm()) {
- showToast({ type: "error", title: "Error", message: tr("Please fix all errors before submitting") });
+ showToast({ type: "error", title: tr("Action failed"), message: tr("Please fix all errors before submitting") });
  return;
  }
  if (hasBlockingSodViolation) {
- showToast({ type: "error", title: tr("Segregation of Duties Conflict"), message: tr("Resolve the blocked Access Profile conflict before creating this user.") });
+ showToast({ type: "error", title: tr("Duty conflict"), message: tr("Resolve the blocked Access Profile conflict before creating this user.") });
  return;
  }
 
@@ -503,13 +503,13 @@ export const AddUserView: React.FC = () => {
   setShowCredentialsModal(true);
   showToast({
    type: "success",
-   title: "Success",
-   message: `User ${created.user.fullName} created successfully`,
+   title: tr("User created"),
+   message: trFormat("The account of {name} was created.", { name: created.user.fullName }),
   });
   if (qualificationSaveFailures > 0) {
    showToast({
     type: "error",
-    title: tr("Some Qualification Records Failed"),
+    title: tr("Some records failed"),
     message: `${qualificationSaveFailures} education/certification entr${qualificationSaveFailures === 1 ? "y" : "ies"} could not be saved. Add ${qualificationSaveFailures === 1 ? "it" : "them"} from the user's profile.`,
    });
   }

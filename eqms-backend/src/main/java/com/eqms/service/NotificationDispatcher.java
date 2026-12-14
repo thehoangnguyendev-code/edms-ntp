@@ -202,6 +202,15 @@ public class NotificationDispatcher {
         return kept;
     }
 
+    /** The bell and the pop-up show a short title where the module gives one ({@code inAppTitle}, {@code inAppTitleVi}); the e-mail keeps {@code title}, which tells one mail from another. */
+    static Map<String, String> withInAppTitle(Map<String, String> values) {
+        if (!values.containsKey("inAppTitle") && !values.containsKey("inAppTitleVi")) return values;
+        Map<String, String> shown = new java.util.LinkedHashMap<>(values);
+        if (values.containsKey("inAppTitle")) shown.put("title", values.get("inAppTitle"));
+        if (values.containsKey("inAppTitleVi")) shown.put("titleVi", values.get("inAppTitleVi"));
+        return shown;
+    }
+
     /** The variables of a notice whose title and text the module composes (the registry events that pass them through: {title}, {message}, {actionUrl}). */
     public static Map<String, String> noticeVariables(String title, String message, String actionUrl) {
         Map<String, String> variables = new java.util.LinkedHashMap<>();
@@ -277,6 +286,7 @@ public class NotificationDispatcher {
             Map<String, String> emailValues = emailWording == emailVersion ? recipientVariables : NotificationValueWords.vietnamese(recipientVariables);
 
             if (inAppVersion != null && (inAppPeople == null || inAppPeople.contains(recipient.getId()))) {
+                inAppValues = withInAppTitle(inAppValues);
                 String title = render(inAppWording.getTitle(), inAppValues);
                 String summary = render(inAppWording.getSummary(), inAppValues);
                 String actionUrl = render(inAppWording.getActionUrlTemplate(), recipientVariables);

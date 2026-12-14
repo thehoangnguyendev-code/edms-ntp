@@ -11,7 +11,6 @@ import {
   useSearchParams,
 } from "react-router-dom";
 import {
-  Shield,
   ShieldCheck,
   Fingerprint,
   Grid3x3,
@@ -60,6 +59,7 @@ import { Badge } from "@/components/ui/badge/Badge";
 import { ROUTES } from "@/config/routes";
 import { moduleDisplayName } from "@/utils/moduleDisplay";
 import { tr, trFormat, getCatalogLanguage } from "@/i18n";
+import { DocumentStateMessage } from "@/components/ui/document-state/DocumentStateMessage";
 
 const VIEW_PERM = "security.workflow_authorization.view";
 const MANAGE_PERM = "security.workflow_authorization.manage";
@@ -489,16 +489,16 @@ const TransitionPolicyForm: React.FC = () => {
     if (mode === "create" && !form.fromStatus) {
       showToast({
         type: "warning",
-        title: tr("Validation"),
-        message: tr("From Status is required for the selected action."),
+        title: tr("Missing field"),
+        message: tr("Choose the From Status for the selected action."),
       });
       return false;
     }
     if (!form.requiredPermissionCode) {
       showToast({
         type: "warning",
-        title: tr("Validation"),
-        message: tr("Required permission is mandatory."),
+        title: tr("Missing field"),
+        message: tr("Choose the required permission before saving."),
       });
       return false;
     }
@@ -551,8 +551,8 @@ const TransitionPolicyForm: React.FC = () => {
       });
       showToast({
         type: "success",
-        title: tr("Policy Updated"),
-        message: tr("Policy saved successfully."),
+        title: tr("Policy saved"),
+        message: tr("The lifecycle policy was updated."),
       });
       setShowDiff(false);
       leaveAfterSave();
@@ -584,8 +584,8 @@ const TransitionPolicyForm: React.FC = () => {
         ) {
           showToast({
             type: "warning",
-            title: tr("Validation"),
-            message: tr("All key fields are required."),
+            title: tr("Missing field"),
+            message: tr("Fill in all key fields before saving the policy."),
           });
           setSaving(false);
           return;
@@ -601,8 +601,8 @@ const TransitionPolicyForm: React.FC = () => {
         });
         showToast({
           type: "success",
-          title: tr("Policy Created"),
-          message: tr("Policy created successfully."),
+          title: tr("Policy created"),
+          message: tr("The new lifecycle policy was saved."),
         });
       } else if (mode === "override") {
         if (!sourcePolicy?.id) {
@@ -612,8 +612,8 @@ const TransitionPolicyForm: React.FC = () => {
         if (!form.documentTypeId) {
           showToast({
             type: "warning",
-            title: tr("Validation"),
-            message: tr("Document type is required for an override."),
+            title: tr("Missing field"),
+            message: tr("Choose a document type for the override."),
           });
           setSaving(false);
           return;
@@ -624,8 +624,8 @@ const TransitionPolicyForm: React.FC = () => {
         );
         showToast({
           type: "success",
-          title: tr("Override Created"),
-          message: tr("Document-type override created."),
+          title: tr("Override created"),
+          message: tr("The policy now has its own rule for this document type."),
         });
       }
       leaveAfterSave();
@@ -761,13 +761,7 @@ const TransitionPolicyForm: React.FC = () => {
 
   if (!canManage) {
     return (
-      <div className="flex flex-col items-center justify-center h-64 gap-3 text-slate-500">
-        <Shield className="h-12 w-12 text-slate-300" />
-        <p className="text-lg font-semibold">{tr("Access Denied")}</p>
-        <p className="text-sm">
-          {tr("You do not have permission to manage Workflow Authorization policies.")}
-        </p>
-      </div>
+      <DocumentStateMessage variant="no-access" title={tr("Access Denied")} description={tr("You do not have permission to manage Workflow Authorization policies.")} />
     );
   }
 
@@ -925,7 +919,7 @@ const PolicyRelationsSection: React.FC<{
         sig,
       );
       onSaved(updated);
-      showToast({ type: "success", message: tr("Policy relations updated.") });
+      showToast({ type: "success", title: tr("Relations saved"), message: tr("The relations of the policy were updated.") });
     } catch (err) {
       const { message } = extractApiError(err);
       showToast({ type: "error", title: tr("Save Failed"), message });

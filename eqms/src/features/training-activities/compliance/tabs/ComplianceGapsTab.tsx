@@ -124,12 +124,12 @@ export function ComplianceGapsTab({ departmentId, departmentFilter, registerPrin
     setBusy(session.sessionId);
     try {
       await trainingActivitiesApi.addParticipants(session.activityId, { sessionId: session.sessionId, personUserIds: [...new Set(chosen.map((g) => g.pid))], reason: allNew ? tr("Initial training of new employees") : tr("Training required by the matrix") });
-      showToast({ type: "success", title: tr("Added to the training"), message: `${new Set(chosen.map((g) => g.pid)).size} people, ${session.trainingNumber}` });
+      showToast({ type: "success", title: tr("People added"), message: trFormat("{count} people were added to training {number}.", { count: new Set(chosen.map((g) => g.pid)).size, number: session.trainingNumber }) });
       setPicked({});
       setAdding(false);
       table.reload();
     } catch (e) {
-      showToast({ type: "error", title: tr("The people were not added"), message: trainingError(e) });
+      showToast({ type: "error", title: tr("People not added"), message: trainingError(e) });
     } finally {
       setBusy("");
     }

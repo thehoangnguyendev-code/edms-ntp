@@ -72,13 +72,13 @@ export function TrainingLegacyEvidenceView() {
     try {
       await trainingLegacyApi.submit(submitting.row.revisionId, signatureToken, submitting.none ? null : submitting.file, submitting.none, submitting.reason.trim() || undefined,
         submitting.none ? [] : submitting.trainees.map((p) => p.personId));
-      showToast({ type: "success", title: tr("Evidence filed"), message: submitting.row.documentNumber });
+      showToast({ type: "success", title: tr("Evidence filed"), message: trFormat("The training evidence of {document} was filed.", { document: submitting.row.documentNumber }) });
       setSigning(false);
       setSubmitting(undefined);
       table.reload();
     } catch (e) {
       setSigning(false);
-      showToast({ type: "error", title: tr("The evidence was not filed"), message: trainingError(e) });
+      showToast({ type: "error", title: tr("Evidence not filed"), message: trainingError(e) });
     } finally {
       setBusy(false);
     }
@@ -94,7 +94,7 @@ export function TrainingLegacyEvidenceView() {
       const blob = await trainingLegacyApi.view(row.evidenceId);
       setViewing({ row, url: URL.createObjectURL(blob), isPdf: blob.type === "application/pdf" });
     } catch (e) {
-      showToast({ type: "error", title: tr("The scan could not be opened"), message: trainingError(e) });
+      showToast({ type: "error", title: tr("Cannot open"), message: trainingError(e) });
     }
   };
   const download = async (row: TrainingLegacyRow) => {
@@ -108,7 +108,7 @@ export function TrainingLegacyEvidenceView() {
       link.click();
       setTimeout(() => URL.revokeObjectURL(href), 1000);
     } catch (e) {
-      showToast({ type: "error", title: tr("The file could not be downloaded"), message: trainingError(e) });
+      showToast({ type: "error", title: tr("Download failed"), message: trainingError(e) });
     }
   };
 

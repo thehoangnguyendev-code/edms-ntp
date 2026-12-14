@@ -168,14 +168,14 @@ export function TrainingJobCreateView() {
       });
       showToast({
         type: "success",
-        title: tr("Draft Created"),
-        message: created.personName,
+        title: tr("Draft created"),
+        message: trFormat("The job assignment of {name} was created. Complete it, then assign it.", { name: created.personName }),
       });
       navigate(`${JOBS_ROUTE}/${created.id}`, { replace: true });
     } catch (e) {
       showToast({
         type: "error",
-        title: tr("The Assignment Was Not Created"),
+        title: tr("Assignment not created"),
         message: trainingError(e),
       });
     } finally {

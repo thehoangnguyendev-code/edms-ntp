@@ -36,7 +36,7 @@ import { ExpandedDocumentNameFormatRow } from "./ExpandedDocumentNameFormatRow";
 import type { DocumentComponentItem, DocumentNameFormatItem } from "@/features/settings/document-administration/document-name-formats/documentNameFormat.types";
 import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { useResetPageOnChange } from "@/hooks/useResetPageOnChange";
-import { tr } from "@/i18n";
+import { tr, trFormat } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
@@ -107,8 +107,8 @@ export const DocumentNameFormatsTab: React.FC = () => {
       reload();
       showToast({
         type: "success",
-        title: updated.isActive ? tr("Format Activated") : tr("Format Deactivated"),
-        message: `"${updated.name}" was ${updated.isActive ? "activated" : "deactivated"} successfully.`,
+        title: updated.isActive ? tr("Format activated") : tr("Format deactivated"),
+        message: updated.isActive ? trFormat("Name format \"{name}\" can now be selected.", { name: updated.name }) : trFormat("Name format \"{name}\" can no longer be selected.", { name: updated.name }),
       });
     } catch (error) {
       setShowToggleModal(false);

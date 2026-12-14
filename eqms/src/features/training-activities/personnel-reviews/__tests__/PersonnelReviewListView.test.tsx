@@ -64,6 +64,26 @@ const renderReviewJourney = (entry = "/training-management/personnel-reviews") =
 );
 
 describe("Training Reviews return navigation", () => {
+  it("does not inherit the Alerts page or search when switching to Reviews", async () => {
+    events.count.mockResolvedValue(28);
+    events.list.mockResolvedValue({ data: [], pagination: { page: 2, limit: 10, total: 28, totalPages: 3 } });
+    renderReviewJourney("/training-management/personnel-reviews?tab=alerts&page=2&search=Bob");
+    await waitFor(() => expect(events.list).toHaveBeenCalledWith(expect.objectContaining({ page: 2, search: "Bob" })));
+    fireEvent.click(screen.getByRole("tab", { name: /Reviews/ }));
+    await screen.findByText("Anne Tran");
+    expect(api.list).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, search: undefined }));
+  });
+
+  it("recovers an out-of-range review page without a filter change", async () => {
+    api.list.mockImplementation(async ({ page: current }) => ({
+      data: current === 1 ? [review] : [],
+      pagination: { page: current, limit: 10, total: 9, totalPages: 1 },
+    }));
+    renderReviewJourney("/training-management/personnel-reviews?tab=reviews&page=3&search=Anne");
+    await screen.findByText("Anne Tran");
+    expect(api.list).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, search: "Anne" }));
+  });
+
   it("returns to Reviews after opening a detail even when open alerts are fetched again", async () => {
     events.count.mockResolvedValue(1);
     renderReviewJourney();
@@ -135,7 +155,7 @@ describe("PersonnelReviewListView", () => {
     expect(screen.queryByText("Anne Tran")).toBeNull();
     expect(screen.queryByText(/started in the last 60 days/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "More actions" }));
-    fireEvent.click(await screen.findByText("Open review"));
+    fireEvent.click(await screen.findByText("Open Review"));
     await waitFor(() => expect(screen.getByText("Open a Training Review")).toBeTruthy());
   });
 

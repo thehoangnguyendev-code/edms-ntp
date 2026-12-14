@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useToast } from "@/components/ui/toast";
-import { trPlural } from "@/i18n";
+import { trPlural, tr, trFormat } from "@/i18n";
 import { settingsApi } from "@/api/settings";
 import { dictionaryApi } from "@/api/dictionary";
 import type { PositionItem } from "@/types/dictionaries.types";
@@ -361,8 +361,8 @@ export function useUserProfile(userId: string | undefined) {
       if (Object.keys(delta).length === 0) {
         showToast({
           type: "info",
-          title: "No changes",
-          message: "Nothing changed, so there is nothing to save.",
+          title: tr("No changes"),
+          message: tr("Nothing was changed, so there is nothing to save."),
         });
         setSectionOriginal(null);
         setIsEditingProfile(false);
@@ -381,8 +381,8 @@ export function useUserProfile(userId: string | undefined) {
       }
       showToast({
         type: "success",
-        title: "Changes saved",
-        message: "Profile information updated successfully.",
+        title: tr("Changes saved"),
+        message: tr("The profile information was updated."),
       });
     } catch (error: any) {
       // API errors use { error: { code, message, details } }.  Older endpoints
@@ -513,8 +513,8 @@ export function useUserProfile(userId: string | undefined) {
         setCertifications(next);
         showToast({
           type: "success",
-          title: "Certificate updated",
-          message: "Certificate has been updated successfully.",
+          title: tr("Certificate saved"),
+          message: tr("The certificate on the profile was updated."),
         });
       } else {
         let created = (await settingsApi.addUserCertification(userData.id, {
@@ -533,8 +533,8 @@ export function useUserProfile(userId: string | undefined) {
         setCertifications((prev) => [...prev, created as Certification]);
         showToast({
           type: "success",
-          title: "Certificate added",
-          message: "Certificate has been added successfully.",
+          title: tr("Certificate added"),
+          message: tr("The certificate was added to the profile."),
         });
       }
     } catch (error) {
@@ -552,8 +552,8 @@ export function useUserProfile(userId: string | undefined) {
       setCertifications((prev) => prev.filter((c) => c.id !== id));
       showToast({
         type: "success",
-        title: "Certificate removed",
-        message: "Certificate has been removed.",
+        title: tr("Certificate removed"),
+        message: tr("The certificate was removed from the profile."),
       });
     } catch (error) {
       showToast({
@@ -588,8 +588,8 @@ export function useUserProfile(userId: string | undefined) {
         );
         showToast({
           type: "success",
-          title: "Education experience updated",
-          message: "Education detail has been updated successfully.",
+          title: tr("Education saved"),
+          message: tr("The education entry on the profile was updated."),
         });
       } else {
         const created = await settingsApi.addUserEducation(userData.id, {
@@ -602,8 +602,8 @@ export function useUserProfile(userId: string | undefined) {
         setEducationList((prev) => [created as EducationItem, ...prev]);
         showToast({
           type: "success",
-          title: "Education experience added",
-          message: "Education detail has been added successfully.",
+          title: tr("Education added"),
+          message: tr("The education entry was added to the profile."),
         });
       }
     } catch (error) {
@@ -621,8 +621,8 @@ export function useUserProfile(userId: string | undefined) {
       setEducationList((prev) => prev.filter((e) => e.id !== id));
       showToast({
         type: "success",
-        title: "Education experience removed",
-        message: "Education entry has been removed.",
+        title: tr("Education removed"),
+        message: tr("The education entry was removed from the profile."),
       });
     } catch (error) {
       showToast({
@@ -645,8 +645,8 @@ export function useUserProfile(userId: string | undefined) {
       setDraft(updated);
       showToast({
         type: "warning",
-        title: "User Suspended",
-        message: `${userData.fullName} has been suspended.`,
+        title: tr("User suspended"),
+        message: trFormat("{name} can no longer use the system.", { name: userData.fullName }),
       });
     } catch (error) {
       showToast({
@@ -687,8 +687,8 @@ export function useUserProfile(userId: string | undefined) {
       setDraft(updated);
       showToast({
         type: "success",
-        title: "User Reinstated",
-        message: `${userData.fullName} has been reinstated as Active.`,
+        title: tr("User reinstated"),
+        message: trFormat("{name} is Active again and can use the system.", { name: userData.fullName }),
       });
     } catch (error) {
       showToast({
@@ -711,7 +711,7 @@ export function useUserProfile(userId: string | undefined) {
     if (!isSupportedAvatarFile(file)) {
       showToast({
         type: "error",
-        title: "Error",
+        title: tr("Action failed"),
         message: "Only .png or .jpg files are accepted.",
       });
       return;
@@ -719,7 +719,7 @@ export function useUserProfile(userId: string | undefined) {
     if (!isAvatarFileWithinLimit(file)) {
       showToast({
         type: "error",
-        title: "Error",
+        title: tr("Action failed"),
         message: "File size exceeds 5MB limit.",
       });
       return;

@@ -64,9 +64,9 @@ export const ShareDelegatesTab: React.FC<ShareDelegatesTabProps> = ({ node, acti
     setPicked(picked.filter((u) => failed.some((f) => f.startsWith(`${u.fullName}:`))));
     if (added > 0) {
       setReloadKey((k) => k + 1);
-      showToast({ type: "success", title: "Added", message: `${added === 1 ? tr("The person") : `${added} people`} may now share like you. The change was recorded in the Audit Trail.` });
+      showToast({ type: "success", title: tr("People added"), message: trFormat("{count} can now share like you. The change is recorded in the Audit Trail.", { count: added }) });
     }
-    if (failed.length > 0) showToast({ type: "error", title: tr("Could not add everyone"), message: failed.join(" ") });
+    if (failed.length > 0) showToast({ type: "error", title: tr("People not added"), message: failed.join(" ") });
     setAdding(false);
   };
 
@@ -81,7 +81,7 @@ export const ShareDelegatesTab: React.FC<ShareDelegatesTabProps> = ({ node, acti
     if (!removeTarget) return;
     try {
       await knowledgeApi.sharingRemoveDelegate(removeTarget.id);
-      showToast({ type: "success", title: "Removed", message: tr("The person may no longer share. What they shared stays until a Head removes it.") });
+      showToast({ type: "success", title: tr("Person removed"), message: tr("The person may no longer share. What they shared stays until a Head removes it.") });
       setReloadKey((k) => k + 1);
     } catch (error) {
       showToast({ type: "error", title: tr("Could not remove"), message: errorMessage(error, "Please try again.") });

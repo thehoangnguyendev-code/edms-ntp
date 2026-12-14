@@ -58,12 +58,12 @@ export function TrainingNumberCountersPanel({ canManage, raiseRequest = 0 }: { c
     setBusy(true);
     try {
       await trainingSettingsApi.raiseNumberCounter({ departmentId: raising.departmentId, year: Number(raising.year), lastSerial: Number(raising.lastSerial), reason: raising.reason.trim() });
-      showToast({ type: "success", title: tr("Counter raised"), message: "The next number goes on after the serial you entered." });
+      showToast({ type: "success", title: tr("Counter raised"), message: tr("The next number continues from the serial you entered.") });
       setRaising(undefined);
       setPage(1);
       load();
     } catch (e) {
-      showToast({ type: "error", title: tr("The counter was not raised"), message: trainingError(e) });
+      showToast({ type: "error", title: tr("Counter not raised"), message: trainingError(e) });
     } finally {
       setBusy(false);
     }

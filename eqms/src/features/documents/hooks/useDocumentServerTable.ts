@@ -13,6 +13,7 @@ import type {
   DocumentViewType,
 } from "@/features/documents/document-list/documentList.types";
 import { SEARCH_DEBOUNCE_MS } from "@/config/search";
+import { tr } from "@/i18n";
 
 type SortDirection = "asc" | "desc";
 
@@ -406,8 +407,8 @@ export function useDocumentServerTable({ viewType, currentUser }: UseDocumentSer
 
       showToast({
         type: "success",
-        title: "Export complete",
-        message: "Documents have been exported successfully.",
+        title: tr("Export finished"),
+        message: tr("The list of documents was downloaded to your computer."),
       });
     } catch (exportError) {
       if (import.meta.env.DEV) {

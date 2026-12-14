@@ -6,7 +6,6 @@ import { IconMailForward, IconPlus } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button/Button";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { TabNav, type TabItem } from "@/components/ui/tabs/TabNav";
-import { useTabFromAddress } from "@/hooks/useTabFromAddress";
 import { trainingBreadcrumbs, TRAINING_PAGES } from "@/utils/labels/trainingLabels";
 import { ExportsPersonalTab } from "./tabs/ExportsPersonalTab";
 import { ExportsBatchesTab } from "./tabs/ExportsBatchesTab";
@@ -25,8 +24,7 @@ const TABS: TabItem[] = [
 export function TrainingRecordExportsView() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [tab, setTab] = useState(["batches", "deliveries"].includes(searchParams.get("tab") ?? "") ? String(searchParams.get("tab")) : "personal");
-  useTabFromAddress<string>(["personal", "batches", "deliveries"], setTab);
+  const tab = TABS.find((item) => item.id === searchParams.get("tab"))?.id ?? "personal";
   const [creating, setCreating] = useState(false);
   const [sending, setSending] = useState(false);
   const [listKey, setListKey] = useState(0);
@@ -36,10 +34,10 @@ export function TrainingRecordExportsView() {
     setSending(true);
     try {
       const { sent } = await trainingRecordDeliveriesApi.sendNow();
-      showToast({ type: "success", title: tr("Changed records sent"), message: sent === 0 ? tr("No record has changed since it was last sent.") : trFormat("{count} records were sent.", { count: sent }) });
+      showToast({ type: "success", title: sent === 0 ? tr("Nothing to send") : tr("Records sent"), message: sent === 0 ? tr("No record has changed since it was last sent.") : trFormat("{count} changed records were sent.", { count: sent }) });
       setListKey((k) => k + 1);
     } catch (e) {
-      showToast({ type: "error", title: tr("The records were not sent"), message: trainingError(e) });
+      showToast({ type: "error", title: tr("Records not sent"), message: trainingError(e) });
     } finally {
       setSending(false);
     }
@@ -48,7 +46,6 @@ export function TrainingRecordExportsView() {
     if (id === tab) return;
     setCreating(false);
     setSearchParams(id === "personal" ? {} : { tab: id }, { replace: true });
-    setTab(id);
   };
   return (
     <div className="flex min-w-0 flex-col gap-4 md:gap-6">

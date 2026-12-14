@@ -20,7 +20,7 @@ import { trainingAnnexApi, trainingError, trainingFormTemplatesApi, type Trainin
 import { Textarea } from "@/components/training/trainingFields";
 import { useTrainingRowMenu } from "@/components/training/useTrainingRowMenu";
 import { day } from "@/utils/labels/trainingLabels";
-import { tr } from "@/i18n";
+import { tr, trFormat } from "@/i18n";
 
 const STATUS_OPTIONS = [{ label: "All", value: "" }, { label: "Active", value: "ACTIVE" }, { label: "Inactive", value: "INACTIVE" }];
 
@@ -60,7 +60,7 @@ export function TrainingAnnexView() {
     try {
       then((await trainingAnnexApi.detail(r.code)).templates);
     } catch (e) {
-      showToast({ type: "error", title: tr("The versions were not read"), message: trainingError(e) });
+      showToast({ type: "error", title: tr("Versions not loaded"), message: trainingError(e) });
     }
   };
   const rowMenu = useTrainingRowMenu(table.items, (r) => [
@@ -78,11 +78,11 @@ export function TrainingAnnexView() {
     setBusy(true);
     try {
       await trainingFormTemplatesApi.disable(disabling.template.id, disabling.reason.trim());
-      showToast({ type: "success", title: tr("Training Annex disabled"), message: `${disabling.row.code} ${disabling.template.versionLabel}` });
+      showToast({ type: "success", title: tr("Annex disabled"), message: trFormat("{name} is no longer used.", { name: `${disabling.row.code} ${disabling.template.versionLabel}` }) });
       setDisabling(undefined);
       table.reload();
     } catch (e) {
-      showToast({ type: "error", title: tr("The form was not disabled"), message: trainingError(e) });
+      showToast({ type: "error", title: tr("Form not disabled"), message: trainingError(e) });
     } finally {
       setBusy(false);
     }
@@ -91,10 +91,10 @@ export function TrainingAnnexView() {
     if (!enabling || !chosenVersion) return;
     try {
       await trainingFormTemplatesApi.enable(chosenVersion.id, token, reason);
-      showToast({ type: "success", title: tr("Training Annex enabled"), message: `${enabling.row.code} ${chosenVersion.versionLabel}` });
+      showToast({ type: "success", title: tr("Annex enabled"), message: trFormat("{name} is now used for this form.", { name: `${enabling.row.code} ${chosenVersion.versionLabel}` }) });
       table.reload();
     } catch (e) {
-      showToast({ type: "error", title: tr("The form was not enabled"), message: trainingError(e) });
+      showToast({ type: "error", title: tr("Form not enabled"), message: trainingError(e) });
     } finally {
       setEnabling(undefined);
     }

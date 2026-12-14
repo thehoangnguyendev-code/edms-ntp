@@ -50,6 +50,7 @@ import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives
 import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { statusText } from "@/features/security-authorization/shared/humanizeCode";
 import { tr, trFormat, getCatalogLanguage } from "@/i18n";
+import { DocumentStateMessage } from "@/components/ui/document-state/DocumentStateMessage";
 
 const VIEW_PERM = "security.workflow_authorization.view";
 const MANAGE_PERM = "security.workflow_authorization.manage";
@@ -220,10 +221,10 @@ export const WorkflowTransitionsView = React.forwardRef<WorkflowTransitionsViewH
     setActionLoading(true);
     try {
       await workflowActionPolicyApi.activatePolicy(activateTarget.id, sig);
-      showToast({ type: "success", title: "Activated", message: "Policy activated." });
+      showToast({ type: "success", title: tr("Policy activated"), message: tr("The policy now applies.") });
       void loadData();
     } catch (err) {
-      showToast({ type: "error", title: "Failed", message: extractApiError(err).message });
+      showToast({ type: "error", title: tr("Action failed"), message: extractApiError(err).message });
     } finally {
       setActionLoading(false);
       setActivateTarget(null);
@@ -237,10 +238,10 @@ export const WorkflowTransitionsView = React.forwardRef<WorkflowTransitionsViewH
     setActionLoading(true);
     try {
       await workflowActionPolicyApi.deactivatePolicy(deactivateTarget.id, sig);
-      showToast({ type: "success", title: tr("Deactivated"), message: "Policy deactivated." });
+      showToast({ type: "success", title: tr("Policy deactivated"), message: tr("The policy no longer applies.") });
       void loadData();
     } catch (err) {
-      showToast({ type: "error", title: "Failed", message: extractApiError(err).message });
+      showToast({ type: "error", title: tr("Action failed"), message: extractApiError(err).message });
     } finally {
       setActionLoading(false);
       setDeactivateTarget(null);
@@ -254,10 +255,10 @@ export const WorkflowTransitionsView = React.forwardRef<WorkflowTransitionsViewH
     setActionLoading(true);
     try {
       await workflowActionPolicyApi.resetToDefault(resetTarget.id, sig);
-      showToast({ type: "success", title: "Reset", message: tr("Policy reset to system default.") });
+      showToast({ type: "success", title: tr("Policy reset"), message: tr("The policy is back to the system default.") });
       void loadData();
     } catch (err) {
-      showToast({ type: "error", title: "Failed", message: extractApiError(err).message });
+      showToast({ type: "error", title: tr("Action failed"), message: extractApiError(err).message });
     } finally {
       setActionLoading(false);
       setResetTarget(null);
@@ -267,11 +268,7 @@ export const WorkflowTransitionsView = React.forwardRef<WorkflowTransitionsViewH
   // ── Forbidden state ────────────────────────────────────────────────────────
   if (!canView) {
     return (
-      <div className="flex flex-col items-center justify-center h-64 gap-3 text-slate-500">
-        <Shield className="h-12 w-12 text-slate-300" />
-        <p className="text-lg font-semibold">{tr("Access Denied")}</p>
-        <p className="text-sm">{tr("You do not have permission to view Workflow Authorization policies.")}</p>
-      </div>
+      <DocumentStateMessage variant="no-access" title={tr("Access Denied")} description={tr("You do not have permission to view Workflow Authorization policies.")} />
     );
   }
 

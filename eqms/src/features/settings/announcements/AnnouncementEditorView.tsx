@@ -207,9 +207,7 @@ export const AnnouncementEditorView: React.FC = () => {
       showToast({
         type: "success",
         title: tr("Announcement saved"),
-        message: values.enabled
-          ? tr("It is shown to users during its period.")
-          : tr("It is saved switched off."),
+        message: values.enabled ? tr("Users see it during its display period.") : tr("It is saved switched off, so users do not see it."),
       });
       navigate(ROUTES.SETTINGS.ANNOUNCEMENTS);
     } catch (error) {

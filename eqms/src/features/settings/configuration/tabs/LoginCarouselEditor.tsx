@@ -305,7 +305,7 @@ export const LoginCarouselEditor: React.FC<LoginCarouselEditorProps> = ({ value,
       } else {
         patch(index, { image, video });
       }
-      showToast({ type: 'success', title: tr('Success'), message: trFormat('The video was optimized ({size} MB). It plays on the sign-in screen once you save.', { size: (blob.size / 1024 / 1024).toFixed(1) }) });
+      showToast({ type: 'success', title: tr("Video optimized"), message: trFormat("The video is now {size} MB. It plays on the sign-in screen once you save.", { size: (blob.size / 1024 / 1024).toFixed(1) }) });
     } catch {
       showToast({ type: 'error', title: tr('Video not used'), message: tr('The video could not be processed. It must be at most 30 seconds long and stay under 12 MB once optimized; try a shorter or smaller video.') });
     } finally {

@@ -22,7 +22,7 @@ import { useTrainingRowMenu } from "@/components/training/useTrainingRowMenu";
 import { when } from "@/utils/labels/trainingLabels";
 import { trainingAdministrationBase } from "@/components/ui/breadcrumb/breadcrumbs/settings";
 import { REVIEW_KIND_LABEL } from "@/utils/labels/personnelReviewLabels";
-import { tr } from "@/i18n";
+import { tr, trFormat } from "@/i18n";
 
 const CHECK_LABEL: Record<string, string> = {
   MANUAL: "A person marks it",
@@ -64,11 +64,11 @@ export function ReviewChecklistsView() {
       const body = { kind: draft.kind, title: draft.title, titleVi: draft.titleVi, hint: draft.hint, checkType: draft.checkType, active: draft.active, sortOrder: Number(draft.sortOrder) || 100, version: draft.version, reason: draft.reason.trim() || undefined };
       if (draft.id) await trainingReviewTemplatesApi.update(draft.id, body);
       else await trainingReviewTemplatesApi.create(body);
-      showToast({ type: "success", title: tr("The checklist item was saved"), message: draft.title });
+      showToast({ type: "success", title: tr("Item saved"), message: trFormat("Checklist item \"{title}\" was saved.", { title: draft.title }) });
       setDraft(undefined);
       table.reload();
     } catch (e) {
-      showToast({ type: "error", title: tr("The checklist item was not saved"), message: trainingError(e) });
+      showToast({ type: "error", title: tr("Item not saved"), message: trainingError(e) });
     } finally {
       setSaving(false);
     }

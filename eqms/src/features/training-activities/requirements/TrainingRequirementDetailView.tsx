@@ -34,6 +34,7 @@ import { removeRow } from "@/lib/rowRemoval";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import { Checkbox } from "@/components/ui/checkbox/Checkbox";
 import { ParticipantSelectDialog, TrainingParticipantTab, type ParticipantRole } from "@/components/training/TrainingParticipantTab";
+import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 
 const LINE_LABEL: Record<string, string> = { PLANNED: "Planned", POSTPONED: "Postponed", IN_PROGRESS: "In Progress", DONE: "Done", OVERDUE: "Overdue" };
 const LINE_COLOR: Record<string, "blue" | "amber" | "emerald" | "red"> = { PLANNED: "blue", POSTPONED: "amber", IN_PROGRESS: "amber", DONE: "emerald", OVERDUE: "red" };
@@ -57,7 +58,7 @@ type DraftLine = { plannedMonth: string; topicText?: string | null; documentId?:
 type Dialog = "addTopic" | "addDocument" | "addReviewed" | "transfer" | { postpone: string } | { qa: string } | undefined;
 /** The toast of a done action: a title and one sentence with the number of the requirement, never an empty body. */
 const doneNotice = (title: string, template: string) => (r: TrainingRequirementDetail) => ({ title: tr(title), message: trFormat(template, { number: r.requestNo }) });
-interface SignRequest { title: string; message: string; code: string; name: string; changes: ReturnType<typeof statusChange>; run: (token: string, reason: string) => Promise<TrainingRequirementDetail> }
+interface SignRequest { title: string; done?: string; message: string; code: string; name: string; changes: ReturnType<typeof statusChange>; run: (token: string, reason: string) => Promise<TrainingRequirementDetail> }
 
 export type RequirementMode = "view" | "new" | "edit" | "review" | "approve" | "track" | "task";
 const MODE_TITLE: Record<RequirementMode, string> = { view: "Training Requirement Details", new: "New Training Requirement", edit: "Edit Training Requirement", review: "Review Training Requirement", approve: "Approve Training Requirement", track: "Follow Training Requirement", task: "Training Requirement Details" };
@@ -119,7 +120,7 @@ export function TrainingRequirementDetailView({ mode = "view" }: { mode?: Requir
       setDialog(undefined);
       return true;
     } catch (e) {
-      showToast({ type: "error", title: tr("The action was not done"), message: trainingError(e) });
+      showToast({ type: "error", title: tr("Action failed"), message: trainingError(e) });
       return false;
     } finally {
       setBusy(false);
@@ -222,7 +223,7 @@ export function TrainingRequirementDetailView({ mode = "view" }: { mode?: Requir
     { id: "title", header: tr("Training Topic"), cell: (l) => <div className="max-w-xl whitespace-normal">{l.code ? `${l.code} — ` : ""}{l.title}</div> },
   ];
 
-  const submit = () => setSign({ title: tr("Submit for Review"), message: "Requirement {number} was sent for review.", code: "TRAINING_REQUIREMENT_PREPARED", name: "Training Requirement Prepared", changes: statusChange("Draft", "Pending Review"), run: (t) => trainingRequirementsApi.submit(req.id, req.version, t) });
+  const submit = () => setSign({ title: tr("Submit for Review"), done: "Sent for review", message: "Requirement {number} was sent for review.", code: "TRAINING_REQUIREMENT_PREPARED", name: "Training Requirement Prepared", changes: statusChange("Draft", "Pending Review"), run: (t) => trainingRequirementsApi.submit(req.id, req.version, t) });
   const rejectFrom = req.status === "PENDING_APPROVAL" ? "Pending Approval" : "Pending Review";
   const footer = (
     <>
@@ -232,8 +233,8 @@ export function TrainingRequirementDetailView({ mode = "view" }: { mode?: Requir
       {caps.submit && !dirty && linesSaved && req.reviewerUser && req.approverUser && <Button size="sm" variant="default" className="whitespace-nowrap" onClick={submit}>{tr("Submit for Review")}</Button>}
       {caps.transfer && <Button size="sm" variant="outline-emerald" className="whitespace-nowrap" onClick={() => setDialog("transfer")}>{tr("Transfer Preparer")}</Button>}
       {caps.reject && <Button size="sm" variant="outline-emerald" className="whitespace-nowrap" onClick={() => setSign({ title: tr("Sent back to draft"), message: "Requirement {number} went back to draft with your reason.", code: "TRAINING_REQUIREMENT_REJECTED", name: "Training Requirement Rejected", changes: statusChange(rejectFrom, "Draft"), run: (t, reason) => trainingRequirementsApi.reject(req.id, req.version, reason, t) })}>{tr("Reject")}</Button>}
-      {caps.review && <Button size="sm" variant="outline-emerald" className="whitespace-nowrap" onClick={() => setSign({ title: tr("Complete Review"), message: "Requirement {number} was reviewed and sent for approval.", code: "TRAINING_REQUIREMENT_REVIEWED", name: "Training Requirement Reviewed", changes: statusChange("Pending Review", "Pending Approval"), run: (t) => trainingRequirementsApi.review(req.id, req.version, t) })}>{tr("Complete Review")}</Button>}
-      {caps.approve && <Button size="sm" variant="outline-emerald" className="whitespace-nowrap" onClick={() => setSign({ title: tr("Complete Approval of the Requirement"), message: "Requirement {number} was approved. Its lines can now be opened as trainings.", code: "TRAINING_REQUIREMENT_APPROVED", name: "Training Requirement Approved", changes: statusChange("Pending Approval", "Effective"), run: (t) => trainingRequirementsApi.approve(req.id, req.version, t) })}>{tr("Complete Approval")}</Button>}
+      {caps.review && <Button size="sm" variant="outline-emerald" className="whitespace-nowrap" onClick={() => setSign({ title: tr("Complete Review"), done: "Requirement reviewed", message: "Requirement {number} was reviewed and sent for approval.", code: "TRAINING_REQUIREMENT_REVIEWED", name: "Training Requirement Reviewed", changes: statusChange("Pending Review", "Pending Approval"), run: (t) => trainingRequirementsApi.review(req.id, req.version, t) })}>{tr("Complete Review")}</Button>}
+      {caps.approve && <Button size="sm" variant="outline-emerald" className="whitespace-nowrap" onClick={() => setSign({ title: tr("Complete Approval of the Requirement"), done: "Requirement approved", message: "Requirement {number} was approved. Its lines can now be opened as trainings.", code: "TRAINING_REQUIREMENT_APPROVED", name: "Training Requirement Approved", changes: statusChange("Pending Approval", "Effective"), run: (t) => trainingRequirementsApi.approve(req.id, req.version, t) })}>{tr("Complete Approval")}</Button>}
       {req.status === "EFFECTIVE" && (
         <FormDownloadButtons label={tr("The requirement")} load={(format) => trainingFormsApi.requirement(req.id, format)} />
       )}
@@ -309,12 +310,12 @@ export function TrainingRequirementDetailView({ mode = "view" }: { mode?: Requir
                 header: tr("Action"),
                 cell: (_l, i) => <Button size="sm" variant="destructive" onClick={(event) => removeRow(event.currentTarget, () => { setLines(lines.filter((_x, k) => k !== i)); setDirty(true); })}>{tr("Remove")}</Button>,
               }}
-              emptyState={<p className="p-6 text-center text-sm text-slate-500">{tr("No line yet. Add a Training Topic or a SOP, or take the annual topics of the matrix.")}</p>}
+              emptyState={<TableEmptyState title={tr("Nothing to show")} description={tr("No line yet. Add a Training Topic or a SOP, or take the annual topics of the matrix.")} />}
             />
           </div>
         ) : (
           <div className="space-y-2">
-            <DataTable rows={req.lines} getRowKey={(l) => l.id} columns={lineColumns} emptyState={<p className="p-6 text-center text-sm text-slate-500">{tr("No line.")}</p>} />
+            <DataTable rows={req.lines} getRowKey={(l) => l.id} columns={lineColumns} emptyState={<TableEmptyState title={tr("Nothing to show")} description={tr("No line.")} />} />
             <p className="text-xs text-slate-500">{tr("(*) Recorded by the training coordinator of the QA department after the training is completed.")}</p>
           </div>
         ))}
@@ -349,7 +350,7 @@ export function TrainingRequirementDetailView({ mode = "view" }: { mode?: Requir
         onConfirm={() => { const lineId = (dialog as { qa: string }).qa; setDialog(undefined); setSign({ title: tr("Sign the Line"), message: "The line of requirement {number} was signed by QA.", code: "TRAINING_COMPLETED", name: "Training Completed", changes: statusChange("Not signed by QA", "Signed by QA", "QA signature of the line"), run: (t) => trainingRequirementsApi.qaSign(lineId, t, qaComment.trim() || undefined) }); }}>
         <FormField label={tr("Comment")}><Textarea rows={3} value={qaComment} onChange={(e) => setQaComment(e.target.value)} /></FormField>
       </FormModal>
-      <ESignatureModal isOpen={!!sign} onClose={() => setSign(undefined)} onConfirm={async (d: { signatureToken: string; reason: string }) => { if (sign) { const ok = await run(() => sign.run(d.signatureToken, d.reason), (r) => ({ title: sign.title, message: trFormat(sign.message, { number: r.requestNo }) })); if (ok) setSign(undefined); } }}
+      <ESignatureModal isOpen={!!sign} onClose={() => setSign(undefined)} onConfirm={async (d: { signatureToken: string; reason: string }) => { if (sign) { const ok = await run(() => sign.run(d.signatureToken, d.reason), (r) => ({ title: sign.done ? tr(sign.done) : sign.title, message: trFormat(sign.message, { number: r.requestNo }) })); if (ok) setSign(undefined); } }}
         actionTitle={sign?.code === "TRAINING_REQUIREMENT_REJECTED" ? tr("Reject Requirement") : sign?.title} changes={sign?.changes} meaningDisplayName={sign?.name} meaningCode={sign?.code} targetDetails={{ code: req.requestNo, title: `Training requirement ${req.year}`, revision: "" }} />
       {leaveModal}
     </>
@@ -449,7 +450,7 @@ function AddReviewedDialog({ month, year, lastYear, lines, onClose, onAdd }: { m
         <TrainingMonthField label={`${tr("Month")} *`} value={plannedMonth} min={`${year}-01`} max={`${lastYear}-12`} onChange={(v) => v && setPlannedMonth(v)} />
         {error && <p className="text-xs text-red-600">{error}</p>}
         {!rows && !error ? <SectionLoading /> : (
-          <DataTable rows={waiting} getRowKey={(r) => r.documentId} columns={columns} emptyState={<p className="p-6 text-center text-sm text-slate-500">{tr("No reviewed SOP is waiting for this month.")}</p>} />
+          <DataTable rows={waiting} getRowKey={(r) => r.documentId} columns={columns} emptyState={<TableEmptyState title={tr("Nothing to show")} description={tr("No reviewed SOP is waiting for this month.")} />} />
         )}
       </div>
     </FormModal>

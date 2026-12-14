@@ -47,11 +47,11 @@ export function ChangeReviewDateAction({ documentId, documentNumber, documentNam
       await documentApi.changeReviewDate(documentId, { reviewDate: iso, reason: reason.trim(), signatureToken: signature.signatureToken as string });
       setSigning(false);
       setOpen(false);
-      showToast({ type: "success", title: tr("Review Date changed"), message: trFormat("The review date is now {date}.", { date }), duration: 5000 });
+      showToast({ type: "success", title: tr("Review Date changed"), message: trFormat("The document review date is now {date}.", { date }), duration: 5000 });
       await onDone();
     } catch (failure) {
       setSigning(false);
-      showToast({ type: "error", title: tr("The Review Date was not changed"), message: getApiErrorMessage(failure, tr("Try again, or check the document.")) });
+      showToast({ type: "error", title: tr("Date not changed"), message: getApiErrorMessage(failure, tr("Try again, or check the document.")) });
     }
   };
 

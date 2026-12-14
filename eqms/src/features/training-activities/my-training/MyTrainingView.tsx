@@ -5,7 +5,6 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { Button } from "@/components/ui/button/Button";
 import { TabNav, type TabItem } from "@/components/ui/tabs/TabNav";
-import { useTabFromAddress } from "@/hooks/useTabFromAddress";
 import { trainingBreadcrumbs, TRAINING_PAGES } from "@/utils/labels/trainingLabels";
 import { ROUTES } from "@/config/routes";
 import { MyTrainingTodoTab } from "./tabs/MyTrainingTodoTab";
@@ -32,13 +31,11 @@ export function MyTrainingView({
     ? (new URLSearchParams(browserQuery()).get("code") ?? "")
     : "";
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialTab = searchParams.get("tab");
+  // Both menu routes reuse this view. Resolve the tab before mounting a table on every navigation.
+  const requestedTab = searchParams.get("tab");
   const firstTab = section === "tasks" ? "todo" : "records";
-  const sectionTabs = section === "tasks" ? ["todo", "sign"] : ["records", "copies"];
-  const [tab, setTab] = useState(
-    initialTab && sectionTabs.includes(initialTab) ? initialTab : firstTab,
-  );
-  useTabFromAddress<string>(sectionTabs, setTab);
+  const secondTab = section === "tasks" ? "sign" : "copies";
+  const tab = requestedTab === secondTab ? secondTab : firstTab;
   const [totals, setTotals] = useState<Record<string, number>>({});
   const updateTodoTotal = useCallback(
     (total: number) =>
@@ -68,7 +65,6 @@ export function MyTrainingView({
     if (id === tab) return;
     // Each tab has different server sort fields; never carry one table's query into another.
     setSearchParams(id === firstTab ? {} : { tab: id }, { replace: true });
-    setTab(id);
   };
 
   return (

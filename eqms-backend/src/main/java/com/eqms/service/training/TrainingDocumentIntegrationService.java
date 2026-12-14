@@ -508,7 +508,7 @@ public class TrainingDocumentIntegrationService implements TrainingRevisionHooks
             addDepartmentSession(activity, line, (last == null ? 0 : last) + 1, createdBy);
             store.event(TrainingStore.OBJECT_ACTIVITY, activityId, activityId, "SESSION_ADDED", Map.of("sessionNo", (last == null ? 0 : last) + 1), actor == null ? null : actor.getId());
             if (activity.get("list_prepared_by") != null) {
-                tellOrganizer(activity, line, actor, "Training: a department sent its list after the list was confirmed",
+                tellOrganizer(activity, line, actor, "Training: late people list",
                         "The department " + line.get("department_name") + " sent its list of people after the list of the training " + activity.get("training_number")
                                 + " was confirmed. A session for its people was added; check the list before the participants are notified.");
             }
@@ -538,7 +538,7 @@ public class TrainingDocumentIntegrationService implements TrainingRevisionHooks
                 "The list of " + line.get("department_name") + " was sent again: " + added + " added, " + removed.size() + " taken off. The people of its session follow the new list.", changes);
         if (activity.get("list_prepared_by") != null) {
             // the organizer confirmed the list before: told once for each list sent, so that the list is checked again before the participants are notified
-            tellOrganizer(activity, line, actor, "Training: a list of people changed after the list was confirmed",
+            tellOrganizer(activity, line, actor, "Training: people list changed",
                     "The department " + line.get("department_name") + " sent its list of people again after the list of the training " + activity.get("training_number") + " was confirmed: "
                             + added + " added, " + removed.size() + " taken off. The people of the training follow the new list; check it before the participants are notified.");
         }
@@ -551,7 +551,7 @@ public class TrainingDocumentIntegrationService implements TrainingRevisionHooks
                 + activity.get("training_number") + " were notified. The people of the training were not changed; a person who is not on it is trained in a make-up or a new training (SOP.0003 5.3.4).";
         store.event(TrainingStore.OBJECT_ACTIVITY, activityId, activityId, "LIST_SENT_AFTER_CONFIRMATION", Map.of("department", String.valueOf(line.get("department_name"))), actor == null ? null : actor.getId());
         store.auditActivity(actor, activity, "TRAINING_LIST_SENT_AFTER_CONFIRMATION", String.valueOf(activity.get("status")), String.valueOf(activity.get("status")), text);
-        tellOrganizer(activity, line, actor, "Training: a list of people sent after the participants were notified", text);
+        tellOrganizer(activity, line, actor, "Training: late people list", text);
     }
 
     /** The organizer of the activity is told (in the application and by e-mail), once for each list the department sent. */

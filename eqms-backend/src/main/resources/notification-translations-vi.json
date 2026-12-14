@@ -17,8 +17,8 @@
  {
   "eventCode": "document.coauthor_edit_ready",
   "channel": "IN_APP",
-  "english": "59d843f535d760dfa8c681147b5032cc42c3c002d3f81e322a323cc5612e4b58",
-  "title": "{{documentNumber}} đã sẵn sàng để cùng soạn thảo",
+  "english": "5ee61bb8f6217e00a0644938f1196c9aa7e71c064837dd6ac20f3609c2674065",
+  "title": "Mời bạn cùng soạn thảo",
   "summary": "Bạn là Đồng tác giả của tài liệu {{documentNumber}} — {{documentTitle}} (bản sửa đổi {{revisionNumber}}). Tệp đã được tải lên, mời bạn vào cùng soạn thảo."
  },
  {
@@ -32,8 +32,8 @@
  {
   "eventCode": "document.author_assigned",
   "channel": "IN_APP",
-  "english": "6a088fd2d2495c772c9d0e2e4c8bec6c1fa8dc1f91997c48516020c6c36a9271",
-  "title": "Bạn là Tác giả của tài liệu {{documentNumber}}",
+  "english": "baad06d4f643a6a3a6d2663f5a193b07ab4a05f7242247a0468b21afa2cc4689",
+  "title": "Bạn là Tác giả",
   "summary": "Bạn được chỉ định làm Tác giả của tài liệu {{documentNumber}} — {{documentTitle}}. Hãy tải lên bản sửa đổi."
  },
  {
@@ -62,8 +62,8 @@
  {
   "eventCode": "access_review.campaign_changed",
   "channel": "IN_APP",
-  "english": "18bee5e97c95ebeabddba3aa985712d9b1ca2465b1dc074c51a6437aab896d0e",
-  "title": "Đợt rà soát quyền truy cập được tạo hoặc huỷ",
+  "english": "64d0c453da738839b24f00ff0f303d1af05582b947ca54279e423d84cd599f0f",
+  "title": "Đợt rà soát quyền thay đổi",
   "summary": "{{actionName}}: {{entityName}}, người thực hiện: {{actorName}}. {{actionComment}}"
  },
  {
@@ -107,8 +107,8 @@
  {
   "eventCode": "audit.review_campaign_changed",
   "channel": "IN_APP",
-  "english": "f26e4a25df35ec95ee6bed553f6e8022e361ffb9adfd526f2a3b12f729782145",
-  "title": "Đã huỷ đợt rà soát nhật ký kiểm toán",
+  "english": "ce71c5356276a3055a1b8a74303780327ec3cf53b144dd47f112848c8d085be5",
+  "title": "Đã hủy rà soát Audit Trail",
   "summary": "{{actionName}}: {{entityName}}, người thực hiện: {{actorName}}. {{actionComment}}"
  },
  {
@@ -167,8 +167,8 @@
  {
   "eventCode": "controlled_copy.cancel_notice",
   "channel": "IN_APP",
-  "english": "d5fbf082dc52085806c13534f35db2ed12564d33ab770ecd3aa5d0c8c06f76f4",
-  "title": "{{controlledCopyNumber}} - Bản sao kiểm soát đã huỷ",
+  "english": "90de6d086754524927d13ad81a91c92d06cbb4abef0149722724a642286c4f29",
+  "title": "Đã hủy bản sao kiểm soát",
   "summary": "Bản sao kiểm soát {{controlledCopyNumber}} ({{documentTitle}}, bản sửa đổi {{revisionNumber}}) đã bị huỷ và không được sử dụng nữa."
  },
  {
@@ -212,8 +212,8 @@
  {
   "eventCode": "controlled_copy.distribution_failed",
   "channel": "IN_APP",
-  "english": "e878555693dff651855eba5e9579359eb8d0569f87548b75ce127c586876499e",
-  "title": "Phân phối bản sao kiểm soát thất bại",
+  "english": "123e12bbbb32d77769b54c3ef8c30f0c9e9c535b63761dd18c18dec1efa34959",
+  "title": "Phân phối thất bại",
   "summary": "Phân phối {{entityName}} thất bại."
  },
  {
@@ -227,8 +227,8 @@
  {
   "eventCode": "controlled_copy.distribution_notice",
   "channel": "IN_APP",
-  "english": "650053c6d5fe1b6d40914ebc2174e86d3a48ccfbaece8aee38e3dd865bb56852",
-  "title": "{{controlledCopyNumber}} - Có bản sao kiểm soát",
+  "english": "5c62db234fd95ca25d1244528581d687fb47bb02106ea87c92f923c54cb80224",
+  "title": "Có bản sao kiểm soát",
   "summary": "Có bản sao kiểm soát mới: {{controlledCopyNumber}} ({{documentTitle}}, bản sửa đổi {{revisionNumber}})."
  },
  {
@@ -242,8 +242,8 @@
  {
   "eventCode": "controlled_copy.expiry_notice",
   "channel": "IN_APP",
-  "english": "fb9e890e44c4ee1b4f65d49132ac6738d2b0a0d2f12e864d008cca5332d5fe39",
-  "title": "{{controlledCopyNumber}} - Nhắc bản sao kiểm soát sắp hết hạn",
+  "english": "eeeeadbdaeb359bb5b48d33c9b3fa551bed73e7b44d1ba8052a3cf8c167ce78d",
+  "title": "Bản sao sắp hết hạn",
   "summary": "Bản sao kiểm soát {{controlledCopyNumber}} ({{documentTitle}}) hết hạn ngày {{expiryDate}}."
  },
  {
@@ -257,8 +257,8 @@
  {
   "eventCode": "controlled_copy.lost_or_damaged",
   "channel": "IN_APP",
-  "english": "20a90b3ae8d1c1c69f0205291acfa89ad804700db10ae8c2a40b5800a337a4c3",
-  "title": "Bản sao kiểm soát được báo mất hoặc hỏng",
+  "english": "9a42aa480a43d887ef91866d530674b3a6267010a59b55fd6bee217ae6ea811a",
+  "title": "Bản sao mất hoặc hỏng",
   "summary": "{{actorName}} đã báo {{entityName}} bị mất hoặc hỏng."
  },
  {
@@ -272,8 +272,8 @@
  {
   "eventCode": "controlled_copy.notice",
   "channel": "IN_APP",
-  "english": "ce1b9cca2026fe55d7a26ef8142958e18af3185ea115142db2c7e9346f331c35",
-  "title": "Bản sao kiểm soát {{controlledCopyNumber}} - {{workflowAction}}",
+  "english": "7eaa8ac410a29c601e28420b7f414a9c23639bbe545ad9be2601ea4af71bc07a",
+  "title": "Bản sao kiểm soát: {{workflowAction}}",
   "summary": "Bản sao kiểm soát {{controlledCopyNumber}}: {{workflowAction}}."
  },
  {
@@ -287,8 +287,8 @@
  {
   "eventCode": "controlled_copy.obsoleted_notice",
   "channel": "IN_APP",
-  "english": "9ecdcac0cbaca4a514560124ae479b461655f9179215d6bea41d8e57f4f8008d",
-  "title": "{{controlledCopyNumber}} - Bản sao kiểm soát hết hiệu lực",
+  "english": "9fc5d109723ae7124ebe6a33947a0ae1fa1424d619361c8876af36b813155be9",
+  "title": "Bản sao hết hiệu lực",
   "summary": "Bản sao kiểm soát {{controlledCopyNumber}} đã hết hiệu lực vì tài liệu đã được thay thế. Hãy ngừng sử dụng."
  },
  {
@@ -302,8 +302,8 @@
  {
   "eventCode": "controlled_copy.recall_evidence_uploaded",
   "channel": "IN_APP",
-  "english": "400e967103e2ed16b0a267c9cd453bc9166db5071a221d356a8b71888f86543e",
-  "title": "Đã tải bằng chứng cho bản sao kiểm soát",
+  "english": "9ff9aaf9e6ade1f0e0ff238ecb9f7b78b3131a38fbf27fc19eeed42a798099bd",
+  "title": "Đã tải bằng chứng",
   "summary": "{{actorName}} đã tải bằng chứng cho {{entityName}}."
  },
  {
@@ -317,8 +317,8 @@
  {
   "eventCode": "controlled_copy.recall_notice",
   "channel": "IN_APP",
-  "english": "0e7ebfd51a7f5b0f4ed4bd0f16e491c0922969a8c3175e31e3b8e2237e821bdb",
-  "title": "{{controlledCopyNumber}} - Bản sao kiểm soát bị thu hồi",
+  "english": "b356e2bf3ff6ba1ceaded0f2530b54fce8c3344290034be632098605bc613604",
+  "title": "Thu hồi bản sao kiểm soát",
   "summary": "Bản sao kiểm soát {{controlledCopyNumber}} ({{documentTitle}}) đã bị thu hồi. Hãy nộp lại theo hướng dẫn."
  },
  {
@@ -362,8 +362,8 @@
  {
   "eventCode": "controlled_copy.reissue_requested",
   "channel": "IN_APP",
-  "english": "dedcae715c8326fdc47a305eb141fbd4a728cf299a29bfa30a791f87688639a7",
-  "title": "Có yêu cầu cấp lại bản sao kiểm soát",
+  "english": "8bede73440e86983e1f2376b5077827e01dd7a4fde72f4b4f76dc4fe7339ecb2",
+  "title": "Yêu cầu cấp lại",
   "summary": "{{actorName}} đã yêu cầu cấp lại {{entityName}}."
  },
  {
@@ -377,8 +377,8 @@
  {
   "eventCode": "controlled_copy.request_decided",
   "channel": "IN_APP",
-  "english": "6a3e153eeb6768ff6ebec8e06de137ac6d9bd615b2a0affe83bd8350038234eb",
-  "title": "Yêu cầu bản sao kiểm soát đã được duyệt",
+  "english": "be4ae91acb1db44a9def0c0aaf4ff08c0a3bd26da4a98dc89dc9301350429bb8",
+  "title": "Đã quyết định yêu cầu",
   "summary": "Yêu cầu {{entityName}} đã được {{actorName}} quyết định."
  },
  {
@@ -452,8 +452,8 @@
  {
   "eventCode": "document.approval_request",
   "channel": "IN_APP",
-  "english": "5cd5db17f3805c5829c3649e24b3cc73795e564a25d810cce1b8059a807aee3e",
-  "title": "{{documentNumber}} - Cần phê duyệt: {{documentTitle}}",
+  "english": "9f29a404f1851999342ed212b1b871909222718b9e7b9d4013410f4ecceb3c65",
+  "title": "Cần phê duyệt",
   "summary": "{{documentNumber}} - {{documentTitle}} (bản sửa đổi {{revisionNumber}}) đã sẵn sàng để bạn phê duyệt."
  },
  {
@@ -482,8 +482,8 @@
  {
   "eventCode": "document.edit_online",
   "channel": "IN_APP",
-  "english": "a9f0288f34c8c8a710c8bedb1c7be87a87c3800f38692342eb77e85bbaeb79c2",
-  "title": "{{documentNumber}} - Sẵn sàng sửa trực tuyến: {{documentTitle}}",
+  "english": "3bc905f1e72446e556047de73e6e0a6673ca5363b7f9e3ba647859c14cf536f9",
+  "title": "Sẵn sàng sửa trực tuyến",
   "summary": "Bạn có thể sửa trực tuyến {{documentNumber}} - {{documentTitle}} (bản sửa đổi {{revisionNumber}})."
  },
  {
@@ -497,8 +497,8 @@
  {
   "eventCode": "document.editing_lock_changed",
   "channel": "IN_APP",
-  "english": "d689ed93bbb808c0fa77505dbd712b9974d52c837929215c3149d451561ed29c",
-  "title": "Thay đổi khoá chỉnh sửa hoặc liên kết sửa trực tuyến",
+  "english": "6942d325fe17e5acbceb06fd9a0830a869d6f4c01eb03a0c0229545343f42c97",
+  "title": "Khóa chỉnh sửa thay đổi",
   "summary": "{{actionName}}: {{entityName}}, người thực hiện: {{actorName}}. {{actionComment}}"
  },
  {
@@ -542,7 +542,7 @@
  {
   "eventCode": "document.legacy_import_finished",
   "channel": "IN_APP",
-  "english": "57185af69dc2b5675f775b118ac4bd7b23122d2e9934fdd41f728f481b122a7a",
+  "english": "ff43f6fb4e29bbd3443243cab9a7c77ed8316f29369be44ce4240bc960309b6a",
   "title": "Đã nhập xong tài liệu cũ",
   "summary": "{{actionName}}: {{entityName}}, người thực hiện: {{actorName}}. {{actionComment}}"
  },
@@ -617,8 +617,8 @@
  {
   "eventCode": "document.publish_notice",
   "channel": "IN_APP",
-  "english": "55d670a7c109b10200ad232636b98585d9df05e80a86d767b6b985827b336dd9",
-  "title": "{{documentNumber}} - Đã ban hành: {{documentTitle}}",
+  "english": "ed13e45be5e7b34550e9998319359a54e028129d5978accfd67596c9fd611b41",
+  "title": "Đã ban hành tài liệu",
   "summary": "{{documentNumber}} - {{documentTitle}} (bản sửa đổi {{revisionNumber}}) đã được ban hành."
  },
  {
@@ -662,8 +662,8 @@
  {
   "eventCode": "document.ready_for_publishing",
   "channel": "IN_APP",
-  "english": "12be3f60980dccd144be18c6aecc67f937270bdcedacb0fdc13e94d05061d4f1",
-  "title": "{{documentNumber}} - Sẵn sàng ban hành: {{documentTitle}}",
+  "english": "08171ee2535a397e2056ef8f92d8b4cf917939a450983eceaa1f194f2ec8f301",
+  "title": "Sẵn sàng ban hành",
   "summary": "{{documentNumber}} - {{documentTitle}} (bản sửa đổi {{revisionNumber}}) đã sẵn sàng ban hành."
  },
  {
@@ -677,8 +677,8 @@
  {
   "eventCode": "document.ready_for_submission",
   "channel": "IN_APP",
-  "english": "68163b621a8cc8b33671c8b663a8660d47278b6ff7cc3af359d7258be9f5f77e",
-  "title": "Bản sửa đổi chờ bạn rà soát: {{documentNumber}}",
+  "english": "ca2f1ef98fe7af50a8245f4c0ac1b72a115571d38a9823343cc33e07ae992c05",
+  "title": "Chờ bạn rà soát",
   "summary": "{{documentNumber}} - {{documentTitle}}: tác giả đã sửa xong; bản sửa đổi chờ bạn rà soát."
  },
  {
@@ -737,8 +737,8 @@
  {
   "eventCode": "document.review_request",
   "channel": "IN_APP",
-  "english": "673f7eb2a128f0b8a887c346b127b84157cf9bc9ecc187051f16dd172679485e",
-  "title": "{{documentNumber}} - Cần rà soát: {{documentTitle}}",
+  "english": "5fa2aecf28a5d89632c4db19e95054dae3ea3fa72c0c9c2200aaaadadb16482b",
+  "title": "Cần rà soát",
   "summary": "{{documentNumber}} - {{documentTitle}} (bản sửa đổi {{revisionNumber}}) đang chờ bạn rà soát."
  },
  {
@@ -752,8 +752,8 @@
  {
   "eventCode": "document.revision_cancelled",
   "channel": "IN_APP",
-  "english": "477a96ed68f3caeda987715323b71e6af56335ed02fbbb7cf2719327d8d04832",
-  "title": "Bản sửa đổi đã huỷ: {{documentNumber}}",
+  "english": "c16dc3ac270ea762525ea4dbf81e166a2950b194163aeb2719767a72cbdc4276",
+  "title": "Đã hủy phiên bản",
   "summary": "Xin chào, Bản sửa đổi {{documentNumber}} - {{documentTitle}} của bạn đã bị {{actorName}} huỷ. Lý do: {{comment}} Trân trọng, Hệ thống EQMS"
  },
  {
@@ -797,8 +797,8 @@
  {
   "eventCode": "document.training_required",
   "channel": "IN_APP",
-  "english": "84bff00110b21d75788a8a3534f3f7a37d7e01ac704f1c19cdbbf1757582f1cf",
-  "title": "Yêu cầu đào tạo: {{documentTitle}} (bản sửa đổi {{revisionNumber}})",
+  "english": "42a24bf4a55df3498ffcdbd533d6d366106fde0ae4fb26ff9b0b83818180ac5f",
+  "title": "Yêu cầu đào tạo",
   "summary": "Bạn được giao đào tạo cho {{documentNumber}} - {{documentTitle}} (bản sửa đổi {{revisionNumber}})."
  },
  {
@@ -842,8 +842,8 @@
  {
   "eventCode": "knowledge.share_notice",
   "channel": "IN_APP",
-  "english": "ecda29bf3a4425822db804f03949a86454d1f29115b6419b2f71ffd2a4738cdd",
-  "title": "Chia sẻ Kho tri thức: {{actionTitle}}",
+  "english": "5f27c3474e89a733f36c2e1732b168a8d9ea9a7748e491ba7baf668f824dd48f",
+  "title": "Chia sẻ đã cập nhật",
   "summary": "{{actorName}}: {{actionTitle}} - {{itemLabel}}."
  },
  {
@@ -857,8 +857,8 @@
  {
   "eventCode": "knowledge.sharing_changed",
   "channel": "IN_APP",
-  "english": "de16e6a007783ac2f4447d0e89371e6b58c23b9df74b338909a9db21bf302623",
-  "title": "Thay đổi chia sẻ Kho tri thức",
+  "english": "d8f64a1a36b94d889bf3c18db87b21392cc21abd9be5ef40dca226fc1b2f3b38",
+  "title": "Thay đổi chia sẻ",
   "summary": "{{actionName}}: {{entityName}}, người thực hiện: {{actorName}}. {{actionComment}}"
  },
  {
@@ -917,8 +917,8 @@
  {
   "eventCode": "report.template_decided",
   "channel": "IN_APP",
-  "english": "188fb33b8eb571aa4a46d959a175d19f96fcd80333d4ee40b6d49419b61d7d2a",
-  "title": "Mẫu báo cáo được phê duyệt hoặc tắt",
+  "english": "1534bc172dfad03271c6006c80355000fc762be2f57f7d3b61f982fb0f671ee5",
+  "title": "Đã quyết định mẫu báo cáo",
   "summary": "{{actionName}}: {{entityName}}, người thực hiện: {{actorName}}. {{actionComment}}"
  },
  {
@@ -962,8 +962,8 @@
  {
   "eventCode": "report.type_or_property_changed",
   "channel": "IN_APP",
-  "english": "2e60159c9cbb50491028858b628726383029c3bea464daf171f2674facb923ed",
-  "title": "Thay đổi loại hoặc thuộc tính báo cáo",
+  "english": "260958b23ec0e860558061d9a2422eeb8ace116532d51737d3d4ff5700248ce5",
+  "title": "Thay đổi cài đặt báo cáo",
   "summary": "{{actionName}}: {{entityName}}, người thực hiện: {{actorName}}. {{actionComment}}"
  },
  {
@@ -1031,8 +1031,8 @@
  {
   "eventCode": "security.esignature_settings_changed",
   "channel": "IN_APP",
-  "english": "40d2af10a89f77931b4551716d2a32248ffd9f49b87dfa309e1148bada6d26b6",
-  "title": "Thay đổi cấu hình chữ ký điện tử",
+  "english": "ff0f1da1d84c4a6e73d512548e3abff1dcc7e3ec16fd3a478354d92ad4ce3286",
+  "title": "Thay đổi cài đặt chữ ký",
   "summary": "{{actionName}}: {{entityName}}, người thực hiện: {{actorName}}. {{actionComment}}"
  },
  {
@@ -1137,8 +1137,8 @@
  {
   "eventCode": "security.sod_constraint_changed",
   "channel": "IN_APP",
-  "english": "d2d84df2a4b7c98882f3fabbfbb58238424641c2917a06cc3d307cb731c11c1d",
-  "title": "Thay đổi ràng buộc phân tách trách nhiệm",
+  "english": "cba7bb5f8c2e8aa1677e0b6c938d6e8894fd173c87afaf0c38c887c0d329f936",
+  "title": "Thay đổi ràng buộc nhiệm vụ",
   "summary": "{{actionName}}: {{entityName}}, người thực hiện: {{actorName}}. {{actionComment}}"
  },
  {
@@ -1152,8 +1152,8 @@
  {
   "eventCode": "security.workflow_policy_changed",
   "channel": "IN_APP",
-  "english": "7126722a248ab5055b3c7b78112315f6e9ef13eb1c2220ff79f4d09167c8fcfa",
-  "title": "Thay đổi chính sách phân quyền quy trình",
+  "english": "58efc4e6ad609d88d88a7bc2396c02c8091c3a5ce682102302121c9bd38d525d",
+  "title": "Thay đổi phân quyền quy trình",
   "summary": "{{actionName}}: {{entityName}}, người thực hiện: {{actorName}}. {{actionComment}}"
  },
  {
@@ -1182,8 +1182,8 @@
  {
   "eventCode": "system.retention_blocked_deletion",
   "channel": "IN_APP",
-  "english": "23af76cf7683cb6aebde2242b31b5c418f0aa80f4377bf7f43edfdd9f18af04e",
-  "title": "Thời hạn lưu giữ đã chặn việc xoá",
+  "english": "d285a81841aff43f1750620a1485f62ef35670a92f0ba57382e28816563a6210",
+  "title": "Đã chặn việc xóa",
   "summary": "{{actionName}}: {{entityName}}, người thực hiện: {{actorName}}. {{actionComment}}"
  },
  {
@@ -1917,8 +1917,8 @@
  {
   "eventCode": "uncontrolled_copy.request_decided",
   "channel": "IN_APP",
-  "english": "e7bb133c3b3ee3b6491b96f69abc8a403385b2875d649a00c939d97f1200c00e",
-  "title": "Đã quyết định yêu cầu bản sao không kiểm soát",
+  "english": "2bfda5fbfb9b8489de26a24bb0ab1c4550937aef5fffe5867b59ac8b36215897",
+  "title": "Đã quyết định yêu cầu",
   "summary": "{{actionName}}: {{entityName}}, người thực hiện: {{actorName}}. {{actionComment}}"
  },
  {

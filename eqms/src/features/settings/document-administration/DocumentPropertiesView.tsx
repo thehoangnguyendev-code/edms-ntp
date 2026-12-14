@@ -24,7 +24,7 @@ import { DataTable, type DataTableAction, type DataTableColumn } from "@/compone
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { tr } from "@/i18n";
 import { removeRow } from "@/lib/rowRemoval";
-import { useTabFromAddress } from "@/hooks/useTabFromAddress";
+import { useSearchParams } from "react-router-dom";
 
 type RevisionSeed = "0.0.1" | "0.1";
 /** Stable machine values stored by the server -- never the translated labels below. */
@@ -222,8 +222,7 @@ export const DocumentPropertiesView: React.FC = () => {
   const [error, setError] = React.useState(false);
   const [showSaveModal, setShowSaveModal] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
-  const [activeTab, setActiveTab] = React.useState("visibility");
-  useTabFromAddress(["visibility", "numbering", "workflow", "review", "duties", "storage"], setActiveTab);
+  const [searchParams, setSearchParams] = useSearchParams();
   const tabs = [
     { id: "visibility", label: tr("Visibility"), fields: ["knowledgeVisibilityMode", ...RETAIN_VISIBILITY_ROLE_FIELDS] },
     { id: "numbering", label: tr("Numbering & Effective Date"), fields: [
@@ -240,6 +239,14 @@ export const DocumentPropertiesView: React.FC = () => {
     dot: !!documents && !!original && fields.some((field) => JSON.stringify(documents[field]) !== JSON.stringify(original[field])),
     dotLabel: tr("Not saved yet"),
   }));
+  const activeTab = tabs.find((item) => item.id === searchParams.get("tab"))?.id ?? "visibility";
+  const changeTab = (id: string) => {
+    if (id === activeTab) return;
+    const next = new URLSearchParams(searchParams);
+    if (id === "visibility") next.delete("tab");
+    else next.set("tab", id);
+    setSearchParams(next, { replace: true });
+  };
   const [eligibleFormats, setEligibleFormats] = React.useState<DocumentNameFormatItem[]>([]);
   // The people who receive each duty and when it was last told and is next due: what is saved, so it is read again after a save.
   const [dutyOverview, setDutyOverview] = React.useState<DocumentDutyReminderOverview | null>(null);
@@ -289,7 +296,7 @@ export const DocumentPropertiesView: React.FC = () => {
       setOriginal(JSON.parse(JSON.stringify(doc)));
       setShowSaveModal(false);
       loadDutyOverview();
-      showToast({ type: "success", title: tr("Changes saved"), message: "Document properties have been updated." });
+      showToast({ type: "success", title: tr("Changes saved"), message: tr("The document properties were updated.") });
     } catch (saveError) {
       setShowSaveModal(false);
       showToast({ type: "error", title: tr("Save failed"), message: getApiErrorMessage(saveError, "Unable to save document properties.") });
@@ -396,7 +403,7 @@ export const DocumentPropertiesView: React.FC = () => {
 
       {!loading && !error && documents && (
         <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white">
-          <TabNav tabs={tabs} activeTab={activeTab} onChange={setActiveTab} variant="underline"
+          <TabNav tabs={tabs} activeTab={activeTab} onChange={changeTab} variant="underline"
             ariaLabel={tr("Document Properties")} tabIdPrefix="document-properties-tab" panelIdPrefix="document-properties-panel" />
           {/* Who can see what: one section, the two settings side by side (one under the other on a narrower screen) */}
           <section role="tabpanel" id="document-properties-panel-visibility" aria-labelledby="document-properties-tab-visibility" hidden={activeTab !== "visibility"} className="p-4 md:p-5">

@@ -43,6 +43,7 @@ import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { moduleSelectOptions } from "@/utils/moduleDisplay";
 import { tr } from "@/i18n";
 import { useTabFromAddress } from "@/hooks/useTabFromAddress";
+import { DocumentStateMessage } from "@/components/ui/document-state/DocumentStateMessage";
 
 const STATUS_OPTIONS: SelectOption[] = [
   { label: "All", value: "ALL" },
@@ -223,7 +224,7 @@ export const PermissionSetsView: React.FC = () => {
     if (!sig) return;
     try {
       await settingsApi.deletePermissionSet(ps.id, sig);
-      showToast({ type: "success", message: "Permission set deleted" });
+      showToast({ type: "success", title: tr("Set deleted"), message: tr("The permission set was deleted.") });
       setDeleteTarget(null);
       void load();
     } catch (error: any) {
@@ -241,7 +242,7 @@ export const PermissionSetsView: React.FC = () => {
         active: !ps.active,
         permissionCodes: ps.permissionCodes,
       }, sig);
-      showToast({ type: "success", message: `Permission set ${ps.active ? "deactivated" : "activated"}` });
+      showToast({ type: "success", title: ps.active ? tr("Set deactivated") : tr("Set activated"), message: ps.active ? tr("The permission set no longer gives permissions.") : tr("The permission set now gives its permissions.") });
       void load();
     } catch {
       showToast({ type: "error", message: tr("Failed to update status") });
@@ -286,7 +287,7 @@ export const PermissionSetsView: React.FC = () => {
           permissionCodes: Array.isArray(item.permissionCodes) ? item.permissionCodes : [],
         });
       }
-      showToast({ type: "success", message: "Permission sets imported" });
+      showToast({ type: "success", title: tr("Sets imported"), message: tr("The permission sets from your file were added.") });
       void load();
     } catch (error: any) {
       showToast({ type: "error", message: error?.message ?? "Import failed" });
@@ -448,7 +449,7 @@ export const PermissionSetsView: React.FC = () => {
           {activeTab === "sets" && (
             <>
       {!canViewPermissionSets ? (
-        <TableEmptyState title={tr("Permission denied")} description={tr("You do not have permission to view permission sets.")} />
+        <DocumentStateMessage variant="no-access" title={tr("Access Denied")} description={tr("You do not have permission to view permission sets.")} />
       ) : (
         <div className="flex-1 flex flex-col">
 

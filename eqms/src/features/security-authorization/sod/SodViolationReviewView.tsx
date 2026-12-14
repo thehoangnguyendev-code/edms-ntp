@@ -19,6 +19,7 @@ import { sodViolationReview as sodViolationReviewBreadcrumb } from "@/components
 import { usePermissions } from "@/hooks/usePermissions";
 import { formatDateTime } from "@/utils/format";
 import { tr, trFormat } from "@/i18n";
+import { DocumentStateMessage } from "@/components/ui/document-state/DocumentStateMessage";
 
 type SeverityFilter = "ALL" | "BLOCK" | "WARN";
 
@@ -373,7 +374,7 @@ export const SodViolationReviewView: React.FC = () => {
 
       {!canView ? (
         <div className="rounded-xl border border-slate-200 bg-white p-4 md:p-5 shadow-sm">
-          <TableEmptyState title={tr("Permission denied")} description={tr("You do not have permission to view segregation-of-duties violations.")} />
+          <DocumentStateMessage variant="no-access" title={tr("Access Denied")} description={tr("You do not have permission to view segregation-of-duties violations.")} />
         </div>
       ) : (
         <>

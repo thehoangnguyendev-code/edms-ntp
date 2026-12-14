@@ -238,7 +238,7 @@ describe("Recall by Scan", () => {
     fireEvent.change(screen.getByTestId("recall-scan-input"), { target: { files: [pdf("a.pdf"), picture] } });
 
     expect(screen.getByText(/1 of 50 files chosen/)).toBeInTheDocument();
-    expect(mocks.showToast).toHaveBeenCalledWith(expect.objectContaining({ type: "warning", title: "Only PDF scans are accepted" }));
+    expect(mocks.showToast).toHaveBeenCalledWith(expect.objectContaining({ type: "warning", title: "PDF scans only" }));
   });
 
 

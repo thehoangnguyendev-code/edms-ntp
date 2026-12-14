@@ -4,7 +4,7 @@ import { gsap } from "@/lib/gsap";
 import { NavCountBadge } from "@/app/layout/sidebar/NavCountBadge";
 
 const motion = (reduce: boolean) => vi.stubGlobal("matchMedia", (query: string) => ({ matches: reduce && query.includes("reduce"), media: query }));
-const badge = () => screen.queryByText(/^\(\d+\+?\)$/) as HTMLElement | null;
+const badge = () => screen.queryByText(/^\d+\+?$/) as HTMLElement | null;
 const scale = (element: HTMLElement) => Number(gsap.getProperty(element, "scale"));
 // The pop lasts about a third of a second; on a busy machine a check can come after it ended. It popped if a scale tween to more
 // than 1 was started on the badge, or the badge is seen larger than 1.
@@ -23,7 +23,7 @@ describe("sidebar count badge", () => {
     rerender(<NavCountBadge value={0} className="pill" />);
     expect(badge()).toBeNull();
     rerender(<NavCountBadge value={3} className="pill" />);
-    expect(badge()?.textContent).toBe("(3)");
+    expect(badge()?.textContent).toBe("3");
     expect(badge()?.className).toBe("pill");
   });
 

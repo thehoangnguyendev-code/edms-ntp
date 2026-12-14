@@ -73,7 +73,7 @@ public class ReportDeliveryService {
                 String how = attach ? "The file is attached to this e-mail. You can also use the link below: sign in, and the file downloads at once."
                         : "Use the link below: sign in, and the file downloads at once." + (tooLarge ? " The file is larger than " + (MAX_ATTACHMENT_BYTES / (1024 * 1024)) + " MB, so it is not attached to this e-mail." : "");
                 // The in-app notice only tells: no link and no file. The file is downloaded from the Action menu of the report in Report Run History, or from the e-mail.
-                String inApp = "The report you asked for is ready. To download it, use the Action menu of the report in Report Run History, or the e-mail sent to you.";
+                String inApp = "\"" + title + "\" is ready. To download it, use the Action menu of the report in Report Run History, or the e-mail sent to you.";
                 Notice own = new Notice(EVENT_REPORT_READY, "Report ready: " + title, "The report you asked for is ready. " + how,
                         "/report/runs/" + runId + "?download=1", "REPORT_RUN", runId, runId, null);
                 UserAccount owner = users.findById(requester).orElse(null);
@@ -86,7 +86,7 @@ public class ReportDeliveryService {
             List<UUID> recipients = jdbc.queryForList("select user_id from report_schedule_recipients where schedule_id=? order by user_id", UUID.class, scheduleId);
             for (UUID recipientId : recipients) {
                 Notice notice = new Notice(EVENT_REPORT_READY, "Report ready: " + title,
-                        "A scheduled report is ready to view. The file itself is not sent; open the link and sign in to see it.",
+                        "\"" + title + "\" is ready to view. The file itself is not sent; open the link and sign in to see it.",
                         "/report/runs/" + runId, "REPORT_RUN", runId, runId, scheduleId);
                 UserAccount recipient = users.findById(recipientId).orElse(null);
                 if (recipient == null) { recordMissing(recipientId, notice); continue; }
@@ -108,7 +108,7 @@ public class ReportDeliveryService {
             UUID scheduleId = run.get("schedule_id") == null ? null : UUID.fromString(run.get("schedule_id").toString());
             String cause = failureCause(runId);
             Notice notice = new Notice(EVENT_RUN_FAILED, "Report failed: " + run.get("title"),
-                    "The report could not be produced. " + cause + " Ask for it again after the cause is corrected.", "/report/runs/" + runId, "REPORT_RUN", runId, runId, scheduleId);
+                    "\"" + run.get("title") + "\" could not be produced. " + cause + " Ask for it again after the cause is corrected.", "/report/runs/" + runId, "REPORT_RUN", runId, runId, scheduleId);
             UserAccount owner = users.findById(requester).orElse(null);
             if (owner == null) { recordMissing(requester, notice); return; }
             if (scheduleId == null) deliverSplit(owner, notice, notice.message(), owner.getStatus() == UserStatus.Active, null);
@@ -128,7 +128,7 @@ public class ReportDeliveryService {
             targets.addAll(reportAdministrators());
             String name = StringUtils.hasText(String.valueOf(schedule.get("name"))) ? String.valueOf(schedule.get("name")) : scheduleId.toString();
             Notice notice = new Notice(EVENT_SCHEDULE_SUSPENDED, "Scheduled report suspended: " + name,
-                    "The schedule stopped running: " + suspensionText(reason) + ". It will not run again until it is resumed.",
+                    "\"" + name + "\" stopped running: " + suspensionText(reason) + ". It will not run again until it is resumed.",
                     "/report/scheduled", "REPORT_SCHEDULE", scheduleId, null, scheduleId);
             for (UUID targetId : targets) {
                 UserAccount target = users.findById(targetId).orElse(null);
@@ -207,7 +207,9 @@ public class ReportDeliveryService {
         String code = OperationalNotificationEvents.reportRegistryCode(notice.event());
         NotificationDispatcher.Outcome inApp;
         try {
-            inApp = dispatcher.dispatchIndependently(code, List.of(recipient), NotificationDispatcher.noticeVariables(notice.title(), inAppMessage, ""), java.util.Set.of("IN_APP"));
+            var shown = NotificationDispatcher.noticeVariables(notice.title(), inAppMessage, "");
+            shown.put("inAppTitle", shortTitle(notice));
+            inApp = dispatcher.dispatchIndependently(code, List.of(recipient), shown, java.util.Set.of("IN_APP"));
         } catch (Exception failure) {
             record(recipient.getId(), CHANNEL_IN_APP, notice, "FAILED", failure.getClass().getSimpleName());
             inApp = null;
@@ -247,6 +249,7 @@ public class ReportDeliveryService {
         NotificationDispatcher.Outcome outcome;
         try {
             var variables = NotificationDispatcher.noticeVariables(notice.title(), notice.message(), notice.path());
+            variables.put("inAppTitle", shortTitle(notice));
             outcome = file == null
                     ? dispatcher.dispatchIndependently(OperationalNotificationEvents.reportRegistryCode(notice.event()), List.of(recipient), variables)
                     : dispatcher.dispatchIndependently(OperationalNotificationEvents.reportRegistryCode(notice.event()), List.of(recipient), variables, file);
@@ -275,6 +278,12 @@ public class ReportDeliveryService {
         } catch (Exception failure) {
             log.error("Delivery attempt for {} could not be recorded: {}", notice.event(), failure.getMessage(), failure);
         }
+    }
+
+    /** The title of the bell and the pop-up: what happened, without the name of the report. */
+    private static String shortTitle(Notice notice) {
+        if (EVENT_RUN_FAILED.equals(notice.event())) return "Report failed";
+        return EVENT_SCHEDULE_SUSPENDED.equals(notice.event()) ? "Schedule suspended" : "Report ready";
     }
 
     private record Notice(String event, String title, String message, String path, String entityType, UUID entityId, UUID runId, UUID scheduleId) {}

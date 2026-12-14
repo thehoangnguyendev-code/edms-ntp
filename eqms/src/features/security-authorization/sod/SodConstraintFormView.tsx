@@ -4,7 +4,7 @@ import { useFormDirty } from "@/hooks/useFormDirty";
 import React, { useEffect, useState } from "react";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { AlertTriangle, Ban, Shield, Users } from "lucide-react";
+import { AlertTriangle, Ban, Users } from "lucide-react";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { Button } from "@/components/ui/button/Button";
 import { Checkbox } from "@/components/ui/checkbox/Checkbox";
@@ -26,6 +26,7 @@ import { navigateBack } from "@/lib/navigation/backNavigation";
 import { IconInfoCircle, IconSettingsAutomation } from "@tabler/icons-react";
 import { tr, trFormat, trPlural } from "@/i18n";
 import { StatGroup } from "@/components/ui/stat-card/StatCard";
+import { DocumentStateMessage } from "@/components/ui/document-state/DocumentStateMessage";
 
 const labelClass = "text-xs sm:text-sm font-medium text-slate-700 mb-1.5 block";
 const inputClass =
@@ -207,10 +208,10 @@ export const SodConstraintFormView: React.FC = () => {
     try {
       if (initial) {
         await settingsApi.updateSodConstraint(initial.id, payload, sig);
-        showToast({ type: "success", message: tr("Constraint updated") });
+        showToast({ type: "success", title: tr("Constraint saved"), message: tr("The separation of duties constraint was updated.") });
       } else {
         await settingsApi.createSodConstraint(payload, sig);
-        showToast({ type: "success", message: tr("Constraint created") });
+        showToast({ type: "success", title: tr("Constraint created"), message: tr("The new separation of duties constraint was saved.") });
       }
       leaveAfterSave();
     } catch (e: any) {
@@ -226,11 +227,7 @@ export const SodConstraintFormView: React.FC = () => {
 
   if (!canManage) {
     return (
-      <div className="flex flex-col items-center justify-center h-64 gap-3 text-slate-500">
-        <Shield className="h-12 w-12 text-slate-300" />
-        <p className="text-lg font-semibold">{tr("Access Denied")}</p>
-        <p className="text-sm">{tr("You do not have permission to manage Segregation of Duties constraints.")}</p>
-      </div>
+      <DocumentStateMessage variant="no-access" title={tr("Access Denied")} description={tr("You do not have permission to manage Segregation of Duties constraints.")} />
     );
   }
 

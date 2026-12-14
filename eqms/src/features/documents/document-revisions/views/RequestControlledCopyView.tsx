@@ -851,9 +851,8 @@ export const RequestControlledCopyView: React.FC = () => {
 
     showToast({
       type: "success",
-      title: tr("Request Submitted Successfully"),
-      message:
-        tr("The controlled copy is ready for distribution. You can monitor the status on the All Controlled Copies screen."),
+      title: tr("Request submitted"),
+      message: tr("The controlled copy is ready for distribution. Follow it in All Controlled Copies."),
       duration: 5000,
     });
 

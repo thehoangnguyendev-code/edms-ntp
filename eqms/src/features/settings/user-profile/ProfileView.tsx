@@ -21,7 +21,7 @@ import { authApi } from '@/api/auth';
 import { getApiErrorMessage } from '@/utils/apiError';
 import { useAuth } from '@/contexts/AuthContext';
 import { isAvatarFileWithinLimit, isSupportedAvatarFile, readFileAsDataUrl } from '@/utils/avatar';
-import { tr, getCatalogLanguage } from "@/i18n";
+import { tr, getCatalogLanguage, trFormat } from "@/i18n";
 
 /** Fixed, so the tab bar is handed the same list on every keystroke. */
 const PROFILE_TABS = [
@@ -115,10 +115,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ onBack }) => {
         setResendingVerification(true);
         try {
             await authApi.resendEmailVerification();
-            showToast({ type: 'success', title: 'Success', message: tr('A verification e-mail was sent to {email}.').replace('{email}', originalFormData.email) });
+            showToast({ type: 'success', title: tr("E-mail sent"), message: trFormat("A verification e-mail was sent to {email}.", { email: originalFormData.email }) });
             await loadEmailStatus();
         } catch (error) {
-            showToast({ type: 'error', title: 'Error', message: getApiErrorMessage(error, 'The verification e-mail could not be sent.') });
+            showToast({ type: 'error', title: tr("Action failed"), message: getApiErrorMessage(error, 'The verification e-mail could not be sent.') });
         } finally {
             setResendingVerification(false);
         }
@@ -158,7 +158,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ onBack }) => {
             }
             void loadEmailStatus();
         } catch (error) {
-            showToast({ type: 'error', title: 'Error', message: 'Failed to load user profile.' });
+            showToast({ type: 'error', title: tr("Action failed"), message: 'Failed to load user profile.' });
         } finally {
             setIsLoadingProfile(false);
         }
@@ -174,11 +174,11 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ onBack }) => {
 
     const handleAvatarChange = async (file: File) => {
         if (!isSupportedAvatarFile(file)) {
-            showToast({ type: 'error', title: 'Error', message: tr('Only .png or .jpg files are accepted.') });
+            showToast({ type: 'error', title: tr("Action failed"), message: tr('Only .png or .jpg files are accepted.') });
             return;
         }
         if (!isAvatarFileWithinLimit(file)) {
-            showToast({ type: 'error', title: 'Error', message: tr('File size exceeds 5MB limit.') });
+            showToast({ type: 'error', title: tr("Action failed"), message: tr('File size exceeds 5MB limit.') });
             return;
         }
 
@@ -189,7 +189,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ onBack }) => {
         } catch (error) {
             setAvatarPreview(originalAvatarPreview);
             setHasAvatarChanged(false);
-            showToast({ type: 'error', title: 'Error', message: 'Failed to update avatar.' });
+            showToast({ type: 'error', title: tr("Action failed"), message: 'Failed to update avatar.' });
         }
     };
 
@@ -233,7 +233,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ onBack }) => {
 
         // A new e-mail is checked here first; the server checks it again (format, not used by another account)
         if (formData.email !== originalFormData.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
-            showToast({ type: 'error', title: 'Error', message: 'Enter a valid e-mail address' });
+            showToast({ type: 'error', title: tr("Action failed"), message: 'Enter a valid e-mail address' });
             return;
         }
 
@@ -333,10 +333,8 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ onBack }) => {
 
             showToast({
                 type: 'success',
-                title: 'Success',
-                message: emailChanged
-                    ? tr('Changes saved. A verification e-mail was sent to {email}: press its button to verify the address.').replace('{email}', formData.email.trim())
-                    : 'Changes saved successfully.',
+                title: tr("Changes saved"),
+                message: emailChanged ? trFormat("A verification e-mail was sent to {email}. Press its button to verify the address.", { email: formData.email.trim() }) : tr("Your profile was updated."),
             });
             
             await loadProfile();
@@ -355,7 +353,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ onBack }) => {
                 return;
             }
             // The server's own reason, for example "You cannot reuse any of your last 5 passwords", so the person knows what to change.
-            showToast({ type: 'error', title: 'Error', message: getApiErrorMessage(error, 'Failed to save changes. Please try again.') });
+            showToast({ type: 'error', title: tr("Action failed"), message: getApiErrorMessage(error, 'Failed to save changes. Please try again.') });
         } finally {
             setIsNavigating(false);
         }

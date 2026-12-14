@@ -51,7 +51,7 @@ export function AttendanceListExport({ activityId, trainingNumber }: { activityI
       const file = await trainingPaperApi.attendanceList(activityId, format);
       saveBlob(file, file.name);
     } catch (e) {
-      showToast({ type: "error", title: tr("The attendance list was not exported"), message: trainingError(e) });
+      showToast({ type: "error", title: tr("Export failed"), message: trainingError(e) });
     } finally {
       setBusy("");
     }

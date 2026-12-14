@@ -143,10 +143,10 @@ export const TransitionPolicyDetailView: React.FC = () => {
       if (kind === "activate") await workflowActionPolicyApi.activatePolicy(policy.id, sig);
       else if (kind === "deactivate") await workflowActionPolicyApi.deactivatePolicy(policy.id, sig);
       else await workflowActionPolicyApi.resetToDefault(policy.id, sig);
-      showToast({ type: "success", title: kind === "activate" ? "Activated" : kind === "deactivate" ? tr("Deactivated") : "Reset", message: kind === "activate" ? "Policy activated." : kind === "deactivate" ? "Policy deactivated." : tr("Policy reset to system default.") });
+      showToast({ type: "success", title: kind === "activate" ? tr("Policy activated") : kind === "deactivate" ? tr("Policy deactivated") : tr("Policy reset"), message: kind === "activate" ? tr("The policy now applies.") : kind === "deactivate" ? tr("The policy no longer applies.") : tr("The policy is back to the system default.") });
       await load();
     } catch (err) {
-      showToast({ type: "error", title: "Failed", message: extractApiError(err).message });
+      showToast({ type: "error", title: tr("Action failed"), message: extractApiError(err).message });
     } finally {
       setBusy(false);
       setConfirm(null);

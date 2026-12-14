@@ -16,6 +16,7 @@ import { NotificationInboxLayoutSection } from './NotificationInboxLayoutSection
 import { StatCardStyleSection } from './StatCardStyleSection';
 import { ButtonAppearanceSection } from './ButtonAppearanceSection';
 import { FilterDrawerLayoutSection } from './FilterDrawerLayoutSection';
+import { SidebarLayoutOptions } from './SidebarLayoutOptions';
 import { AssistantScanStyleSection } from './AssistantScanStyleSection';
 import { ColorPickerInput } from '@/components/ui/color-picker/ColorPickerInput';
 import { DEFAULT_ALTERNATING_RECORD_COLOR } from '@/config/record-stripes';
@@ -392,6 +393,7 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({ config, onChange, onVali
           <div className="space-y-6">
             <div>
               <h3 className="mb-3 text-sm font-semibold text-slate-900">{tr("Sidebar")}</h3>
+              <SidebarLayoutOptions value={config.appearance?.sidebarLayout ?? 'SINGLE'} onChange={(value) => handleAppearanceChange('sidebarLayout', value)} />
               <Checkbox
                 id="showSidebarUserProfile"
                 label={tr("Show signed-in user profile at the bottom of the sidebar")}

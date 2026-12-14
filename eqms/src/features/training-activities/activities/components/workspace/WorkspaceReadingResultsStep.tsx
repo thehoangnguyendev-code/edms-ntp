@@ -5,6 +5,7 @@ import { DataTable, type DataTableColumn } from "@/components/ui/table/DataTable
 import { useTableDragScroll } from "@/hooks/useTableDragScroll";
 import type { TrainingActivityDetail } from "@/api/trainingActivities";
 import { tr, trFormat } from "@/i18n";
+import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 
 type Department = NonNullable<TrainingActivityDetail["selfReadingDepartments"]>[number];
 
@@ -65,7 +66,7 @@ export function WorkspaceReadingResultsStep({ departments, canFinish, finished, 
       <DataTable
         rows={departments} getRowKey={(d) => d.departmentId || d.departmentName} columns={columns}
         scrollerRef={drag.scrollerRef} scrollProps={drag.dragEvents} isDragging={drag.isDragging}
-        emptyState={<p className="py-6 text-center text-sm text-slate-500">{tr("No person on the list.")}</p>}
+        emptyState={<TableEmptyState title={tr("Nothing to show")} description={tr("No person on the list.")} />}
       />
     </>
   );

@@ -4,7 +4,7 @@ import { FormModal } from "@/components/ui/modal/FormModal";
 import { Select } from "@/components/ui/select/Select";
 import { useToast } from "@/components/ui/toast/Toast";
 import { metadataApi } from "@/api/metadata";
-import { tr } from "@/i18n";
+import { tr, trFormat } from "@/i18n";
 import { onlineRecordApi, onlineRecordError, type OnlineRecordDetail } from "./onlineRecordApi";
 
 /**
@@ -31,7 +31,7 @@ export function OnlineRecordReplaceUpdater({ record, onRecord, onClose }: { reco
     setBusy(true);
     try {
       onRecord(await onlineRecordApi.replaceUpdater(record.id, { fromUserId: from, toUserId: to, reason, signatureToken }));
-      showToast({ type: "success", title: tr("Updater replaced"), message: record.recordNo });
+      showToast({ type: "success", title: tr("Updater replaced"), message: trFormat("Online record {number} now has a new updater.", { number: record.recordNo }) });
       onClose();
     } catch (e) {
       showToast({ type: "error", title: tr("Not completed"), message: onlineRecordError(e) });

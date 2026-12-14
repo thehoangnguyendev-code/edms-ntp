@@ -58,14 +58,14 @@ export function PersonnelReviewDetailView() {
   const refetch = useCallback(() => { trainingReviewsApi.get(reviewId).then(setReview).catch((e) => setError(trainingError(e))); }, [reviewId]);
   useEffect(refetch, [refetch]);
   useEntityChanged(["TRAINING"], refetch);
-  const run = useCallback(async (action: () => Promise<TrainingPersonnelReview>, done: string) => {
+  const run = useCallback(async (action: () => Promise<TrainingPersonnelReview>, done: [title: string, message: string]) => {
     setBusy(true);
     try {
       setReview(await action());
-      showToast({ type: "success", title: done, message: "" });
+      showToast({ type: "success", title: tr(done[0]), message: tr(done[1]) });
       return true;
     } catch (e) {
-      showToast({ type: "error", title: tr("The action was not done"), message: trainingError(e) });
+      showToast({ type: "error", title: tr("Action failed"), message: trainingError(e) });
       return false;
     } finally {
       setBusy(false);
@@ -196,13 +196,13 @@ export function PersonnelReviewDetailView() {
       </TrainingDetailLayout>
 
       {scans && <TrainingScannedTestsModal personId={review.personUserId} activityId={scans} onClose={() => setScans(undefined)} />}
-      {dialog === "roles" && <JobRolesDialog review={review} busy={busy} onClose={() => setDialog("")} onSave={async (ids) => { if (await run(() => trainingReviewsApi.setJobRoles(review.id, ids), tr("Job Roles saved"))) setDialog(""); }} />}
-      {dialog === "retrain" && <RetrainingDialog review={review} busy={busy} onClose={() => setDialog("")} onSave={async (keys) => { if (await run(() => trainingReviewsApi.setRetraining(review.id, keys), tr("Training to repeat saved"))) setDialog(""); }} />}
-      {dialog === "class" && <ClassDialog review={review} busy={busy} onClose={() => setDialog("")} onChanged={(next) => { setReview(next); setDialog(""); showToast({ type: "success", title: tr("Initial training class"), message: "" }); }} />}
+      {dialog === "roles" && <JobRolesDialog review={review} busy={busy} onClose={() => setDialog("")} onSave={async (ids) => { if (await run(() => trainingReviewsApi.setJobRoles(review.id, ids), ["Job Roles saved", "The Job Roles of this training review were updated."])) setDialog(""); }} />}
+      {dialog === "retrain" && <RetrainingDialog review={review} busy={busy} onClose={() => setDialog("")} onSave={async (keys) => { if (await run(() => trainingReviewsApi.setRetraining(review.id, keys), ["Retraining saved", "The trainings to repeat were updated."])) setDialog(""); }} />}
+      {dialog === "class" && <ClassDialog review={review} busy={busy} onClose={() => setDialog("")} onChanged={(next) => { setReview(next); setDialog(""); showToast({ type: "success", title: tr("Class saved"), message: tr("The initial training class of this review was updated.") }); }} />}
       {editing && <ItemDialog item={editing} personName={review.fullName} busy={busy} onClose={() => setEditing(undefined)}
-        onSave={async (body) => { if (await run(() => trainingReviewsApi.item(review.id, editing.itemCode, body), "Item updated")) setEditing(undefined); }} />}
+        onSave={async (body) => { if (await run(() => trainingReviewsApi.item(review.id, editing.itemCode, body), ["Item saved", "The item of the training review was updated."])) setEditing(undefined); }} />}
       <FormModal isOpen={changingCloser} onClose={() => setChangingCloser(false)}
-        onConfirm={async () => { if (await run(() => trainingReviewsApi.changeCloser(review.id, newCloserId, reason.trim()), "Closer changed")) setChangingCloser(false); }}
+        onConfirm={async () => { if (await run(() => trainingReviewsApi.changeCloser(review.id, newCloserId, reason.trim()), ["Closer changed", "Another person will close this training review."])) setChangingCloser(false); }}
         title={tr("Change the Person Who Closes the Review")} description={tr("Use it when the person is away, has left or no longer holds the permission. The reason and both people stay on record.")} confirmText="Change" isLoading={busy}
         confirmDisabled={!newCloserId || !reason.trim()} size="md">
         <div className="space-y-4">
@@ -210,11 +210,11 @@ export function PersonnelReviewDetailView() {
           <FormField label={tr("Reason")} required><Textarea rows={3} value={reason} onChange={(e) => setReason(e.target.value)} /></FormField>
         </div>
       </FormModal>
-      <FormModal isOpen={cancelling} onClose={() => setCancelling(false)} onConfirm={async () => { if (await run(() => trainingReviewsApi.cancel(review.id, reason.trim()), "Review cancelled")) setCancelling(false); }}
+      <FormModal isOpen={cancelling} onClose={() => setCancelling(false)} onConfirm={async () => { if (await run(() => trainingReviewsApi.cancel(review.id, reason.trim()), ["Review cancelled", "The training review was cancelled."])) setCancelling(false); }}
         title={tr("Cancel the Review")} description={tr("The review stays on record with your reason.")} confirmText={tr("Cancel review")} confirmVariant="destructive" isLoading={busy} confirmDisabled={!reason.trim()} size="md">
         <FormField label={tr("Reason")} required><Textarea rows={3} value={reason} onChange={(e) => setReason(e.target.value)} /></FormField>
       </FormModal>
-      <ESignatureModal isOpen={signing} onClose={() => setSigning(false)} onConfirm={async (d: { signatureToken: string }) => { if (await run(() => trainingReviewsApi.close(review.id, d.signatureToken), "Review closed")) setSigning(false); }}
+      <ESignatureModal isOpen={signing} onClose={() => setSigning(false)} onConfirm={async (d: { signatureToken: string }) => { if (await run(() => trainingReviewsApi.close(review.id, d.signatureToken), ["Review closed", "The training review was closed with your signature."])) setSigning(false); }}
         actionTitle="Close the Personnel Training Review" changes={statusChange("Open", "Closed")} meaningDisplayName="Personnel Training Review Closed" meaningCode="TRAINING_REVIEW_CLOSED" targetDetails={{ code: `Review ${review.reviewNo}`, title: review.fullName, revision: "" }} />
     </>
   );

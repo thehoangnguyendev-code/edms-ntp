@@ -213,7 +213,7 @@ describe("Email message: wording", () => {
     const sent = emails.updateEmailTemplate.mock.calls[0][1];
     expect(sent).toEqual(expect.objectContaining({ name: "Document Review Notification", type: "document-review", subject: "Please review {{documentNumber}} today" }));
     expect(sent.signatureToken).toBeUndefined();
-    await waitFor(() => expect(toast.showToast).toHaveBeenCalledWith(expect.objectContaining({ type: "success", title: "Saved" })));
+    await waitFor(() => expect(toast.showToast).toHaveBeenCalledWith(expect.objectContaining({ type: "success", title: "Message saved" })));
   });
 
   it("sends the time the message had when it was opened, and says so when someone else saved it first", async () => {
@@ -275,7 +275,7 @@ describe("Email Design: one look for every email", () => {
     fireEvent.change(screen.getByLabelText("Footer Colour"), { target: { value: "#1E293B" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(design.update).toHaveBeenCalledWith(expect.objectContaining({ brandColor: "#0B5FFF", buttonColor: "#E11D48", bodyColor: "#FEF3C7", footerColor: "#1E293B", logoAlign: "LEFT", footerAlign: "LEFT", fontFamily: "Arial" }), 2));
-    await waitFor(() => expect(toast.showToast).toHaveBeenCalledWith(expect.objectContaining({ type: "success", title: "Saved" })));
+    await waitFor(() => expect(toast.showToast).toHaveBeenCalledWith(expect.objectContaining({ type: "success", title: "Design saved" })));
   });
 
   it("says so and offers to reload when someone else saved the design first", async () => {

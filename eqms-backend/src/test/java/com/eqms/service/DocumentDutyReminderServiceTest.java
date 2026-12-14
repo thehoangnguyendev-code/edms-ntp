@@ -159,7 +159,7 @@ class DocumentDutyReminderServiceTest {
         assertThat(notice.count()).isEqualTo(2);
         assertThat(notice.message()).contains("SOP.0001 (20/11/2026)", "SOP.0002 (15/01/2027)", "1 already overdue", "APD.0001");
         // the same notice in Vietnamese, for the Vietnamese wording of the event (titleVi, messageVi)
-        assertThat(notice.titleVi()).isEqualTo("Kế hoạch rà soát tài liệu: 2 tài liệu cần rà soát");
+        assertThat(notice.titleVi()).isEqualTo("Đến kỳ lập kế hoạch rà soát");
         assertThat(notice.messageVi()).contains("SOP.0001 (20/11/2026)", "SOP.0002 (15/01/2027)", "1 tài liệu đã quá hạn", "APD.0001").doesNotContain("overdue");
     }
 

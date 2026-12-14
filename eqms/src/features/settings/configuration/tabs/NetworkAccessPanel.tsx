@@ -64,7 +64,7 @@ export function NetworkAccessPanel({ value, onChange, failed }: NetworkAccessPan
         .response?.data?.message;
       showToast({
         type: "error",
-        title: tr("Unable to check the address"),
+        title: tr("Address not checked"),
         message: message ?? "Check the allowed networks and trusted proxies.",
       });
     } finally {

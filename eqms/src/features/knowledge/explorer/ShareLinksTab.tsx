@@ -62,7 +62,7 @@ export const ShareLinksTab: React.FC<ShareLinksTabProps> = ({ node, active, regi
       setCopied(false);
       setReloadKey((k) => k + 1);
     } catch (error) {
-      showToast({ type: "error", title: tr("Could not make the link"), message: errorMessage(error, "Please try again.") });
+      showToast({ type: "error", title: tr("Link not created"), message: errorMessage(error, "Please try again.") });
     } finally {
       setCreating(false);
     }
@@ -84,7 +84,7 @@ export const ShareLinksTab: React.FC<ShareLinksTabProps> = ({ node, active, regi
     if (!revokeTarget) return;
     try {
       await knowledgeApi.sharingRevokeLink(revokeTarget.id);
-      showToast({ type: "success", title: tr("Link revoked"), message: tr("It no longer opens anything. The change was recorded in the Audit Trail.") });
+      showToast({ type: "success", title: tr("Link revoked"), message: tr("The link no longer opens anything. The change is recorded in the Audit Trail.") });
       setReloadKey((k) => k + 1);
     } catch (error) {
       showToast({ type: "error", title: tr("Could not revoke"), message: errorMessage(error, "Please try again.") });

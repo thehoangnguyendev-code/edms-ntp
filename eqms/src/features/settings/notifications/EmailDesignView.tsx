@@ -32,7 +32,7 @@ import {
   type EmailDesignInput,
 } from "@/features/settings/api/emailDesign";
 import { IconBrush } from "@tabler/icons-react";
-import { tr } from "@/i18n";
+import { tr, trFormat } from "@/i18n";
 
 const MAX_LOGO_BYTES = 250 * 1024;
 const COLOUR = /^#[0-9a-fA-F]{6}$/;
@@ -192,14 +192,14 @@ export const EmailDesignView: React.FC = () => {
       setForm(toInput(saved));
       showToast({
         type: "success",
-        title: "Saved",
-        message: `The email design is now version ${saved.version}. Every email uses it.`,
+        title: tr("Design saved"),
+        message: trFormat("The e-mail design is now version {version} and every e-mail uses it.", { version: saved.version }),
       });
     } catch (e) {
       if (isChangedByOthers(e)) setChangedByOthers(true);
       showToast({
         type: "error",
-        title: isChangedByOthers(e) ? tr("Not saved: changed by someone else") : "Not saved",
+        title: isChangedByOthers(e) ? tr("Changed by others") : "Not saved",
         message: getApiErrorMessage(e, "The email design could not be saved."),
       });
     } finally {

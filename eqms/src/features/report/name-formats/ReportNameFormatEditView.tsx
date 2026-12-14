@@ -177,8 +177,8 @@ export function ReportNameFormatEditView() {
       else await reportNameFormatsApi.update(id, payload);
       showToast({
         type: "success",
-        title: create ? tr("Report Name Format Created") : tr("Report Name Format Updated"),
-        message: `"${name.trim()}" has been ${create ? "created" : "updated"} successfully. Example: ${example(parts, separator)}`,
+        title: create ? tr("Format created") : tr("Format updated"),
+        message: trFormat("Report name format \"{name}\" was saved. Example: {example}", { name: name.trim(), example: example(parts, separator) }),
       });
       navigate("/settings/report-name-formats");
     } catch (e) {

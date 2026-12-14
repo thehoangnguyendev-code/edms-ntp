@@ -97,12 +97,11 @@ public class NavigationTaskCountService {
         Map<String, Long> counts = new LinkedHashMap<>();
         Map<String, Long> shared = new LinkedHashMap<>();
 
-        // A signature of Training Management shows in My Tasks and in its own entry; the module as a whole counts it once, so it takes the number of My Tasks.
+        // The module itself gets no number: the menu adds up the entries under it, so its total is what those entries show.
         put(counts, "my-tasks", () -> number(myTraining.counts(actor).get("total")));
         Long mine = counts.get("my-tasks");
         if (mine != null) {
             counts.put("my-training", mine);
-            counts.put("training-management", mine);
         }
         put(counts, "training-activities", () -> total(activities.list(actor, null, null, null, (UUID) null, null, null, false, TrainingActivityService.ListFilters.WAITING, "createdAt", "desc", 1, 1)));
         put(counts, "training-requirements", () -> total(requirements.list(actor, null, null, null, TrainingRequirementService.ListFilters.WAITING, null, null, 1, 1)));

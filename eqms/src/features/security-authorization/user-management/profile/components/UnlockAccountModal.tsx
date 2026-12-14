@@ -76,8 +76,8 @@ export const UnlockAccountModal: React.FC<UnlockAccountModalProps> = ({
 
             showToast({
                 type: "success",
-                title: "Copied!",
-                message: tr("Password copied to clipboard"),
+                title: tr("Copied"),
+                message: tr("The password is on the clipboard."),
             });
         } catch (err) {
             console.error('Failed to copy password:', err);

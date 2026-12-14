@@ -139,7 +139,7 @@ export function TrainingAnnexDetailView({ mode = "view" }: { mode?: "view" | "ed
     let created: TrainingFormTemplate | undefined;
     const ok = await run(async () => {
       created = await trainingFormTemplatesApi.upload(upload.file as File, { code, title: detail.title, versionLabel: upload.versionLabel.trim(), remark: upload.remark.trim() || undefined });
-    }, { title: tr("Template uploaded"), message: "Read the check below. It is used only after you enable it." }, "The template was not uploaded");
+    }, { title: tr("Template uploaded"), message: tr("Read the check below. It is used only after you enable it.") }, "The template was not uploaded");
     if (ok) {
       setUploadOpen(false);
       setUpload({ file: null, versionLabel: "", remark: "" });
@@ -152,13 +152,13 @@ export function TrainingAnnexDetailView({ mode = "view" }: { mode?: "view" | "ed
       if (kind === "starter") saveBlob(await trainingAnnexApi.starter(code), `${code}-tokenized-starter.docx`);
       else if (selected) saveBlob(await trainingFormTemplatesApi.download(selected.id), selected.originalName);
     } catch (e) {
-      showToast({ type: "error", title: tr("The file was not downloaded"), message: trainingError(e) });
+      showToast({ type: "error", title: tr("Download failed"), message: trainingError(e) });
     }
   };
   const copy = async (token: string) => {
     try {
       await navigator.clipboard.writeText(token);
-      showToast({ type: "success", title: "Copied", message: token });
+      showToast({ type: "success", title: tr("Copied"), message: trFormat("{token} is on the clipboard.", { token }) });
     } catch {
       showToast({ type: "error", title: tr("Could not copy"), message: token });
     }

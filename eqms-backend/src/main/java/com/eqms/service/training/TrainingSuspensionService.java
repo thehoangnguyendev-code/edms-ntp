@@ -65,7 +65,7 @@ public class TrainingSuspensionService {
                     + "). Retraining is arranged; the work that depends on this training is suspended until you pass.", TrainingStore.OBJECT_ACTIVITY, activityId, "suspension:" + id + ":person");
             for (UserAccount head : recipients.holders("training.job_assignment.manage", access.departmentOf(trainee))) {
                 if (head.getId().equals(person)) continue;
-                notifier.send("TRAINING_WORK_SUSPENDED", head, actor, "Training: work suspended after a failed assessment",
+                notifier.send("TRAINING_WORK_SUSPENDED", head, actor, "Training: work suspended",
                         name + " did not pass the assessment of " + activity.get("training_topics") + " (" + activity.get("training_number") + "). The work that depends on this training is suspended until the retraining is passed.",
                         "TRAINING_COMPLIANCE_SUSPENSIONS", access.departmentOf(trainee), "suspension:" + id + ":" + head.getId());
             }

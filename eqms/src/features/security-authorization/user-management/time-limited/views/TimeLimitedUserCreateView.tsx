@@ -100,13 +100,13 @@ export const TimeLimitedUserCreateView: React.FC = () => {
       });
       showToast({
         type: "success",
-        title: tr("Time-Limited User Created"),
-        message: `Created ${selectedUserIds.length} time-limited access grant(s).`,
+        title: tr("Access granted"),
+        message: trFormat("{count} time-limited access grants were created.", { count: selectedUserIds.length }),
       });
       setIsSignOpen(false);
       navigate(ROUTES.SECURITY.TIME_LIMITED_USERS);
     } catch (err) {
-      showToast({ type: "error", title: tr("Failed to create grant"), message: extractApiMessage(err, "Failed to create time-limited access grant.") });
+      showToast({ type: "error", title: tr("Access not granted"), message: extractApiMessage(err, "Failed to create time-limited access grant.") });
     } finally {
       setIsSaving(false);
     }

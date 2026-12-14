@@ -319,7 +319,7 @@ export const RevisionTrainingView: React.FC<RevisionTrainingViewProps> = ({
       if (trainingLink?.status !== "COMPLETED" && !trainingLink?.finishedOn) {
         showToast({
           type: "error",
-          title: tr("Training is not completed"),
+          title: tr("Training not completed"),
           message: "Training " + (trainingLink?.trainingNumber ?? "") + " must be finished by its trainer (Finish Training) in Training Management first.",
           duration: 3000,
         });
@@ -334,7 +334,7 @@ export const RevisionTrainingView: React.FC<RevisionTrainingViewProps> = ({
       setTrainingSubmitValidationToken((prev) => prev + 1);
       showToast({
         type: "error",
-        title: tr("Training information is incomplete"),
+        title: tr("Training details missing"),
         message: errs.trainingPlannedDate || "Please correct the training information before signing.",
         duration: 3000,
       });
@@ -377,8 +377,8 @@ export const RevisionTrainingView: React.FC<RevisionTrainingViewProps> = ({
 
       showToast({
         type: "success",
-        title: tr("Training Completed"),
-        message: trFormat("Revision {document} {revision} training has been completed successfully. It is now Ready for Publishing; Document Control was told.", { document: refreshed.documentNumber, revision: refreshed.revisionNumber }),
+        title: tr("Training completed"),
+        message: trFormat("Revision {revision} of {document} is Ready for Publishing. Document Control was told.", { document: refreshed.documentNumber, revision: refreshed.revisionNumber }),
         duration: 3000
       });
 
@@ -437,7 +437,7 @@ export const RevisionTrainingView: React.FC<RevisionTrainingViewProps> = ({
     } catch (error) {
       showToast({
         type: "error",
-        title: tr("Unable to add note"),
+        title: tr("Note not added"),
         message: (error as any)?.response?.data?.message || "Working note could not be saved.",
         duration: 3000,
       });
@@ -462,7 +462,7 @@ export const RevisionTrainingView: React.FC<RevisionTrainingViewProps> = ({
     } catch (error) {
       showToast({
         type: "error",
-        title: tr("Unable to delete note"),
+        title: tr("Note not deleted"),
         message: (error as any)?.response?.data?.message || "Working note could not be deleted.",
         duration: 3000,
       });

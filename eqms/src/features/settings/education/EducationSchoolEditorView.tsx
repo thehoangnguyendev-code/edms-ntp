@@ -17,7 +17,7 @@ import { useToast } from "@/components/ui/toast";
 import { extractApiMessage } from "@/features/settings/shared/utils";
 import type { SchoolItem, SchoolOwnership, SchoolType } from "@/types/education.types";
 import { SCHOOL_OWNERSHIP_OPTIONS, SCHOOL_TYPE_OPTIONS } from "@/types/education.types";
-import { tr, getCatalogLanguage } from "@/i18n";
+import { tr, getCatalogLanguage, trFormat } from "@/i18n";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 type SchoolEditorData = Pick<SchoolPayload, "name" | "abbreviation" | "type" | "ownership" | "isActive" | "governingBody" | "countryOfOriginName">;
@@ -86,7 +86,7 @@ export const EducationSchoolEditorView: React.FC = () => {
     };
     try {
       const saved = isEdit && id ? await educationApi.schools.update(id, payload) : await educationApi.schools.create(payload);
-      showToast({ type: "success", title: isEdit ? "School Updated" : "School Created", message: `"${saved.name}" has been saved.` });
+      showToast({ type: "success", title: isEdit ? tr("School updated") : tr("School created"), message: trFormat("School \"{name}\" was saved.", { name: saved.name }) });
       navigate("/settings/education/schools");
     } catch (error) {
       showToast({ type: "error", title: tr("Save Failed"), message: extractApiMessage(error, "Unable to save school.") });

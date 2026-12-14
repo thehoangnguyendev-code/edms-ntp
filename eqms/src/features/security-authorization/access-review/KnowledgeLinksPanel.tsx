@@ -107,7 +107,7 @@ export const KnowledgeLinksPanel: React.FC = () => {
     if (!revokeTarget) return;
     try {
       await knowledgeSharesApi.revokeLink(revokeTarget.id);
-      showToast({ type: "success", message: tr("Link revoked. It no longer opens anything. The Audit Trail records who revoked it.") });
+      showToast({ type: "success", title: tr("Link revoked"), message: tr("The link no longer opens anything. The Audit Trail records who revoked it.") });
       setVersion((v) => v + 1);
     } catch (error) {
       showToast({ type: "error", message: errorMessage(error, "Unable to revoke the link.") });

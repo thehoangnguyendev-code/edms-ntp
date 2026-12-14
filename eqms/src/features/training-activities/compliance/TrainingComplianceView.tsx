@@ -8,7 +8,6 @@ import { PageHeader } from "@/components/ui/page/PageHeader";
 import { Button } from "@/components/ui/button/Button";
 import type { PrintAction } from "./usePrintAction";
 import { TabNav, type TabItem } from "@/components/ui/tabs/TabNav";
-import { useTabFromAddress } from "@/hooks/useTabFromAddress";
 import type { ReportSelectFilter } from "@/components/table/ReportListToolbar";
 import { dictionaryApi } from "@/api/dictionary";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -42,9 +41,7 @@ export function TrainingComplianceView() {
 function TrainingCompliance({ ownDepartmentId }: { ownDepartmentId: string }) {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialTab = searchParams.get("tab");
-  const [tab, setTab] = useState(TABS.some((t) => t.id === initialTab) ? String(initialTab) : "summary");
-  useTabFromAddress<string>(TABS.map((t) => t.id), setTab);
+  const tab = TABS.find((item) => item.id === searchParams.get("tab"))?.id ?? "summary";
   const [departments, setDepartments] = useState<{ label: string; value: string }[]>([]);
   const [chosen, setDepartmentId] = useViewState("TrainingCompliance.department", ownDepartmentId);
   const { hasPermission } = usePermissions();
@@ -64,7 +61,6 @@ function TrainingCompliance({ ownDepartmentId }: { ownDepartmentId: string }) {
     if (id === tab) return;
     // Each tab has its own server query; never carry one tab's query into another.
     setSearchParams(id === "summary" ? {} : { tab: id }, { replace: true });
-    setTab(id);
   };
   const departmentFilter: ReportSelectFilter = {
     id: "department",

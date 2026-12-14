@@ -324,6 +324,15 @@ class SystemConfigurationServiceBrandingTest {
         org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () -> SystemConfigurationService.validateAssistantScanStyle(bad));
     }
 
+    @Test
+    void theSidebarHasOneLevelUnlessTheAdministratorChoseTwo() throws Exception {
+        assertEquals("SINGLE", serviceWithGeneral("{}").getPublicBranding().sidebarLayout());
+        assertEquals("DOUBLE", serviceWithGeneral("{\"appearance\":{\"sidebarLayout\":\"DOUBLE\"}}").getPublicBranding().sidebarLayout());
+        assertEquals("SINGLE", serviceWithGeneral("{\"appearance\":{\"sidebarLayout\":\"TRIPLE\"}}").getPublicBranding().sidebarLayout());
+        var bad = mapper.readTree("{\"appearance\":{\"sidebarLayout\":\"TRIPLE\"}}");
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () -> SystemConfigurationService.validateSidebarLayout(bad));
+    }
+
     private SystemConfigurationService serviceWithGeneral(String generalJson) throws Exception {
         SystemConfigurationRepository repository = mock(SystemConfigurationRepository.class);
         SystemConfiguration config = new SystemConfiguration();

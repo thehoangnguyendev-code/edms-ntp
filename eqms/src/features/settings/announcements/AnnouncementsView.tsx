@@ -53,7 +53,7 @@ import {
 import type { Announcement, AnnouncementState } from "@/types/announcements.types";
 import { displayDateTime } from "@/utils/format";
 import { SEARCH_DEBOUNCE_MS } from "@/config/search";
-import { tr } from "@/i18n";
+import { tr, trFormat } from "@/i18n";
 
 const STATE_BADGE: Record<
   AnnouncementState,
@@ -219,7 +219,7 @@ export const AnnouncementsView: React.FC = () => {
       showToast({
         type: "success",
         title: row.enabled ? tr("Switched off") : tr("Switched on"),
-        message: row.title,
+        message: row.enabled ? trFormat("Users no longer see \"{title}\".", { title: row.title }) : trFormat("Users see \"{title}\" during its display period.", { title: row.title }),
       });
     } catch (e) {
       const conflict =
@@ -245,7 +245,7 @@ export const AnnouncementsView: React.FC = () => {
       showToast({
         type: "success",
         title: tr("Announcement deleted"),
-        message: deleting.title,
+        message: trFormat("\"{title}\" was deleted.", { title: deleting.title }),
       });
       setDeleting(undefined);
       reload();

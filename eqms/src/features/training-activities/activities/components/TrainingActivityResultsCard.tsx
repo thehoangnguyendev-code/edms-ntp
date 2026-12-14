@@ -52,7 +52,7 @@ export function TrainingActivityResultsCard({ activity, sessionId }: { activity:
     try {
       saveBlob(await trainingFilesApi.personEvidenceFile(p.personUserId as string, activity.id, e.id, false), fileName);
     } catch (error) {
-      showToast({ type: "error", title: tr("The file could not be downloaded"), message: trainingError(error) });
+      showToast({ type: "error", title: tr("Download failed"), message: trainingError(error) });
     }
   };
 

@@ -5,7 +5,7 @@ import { ConfiguredDesktopFilters } from '@/components/ui/filter/ConfiguredDeskt
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ChevronDown, ChevronUp, LockKeyhole, MoreVertical, Plus, Search, Shield, X } from "lucide-react";
+import { ChevronDown, ChevronUp, LockKeyhole, MoreVertical, Plus, Search, X } from "lucide-react";
 import { IconFilter2, IconPencilMinus } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button/Button";
 import { Badge } from "@/components/ui/badge/Badge";
@@ -36,6 +36,7 @@ import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives
 import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { moduleDisplayName } from "@/utils/moduleDisplay";
 import { tr } from "@/i18n";
+import { DocumentStateMessage } from "@/components/ui/document-state/DocumentStateMessage";
 
 interface WorkflowRoleCatalogEntry {
   id: string;
@@ -340,10 +341,10 @@ export const WorkflowRolesView = React.forwardRef<WorkflowRolesViewHandle>((_pro
       };
       if (form.id) {
         await api.put(`/security/workflow-roles/catalog/${form.id}`, payload);
-        showToast({ type: "success", message: "Role label updated" });
+        showToast({ type: "success", title: tr("Role label saved"), message: tr("The label of the workflow role was updated.") });
       } else {
         await api.post("/security/workflow-roles/catalog", payload);
-        showToast({ type: "success", message: "Role label created" });
+        showToast({ type: "success", title: tr("Role label created"), message: tr("The new label of the workflow role was saved.") });
       }
       setForm(null);
       await loadRoles(1);
@@ -364,13 +365,7 @@ export const WorkflowRolesView = React.forwardRef<WorkflowRolesViewHandle>((_pro
 
   if (!canView)
     return (
-      <div className="flex h-64 flex-col items-center justify-center gap-3 text-slate-500">
-        <Shield className="h-12 w-12 text-slate-300" />
-        <p className="text-lg font-semibold">{tr("Access Denied")}</p>
-        <p className="text-sm">
-          {tr("You do not have permission to view Workflow Authorization.")}
-        </p>
-      </div>
+      <DocumentStateMessage variant="no-access" title={tr("Access Denied")} description={tr("You do not have permission to view Workflow Authorization.")} />
     );
 
   const tdClass =

@@ -116,8 +116,8 @@ export function TrainingSpecimenView() {
       );
       showToast({
         type: "success",
-        title: tr("Specimen signature uploaded"),
-        message: tr("It is now the current record of the person."),
+        title: tr("Signature uploaded"),
+        message: tr("It is now the current specimen signature of this person."),
       });
       setUploading(false);
       setFile(null);
@@ -129,7 +129,7 @@ export function TrainingSpecimenView() {
     } catch (e) {
       showToast({
         type: "error",
-        title: tr("The image was not uploaded"),
+        title: tr("Upload failed"),
         message: trainingError(e),
       });
     } finally {

@@ -27,7 +27,7 @@ import { useDictionaryServerTable } from "@/hooks/useDictionaryServerTable";
 import { usePermissions } from "@/hooks/usePermissions";
 import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { useResetPageOnChange } from "@/hooks/useResetPageOnChange";
-import { tr } from "@/i18n";
+import { tr, trFormat } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
@@ -150,14 +150,14 @@ export const StorageLocationsTab = React.forwardRef<{ openAddModal: () => void }
       reload();
       showToast({
         type: "success",
-        title: updated.isActive ? "Storage Location Activated" : "Storage Location Deactivated",
-        message: `Storage location "${updated.name}" was ${updated.isActive ? "activated" : "deactivated"} successfully.`,
+        title: updated.isActive ? tr("Storage location activated") : tr("Storage location deactivated"),
+        message: updated.isActive ? trFormat("Storage location \"{name}\" can now be selected.", { name: updated.name }) : trFormat("Storage location \"{name}\" can no longer be selected.", { name: updated.name }),
       });
     } catch (error) {
       setShowToggleModal(false);
       showToast({
         type: "error",
-        title: tr("Storage Location Status Update Failed"),
+        title: tr("Status not changed"),
         message: extractApiMessage(error, "Unable to update storage location status."),
       });
     } finally {
@@ -180,15 +180,15 @@ export const StorageLocationsTab = React.forwardRef<{ openAddModal: () => void }
       reload();
       showToast({
         type: "success",
-        title: tr("Storage Location Deleted"),
-        message: `Storage location "${selectedItem.name}" has been deleted successfully.`,
+        title: tr("Storage location deleted"),
+        message: trFormat("Storage location \"{name}\" was deleted.", { name: selectedItem.name }),
       });
       setSelectedItem(null);
     } catch (error) {
       setShowDeleteModal(false);
       showToast({
         type: "error",
-        title: tr("Storage Location Delete Failed"),
+        title: tr("Not deleted"),
         message: extractApiMessage(error, "Unable to delete storage location."),
       });
     } finally {

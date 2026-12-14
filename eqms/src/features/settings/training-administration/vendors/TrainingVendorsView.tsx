@@ -21,7 +21,7 @@ import { TrainingDateField } from "@/components/training/TrainingDateField";
 import { useTrainingRowMenu } from "@/components/training/useTrainingRowMenu";
 import { resettingDates, useDateRange } from "@/hooks/listFilters";
 import { day, statusChange } from "@/utils/labels/trainingLabels";
-import { tr } from "@/i18n";
+import { tr, trFormat } from "@/i18n";
 import { statusColors } from "@/components/ui/badge/statusColors";
 import type { BadgeColor } from "@/components/ui/badge/Badge";
 
@@ -99,11 +99,11 @@ export function TrainingVendorsView() {
     try {
       const body = { name: editing.name.trim(), reference: editing.reference.trim() || undefined, validUntil: editing.validUntil || undefined };
       await (editing.id ? trainingVendorsApi.update(editing.id, body) : trainingVendorsApi.create(body));
-      showToast({ type: "success", title: editing.id ? "Training vendor saved" : tr("Training vendor written as a draft"), message: body.name });
+      showToast({ type: "success", title: editing.id ? tr("Vendor saved") : tr("Draft saved"), message: trFormat("Training vendor \"{name}\" was saved.", { name: body.name }) });
       setEditing(undefined);
       table.reload();
     } catch (e) {
-      showToast({ type: "error", title: tr("The action was not done"), message: trainingError(e) });
+      showToast({ type: "error", title: tr("Action failed"), message: trainingError(e) });
     } finally {
       setSaving(false);
     }
@@ -114,14 +114,14 @@ export function TrainingVendorsView() {
       if (signing === "approve" && approving) await trainingVendorsApi.approve(approving.id, token);
       else if (signing === "deactivate" && changing) await trainingVendorsApi.deactivate(changing.vendor.id, changing.reason.trim(), token);
       else if (signing === "activate" && changing) await trainingVendorsApi.activate(changing.vendor.id, changing.reason.trim(), token, changing.validUntil || undefined);
-      showToast({ type: "success", title: signing === "approve" ? "Training vendor approved" : signing === "activate" ? "Training vendor activated" : "Training vendor deactivated", message: (approving ?? changing?.vendor)?.name ?? "" });
+      showToast({ type: "success", title: signing === "approve" ? tr("Vendor approved") : signing === "activate" ? tr("Vendor activated") : tr("Vendor deactivated"), message: trFormat("Applies to training vendor \"{name}\". Your signature was recorded.", { name: (approving ?? changing?.vendor)?.name ?? "" }) });
       setApproving(undefined);
       setChanging(undefined);
       setSigning(undefined);
       table.reload();
     } catch (e) {
       setSigning(undefined);
-      showToast({ type: "error", title: tr("The action was not done"), message: trainingError(e) });
+      showToast({ type: "error", title: tr("Action failed"), message: trainingError(e) });
     }
   };
   const target = approving ?? changing?.vendor;

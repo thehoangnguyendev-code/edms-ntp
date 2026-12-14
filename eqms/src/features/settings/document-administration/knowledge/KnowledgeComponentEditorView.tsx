@@ -91,7 +91,7 @@ export const KnowledgeComponentEditorView: React.FC = () => {
       const payload = { name: name.trim(), description: description.trim() || undefined, active };
       if (isNew) {
         const created = await knowledgeApi.createComponent({ ...payload, sourceField });
-        showToast({ type: "success", title: tr("Component created"), message: `"${created.name}" is now available for hierarchies.` });
+        showToast({ type: "success", title: tr("Component created"), message: trFormat("\"{name}\" can now be used in hierarchies.", { name: created.name }) });
         if (navState?.returnTo) {
           navigate(navState.returnTo, { state: { draft: navState.draft, newComponent: { sourceField: created.sourceField, name: created.name } } });
         } else {
@@ -99,7 +99,7 @@ export const KnowledgeComponentEditorView: React.FC = () => {
         }
       } else {
         apply(await knowledgeApi.updateComponent(id!, payload));
-        showToast({ type: "success", title: "Saved", message: tr("The component was updated.") });
+        showToast({ type: "success", title: tr("Component saved"), message: tr("The changes to the component were saved.") });
       }
     } catch (error) {
       showToast({ type: "error", title: tr("Save failed"), message: errorMessage(error, "Unable to save the component.") });

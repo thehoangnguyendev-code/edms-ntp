@@ -4,7 +4,7 @@ import { FormModal } from "@/components/ui/modal/FormModal";
 import { Select } from "@/components/ui/select/Select";
 import { useToast } from "@/components/ui/toast/Toast";
 import { Textarea } from "@/components/training/trainingFields";
-import { tr } from "@/i18n";
+import { tr, trFormat } from "@/i18n";
 import { onlineRecordApi, onlineRecordError, type OnlineRecordDetail } from "./onlineRecordApi";
 
 /**
@@ -23,7 +23,7 @@ export function OnlineRecordHandOver({ record, versionId, onRecord, onClose }: {
     setBusy(true);
     try {
       onRecord(await onlineRecordApi.handOver(versionId, { toUserId: to, reason: reason.trim() }));
-      showToast({ type: "success", title: tr("Handed over"), message: record.recordNo });
+      showToast({ type: "success", title: tr("Record handed over"), message: trFormat("Online record {number} was handed over to another person.", { number: record.recordNo }) });
       onClose();
     } catch (e) {
       showToast({ type: "error", title: tr("Not completed"), message: onlineRecordError(e) });

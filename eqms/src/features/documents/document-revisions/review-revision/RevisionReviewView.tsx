@@ -42,7 +42,7 @@ import {
   loadPdfPreviewFile,
   resolveRevisionPreviewVersionToken,
 } from "@/features/documents/shared/previewHelpers";
-import { tr } from "@/i18n";
+import { tr, trFormat } from "@/i18n";
 
 // --- Types ---
 type TabType =
@@ -331,7 +331,7 @@ export const RevisionReviewView: React.FC<RevisionReviewViewProps> = ({
       }
       await loadReviewComments();
     } catch (error) {
-      showToast({ type: "error", title: tr("Unable to add comment"), message: (error as any)?.response?.data?.message || "Please try again.", duration: 3000 });
+      showToast({ type: "error", title: tr("Comment not added"), message: (error as any)?.response?.data?.message || "Please try again.", duration: 3000 });
     }
   };
 
@@ -341,7 +341,7 @@ export const RevisionReviewView: React.FC<RevisionReviewViewProps> = ({
       await documentApi.resolveRevisionReviewComment(revisionId, commentId, resolutionNote);
       await loadReviewComments();
     } catch (error) {
-      showToast({ type: "error", title: tr("Unable to resolve comment"), message: (error as any)?.response?.data?.message || "Please try again.", duration: 3000 });
+      showToast({ type: "error", title: tr("Comment not resolved"), message: (error as any)?.response?.data?.message || "Please try again.", duration: 3000 });
     }
   };
 
@@ -357,7 +357,7 @@ export const RevisionReviewView: React.FC<RevisionReviewViewProps> = ({
       }
       await loadReviewComments();
     } catch (error) {
-      showToast({ type: "error", title: tr("Unable to send reply"), message: (error as any)?.response?.data?.message || "Please try again.", duration: 3000 });
+      showToast({ type: "error", title: tr("Reply not sent"), message: (error as any)?.response?.data?.message || "Please try again.", duration: 3000 });
     }
   };
 
@@ -367,7 +367,7 @@ export const RevisionReviewView: React.FC<RevisionReviewViewProps> = ({
       await documentApi.deleteRevisionReviewComment(revisionId, commentId, reason);
       await loadReviewComments();
     } catch (error) {
-      showToast({ type: "error", title: tr("Unable to delete comment"), message: (error as any)?.response?.data?.message || "Please try again.", duration: 3000 });
+      showToast({ type: "error", title: tr("Comment not deleted"), message: (error as any)?.response?.data?.message || "Please try again.", duration: 3000 });
     }
   };
   const handleEditReviewComment = async (commentId: string, content: string) => { if (revisionId) { await documentApi.updateRevisionReviewComment(revisionId, commentId, content); await loadReviewComments(); } };
@@ -443,11 +443,8 @@ export const RevisionReviewView: React.FC<RevisionReviewViewProps> = ({
         "the revision";
       showToast({
         type: eSignAction === "approve" ? "success" : "warning",
-        title: eSignAction === "approve" ? "Review Completed" : "Review Rejected",
-        message:
-          eSignAction === "approve"
-            ? `Revision ${revisionLabel} has been reviewed successfully.`
-            : `Revision ${revisionLabel} has been rejected and returned to Draft.`,
+        title: eSignAction === "approve" ? tr("Review completed") : tr("Revision rejected"),
+        message: eSignAction === "approve" ? trFormat("Your review of revision {revision} was recorded with your signature.", { revision: revisionLabel }) : trFormat("Revision {revision} was rejected and returned to Draft.", { revision: revisionLabel }),
         duration: 3000,
       });
       window.sessionStorage.setItem("eqms.documents.revisions.refresh", String(Date.now()));
@@ -503,7 +500,7 @@ export const RevisionReviewView: React.FC<RevisionReviewViewProps> = ({
     } catch (error) {
       showToast({
         type: "error",
-        title: tr("Unable to add note"),
+        title: tr("Note not added"),
         message: (error as any)?.response?.data?.message || "Working note could not be saved.",
         duration: 3000,
       });
@@ -528,7 +525,7 @@ export const RevisionReviewView: React.FC<RevisionReviewViewProps> = ({
     } catch (error) {
       showToast({
         type: "error",
-        title: tr("Unable to delete note"),
+        title: tr("Note not deleted"),
         message: (error as any)?.response?.data?.message || "Working note could not be deleted.",
         duration: 3000,
       });

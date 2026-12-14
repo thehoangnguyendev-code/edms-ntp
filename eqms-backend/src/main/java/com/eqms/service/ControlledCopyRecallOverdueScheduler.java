@@ -70,7 +70,7 @@ public class ControlledCopyRecallOverdueScheduler {
                 UserAccount holder = holderId == null ? null : users.findById(holderId).filter(u -> u.getStatus() == UserStatus.Active).orElse(null);
                 String number = String.valueOf(row.get("controlled_copy_number"));
                 String document = row.get("document_number") == null ? "" : " (" + row.get("document_number") + ")";
-                Map<String, String> variables = NotificationDispatcher.noticeVariables("Recalled copy not returned: " + number,
+                Map<String, String> variables = NotificationDispatcher.noticeVariables("Recalled copy not returned",
                         "The controlled copy " + number + document + " was recalled on " + com.eqms.util.DateTimeFormatUtils.formatDate(row.get("recalled_at"))
                                 + " and its destruction is not recorded. Return the printed copy to Document Control.", "/controlled-copies");
                 variables.put("controlledCopyNumber", number);

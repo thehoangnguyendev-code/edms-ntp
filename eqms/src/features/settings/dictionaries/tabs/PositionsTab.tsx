@@ -30,7 +30,7 @@ import { useDictionaryServerTable } from "@/hooks/useDictionaryServerTable";
 import { usePermissions } from "@/hooks/usePermissions";
 import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { useResetPageOnChange } from "@/hooks/useResetPageOnChange";
-import { tr } from "@/i18n";
+import { tr, trFormat } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
@@ -183,8 +183,8 @@ export const PositionsTab = React.forwardRef<
         reload();
         showToast({
           type: "success",
-          title: updated.isActive ? "Position Activated" : "Position Deactivated",
-          message: `Position "${updated.name}" was ${updated.isActive ? "activated" : "deactivated"} successfully.`,
+          title: updated.isActive ? tr("Position activated") : tr("Position deactivated"),
+          message: updated.isActive ? trFormat("Position \"{name}\" can now be selected.", { name: updated.name }) : trFormat("Position \"{name}\" can no longer be selected.", { name: updated.name }),
         });
       })
       .catch((error) => {
@@ -192,7 +192,7 @@ export const PositionsTab = React.forwardRef<
         setShowToggleModal(false);
         showToast({
           type: "error",
-          title: tr("Position Status Update Failed"),
+          title: tr("Status not changed"),
           message: extractApiMessage(error, "Unable to update position status."),
         });
       });
@@ -206,8 +206,8 @@ export const PositionsTab = React.forwardRef<
         reload();
         showToast({
           type: "success",
-          title: tr("Position Deleted"),
-          message: `Position "${selectedItem.name}" has been deleted successfully.`,
+          title: tr("Position deleted"),
+          message: trFormat("Position \"{name}\" was deleted.", { name: selectedItem.name }),
         });
       }
       setShowDeleteModal(false);

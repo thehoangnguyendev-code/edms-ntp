@@ -48,7 +48,7 @@ import { useTrainingBack } from "@/features/training-activities/shared/useTraini
 import { TrainingMaterialsBoard, type MaterialItem } from "@/features/training-activities/activities/components/TrainingMaterialsBoard";
 import { useBranding } from "@/components/branding/BrandLogo";
 import { useAuth } from "@/contexts/AuthContext";
-import { tr } from "@/i18n";
+import { tr, trFormat } from "@/i18n";
 
 const CREATE_KINDS: TrainingKind[] = [
   "INITIAL",
@@ -179,7 +179,7 @@ export function TrainingActivityCreateView() {
     } catch (e) {
       showToast({
         type: "error",
-        title: tr("The training activity was not created"),
+        title: tr("Training not created"),
         message: trainingError(e),
       });
       setBusy(false);
@@ -198,7 +198,7 @@ export function TrainingActivityCreateView() {
         failed += 1;
         showToast({
           type: "error",
-          title: tr("A session was not added"),
+          title: tr("Session not added"),
           message: trainingError(e),
         });
       }
@@ -220,7 +220,7 @@ export function TrainingActivityCreateView() {
         } catch (e) {
           showToast({
             type: "error",
-            title: tr("The participants were not added"),
+            title: tr("People not added"),
             message: trainingError(e),
           });
         }
@@ -243,8 +243,8 @@ export function TrainingActivityCreateView() {
     }
     showToast({
       type: "success",
-      title: tr("Training activity created"),
-      message: `${created.trainingNumber}${failed ? ` (${failed} session not added: add it on the next screen)` : ""}${materialsFailed ? ` (${materialsFailed} material not added: add it on the next screen)` : ""}`,
+      title: tr("Training created"),
+      message: `${trFormat("Training {number} was created.", { number: created.trainingNumber })}${failed ? ` ${trFormat("{count} session(s) not added: add them on the next screen.", { count: failed })}` : ""}${materialsFailed ? ` ${trFormat("{count} material(s) not added: add them on the next screen.", { count: materialsFailed })}` : ""}`,
     });
     setBusy(false);
     navigate(`/training-management/activities/${created.id}/edit`, {

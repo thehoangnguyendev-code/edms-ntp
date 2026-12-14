@@ -19,7 +19,7 @@ import { useLeaveGuard } from "@/hooks/useLeaveGuard";
 import { allowNextLeave } from "@/hooks/useReportUnsavedChanges";
 import { navigateBack } from "@/lib/navigation/backNavigation";
 import { flagColor } from "@/utils/status";
-import { tr } from "@/i18n";
+import { tr, trFormat } from "@/i18n";
 
 interface Form { code: string; name: string; departmentId: string; titlePositionId: string; description: string; jurisdiction: string }
 const EMPTY: Form = { code: "", name: "", departmentId: "", titlePositionId: "", description: "", jurisdiction: "" };
@@ -69,14 +69,14 @@ export function TrainingJobRoleEditorView() {
         code: isNew ? form.code.trim() : undefined, name: form.name.trim(), departmentId: isNew ? form.departmentId : undefined, titlePositionId: form.titlePositionId || null,
         description: form.description.trim(), jurisdiction: form.jurisdiction.trim(), active: role?.active ?? true, version: role?.version,
       });
-      showToast({ type: "success", title: isNew ? "Work Position created" : "Work Position saved", message: saved.name });
+      showToast({ type: "success", title: isNew ? tr("Position created") : tr("Position saved"), message: trFormat("Work Position \"{name}\" was saved.", { name: saved.name }) });
       // a new one is opened for editing in place of the empty form, so that Back leads to the list and its Audit Trail can be read
       if (isNew) {
         allowNextLeave();
         navigate(ROUTES.SETTINGS.TRAINING_ADMINISTRATION.JOB_ROLE_EDIT(saved.id), { replace: true, state: location.state });
       } else apply(saved);
     } catch (e) {
-      showToast({ type: "error", title: tr("The Work Position was not saved"), message: trainingError(e) });
+      showToast({ type: "error", title: tr("Position not saved"), message: trainingError(e) });
     } finally {
       setSaving(false);
     }

@@ -15,6 +15,7 @@ import { getFileIconSrc } from "@/utils/fileIcons";
 import { Input } from "@/components/training/trainingFields";
 import { TrainingFileDropzone } from "@/components/files/TrainingFileDropzone";
 import { tr, trFormat } from "@/i18n";
+import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 
 export type TrainingMaterialsLayout = "TABLE" | "TILES";
 
@@ -62,7 +63,7 @@ interface Props {
   /** Said under the add area (or instead of it) when materials can no longer be changed here. */
   lockedNote?: string;
   /** Said when the list is empty. */
-  emptyText: ReactNode;
+  emptyText: string;
   busy?: boolean;
   /** An upload in progress: its file and the share sent so far. */
   sending?: { file: File; percent: number };
@@ -231,7 +232,7 @@ export function TrainingMaterialsBoard(props: Props) {
   const tableLayout: DataTableColumnLayout<MaterialItem> = { columns, pinnedIds: ["rowNo"] };
   const tableAction: DataTableAction<MaterialItem> = { cell: (m) => menuButton(m) };
 
-  const empty = <div className="p-4 text-sm text-slate-500">{emptyText}</div>;
+  const empty = <TableEmptyState title={tr("Nothing to show")} description={emptyText} />;
   const head = (
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h3 className="text-sm font-semibold text-slate-800">{items.length === 1 ? trFormat("{count} material", { count: items.length }) : trFormat("{count} materials", { count: items.length })}</h3>

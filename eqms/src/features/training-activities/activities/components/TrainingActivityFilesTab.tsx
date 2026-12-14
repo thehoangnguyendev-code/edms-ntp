@@ -48,6 +48,7 @@ import { useBranding } from "@/components/branding/BrandLogo";
 import { tr, trFormat } from "@/i18n";
 import { TrainingDocumentSources } from "./TrainingDocumentSources";
 import { trainingDocumentSourcesApi, type TrainingDocumentSource } from "@/api/trainingActivities";
+import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 
 const KIND_LABEL: Record<string, string> = {
   ATTENDANCE_SHEET: "Attendance sheet",
@@ -174,17 +175,17 @@ export function TrainingActivityFilesTab({
   }, [part, files, external, formKind, formNeeded, mode, onSummary]);
   const run = async (
     action: () => Promise<TrainingActivityFiles>,
-    done: string,
+    done: [title: string, message: string],
   ) => {
     setBusy(true);
     try {
       setFiles(await action());
-      showToast({ type: "success", title: done, message: "" });
+      showToast({ type: "success", title: tr(done[0]), message: tr(done[1]) });
       return true;
     } catch (e) {
       showToast({
         type: "error",
-        title: tr("The action was not done"),
+        title: tr("Action failed"),
         message: trainingError(e),
       });
       return false;
@@ -199,7 +200,7 @@ export function TrainingActivityFilesTab({
     send: (
       onProgress: (percent: number) => void,
     ) => Promise<TrainingActivityFiles>,
-    done: string,
+    done: [title: string, message: string],
   ) => {
     setSending((old) => ({ ...old, [slot]: { file, percent: 0 } }));
     try {
@@ -208,12 +209,12 @@ export function TrainingActivityFilesTab({
           setSending((old) => ({ ...old, [slot]: { file, percent } })),
         ),
       );
-      showToast({ type: "success", title: done, message: "" });
+      showToast({ type: "success", title: tr(done[0]), message: tr(done[1]) });
       return true;
     } catch (e) {
       showToast({
         type: "error",
-        title: tr("The file was not uploaded"),
+        title: tr("Upload failed"),
         message: trainingError(e),
       });
       return false;
@@ -227,7 +228,7 @@ export function TrainingActivityFilesTab({
     } catch (e) {
       showToast({
         type: "error",
-        title: tr("The file could not be downloaded"),
+        title: tr("Download failed"),
         message: trainingError(e),
       });
     }
@@ -383,7 +384,7 @@ export function TrainingActivityFilesTab({
           e.formUsed.trim() || undefined,
           e.packId || undefined,
         ),
-      "File uploaded",
+      ["File uploaded", "The scanned file was saved with this training."],
     );
     if (ok) setEvidence(EMPTY_EVIDENCE);
   };
@@ -540,9 +541,7 @@ export function TrainingActivityFilesTab({
                 columnLayout={evidenceLayout}
                 action={evidenceAction}
                 emptyState={
-                  <p className="p-4 text-sm text-slate-500">
-                    {note ?? "No file yet."}
-                  </p>
+                  <TableEmptyState title={tr("Nothing to show")} description={note ?? "No file yet."} />
                 }
               />
             </TabBlock>
@@ -557,9 +556,7 @@ export function TrainingActivityFilesTab({
                 columnLayout={evidenceLayout}
                 action={evidenceAction}
                 emptyState={
-                  <p className="p-4 text-sm text-slate-500">
-                    {note ?? "No file yet."}
-                  </p>
+                  <TableEmptyState title={tr("Nothing to show")} description={note ?? "No file yet."} />
                 }
               />
             </TabBlock>
@@ -586,7 +583,7 @@ export function TrainingActivityFilesTab({
               <Button size="sm" variant="outline-emerald" onClick={() => setLibrary(true)}>{tr("Add from an earlier training")}</Button>
             </div>
           )}
-          {library && <MaterialLibraryDialog activityId={activityId} sessionId={target || undefined} onClose={() => setLibrary(false)} onAdded={(next) => { setFiles(next); setLibrary(false); showToast({ type: "success", title: tr("Material added"), message: "" }); }} />}
+          {library && <MaterialLibraryDialog activityId={activityId} sessionId={target || undefined} onClose={() => setLibrary(false)} onAdded={(next) => { setFiles(next); setLibrary(false); showToast({ type: "success", title: tr("Material added"), message: tr("The material from the library was added to this training.") }); }} />}
           <TrainingMaterialsBoard
             layout={materialsLayout}
             items={files.materials.filter((m) => m.purpose === "CONTENT" && inScope(m)).map(toItem)}
@@ -602,10 +599,10 @@ export function TrainingActivityFilesTab({
             busy={busy}
             sending={sending.material}
             onAddFile={(file, title) =>
-              upload("material", file, (onProgress) => trainingFilesApi.uploadMaterial(activityId, file, title || undefined, "CONTENT", onProgress, target || undefined), "File added")
+              upload("material", file, (onProgress) => trainingFilesApi.uploadMaterial(activityId, file, title || undefined, "CONTENT", onProgress, target || undefined), ["File added", "The file was added to the materials of this training."])
             }
             scope={sessions && sessions.length > 1 ? { label: tr("Use for"), value: target, options: [{ label: tr("All sessions"), value: "" }, ...sessions.map((x) => ({ label: x.label, value: x.id }))], onChange: setTarget } : undefined}
-            onAddLink={(title, url) => run(() => trainingFilesApi.addLink(activityId, title, url, target || undefined), "Link added")}
+            onAddLink={(title, url) => run(() => trainingFilesApi.addLink(activityId, title, url, target || undefined), ["Link added", "The link was added to the materials of this training."])}
             onRemove={(m) => setRemoving({ id: m.id, reason: "" })}
             onPreview={(m) => preview(m.id, m.fileName)}
             onDownload={(m) => void download(() => trainingFilesApi.downloadMaterial(m.id), m.fileName ?? "file")}
@@ -652,7 +649,7 @@ export function TrainingActivityFilesTab({
                   menu.close();
                   void run(
                     () => trainingFilesApi.receiveEvidence(openEvidence.id),
-                    "Scan received",
+                    ["Scan received", "The scanned evidence was marked as received."],
                   );
                 }}
               >
@@ -683,7 +680,7 @@ export function TrainingActivityFilesTab({
                   removing.id,
                   removing.reason.trim(),
                 ),
-              "File removed",
+              ["File removed", "The file was removed from this training and the reason was recorded."],
             ))
           )
             setRemoving(undefined);

@@ -60,12 +60,12 @@ public class TrainingImpactNotices {
             String name = text(row.get("department_name"));
             for (UserAccount person : recipients.impactAssessors((UUID) row.get("department_id"))) {
                 if (blocking) {
-                    notifier.send("TRAINING_IMPACT_ASSESSMENT_OVERDUE", person, null, "Training: " + number + " waits for the assessment of " + name,
+                    notifier.send("TRAINING_IMPACT_ASSESSMENT_OVERDUE", person, null, "Training: assessment overdue",
                             "The approval of " + document + " cannot be completed: " + name + " has still not assessed its impact on the training matrix. The department is asked to assess it now and, when training is needed, "
                                     + "to send Document Control the list of the people to be trained (SOP.0003 5.3.1, 5.3.4).",
                             SCREEN, line, "impact-overdue:" + line);
                 } else {
-                    notifier.send("TRAINING_IMPACT_ASSESSMENT_REQUIRED", person, null, "Training: assess the impact of " + number + " on the training matrix",
+                    notifier.send("TRAINING_IMPACT_ASSESSMENT_REQUIRED", person, null, "Training: assess impact",
                             "The document " + document + " is distributed to " + name + ". The department is asked to assess its impact on the training matrix, name the Work Positions that must be trained on it and update the matrix, "
                                     + "before the training is developed and implemented (SOP.0003 5.3.1). When training is needed, send Document Control the list of the people to be trained (SOP.0003 5.3.4).",
                             SCREEN, line, "impact-required:" + line);

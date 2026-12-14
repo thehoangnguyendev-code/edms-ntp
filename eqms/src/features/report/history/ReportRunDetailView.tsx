@@ -136,7 +136,7 @@ export function ReportRunDetailView() {
     setSearchParams(next, { replace: true });
     const file = run.status === "COMPLETED" ? run.artifacts.find((artifact) => !artifact.purgedAt) : undefined;
     if (file) void download(file);
-    else showToast({ type: "error", title: tr("The file cannot be downloaded"), message: run.status === "COMPLETED" ? tr("The file was removed after it expired.") : "The report is not complete yet: " + runStatusLabel(run.status) + ". Download it from this page when it is ready." });
+    else showToast({ type: "error", title: tr("Cannot download"), message: run.status === "COMPLETED" ? tr("The file was removed after it expired.") : "The report is not complete yet: " + runStatusLabel(run.status) + ". Download it from this page when it is ready." });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run, searchParams]);
 
@@ -155,16 +155,14 @@ export function ReportRunDetailView() {
       showToast({
         type: "success",
         title: hold.legalHold ? tr("Legal hold placed") : tr("Legal hold released"),
-        message:
-          run?.artifacts.find((file) => file.id === hold.artifactId)
-            ?.generatedFilename ?? "",
+        message: trFormat("Applies to file {name}.", { name: run?.artifacts.find((file) => file.id === hold.artifactId)?.generatedFilename ?? "" }),
       });
       setHold(undefined);
       setRefresh((n) => n + 1);
     } catch (e) {
       showToast({
         type: "error",
-        title: tr("The legal hold was not changed"),
+        title: tr("Hold not changed"),
         message: reportError(e),
       });
     } finally {

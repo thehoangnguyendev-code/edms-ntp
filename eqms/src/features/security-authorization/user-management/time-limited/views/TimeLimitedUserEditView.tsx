@@ -18,7 +18,7 @@ import { extractApiMessage } from "@/utils/dictionaries";
 import type { TimeLimitedUserGrant } from "@/types/userManagement.types";
 import { TimeLimitedUserGrantFields } from "@/features/security-authorization/user-management/time-limited/components/TimeLimitedUserGrantFields";
 import { toTimeLimitedUserIsoInstant, toTimeLimitedUserPickerDateTime } from "@/features/security-authorization/user-management/time-limited/utils/timeLimitedUserDate";
-import { tr } from "@/i18n";
+import { tr, trFormat } from "@/i18n";
 
 /** Full-page editor. The server re-evaluates the grant status/window after the signed update. */
 export const TimeLimitedUserEditView: React.FC = () => {
@@ -75,7 +75,7 @@ export const TimeLimitedUserEditView: React.FC = () => {
         reason: signature.reason || reason.trim() || undefined,
         signatureToken: verified.signatureToken,
       });
-      showToast({ type: "success", title: tr("Time-Limited User Updated"), message: `Access window for ${grantToUpdate.fullName} has been updated.` });
+      showToast({ type: "success", title: tr("Access updated"), message: trFormat("The access period of {name} was changed.", { name: grantToUpdate.fullName }) });
       setSignOpen(false);
       navigate(ROUTES.SECURITY.TIME_LIMITED_USERS_DETAIL(grantToUpdate.id));
     } catch (err) {

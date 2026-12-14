@@ -124,6 +124,8 @@ export interface PublicBranding {
   systemLogo: string;
   systemSidebarCollapsedLogo?: string;
   showSidebarUserProfile?: boolean;
+  /** The expanded sidebar: SINGLE (one tree, default) or DOUBLE (module icons with their entries beside). */
+  sidebarLayout?: 'SINGLE' | 'DOUBLE';
   /** Administrator switch: the Knowledge Base menu opens the explorer experience in a new tab. */
   systemFavicon: string;
   systemFooterLeft?: string | null;

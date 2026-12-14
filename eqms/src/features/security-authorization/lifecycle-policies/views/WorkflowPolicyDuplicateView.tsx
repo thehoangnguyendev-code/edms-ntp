@@ -2,7 +2,7 @@ import { useLeaveGuard } from "@/hooks/useLeaveGuard";
 import { useFormDirty } from "@/hooks/useFormDirty";
 import React, { useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { Copy, Shield, FilePlus } from "lucide-react";
+import { Copy, FilePlus } from "lucide-react";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { Button } from "@/components/ui/button/Button";
 import { Badge } from "@/components/ui/badge/Badge";
@@ -20,6 +20,7 @@ import type { WorkflowActionPolicy } from "@/features/security-authorization/lif
 import { statusText } from "@/features/security-authorization/shared/humanizeCode";
 import { tr, trFormat } from "@/i18n";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
+import { DocumentStateMessage } from "@/components/ui/document-state/DocumentStateMessage";
 
 const VIEW_PERM = "security.workflow_authorization.view";
 const MANAGE_PERM = "security.workflow_authorization.manage";
@@ -83,7 +84,7 @@ export const WorkflowPolicyDuplicateView: React.FC = () => {
         changeReason: changeReason || undefined,
         signatureToken: sig.signatureToken,
       });
-      showToast({ type: "success", title: tr("Policy Duplicated"), message: "Policy duplicated as inactive." });
+      showToast({ type: "success", title: tr("Policy duplicated"), message: tr("The copy is inactive. Check it, then activate it.") });
       leaveAfterSave();
     } catch (err) {
       const { message } = extractApiError(err);
@@ -99,11 +100,7 @@ export const WorkflowPolicyDuplicateView: React.FC = () => {
 
   if (!canManage) {
     return (
-      <div className="flex flex-col items-center justify-center h-64 gap-3 text-slate-500">
-        <Shield className="h-12 w-12 text-slate-300" />
-        <p className="text-lg font-semibold">{tr("Access Denied")}</p>
-        <p className="text-sm">{tr("You do not have permission to manage Workflow Authorization policies.")}</p>
-      </div>
+      <DocumentStateMessage variant="no-access" title={tr("Access Denied")} description={tr("You do not have permission to manage Workflow Authorization policies.")} />
     );
   }
 

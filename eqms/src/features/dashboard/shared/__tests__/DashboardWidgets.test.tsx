@@ -77,7 +77,7 @@ it('retains edit mode and the draft when a save fails', async () => {
   render(<DashboardWidgets widgets={widgets} />); await edit();
   widen();
   fireEvent.click(screen.getByRole('button', { name: 'Save Layout' }));
-  await waitFor(() => expect(toast.showToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Unable to save dashboard' })));
+  await waitFor(() => expect(toast.showToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Dashboard not saved' })));
   expect(screen.getByRole('button', { name: 'Save Layout' })).toBeEnabled();
   expect(tile('my-documents')).toHaveAttribute('data-widget-w', '7');
 });

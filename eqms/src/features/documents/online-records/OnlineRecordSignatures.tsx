@@ -102,7 +102,7 @@ export function OnlineRecordSignatures({ record, onRecord, footer, work, visible
     try {
       const next = await onlineRecordApi.saveChain(record.id, rows.map((r) => ({ stepNo: r.stepNo, orderNo: r.orderNo, userId: r.who === UPDATER ? null : r.who })));
       onRecord(next);
-      showToast({ type: "success", title: tr("Signatures saved"), message: record.recordNo });
+      showToast({ type: "success", title: tr("Signatures saved"), message: trFormat("The signature setup of online record {number} was saved.", { number: record.recordNo }) });
     } catch (e) {
       showToast({ type: "error", title: tr("Not completed"), message: onlineRecordError(e) });
     } finally {
@@ -114,7 +114,7 @@ export function OnlineRecordSignatures({ record, onRecord, footer, work, visible
     setBusy(true);
     try {
       onRecord(await onlineRecordApi.activateChain(record.id, { reason, signatureToken }));
-      showToast({ type: "success", title: tr("Signature chain activated"), message: record.recordNo });
+      showToast({ type: "success", title: tr("Signing started"), message: trFormat("The signature chain of online record {number} is now active.", { number: record.recordNo }) });
     } catch (e) {
       showToast({ type: "error", title: tr("Not completed"), message: onlineRecordError(e) });
     } finally {
@@ -128,7 +128,7 @@ export function OnlineRecordSignatures({ record, onRecord, footer, work, visible
     setBusy(true);
     try {
       onRecord(await onlineRecordApi.replaceSigner(record.id, replacing.stepNo, { userId: replacement, reason, signatureToken }));
-      showToast({ type: "success", title: tr("Signer replaced"), message: trFormat("Box {no}", { no: replacing.stepNo }) });
+      showToast({ type: "success", title: tr("Signer replaced"), message: trFormat("Box {no} now has a new signer.", { no: replacing.stepNo }) });
     } catch (e) {
       showToast({ type: "error", title: tr("Not completed"), message: onlineRecordError(e) });
     } finally {

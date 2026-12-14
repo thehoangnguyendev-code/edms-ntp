@@ -1,4 +1,4 @@
-import { tr as __ariaTr } from "@/i18n";
+import { tr as __ariaTr, trFormat } from "@/i18n";
 ﻿import React, { useState } from 'react';
 import { DeliveryFailuresTable } from './DeliveryFailuresTable';
 
@@ -95,8 +95,8 @@ export const NotificationTab: React.FC<NotificationTabProps> = ({ config, onChan
       if (result.success) {
         showToast({
           type: 'success',
-          title: tr('SMTP Connection Successful'),
-          message: result.message || `Test email sent to ${config.emailConfig.senderEmail}`,
+          title: tr("Connection successful"),
+          message: result.message || trFormat("A test e-mail was sent to {email}.", { email: config.emailConfig.senderEmail }),
         });
       } else {
         showToast({

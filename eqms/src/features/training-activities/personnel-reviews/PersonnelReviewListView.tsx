@@ -105,7 +105,7 @@ export const PersonnelReviewListView: React.FC = () => {
     closerFilter,
     setCloserFilter,
     closerOptions,
-  } = usePersonnelReviewServerTable();
+  } = usePersonnelReviewServerTable(tab === "reviews");
 
   const tabs: TabItem[] = [{ id: "alerts", label: tr("Alerts"), count: alertCount }, { id: "reviews", label: tr("Reviews"), count: totalItems }];
 
@@ -129,10 +129,10 @@ export const PersonnelReviewListView: React.FC = () => {
     setIsCancelSaving(true);
     try {
       await trainingReviewsApi.cancel(cancelling.id, cancelReason.trim());
-      showToast({ type: "success", title: tr("Review cancelled"), message: cancelling.fullName });
+      showToast({ type: "success", title: tr("Review cancelled"), message: trFormat("The training review of {name} was cancelled.", { name: cancelling.fullName }) });
       setCancelling(undefined);
     } catch (error) {
-      showToast({ type: "error", title: tr("The review was not cancelled"), message: trainingError(error) });
+      showToast({ type: "error", title: tr("Review not cancelled"), message: trainingError(error) });
     } finally {
       setIsCancelSaving(false);
     }
@@ -209,7 +209,10 @@ export const PersonnelReviewListView: React.FC = () => {
 
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <TabNav tabs={tabs} activeTab={tab} onChange={(id) => {
+          if (id === tab) return;
           const params = new URLSearchParams(searchParams);
+          // Each list restores its own saved state instead of inheriting the other tab's URL.
+          for (const key of ["search", "page", "limit", "sortBy", "sortDirection"]) params.delete(key);
           params.set("tab", id);
           setSearchParams(params, { replace: true });
         }} variant="underline" ariaLabel={tr("Training reviews")} tabIdPrefix="reviews-tab" panelIdPrefix="reviews-panel" />

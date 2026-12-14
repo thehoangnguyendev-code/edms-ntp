@@ -75,9 +75,9 @@ export const IntegrationTab: React.FC<IntegrationTabProps> = ({ config, onChange
     try {
       const response = await settingsApi.testStorageConnection(buildStorageTestPayload(storage));
       if (response.success) {
-        showToast({ type: 'success', title: tr('Success'), message: tr(response.message || 'Storage connection test successful.') });
+        showToast({ type: 'success', title: tr("Connection successful"), message: tr(response.message || "Storage connection test successful.") });
       } else {
-        showToast({ type: 'error', title: tr('Error'), message: tr(response.message || 'Storage connection test failed.') });
+        showToast({ type: 'error', title: tr("Action failed"), message: tr(response.message || 'Storage connection test failed.') });
       }
     } catch (error) {
       showToast({ type: 'error', title: tr('Connection Failed'), message: getErrorMessage(error) });

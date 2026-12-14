@@ -43,6 +43,7 @@ import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives
 import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr, trFormat } from "@/i18n";
 import { useTabFromAddress } from "@/hooks/useTabFromAddress";
+import { DocumentStateMessage } from "@/components/ui/document-state/DocumentStateMessage";
 
 // ─── Main View ────────────────────────────────────────────────────────────────
 // Violation Scanner moved to its own screen: SodViolationReviewView.tsx (sibling to Access
@@ -122,7 +123,7 @@ export const SegregationOfDutiesView: React.FC = () => {
     try {
       await separation.save(data.reason, data.signatureToken);
       setShowSeparationESignModal(false);
-      showToast({ type: "success", message: tr("Separation rules updated.") });
+      showToast({ type: "success", title: tr("Rules saved"), message: tr("The separation of duties rules were updated.") });
       if (isDocRulesDirty) setShowDocRulesESignModal(true);
       else setIsEditingRules(false);
     } catch (error: any) {
@@ -140,7 +141,7 @@ export const SegregationOfDutiesView: React.FC = () => {
       await saveAdministration(data.reason, data.signatureToken);
       setShowDocRulesESignModal(false);
       setIsEditingRules(false);
-      showToast({ type: "success", message: tr("Document revision integrity rules updated.") });
+      showToast({ type: "success", title: tr("Rules saved"), message: tr("The document revision integrity rules were updated.") });
     } catch (error: any) {
       showToast({ type: "error", message: error?.response?.data?.message ?? "Unable to update revision integrity rules." });
     }
@@ -250,7 +251,7 @@ export const SegregationOfDutiesView: React.FC = () => {
     if (!sig) return;
     try {
       await settingsApi.deleteSodConstraint(deleteTarget.id, sig);
-      showToast({ type: "success", message: "Constraint deleted" });
+      showToast({ type: "success", title: tr("Constraint deleted"), message: tr("The separation of duties constraint was deleted.") });
       setDeleteTarget(null);
       void load();
     } catch (e: any) {
@@ -447,7 +448,7 @@ export const SegregationOfDutiesView: React.FC = () => {
         />
       ) : !canViewSod ? (
         <div className="rounded-xl border border-slate-200 bg-white p-4 md:p-5 shadow-sm">
-          <TableEmptyState title={tr("Permission denied")} description={tr("You do not have permission to view segregation-of-duties constraints.")} />
+          <DocumentStateMessage variant="no-access" title={tr("Access Denied")} description={tr("You do not have permission to view segregation-of-duties constraints.")} />
         </div>
       ) : (
         <div className="flex flex-col gap-4 md:gap-6">

@@ -127,10 +127,10 @@ function useRequiredPeopleEditor({ line, list, error, onList, onChanged, readOnl
     try {
       onList(await work());
       onChanged();
-      showToast({ type: "success", title: tr("Success"), message: done });
+      showToast({ type: "success", title: tr("Training list updated"), message: done });
       return true;
     } catch (e) {
-      showToast({ type: "error", title: tr("The action was not done"), message: trainingError(e) });
+      showToast({ type: "error", title: tr("Action failed"), message: trainingError(e) });
       return false;
     } finally {
       setBusy(false);

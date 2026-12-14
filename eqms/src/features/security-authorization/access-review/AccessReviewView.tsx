@@ -41,7 +41,7 @@ import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr } from "@/i18n";
 import { useWaitingForMe } from "@/hooks/useWaitingForMe";
 import { statusColor } from "@/components/ui/badge/statusColors";
-import { useTabFromAddress } from "@/hooks/useTabFromAddress";
+import { DocumentStateMessage } from "@/components/ui/document-state/DocumentStateMessage";
 
 const statusBadge = (status: AccessReviewCampaignSummary["status"]) =>
   statusColor(status);
@@ -67,8 +67,14 @@ export const AccessReviewView: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   /** Campaigns of the periodic review, or what the Department Heads shared in the Knowledge Base. */
-  const [pageTab, setPageTab] = useState<"campaigns" | "shares" | "links">(searchParams.get("tab") === "shares" ? "shares" : searchParams.get("tab") === "links" ? "links" : "campaigns");
-  useTabFromAddress(["campaigns", "shares", "links"], setPageTab);
+  const pageTab = PAGE_TABS.find((item) => item.id === searchParams.get("tab"))?.id ?? "campaigns";
+  const changePageTab = (id: string) => {
+    if (id === pageTab) return;
+    const next = new URLSearchParams(searchParams);
+    if (id === "campaigns") next.delete("tab");
+    else next.set("tab", id);
+    setSearchParams(next, { replace: true });
+  };
   /** Effective Access of the Knowledge Base: why a user can or cannot see a document (opened from the page title). */
   const [checkAccessOpen, setCheckAccessOpen] = useState(false);
   useLocalizationPreferences();
@@ -109,6 +115,7 @@ export const AccessReviewView: React.FC = () => {
   }, write: () => {
     if (search !== debouncedSearch) return null;
     const params = new URLSearchParams();
+    if (pageTab !== "campaigns") params.set("tab", pageTab);
     if (search) params.set("search", search);
     if (statusFilter !== "ALL") params.set("status", statusFilter);
     if (createdFrom) params.set("createdFrom", createdFrom);
@@ -215,7 +222,7 @@ export const AccessReviewView: React.FC = () => {
         reviewerUserId: reviewerUserId || undefined,
       });
       setIsCreateModalOpen(false);
-      showToast({ type: "success", message: tr("Access review campaign created") });
+      showToast({ type: "success", title: tr("Campaign created"), message: tr("The access review campaign was created and is ready to review.") });
       navigate(`${ROUTES.SECURITY.ACCESS_REVIEW}/${detail.campaign.id}`);
     } catch (e: any) {
       showToast({ type: "error", message: e?.response?.data?.message ?? "Failed to create campaign" });
@@ -229,7 +236,7 @@ export const AccessReviewView: React.FC = () => {
     setCancelling(true);
     try {
       await settingsApi.cancelAccessReview(cancelTarget.id);
-      showToast({ type: "success", message: tr("Campaign cancelled") });
+      showToast({ type: "success", title: tr("Campaign cancelled"), message: tr("The access review campaign was cancelled.") });
       setCancelTarget(null);
       void load();
     } catch (e: any) {
@@ -383,21 +390,21 @@ export const AccessReviewView: React.FC = () => {
 
       {!canView ? (
         <div className="rounded-xl border border-slate-200 bg-white p-4 md:p-5 shadow-sm">
-          <TableEmptyState title={tr("Permission denied")} description={tr("You do not have permission to view access reviews.")} />
+          <DocumentStateMessage variant="no-access" title={tr("Access Denied")} description={tr("You do not have permission to view access reviews.")} />
         </div>
       ) : pageTab === "shares" ? (
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm w-full overflow-hidden flex flex-col flex-1">
-          <TabNav tabs={PAGE_TABS} activeTab={pageTab} onChange={(id) => setPageTab(id === "shares" ? "shares" : id === "links" ? "links" : "campaigns")} variant="underline" />
+          <TabNav tabs={PAGE_TABS} activeTab={pageTab} onChange={changePageTab} variant="underline" />
           <KnowledgeSharesPanel />
         </div>
       ) : pageTab === "links" ? (
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm w-full overflow-hidden flex flex-col flex-1">
-          <TabNav tabs={PAGE_TABS} activeTab={pageTab} onChange={(id) => setPageTab(id === "shares" ? "shares" : id === "links" ? "links" : "campaigns")} variant="underline" />
+          <TabNav tabs={PAGE_TABS} activeTab={pageTab} onChange={changePageTab} variant="underline" />
           <KnowledgeLinksPanel />
         </div>
       ) : (
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm w-full overflow-hidden flex flex-col">
-          <TabNav tabs={PAGE_TABS} activeTab={pageTab} onChange={(id) => setPageTab(id === "shares" ? "shares" : id === "links" ? "links" : "campaigns")} variant="underline" />
+          <TabNav tabs={PAGE_TABS} activeTab={pageTab} onChange={changePageTab} variant="underline" />
           <div className="p-4 md:p-5 flex-1 flex flex-col">
             {waiting.node && <div className="mb-3">{waiting.node}</div>}
 

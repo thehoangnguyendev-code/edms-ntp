@@ -54,7 +54,7 @@ describe("PersonnelAlertsTab", () => {
     const open = renderTab(true);
     await screen.findByText("Binh Le");
     fireEvent.click(screen.getAllByRole("button", { name: "More actions" })[1]);
-    fireEvent.click(await screen.findByText("Open review"));
+    fireEvent.click(await screen.findByText("Open Review"));
     expect(open).toHaveBeenCalledTimes(1);
     expect(open.mock.calls[0][0]).toMatchObject({ personId: "p2", kind: "ABSENCE_RETURN", eventDate: "2026-11-20", absenceFrom: "2026-01-01", absenceTo: "2026-11-19" });
     expect(open.mock.calls[0][1]).toEqual([{ label: "Binh Le (E-001)", value: "p2" }]);
@@ -64,7 +64,7 @@ describe("PersonnelAlertsTab", () => {
     renderTab(true);
     await screen.findByText("Dung Vo");
     fireEvent.click(screen.getAllByRole("button", { name: "More actions" })[3]);
-    fireEvent.click(await screen.findByText("Make a job assignment"));
+    fireEvent.click(await screen.findByText("Make a Job Assignment"));
     expect(await screen.findByText("Job assignment page")).toBeTruthy();
   });
 

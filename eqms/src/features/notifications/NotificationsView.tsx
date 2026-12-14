@@ -451,7 +451,7 @@ export const NotificationsView: React.FC = () => {
       // an empty list would read as "all caught up": the person is told that the list could not be read, and can try again
       setLoadFailed(true);
       setNotifications([]);
-      showToast({ type: "error", title: tr("Failed to load notifications"), message: tr("Please try again.") });
+      showToast({ type: "error", title: tr("Notifications not loaded"), message: tr("Please try again.") });
     } finally {
       // Only the newest request ends the waiting, and it ends every kind of it: a request overtaken by a newer one (marking as read starts a silent reload
       // and a reload with the spinner at once) returns early, so the flag it set must not stay on and leave the list spinning.

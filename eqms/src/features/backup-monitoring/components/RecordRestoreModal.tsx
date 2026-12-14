@@ -54,10 +54,10 @@ export const RecordRestoreModal: React.FC<{ isOpen: boolean; onClose: () => void
     setSaving(true);
     try {
       const record = await backupMonitoringApi.createRecord({ reportNumber, reason: reason.trim(), notes: notes.trim() || undefined });
-      showToast({ type: "success", title: tr("Restore recorded"), message: trFormat("{number} is waiting for a decision.", { number: record.recordNumber }) });
+      showToast({ type: "success", title: tr("Restore recorded"), message: trFormat("Restore record {number} was saved and is waiting for a decision.", { number: record.recordNumber }) });
       onRecorded(record);
     } catch (e) {
-      showToast({ type: "error", title: tr("Unable to record the restore"), message: errorOf(e, "The request was refused.") });
+      showToast({ type: "error", title: tr("Not recorded"), message: errorOf(e, "The request was refused.") });
     } finally {
       setSaving(false);
     }

@@ -40,6 +40,7 @@ import { TransferPreparerDialog } from "@/features/training-activities/shared/Tr
 import { useTrainingBack } from "@/features/training-activities/shared/useTrainingBack";
 import { FormDownloadButtons } from "@/features/training-activities/shared/FormDownloadButtons";
 import { tr, trFormat } from "@/i18n";
+import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 
 const STATUS_LABEL: Record<string, string> = {
   DRAFT: "Draft",
@@ -84,6 +85,7 @@ export function TrainingMatrixVersionView({ mode = "view" }: { mode?: MatrixMode
   const [dialog, setDialog] = useState<Dialog>();
   const [sign, setSign] = useState<{
     title: string;
+    done: [title: string, message: string];
     code: string;
     name: string;
     changes: ReturnType<typeof statusChange>;
@@ -114,21 +116,21 @@ export function TrainingMatrixVersionView({ mode = "view" }: { mode?: MatrixMode
 
   const run = async (
     action: () => Promise<TrainingMatrixVersion>,
-    done: string,
+    done: [title: string, message: string],
     then?: (v: TrainingMatrixVersion) => void,
   ) => {
     setBusy(true);
     try {
       const v = await action();
       apply(v);
-      showToast({ type: "success", title: done, message: v.matrixCode });
+      showToast({ type: "success", title: tr(done[0]), message: trFormat(done[1], { code: v.matrixCode }) });
       setDialog(undefined);
       then?.(v);
       return true;
     } catch (e) {
       showToast({
         type: "error",
-        title: tr("The action was not done"),
+        title: tr("Action failed"),
         message: trainingError(e),
       });
       return false;
@@ -263,7 +265,7 @@ export function TrainingMatrixVersionView({ mode = "view" }: { mode?: MatrixMode
           onClick={() =>
             void run(
               () => trainingMatrixApi.save(version.id, body()),
-              "Draft saved",
+              ["Draft saved", "Matrix {code} was saved. Send it for review when it is ready."],
             )
           }
         >
@@ -290,6 +292,7 @@ export function TrainingMatrixVersionView({ mode = "view" }: { mode?: MatrixMode
           onClick={() =>
             setSign({
               title: tr("Sent back to draft"),
+              done: ["Sent back to draft", "Matrix {code} went back to Draft with your reason."],
               changes: statusChange("Pending Review", "Draft"),
               code: "TRAINING_MATRIX_REJECTED",
               name: "Training Matrix Rejected",
@@ -308,6 +311,7 @@ export function TrainingMatrixVersionView({ mode = "view" }: { mode?: MatrixMode
           onClick={() =>
             setSign({
               title: tr("Complete Review of the Matrix"),
+              done: ["Matrix reviewed", "Your review of matrix {code} is complete and the matrix is now Effective."],
               changes: statusChange("Pending Review", "Effective"),
               code: "TRAINING_MATRIX_REVIEWED",
               name: "Training Matrix Reviewed",
@@ -473,14 +477,12 @@ export function TrainingMatrixVersionView({ mode = "view" }: { mode?: MatrixMode
               <div className="flex flex-wrap justify-end gap-2">{addRowButtons}</div>
             )}
             {version.scope === "FACTORY" && (
-              <WarningBanner variant="info" className="mx-4 mb-3">{tr("This is the factory-wide list: every row is required of every employee of every department, once a version is approved.")}</WarningBanner>
+              <WarningBanner variant="info">{tr("This is the factory-wide list: every row is required of every employee of every department, once a version is approved.")}</WarningBanner>
             )}
             {positions.length === 0 ? (
-              <p className="p-4 text-sm text-amber-700">
-                {tr("This department has no Work Position yet. A Training Administrator creates them under Training Administration, Work Positions.")}
-              </p>
+              <TableEmptyState title={tr("Nothing to show")} description={tr("This department has no Work Position yet. A Training Administrator creates them under Training Administration, Work Positions.")} />
             ) : rows.length === 0 && !version.unitFilter ? (
-              <p className="p-4 text-sm text-slate-500">{tr("No row yet.")}</p>
+              <TableEmptyState title={tr("Nothing to show")} description={tr("No row yet.")} />
             ) : (
               <>
               {(version.factoryRows?.length ?? 0) > 0 && !senior && (
@@ -565,6 +567,7 @@ export function TrainingMatrixVersionView({ mode = "view" }: { mode?: MatrixMode
             setDialog(undefined);
             setSign({
               title: tr("Send Matrix for Review"),
+              done: ["Sent for review", "Matrix {code} is now pending review."],
               changes: statusChange("Draft", "Pending Review"),
               code: "TRAINING_MATRIX_PREPARED",
               name: "Training Matrix Prepared",
@@ -584,7 +587,7 @@ export function TrainingMatrixVersionView({ mode = "view" }: { mode?: MatrixMode
           load={(search) => trainingMatrixApi.eligiblePreparers(version.id, search)}
           busy={busy}
           onClose={() => setDialog(undefined)}
-          onTransfer={(userId, why) => void run(() => trainingMatrixApi.transfer(version.id, version.version, userId, why), "Preparer changed")}
+          onTransfer={(userId, why) => void run(() => trainingMatrixApi.transfer(version.id, version.version, userId, why), ["Preparer changed", "Matrix {code} now has a new preparer."])}
         />
       )}
       <FormModal
@@ -598,7 +601,7 @@ export function TrainingMatrixVersionView({ mode = "view" }: { mode?: MatrixMode
         onConfirm={() =>
           void run(
             () => trainingMatrixApi.upgrade(version.matrixId),
-            "Matrix upgraded",
+            ["Matrix upgraded", "A new draft version of matrix {code} is ready to edit."],
             (v) => go(`/training-management/matrix/${v.id}/upgrade`),
           )
         }
@@ -614,7 +617,7 @@ export function TrainingMatrixVersionView({ mode = "view" }: { mode?: MatrixMode
           if (sign) {
             const ok = await run(
               () => sign.run(data.signatureToken, data.reason),
-              sign.title,
+              sign.done,
             );
             if (ok) setSign(undefined);
           }

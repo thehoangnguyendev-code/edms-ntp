@@ -41,15 +41,15 @@ export function TrainingAssessmentChoiceBlock({ activity, session, editable, onC
   useEffect(() => { if (choosing) void search(""); }, [choosing, search]);
 
   if (kinds.length === 0 || (!chosen && !editable)) return null;
-  const run = async (action: () => Promise<TrainingActivityDetail>, done: string) => {
+  const run = async (action: () => Promise<TrainingActivityDetail>, done: [title: string, message: string]) => {
     setBusy(true);
     try {
       onChanged(await action());
-      showToast({ type: "success", title: done, message: "" });
+      showToast({ type: "success", title: tr(done[0]), message: tr(done[1]) });
       setChoosing(false);
       setPicked("");
     } catch (e) {
-      showToast({ type: "error", title: tr("The action was not done"), message: trainingError(e) });
+      showToast({ type: "error", title: tr("Action failed"), message: trainingError(e) });
     } finally {
       setBusy(false);
     }
@@ -62,7 +62,7 @@ export function TrainingAssessmentChoiceBlock({ activity, session, editable, onC
         action={editable ? (
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="outline-emerald" onClick={() => setChoosing(true)}>{chosen ? "Change Assessment" : "Choose Assessment"}</Button>
-            {chosen && <Button size="sm" variant="outline" loading={busy} onClick={() => void run(() => trainingAssessmentsApi.unchoose(activity.id, session && chosen && !chosen.shared ? session.id : undefined), "Assessment taken off")}>{tr("Remove")}</Button>}
+            {chosen && <Button size="sm" variant="outline" loading={busy} onClick={() => void run(() => trainingAssessmentsApi.unchoose(activity.id, session && chosen && !chosen.shared ? session.id : undefined), ["Test removed", "The test is no longer used in this training."])}>{tr("Remove")}</Button>}
           </div>
         ) : undefined}
       >
@@ -84,7 +84,7 @@ export function TrainingAssessmentChoiceBlock({ activity, session, editable, onC
       <FormModal
         isOpen={choosing}
         onClose={() => setChoosing(false)}
-        onConfirm={() => void run(() => trainingAssessmentsApi.choose(activity.id, picked, session?.id), "Assessment chosen")}
+        onConfirm={() => void run(() => trainingAssessmentsApi.choose(activity.id, picked, session?.id), ["Test chosen", "The test will be used in this training."])}
         title={tr("Choose a Test")}
         description={tr("Only effective tests are listed. Its content is written into the enabled form APD.0009 as the exam file and the answer key of this activity; the title of the test is not written in the form.")}
         confirmText="Choose"

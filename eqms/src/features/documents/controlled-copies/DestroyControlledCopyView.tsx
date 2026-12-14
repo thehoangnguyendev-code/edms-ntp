@@ -200,7 +200,7 @@ export const DestroyControlledCopyView: React.FC = () => {
         }
         showToast({
           type: "error",
-          title: tr("Unable to load controlled copy"),
+          title: tr("Copy not loaded"),
           message: tr("Controlled copy information could not be loaded from the server."),
           duration: 3500,
         });
@@ -388,8 +388,8 @@ export const DestroyControlledCopyView: React.FC = () => {
 
       showToast({
         type: "success",
-        title: tr("Controlled Copy Destroyed"),
-        message: `Controlled copy ${controlledCopy.controlNumber} has been marked as destroyed.`,
+        title: tr("Copy destroyed"),
+        message: trFormat("Controlled copy {number} was marked as destroyed.", { number: controlledCopy.controlNumber }),
         duration: 3500,
       });
 

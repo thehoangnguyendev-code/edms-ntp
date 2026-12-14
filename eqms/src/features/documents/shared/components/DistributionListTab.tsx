@@ -122,9 +122,9 @@ function DistributionEditDialog({ isOpen, data, departments, ownerId, documentId
       const ids = [...new Set([...draft, ...(ownerId ? [ownerId] : [])])];
       const result = data?.revisionId ? await distributionApi.saveForRevision(data.revisionId, ids, addOnly ? reason.trim() : undefined) : await distributionApi.saveForDocument(documentId as string, ids);
       onSaved(result);
-      showToast({ type: "success", title: tr("Distribution List saved"), message: tr("The departments that were added are told that the document waits for their assessment.") });
+      showToast({ type: "success", title: tr("List saved"), message: tr("Departments that were added are told that the document waits for their assessment.") });
     } catch (e) {
-      showToast({ type: "error", title: tr("The Distribution List was not saved"), message: serverMessage(e) });
+      showToast({ type: "error", title: tr("List not saved"), message: serverMessage(e) });
     } finally {
       setBusy(false);
     }
@@ -170,9 +170,9 @@ function TrainingDaysDialog({ isOpen, data, documentId, onClose, onSaved }: {
     setBusy(true);
     try {
       onSaved(await distributionApi.saveTrainingDays({ documentId: data?.documentId ?? documentId, revisionId: data?.revisionId }, number));
-      showToast({ type: "success", title: tr("Training period saved"), message: "" });
+      showToast({ type: "success", title: tr("Training period saved"), message: tr("The training period of this document was updated.") });
     } catch (e) {
-      showToast({ type: "error", title: tr("The training period was not saved"), message: serverMessage(e) });
+      showToast({ type: "error", title: tr("Period not saved"), message: serverMessage(e) });
     } finally {
       setBusy(false);
     }

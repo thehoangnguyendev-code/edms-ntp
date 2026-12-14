@@ -68,12 +68,12 @@ export const AccountInfoTab: React.FC<AccountInfoTabProps> = ({
         if (file) {
             // Validate file size (5MB)
             if (file.size > 5 * 1024 * 1024) {
-                showToast({ type: 'error', title: 'Error', message: tr('File size exceeds 5MB limit.') });
+                showToast({ type: 'error', title: tr("Action failed"), message: tr('File size exceeds 5MB limit.') });
                 return;
             }
             // Validate file type
             if (!['image/png', 'image/jpeg', 'image/jpg'].includes(file.type)) {
-                showToast({ type: 'error', title: tr('Error'), message: tr('Only .png or .jpg files are accepted.') });
+                showToast({ type: 'error', title: tr("Action failed"), message: tr('Only .png or .jpg files are accepted.') });
                 return;
             }
 

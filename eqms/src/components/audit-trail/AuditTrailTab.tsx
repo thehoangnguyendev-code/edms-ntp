@@ -30,6 +30,7 @@ import { AuditTimeline } from "@/components/audit-trail/timeline/AuditTimeline";
 import { normalizeTimelineStyle } from "@/components/audit-trail/timeline/auditTimelineModel";
 import { tr, getCatalogLanguage } from "@/i18n";
 import { ROUTES } from "@/config/routes";
+import { DocumentStateMessage } from "@/components/ui/document-state/DocumentStateMessage";
 export type { AuditTrailRecord };
 
 interface DropdownMenuProps {
@@ -488,10 +489,7 @@ export const AuditTrailTab: React.FC<AuditTrailTabProps> = ({
             {shouldShowEmpty ? (
               <div className="py-12 text-center">
                 {loadError && /403|forbidden|permission/i.test(loadError) ? (
-                  <TableEmptyState
-                    title={tr("Access Denied")}
-                    description={tr("You don't have permission to view the audit trail for this record.")}
-                  />
+                  <DocumentStateMessage variant="no-access" title={tr("Access Denied")} description={tr("You don't have permission to view the audit trail for this record.")} />
                 ) : (
                   <TableEmptyState
                     title={tr("No Audit Records Found")}

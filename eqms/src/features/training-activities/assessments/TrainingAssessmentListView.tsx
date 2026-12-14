@@ -19,7 +19,7 @@ import { AlertModal } from "@/components/ui/modal/AlertModal";
 import { useToast } from "@/components/ui/toast/Toast";
 import { AssessmentPreviewModal } from "./AssessmentPreviewModal";
 import { ObsoleteAssessmentDialog } from "./ObsoleteAssessmentDialog";
-import { tr } from "@/i18n";
+import { tr, trFormat } from "@/i18n";
 import { statusColors } from "@/components/ui/badge/statusColors";
 import type { BadgeColor } from "@/components/ui/badge/Badge";
 
@@ -105,7 +105,7 @@ export function TrainingAssessmentListView() {
       const d = await trainingAssessmentsApi.get(row.id);
       setPreview({ detail: d, url: await paperOf(d, "test") });
     } catch (e) {
-      showToast({ type: "error", title: tr("The preview could not be made"), message: trainingError(e) });
+      showToast({ type: "error", title: tr("Preview not available"), message: trainingError(e) });
     }
   };
   const confirmSubmit = async () => {
@@ -113,11 +113,11 @@ export function TrainingAssessmentListView() {
     setSubmitBusy(true);
     try {
       const next = await trainingAssessmentsApi.submit(submitting.id);
-      showToast({ type: "success", title: "Sent for approval", message: `${next.code} ${next.revisionNumber}` });
+      showToast({ type: "success", title: tr("Sent for approval"), message: trFormat("Test {code} revision {revision} is waiting for approval.", { code: next.code, revision: next.revisionNumber }) });
       setSubmitting(null);
       table.reload();
     } catch (e) {
-      showToast({ type: "error", title: tr("The action was not done"), message: trainingError(e) });
+      showToast({ type: "error", title: tr("Action failed"), message: trainingError(e) });
     } finally {
       setSubmitBusy(false);
     }

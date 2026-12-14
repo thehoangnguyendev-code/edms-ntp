@@ -57,7 +57,7 @@ export function TrainingScannedTestsModal({ personId, activityId, onClose }: { p
       const blob = await trainingFilesApi.personEvidenceFile(personId, activityId, evidence.id, true);
       setShowing({ evidence, url: URL.createObjectURL(blob) });
     } catch (e) {
-      showToast({ type: "error", title: tr("The file could not be opened"), message: trainingError(e) });
+      showToast({ type: "error", title: tr("Cannot open"), message: trainingError(e) });
     } finally {
       setBusy(false);
     }
@@ -66,7 +66,7 @@ export function TrainingScannedTestsModal({ personId, activityId, onClose }: { p
     try {
       saveBlob(await trainingFilesApi.personEvidenceFile(personId, activityId, evidence.id, false), evidence.originalName);
     } catch (e) {
-      showToast({ type: "error", title: tr("The file could not be downloaded"), message: trainingError(e) });
+      showToast({ type: "error", title: tr("Download failed"), message: trainingError(e) });
     }
   }, [personId, activityId, showToast]);
 

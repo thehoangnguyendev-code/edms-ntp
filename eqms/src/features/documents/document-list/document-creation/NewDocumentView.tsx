@@ -1534,8 +1534,8 @@ export const NewDocumentView: React.FC = () => {
       setCancelActivitySummary("");
       showToast({
         type: "success",
-        title: tr("Document Cancelled"),
-        message: tr("The document has been moved to Closed - Cancelled status."),
+        title: tr("Document cancelled"),
+        message: tr("The document was cancelled and is now Closed - Cancelled."),
         duration: 3000,
       });
       navigateTo(ROUTES.DOCUMENTS.ALL);
@@ -1575,8 +1575,8 @@ export const NewDocumentView: React.FC = () => {
     if (documentId && !canAdministerDocumentWorkspace) {
       showToast({
         type: "warning",
-        title: tr("Document metadata is read-only"),
-        message: tr("Only a user with document workspace management permission can save Document Master metadata."),
+        title: tr("View only"),
+        message: tr("You need document workspace management permission to change this information."),
         duration: 3500,
       });
       return false;
@@ -1588,8 +1588,8 @@ export const NewDocumentView: React.FC = () => {
       setActiveTab("general");
       showToast({
         type: "warning",
-        title: tr("Document Number"),
-        message: tr("Enter a valid Document Number that is not already used before saving."),
+        title: tr("Check the number"),
+        message: tr("Enter a valid Document Number that is not already used, then save again."),
         duration: 4000,
       });
       return false;
@@ -1652,8 +1652,8 @@ export const NewDocumentView: React.FC = () => {
         setIsSaving(false);
         showToast({
           type: "success",
-          title: tr("Document Saved"),
-          message: tr("No changes detected. Document is already up-to-date."),
+          title: tr("No changes"),
+          message: tr("Nothing was changed, so the document did not need saving."),
           duration: 3000,
         });
         if (action === "next-step") {
@@ -1739,10 +1739,8 @@ export const NewDocumentView: React.FC = () => {
       setIsSaving(false);
       showToast({
         type: "success",
-        title: isSaved ? tr("Document Updated") : tr("Document Saved"),
-        message: isSaved
-          ? tr("Draft information has been updated.")
-          : tr("Document draft has been created successfully."),
+        title: isSaved ? tr("Changes saved") : tr("Draft saved"),
+        message: isSaved ? tr("The draft information of the document was updated.") : tr("The document draft was created. You can continue with its first revision."),
         duration: 3000,
       });
       return true;
@@ -1785,8 +1783,8 @@ export const NewDocumentView: React.FC = () => {
     if (!canObsoleteCurrentDocument) {
       showToast({
         type: "warning",
-        title: tr("Obsolete unavailable"),
-        message: tr("Obsolete is only available when the document is Active, has a current Effective Revision, and has no revision in progress."),
+        title: tr("Cannot obsolete yet"),
+        message: tr("The document must be Active, have an Effective revision and have no revision in progress."),
         duration: 3000,
       });
       return;
@@ -1795,7 +1793,7 @@ export const NewDocumentView: React.FC = () => {
     if (!documentId) {
       showToast({
         type: "warning",
-        title: tr("Document not saved"),
+        title: tr("Save first"),
         message: tr("Save the document before marking it obsolete."),
         duration: 3000,
       });
@@ -1814,7 +1812,7 @@ export const NewDocumentView: React.FC = () => {
       showToast({
         type: "success",
         title: tr("Document obsoleted"),
-        message: tr("The document has been marked as obsolete."),
+        message: tr("The document was obsoleted and is no longer in use."),
         duration: 3000,
       });
     } catch (error) {
@@ -1823,7 +1821,7 @@ export const NewDocumentView: React.FC = () => {
       }
       showToast({
         type: "error",
-        title: tr("Unable to obsolete document"),
+        title: tr("Not obsoleted"),
         message: extractApiMessage(error, "The document could not be marked as obsolete."),
         duration: 3000,
       });
@@ -1963,7 +1961,7 @@ export const NewDocumentView: React.FC = () => {
       showToast({
         type: "success",
         title: tr("Revision created"),
-        message: "The first revision has been created for this document.",
+        message: tr("The first revision of this document was created."),
         duration: 3000,
       });
     } catch (error) {

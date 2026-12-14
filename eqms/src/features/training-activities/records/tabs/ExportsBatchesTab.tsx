@@ -80,11 +80,11 @@ export function ExportsBatchesTab({ creating, setCreating }: { creating: boolean
     setBusy(true);
     try {
       await trainingBatchExportsApi.create({ departmentId, year: yearNumber, reason: reason.trim(), approverUserId: approverId, signatureToken });
-      showToast({ type: "success", title: tr("Batch prepared"), message: tr("It waits for the approver.") });
+      showToast({ type: "success", title: tr("Batch prepared"), message: tr("The export batch is waiting for the approver.") });
       setSignNew(false); setCreating(false); setDepartmentId(""); setApproverId(""); setReason("");
       table.reload();
     } catch (e) {
-      showToast({ type: "error", title: tr("The batch was not prepared"), message: trainingError(e) });
+      showToast({ type: "error", title: tr("Batch not prepared"), message: trainingError(e) });
     } finally {
       setBusy(false);
     }
@@ -94,7 +94,7 @@ export function ExportsBatchesTab({ creating, setCreating }: { creating: boolean
     setBusy(true);
     try {
       await trainingBatchExportsApi.approve(signApprove.id, token);
-      showToast({ type: "success", title: tr("Batch approved"), message: tr("The ZIP was generated.") });
+      showToast({ type: "success", title: tr("Batch approved"), message: tr("The ZIP file of the batch was generated.") });
       setSignApprove(undefined);
       table.reload();
     } catch (e) {
@@ -121,7 +121,7 @@ export function ExportsBatchesTab({ creating, setCreating }: { creating: boolean
       const file = await trainingBatchExportsApi.download(row.id);
       saveBlob(file, file.name);
     } catch (e) {
-      showToast({ type: "error", title: tr("The file could not be downloaded"), message: trainingError(e) });
+      showToast({ type: "error", title: tr("Download failed"), message: trainingError(e) });
     }
   };
 

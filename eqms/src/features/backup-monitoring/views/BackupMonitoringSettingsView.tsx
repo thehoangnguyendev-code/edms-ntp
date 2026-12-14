@@ -108,13 +108,13 @@ export const BackupMonitoringSettingsView: React.FC = () => {
           version: settings.version,
           reason: reason.trim(),
         });
-        showToast({ type: "success", message: tr("Settings saved") });
+        showToast({ type: "success", title: tr("Settings saved"), message: tr("The backup monitoring settings were updated.") });
       } else if (reasonFor === "new") {
         next = await backupMonitoringApi.newKey({ version: settings.version, reason: reason.trim() });
         setNewKey(next.key ?? null);
       } else {
         next = await backupMonitoringApi.revokeKey({ version: settings.version, reason: reason.trim() });
-        showToast({ type: "success", message: tr("Report key withdrawn") });
+        showToast({ type: "success", title: tr("Key withdrawn"), message: tr("The report key was withdrawn and can no longer be used to send reports.") });
       }
       setSettings(next);
       // a key action keeps what the person was typing in the form; a save makes the saved values the new starting point
@@ -134,7 +134,7 @@ export const BackupMonitoringSettingsView: React.FC = () => {
     if (!newKey) return;
     try {
       await navigator.clipboard.writeText(newKey);
-      showToast({ type: "success", message: tr("Key copied") });
+      showToast({ type: "success", title: tr("Key copied"), message: tr("The report key is on the clipboard.") });
     } catch {
       showToast({ type: "error", title: tr("Unable to copy"), message: tr("Select the key and copy it yourself.") });
     }

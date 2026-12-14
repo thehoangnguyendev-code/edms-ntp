@@ -27,7 +27,7 @@ import { loggedInUsers } from "@/components/ui/breadcrumb/breadcrumbs.config";
 import { useDictionaryServerTable } from "@/hooks/useDictionaryServerTable";
 import type { LoggedInSession } from "@/types/userManagement.types";
 import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
-import { tr } from "@/i18n";
+import { tr, trFormat } from "@/i18n";
 
 /**
  * "Logged in Users" -- mirrors User Management's search/table/pagination UI exactly. All
@@ -128,8 +128,8 @@ export const LoggedInUsersView: React.FC = () => {
       reload();
       showToast({
         type: "success",
-        title: tr("Force Logout"),
-        message: `${forceLogoutModal.userName} has been logged out of every session.`,
+        title: tr("User signed out"),
+        message: trFormat("{name} was signed out of every session.", { name: forceLogoutModal.userName }),
       });
     } catch {
       showToast({

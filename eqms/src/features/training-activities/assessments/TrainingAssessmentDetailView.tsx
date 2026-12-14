@@ -414,7 +414,7 @@ export function TrainingAssessmentDetailView({
     if (!shared) {
       showToast({
         type: "error",
-        title: tr("The total score was not changed"),
+        title: tr("Score not changed"),
         message: tr("Every question needs at least 0.01 point."),
       });
       return;
@@ -492,7 +492,7 @@ export function TrainingAssessmentDetailView({
     } catch (e) {
       showToast({
         type: "error",
-        title: tr("The preview could not be made"),
+        title: tr("Preview not available"),
         message: trainingError(e),
       });
     } finally {
@@ -501,15 +501,15 @@ export function TrainingAssessmentDetailView({
   };
   const run = async (
     action: () => Promise<TrainingAssessmentDetail>,
-    done: string,
+    done: [title: string, message: string],
   ) => {
     setBusy(true);
     try {
       const next = await action();
       showToast({
         type: "success",
-        title: done,
-        message: `${next.code} ${next.revisionNumber}`,
+        title: tr(done[0]),
+        message: trFormat(done[1], { code: next.code, revision: next.revisionNumber }),
       });
       if (isNew)
         navigate(`/training-management/tests-library/${next.id}/edit`, {
@@ -520,7 +520,7 @@ export function TrainingAssessmentDetailView({
     } catch (e) {
       showToast({
         type: "error",
-        title: tr("The action was not done"),
+        title: tr("Action failed"),
         message: trainingError(e),
       });
       return false;
@@ -533,7 +533,7 @@ export function TrainingAssessmentDetailView({
     if (
       await run(
         () => trainingAssessmentsApi.returnToDraft(detail.id, reason.trim()),
-        "Returned to draft",
+        ["Returned to draft", "Test {code} revision {revision} went back to Draft."],
       )
     )
       setAsking(undefined);
@@ -931,7 +931,7 @@ export function TrainingAssessmentDetailView({
             navigate(`/training-management/tests-library/${next.id}/edit`);
             return next;
           },
-          "Revision upgraded",
+          ["Revision upgraded", "Test {code} revision {revision} is a new draft to edit."],
         )
       }
     >
@@ -969,7 +969,7 @@ export function TrainingAssessmentDetailView({
                 isNew
                   ? trainingAssessmentsApi.create(body())
                   : trainingAssessmentsApi.update(detail!.id, body()),
-              isNew ? tr("Draft created") : tr("Draft saved"),
+              isNew ? ["Draft created", "Test {code} revision {revision} was created as a draft."] : ["Draft saved", "Test {code} revision {revision} was saved. Send it for approval when it is ready."],
             )
           }
         >
@@ -987,7 +987,7 @@ export function TrainingAssessmentDetailView({
           onClick={() =>
             void run(
               () => trainingAssessmentsApi.submit(detail!.id),
-              "Sent for approval",
+              ["Sent for approval", "Test {code} revision {revision} is waiting for approval."],
             )
           }
         >
@@ -1515,7 +1515,7 @@ export function TrainingAssessmentDetailView({
           const ok = await run(
             () =>
               trainingAssessmentsApi.approve(detail!.id, data.signatureToken),
-            "Assessment approved",
+            ["Test approved", "Test {code} revision {revision} was approved and can be used."],
           );
           if (ok) setSigning(false);
         }}

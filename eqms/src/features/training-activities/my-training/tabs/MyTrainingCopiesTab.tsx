@@ -42,7 +42,7 @@ export function MyTrainingCopiesTab() {
       await trainingCopyApi.receive(row.id);
       table.reload();
     } catch (e) {
-      showToast({ type: "error", title: tr("The action was not done"), message: trainingError(e) });
+      showToast({ type: "error", title: tr("Action failed"), message: trainingError(e) });
     } finally {
       setBusy(false);
     }

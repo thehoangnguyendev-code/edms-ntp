@@ -42,7 +42,7 @@ import { SectionLoading } from "@/components/ui/loading/Loading";
 import { useTableDragScroll } from "@/hooks/useTableDragScroll";
 import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { useResetPageOnChange } from "@/hooks/useResetPageOnChange";
-import { tr } from "@/i18n";
+import { tr, trFormat } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
@@ -95,7 +95,7 @@ export const EducationDegreeLevelsView: React.FC = () => {
       .then((updated) => {
         setShowToggleModal(false);
         reload();
-        showToast({ type: "success", title: updated.isActive ? "Degree Level Activated" : "Degree Level Deactivated", message: `"${updated.name}" was ${updated.isActive ? "activated" : "deactivated"} successfully.` });
+        showToast({ type: "success", title: updated.isActive ? tr("Degree level activated") : tr("Degree level deactivated"), message: updated.isActive ? trFormat("Degree level \"{name}\" can now be selected.", { name: updated.name }) : trFormat("Degree level \"{name}\" can no longer be selected.", { name: updated.name }) });
       })
       .catch((error) => {
         setShowToggleModal(false);
@@ -110,7 +110,7 @@ export const EducationDegreeLevelsView: React.FC = () => {
       if (selectedItem) {
         await educationApi.degreeLevels.remove(selectedItem.id);
         reload();
-        showToast({ type: "success", title: tr("Degree Level Deleted"), message: `"${selectedItem.name}" has been deleted successfully.` });
+        showToast({ type: "success", title: tr("Degree level deleted"), message: trFormat("Degree level \"{name}\" was deleted.", { name: selectedItem.name }) });
       }
       setShowDeleteModal(false);
       setSelectedItem(null);

@@ -425,7 +425,7 @@ export const KnowledgeExplorerView: React.FC = () => {
       });
       refreshAll();
     } catch (error) {
-      showToast({ type: "error", title: t("knowledge.subscriptionUpdateFailed", "Could not update the subscription"), message: errorMessage(error, t("knowledge.pleaseTryAgain", "Please try again.")) });
+      showToast({ type: "error", title: tr("Subscription not updated"), message: errorMessage(error, t("knowledge.pleaseTryAgain", "Please try again.")) });
     }
   }, [overview, refreshAll, showToast, t]);
 
@@ -434,7 +434,7 @@ export const KnowledgeExplorerView: React.FC = () => {
       await knowledgeApi.giveFeedback(item.document.id, !item.myFeedback);
       refreshAll();
     } catch (error) {
-      showToast({ type: "error", title: t("knowledge.feedbackFailed", "Could not save feedback"), message: errorMessage(error, t("knowledge.pleaseTryAgain", "Please try again.")) });
+      showToast({ type: "error", title: tr("Feedback not saved"), message: errorMessage(error, t("knowledge.pleaseTryAgain", "Please try again.")) });
     }
   }, [refreshAll, showToast, t]);
 
@@ -443,7 +443,7 @@ export const KnowledgeExplorerView: React.FC = () => {
       await knowledgeApi.setFeatured(item.document.id, !item.featured);
       refreshAll();
     } catch (error) {
-      showToast({ type: "error", title: t("knowledge.featuredFailed", "Could not update Featured"), message: errorMessage(error, t("knowledge.pleaseTryAgain", "Please try again.")) });
+      showToast({ type: "error", title: tr("Featured not updated"), message: errorMessage(error, t("knowledge.pleaseTryAgain", "Please try again.")) });
     }
   }, [refreshAll, showToast, t]);
 

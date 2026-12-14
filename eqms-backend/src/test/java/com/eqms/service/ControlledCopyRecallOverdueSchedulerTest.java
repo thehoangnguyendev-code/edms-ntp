@@ -65,7 +65,7 @@ class ControlledCopyRecallOverdueSchedulerTest {
 
         ArgumentCaptor<Map<String, String>> variables = ArgumentCaptor.forClass(Map.class);
         verify(dispatcher).dispatchIndependently(eq("controlled_copy.recall_overdue"), eq(List.of(holder)), variables.capture());
-        assertThat(variables.getValue()).containsEntry("title", "Recalled copy not returned: CC-0001").containsEntry("actionUrl", "/controlled-copies");
+        assertThat(variables.getValue()).containsEntry("title", "Recalled copy not returned").containsEntry("actionUrl", "/controlled-copies");
         assertThat(variables.getValue().get("message")).contains("CC-0001").contains("SOP.0001").contains("Return the printed copy to Document Control");
     }
 

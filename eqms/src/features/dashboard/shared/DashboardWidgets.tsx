@@ -198,7 +198,7 @@ export function DashboardWidgets({ widgets, title }: { widgets: Widget[]; title?
       setOpen(false);
       setEditing(false);
     } catch {
-      showToast({ type: "error", title: tr("Unable to save dashboard"), message: tr("Please try again.") });
+      showToast({ type: "error", title: tr("Dashboard not saved"), message: tr("Please try again.") });
     } finally {
       setSaving(false);
     }
@@ -212,7 +212,7 @@ export function DashboardWidgets({ widgets, title }: { widgets: Widget[]; title?
       setOpen(false);
       setEditing(false);
     } catch {
-      showToast({ type: "error", title: t("dashboard.resetFailed", "Unable to reset dashboard"), message: t("knowledge.pleaseTryAgain", "Please try again.") });
+      showToast({ type: "error", title: tr("Dashboard not reset"), message: t("knowledge.pleaseTryAgain", "Please try again.") });
     } finally {
       setSaving(false);
     }

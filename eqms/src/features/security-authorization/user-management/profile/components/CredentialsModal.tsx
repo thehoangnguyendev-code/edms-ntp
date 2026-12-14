@@ -7,7 +7,7 @@ import { cn } from "@/components/ui/utils";
 import { useToast } from "@/components/ui/toast";
 import { IconRefresh } from "@tabler/icons-react";
 import { CONTROL_STATE_CLASSES } from "@/components/ui/controlState";
-import { tr } from "@/i18n";
+import { tr, trFormat } from "@/i18n";
 
 interface CredentialsModalProps {
   isOpen: boolean;
@@ -141,8 +141,8 @@ export const CredentialsModal: React.FC<CredentialsModalProps> = ({
 
               showToast({
                 type: "success",
-                title: "Copied!",
-                message: tr("All credentials copied to clipboard"),
+                title: tr("Copied"),
+                message: tr("All sign-in credentials are on the clipboard."),
               });
             } catch (err) {
               console.error("Failed to copy credentials:", err);
@@ -197,8 +197,8 @@ const CopyButton: React.FC<{
       setTimeout(() => setCopied(false), 2000);
       showToast({
         type: "success",
-        title: "Copied!",
-        message: `${label} copied to clipboard`,
+        title: tr("Copied"),
+        message: trFormat("{label} is on the clipboard.", { label }),
       });
     } catch (err) {
       console.error("Failed to copy text:", err);

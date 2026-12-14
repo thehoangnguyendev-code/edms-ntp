@@ -280,7 +280,7 @@ export const ControlledCopyRecallScanView: React.FC = () => {
     if (pdfs.length < all.length) {
       showToast({
         type: "warning",
-        title: tr("Only PDF scans are accepted"),
+        title: tr("PDF scans only"),
         message: trPlural(all.length - pdfs.length, "{count} file that is not PDF left out.", "{count} files that are not PDF left out."),
       });
     }
@@ -487,7 +487,7 @@ export const ControlledCopyRecallScanView: React.FC = () => {
       setDiscardTarget(null);
       if (batch?.id === target.id) setBatch(null);
       setDrafts((current) => current.filter((draft) => draft.id !== target.id));
-      showToast({ type: "success", title: tr("Draft discarded"), message: tr("No controlled copy was recalled.") });
+      showToast({ type: "success", title: tr("Draft discarded"), message: tr("The recall draft was removed. No controlled copy was recalled.") });
     } catch (error) {
       fail(error, "The draft could not be discarded.");
     } finally {
@@ -509,8 +509,8 @@ export const ControlledCopyRecallScanView: React.FC = () => {
       setAttested(false);
       showToast({
         type: "success",
-        title: tr("Controlled copies recalled"),
-        message: `${committed.items.filter((item) => item.outcome === "RECALLED").length} controlled copies recalled in ${committed.batchNumber}.`,
+        title: tr("Copies recalled"),
+        message: trFormat("{count} controlled copies were recalled in batch {batch}.", { count: committed.items.filter((item) => item.outcome === "RECALLED").length, batch: committed.batchNumber }),
       });
     } catch (error) {
       // Nothing was recalled. Reload so the list shows which scans are no longer ready, then let the signature dialog report why.

@@ -38,6 +38,7 @@ import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr } from "@/i18n";
 import { useWaitingForMe } from "@/hooks/useWaitingForMe";
 import { statusColor } from "@/components/ui/badge/statusColors";
+import { DocumentStateMessage } from "@/components/ui/document-state/DocumentStateMessage";
 
 const STATUS_OPTIONS = [
   { label: "All", value: "ALL" },
@@ -237,7 +238,7 @@ export const AuditTrailReviewView: React.FC = () => {
       setIsCreateModalOpen(false);
       showToast({
         type: "success",
-        message: tr("Audit trail review campaign created"),
+        title: tr("Campaign created"), message: tr("The audit trail review campaign was created and is ready to review."),
       });
       navigate(`${ROUTES.AUDIT_TRAIL_REVIEW}/${detail.campaign.id}`);
     } catch (error: any) {
@@ -255,7 +256,7 @@ export const AuditTrailReviewView: React.FC = () => {
     setCancelling(true);
     try {
       await auditTrailApi.cancelReviewCampaign(cancelTarget.id);
-      showToast({ type: "success", message: tr("Campaign cancelled") });
+      showToast({ type: "success", title: tr("Campaign cancelled"), message: tr("The audit trail review campaign was cancelled.") });
       setCancelTarget(null);
       void load();
     } catch (error: any) {
@@ -289,10 +290,7 @@ export const AuditTrailReviewView: React.FC = () => {
 
       {!canView ? (
         <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm md:p-5">
-          <TableEmptyState
-            title={tr("Permission denied")}
-            description={tr("You do not have permission to view audit trail reviews.")}
-          />
+          <DocumentStateMessage variant="no-access" title={tr("Access Denied")} description={tr("You do not have permission to view audit trail reviews.")} />
         </section>
       ) : (
         <section className="flex w-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">

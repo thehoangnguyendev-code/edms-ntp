@@ -7,7 +7,7 @@ import { useToast } from "@/components/ui/toast/Toast";
 import { Textarea } from "@/components/training/trainingFields";
 import { trainingAssessmentsApi, trainingError, type TrainingAssessmentDetail } from "@/api/trainingActivities";
 import { statusChange } from "@/utils/labels/trainingLabels";
-import { tr, trPlural } from "@/i18n";
+import { tr, trPlural, trFormat } from "@/i18n";
 
 export interface ObsoleteTarget { id: string; code: string; revisionNumber: string; name: string; status: string; usedByActivities?: number }
 
@@ -28,11 +28,11 @@ export function ObsoleteAssessmentDialog({ target, onClose, onDone }: { target: 
     setBusy(true);
     try {
       const next = await trainingAssessmentsApi.obsolete(target.id, body);
-      showToast({ type: "success", title: tr("Test obsoleted"), message: `${next.code} ${next.revisionNumber}` });
+      showToast({ type: "success", title: tr("Test obsoleted"), message: trFormat("Test {code} revision {revision} is no longer used for new trainings.", { code: next.code, revision: next.revisionNumber }) });
       onDone(next);
       onClose();
     } catch (e) {
-      showToast({ type: "error", title: tr("The test was not obsoleted"), message: trainingError(e) });
+      showToast({ type: "error", title: tr("Not obsoleted"), message: trainingError(e) });
     } finally {
       setBusy(false);
     }

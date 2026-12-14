@@ -8,7 +8,7 @@ import { useDateRange, useDepartmentNameOptions } from "@/hooks/listFilters";
  * The list of training reviews: the filters, the dates, the search, the sort and the paging, all done by the server. It is the counterpart of `useDocumentServerTable`
  * for this list, so the screen only draws what the hook gives. Every filter is remembered for the screen.
  */
-export function usePersonnelReviewServerTable() {
+export function usePersonnelReviewServerTable(active: boolean) {
   const [statusFilter, setStatusFilterState] = usePersistedState("training.reviews.status", "");
   const [kindFilter, setKindFilterState] = usePersistedState("training.reviews.kind", "");
   const [departmentFilter, setDepartmentFilterState] = usePersistedState("training.reviews.department", "");
@@ -21,7 +21,14 @@ export function usePersonnelReviewServerTable() {
 
   const fetcher = useCallback(
     (params: Record<string, string | number | boolean | undefined>) =>
-      trainingReviewsApi.list(params).catch((e) => {
+      trainingReviewsApi.list(params).then((result) => {
+        // The API echoes even an obsolete page number. Let useServerTable refetch the last valid page.
+        const { page, totalPages } = result.pagination;
+        const lastPage = Math.max(1, totalPages);
+        return page > lastPage && result.data.length === 0
+          ? { ...result, pagination: { ...result.pagination, page: lastPage } }
+          : result;
+      }).catch((e) => {
         setError(trainingError(e));
         throw e;
       }),
@@ -41,6 +48,7 @@ export function usePersonnelReviewServerTable() {
   );
   const table = useServerTable<TrainingPersonnelReviewSummary>({
     persistKey: "training.reviews",
+    syncToUrl: active,
     liveTypes: ["TRAINING"],
     fetcher,
     defaultSortBy: "createdAt",

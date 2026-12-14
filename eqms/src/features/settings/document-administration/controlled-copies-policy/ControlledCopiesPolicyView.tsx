@@ -537,7 +537,7 @@ export const ControlledCopiesPolicyView: React.FC = () => {
     if (!durationValue || durationValue <= 0) {
       showToast({
         type: "error",
-        title: "Error",
+        title: tr("Action failed"),
         message: tr("Duration must be a positive number."),
       });
       return;
@@ -565,7 +565,7 @@ export const ControlledCopiesPolicyView: React.FC = () => {
     showToast({
       type: "success",
       title: editingLimit ? tr("Rule updated") : tr("Rule added"),
-      message: tr('Not saved yet -- click "Save" to persist it.'),
+      message: tr("It is not saved yet. Select Save to keep it."),
     });
     setIsLimitModalOpen(false);
   };
@@ -684,7 +684,7 @@ export const ControlledCopiesPolicyView: React.FC = () => {
         if (active)
           showToast({
             type: "error",
-            title: "Error",
+            title: tr("Action failed"),
             message: getApiErrorMessage(
               error,
               "Unable to load Controlled Copies Policy from server.",
@@ -708,7 +708,7 @@ export const ControlledCopiesPolicyView: React.FC = () => {
     ) {
       showToast({
         type: "error",
-        title: "Error",
+        title: tr("Action failed"),
         message:
           tr("External viewer session length must be between 5 minutes and 8 hours."),
       });
@@ -720,7 +720,7 @@ export const ControlledCopiesPolicyView: React.FC = () => {
     ) {
       showToast({
         type: "error",
-        title: "Error",
+        title: tr("Action failed"),
         message: tr("Select a DCO recipient before enabling delivery redirection."),
       });
       return;
@@ -766,13 +766,13 @@ export const ControlledCopiesPolicyView: React.FC = () => {
       setOriginal({ policy, expiryLimits: savedExpiryLimits });
       showToast({
         type: "success",
-        title: "Success",
-        message: tr("Controlled Copies Policy saved successfully."),
+        title: tr("Policy saved"),
+        message: tr("The controlled copies policy was updated."),
       });
     } catch (err) {
       showToast({
         type: "error",
-        title: "Error",
+        title: tr("Action failed"),
         message: extractApiMessage(
           err,
           "Failed to save policy. Please try again.",

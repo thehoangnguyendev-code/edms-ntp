@@ -35,7 +35,7 @@ import { folderColor } from "@/components/explorer/explorerModel";
 import { FolderColorField } from "@/features/settings/dictionaries/FolderColorField";
 import { userOptionLabel } from "@/features/settings/dictionaries/userOptionLabel";
 import { useResetPageOnChange } from "@/hooks/useResetPageOnChange";
-import { tr } from "@/i18n";
+import { tr, trFormat } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
@@ -181,10 +181,8 @@ export const DepartmentsTab = React.forwardRef<
         reload();
         showToast({
           type: "success",
-          title: updated.isActive
-            ? "Department Activated"
-            : "Department Deactivated",
-          message: `Department "${updated.name}" was ${updated.isActive ? "activated" : "deactivated"} successfully.`,
+          title: updated.isActive ? tr("Department activated") : tr("Department deactivated"),
+          message: updated.isActive ? trFormat("Department \"{name}\" can now be selected.", { name: updated.name }) : trFormat("Department \"{name}\" can no longer be selected.", { name: updated.name }),
         });
       })
       .catch((error) => {
@@ -193,7 +191,7 @@ export const DepartmentsTab = React.forwardRef<
         setShowToggleModal(false);
         showToast({
           type: "error",
-          title: tr("Department Status Update Failed"),
+          title: tr("Status not changed"),
           message: extractApiMessage(
             error,
             "Unable to update department status.",
@@ -210,8 +208,8 @@ export const DepartmentsTab = React.forwardRef<
         reload();
         showToast({
           type: "success",
-          title: tr("Department Deleted"),
-          message: `Department "${selectedItem.name}" has been deleted successfully.`,
+          title: tr("Department deleted"),
+          message: trFormat("Department \"{name}\" was deleted.", { name: selectedItem.name }),
         });
       }
       setShowDeleteModal(false);

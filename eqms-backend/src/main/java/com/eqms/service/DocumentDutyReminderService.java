@@ -159,12 +159,12 @@ public class DocumentDutyReminderService {
                 }
                 if (rows.size() > MAX_LISTED) list.append("; +").append(rows.size() - MAX_LISTED);
                 String until1 = DateTimeFormatUtils.formatDate(until);
-                return new Notice("Document review plan: " + rows.size() + " document(s) to review",
+                return new Notice("Review plan due",
                         rows.size() + " Effective document(s) reach their periodic review date by " + until1
                                 + (overdue > 0 ? " (" + overdue + " already overdue)" : "") + ": " + list
                                 + ". Open Reports, run the Document Register with Next Periodic Review up to " + until1 + " and give the review plan (APD.0001) to the Authors (SOP.0001 5.3.6).",
                         rows.size(),
-                        "Kế hoạch rà soát tài liệu: " + rows.size() + " tài liệu cần rà soát",
+                        "Đến kỳ lập kế hoạch rà soát",
                         rows.size() + " tài liệu Effective đến hạn rà soát định kỳ trước " + until1
                                 + (overdue > 0 ? " (" + overdue + " tài liệu đã quá hạn)" : "") + ": " + list
                                 + ". Mở Báo cáo, chạy Document Register với Ngày rà soát định kỳ tiếp theo đến " + until1 + " và gửi kế hoạch rà soát (APD.0001) cho các tác giả (SOP.0001 5.3.6).");
@@ -172,19 +172,19 @@ public class DocumentDutyReminderService {
             case EFFECTIVE_LIST -> {
                 Integer count = jdbc.queryForObject("select count(*) from documents where status_code = 'ACTIVE' and not is_template", Integer.class);
                 int n = count == null ? 0 : count;
-                return new Notice("Export the list of Effective documents",
+                return new Notice("Export Effective list",
                         "It is time to export the list of Effective documents (" + n + " now): open Reports, run the Document Register filtered on the status Effective, with the document name, number, revision, status, author, co-authors, effective date and valid-until date, and keep the file (SOP.0001 5.3.3).",
                         n,
-                        "Xuất danh sách tài liệu Effective",
+                        "Xuất danh sách hiệu lực",
                         "Đã đến kỳ xuất danh sách tài liệu Effective (hiện có " + n + " tài liệu): mở Báo cáo, chạy Document Register lọc trạng thái Effective với các cột tên tài liệu, mã, phiên bản, trạng thái, tác giả, đồng tác giả, ngày hiệu lực, ngày hết hiệu lực và lưu file (SOP.0001 5.3.3).");
             }
             case CONTROLLED_COPY_LIST -> {
                 Integer count = jdbc.queryForObject("select count(*) from controlled_copies", Integer.class);
                 int n = count == null ? 0 : count;
-                return new Notice("Export the list of all Controlled Copies",
+                return new Notice("Export copy list",
                         "It is time to export the list of all Controlled Copies (" + n + " registered): open Reports, run the Controlled Copies report and keep the file (SOP.0001 5.3.4).",
                         n,
-                        "Xuất danh sách toàn bộ bản sao có kiểm soát",
+                        "Xuất danh sách bản sao",
                         "Đã đến kỳ xuất danh sách toàn bộ bản sao có kiểm soát (đã đăng ký " + n + " bản): mở Báo cáo, chạy báo cáo Controlled Copies và lưu file (SOP.0001 5.3.4).");
             }
             default -> throw new IllegalStateException();

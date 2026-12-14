@@ -28,7 +28,7 @@ import { pickerDateToIso } from "@/components/table/ReportListToolbar";
 import { DateRangePicker } from "@/components/ui/datetime-picker/DateRangePicker";
 import { displayDateTime } from "@/utils/format";
 import { useResetPageOnChange } from "@/hooks/useResetPageOnChange";
-import { tr } from "@/i18n";
+import { tr, trFormat } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
@@ -103,7 +103,7 @@ export const ReportTypesView: React.FC = () => {
       await reportTypesApi.setEnabled(item.code, item.version, !item.enabled, toggleReason.trim());
       closeToggle();
       reload();
-      showToast({ type: "success", title: item.enabled ? tr("Report Type Disabled") : tr("Report Type Enabled"), message: `"${item.name}" was ${item.enabled ? "disabled" : "enabled"} successfully.` });
+      showToast({ type: "success", title: item.enabled ? tr("Report type disabled") : tr("Report type enabled"), message: item.enabled ? trFormat("\"{name}\" can no longer be run.", { name: item.name }) : trFormat("\"{name}\" can now be run.", { name: item.name }) });
     } catch (error) {
       setToggleError(reportError(error));
     } finally {

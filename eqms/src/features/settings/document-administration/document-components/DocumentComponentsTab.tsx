@@ -33,7 +33,7 @@ import type { DocumentComponentItem } from "@/features/settings/document-adminis
 import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { useResetPageOnChange } from "@/hooks/useResetPageOnChange";
 import { readableCode } from "@/utils/machineText";
-import { tr } from "@/i18n";
+import { tr, trFormat } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
@@ -79,8 +79,8 @@ export const DocumentComponentsTab: React.FC = () => {
       reload();
       showToast({
         type: "success",
-        title: updated.isActive ? "Component Activated" : "Component Deactivated",
-        message: `"${updated.name}" was ${updated.isActive ? "activated" : "deactivated"} successfully.`,
+        title: updated.isActive ? tr("Component activated") : tr("Component deactivated"),
+        message: updated.isActive ? trFormat("Document component \"{name}\" can now be selected.", { name: updated.name }) : trFormat("Document component \"{name}\" can no longer be selected.", { name: updated.name }),
       });
     } catch (error) {
       setShowToggleModal(false);

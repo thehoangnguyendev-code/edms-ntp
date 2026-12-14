@@ -332,16 +332,14 @@ export const RoleSetupWizardView: React.FC = () => {
       );
       showToast({
         type: "success",
-        title: tr("Access Profile created"),
-        message: selectedUserIds.size > 0
-          ? `"${profile.name}" is ready and assigned to ${selectedUserIds.size} user(s).`
-          : `"${profile.name}" is ready — assign users from the profile's Assigned Users tab whenever needed.`,
+        title: tr("Profile created"),
+        message: selectedUserIds.size > 0 ? trFormat("\"{name}\" was created and assigned to {count} users.", { name: profile.name, count: selectedUserIds.size }) : trFormat("\"{name}\" was created. Assign users on its Assigned Users tab.", { name: profile.name }),
       });
       navigate(`${ROUTES.SECURITY.ACCESS_PROFILES}/${profile.id}`);
     } catch (e: any) {
       showToast({
         type: "error",
-        title: tr("Access Profile creation failed"),
+        title: tr("Profile not created"),
         message: getApiErrorMessage(e, "Unexpected error — nothing was created."),
       });
     } finally {

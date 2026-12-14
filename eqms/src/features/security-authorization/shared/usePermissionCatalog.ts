@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useToast } from "@/components/ui/toast";
 import { settingsApi, type PermissionCatalogGroup as PermissionCatalogGroupResponse } from "@/api/settings";
 import type { PermissionAction, PermissionGroup, PermissionRiskLevel } from "./permission-types";
+import { tr } from "@/i18n";
 
 const normalizeAction = (action?: string): PermissionAction => {
   if (!action || !action.trim()) return "access";
@@ -61,7 +62,7 @@ export const usePermissionCatalog = (module?: string, search?: string) => {
           setPermissionGroups([]);
           showToast({
             type: "error",
-            title: "Unable to load permissions",
+            title: tr("Permissions not loaded"),
             message: "Failed to load access profile permissions from server.",
           });
         }

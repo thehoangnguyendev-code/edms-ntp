@@ -258,6 +258,7 @@ public class SystemConfigurationService {
         validateStatCardStyle(nextGeneral);
         validateMobileFilterLayout(nextGeneral);
         validateAssistantScanStyle(nextGeneral);
+        validateSidebarLayout(nextGeneral);
         validateLoginLayout(nextGeneral);
         validateLoginCarousel(nextGeneral);
         for (String slideVideo : loginCarouselVideoIds(nextGeneral)) {
@@ -496,7 +497,8 @@ public class SystemConfigurationService {
                 statCardStyle(appearance),
                 mobileFilterLayout(appearance),
                 assistantScanStyle(appearance),
-                ButtonAppearancePolicy.publicValue(appearance)
+                ButtonAppearancePolicy.publicValue(appearance),
+                sidebarLayout(appearance)
         );
     }
 
@@ -692,6 +694,21 @@ public class SystemConfigurationService {
         JsonNode style = appearance == null ? null : appearance.get("assistantScanStyle");
         if (style != null && !style.isNull() && (!style.isTextual() || !ASSISTANT_SCAN_STYLES.contains(style.asText()))) {
             throw new IllegalArgumentException("assistantScanStyle must be one of " + ASSISTANT_SCAN_STYLES);
+        }
+    }
+
+    static final java.util.Set<String> SIDEBAR_LAYOUTS = java.util.Set.of("SINGLE", "DOUBLE");
+
+    static String sidebarLayout(JsonNode appearance) {
+        JsonNode layout = appearance == null ? null : appearance.get("sidebarLayout");
+        return layout != null && layout.isTextual() && SIDEBAR_LAYOUTS.contains(layout.asText()) ? layout.asText() : "SINGLE";
+    }
+
+    static void validateSidebarLayout(JsonNode general) {
+        JsonNode appearance = general == null ? null : general.get("appearance");
+        JsonNode layout = appearance == null ? null : appearance.get("sidebarLayout");
+        if (layout != null && !layout.isNull() && (!layout.isTextual() || !SIDEBAR_LAYOUTS.contains(layout.asText()))) {
+            throw new IllegalArgumentException("sidebarLayout must be one of " + SIDEBAR_LAYOUTS);
         }
     }
 

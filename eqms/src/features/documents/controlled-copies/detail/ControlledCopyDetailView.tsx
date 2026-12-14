@@ -55,7 +55,7 @@ import { useEntityChanged } from "@/hooks/useEntityChanged";
 import { startControlledCopyJobStatusPolling } from "@/features/documents/controlled-copies/jobStatusPolling";
 import { buildControlledCopyRouteState } from "@/features/documents/controlled-copies/controlledCopyNavigation";
 import type { ControlledCopyRouteState } from "@/features/documents/controlled-copies/controlledCopyNavigation";
-import { tr } from "@/i18n";
+import { tr, trFormat } from "@/i18n";
 
 // Tab Type
 type TabType = "document" | "file" | "distribution" | "signatures" | "audit" | "evidence" | "records";
@@ -419,8 +419,8 @@ export const ControlledCopyDetailView: React.FC<ControlledCopyDetailViewProps> =
           console.error("Failed to load recall result", error);
           showToast({
             type: "success",
-            title: tr("Controlled Copy Recalled"),
-            message: tr("The recall batch has finished processing."),
+            title: tr("Recall finished"),
+            message: tr("All controlled copies in the recall batch have been processed."),
             duration: 4000,
           });
         }
@@ -503,8 +503,8 @@ export const ControlledCopyDetailView: React.FC<ControlledCopyDetailViewProps> =
           console.error("Failed to load cancel result", error);
           showToast({
             type: "success",
-            title: tr("Controlled Copy Cancelled"),
-            message: tr("The cancel batch has finished processing."),
+            title: tr("Cancellation finished"),
+            message: tr("All controlled copies in the cancel batch have been processed."),
             duration: 4000,
           });
         }
@@ -598,8 +598,8 @@ export const ControlledCopyDetailView: React.FC<ControlledCopyDetailViewProps> =
             console.error("Failed to load distribution result", error);
             showToast({
               type: hasErrors ? "error" : "success",
-              title: hasErrors ? tr("Distribution completed with errors") : tr("Controlled Copy Distributed"),
-              message: tr("The distribution batch has finished processing."),
+              title: hasErrors ? tr("Partly distributed") : tr("Distribution finished"),
+              message: hasErrors ? tr("Some controlled copies were not distributed. Check the list and try them again.") : tr("All controlled copies in the batch were distributed."),
               duration: 4000,
             });
           }
@@ -609,8 +609,8 @@ export const ControlledCopyDetailView: React.FC<ControlledCopyDetailViewProps> =
 
       showToast({
         type: "success",
-        title: tr("Controlled Copy Distributed"),
-        message: tr("The controlled copy has been successfully distributed and sent to its recipient."),
+        title: tr("Copy distributed"),
+        message: tr("The controlled copy was sent to its recipient."),
         duration: 3500,
       });
     }, hasErrors ? 1800 : 600);
@@ -712,7 +712,7 @@ export const ControlledCopyDetailView: React.FC<ControlledCopyDetailViewProps> =
         if (!mounted) return;
         showToast({
           type: "error",
-          title: tr("Unable to load controlled copy"),
+          title: tr("Copy not loaded"),
           message: tr("Controlled copy detail could not be loaded from the server."),
           duration: 3500,
         });
@@ -905,8 +905,8 @@ export const ControlledCopyDetailView: React.FC<ControlledCopyDetailViewProps> =
       } else {
         showToast({
           type: "success",
-          title: "Success",
-          message: `Controlled copy ${controlledCopy.controlledCopyNumber} has been cancelled and moved to Closed - Cancelled status.`,
+          title: tr("Copy cancelled"),
+          message: trFormat("Controlled copy {number} was cancelled and is now Closed - Cancelled.", { number: controlledCopy.controlledCopyNumber }),
           duration: 3500,
         });
       }
@@ -957,8 +957,8 @@ export const ControlledCopyDetailView: React.FC<ControlledCopyDetailViewProps> =
         await refreshDetailRelatedData("Controlled Copy", controlledCopy.id, []);
         showToast({
           type: "success",
-          title: tr("Controlled Copy Recalled"),
-          message: tr("The executed record has been filed and the controlled copy closed."),
+          title: tr("Copy closed"),
+          message: tr("The executed record was filed and the controlled copy is closed."),
           duration: 3500,
         });
         setIsRecallESignModalOpen(false);
@@ -1008,8 +1008,8 @@ export const ControlledCopyDetailView: React.FC<ControlledCopyDetailViewProps> =
       } else {
         showToast({
           type: "success",
-          title: tr("Controlled Copy Recalled"),
-          message: tr("The controlled copy has been successfully recalled."),
+          title: tr("Copy recalled"),
+          message: tr("The controlled copy was recalled."),
           duration: 3500,
         });
       }
@@ -1069,8 +1069,8 @@ export const ControlledCopyDetailView: React.FC<ControlledCopyDetailViewProps> =
       }) as ControlledCopy;
       showToast({
         type: "success",
-        title: tr("Replacement Copy Reissued"),
-        message: `New controlled copy ${created?.controlledCopyNumber || ""} created (Ready for Distribution) for the same recipient.`,
+        title: tr("Copy reissued"),
+        message: trFormat("New controlled copy {number} is ready for distribution to the same recipient.", { number: created?.controlledCopyNumber || "" }),
         duration: 4500,
       });
       await refreshDetailCapabilities();

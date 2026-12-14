@@ -837,7 +837,7 @@ export const DetailDocumentView: React.FC<DetailDocumentViewProps> = ({
     if (!canRequestControlledCopy) {
       showToast({
         type: "error",
-        title: tr("Controlled copy request unavailable"),
+        title: tr("Request not available"),
         message:
           tr("Request Controlled Copy is available only when the document is Active and the latest revision is Effective."),
         duration: 3000,
@@ -1213,14 +1213,14 @@ export const DetailDocumentView: React.FC<DetailDocumentViewProps> = ({
       setIsEditModeActive(false);
       showToast({
         type: "success",
-        title: tr("Next revision configuration saved"),
-        message: tr("Your changes have been saved."),
+        title: tr("Changes saved"),
+        message: tr("The configuration of the next revision was updated."),
         duration: 3000,
       });
     } catch (error) {
       showToast({
         type: "error",
-        title: tr("Unable to save configuration"),
+        title: tr("Not saved"),
         message: (error as any)?.response?.data?.message || "Please try again.",
         duration: 4000,
       });
@@ -1264,7 +1264,7 @@ export const DetailDocumentView: React.FC<DetailDocumentViewProps> = ({
     } catch (error) {
       showToast({
         type: "error",
-        title: tr("Unable to upload revision"),
+        title: tr("Upload failed"),
         message:
           (error as any)?.response?.data?.message ||
           "Failed to create the Draft revision from the selected file.",
@@ -1321,7 +1321,7 @@ export const DetailDocumentView: React.FC<DetailDocumentViewProps> = ({
       showToast({
         type: "success",
         title: tr("Document obsoleted"),
-        message: tr("The document has been marked as obsoleted."),
+        message: tr("The document was obsoleted and is no longer in use."),
         duration: 3000,
       });
     } catch (error) {
@@ -1330,7 +1330,7 @@ export const DetailDocumentView: React.FC<DetailDocumentViewProps> = ({
       }
       showToast({
         type: "error",
-        title: tr("Unable to obsolete document"),
+        title: tr("Not obsoleted"),
         message:
           (error as any)?.response?.data?.error?.message ||
           "The document could not be marked as obsoleted.",
@@ -1370,8 +1370,7 @@ export const DetailDocumentView: React.FC<DetailDocumentViewProps> = ({
       showToast({
         type: "success",
         title: tr("Document reopened"),
-        message:
-          tr("The document is back to the state it had before it was closed. Its revisions and controlled copies stay closed."),
+        message: tr("The document is back to its previous state. Its revisions and controlled copies stay closed."),
         duration: 4000,
       });
     } catch (error) {
@@ -1380,7 +1379,7 @@ export const DetailDocumentView: React.FC<DetailDocumentViewProps> = ({
       }
       showToast({
         type: "error",
-        title: tr("Unable to reopen document"),
+        title: tr("Not reopened"),
         message:
           (error as any)?.response?.data?.error?.message ||
           "The document could not be reopened.",
@@ -1485,8 +1484,8 @@ export const DetailDocumentView: React.FC<DetailDocumentViewProps> = ({
 
       showToast({
         type: "success",
-        title: tr("Document Published"),
-        message: `Revision ${detail.documentNumber} ${detail.revisionNumber} has been published and is now Effective.`,
+        title: tr("Revision published"),
+        message: trFormat("Revision {revision} of {document} was published and is now Effective.", { document: detail.documentNumber, revision: detail.revisionNumber }),
         duration: 3000,
       });
     } catch (error) {
@@ -1527,7 +1526,7 @@ export const DetailDocumentView: React.FC<DetailDocumentViewProps> = ({
         showToast({
           type: "success",
           title: tr("Link copied"),
-          message: tr("Document detail link has been copied to the clipboard."),
+          message: tr("The link to this document is on the clipboard."),
           duration: 2500,
         });
       })

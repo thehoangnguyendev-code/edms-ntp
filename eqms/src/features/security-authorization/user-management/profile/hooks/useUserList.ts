@@ -9,6 +9,7 @@ import { subscribeNotificationRealtime } from "@/lib/realtime/notificationRealti
 import type { User, UserRoleLabel, UserStatus, TableColumn } from "@/types/userManagement.types";
 import { useDebounce } from "@/hooks/useDebounce";
 import { SEARCH_DEBOUNCE_MS } from "@/config/search";
+import { tr, trFormat } from "@/i18n";
 
 type LookupOption = { label: string; value: string };
 
@@ -561,8 +562,8 @@ export function useUserList() {
 
       showToast({
         type: "success",
-        title: "Export Successful",
-        message: `Exported ${totalItems} users`,
+        title: tr("Export finished"),
+        message: trFormat("{count} users were exported to your file.", { count: totalItems }),
       });
     } catch (error) {
       showToast({ type: "error", title: "Export Failed", message: String(error) });
@@ -573,7 +574,7 @@ export function useUserList() {
     try {
       await settingsApi.suspendUser(userId, { reason, suspendedUntil, signatureToken, suspensionKind });
       await fetchUsers();
-      showToast({ type: "warning", title: "User Suspended", message: `${userName} has been suspended.` });
+      showToast({ type: "warning", title: tr("User suspended"), message: trFormat("{name} can no longer use the system.", { name: userName }) });
     } catch (error) {
       showToast({ type: "error", title: "Suspend Failed", message: String(error) });
     }
@@ -593,7 +594,7 @@ export function useUserList() {
     try {
       await settingsApi.reinstateUser(userId);
       await fetchUsers();
-      showToast({ type: "success", title: "User Reinstated", message: `${userName} has been reinstated as Active.` });
+      showToast({ type: "success", title: tr("User reinstated"), message: trFormat("{name} is Active again and can use the system.", { name: userName }) });
     } catch (error) {
       showToast({ type: "error", title: "Reinstate Failed", message: String(error) });
     }

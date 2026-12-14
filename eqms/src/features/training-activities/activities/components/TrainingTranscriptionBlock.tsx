@@ -1,5 +1,5 @@
 import { useViewState } from "@/hooks/useViewState";
-import { trFormat as __ariaTrFormat } from "@/i18n";
+import { trFormat as __ariaTrFormat, trFormat } from "@/i18n";
 import { sessionStarted } from "@/api/trainingActivities";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useEntityChanged } from "@/hooks/useEntityChanged";
@@ -20,6 +20,7 @@ import { LedgerAction, LedgerEmpty, LedgerList, LedgerNote, LedgerRow, LedgerToo
 import { RowActionsMenu, type RowAction } from "./workspace/RowActionsMenu";
 import { tr } from "@/i18n";
 import { statusColors } from "@/components/ui/badge/statusColors";
+import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 
 const lineColumns: DataTableColumn<TrainingTranscriptionLine>[] = [
   { id: "n", header: "No.", cell: (_l, i) => i + 1 },
@@ -77,8 +78,8 @@ export function TrainingTranscriptionBlock({ activity, userId, canEnter, canVeri
   useEntityChanged(["TRAINING"], load);
 
 
-  const fail = (e: unknown) => showToast({ type: "error", title: tr("The action was not done"), message: trainingError(e) });
-  const done = (title: string) => { showToast({ type: "success", title, message: activity.trainingNumber }); load(); onChanged(); };
+  const fail = (e: unknown) => showToast({ type: "error", title: tr("Action failed"), message: trainingError(e) });
+  const done = (title: string, message: string) => { showToast({ type: "success", title: tr(title), message: trFormat(message, { number: activity.trainingNumber }) }); load(); onChanged(); };
 
   const sessions = activity.sessions.filter((s) => sessionStarted(s) && (s.deliveryMode ?? "ELECTRONIC") !== "ELECTRONIC");
   const waiting = (sessionId: string) => pendingSessions.includes(sessionId);
@@ -165,7 +166,7 @@ export function TrainingTranscriptionBlock({ activity, userId, canEnter, canVeri
                     return <RowActionsMenu id={t.id} label={`More actions for the results of session ${t.sessionNo}`} actions={actions} />;
                   },
                 }}
-                emptyState={<p className="p-4 text-sm text-slate-500">{tr("Nothing typed from paper yet.")}</p>}
+                emptyState={<TableEmptyState title={tr("Nothing to show")} description={tr("Nothing typed from paper yet.")} />}
                 pagination={total > 0 ? <TablePagination currentPage={page} totalPages={pages} totalItems={total} itemsPerPage={limit} onPageChange={setPage} onItemsPerPageChange={(value) => { setLimit(value); setPage(1); }} /> : undefined}
               />
             </TabBlock>
@@ -179,7 +180,7 @@ export function TrainingTranscriptionBlock({ activity, userId, canEnter, canVeri
       >
         {queryState === "error" && <p role="alert" className="px-4 text-sm text-red-700">{tr("Unable to load transcription status. Try again.")}</p>}
         {typeButtons && <div className="flex flex-wrap gap-2 p-4">{typeButtons}</div>}
-        <DataTable rows={items} getRowKey={(t) => t.id} columns={columns} emptyState={<p className="p-4 text-sm text-slate-500">{tr("Nothing typed from paper yet.")}</p>}
+        <DataTable rows={items} getRowKey={(t) => t.id} columns={columns} emptyState={<TableEmptyState title={tr("Nothing to show")} description={tr("Nothing typed from paper yet.")} />}
           pagination={total > 0 ? <TablePagination currentPage={page} totalPages={pages} totalItems={total} itemsPerPage={limit} onPageChange={setPage} onItemsPerPageChange={(value) => { setLimit(value); setPage(1); }} /> : undefined} />
       </TabBlock>
       )}
@@ -197,7 +198,7 @@ export function TrainingTranscriptionBlock({ activity, userId, canEnter, canVeri
             try {
               await trainingTranscriptionApi.enter(entering.id, body);
               setEntering(undefined);
-              done("Typed. Waiting for a second person to check it");
+              done("Paper results entered", "Training {number}: a second person must now check what you typed.");
             } catch (e) {
               fail(e);
             } finally {
@@ -219,7 +220,7 @@ export function TrainingTranscriptionBlock({ activity, userId, canEnter, canVeri
 
       {rejecting && <RejectDialog busy={busy} onClose={() => setRejecting(undefined)} onSave={async (reason) => {
         setBusy(true);
-        try { await trainingTranscriptionApi.reject(rejecting.id, reason); setRejecting(undefined); done("Rejected"); } catch (e) { fail(e); } finally { setBusy(false); }
+        try { await trainingTranscriptionApi.reject(rejecting.id, reason); setRejecting(undefined); done("Entry rejected", "The typed results of training {number} were rejected."); } catch (e) { fail(e); } finally { setBusy(false); }
       }} />}
 
       <ESignatureModal
@@ -227,7 +228,7 @@ export function TrainingTranscriptionBlock({ activity, userId, canEnter, canVeri
         onClose={() => setSigning(undefined)}
         onConfirm={async (data: { signatureToken: string }) => {
           if (!signing) return;
-          try { await trainingTranscriptionApi.verify(signing.id, data.signatureToken); setSigning(undefined); done("Verified. Attendance and scores are recorded"); } catch (e) { fail(e); }
+          try { await trainingTranscriptionApi.verify(signing.id, data.signatureToken); setSigning(undefined); done("Entry verified", "Attendance and scores of training {number} are now recorded."); } catch (e) { fail(e); }
         }}
         actionTitle="Verify the Typed Results Against the Scan"
         changes={statusChange("Entered", "Verified", "Typed results")}

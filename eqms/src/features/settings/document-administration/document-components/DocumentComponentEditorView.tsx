@@ -18,7 +18,7 @@ import { ROUTES } from "@/config/routes";
 import { extractApiMessage } from "@/utils/dictionaries";
 import { documentComponentCreate, documentComponentEdit } from "@/components/ui/breadcrumb/breadcrumbs.config";
 import type { DocumentComponentFormData, DocumentComponentItem } from "@/features/settings/document-administration/document-name-formats/documentNameFormat.types";
-import { tr } from "@/i18n";
+import { tr, trFormat } from "@/i18n";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 const labelClass = "text-xs sm:text-sm font-medium text-slate-700 mb-1.5 block";
@@ -115,8 +115,8 @@ export const DocumentComponentEditorView: React.FC = () => {
           : await documentNameFormatApi.createComponent(payload);
       showToast({
         type: "success",
-        title: isEdit ? "Document Component Updated" : "Document Component Created",
-        message: `"${saved.name}" has been ${isEdit ? "updated" : "created"} successfully.`,
+        title: isEdit ? tr("Component updated") : tr("Component created"),
+        message: trFormat("Document component \"{name}\" was saved.", { name: saved.name }),
       });
       if (navState?.returnTo) {
         // Fold the newly created component back into the Format being edited instead of

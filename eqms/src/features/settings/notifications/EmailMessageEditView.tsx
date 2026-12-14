@@ -243,9 +243,8 @@ export const EmailMessageEditView: React.FC = () => {
       });
       showToast({
         type: "success",
-        title: "Saved",
-        message:
-          tr("The email message is saved. The change is recorded in the Audit Trail."),
+        title: tr("Message saved"),
+        message: tr("The e-mail message was saved and recorded in the Audit Trail."),
       });
       await load();
     } catch (e) {
@@ -253,7 +252,7 @@ export const EmailMessageEditView: React.FC = () => {
       showToast({
         type: "error",
         title: isChangedByOthers(e)
-          ? tr("Not saved: changed by someone else")
+          ? tr("Changed by others")
           : "Not saved",
         message: getApiErrorMessage(e, "The email message could not be saved."),
       });

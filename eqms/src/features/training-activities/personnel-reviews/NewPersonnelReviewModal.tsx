@@ -9,7 +9,7 @@ import { Input, Textarea } from "@/components/training/trainingFields";
 import { TrainingDateField } from "@/components/training/TrainingDateField";
 import { useDepartmentNameOptions } from "@/hooks/listFilters";
 import { REVIEW_KIND_LABEL } from "@/utils/labels/personnelReviewLabels";
-import { tr } from "@/i18n";
+import { tr, trFormat } from "@/i18n";
 import { WorkPositionChecklist } from "@/features/training-activities/jobs/WorkPositionChecklist";
 
 export interface NewReviewForm {
@@ -129,11 +129,11 @@ export const NewPersonnelReviewModal: React.FC<NewPersonnelReviewModalProps> = (
         assigneeUserId: form.kind === "DEPT_TRANSFER" ? form.assigneeId : undefined,
         jobRoleIds: jobRoleIds.length ? jobRoleIds : undefined,
       });
-      showToast({ type: "success", title: tr("Review opened"), message: created.fullName });
+      showToast({ type: "success", title: tr("Review opened"), message: trFormat("The training review of {name} was opened.", { name: created.fullName }) });
       onClose();
       navigate(`/training-management/personnel-reviews/${created.id}`);
     } catch (error) {
-      showToast({ type: "error", title: tr("The review was not opened"), message: trainingError(error) });
+      showToast({ type: "error", title: tr("Review not opened"), message: trainingError(error) });
     } finally {
       setIsSaving(false);
     }

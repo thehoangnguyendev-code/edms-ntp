@@ -229,10 +229,10 @@ public class TrainingPersonnelEventService implements com.eqms.service.UserLifec
         String messageVi = (reminder ? "Vẫn đang chờ xử lý: " : "") + name + " — " + whatVi + " (" + day + "). "
                 + (startDateMissing ? "Hãy nhập ngày bắt đầu làm việc trong hồ sơ người dùng để có thể bắt đầu đào tạo nhân viên mới (SOP.0003 5.1)."
                 : "Hãy mở Rà soát Đào tạo và thực hiện các công việc theo SOP (SOP.0003 5.1, 5.3.11).");
-        Map<String, String> vietnamese = Map.of("titleVi", "Đào tạo: " + whatVi + " — " + e.get("full_name"), "messageVi", messageVi);
+        Map<String, String> vietnamese = Map.of("titleVi", "Đào tạo: " + whatVi, "messageVi", messageVi);
         for (UserAccount person : who.values()) {
             if (person.getId().equals(e.get("person_user_id"))) continue;
-            notifier.sendKeyed("TRAINING_PERSONNEL_EVENT", person, null, "Training: " + what + " — " + e.get("full_name"), message, "TRAINING_PERSONNEL_EVENTS", eventId,
+            notifier.sendKeyed("TRAINING_PERSONNEL_EVENT", person, null, "Training: " + what, message, "TRAINING_PERSONNEL_EVENTS", eventId,
                     "personnel-event:" + eventId + (reminder ? ":" + LocalDate.now(TrainingNumberService.ZONE) : ""), null, null, vietnamese);
         }
         jdbc.update("update training_personnel_events set last_reminded_at = now() where id = ?", eventId);

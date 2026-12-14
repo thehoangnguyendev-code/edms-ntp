@@ -1,5 +1,5 @@
 import { useUrlStateSync } from "@/hooks/useUrlStateSync";
-import { trFormat as __ariaTrFormat } from "@/i18n";
+import { trFormat as __ariaTrFormat, trFormat } from "@/i18n";
 import { downloadTableExport, type TableExportOptions } from '@/api/tableExport';
 import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
 import React, { useState, createRef, useRef, useEffect, useMemo } from "react";
@@ -441,7 +441,7 @@ export const ControlledCopiesView: React.FC<ControlledCopiesViewProps> = ({ view
           setError(err?.message || "Failed to load controlled copies");
           showToast({
             type: "error",
-            title: "Error",
+            title: tr("Action failed"),
             message: tr("Failed to load controlled copies"),
           });
         }
@@ -630,8 +630,8 @@ export const ControlledCopiesView: React.FC<ControlledCopiesViewProps> = ({ view
           console.error("Failed to load recall result", error);
           showToast({
             type: "success",
-            title: tr("Controlled Copy Recalled"),
-            message: tr("The recall batch has finished processing."),
+            title: tr("Recall finished"),
+            message: tr("All controlled copies in the recall batch have been processed."),
             duration: 4000,
           });
         }
@@ -717,8 +717,8 @@ export const ControlledCopiesView: React.FC<ControlledCopiesViewProps> = ({ view
           console.error("Failed to load cancel result", error);
           showToast({
             type: "success",
-            title: tr("Controlled Copy Cancelled"),
-            message: tr("The cancel batch has finished processing."),
+            title: tr("Cancellation finished"),
+            message: tr("All controlled copies in the cancel batch have been processed."),
             duration: 4000,
           });
         }
@@ -820,8 +820,8 @@ export const ControlledCopiesView: React.FC<ControlledCopiesViewProps> = ({ view
             console.error("Failed to load distribution result", error);
             showToast({
               type: hasErrors ? "error" : "success",
-              title: hasErrors ? tr("Distribution completed with errors") : tr("Controlled Copy Distributed"),
-              message: tr("The distribution batch has finished processing."),
+              title: hasErrors ? tr("Partly distributed") : tr("Distribution finished"),
+              message: hasErrors ? tr("Some controlled copies were not distributed. Check the list and try them again.") : tr("All controlled copies in the batch were distributed."),
               duration: 4000,
             });
           }
@@ -831,8 +831,8 @@ export const ControlledCopiesView: React.FC<ControlledCopiesViewProps> = ({ view
 
       showToast({
         type: "success",
-        title: tr("Controlled Copy Distributed"),
-        message: tr("The controlled copy has been successfully distributed and sent to its recipient."),
+        title: tr("Copy distributed"),
+        message: tr("The controlled copy was sent to its recipient."),
         duration: 3500,
       });
     }, hasErrors ? 1800 : 600);
@@ -1001,7 +1001,7 @@ export const ControlledCopiesView: React.FC<ControlledCopiesViewProps> = ({ view
     if (!detailId) {
       showToast({
         type: "error",
-        title: tr("Unable to open controlled copy"),
+        title: tr("Cannot open copy"),
         message: tr("This distribution batch does not expose a controlled copy record yet."),
         duration: 3500,
       });
@@ -1070,8 +1070,8 @@ export const ControlledCopiesView: React.FC<ControlledCopiesViewProps> = ({ view
       } else {
         showToast({
           type: "success",
-          title: "Success",
-          message: `Controlled copy ${selectedCopyForCancel.controlledCopyNumber} has been cancelled and moved to Closed - Cancelled status.`,
+          title: tr("Copy cancelled"),
+          message: trFormat("Controlled copy {number} was cancelled and is now Closed - Cancelled.", { number: selectedCopyForCancel.controlledCopyNumber }),
         });
       }
     } catch (error) {
@@ -1272,8 +1272,8 @@ export const ControlledCopiesView: React.FC<ControlledCopiesViewProps> = ({ view
       setRefreshToken(Date.now());
       showToast({
         type: "success",
-        title: tr("Replacement Copy Reissued"),
-        message: `New controlled copy ${created?.controlledCopyNumber || ""} created (Ready for Distribution) for the same recipient.`,
+        title: tr("Copy reissued"),
+        message: trFormat("New controlled copy {number} is ready for distribution to the same recipient.", { number: created?.controlledCopyNumber || "" }),
         duration: 4500,
       });
     } catch (error) {
@@ -1367,8 +1367,8 @@ export const ControlledCopiesView: React.FC<ControlledCopiesViewProps> = ({ view
       } else {
         showToast({
           type: "success",
-          title: tr("Controlled Copy Recalled"),
-          message: `Controlled copy ${selectedCopyForRecall.controlledCopyNumber} has been recalled and moved to Obsoleted status.`,
+          title: tr("Copy recalled"),
+          message: trFormat("Controlled copy {number} was recalled and is now Obsoleted.", { number: selectedCopyForRecall.controlledCopyNumber }),
           duration: 3500,
         });
       }

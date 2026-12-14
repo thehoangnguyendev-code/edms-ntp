@@ -656,7 +656,7 @@ public class OnlineRecordService {
                     signature == null ? null : signature.getId());
             // the one who must act: the next signer of the chain, else the approver of the document
             UUID waitingFor = following != null ? (UUID) following.get("userId") : (UUID) settingsRow((UUID) record.get("document_id")).get("approver_user_id");
-            tell("online_record.pending_approval", waitingFor, actor, record, "Online record waiting for your signature",
+            tell("online_record.pending_approval", waitingFor, actor, record, "Record to sign",
                     record.get("record_no") + " " + record.get("name") + ", version " + v.get("version_no") + ": " + request.reason().trim());
             return id;
         });
@@ -682,7 +682,7 @@ public class OnlineRecordService {
         jdbc.update("update online_record_versions set status = 'APPROVED', decided_by = ?, decided_at = now(), decision_signature_id = ? where id = ?", actor.getId(), signature == null ? null : signature.getId(), versionId);
         audit.logAs(actor, ENTITY_TYPE, String.valueOf(record.get("record_no")), recordId, "ONLINE_RECORD_APPROVED", "PENDING_APPROVAL", "APPROVED", "Version " + v.get("version_no") + " approved",
                 List.of(new AuditTrailChangeResponse("File Checksum (SHA-256)", null, String.valueOf(v.get("sha256")))), signature == null ? null : signature.getId());
-        tell("online_record.approved", (UUID) v.get("edited_by"), actor, record, "Online record update approved",
+        tell("online_record.approved", (UUID) v.get("edited_by"), actor, record, "Update approved",
                 record.get("record_no") + " " + record.get("name") + ", version " + v.get("version_no") + " was approved by " + actor.getFullName() + ".");
         return get(recordId);
     }
@@ -703,7 +703,7 @@ public class OnlineRecordService {
         jdbc.update("update online_record_versions set status = 'EDITING', reject_reason = ?, edit_key = ? where id = ?", request.reason().trim(), newKey(), versionId);
         audit.logAs(actor, ENTITY_TYPE, String.valueOf(record.get("record_no")), recordId, "ONLINE_RECORD_REJECTED", "PENDING_APPROVAL", "EDITING",
                 "Version " + v.get("version_no") + " sent back. Reason: " + request.reason().trim(), List.of(), signature == null ? null : signature.getId());
-        tell("online_record.rejected", (UUID) v.get("edited_by"), actor, record, "Online record update sent back",
+        tell("online_record.rejected", (UUID) v.get("edited_by"), actor, record, "Update sent back",
                 record.get("record_no") + " " + record.get("name") + ", version " + v.get("version_no") + " was sent back by " + actor.getFullName() + ": " + request.reason().trim());
         return get(recordId);
     }
@@ -948,7 +948,7 @@ public class OnlineRecordService {
             steps.forEach(s -> lines.add(new AuditTrailChangeResponse("Signature " + s.get("orderNo") + " (box " + s.get("stepNo") + ")", null, s.get("userName") == null ? "Whoever updates the record" : String.valueOf(s.get("userName")))));
             audit.logAs(actor, ENTITY_TYPE, String.valueOf(record.get("record_no")), recordId, "ONLINE_RECORD_CHAIN_ACTIVATED", "SETUP", "ACTIVE", "The signature chain was activated; the record can be updated", lines, signature == null ? null : signature.getId());
             jdbc.queryForList("select user_id from online_record_updaters where record_id = ?", recordId)
-                    .forEach(m -> tell("online_record.approved", (UUID) m.get("user_id"), actor, record, "Online record ready for updating", record.get("record_no") + " " + record.get("name") + " can be updated now; each update is signed in the file."));
+                    .forEach(m -> tell("online_record.approved", (UUID) m.get("user_id"), actor, record, "Ready for updating", record.get("record_no") + " " + record.get("name") + " can be updated now; each update is signed in the file."));
             return get(recordId);
         });
         onlyOffice.dropSession(String.valueOf(setup.get("edit_key")));
@@ -976,14 +976,14 @@ public class OnlineRecordService {
         if (following != null) {
             audit.logAs(actor, ENTITY_TYPE, String.valueOf(record.get("record_no")), recordId, "ONLINE_RECORD_SIGNED", "PENDING_APPROVAL", "PENDING_APPROVAL",
                     "Version " + v.get("version_no") + " signed in box " + step.get("stepNo"), lines, signature == null ? null : signature.getId());
-            tell("online_record.pending_approval", (UUID) following.get("userId"), actor, record, "Online record waiting for your signature",
+            tell("online_record.pending_approval", (UUID) following.get("userId"), actor, record, "Record to sign",
                     record.get("record_no") + " " + record.get("name") + ", version " + v.get("version_no") + " is signed up to box " + step.get("stepNo") + " by " + actor.getFullName() + ".");
         } else {
             jdbc.update("update online_record_versions set status = 'SUPERSEDED' where record_id = ? and status = 'APPROVED'", recordId);
             jdbc.update("update online_record_versions set status = 'APPROVED', decided_by = ?, decided_at = now(), decision_signature_id = ? where id = ?", actor.getId(), signature == null ? null : signature.getId(), versionId);
             audit.logAs(actor, ENTITY_TYPE, String.valueOf(record.get("record_no")), recordId, "ONLINE_RECORD_APPROVED", "PENDING_APPROVAL", "APPROVED",
                     "Version " + v.get("version_no") + " signed by all and approved", lines, signature == null ? null : signature.getId());
-            tell("online_record.approved", (UUID) v.get("edited_by"), actor, record, "Online record update approved",
+            tell("online_record.approved", (UUID) v.get("edited_by"), actor, record, "Update approved",
                     record.get("record_no") + " " + record.get("name") + ", version " + v.get("version_no") + " was signed by everybody and approved.");
         }
         return get(recordId);
@@ -1018,7 +1018,7 @@ public class OnlineRecordService {
         if (waiting != null) {
             Map<String, Object> turn = nextStep(waiting.get("id"));
             if (turn != null && Objects.equals(turn.get("stepNo"), stepNo)) {
-                tell("online_record.pending_approval", request.userId(), actor, record, "Online record waiting for your signature",
+                tell("online_record.pending_approval", request.userId(), actor, record, "Record to sign",
                         record.get("record_no") + " " + record.get("name") + ", version " + waiting.get("version_no") + " waits for your signature: box " + step.get("stepNo") + ".");
             }
         }
@@ -1053,7 +1053,7 @@ public class OnlineRecordService {
             audit.logAs(actor, ENTITY_TYPE, String.valueOf(record.get("record_no")), recordId, "ONLINE_RECORD_HANDED_OVER", "EDITING", "EDITING",
                     "Working version " + v.get("version_no") + " was handed over. Reason: " + request.reason().trim(),
                     List.of(new AuditTrailChangeResponse("Held by", before, after)));
-            tell("online_record.approved", request.toUserId(), actor, record, "Online record update handed over to you",
+            tell("online_record.approved", request.toUserId(), actor, record, "Record handed to you",
                     record.get("record_no") + " " + record.get("name") + ": version " + v.get("version_no") + " was handed over to you to complete. Reason: " + request.reason().trim());
             return null;
         });

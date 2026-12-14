@@ -24,7 +24,7 @@ import { myTrainingApi } from "@/api/myTraining";
 import { trainingError, trainingRecordsApi, type TrainingRecord } from "@/api/trainingActivities";
 import { METHOD_LABEL, day, statusChange } from "@/utils/labels/trainingLabels";
 import { resettingDates, useDateRange, useDepartmentNameOptions } from "@/hooks/listFilters";
-import { tr } from "@/i18n";
+import { tr, trFormat } from "@/i18n";
 
 /**
  * Personal training records. `mine` shows only the records of the person who is logged in; otherwise the person sees the records of the own department (or all
@@ -138,11 +138,11 @@ export function TrainingRecordsTable({ mine }: { mine: boolean }) {
     setBusy(true);
     try {
       await trainingRecordsApi.voidRecord(voiding.record.id, voiding.reason.trim(), signatureToken);
-      showToast({ type: "success", title: tr("Record voided"), message: voiding.record.trainingNumber });
+      showToast({ type: "success", title: tr("Record voided"), message: trFormat("The record of training {number} is no longer valid.", { number: voiding.record.trainingNumber }) });
       setVoiding(undefined);
       table.reload();
     } catch (e) {
-      showToast({ type: "error", title: tr("The record was not voided"), message: trainingError(e) });
+      showToast({ type: "error", title: tr("Record not voided"), message: trainingError(e) });
     } finally {
       setBusy(false);
     }

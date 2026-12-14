@@ -138,7 +138,7 @@ export const PolicyResolverTab: React.FC = () => {
       setOptionsError(true);
       showToast({
         type: "error",
-        title: tr("Unable to load resolver options"),
+        title: tr("Options not loaded"),
         message: extractApiError(error).message,
       });
     } finally {
@@ -263,8 +263,8 @@ export const PolicyResolverTab: React.FC = () => {
     ) {
       showToast({
         type: "warning",
-        title: tr("Incomplete context"),
-        message: tr("Fill in all required fields before resolving a policy."),
+        title: tr("Missing field"),
+        message: tr("Fill in all required fields before checking which policy applies."),
       });
       return;
     }

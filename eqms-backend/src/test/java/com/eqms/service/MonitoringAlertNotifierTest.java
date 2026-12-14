@@ -41,8 +41,10 @@ class MonitoringAlertNotifierTest {
 
         assertThat(told.get("title")).isEqualTo("System alert: Less than 15% of the disk is free");
         assertThat(told.get("titleVi")).isEqualTo("Cảnh báo hệ thống: Đĩa còn dưới 15%");
-        assertThat(told.get("message")).contains("critical", "13/12/2026 08:02:03", "EqmsDiskAlmostFull");
-        assertThat(told.get("messageVi")).contains("nghiêm trọng", "13/12/2026 08:02:03", "EqmsDiskAlmostFull");
+        assertThat(told.get("message")).contains("Critical, since 13/12/2026 08:02:03");
+        assertThat(told.get("messageVi")).contains("Nghiêm trọng, từ 13/12/2026 08:02:03");
+        // the bell and the pop-up do not say the sentence twice
+        assertThat(told).containsEntry("inAppTitle", "System alert").containsEntry("inAppTitleVi", "Cảnh báo hệ thống");
         assertThat(told.get("actionUrl")).isEqualTo("/system-administration/system-info");
     }
 

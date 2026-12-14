@@ -27,7 +27,7 @@ import { useDictionaryServerTable } from "@/hooks/useDictionaryServerTable";
 import { usePermissions } from "@/hooks/usePermissions";
 import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { useResetPageOnChange } from "@/hooks/useResetPageOnChange";
-import { tr } from "@/i18n";
+import { tr, trFormat } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
@@ -152,14 +152,14 @@ export const RetentionPoliciesTab = React.forwardRef<{ openAddModal: () => void 
       reload();
       showToast({
         type: "success",
-        title: updated.isActive ? "Retention Policy Activated" : "Retention Policy Deactivated",
-        message: `Retention policy "${updated.name}" was ${updated.isActive ? "activated" : "deactivated"} successfully.`,
+        title: updated.isActive ? tr("Retention policy activated") : tr("Retention policy deactivated"),
+        message: updated.isActive ? trFormat("Retention policy \"{name}\" can now be selected.", { name: updated.name }) : trFormat("Retention policy \"{name}\" can no longer be selected.", { name: updated.name }),
       });
     } catch (error) {
       setShowToggleModal(false);
       showToast({
         type: "error",
-        title: tr("Retention Policy Status Update Failed"),
+        title: tr("Status not changed"),
         message: extractApiMessage(error, "Unable to update retention policy status."),
       });
     } finally {
@@ -182,15 +182,15 @@ export const RetentionPoliciesTab = React.forwardRef<{ openAddModal: () => void 
       reload();
       showToast({
         type: "success",
-        title: tr("Retention Policy Deleted"),
-        message: `Retention policy "${selectedItem.name}" has been deleted successfully.`,
+        title: tr("Retention policy deleted"),
+        message: trFormat("Retention policy \"{name}\" was deleted.", { name: selectedItem.name }),
       });
       setSelectedItem(null);
     } catch (error) {
       setShowDeleteModal(false);
       showToast({
         type: "error",
-        title: tr("Retention Policy Delete Failed"),
+        title: tr("Not deleted"),
         message: extractApiMessage(error, "Unable to delete retention policy."),
       });
     } finally {

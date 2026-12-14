@@ -22,7 +22,7 @@ import { useLegacyImportLookups } from "./legacy-import/useLegacyImportLookups";
 import { useLegacyImportValidation } from "./legacy-import/useLegacyImportValidation";
 import { useRevisionSections } from "./legacy-import/useRevisionSections";
 import { EMPTY_DOCUMENT_FORM, errorMessage, type DocumentFormState, type FormTabId } from "./legacy-import/legacyImportModel";
-import { tr } from "@/i18n";
+import { tr, trFormat } from "@/i18n";
 
 // The model and the date rules live in legacy-import/legacyImportModel.ts; they stay importable from here.
 export { emptySection, getSectionDateErrors, parseDateTimePickerValue, type RevisionSection } from "./legacy-import/legacyImportModel";
@@ -133,8 +133,8 @@ export const LegacyImportView: React.FC = () => {
       const publishedNumber = result.revisions[result.revisions.length - 1]?.documentNumber || numbering.documentNumber;
       showToast({
         type: "success",
-        title: "Imported",
-        message: `${publishedNumber} is now Effective${sections.length > 1 ? ` with ${sections.length} historical revision(s)` : ""}.`,
+        title: tr("Document imported"),
+        message: sections.length > 1 ? trFormat("{number} is now Effective, with {count} historical revisions.", { number: publishedNumber, count: sections.length }) : trFormat("{number} was imported and is now Effective.", { number: publishedNumber }),
       });
       navigate(ROUTES.DOCUMENTS.ALL);
     } catch (error) {
@@ -144,7 +144,7 @@ export const LegacyImportView: React.FC = () => {
       // user fix it and resubmit from this same, still-filled-in form.
       showToast({
         type: "error",
-        title: tr("Import failed -- nothing was created"),
+        title: tr("Import failed"),
         message: errorMessage(error, "Unable to complete the Legacy Import. No document or revisions were saved; fix the issue below and try again."),
       });
       setSubmitting(false);

@@ -52,7 +52,7 @@ export const DeliveryFailuresTable: React.FC = () => {
     setRetryingId(failure.id);
     try {
       await notificationApi.retryDeliveryFailure(failure.id);
-      showToast({ type: 'success', title: tr('Delivery Retry Queued'), message: `Retry requested for ${failure.recipient}.` });
+      showToast({ type: 'success', title: tr("Retry queued"), message: trFormat("The message to {recipient} will be sent again.", { recipient: failure.recipient }) });
       table.reload();
     } catch (error: any) {
       showToast({ type: 'error', title: tr('Delivery Retry Failed'), message: error?.response?.data?.message || 'The notification could not be retried.' });

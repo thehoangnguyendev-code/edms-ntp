@@ -48,7 +48,7 @@ export function TrainingExamView() {
       setAnswers({});
       load();
     } catch (e) {
-      showToast({ type: "error", title: tr("The test did not start"), message: trainingError(e) });
+      showToast({ type: "error", title: tr("Test not started"), message: trainingError(e) });
     } finally {
       setBusy(false);
     }
@@ -58,10 +58,10 @@ export function TrainingExamView() {
     try {
       setMine(await trainingExamApi.submit(attempt.attemptId, { answers, signatureToken }));
       setSigning(false);
-      showToast({ type: "success", title: tr("Test submitted"), message: "" });
+      showToast({ type: "success", title: tr("Test submitted"), message: tr("Your answers were recorded.") });
     } catch (e) {
       setSigning(false);
-      showToast({ type: "error", title: tr("The test was not submitted"), message: trainingError(e) });
+      showToast({ type: "error", title: tr("Not submitted"), message: trainingError(e) });
       load();
     }
   };

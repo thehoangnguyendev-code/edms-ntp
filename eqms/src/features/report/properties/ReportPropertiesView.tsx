@@ -123,7 +123,7 @@ export const ReportPropertiesView: React.FC = () => {
       setProperties(saved);
       setOriginal(JSON.parse(JSON.stringify(saved)));
       setShowSaveModal(false);
-      showToast({ type: "success", title: tr("Changes saved"), message: "Report properties have been updated." });
+      showToast({ type: "success", title: tr("Changes saved"), message: tr("The report properties were updated.") });
     } catch (saveError) {
       setShowSaveModal(false);
       showToast({ type: "error", title: tr("Save failed"), message: reportError(saveError) });

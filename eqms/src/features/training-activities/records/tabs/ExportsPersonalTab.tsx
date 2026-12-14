@@ -73,11 +73,11 @@ export function ExportsPersonalTab({ creating, setCreating }: { creating: boolea
     setBusy(true);
     try {
       await trainingExportsApi.create({ personUserId: personId, reason: reason.trim(), approverUserId: approverId, signatureToken });
-      showToast({ type: "success", title: tr("Export prepared"), message: tr("It waits for the approver.") });
+      showToast({ type: "success", title: tr("Export prepared"), message: tr("The export is waiting for the approver.") });
       setSignNew(false); setCreating(false); setPersonId(""); setApproverId(""); setReason("");
       table.reload();
     } catch (e) {
-      showToast({ type: "error", title: tr("The export was not prepared"), message: trainingError(e) });
+      showToast({ type: "error", title: tr("Export not prepared"), message: trainingError(e) });
     } finally {
       setBusy(false);
     }
@@ -87,7 +87,7 @@ export function ExportsPersonalTab({ creating, setCreating }: { creating: boolea
     setBusy(true);
     try {
       await trainingExportsApi.approve(signApprove.id, token);
-      showToast({ type: "success", title: tr("Export approved"), message: tr("The PDF was generated.") });
+      showToast({ type: "success", title: tr("Export approved"), message: tr("The PDF of the export was generated.") });
       setSignApprove(undefined);
       table.reload();
     } catch (e) {
@@ -114,7 +114,7 @@ export function ExportsPersonalTab({ creating, setCreating }: { creating: boolea
       const file = await trainingExportsApi.download(row.id);
       saveBlob(file, file.name);
     } catch (e) {
-      showToast({ type: "error", title: tr("The file could not be downloaded"), message: trainingError(e) });
+      showToast({ type: "error", title: tr("Download failed"), message: trainingError(e) });
     }
   };
 

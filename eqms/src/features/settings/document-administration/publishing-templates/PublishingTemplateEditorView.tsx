@@ -881,9 +881,8 @@ const selectedPlaceholderType = inferPlaceholderType(selectedStylePlaceholder);
         setActiveSlot(getFallbackActiveSlot(latestTemplate.components));
         showToast({
           type: "success",
-          title: tr("Mode updated"),
-          message:
-            tr("Slots outside the selected publishing mode were cleared automatically."),
+          title: tr("Slots cleared"),
+          message: tr("Slots that the chosen publishing mode does not use were cleared."),
         });
       } catch (error) {
         console.error(
@@ -1011,8 +1010,8 @@ const selectedPlaceholderType = inferPlaceholderType(selectedStylePlaceholder);
       if (!form.templateName.trim()) {
         showToast({
           type: "warning",
-          title: tr("Template Name required"),
-          message: tr("Template Name is required before saving."),
+          title: tr("Name required"),
+          message: tr("Enter a Template Name before saving."),
         });
         return null;
       }
@@ -1025,8 +1024,8 @@ const selectedPlaceholderType = inferPlaceholderType(selectedStylePlaceholder);
       formDirty.markSaved();
       showToast({
         type: "success",
-        title: "Saved",
-        message: tr("Publishing template saved successfully."),
+        title: tr("Template saved"),
+        message: tr("The publishing template was updated."),
       });
       if (options?.redirectAfterCreate !== false && !isEditMode && saved.id) {
         navigate(ROUTES.DOCUMENTS.ADMIN.PUBLISHING_TEMPLATES_EDIT(saved.id), {
@@ -1055,8 +1054,8 @@ const selectedPlaceholderType = inferPlaceholderType(selectedStylePlaceholder);
       await publishingTemplatesApi.deleteTemplate(template.id);
       showToast({
         type: "success",
-        title: "Deleted",
-        message: tr("Publishing template deleted."),
+        title: tr("Template deleted"),
+        message: tr("The publishing template was deleted."),
       });
       navigateTo(ROUTES.DOCUMENTS.ADMIN.PUBLISHING_TEMPLATES);
     } catch (error) {
@@ -1089,8 +1088,8 @@ const selectedPlaceholderType = inferPlaceholderType(selectedStylePlaceholder);
       formDirty.markSaved();
       showToast({
         type: "success",
-        title: tr("Duplicated"),
-        message: tr("Publishing template duplicated."),
+        title: tr("Template duplicated"),
+        message: tr("A copy of the publishing template was created."),
       });
       navigate(ROUTES.DOCUMENTS.ADMIN.PUBLISHING_TEMPLATES_EDIT(duplicated.id || ""), {
         replace: true,
@@ -1294,8 +1293,8 @@ const selectedPlaceholderType = inferPlaceholderType(selectedStylePlaceholder);
       );
       showToast({
         type: "success",
-        title: "Uploaded",
-        message: `${layoutLabel(layout)} ${componentType} template uploaded.`,
+        title: tr("Template uploaded"),
+        message: trFormat("The {name} template was uploaded.", { name: `${layoutLabel(layout)} ${componentType}` }),
       });
     } catch (error) {
       console.error("Failed to upload publishing template component", error);
@@ -1334,8 +1333,8 @@ const selectedPlaceholderType = inferPlaceholderType(selectedStylePlaceholder);
       }
       showToast({
         type: "success",
-        title: "Deleted",
-        message: `${layoutLabel(layout)} ${componentType} template deleted.`,
+        title: tr("Template deleted"),
+        message: trFormat("The {name} template was deleted.", { name: `${layoutLabel(layout)} ${componentType}` }),
       });
     } catch (error) {
       console.error("Failed to delete publishing template component", error);
@@ -1422,7 +1421,7 @@ const selectedPlaceholderType = inferPlaceholderType(selectedStylePlaceholder);
           getSlotStyleSignature(activeSlotMeta.componentType, activeSlotMeta.layout),
         ),
       );
-      showToast({ type: "success", title: tr("Style saved"), message: tr("Placeholder style updated.") });
+      showToast({ type: "success", title: tr("Style saved"), message: tr("The placeholder style was updated.") });
     } catch (error) {
       console.error("Failed to save placeholder style", error);
       showToast({ type: "error", title: tr("Save failed"), message: getApiErrorMessage(error, "Unable to save placeholder style.") });
@@ -1456,7 +1455,7 @@ const selectedPlaceholderType = inferPlaceholderType(selectedStylePlaceholder);
           getSlotStyleSignature(activeSlotMeta.componentType, activeSlotMeta.layout),
         ),
       );
-      showToast({ type: "success", title: tr("Style cleared"), message: tr("Placeholder style removed.") });
+      showToast({ type: "success", title: tr("Style removed"), message: tr("The placeholder style was removed.") });
     } catch (error) {
       console.error("Failed to delete placeholder style", error);
       showToast({ type: "error", title: tr("Delete failed"), message: getApiErrorMessage(error, "Unable to delete placeholder style.") });

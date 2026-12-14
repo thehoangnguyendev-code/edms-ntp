@@ -92,11 +92,11 @@ export function TrainingCodeRulesView() {
     setSaving(true);
     try {
       await trainingCodeRulesApi.update(editing.rule.entity, { version: editing.rule.version, pattern: editing.pattern.trim(), reason: editing.reason.trim() || undefined });
-      showToast({ type: "success", title: tr("The rule was saved"), message: `${editing.rule.label}: the codes made from now on follow it.` });
+      showToast({ type: "success", title: tr("Rule saved"), message: trFormat("Codes made from now on follow the rule of {name}.", { name: editing.rule.label }) });
       setEditing(undefined);
       table.reload();
     } catch (e) {
-      showToast({ type: "error", title: tr("The rule was not saved"), message: trainingError(e) });
+      showToast({ type: "error", title: tr("Rule not saved"), message: trainingError(e) });
     } finally {
       setSaving(false);
     }

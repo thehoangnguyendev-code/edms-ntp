@@ -21,7 +21,7 @@ import { useDepartmentOptions } from "@/hooks/listFilters";
 import { ROUTES } from "@/config/routes";
 
 import { TableMarkup } from "@/components/ui/table/tablePrimitives";
-import { tr } from "@/i18n";
+import { tr, trFormat } from "@/i18n";
 const STATUS_OPTIONS = [{ label: "All", value: "" }, { label: "Active", value: "Active" }, { label: "Inactive", value: "Inactive" }];
 
 /**
@@ -64,10 +64,10 @@ export function TrainingJobRolesView() {
   const toggle = async (r: TrainingJobRole, active: boolean) => {
     try {
       await trainingJobRoleApi.save(r.id, { name: r.name, titlePositionId: r.titlePositionId ?? null, description: r.description ?? undefined, jurisdiction: r.jurisdiction ?? undefined, active, version: r.version });
-      showToast({ type: "success", title: active ? "Work Position activated" : "Work Position deactivated", message: r.name });
+      showToast({ type: "success", title: active ? tr("Work Position activated") : tr("Work Position deactivated"), message: active ? trFormat("Work Position \"{name}\" can now be assigned.", { name: r.name }) : trFormat("Work Position \"{name}\" can no longer be assigned.", { name: r.name }) });
       table.reload();
     } catch (e) {
-      showToast({ type: "error", title: tr("The Work Position was not changed"), message: trainingError(e) });
+      showToast({ type: "error", title: tr("Position not changed"), message: trainingError(e) });
     }
   };
   const columns: DataTableColumn<TrainingJobRole>[] = [

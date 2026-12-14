@@ -42,7 +42,7 @@ export function PaperPrintButton({ items, label = "Print for Signing" }: { items
     }
     setWaiting(needReason);
     if (needReason.length === 0) setReason("");
-    if (failed.length > 0) showToast({ type: "error", title: tr("The paper print was not made"), message: failed[0] });
+    if (failed.length > 0) showToast({ type: "error", title: tr("Print not made"), message: failed[0] });
     setBusy(false);
   };
 

@@ -110,11 +110,11 @@ export const PermissionSetFormView: React.FC = () => {
       };
       if (isEdit && id) {
         await settingsApi.updatePermissionSet(id, payload, sig);
-        showToast({ type: "success", message: "Permission set updated" });
+        showToast({ type: "success", title: tr("Set saved"), message: tr("The changes to the permission set were saved.") });
         navigate(`${ROUTES.SECURITY.PERMISSION_SETS}/${id}`);
       } else {
         const created = await settingsApi.createPermissionSet(payload, sig);
-        showToast({ type: "success", message: "Permission set created" });
+        showToast({ type: "success", title: tr("Set created"), message: tr("The new permission set was saved.") });
         navigate(`${ROUTES.SECURITY.PERMISSION_SETS}/${created.id}`);
       }
     } catch (e: any) {

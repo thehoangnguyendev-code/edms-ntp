@@ -46,7 +46,7 @@ export const PermissionSetCloneModal: React.FC<PermissionSetCloneModalProps> = (
         },
         sig,
       );
-      showToast({ type: "success", message: tr("Permission set cloned successfully") });
+      showToast({ type: "success", title: tr("Set cloned"), message: tr("A copy of the permission set was created.") });
       onCloned(result);
       onClose();
     } catch (err: any) {

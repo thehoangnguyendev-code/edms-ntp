@@ -40,7 +40,7 @@ import { SectionLoading } from "@/components/ui/loading/Loading";
 import { useTableDragScroll } from "@/hooks/useTableDragScroll";
 import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { useResetPageOnChange } from "@/hooks/useResetPageOnChange";
-import { tr } from "@/i18n";
+import { tr, trFormat } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
@@ -103,7 +103,7 @@ export const EducationSchoolsView: React.FC = () => {
       .then((updated) => {
         setShowToggleModal(false);
         reload();
-        showToast({ type: "success", title: updated.isActive ? tr("School Activated") : tr("School Deactivated"), message: `"${updated.name}" was ${updated.isActive ? "activated" : "deactivated"} successfully.` });
+        showToast({ type: "success", title: updated.isActive ? tr("School activated") : tr("School deactivated"), message: updated.isActive ? trFormat("School \"{name}\" can now be selected.", { name: updated.name }) : trFormat("School \"{name}\" can no longer be selected.", { name: updated.name }) });
       })
       .catch((error) => {
         setShowToggleModal(false);
@@ -118,7 +118,7 @@ export const EducationSchoolsView: React.FC = () => {
       if (selectedItem) {
         await educationApi.schools.remove(selectedItem.id);
         reload();
-        showToast({ type: "success", title: tr("School Deleted"), message: `"${selectedItem.name}" has been deleted successfully.` });
+        showToast({ type: "success", title: tr("School deleted"), message: trFormat("School \"{name}\" was deleted.", { name: selectedItem.name }) });
       }
       setShowDeleteModal(false);
       setSelectedItem(null);

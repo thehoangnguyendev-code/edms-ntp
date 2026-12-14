@@ -77,7 +77,7 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({ target, onClose }) => 
         setOptions(opts);
       } catch (error) {
         if (!alive) return;
-        showToast({ type: "error", title: tr("Could not open sharing"), message: errorMessage(error, "Please try again.") });
+        showToast({ type: "error", title: tr("Sharing not opened"), message: errorMessage(error, "Please try again.") });
         onClose();
       } finally {
         if (alive) setLoading(false);

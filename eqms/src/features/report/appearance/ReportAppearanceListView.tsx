@@ -81,13 +81,13 @@ export function ReportAppearanceListView() {
   const table = useServerTable<ReportAppearanceRow>({ fetcher, defaultSortBy: "status", defaultSortDirection: "desc", extraParams, initialItemsPerPage: 10, liveTypes: ["REPORT_APPEARANCE"] });
   const actionRow = table.items.find((row) => row.id === menu.openId);
 
-  const run = async (work: () => Promise<unknown>, done: string, close: () => void) => {
+  const run = async (work: () => Promise<unknown>, done: [title: string, message: string], close: () => void) => {
     setBusy(true);
     setModalError("");
     try {
       await work();
       close();
-      showToast({ type: "success", title: done, message: "" });
+      showToast({ type: "success", title: tr(done[0]), message: tr(done[1]) });
       table.reload();
     } catch (failure) {
       setModalError(reportError(failure));
@@ -235,7 +235,7 @@ export function ReportAppearanceListView() {
       <AlertModal
         isOpen={!!activating}
         onClose={() => setActivating(null)}
-        onConfirm={() => activating && run(() => reportAppearanceApi.activate(activating.id), "Appearance activated", () => setActivating(null))}
+        onConfirm={() => activating && run(() => reportAppearanceApi.activate(activating.id), ["Appearance activated", "Reports now use this appearance."], () => setActivating(null))}
         type="confirm"
         title={tr("Activate this appearance?")}
         description={
@@ -255,7 +255,7 @@ export function ReportAppearanceListView() {
       <AlertModal
         isOpen={!!deleting}
         onClose={() => setDeleting(null)}
-        onConfirm={() => deleting && run(() => reportAppearanceApi.remove(deleting.id), "Appearance deleted", () => setDeleting(null))}
+        onConfirm={() => deleting && run(() => reportAppearanceApi.remove(deleting.id), ["Appearance deleted", "The report appearance was deleted."], () => setDeleting(null))}
         type="confirm"
         title={tr("Delete this appearance?")}
         description={

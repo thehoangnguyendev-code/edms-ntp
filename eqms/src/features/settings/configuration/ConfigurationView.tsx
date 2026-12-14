@@ -187,7 +187,7 @@ const ConfigurationPageBody: React.FC<{ page: ConfigurationPage }> = ({ page }) 
       showToast({
         type: "success",
         title: tr("Changes saved"),
-        message: tr("System configuration has been updated successfully."),
+        message: tr("The system configuration was updated."),
       });
     } catch (error) {
       setShowSaveModal(false);
@@ -232,7 +232,7 @@ const ConfigurationPageBody: React.FC<{ page: ConfigurationPage }> = ({ page }) 
       showToast({
         type: "info",
         title: tr("Changes discarded"),
-        message: tr("Configuration reset to last saved state."),
+        message: tr("The configuration is back to what was last saved."),
       });
     }
   };

@@ -740,11 +740,11 @@ export const PublishingWorkspaceView: React.FC<PublishingWorkspaceViewProps> = (
         documentApi.getPublishingJobStatus(revisionId, initialWs.publishingJobId!));
       if (!result.completed) {
         setWorkspace({ ...initialWs, ...result.status });
-        showToast({ type: "info", title: tr("Publishing in Progress"), message: tr("Your confirmed request is still running on the server. This page will continue checking its status.") });
+        showToast({ type: "info", title: tr("Still publishing"), message: tr("Your request is still running on the server. This page keeps checking its status.") });
         return;
       }
 
-      showToast({ type: "success", title: tr("Revision Published"), message: tr("Revision has been published to Effective successfully.") });
+      showToast({ type: "success", title: tr("Revision published"), message: tr("The revision was published and is now Effective.") });
       const refreshed = await documentApi.getRevisionByIdSnapshot(revisionId, { force: true });
       navigateTo(ROUTES.DOCUMENTS.REVISIONS.DETAIL(revisionId), {
         state: buildRevisionDetailNavigationState({

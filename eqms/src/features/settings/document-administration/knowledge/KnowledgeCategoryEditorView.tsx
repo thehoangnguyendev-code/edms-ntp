@@ -16,7 +16,7 @@ import { useToast } from "@/components/ui/toast";
 import { usePermissions } from "@/hooks/usePermissions";
 import { ROUTES } from "@/config/routes";
 import { knowledgeApi, type KnowledgeFieldOption, type KnowledgeHierarchy } from "@/api/knowledge";
-import { tr } from "@/i18n";
+import { tr, trFormat } from "@/i18n";
 
 const inputClass = "w-full h-9 px-3 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500 disabled:bg-slate-50";
 const labelClass = "text-xs sm:text-sm font-medium text-slate-700 mb-1.5 block";
@@ -123,7 +123,7 @@ export const KnowledgeCategoryEditorView: React.FC = () => {
     // A field cannot be both the Knowledge Base and one of its levels.
     if (levels.some((l) => l.fieldCode === value)) {
       setLevels((current) => current.filter((l) => l.fieldCode !== value));
-      showToast({ type: "info", title: tr("Level removed"), message: `"${labelOf(value) ?? value}" is now the Knowledge Base, so it was removed from the levels.` });
+      showToast({ type: "info", title: tr("Level removed"), message: trFormat("\"{name}\" is now the Knowledge Base, so it was removed from the levels.", { name: labelOf(value) ?? value }) });
     }
   };
 
@@ -163,11 +163,11 @@ export const KnowledgeCategoryEditorView: React.FC = () => {
       const payload = { name: name.trim(), description: description.trim() || undefined, determinatorField: determinator, active };
       if (isNew) {
         const created = await knowledgeApi.createHierarchy(payload);
-        showToast({ type: "success", title: tr("Hierarchy created"), message: "Add levels to build the category tree." });
+        showToast({ type: "success", title: tr("Hierarchy created"), message: tr("Add levels to build the category tree.") });
         navigate(ROUTES.DOCUMENTS.ADMIN.KNOWLEDGE_CATEGORIES_EDIT(created.id), { replace: true });
       } else {
         apply(await knowledgeApi.updateHierarchy(id!, { ...payload, levels: levels.map((l) => ({ id: l.id, fieldCode: l.fieldCode })) }));
-        showToast({ type: "success", title: "Saved", message: tr("The hierarchy was updated.") });
+        showToast({ type: "success", title: tr("Hierarchy saved"), message: tr("The changes to the hierarchy were saved.") });
       }
     } catch (error) {
       showToast({ type: "error", title: tr("Save failed"), message: errorMessage(error, "Unable to save the hierarchy.") });
@@ -180,9 +180,9 @@ export const KnowledgeCategoryEditorView: React.FC = () => {
     if (!hierarchy) return;
     try {
       apply(await knowledgeApi.setDefault(hierarchy.id));
-      showToast({ type: "success", title: tr("Default changed"), message: `"${hierarchy.name}" now drives the Knowledge portal.` });
+      showToast({ type: "success", title: tr("Default changed"), message: trFormat("The Knowledge portal now uses \"{name}\".", { name: hierarchy.name }) });
     } catch (error) {
-      showToast({ type: "error", title: tr("Could not change the default"), message: errorMessage(error, "Unable to change the default hierarchy.") });
+      showToast({ type: "error", title: tr("Default not changed"), message: errorMessage(error, "Unable to change the default hierarchy.") });
     }
   };
 

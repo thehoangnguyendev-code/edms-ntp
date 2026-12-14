@@ -64,7 +64,7 @@ export function OnlineRecordCreate({ documentId }: { documentId: string }) {
       setCreating(false);
       navigateTo(ROUTES.DOCUMENTS.ONLINE_RECORD_WORK(record.id));
     } catch (e) {
-      showToast({ type: "error", title: tr("The record was not created"), message: onlineRecordError(e) });
+      showToast({ type: "error", title: tr("Not recorded"), message: onlineRecordError(e) });
     } finally {
       setBusy(false);
     }

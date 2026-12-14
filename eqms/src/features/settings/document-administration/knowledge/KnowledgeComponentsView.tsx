@@ -31,7 +31,7 @@ import { knowledgeApi, type KnowledgeComponent } from "@/api/knowledge";
 import { formatDateTime } from "@/utils/format";
 import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { SEARCH_DEBOUNCE_MS } from "@/config/search";
-import { tr } from "@/i18n";
+import { tr, trFormat } from "@/i18n";
 
 const COLUMNS = [
   { key: "name", label: "Name" },
@@ -111,7 +111,7 @@ export const KnowledgeComponentsView: React.FC = () => {
     if (!deleteTarget) return;
     try {
       await knowledgeApi.deleteComponent(deleteTarget.id);
-      showToast({ type: "success", title: tr("Component deleted"), message: `"${deleteTarget.name}" was deleted.` });
+      showToast({ type: "success", title: tr("Component deleted"), message: trFormat("Component \"{name}\" was deleted.", { name: deleteTarget.name }) });
       setDeleteTarget(null);
       await load();
     } catch (error) {

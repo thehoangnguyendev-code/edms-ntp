@@ -201,11 +201,11 @@ export const EditAccessProfilesModal: React.FC<Props> = ({
       if (failed > 0) {
         showToast({
           type: "error",
-          title: tr("Some changes failed to apply"),
+          title: tr("Action failed"),
           message: `${added.length + removed.length - failed} change(s) applied, ${failed} failed. The list below now reflects the actual server state.`,
         });
       } else {
-        showToast({ type: "success", message: "Access profiles updated" });
+        showToast({ type: "success", title: tr("Profiles saved"), message: tr("The access profiles of the user were updated.") });
       }
       onSaved?.();
       onClose();

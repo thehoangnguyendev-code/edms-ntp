@@ -95,7 +95,7 @@ export function ScheduleEditorView() {
     try {
       if (draft.id) await reportsApi.updateSchedule(draft.id, draft.version, draft, reason);
       else await reportsApi.createSchedule(draft);
-      showToast({ type: "success", title: tr("Scheduled report saved"), message: tr("Changes apply to future occurrences.") });
+      showToast({ type: "success", title: tr("Schedule saved"), message: tr("The changes apply to future runs of the scheduled report.") });
       navigate("/report/scheduled");
     } catch (e) {
       setError(reportError(e));

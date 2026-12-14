@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { IconChecks, IconPlus, IconX } from "@tabler/icons-react";
+import { IconBriefcase, IconChecks, IconPlus, IconX } from "@tabler/icons-react";
 import { Badge } from "@/components/ui/badge/Badge";
 import { statusColor } from "@/components/ui/badge/statusColors";
 import { DataTable, useCustomColumnLayout, type DataTableColumn } from "@/components/ui/table/DataTable";
@@ -64,10 +64,10 @@ export function PersonnelAlertsTab({ canManage, onOpenReview, onCount }: { canMa
     if (!dismissing) return;
     try {
       await trainingPersonnelEventsApi.dismiss(dismissing.id, reason.trim(), token);
-      showToast({ type: "success", title: tr("Alert dismissed"), message: dismissing.fullName });
+      showToast({ type: "success", title: tr("Alert dismissed"), message: trFormat("The alert about {name} was dismissed.", { name: dismissing.fullName }) });
       setDismissing(undefined); table.reload();
     } catch (error) {
-      showToast({ type: "error", title: tr("The action was not done"), message: trainingError(error) });
+      showToast({ type: "error", title: tr("Action failed"), message: trainingError(error) });
     }
   };
 
@@ -87,7 +87,7 @@ export function PersonnelAlertsTab({ canManage, onOpenReview, onCount }: { canMa
   ];
   // The Action menu holds what the alert leads to; the server says whether the person may act on it.
   const rowMenu = useTrainingRowMenu(table.alerts, (e) => (canManage && e.canAct && e.status === "OPEN" ? [
-    ...(e.kind !== "START_DATE_MISSING" ? [{ label: e.kind === "POSITION_CHANGE" ? "Make a job assignment" : "Open review", icon: e.kind === "POSITION_CHANGE" ? <IconPlus className="h-4 w-4" /> : <IconChecks className="h-4 w-4" />, onClick: () => start(e) }] : []),
+    ...(e.kind !== "START_DATE_MISSING" ? [{ label: e.kind === "POSITION_CHANGE" ? "Make a Job Assignment" : "Open Review", icon: e.kind === "POSITION_CHANGE" ? <IconBriefcase className="h-4 w-4" /> : <IconChecks className="h-4 w-4" />, onClick: () => start(e) }] : []),
     { label: "Dismiss", icon: <IconX className="h-4 w-4" />, onClick: () => setDismissing(e) },
   ] : []));
   const { layout, control } = useCustomColumnLayout("training.personnel.alerts", columns, rowMenu.action);

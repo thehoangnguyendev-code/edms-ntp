@@ -41,7 +41,7 @@ import {
   loadPdfPreviewFile,
   resolveRevisionPreviewVersionToken,
 } from "@/features/documents/shared/previewHelpers";
-import { tr } from "@/i18n";
+import { tr, trFormat } from "@/i18n";
 
 // --- Types ---
 type TabType = "document" | "general" | "workingNotes" | "documentInfo" | "infoFromDocument" | "distribution" | "training" | "reviewers" | "approvers" | "signatures" | "audit";
@@ -280,7 +280,7 @@ export const RevisionApprovalView: React.FC<RevisionApprovalViewProps> = ({
             }
             await loadReviewComments();
         } catch (error) {
-            showToast({ type: "error", title: tr("Unable to add comment"), message: (error as any)?.response?.data?.message || "Please try again.", duration: 3000 });
+            showToast({ type: "error", title: tr("Comment not added"), message: (error as any)?.response?.data?.message || "Please try again.", duration: 3000 });
         }
     };
 
@@ -290,7 +290,7 @@ export const RevisionApprovalView: React.FC<RevisionApprovalViewProps> = ({
             await documentApi.resolveRevisionReviewComment(revisionId, commentId, resolutionNote);
             await loadReviewComments();
         } catch (error) {
-            showToast({ type: "error", title: tr("Unable to resolve comment"), message: (error as any)?.response?.data?.message || "Please try again.", duration: 3000 });
+            showToast({ type: "error", title: tr("Comment not resolved"), message: (error as any)?.response?.data?.message || "Please try again.", duration: 3000 });
         }
     };
 
@@ -306,7 +306,7 @@ export const RevisionApprovalView: React.FC<RevisionApprovalViewProps> = ({
             }
             await loadReviewComments();
         } catch (error) {
-            showToast({ type: "error", title: tr("Unable to send reply"), message: (error as any)?.response?.data?.message || "Please try again.", duration: 3000 });
+            showToast({ type: "error", title: tr("Reply not sent"), message: (error as any)?.response?.data?.message || "Please try again.", duration: 3000 });
         }
     };
 
@@ -316,7 +316,7 @@ export const RevisionApprovalView: React.FC<RevisionApprovalViewProps> = ({
             await documentApi.deleteRevisionReviewComment(revisionId, commentId, reason);
             await loadReviewComments();
         } catch (error) {
-            showToast({ type: "error", title: tr("Unable to delete comment"), message: (error as any)?.response?.data?.message || "Please try again.", duration: 3000 });
+            showToast({ type: "error", title: tr("Comment not deleted"), message: (error as any)?.response?.data?.message || "Please try again.", duration: 3000 });
         }
     };
     const handleEditReviewComment = async (commentId: string, content: string) => { if (revisionId) { await documentApi.updateRevisionReviewComment(revisionId, commentId, content); await loadReviewComments(); } };
@@ -379,10 +379,8 @@ export const RevisionApprovalView: React.FC<RevisionApprovalViewProps> = ({
 
             showToast({
                 type: eSignAction === 'approve' ? 'success' : 'warning',
-                title: eSignAction === 'approve' ? 'Approved' : 'Rejected',
-                message: eSignAction === 'approve'
-                    ? `Revision ${refreshed.documentNumber} ${refreshed.revisionNumber} has been approved successfully.`
-                    : `Revision ${refreshed.documentNumber} ${refreshed.revisionNumber} has been rejected.`,
+                title: eSignAction === "approve" ? tr("Revision approved") : tr("Revision rejected"),
+                message: eSignAction === "approve" ? trFormat("Revision {revision} of {document} was approved.", { document: refreshed.documentNumber, revision: refreshed.revisionNumber }) : trFormat("Revision {revision} of {document} was rejected.", { document: refreshed.documentNumber, revision: refreshed.revisionNumber }),
                 duration: 3000
             });
 
@@ -432,7 +430,7 @@ export const RevisionApprovalView: React.FC<RevisionApprovalViewProps> = ({
         } catch (error) {
             showToast({
                 type: "error",
-                title: tr("Unable to add note"),
+                title: tr("Note not added"),
                 message: (error as any)?.response?.data?.message || "Working note could not be saved.",
                 duration: 3000,
             });
@@ -457,7 +455,7 @@ export const RevisionApprovalView: React.FC<RevisionApprovalViewProps> = ({
         } catch (error) {
             showToast({
                 type: "error",
-                title: tr("Unable to delete note"),
+                title: tr("Note not deleted"),
                 message: (error as any)?.response?.data?.message || "Working note could not be deleted.",
                 duration: 3000,
             });

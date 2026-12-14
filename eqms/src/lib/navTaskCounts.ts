@@ -75,7 +75,6 @@ interface Entry { id: string; children?: Entry[] }
 
 /**
  * The number of one menu entry: its own when the server gave one (work that names the person, or a queue), otherwise the sum of the entries under it.
- * A module for which the server gives its own number (Training Management: each task once, although it shows in two places) is not summed again.
  */
 export function navBadge(item: Entry, taskCounts: NavTaskCounts): number | undefined {
   const own = taskCounts.counts[item.id] ?? taskCounts.shared[item.id];

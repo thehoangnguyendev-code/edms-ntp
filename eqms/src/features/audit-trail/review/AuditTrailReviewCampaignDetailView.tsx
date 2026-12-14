@@ -362,7 +362,7 @@ export const AuditTrailReviewCampaignDetailView: React.FC = () => {
       });
       showToast({
         type: "success",
-        message: tr("Audit trail review completed and signed"),
+        title: tr("Review signed"), message: tr("The audit trail review is complete and your signature was recorded."),
       });
       await loadCampaign();
     } catch (error: any) {
@@ -378,7 +378,7 @@ export const AuditTrailReviewCampaignDetailView: React.FC = () => {
     if (!campaign) return;
     try {
       await auditTrailApi.cancelReviewCampaign(campaign.id);
-      showToast({ type: "success", message: tr("Campaign cancelled") });
+      showToast({ type: "success", title: tr("Campaign cancelled"), message: tr("The audit trail review campaign was cancelled.") });
       setCancelConfirmOpen(false);
       await loadCampaign();
     } catch (error: any) {

@@ -30,7 +30,7 @@ import { timeLimitedUsers } from "@/components/ui/breadcrumb/breadcrumbs.config"
 import { useDictionaryServerTable } from "@/hooks/useDictionaryServerTable";
 import type { TimeLimitedUserGrant } from "@/types/userManagement.types";
 import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
-import { tr } from "@/i18n";
+import { tr, trFormat } from "@/i18n";
 
 const WINDOW_STATE_LABEL: Record<string, { label: string; color: "emerald" | "amber" | "slate" | "rose" }> = {
   PENDING: { label: "Pending", color: "amber" },
@@ -133,8 +133,8 @@ export const TimeLimitedUserListView: React.FC = () => {
     reload();
     showToast({
       type: "success",
-      title: tr("Grant Cancelled"),
-      message: `Time-limited access for ${cancelModal.userName} has been cancelled.`,
+      title: tr("Access cancelled"),
+      message: trFormat("The time-limited access of {name} was cancelled.", { name: cancelModal.userName }),
     });
     setCancelModal({ isOpen: false, grantId: "", userName: "" });
   };

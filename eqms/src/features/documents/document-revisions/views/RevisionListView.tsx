@@ -225,8 +225,8 @@ export const RevisionListView: React.FC = () => {
       await documentApi.publishRevision(revisionId, params);
       showToast({
         type: "success",
-        title: tr("Publish successful"),
-        message: tr("Revision has been published successfully."),
+        title: tr("Revision published"),
+        message: tr("The revision was published and is now Effective."),
       });
       await Promise.resolve(reload());
       setSelectedRevisionForPublish(null);

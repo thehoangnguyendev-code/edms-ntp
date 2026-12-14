@@ -229,7 +229,7 @@ export const AccessProfileDetailView: React.FC = () => {
       setManagedDraft(null);
       setReloadKey((k) => k + 1);
       setIsEditing(false);
-      showToast({ type: "success", message: tr("Access profile updated") });
+      showToast({ type: "success", title: tr("Profile updated"), message: tr("The changes to the access profile were saved.") });
     } catch (e: any) {
       if (e?.response?.status === 409) {
         setConflictModal(true);
@@ -274,7 +274,7 @@ export const AccessProfileDetailView: React.FC = () => {
       setChanges(EMPTY_CHANGES);
       setManagedDraft(null);
       setReloadKey((k) => k + 1);
-      showToast({ type: "info", message: tr("Loaded the latest configuration — please re-apply your changes.") });
+      showToast({ type: "info", title: tr("Latest version loaded"), message: tr("Someone else changed this profile. Apply your changes again, then save.") });
     } catch {
       showToast({ type: "error", message: tr("Failed to reload profile") });
     }
@@ -285,7 +285,7 @@ export const AccessProfileDetailView: React.FC = () => {
     if (!sig) return;
     try {
       await settingsApi.deleteAccessProfile(id!, sig);
-      showToast({ type: "success", message: tr("Access profile deleted") });
+      showToast({ type: "success", title: tr("Profile deleted"), message: tr("The access profile was deleted.") });
       navigate(ROUTES.SECURITY.ACCESS_PROFILES);
     } catch {
       showToast({ type: "error", message: tr("Failed to delete access profile") });
@@ -302,7 +302,7 @@ export const AccessProfileDetailView: React.FC = () => {
       const caps = await settingsApi.getAccessProfileCapabilities(id!);
       setProfile(updated);
       setCapabilities(caps);
-      showToast({ type: "success", message: `Profile ${updated.active ? "enabled" : "disabled"}` });
+      showToast({ type: "success", title: updated.active ? tr("Profile enabled") : tr("Profile disabled"), message: updated.active ? tr("The access profile now gives its permissions to its users.") : tr("The access profile no longer gives permissions to its users.") });
     } catch {
       showToast({ type: "error", message: tr("Failed to update status") });
     }

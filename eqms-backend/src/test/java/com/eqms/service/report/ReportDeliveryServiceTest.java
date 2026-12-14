@@ -221,10 +221,10 @@ class ReportDeliveryServiceTest {
 
         // the in-app notice only tells: no link; the e-mail has the link that downloads the file
         verify(dispatcher).dispatchIndependently(eq("report.ready"), eq(List.of(requester)),
-                org.mockito.ArgumentMatchers.argThat(v -> "Report ready: Ad hoc".equals(v.get("title")) && v.get("message").contains("Action menu") && "".equals(v.get("actionUrl"))
+                org.mockito.ArgumentMatchers.argThat(v -> "Report ready".equals(v.get("inAppTitle")) && v.get("message").startsWith("\"Ad hoc\" is ready") && v.get("message").contains("Action menu") && "".equals(v.get("actionUrl"))
                         && !v.get("message").contains("?download")), channels("IN_APP"));
         verify(dispatcher).dispatchIndependently(eq("report.ready"), eq(List.of(requester)),
-                org.mockito.ArgumentMatchers.argThat(v -> v.get("message").contains("The report you asked for") && ("/report/runs/" + runId + "?download=1").equals(v.get("actionUrl"))), channels("EMAIL"));
+                org.mockito.ArgumentMatchers.argThat(v -> v.get("message").contains("The report you asked for") && "Report ready: Ad hoc".equals(v.get("title")) && ("/report/runs/" + runId + "?download=1").equals(v.get("actionUrl"))), channels("EMAIL"));
         assertThat(attempts()).extracting(row -> row.get(2)).containsOnly("SENT");
     }
 

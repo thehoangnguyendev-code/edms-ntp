@@ -122,7 +122,7 @@ public class TrainingReminderScheduler {
             for (UUID personId : told) {
                 UserAccount person = users.findById(personId).orElse(null);
                 if (person == null || person.getStatus() != UserStatus.Active) continue;
-                notifier.sendKeyed("TRAINING_REQUIREMENT_LINE_MOVED_AUTO", person, null, "Training requirement: a topic moved to the next month",
+                notifier.sendKeyed("TRAINING_REQUIREMENT_LINE_MOVED_AUTO", person, null, "Training: topic moved",
                         what + " in " + row.get("request_no") + " was not completed in " + current.getMonth() + " " + current.getYear() + " and moved to " + next.getMonth() + " " + next.getYear() + " (SOP.0003 5.3.6).",
                         "TRAINING_REQUIREMENT", (UUID) row.get("requirement_id"), "auto-moved:" + row.get("id") + ":" + personId, null, null,
                         Map.of("what", what, "requestNo", String.valueOf(row.get("request_no")), "fromMonth", String.format("%02d/%d", current.getMonthValue(), current.getYear()),
@@ -159,7 +159,7 @@ public class TrainingReminderScheduler {
         int count = 0;
         for (UserAccount candidate : users.findAll()) {
             if (candidate.getStatus() != UserStatus.Active || !access.has(candidate, "training.record.export")) continue;
-            notifier.sendKeyed("TRAINING_RECORDS_PRINT_REMINDER", candidate, null, "Training: print the personal training records of " + year,
+            notifier.sendKeyed("TRAINING_RECORDS_PRINT_REMINDER", candidate, null, "Training: print records",
                     total + " people have a training record up to the end of " + year + " that was not printed (" + list + "). Print the records of each department in Training Record Exports (SOP.0003 5.3.10).",
                     "TRAINING_RECORD_EXPORT_BATCH", new UUID(0, 0), "records-print:" + year + ":" + candidate.getId(), null, null,
                     Map.of("year", String.valueOf(year), "total", String.valueOf(total), "departments", list.toString().replaceAll("; $", "")));
@@ -231,7 +231,7 @@ public class TrainingReminderScheduler {
             UserAccount person = users.findById((UUID) row.get("person_user_id")).orElse(null);
             if (person == null) continue;
             long left = java.time.temporal.ChronoUnit.DAYS.between(today, ((java.sql.Date) row.get("due_date")).toLocalDate());
-            notifier.send("TRAINING_READ_DUE_SOON", person, null, "Training: please read and sign (" + left + " day" + (left == 1 ? "" : "s") + " left)",
+            notifier.send("TRAINING_READ_DUE_SOON", person, null, "Training: read and sign",
                     "You have not yet confirmed that you have read and understood the training " + row.get("training_number") + ", due on " + com.eqms.util.DateTimeFormatUtils.display(row.get("due_date"))
                             + " (" + left + " day" + (left == 1 ? "" : "s") + " left). Open My Training, read the document and sign electronically.",
                     "TRAINING_ACTIVITY", (UUID) row.get("id"), "read-due:" + row.get("participant_id") + ":" + left);
@@ -260,7 +260,7 @@ public class TrainingReminderScheduler {
             UserAccount organizer = users.findById((UUID) row.get("created_by")).orElse(null);
             if (organizer == null) continue;
             long people = ((Number) row.get("people")).longValue();
-            notifier.send("TRAINING_MAKEUP_PENDING", organizer, null, "Training: " + people + " absent person(s) without a make-up training",
+            notifier.send("TRAINING_MAKEUP_PENDING", organizer, null, "Training: make-up needed",
                     people + " person(s) were absent in the training " + row.get("training_number") + " (due " + com.eqms.util.DateTimeFormatUtils.display(row.get("due_date"))
                             + ") and no make-up training lists them yet. Open the training and create the supplementary training.",
                     "TRAINING_ACTIVITY", (UUID) row.get("id"), "makeup-pending:" + week);
@@ -290,7 +290,7 @@ public class TrainingReminderScheduler {
             UserAccount head = users.findById((UUID) row.get("head_id")).orElse(null);
             if (head == null) continue;
             long people = ((Number) row.get("people")).longValue();
-            notifier.send("TRAINING_MAKEUP_PENDING_HEAD", head, null, "Training: " + people + " person(s) of " + row.get("department") + " not yet trained after an absence",
+            notifier.send("TRAINING_MAKEUP_PENDING_HEAD", head, null, "Training: not yet trained",
                     "Absent in the training " + row.get("training_number") + " (due " + com.eqms.util.DateTimeFormatUtils.display(row.get("due_date")) + ") and not yet in a make-up training: "
                             + row.get("names") + ". As head of the department, make sure they are trained before they work alone on it (SOP.0003 5.1).",
                     "TRAINING_ACTIVITY", (UUID) row.get("id"), "makeup-pending-head:" + week + ":" + row.get("head_id"));
@@ -383,7 +383,7 @@ public class TrainingReminderScheduler {
         if (Boolean.TRUE.equals(jdbc.queryForObject("select exists(select 1 from training_requirements where plant_wide and year = ? and kind = 'ANNUAL' and status = 'EFFECTIVE')", Boolean.class, year))) return 0;
         int count = 0;
         for (UserAccount person : recipients.holdersAnywhere("training.requirement.prepare")) {
-            notifier.send("TRAINING_REQUIREMENT_DUE", person, null, "Training: the requirement for " + year + " is not approved yet",
+            notifier.send("TRAINING_REQUIREMENT_DUE", person, null, "Training: requirement due",
                     "The annual training requirement of the plant for " + year + " must be prepared and approved by " + due + " (SOP.0003 5.3.2).",
                     "TRAINING_REQUIREMENT_LIST", null, "req-year:" + year + ":" + weekOf(today));
             count++;
@@ -416,10 +416,10 @@ public class TrainingReminderScheduler {
             Object owner = ofPosition ? row.get("matrix_id") : row.get("department_id");
             for (UserAccount person : ofPosition ? recipients.holdersAnywhere("training.matrix.manage_senior") : recipients.holders("training.matrix.manage", (UUID) row.get("department_id"))) {
                 String since = com.eqms.util.DateTimeFormatUtils.formatDate(((java.sql.Date) row.get("since")).toLocalDate());
-                notifier.sendKeyed("TRAINING_MATRIX_REVIEW_DUE", person, null, "Training: the matrix of " + row.get("name") + " is due for its yearly review",
+                notifier.sendKeyed("TRAINING_MATRIX_REVIEW_DUE", person, null, "Training: matrix review due",
                         "The effective matrix (version " + row.get("version_no") + ") has not changed since " + since + ". Review it against the job descriptions and the new documents before the annual training requirement is prepared (SOP.0003 5.3.1).",
                         "TRAINING_MATRIX_LIST", (UUID) row.get("department_id"), "matrix-review:" + owner + ":" + today.getYear() + "-" + today.get(java.time.temporal.IsoFields.WEEK_OF_WEEK_BASED_YEAR), null, null,
-                        Map.of("titleVi", "Đào tạo: ma trận đào tạo của " + row.get("name") + " đến hạn rà soát hằng năm",
+                        Map.of("titleVi", "Đào tạo: ma trận đến hạn rà soát",
                                 "messageVi", "Ma trận đào tạo hiệu lực (phiên bản " + row.get("version_no") + ") không thay đổi từ ngày " + since + ". Hãy rà soát ma trận theo bản mô tả công việc và các tài liệu mới trước khi lập yêu cầu đào tạo hằng năm (SOP.0003 5.3.1)."));
                 count++;
             }
@@ -449,12 +449,12 @@ public class TrainingReminderScheduler {
             LocalDate reviewed = ((java.sql.Date) row.get("reviewed_on")).toLocalDate();
             LocalDate dueBy = reviewed.withDayOfMonth(reviewed.lengthOfMonth());
             for (UserAccount person : recipients.holdersAnywhere("training.requirement.prepare")) {
-                notifier.sendKeyed("TRAINING_PERIODIC_REQUIREMENT_DUE", person, null, "Training: the periodic review of " + row.get("document_number") + " is done",
+                notifier.sendKeyed("TRAINING_PERIODIC_REQUIREMENT_DUE", person, null, "Training: review done",
                         "The periodic review of " + row.get("document_number") + " was recorded on " + com.eqms.util.DateTimeFormatUtils.formatDate(reviewed) + " without change. Request its periodic training in a periodic requirement of "
                                 + "the plant, prepared and approved by " + com.eqms.util.DateTimeFormatUtils.formatDate(dueBy) + " (SOP.0003 5.3.2).",
                         "TRAINING_REQUIREMENT_LIST", (UUID) row.get("department_id"), "review-done:" + row.get("review_id") + ":" + person.getId(), null, null,
                         Map.of("documentNumber", String.valueOf(row.get("document_number")),
-                                "titleVi", "Đào tạo: đã rà soát định kỳ xong " + row.get("document_number"),
+                                "titleVi", "Đào tạo: đã rà soát định kỳ",
                                 "messageVi", "Rà soát định kỳ " + row.get("document_number") + " được ghi nhận ngày " + com.eqms.util.DateTimeFormatUtils.formatDate(reviewed)
                                         + " không thay đổi. Hãy đề nghị đào tạo định kỳ trong yêu cầu đào tạo định kỳ của nhà máy, lập và duyệt trước " + com.eqms.util.DateTimeFormatUtils.formatDate(dueBy) + " (SOP.0003 5.3.2)."));
                 count++;
@@ -472,11 +472,11 @@ public class TrainingReminderScheduler {
         if (((Number) open.get("n")).intValue() == 0) return count;
         String stage = today.equals(last) ? "last" : "soon";
         for (UserAccount person : recipients.holdersAnywhere("training.requirement.prepare")) {
-            notifier.sendKeyed("TRAINING_PERIODIC_REQUIREMENT_DUE", person, null, "Training: periodic training of reviewed documents is not requested",
+            notifier.sendKeyed("TRAINING_PERIODIC_REQUIREMENT_DUE", person, null, "Training: request missing",
                     open.get("n") + " document(s) had their periodic review recorded this month and are in no approved periodic training requirement: " + open.get("numbers")
                             + ". The requirement is due by " + last + " (SOP.0003 5.3.2).",
                     "TRAINING_REQUIREMENT_LIST", null, "req-periodic:" + first.getYear() + "-" + first.getMonthValue() + ":" + stage, null, null,
-                    Map.of("titleVi", "Đào tạo: chưa đề nghị đào tạo định kỳ cho tài liệu đã rà soát",
+                    Map.of("titleVi", "Đào tạo: chưa đề nghị đào tạo",
                             "messageVi", open.get("n") + " tài liệu đã ghi nhận rà soát định kỳ trong tháng này nhưng chưa nằm trong yêu cầu đào tạo định kỳ nào được duyệt: " + open.get("numbers")
                                     + ". Yêu cầu cần hoàn tất trước " + com.eqms.util.DateTimeFormatUtils.formatDate(last) + " (SOP.0003 5.3.2)."));
             count++;
@@ -491,7 +491,7 @@ public class TrainingReminderScheduler {
         for (Map<String, Object> row : impacts.waitingByDepartment()) {
             // the Department Head, who builds the matrix, and the people who may assess when the head cannot (owner decision 2026-11-28)
             for (UserAccount person : recipients.impactAssessors((UUID) row.get("department_id"))) {
-                notifier.send("TRAINING_IMPACT_WAITING", person, null, "Training: documents wait for the matrix to be updated",
+                notifier.send("TRAINING_IMPACT_WAITING", person, null, "Training: matrix to update",
                         row.get("pending") + " new or revised document(s) of " + row.get("name") + " have no impact assessment and " + row.get("update_pending")
                                 + " need the matrix to be updated (SOP.0003 5.3.1).", "TRAINING_DOCUMENT_IMPACT_ASSESSMENT", (UUID) row.get("department_id"), "impact:" + row.get("department_id") + ":" + weekOf(today));
                 count++;
@@ -524,7 +524,7 @@ public class TrainingReminderScheduler {
             if (row.get("assignee_user_id") != null) users.findById((UUID) row.get("assignee_user_id")).ifPresent(who::add);
             else for (UserAccount holder : recipients.holders("training.job_assignment.manage", (UUID) row.get("department_id"))) if (!holder.getId().equals(row.get("person_id"))) who.add(holder);
             for (UserAccount person : who) {
-                notifier.send("TRAINING_REVIEW_CLOSE_DUE", person, null, "Training: a review is waiting for you to close it",
+                notifier.send("TRAINING_REVIEW_CLOSE_DUE", person, null, "Training: close the review",
                         "Every item of the training review " + row.get("review_no") + " of " + row.get("full_name") + " is settled and it has been waiting for more than " + readyDays + " day(s). Please check it and sign to close it.",
                         "TRAINING_PERSONNEL_REVIEW", (UUID) row.get("id"), "review-ready-due:" + row.get("id") + ":" + person.getId() + ":" + weekOf(today));
                 count++;
@@ -537,7 +537,7 @@ public class TrainingReminderScheduler {
             """, openDays)) {
             UserAccount opener = row.get("created_by") == null ? null : users.findById((UUID) row.get("created_by")).orElse(null);
             if (opener == null) continue;
-            notifier.send("TRAINING_REVIEW_OPEN_DUE", opener, null, "Training: a review still has items to do",
+            notifier.send("TRAINING_REVIEW_OPEN_DUE", opener, null, "Training: review unfinished",
                     "The training review " + row.get("review_no") + " of " + row.get("full_name") + " has been open for more than " + openDays + " day(s) and still has items to do.",
                     "TRAINING_PERSONNEL_REVIEW", (UUID) row.get("id"), "review-open-due:" + row.get("id") + ":" + weekOf(today));
             count++;

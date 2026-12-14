@@ -182,7 +182,7 @@ describe("Edit a notification", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "Save" })[0]);
     expect(await screen.findByText("Someone else changed this after you opened it.")).toBeTruthy();
     expect((screen.getByRole("textbox", { name: "In-app title" }) as HTMLInputElement).value).toBe("My change");
-    expect(toast.showToast).toHaveBeenCalledWith(expect.objectContaining({ type: "error", title: "Not saved: changed by someone else" }));
+    expect(toast.showToast).toHaveBeenCalledWith(expect.objectContaining({ type: "error", title: "Changed by others" }));
     api.getDetail.mockClear();
     fireEvent.click(screen.getByRole("button", { name: "Reload" }));
     await waitFor(() => expect(api.getDetail).toHaveBeenCalled());
@@ -556,7 +556,7 @@ describe("Edit a notification", () => {
     const sent = api.updateTemplate.mock.calls[0][2];
     expect(sent).toEqual(expect.objectContaining({ title: "Recalled: {{controlledCopyNumber}}" }));
     expect(sent).not.toHaveProperty("signatureToken");
-    await waitFor(() => expect(toast.showToast).toHaveBeenCalledWith(expect.objectContaining({ type: "success", title: "Saved" })));
+    await waitFor(() => expect(toast.showToast).toHaveBeenCalledWith(expect.objectContaining({ type: "success", title: "Changes saved" })));
   });
 
   it("refuses a placeholder the notification does not offer before anything is sent", async () => {
@@ -597,7 +597,7 @@ describe("Edit a notification", () => {
     fireEvent.change(to, { target: { value: "qa@example.test" } });
     fireEvent.click(confirm());
     await waitFor(() => expect(api.testSend).toHaveBeenCalledWith("controlled_copy.recalled", "qa@example.test", "en"));
-    await waitFor(() => expect(toast.showToast).toHaveBeenCalledWith(expect.objectContaining({ type: "success", title: "Test email sent" })));
+    await waitFor(() => expect(toast.showToast).toHaveBeenCalledWith(expect.objectContaining({ type: "success", title: "Test e-mail sent" })));
   });
 
   it("offers no test mail for a notification that has no email, or to a person who may not manage it", async () => {

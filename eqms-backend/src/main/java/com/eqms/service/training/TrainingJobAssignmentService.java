@@ -567,7 +567,7 @@ public class TrainingJobAssignmentService {
                 actor.getId(), request.assignorTitle() == null || request.assignorTitle().isBlank() ? actor.getPosition() : request.assignorTitle().trim(), signature, eligibility.get("matrixVersionId"), snapshot, id);
         audit.logAs(actor, TYPE, auditCode(id), id, "TRAINING_JOB_ASSIGNED", "DRAFT", "PENDING_RECEIVER", complete ? "Matrix training complete" : "Exception approved: " + j.get("exception_reason"),
                 java.util.List.of(com.eqms.util.AuditChanges.of("Basis",null,complete ? "Matrix training complete" : "Exception approved")));
-        users.findById((UUID) j.get("person_user_id")).ifPresent(person -> notifier.send("TRAINING_JOB_WAITING", person, actor, "Training: a job assignment waits for you",
+        users.findById((UUID) j.get("person_user_id")).ifPresent(person -> notifier.send("TRAINING_JOB_WAITING", person, actor, "Training: job to accept",
                 actor.getFullName() + " assigned you a position. Please read and accept it.", TYPE, id, null));
         return get(actor, id);
     }

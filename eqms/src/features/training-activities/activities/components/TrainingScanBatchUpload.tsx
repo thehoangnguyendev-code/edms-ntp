@@ -26,10 +26,10 @@ export function TrainingScanBatchUpload({ activityId, onDone }: { activityId: st
     try {
       const answer = await trainingFilesApi.uploadScanBatch(activityId, file, (percent) => setSending({ file, percent }));
       setResult(answer);
-      showToast({ type: answer.unrecognisedPages.length > 0 ? "warning" : "success", title: trFormat("{count} file(s) stored", { count: answer.stored }), message: answer.unrecognisedPages.length > 0 ? trFormat("{count} page(s) not recognised", { count: answer.unrecognisedPages.length }) : "" });
+      showToast({ type: answer.unrecognisedPages.length > 0 ? "warning" : "success", title: trFormat("{count} file(s) stored", { count: answer.stored }), message: answer.unrecognisedPages.length > 0 ? trFormat("{count} page(s) not recognised. Check them before going on.", { count: answer.unrecognisedPages.length }) : tr("All pages of the scan were recognised.") });
       onDone();
     } catch (e) {
-      showToast({ type: "error", title: tr("The scans were not uploaded"), message: trainingError(e) });
+      showToast({ type: "error", title: tr("Upload failed"), message: trainingError(e) });
     } finally {
       setSending(undefined);
     }

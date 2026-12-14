@@ -40,7 +40,7 @@ export function TrainingScanReviewModal({ activityId, personId, personName, evid
     try {
       saveBlob(await trainingFilesApi.personEvidenceFile(personId, activityId, evidence.id, false), fileName);
     } catch (e) {
-      showToast({ type: "error", title: tr("The file could not be downloaded"), message: trainingError(e) });
+      showToast({ type: "error", title: tr("Download failed"), message: trainingError(e) });
     }
   };
 

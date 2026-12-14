@@ -272,8 +272,8 @@ export function ReportTemplateEditor({ approve = false }: { approve?: boolean })
       decided.current = true;
       showToast({
         type: "success",
-        title: action === "approve" ? tr("Report Template Approved") : tr("Report Template Rejected"),
-        message: action === "approve" ? tr("The revision is approved and can run.") : tr("Its author is told, in the application and by e-mail, with your reason."),
+        title: action === "approve" ? tr("Template approved") : tr("Template rejected"),
+        message: action === "approve" ? tr("The report template revision is approved and can run.") : tr("The author is told your reason, in the application and by e-mail."),
       });
       navigate(detailsPath, { replace: true });
     } catch (error) {

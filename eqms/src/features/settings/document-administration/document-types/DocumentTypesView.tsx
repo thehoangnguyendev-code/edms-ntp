@@ -183,14 +183,14 @@ export const DocumentTypesView: React.FC = () => {
       reload();
       showToast({
         type: "success",
-        title: updated.isActive ? "Document Type Activated" : "Document Type Deactivated",
-        message: `Document type "${updated.name}" was ${updated.isActive ? "activated" : "deactivated"} successfully.`,
+        title: updated.isActive ? tr("Document type activated") : tr("Document type deactivated"),
+        message: updated.isActive ? trFormat("Document type \"{name}\" can now be selected.", { name: updated.name }) : trFormat("Document type \"{name}\" can no longer be selected.", { name: updated.name }),
       });
     } catch (error) {
       setShowToggleModal(false);
       showToast({
         type: "error",
-        title: tr("Document Type Status Update Failed"),
+        title: tr("Status not changed"),
         message: extractApiMessage(error, "Unable to update document type status."),
       });
     } finally {

@@ -4,7 +4,7 @@ import { ESignatureModal } from "@/components/ui/esign-modal/ESignatureModal";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { useToast } from "@/components/ui/toast";
 import { settingsApi } from "@/api/settings";
-import { tr } from "@/i18n";
+import { tr, trFormat } from "@/i18n";
 
 interface ResetMfaModalProps {
   isOpen: boolean;
@@ -32,7 +32,7 @@ export const ResetMfaModal: React.FC<ResetMfaModalProps> = ({ isOpen, onClose, u
   const sign = async (data: { signatureToken: string; reason: string }) => {
     // a refusal is thrown on purpose: the signature window shows it and keeps the reason the administrator typed
     await settingsApi.resetUserMfa(userId, { reason: data.reason.trim(), signatureToken: data.signatureToken });
-    showToast({ type: "success", title: "MFA reset", message: `${userName} was signed out everywhere and is told by e-mail. They set up multi-factor authentication again at the next sign-in.` });
+    showToast({ type: "success", title: tr("MFA reset"), message: trFormat("{name} was signed out everywhere, told by e-mail, and sets up MFA at the next sign-in.", { name: userName }) });
     onSuccess?.();
     setESignOpen(false);
     onClose();

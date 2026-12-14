@@ -394,7 +394,7 @@ public class TrainingLegacyEvidenceService {
     private void tellDepartment(UserAccount actor, DocumentRecord document, UUID departmentId, List<String> done) {
         for (UserAccount head : recipients.holders("training.document_impact.manage", departmentId)) {
             if (head.getId().equals(actor.getId())) continue;
-            notifier.send("TRAINING_LEGACY_IMPORTED", head, actor, "Training: a document was imported from paper",
+            notifier.send("TRAINING_LEGACY_IMPORTED", head, actor, "Training: paper import",
                     document.getDocumentNumber() + " was imported from paper (" + String.join(", ", done) + "). Check which positions must be trained on it and the training matrix.",
                     TYPE, document.getId(), "legacy-import:" + document.getId() + ":" + head.getId());
         }

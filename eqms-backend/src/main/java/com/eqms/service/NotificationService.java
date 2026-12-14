@@ -674,8 +674,10 @@ public class NotificationService {
                     if (!entry.getValue().isNull()) values.put(entry.getKey(), entry.getValue().asText(""));
                 });
             }
-            String renderedTitle = renderWording(wording.getTitle(), values);
-            String renderedMessage = renderWording(wording.getSummary(), values);
+            // what is kept with the notification holds the long title of the e-mail as well as the short one of the bell
+            Map<String, String> shown = NotificationDispatcher.withInAppTitle(values);
+            String renderedTitle = renderWording(wording.getTitle(), shown);
+            String renderedMessage = renderWording(wording.getSummary(), shown);
             return new String[]{StringUtils.hasText(renderedTitle) ? renderedTitle : title,
                     StringUtils.hasText(renderedMessage) ? renderedMessage : message};
         } catch (RuntimeException ignored) {

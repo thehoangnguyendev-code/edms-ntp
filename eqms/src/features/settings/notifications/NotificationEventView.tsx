@@ -444,15 +444,15 @@ export const NotificationEventView: React.FC<{
         try {
           await vietnamese.publish(englishPublished);
         } catch (e) {
-          showToast({ type: "error", title: tr("Vietnamese wording not saved"), message: getApiErrorMessage(e, "The wording could not be saved.") });
+          showToast({ type: "error", title: tr("Wording not saved"), message: getApiErrorMessage(e, "The wording could not be saved.") });
           if (dirty) await load();
           return;
         }
       }
       showToast({
         type: "success",
-        title: "Saved",
-        message: tr("The change is saved and recorded in the Audit Trail."),
+        title: tr("Changes saved"),
+        message: tr("The notification was saved and recorded in the Audit Trail."),
       });
       await load();
     } catch (e) {
@@ -460,7 +460,7 @@ export const NotificationEventView: React.FC<{
       showToast({
         type: "error",
         title: isChangedByOthers(e)
-          ? tr("Not saved: changed by someone else")
+          ? tr("Changed by others")
           : "Not saved",
         message: getApiErrorMessage(e, "The wording could not be saved."),
       });
@@ -492,14 +492,14 @@ export const NotificationEventView: React.FC<{
       await notificationPolicyApi.testSend(eventCode, testTo.trim(), language);
       showToast({
         type: "success",
-        title: tr("Test email sent"),
-        message: `The saved email was sent to ${testTo.trim()}.`,
+        title: tr("Test e-mail sent"),
+        message: trFormat("The saved e-mail was sent to {email}.", { email: testTo.trim() }),
       });
       setTesting(false);
     } catch (e) {
       showToast({
         type: "error",
-        title: tr("Test email not sent"),
+        title: tr("E-mail not sent"),
         message: getApiErrorMessage(e, "The test email could not be sent."),
       });
     } finally {
@@ -607,7 +607,7 @@ export const NotificationEventView: React.FC<{
       {tr("Back")}
     </Button>
   );
-  // the same buttons above and under the screen, so that they are at hand wherever the person is on a long page
+  // the commands of the screen, at its foot
   const actionButtons = (
     <>
       {!isEmail ? (
@@ -684,12 +684,7 @@ export const NotificationEventView: React.FC<{
       <PageHeader
         title={title}
         breadcrumbItems={breadcrumb(navigate, !canManage, channel)}
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            {backButton}
-            {actionButtons}
-          </div>
-        }
+        actions={backButton}
       />
 
       {changedByOthers ? (
@@ -997,7 +992,7 @@ export const NotificationEventView: React.FC<{
         </div>
       </div>
 
-      {/* the actions at the foot, as on a document: the same buttons as in the header */}
+      {/* the actions at the foot, as on a document */}
       <div className="flex flex-wrap items-center gap-2 md:gap-3">
         {actionButtons}
       </div>

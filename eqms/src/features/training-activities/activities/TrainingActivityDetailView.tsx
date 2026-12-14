@@ -221,23 +221,23 @@ type Dialog =
   | undefined;
 
 /** What the toast says once a signed action is done (the title of the signing window says what is about to be done). */
-const SIGNED_DONE: Record<string, string> = {
-  TRAINING_LIST_VERIFIED: "Attendee list confirmed",
-  TRAINING_READER_EXCUSED: "Recorded as unable to read. Offer a supplementary training from the activity.",
-  TRAINING_CONTENT_APPROVED: "Training content approved",
-  TRAINING_TRAINER_EXCEPTION_APPROVED: "Trainer exception approved",
-  TRAINING_ACTIVITY_NOTIFIED: "Participants notified",
-  TRAINING_ATTENDANCE_SENT: "Attendance list sent to QA",
-  TRAINING_RESULTS_FINISHED: "Training finished",
-  TRAINING_SESSION_STARTED: "Training started",
-  TRAINING_READ_CONFIRMED: "Self-reading confirmed",
-  TRAINING_READ_VERIFIED: "Self-reading verified",
-  TRAINING_SUBMITTED_FOR_CONFIRMATION: "Results sent to QA",
-  TRAINING_COMPLETED: "Training completed",
-  TRAINING_CONTENT_REOPENED: "Training content reopened",
-  TRAINING_RETURNED_FOR_CORRECTION: "Results returned for correction",
-  TRAINING_ACTIVITY_CANCELLED: "Training activity cancelled",
-  TRAINING_SESSION_CANCELLED: "Training session cancelled",
+const SIGNED_DONE: Record<string, [title: string, message: string]> = {
+  TRAINING_LIST_VERIFIED: ["Attendee list confirmed", "The attendee list of training {number} was confirmed."],
+  TRAINING_READER_EXCUSED: ["Recorded as unable to read", "Offer a supplementary training from training {number}."],
+  TRAINING_CONTENT_APPROVED: ["Content approved", "The content of training {number} was approved."],
+  TRAINING_TRAINER_EXCEPTION_APPROVED: ["Exception approved", "The trainer exception of training {number} was approved."],
+  TRAINING_ACTIVITY_NOTIFIED: ["Participants notified", "Invitations to training {number} are being sent."],
+  TRAINING_ATTENDANCE_SENT: ["Sent to QA", "The attendance list of training {number} was sent to QA."],
+  TRAINING_RESULTS_FINISHED: ["Training finished", "Training {number} was marked as finished."],
+  TRAINING_SESSION_STARTED: ["Training started", "Training {number} has started."],
+  TRAINING_READ_CONFIRMED: ["Reading confirmed", "Your self-reading for training {number} was confirmed."],
+  TRAINING_READ_VERIFIED: ["Reading verified", "The self-reading of training {number} was verified."],
+  TRAINING_SUBMITTED_FOR_CONFIRMATION: ["Sent to QA", "The results of training {number} are waiting for QA."],
+  TRAINING_COMPLETED: ["Training completed", "Training {number} is completed and recorded."],
+  TRAINING_CONTENT_REOPENED: ["Content reopened", "The content of training {number} can be changed again."],
+  TRAINING_RETURNED_FOR_CORRECTION: ["Returned for correction", "The results of training {number} were returned for correction."],
+  TRAINING_ACTIVITY_CANCELLED: ["Training cancelled", "Training {number} was cancelled."],
+  TRAINING_SESSION_CANCELLED: ["Session cancelled", "A session of training {number} was cancelled."],
 };
 
 interface SignRequest {
@@ -347,7 +347,7 @@ export function TrainingActivityDetailView({
   /** Runs a command; the answer is the new state of the activity. */
   const run = async (
     action: () => Promise<TrainingActivityDetail>,
-    done: string,
+    done: [title: string, message: string],
   ) => {
     setBusy(true);
     try {
@@ -355,15 +355,15 @@ export function TrainingActivityDetailView({
       await load();
       showToast({
         type: "success",
-        title: done,
-        message: activity?.trainingNumber ?? "",
+        title: tr(done[0]),
+        message: trFormat(done[1], { number: activity?.trainingNumber ?? "" }),
       });
       setDialog(undefined);
       return true;
     } catch (e) {
       showToast({
         type: "error",
-        title: tr("The action was not done"),
+        title: tr("Action failed"),
         message: trainingError(e),
       });
       return false;
@@ -628,7 +628,7 @@ export function TrainingActivityDetailView({
             onClick={() =>
               void run(
                 () => trainingActivitiesApi.setPlannedAbsence(p.id, ""),
-                "Absence cleared",
+                ["Absence cleared", "The planned absence was removed from training {number}."],
               )
             }
           >
@@ -714,7 +714,7 @@ export function TrainingActivityDetailView({
             variant="outline-emerald"
             disabled={busy}
             title={p.lastReadReminderAt ? `Last reminded ${when(p.lastReadReminderAt)}` : tr("Send an e-mail and a notice asking this person to read and sign")}
-            onClick={() => run(() => trainingActivitiesApi.remindRead(p.id), `Reminder sent to ${p.fullName}`)}
+            onClick={() => run(() => trainingActivitiesApi.remindRead(p.id), ["Reminder sent", trFormat("{name} was reminded to read.", { name: p.fullName })])}
           >
             {tr("Send Reminder")}
           </Button>
@@ -995,12 +995,12 @@ export function TrainingActivityDetailView({
       <TrainingPrintedPacks
         activity={activity}
         onChanged={() =>
-          void run(() => trainingActivitiesApi.get(activity.id), "Updated")
+          void run(() => trainingActivitiesApi.get(activity.id), ["Page refreshed", "Training {number} shows the latest information."])
         }
       />
       {mode === "prepare" && caps?.adjustPlan && (
         <div className="flex flex-wrap items-center gap-2">
-          <Button size="sm" variant="outline-emerald" loading={busy} onClick={() => void run(async () => { await trainingPreparationApi.fillIn(activity.id); return trainingActivitiesApi.get(activity.id); }, tr("Preparation filled in from the record"))}>
+          <Button size="sm" variant="outline-emerald" loading={busy} onClick={() => void run(async () => { await trainingPreparationApi.fillIn(activity.id); return trainingActivitiesApi.get(activity.id); }, ["Preparation filled in", "Training {number} was filled in from the record."])}>
             {tr("Fill in from the record")}
           </Button>
           <span className="text-xs text-slate-500">{tr("The room, the materials and the notice are ticked when the record already shows them. A line you set yourself is not changed.")}</span>
@@ -1181,7 +1181,7 @@ export function TrainingActivityDetailView({
         {inv.notSent > 0 ? trFormat(", {n} not sent (no e-mail address or the notice is switched off)", { n: String(inv.notSent) }) : ""}
       </span>
       {caps?.resendNotifications && (
-        <Button size="sm" variant="outline-emerald" className="whitespace-nowrap" loading={busy} onClick={() => void run(() => trainingActivitiesApi.resendNotifications(activity.id), tr("Invitations are being sent again"))}>
+        <Button size="sm" variant="outline-emerald" className="whitespace-nowrap" loading={busy} onClick={() => void run(() => trainingActivitiesApi.resendNotifications(activity.id), ["Sending invitations", "Invitations to training {number} are being sent again."])}>
           {tr("Send again to those not reached")}
         </Button>
       )}
@@ -1596,7 +1596,7 @@ export function TrainingActivityDetailView({
       tone: "blue",
     },
   ];
-  const refreshActivity = () => void run(() => trainingActivitiesApi.get(activity.id), "Updated");
+  const refreshActivity = () => void run(() => trainingActivitiesApi.get(activity.id), ["Page refreshed", "Training {number} shows the latest information."]);
   const wsContent = !workspace ? null : !wsSession ? (
     <p role="alert" className="text-sm text-red-700">
       {tr("This session was not found in the training activity.")}
@@ -1788,7 +1788,7 @@ export function TrainingActivityDetailView({
                     : undefined,
                   vendorRef: external ? form.vendorRef.trim() : undefined,
                 }),
-              "Changes saved",
+              ["Changes saved", "Training {number} was updated."],
             ).then((ok) => {
               if (ok) setDraft(undefined);
             })
@@ -1953,7 +1953,7 @@ export function TrainingActivityDetailView({
               // The training of the session starts here: signed for the first session of a notified activity, at once for a later session.
               if (wsSession && sessionNotStarted(wsSession) && caps?.hold) {
                 // the activity was started by Start Training (signed); a session of an activity in progress starts here, with no signature
-                void run(async () => { const started = await trainingActivitiesApi.holdSession(wsSession.id); setTab(id); return started; }, "Training started");
+                void run(async () => { const started = await trainingActivitiesApi.holdSession(wsSession.id); setTab(id); return started; }, ["Training started", "Training {number} has started."]);
                 return;
               }
             }
@@ -2141,7 +2141,7 @@ export function TrainingActivityDetailView({
                   busy={busy}
                   canCopyPeople
                   addNote={activity.listPreparedBy ? tr("The attendee list is confirmed. Adding a session opens it again: add the people of the new session, then confirm the list again.") : undefined}
-                  onRepeat={(sessionId, dates) => run(() => trainingActivitiesApi.repeatSession(sessionId, dates), "Sessions added")}
+                  onRepeat={(sessionId, dates) => run(() => trainingActivitiesApi.repeatSession(sessionId, dates), ["Sessions added", "New sessions were added to training {number}."])}
                   initialTopic={activity.documentNumber ? `${activity.documentNumber} ${activity.documentName ?? ""}`.trim() : activity.requirementTopic?.topicText}
                   documentRevisionId={activity.documentNumber ? (activity.revisionId ?? undefined) : (activity.requirementTopic?.documentRevisionId ?? undefined)}
                   defaultForm={sessionDefaults ? { method: sessionDefaults.method, assessmentMethod: sessionDefaults.assessmentMethod, instructor: "INTERNAL", trainerUserId: sessionDefaults.trainerUserId ?? "" } : undefined}
@@ -2153,7 +2153,7 @@ export function TrainingActivityDetailView({
                         ? trFormat("No session yet. Press Add session: it starts with the topic of training requirement {requestNo}.", { requestNo: activity.requirementTopic.requestNo })
                         : tr("No session yet. Press Add session to add the first one.")
                   }
-                  onSave={(body, options) => run(() => trainingActivitiesApi.addSession(activity.id, { ...body, copyPeopleFrom: options.copyPeopleFrom }), "Session added")}
+                  onSave={(body, options) => run(() => trainingActivitiesApi.addSession(activity.id, { ...body, copyPeopleFrom: options.copyPeopleFrom }), ["Session added", "A session was added to training {number}."])}
                 >
                   {/* The paper pack and the preparation are tools of the person who organises: they are shown where that person works (planning, and before the first session is held);
                       elsewhere they would only be read, and the prints are in the Audit Trail. */}
@@ -2212,7 +2212,7 @@ export function TrainingActivityDetailView({
                             activity.id,
                             body,
                           ),
-                        "Participants added",
+                        ["People added", "The participants were added to training {number}."],
                       )
                     }
                   />
@@ -2231,7 +2231,7 @@ export function TrainingActivityDetailView({
                   onChanged={() =>
                     void run(
                       () => trainingActivitiesApi.get(activity.id),
-                      "Updated",
+                      ["Page refreshed", "Training {number} shows the latest information."],
                     )
                   }
                 />
@@ -2259,7 +2259,7 @@ export function TrainingActivityDetailView({
               activity={activity}
               part={tab}
               canExempt={Boolean(caps?.setContentExemptions)}
-              onExempt={(body) => run(() => trainingActivitiesApi.setContentExemptions(activity.id, body), "Saved")}
+              onExempt={(body) => run(() => trainingActivitiesApi.setContentExemptions(activity.id, body), ["Changes saved", "Training {number} was updated."])}
             />
           )}
           {(tab === "materials" || tab === "assessment") && (
@@ -2307,7 +2307,7 @@ export function TrainingActivityDetailView({
           external={external}
           busy={busy}
           onClose={() => setDialog(undefined)}
-          onSave={(change) => void run(() => trainingActivitiesApi.updateSession(dialog.session.id, change), "Session changed")}
+          onSave={(change) => void run(() => trainingActivitiesApi.updateSession(dialog.session.id, change), ["Session saved", "A session of training {number} was updated."])}
         />
       )}
       {dialog?.type === "cancelSession" && (
@@ -2337,7 +2337,7 @@ export function TrainingActivityDetailView({
           confirmText="Save"
           busy={busy}
           onClose={() => setDialog(undefined)}
-          onSave={(reason) => run(() => trainingActivitiesApi.setGmp(activity.id, !activity.isGmp, reason), tr("Saved"))}
+          onSave={(reason) => run(() => trainingActivitiesApi.setGmp(activity.id, !activity.isGmp, reason), ["Changes saved", "Training {number} was updated."])}
         />
       )}
       {dialog?.type === "reopenContent" && (
@@ -2410,7 +2410,7 @@ export function TrainingActivityDetailView({
             run(async () => {
               await trainingExamApi.release(dialog.participant.id, reason);
               return trainingActivitiesApi.get(activity.id);
-            }, "Test released")
+            }, ["Test released", "The participant of training {number} can now take the test."])
           }
         />
       )}
@@ -2428,7 +2428,7 @@ export function TrainingActivityDetailView({
                   reason,
                   moveDueDate,
                 ),
-              "Session postponed",
+              ["Session postponed", "A session of training {number} was moved to a new date."],
             )
           }
         />
@@ -2446,7 +2446,7 @@ export function TrainingActivityDetailView({
                   state,
                   reason,
                 ),
-              "Attendance recorded",
+              ["Attendance recorded", "Attendance for training {number} was saved."],
             )
           }
         />
@@ -2464,7 +2464,7 @@ export function TrainingActivityDetailView({
                   state,
                   reason,
                 ),
-              "Attendance corrected",
+              ["Attendance corrected", "The attendance correction for training {number} was saved."],
             )
           }
         />
@@ -2483,7 +2483,7 @@ export function TrainingActivityDetailView({
                   max,
                   remarks,
                 ),
-              "Result recorded",
+              ["Result recorded", "The result for training {number} was saved."],
             )
           }
         />
@@ -2495,7 +2495,7 @@ export function TrainingActivityDetailView({
           initialSecondId={activity.approverPlan?.secondUserId}
           busy={busy}
           onClose={() => setDialog(undefined)}
-          onSave={(firstId, secondId) => run(() => trainingActivitiesApi.saveApprovers(activity.id, firstId, secondId), "Approvers saved")}
+          onSave={(firstId, secondId) => run(() => trainingActivitiesApi.saveApprovers(activity.id, firstId, secondId), ["Approvers saved", "The approvers of training {number} were updated."])}
         />
       )}
       {dialog?.type === "trainerException" && (
@@ -2511,7 +2511,7 @@ export function TrainingActivityDetailView({
                 approver,
               );
               return trainingActivitiesApi.get(activity.id);
-            }, "Exception requested")
+            }, ["Exception requested", "The trainer exception of training {number} is waiting for approval."])
           }
         />
       )}
@@ -2530,7 +2530,7 @@ export function TrainingActivityDetailView({
                 reason,
               );
               return trainingActivitiesApi.get(activity.id);
-            }, "Exception rejected")
+            }, ["Exception rejected", "The trainer exception of training {number} was rejected."])
           }
         />
       )}
@@ -2549,7 +2549,7 @@ export function TrainingActivityDetailView({
                   dialog.participant.id,
                   reason,
                 ),
-              "Person removed",
+              ["Person removed", "The person was removed from training {number}."],
             )
           }
         />
@@ -2567,7 +2567,7 @@ export function TrainingActivityDetailView({
                   role,
                   reason,
                 ),
-              "Participation saved",
+              ["Participation saved", "The participation in training {number} was updated."],
             )
           }
         />
@@ -2586,7 +2586,7 @@ export function TrainingActivityDetailView({
                   dialog.participant.id,
                   reason,
                 ),
-              "Marked absent",
+              ["Marked absent", "The person was marked absent for training {number}."],
             )
           }
         />
@@ -2610,7 +2610,7 @@ export function TrainingActivityDetailView({
               );
               navigate(`/training-management/activities/${created.id}/edit`);
               return created;
-            }, "Supplementary training created")
+            }, ["Training created", "A supplementary training was created from training {number}."])
           }
         />
       )}
@@ -2619,7 +2619,7 @@ export function TrainingActivityDetailView({
         onClose={() => setSign(undefined)}
         onConfirm={async (data: { signatureToken: string; reason?: string }) => {
           if (!sign) return;
-          const ok = await run(() => sign.run(data.signatureToken, data.reason), SIGNED_DONE[sign.meaningCode] ?? sign.title);
+          const ok = await run(() => sign.run(data.signatureToken, data.reason), SIGNED_DONE[sign.meaningCode] ?? [sign.title, "Training {number} was updated."]);
           if (ok) setSign(undefined);
         }}
         actionTitle={sign?.title}

@@ -27,7 +27,7 @@ export function DashboardRoleDefaults() {
     try {
       const [options, layouts] = await Promise.all([api.get<Role[]>('/dashboard/layout/roles/options'), api.get<RoleLayout[]>('/dashboard/layout/roles')]);
       setRoles(options.data); setSaved(layouts.data);
-    } catch { showToast({ type: 'error', title: tr('Unable to load dashboard defaults'), message: tr('Please try again.') }); }
+    } catch { showToast({ type: 'error', title: tr("Defaults not loaded"), message: tr('Please try again.') }); }
   };
   useEffect(() => { void load(); }, []);
   const select = (id: string) => {
@@ -52,8 +52,8 @@ export function DashboardRoleDefaults() {
     setSaving(true);
     try {
       await api.put(`/dashboard/layout/roles/${selected}`, { priority, layout: { widgets: [...flowLayout(items.filter((item) => item.visible)), ...items.filter((item) => !item.visible).map((item) => ({ ...item, x: 0, y: 0 }))].map(toSavedWidget) } });
-      await load(); showToast({ type: 'success', title: tr('Dashboard defaults saved'), message: 'The access profile defaults have been updated.' });
-    } catch { showToast({ type: 'error', title: tr('Unable to save dashboard defaults'), message: tr('Please try again.') }); }
+      await load(); showToast({ type: 'success', title: tr("Defaults saved"), message: tr("The dashboard defaults of the access profiles were updated.") });
+    } catch { showToast({ type: 'error', title: tr("Defaults not saved"), message: tr('Please try again.') }); }
     finally { setSaving(false); }
   };
   return <section className="space-y-3 border-t border-slate-100 pt-4">

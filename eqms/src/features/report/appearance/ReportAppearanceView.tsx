@@ -97,7 +97,7 @@ export const ReportAppearanceView: React.FC = () => {
       if (isNew) {
         const created = await reportAppearanceApi.create(value.name, value.appearance, startFrom === STANDARD ? undefined : startFrom);
         setShowSaveModal(false);
-        showToast({ type: "success", title: tr("Appearance created"), message: tr("It is Inactive: activate it from the list when it is ready.") });
+        showToast({ type: "success", title: tr("Appearance created"), message: tr("It is Inactive. Activate it from the list when it is ready.") });
         navigate(`/settings/report-appearance/${created.id}`, { replace: true });
         return;
       }
@@ -105,7 +105,7 @@ export const ReportAppearanceView: React.FC = () => {
       setValue(saved);
       setOriginal(JSON.parse(JSON.stringify(saved)));
       setShowSaveModal(false);
-      showToast({ type: "success", title: tr("Changes saved"), message: tr("The report appearance has been updated.") });
+      showToast({ type: "success", title: tr("Changes saved"), message: tr("The report appearance was updated.") });
     } catch (saveError) {
       setShowSaveModal(false);
       showToast({ type: "error", title: tr("Save failed"), message: reportError(saveError) });

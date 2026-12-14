@@ -53,7 +53,7 @@ export function TrainingPreparationBlock({ activityId, sessionId, canManage, pap
     try {
       setSessions(await trainingPreparationApi.update(sid, itemCode, { status: ready ? "DONE" : "PENDING" }));
     } catch (e) {
-      showToast({ type: "error", title: tr("The change was not saved"), message: trainingError(e) });
+      showToast({ type: "error", title: tr("Not saved"), message: trainingError(e) });
     } finally {
       setBusy(false);
     }
@@ -65,7 +65,7 @@ export function TrainingPreparationBlock({ activityId, sessionId, canManage, pap
     try {
       setSessions(await trainingPreparationApi.update(sid, item.itemCode, { status: item.status, assignedDepartmentId: departmentId || null }));
     } catch (e) {
-      showToast({ type: "error", title: tr("The change was not saved"), message: trainingError(e) });
+      showToast({ type: "error", title: tr("Not saved"), message: trainingError(e) });
     } finally {
       setBusy(false);
     }

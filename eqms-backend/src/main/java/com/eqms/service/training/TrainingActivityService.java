@@ -1934,7 +1934,7 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
                 String fileName = list == null ? null : String.valueOf(list.get("name"));
                 for (UserAccount receiver : toTell.values()) {
                     if (receiver.getId().equals(actor.getId())) continue;
-                    notifier.send("TRAINING_ATTENDANCE_SENT", receiver, actor, "Training: attendance list received",
+                    notifier.send("TRAINING_ATTENDANCE_SENT", receiver, actor, "Training: attendance received",
                             actor.getFullName() + " sent the attendance list of " + trainingLabel + " to QA. "
                                     + (pdf != null ? "The list (APD.0117) is attached to the e-mail as a PDF. " : "")
                                     + "QA confirms the training next; Document Control completes the training of the revision after that.",
@@ -2014,7 +2014,7 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
             if (activity.get("organizer_department_id") != null) told.addAll(jdbc.queryForList("select department_head_id from departments where id = ? and department_head_id is not null", UUID.class, activity.get("organizer_department_id")));
             for (UUID personId : told) {
                 if (personId.equals(actor.getId())) continue;
-                users.findById(personId).ifPresent(person -> notifier.send("TRAINING_REQUIREMENT_LINE_MOVED", person, actor, "Training requirement: a line moved to another month",
+                users.findById(personId).ifPresent(person -> notifier.send("TRAINING_REQUIREMENT_LINE_MOVED", person, actor, "Training: line moved",
                         label(activity) + " in " + line.get("request_no") + " moves from " + approvedMonth.getMonth() + " " + approvedMonth.getYear() + " (approved) to " + newMonth.getMonth() + " " + newMonth.getYear() + ". Reason: " + reason
                                 + (beyond ? " This is later than the month after the approved one that SOP.0003 5.3.6 names." : ""),
                         "TRAINING_REQUIREMENT", (UUID) line.get("requirement_id"), null));
@@ -2436,7 +2436,7 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         String on = com.eqms.util.DateTimeFormatUtils.display(completedOn);
         tell("TRAINING_COMPLETED", actor, organizersOf(activity), "Training: completed", actor.getFullName() + " confirmed that the training " + label(activity) + " is completed on " + on + ".", id);
         tell("TRAINING_RECORDED", actor, jdbc.queryForList("select distinct person_user_id from training_records where activity_id = ? and person_user_id is not null", UUID.class, id),
-                "Training: recorded in your training record", "The training " + label(activity) + " is confirmed as completed on " + on + " and is written in your personal training record.", id);
+                "Training: recorded", "The training " + label(activity) + " is confirmed as completed on " + on + " and is written in your personal training record.", id);
         tellDocumentControl(actor, activity, id, on);
         tellQaWhenLate(actor, activity, id, completedOn);
         return get(actor, id);
@@ -2454,7 +2454,7 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         for (UserAccount receiver : attendanceReceivers(activity)) toTell.putIfAbsent(receiver.getId(), receiver);
         for (UserAccount qa : toTell.values()) {
             if (qa.getId().equals(actor.getId())) continue;
-            notifier.sendKeyed("TRAINING_COMPLETED_LATE", qa, actor, "Training: completed after the 10-day term",
+            notifier.sendKeyed("TRAINING_COMPLETED_LATE", qa, actor, "Training: completed late",
                     "The training " + label(activity) + " was confirmed as completed on " + com.eqms.util.DateTimeFormatUtils.display(completedOn) + ", after the term of " + com.eqms.util.DateTimeFormatUtils.display(due)
                             + " (10 days from the approval of the document, SOP.0003 5.1.3).", "TRAINING_ACTIVITY", id, "completed-late:" + id + ":" + qa.getId(), null, null,
                     Map.of("trainingLabel", label(activity), "completedOn", com.eqms.util.DateTimeFormatUtils.display(completedOn), "dueDate", com.eqms.util.DateTimeFormatUtils.display(due)));
@@ -2476,7 +2476,7 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         for (Map<String, Object> revision : waiting) {
             UUID revisionId = (UUID) revision.get("id");
             for (UserAccount completer : completers) {
-                notifier.send("TRAINING_REVISION_READY", completer, actor, "Training confirmed: complete the training of the revision",
+                notifier.send("TRAINING_REVISION_READY", completer, actor, "Training: confirm completion",
                         "QA confirmed that the training " + label(activity) + " is completed on " + on + ". Revision " + revision.get("document_number") + " " + revision.get("revision_number")
                                 + " is waiting in Document Control: open it and complete its training.",
                         "DOCUMENT_REVISION_TRAINING", revisionId, "revision-ready:" + revisionId + ":" + completer.getId());
@@ -3127,13 +3127,13 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
             if (known != null) {
                 Map<String, String> removed = new java.util.LinkedHashMap<>(vars);
                 removed.put("newTrainerName", current == null ? vars.get("trainerName") : trainerName(current, null));
-                mailSession("TRAINING_TRAINER_REMOVED", actor, known, "Training: you are no longer the trainer of " + no,
+                mailSession("TRAINING_TRAINER_REMOVED", actor, known, "Training: trainer removed",
                         "You are no longer the trainer of " + no + " of " + activity.get("training_number") + ". " + removed.get("newTrainerName") + " takes the session over.", id, removed);
             }
             if (current != null) {
                 Map<String, String> assigned = new java.util.LinkedHashMap<>(vars);
                 assigned.put("previousTrainerName", known == null ? "-" : trainerName(known, null));
-                mailSession("TRAINING_TRAINER_ASSIGNED", actor, current, "Training: you are the trainer of " + no,
+                mailSession("TRAINING_TRAINER_ASSIGNED", actor, current, "Training: you are a trainer",
                         "You are the trainer of " + no + " of " + activity.get("training_number") + " on " + vars.get("sessionDate") + ", " + vars.get("venue") + ".", id, assigned);
             }
             jdbc.update("update training_sessions set notified_trainer_id = ? where id = ?", current, sessionId);

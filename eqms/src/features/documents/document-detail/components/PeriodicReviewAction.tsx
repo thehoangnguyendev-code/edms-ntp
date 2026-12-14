@@ -50,14 +50,14 @@ export function PeriodicReviewAction({ documentId, documentNumber, documentName,
       setOpen(false);
       showToast({
         type: "success",
-        title: tr("Periodic review recorded"),
+        title: tr("Review recorded"),
         message: done.needsChange ? tr("A change is needed: open the next revision with Edit Revision for Upgrade.") : trFormat("The review date is now {date}.", { date: displayDate(`${done.newReviewDate}T00:00:00`) }),
         duration: 5000,
       });
       await onDone();
     } catch (error) {
       setSigning(false);
-      showToast({ type: "error", title: tr("The periodic review was not recorded"), message: getApiErrorMessage(error, tr("Try again, or check the document.")) });
+      showToast({ type: "error", title: tr("Review not recorded"), message: getApiErrorMessage(error, tr("Try again, or check the document.")) });
     }
   };
 

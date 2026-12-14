@@ -1,4 +1,4 @@
-import { trFormat as __ariaTrFormat } from "@/i18n";
+import { trFormat as __ariaTrFormat, trFormat } from "@/i18n";
 import { sessionStarted } from "@/api/trainingActivities";
 import { statusChange } from "@/utils/labels/trainingLabels";
 import { useState } from "react";
@@ -86,10 +86,10 @@ export function TrainingRollCallBlock({ activity, onChanged, bare = false }: {
             });
             setSigning(false);
             setSession(undefined);
-            showToast({ type: "success", title: tr("Roll-call recorded"), message: activity.trainingNumber });
+            showToast({ type: "success", title: tr("Roll-call recorded"), message: trFormat("The roll-call of training {number} was saved.", { number: activity.trainingNumber }) });
             onChanged(next);
           } catch (e) {
-            showToast({ type: "error", title: tr("The action was not done"), message: trainingError(e) });
+            showToast({ type: "error", title: tr("Action failed"), message: trainingError(e) });
           }
         }}
         actionTitle="Attest the Roll-Call of the Session"

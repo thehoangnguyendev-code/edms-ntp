@@ -60,15 +60,15 @@ export const PreferencesView: React.FC = () => {
         try {
             if (saveHandler) {
                 await saveHandler();
-                showToast({ type: 'success', title: 'Success', message: 'Preferences updated successfully.' });
+                showToast({ type: 'success', title: tr("Preferences saved"), message: tr("Your preferences were updated.") });
                 return;
             }
 
-            showToast({ type: 'success', title: 'Success', message: 'Preferences updated successfully.' });
+            showToast({ type: 'success', title: tr("Preferences saved"), message: tr("Your preferences were updated.") });
         } catch (error) {
             showToast({
                 type: 'error',
-                title: 'Error',
+                title: tr("Action failed"),
                 // the reason the server gives, for example "Invalid verification code" (axios alone says "Request failed with status code 400")
                 message: getApiErrorMessage(error, 'Failed to update preferences.'),
             });
@@ -104,7 +104,7 @@ export const PreferencesView: React.FC = () => {
                             onClick={() => {
                                 if (resetHandler) {
                                     resetHandler();
-                                    showToast({ type: 'success', title: 'Reset', message: 'Restored the system localization defaults. Select Save Changes to apply them.' });
+                                    showToast({ type: 'success', title: tr("Defaults restored"), message: tr("System localization defaults are filled in. Select Save Changes to apply them.") });
                                     return;
                                 }
                                 setResetVersion((value) => value + 1);

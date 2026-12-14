@@ -34,11 +34,11 @@ export function TrainingMyParticipationView() {
     try {
       await trainingActivitiesApi.confirmRead(participantId, signatureToken, reason);
       setSigning(false);
-      showToast({ type: "success", title: tr("Reading confirmed"), message: "Your electronic signature was recorded." });
+      showToast({ type: "success", title: tr("Reading confirmed"), message: tr("Your electronic signature was recorded for this reading.") });
       load();
     } catch (e) {
       setSigning(false);
-      showToast({ type: "error", title: tr("The reading was not confirmed"), message: trainingError(e) });
+      showToast({ type: "error", title: tr("Reading not confirmed"), message: trainingError(e) });
       load();
     }
   };
