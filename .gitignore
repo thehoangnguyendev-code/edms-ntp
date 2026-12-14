@@ -75,3 +75,13 @@ eqms/.git_disabled/
 
 # server-side backup settings with credentials (DEC-BACKUP-2026-12-04-01)
 /scripts/backup/infra/backup.env
+
+# Local only: signing key of the integrity seal, database dumps, tool settings
+/eqms-backend/data/
+/.tmp-bk/
+/.commandcode/
+__pycache__/
+
+# Reference documents kept on this machine (the repository is public); files already tracked stay tracked
+/docs/training_docs/
+/docs/*.docx
