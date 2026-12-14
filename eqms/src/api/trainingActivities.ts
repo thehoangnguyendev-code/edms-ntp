@@ -835,11 +835,13 @@ export const trainingDocumentSourcesApi = {
 
 export type TrainingCopyType = "requirement" | "job-assignment";
 export interface TrainingCopyRow { id: string; departmentId: string; departmentName: string; sentAt: string; sentByName: string; note?: string | null; receivedAt?: string | null; receivedByName?: string | null; canReceive: boolean; canRemind?: boolean; headMissing?: boolean }
-export interface TrainingCopyLog { rows: TrainingCopyRow[]; canSend: boolean; departmentsWithoutHead?: string[] }
+/** A department a copy can go to, with its Department Head. `sendable` is false when a head is required and there is none. */
+export interface TrainingCopyRecipient { departmentId: string; departmentName: string; headName?: string | null; headUsername?: string | null; headEmail?: string | null; sendable: boolean }
+export interface TrainingCopyLog { rows: TrainingCopyRow[]; canSend: boolean; recipients?: TrainingCopyRecipient[] }
 export interface TrainingMyCopy { id: string; objectType: "TRAINING_REQUIREMENT" | "TRAINING_JOB_ASSIGNMENT"; objectId: string; objectName: string; fromDepartment?: string | null; sentAt: string; sentByName: string; note?: string | null; receivedAt?: string | null; receivedByName?: string | null; canReceive: boolean }
 export const trainingCopyApi = {
   list: async (type: TrainingCopyType, id: string) => (await apiClient.get<TrainingCopyLog>(`/training/copies/${type}/${id}`)).data,
-  send: async (type: TrainingCopyType, id: string, departmentIds: string[], note?: string) => (await apiClient.post<TrainingCopyLog>(`/training/copies/${type}/${id}`, { departmentIds, note })).data,
+  send: async (type: TrainingCopyType, id: string, departmentIds: string[]) => (await apiClient.post<TrainingCopyLog>(`/training/copies/${type}/${id}`, { departmentIds })).data,
   receive: async (copyId: string) => (await apiClient.post(`/training/copy-distributions/${copyId}/receive`)).data,
   remind: async (copyId: string) => (await apiClient.post<TrainingCopyLog>(`/training/copy-distributions/${copyId}/remind`)).data,
   /** The copies sent to the department of the person: sorted, paged and limited to the kinds the person may read by the server. */
@@ -1301,7 +1303,7 @@ const ERROR_TEXT: Record<string, string> = {
   TRAINING_COPY_NOT_APPROVED: "Only an effective requirement or a job assignment in force can be sent.",
   TRAINING_COPY_DEPARTMENTS_INVALID: "Choose at least one department.",
   TRAINING_COPY_ALREADY_RECEIVED: "This copy was already received.",
-  TRAINING_COPY_NO_HEAD: "This department has no active Department Head to remind.",
+  TRAINING_COPY_NO_HEAD: "This department has no active Department Head. Add one in Settings > Dictionaries > Departments.",
   TRAINING_NOTE_TOO_LONG: "The note is too long (500 characters).",
   TRAINING_EXPORT_BATCH_EMPTY: "Nobody in this department has records up to that year.",
   TRAINING_EXPORT_BATCH_TOO_LARGE: "A batch holds at most 150 people. Narrow the year.",

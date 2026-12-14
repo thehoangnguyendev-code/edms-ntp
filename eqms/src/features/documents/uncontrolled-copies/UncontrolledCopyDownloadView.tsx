@@ -6,6 +6,7 @@ import { uncontrolledCopyApi } from "@/features/documents/api/uncontrolledCopy";
 import { extractApiMessage } from "@/utils/dictionaries";
 import { saveBlob } from "./useUncontrolledCopyActions";
 import { tr } from "@/i18n";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 /**
  * Where the "Download" link in an Uncontrolled Copy distribution e-mail lands -- same pattern as
@@ -13,6 +14,7 @@ import { tr } from "@/i18n";
  * recipient/permission/validity, and this page only triggers the download and reports the outcome.
  */
 export const UncontrolledCopyDownloadView: React.FC = () => {
+  const denyAccess = useDenyAccess();
   const { id } = useParams<{ id: string }>();
   const [state, setState] = useState<"loading" | "done" | "error">("loading");
   const [errorMessage, setErrorMessage] = useState("");
@@ -28,6 +30,7 @@ export const UncontrolledCopyDownloadView: React.FC = () => {
         setState("done");
       })
       .catch((error) => {
+        if (denyAccess(error)) return;
         setErrorMessage(extractApiMessage(error, "Unable to download the uncontrolled copy."));
         setState("error");
       });

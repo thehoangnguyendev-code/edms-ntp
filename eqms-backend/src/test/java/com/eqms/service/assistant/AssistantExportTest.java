@@ -38,7 +38,7 @@ class AssistantExportTest {
         var file = export.write("Rà soát: tài liệu / APD?", turns(), "MD", names, NOW);
         String text = new String(file.data(), StandardCharsets.UTF_8);
 
-        assertThat(file.fileName()).isEqualTo("Assistant - Rà soát tài liệu APD - 2026-12-13 17-30.md");
+        assertThat(file.fileName()).isEqualTo("Assistant - Rà soát tài liệu APD - 13122026_1730.md");
         assertThat(text).contains("# Rà soát: tài liệu / APD?", "### Bạn · 13/12/2026 10:04:05", "Làm sao để rà soát?", "Mở **Tất cả Phiên bản** rồi **rà soát**",
                 "SOP.0001 Quy trình (page 1, 2)", "lô.csv", "Màn A", "You do not have permission to see this information.");
         assertThat(text).doesNotContain("[[", "/x");

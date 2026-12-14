@@ -3226,7 +3226,12 @@ Owner follow-ups on copies, commands and wording, the same day:
 - **D-11** (owner: "đồng ý với 2 đề xuất của bạn, làm đi"): **Remind** tells the current Department Head again about a copy that is not yet received. It does
   not send a second copy. Recorded in the Audit Trail (verb "Send").
 - **D-12** (owner, same approval): a department without an active Department Head is not blocked. The sender is warned before sending, the row reads "No
-  Department Head", and it can be reminded once a head is set.
+  Department Head", and it can be reminded once a head is set. **Superseded by D-14 for the sending** (still applies to a head removed after the sending).
+- **D-14** (owner, 2026-12-14): the "Send a Copy" window lists each active department with its Department Head, the head's username and e-mail. A department
+  without an active head cannot be chosen: the head is added first in Settings > Dictionaries > Departments. The server refuses such a sending as a whole
+  (nothing is written, nobody is told). The heads and their addresses are returned only to a person who may send the copy.
+- **D-15** (owner, 2026-12-14): the "Send a Copy" window has no Note field, because each Department Head is told by e-mail and in the application. A note
+  written on an earlier sending is kept and still shown in the lists.
 - **D-13** (owner): "Send a Copy" stands with the command buttons at the foot of the requirement. Report Templates say "Cancel" and "Obsolete", and an
   approved template reads "Effective" (display only; the stored code is unchanged).
 - **Implementation judgments, to confirm:** there is no automatic or periodic reminder of a copy and no limit on how often Remind is pressed; a copy of a job
@@ -3238,3 +3243,21 @@ Owner follow-ups on copies, commands and wording, the same day:
   committed, and goes in with that change.
 
 Change record: docs/validation/TRAINING_DUE_2026_12_14_CHANGE_RECORD.md.
+
+## AUDIT-NUMBER-2026-12-14 — Names and numbers instead of identifiers in the Audit Trail
+
+Owner ("tôi muốn tên hoặc mã của record đó rõ ràng"; "đồng ý, làm theo hướng dùng số AUD-000123 đi"):
+
+- **D-1** An internal identifier (UUID) is used by the database, the API and page addresses only. No screen, export file or report of the Audit Trail shows one.
+- **D-2** Every audit record has an audit number (AUD-000123), shown on the record page and in the export files, found by the search box, and offered as a
+  report column. It is the reference a person quotes.
+- **D-3** Where a record holds an identifier instead of a name, the name or number it stands for is shown (person, report schedule, file name; a sign-in by
+  user name and time). When nothing readable is left, the field is empty.
+- **D-4** Stored audit rows are not rewritten. The numbers are kept in their own table, which is locked like the Audit Trail.
+- **D-5** (owner: "Fix tiếp các lỗi đi", for the failing Excel export) A picture stored as text in an old record is shown, on screen and in export files,
+  by its type, length and SHA-256 fingerprint, as a change of picture is recorded since 2026-11-17. The stored row keeps the picture. **To confirm by QA.**
+- **Implementation judgments, to confirm:** numbers follow the order the records were created; a number left unused by a rolled back transaction is not
+  filled, so a gap in the numbers does not mean a removed record. Names of test documents that contain an identifier are shown without it. The electronic
+  signature is cited by its own number (ESIG-…) instead of a code cut from its identifier.
+
+Change record: docs/validation/AUDIT_NUMBER_2026_12_14_CHANGE_RECORD.md.

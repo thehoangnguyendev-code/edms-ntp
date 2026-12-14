@@ -123,6 +123,9 @@ const Signed: React.FC<{ item: AuditTimelineItem }> = ({ item }) =>
     </span>
   ) : null;
 
+const AuditNo: React.FC<{ item: AuditTimelineItem }> = ({ item }) =>
+  item.auditNumber ? <span className="text-xs font-medium text-slate-500">{item.auditNumber}</span> : null;
+
 const Icon: React.FC<{ kind: AuditActionKind; size?: number }> = ({ kind, size = 16 }) => {
   const Component = KIND_ICON[kind];
   return <Component size={size} stroke={2} aria-hidden="true" />;
@@ -145,6 +148,7 @@ const RailMark: React.FC<MarkProps> = ({ item, onOpenDetails, onExport }) => (
         <div className="flex items-center gap-2">
           <Signed item={item} />
           <Actions item={item} onOpenDetails={onOpenDetails} onExport={onExport} />
+          <AuditNo item={item} />
           <time className="aud-time text-xs text-slate-500">{item.time}</time>
         </div>
       </div>
@@ -175,6 +179,7 @@ const CenterMark: React.FC<MarkProps & { side: "left" | "right" }> = ({ item, si
     </div>
     <div className="aud-center__meta aud-reveal">
       <b>{item.time}</b>
+      <div><AuditNo item={item} /></div>
     </div>
   </div>
 );
@@ -194,6 +199,7 @@ const CompactMark: React.FC<MarkProps> = ({ item, onOpenDetails, onExport }) => 
     <div className="aud-compact__side">
       <Signed item={item} />
       <Actions item={item} onOpenDetails={onOpenDetails} onExport={onExport} />
+      <AuditNo item={item} />
       <time className="aud-time">{item.time}</time>
     </div>
     <div className="aud-compact__more">
@@ -231,6 +237,7 @@ const LitMark: React.FC<MarkProps> = ({ item, onOpenDetails, onExport }) => (
           <span className="font-semibold">{item.who}</span>
           <Signed item={item} />
           <Actions item={item} onOpenDetails={onOpenDetails} onExport={onExport} />
+          <AuditNo item={item} />
           <time className="aud-time t">{item.time}</time>
         </div>
         <div className="aud-lit__what">

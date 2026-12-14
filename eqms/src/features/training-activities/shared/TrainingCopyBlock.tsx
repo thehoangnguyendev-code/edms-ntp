@@ -8,9 +8,7 @@ import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { useToast } from "@/components/ui/toast/Toast";
 import { DataTable, type DataTableColumn } from "@/components/ui/table/DataTable";
-import { dictionaryApi } from "@/api/dictionary";
-import { trainingCopyApi, trainingError, type TrainingCopyLog, type TrainingCopyRow, type TrainingCopyType } from "@/api/trainingActivities";
-import { Input } from "@/components/training/trainingFields";
+import { trainingCopyApi, trainingError, type TrainingCopyLog, type TrainingCopyRecipient, type TrainingCopyRow, type TrainingCopyType } from "@/api/trainingActivities";
 import { TabBlock } from "./TrainingDetailLayout";
 import { formatDateTime } from "@/utils/format";
 import { tr, trFormat } from "@/i18n";
@@ -81,49 +79,57 @@ export function TrainingCopyBlock({ type, objectId, title = "Copies Sent To Depa
   // A block with its own title says nothing when there is nothing to say; under a tab (no title) the tab must not be blank.
   if (title && log.rows.length === 0 && !log.canSend) return null;
   const inBlock = actionSlot === undefined;
-  const send = log.canSend ? <Button size="sm" variant={inBlock ? "default" : "outline-emerald"} className="whitespace-nowrap" onClick={() => setSending(true)}>{tr("Send a Copy")}</Button> : undefined;
+  const send = log.canSend ? <Button size="sm" variant={inBlock ? "default" : "outline-emerald"} className="whitespace-nowrap" onClick={() => { load(); setSending(true); }}>{tr("Send a Copy")}</Button> : undefined;
   return (
     <>
       {actionSlot && send && createPortal(send, actionSlot)}
       <TabBlock title={title} action={inBlock ? send : undefined}>
         <DataTable rows={log.rows} getRowKey={(r) => r.id} columns={columns} emptyState={<TableEmptyState title={tr("Nothing to show")} description={tr("No copy sent yet.")} />} />
       </TabBlock>
-      {sending && <SendDialog type={type} objectId={objectId} sentTo={log.rows.map((r) => r.departmentId)} withoutHead={log.departmentsWithoutHead ?? []} onClose={() => setSending(false)} onSent={(next) => { setLog(next); setSending(false); }} />}
+      {sending && <SendDialog type={type} objectId={objectId} recipients={(log.recipients ?? []).filter((d) => !log.rows.some((r) => r.departmentId === d.departmentId))} onClose={() => setSending(false)} onSent={(next) => { setLog(next); setSending(false); }} />}
     </>
   );
 }
 
-function SendDialog({ type, objectId, sentTo, withoutHead, onClose, onSent }: { type: TrainingCopyType; objectId: string; sentTo: string[]; withoutHead: string[]; onClose: () => void; onSent: (log: TrainingCopyLog) => void }) {
+/** A shorter row on a phone, where the list is scrolled with a finger. */
+const ROW_PADDING = "py-2 sm:py-3";
+
+function SendDialog({ type, objectId, recipients, onClose, onSent }: { type: TrainingCopyType; objectId: string; recipients: TrainingCopyRecipient[]; onClose: () => void; onSent: (log: TrainingCopyLog) => void }) {
   const { showToast } = useToast();
-  const [departments, setDepartments] = useState<{ id: string; name: string }[]>([]);
   const [chosen, setChosen] = useState<Set<string>>(new Set());
-  const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
-  useEffect(() => { dictionaryApi.getDepartments().then((l) => setDepartments(l.filter((d) => !sentTo.includes(d.id)).map((d) => ({ id: d.id, name: d.name })))).catch(() => setDepartments([])); }, [sentTo]);
   const toggle = (id: string) => setChosen((old) => { const next = new Set(old); if (next.has(id)) next.delete(id); else next.add(id); return next; });
-  const unheaded = departments.filter((d) => chosen.has(d.id) && withoutHead.includes(d.id)).map((d) => d.name).join(", ");
+  // a head can be taken away while the window is open: what is no longer offered is not sent
+  const picked = recipients.filter((d) => d.sendable && chosen.has(d.departmentId)).map((d) => d.departmentId);
   const send = async () => {
     setBusy(true);
     try {
-      onSent(await trainingCopyApi.send(type, objectId, [...chosen], note.trim() || undefined));
+      onSent(await trainingCopyApi.send(type, objectId, picked));
     } catch (e) {
       showToast({ type: "error", title: tr("Copy not sent"), message: trainingError(e) });
     } finally {
       setBusy(false);
     }
   };
+  const columns: DataTableColumn<TrainingCopyRecipient>[] = [
+    { id: "department", header: "Department", cellClassName: ROW_PADDING, cell: (d) => d.departmentName },
+    { id: "head", header: tr("Department Head"), cellClassName: ROW_PADDING, cell: (d) => d.headName ?? <span className="text-amber-700">{tr("No Department Head")}</span> },
+    { id: "username", header: tr("Username"), cellClassName: ROW_PADDING, cell: (d) => d.headUsername ?? "—" },
+    { id: "email", header: tr("Email"), cellClassName: ROW_PADDING, cell: (d) => d.headEmail || "—" },
+  ];
+  const blocked = recipients.filter((d) => !d.sendable).length;
   return (
-    <FormModal isOpen onClose={onClose} onConfirm={() => void send()} title={tr("Send a Copy")} description={tr("Record that a copy was sent to the departments concerned. Each department confirms when it receives it.")} confirmText={tr("Record sending")} isLoading={busy} confirmDisabled={chosen.size === 0} size="md">
+    <FormModal isOpen onClose={onClose} onConfirm={() => void send()} title={tr("Send a Copy")} description={tr("Record that a copy was sent to the departments concerned. Each department confirms when it receives it.")} confirmText={tr("Record sending")} isLoading={busy} confirmDisabled={picked.length === 0} size="3xl">
       <div className="grid gap-4">
+        {blocked > 0 && <WarningBanner description={trFormat("{count} department(s) have no Department Head and cannot be chosen. Add one in Settings > Dictionaries > Departments.", { count: blocked })} />}
         <FormField label={tr("Departments")} required>
-          <div className="max-h-64 space-y-2 overflow-y-auto rounded-lg border border-slate-200 p-3">
-            {departments.length === 0 ? <p className="text-sm text-slate-500">{tr("Every department already has a copy.")}</p> : departments.map((d) => (
-              <Checkbox key={d.id} checked={chosen.has(d.id)} onChange={() => toggle(d.id)} label={withoutHead.includes(d.id) ? `${d.name} (${tr("No Department Head")})` : d.name} />
-            ))}
+          <div className="max-h-80 overflow-y-auto rounded-lg border border-slate-200">
+            <DataTable rows={recipients} getRowKey={(d) => d.departmentId} columns={columns}
+              rowClassName={(d) => (d.sendable ? "" : "bg-slate-50 text-slate-400")}
+              selection={{ visible: true, cellClassName: ROW_PADDING, cell: (d) => <Checkbox className="min-h-6 sm:min-h-0" aria-label={d.departmentName} checked={d.sendable && chosen.has(d.departmentId)} disabled={!d.sendable} onChange={() => toggle(d.departmentId)} /> }}
+              emptyState={<TableEmptyState title={tr("Nothing to show")} description={tr("Every department already has a copy.")} />} />
           </div>
         </FormField>
-        {unheaded && <WarningBanner description={trFormat("No one will be told of the copy sent to {departments}: there is no active Department Head. Add one, then use Remind.", { departments: unheaded })} />}
-        <FormField label={tr("Note")}><Input maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} /></FormField>
       </div>
     </FormModal>
   );

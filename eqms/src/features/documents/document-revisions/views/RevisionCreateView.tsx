@@ -68,6 +68,7 @@ import { subscribeNotificationRealtime } from "@/lib/realtime/notificationRealti
 import { isLiveViewStage } from "@/features/documents/shared/liveDocumentView";
 import { tr, trFormat } from "@/i18n";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 type TabType =
   | "general"
@@ -442,6 +443,7 @@ const RevisionCreateViewContent: React.FC = () => {
     activeQueryTab || "general",
   );
   const [commentHistoryOpen, setCommentHistoryOpen] = useState(false);
+  const denyAccess = useDenyAccess();
   const [isLoadingDetail, setIsLoadingDetail] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isOpeningWorkspace, setIsOpeningWorkspace] = useState(false);
@@ -972,7 +974,7 @@ const RevisionCreateViewContent: React.FC = () => {
         }
       } catch (error) {
         console.error("Failed to load revision create workspace", error);
-        if (mounted) {
+        if (mounted && !denyAccess(error)) {
           setPreviewStatus("error");
           setPreviewMessage(
             (error as any)?.response?.data?.error?.message ||

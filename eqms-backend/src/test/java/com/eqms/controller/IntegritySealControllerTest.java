@@ -30,19 +30,20 @@ class IntegritySealControllerTest {
     void aPersonWithoutAuditTrailViewIsRefusedAndNothingIsRead() {
         when(currentUser.requireCurrentUser()).thenReturn(actor);
         when(permissions.hasAnyPermission(any(UserAccount.class), any(String[].class))).thenReturn(false);
-        assertThatThrownBy(() -> controller.overview(1, 10)).isInstanceOf(AccessDeniedException.class);
-        verify(service, never()).overview(anyInt(), anyInt());
+        assertThatThrownBy(() -> controller.overview(1, 10, null, null, null, "seq", "desc")).isInstanceOf(AccessDeniedException.class);
+        verify(service, never()).overview(anyInt(), anyInt(), any());
     }
 
     @Test
     void aViewerGetsTheOverviewWithPagingThatNeverExceedsTheLimits() {
         when(currentUser.requireCurrentUser()).thenReturn(actor);
         when(permissions.hasAnyPermission(any(UserAccount.class), any(String[].class))).thenReturn(true);
-        when(service.overview(anyInt(), anyInt())).thenReturn(new IntegritySealService.Overview(true, "ML-DSA-65", 250, 1000, null, null, List.of()));
-        var body = controller.overview(0, 5000).getBody();
+        when(service.overview(anyInt(), anyInt(), any())).thenReturn(new IntegritySealService.Overview(true, "ML-DSA-65", 250, 1000, null, null, List.of(), 230));
+        var body = controller.overview(0, 5000, null, null, null, "seq", "desc").getBody();
         assertThat(body.pagination().page()).isEqualTo(1);
         assertThat(body.pagination().limit()).isEqualTo(100);
         assertThat(body.pagination().totalPages()).isEqualTo(3);
-        assertThat(body.pagination().total()).isEqualTo(250);
+        // the pages are those of the seals that match the search, not of all seals
+        assertThat(body.pagination().total()).isEqualTo(230);
     }
 }

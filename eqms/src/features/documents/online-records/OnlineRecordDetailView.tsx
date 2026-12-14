@@ -25,6 +25,7 @@ import { OnlineRecordReplaceUpdater } from "./OnlineRecordReplaceUpdater";
 import { OnlineRecordHandOver } from "./OnlineRecordHandOver";
 import { takeEditorTab } from "./editorTab";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 /** A field as the General Information tab of a document draws it. The values are data and are shown as stored. */
 const ReadOnlyField = ({ label, value, hint }: { label: string; value?: string | null; hint?: string }) => (
@@ -41,6 +42,7 @@ type Signing = "approve" | "reject" | "sign";
 
 /** One online record: the approved content, the update under way, its history and Audit Trail. Which commands appear is what the server says the person may do. */
 export function OnlineRecordDetailView({ mode = "view" }: { mode?: "view" | "work" }) {
+  const denyAccess = useDenyAccess();
   const { recordId = "" } = useParams();
   const { navigateTo } = useNavigateWithLoading();
   const { showToast } = useToast();
@@ -72,7 +74,7 @@ export function OnlineRecordDetailView({ mode = "view" }: { mode?: "view" | "wor
         else if (!seen.current && (toDecide || mode === "work")) setTab("content");
         seen.current = stage;
       })
-      .catch((e) => setError(onlineRecordError(e)));
+      .catch((e) => { if (!denyAccess(e)) setError(onlineRecordError(e)); });
   }, [recordId, mode]);
   useEffect(load, [load]);
   // the editor is in a tab of its own: coming back here shows what happened there

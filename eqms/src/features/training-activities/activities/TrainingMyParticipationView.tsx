@@ -11,6 +11,7 @@ import { trainingActivitiesApi, trainingError, type TrainingMyParticipation } fr
 import { day, statusChange, trainingBreadcrumbs, when } from "@/utils/labels/trainingLabels";
 import { useTrainingBack } from "@/features/training-activities/shared/useTrainingBack";
 import { tr } from "@/i18n";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 /**
  * The screen where an employee reads the training that was given to them and confirms the reading with an electronic signature (self-reading). It needs only the permission to see one's own training and shows
@@ -25,8 +26,9 @@ export function TrainingMyParticipationView() {
   const [error, setError] = useState("");
   const [signing, setSigning] = useState(false);
 
+  const denyAccess = useDenyAccess();
   const load = useCallback(() => {
-    myTrainingApi.participation(participantId).then(setMine).catch((e) => setError(trainingError(e)));
+    myTrainingApi.participation(participantId).then(setMine).catch((e) => { if (!denyAccess(e)) setError(trainingError(e)); });
   }, [participantId]);
   useEffect(load, [load]);
 

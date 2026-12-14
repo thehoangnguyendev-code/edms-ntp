@@ -47,6 +47,7 @@ import {
 } from "@/features/report/api/reportNameFormats";
 import { tr, trFormat } from "@/i18n";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 type RoleGrant = NonNullable<ReportTemplate["roleScopes"]>[number];
 const tabs = [
@@ -77,6 +78,7 @@ function composeName(format: ReportNameFormat, values: Record<string, string>): 
 /** The page where a template is written (Create / Edit), and with `approve` the page where a submitted revision is decided. */
 export function ReportTemplateEditor({ approve = false }: { approve?: boolean }) {
   const { showToast } = useToast();
+  const denyAccess = useDenyAccess();
   const { code = "new" } = useParams();
   const create = code === "new";
   const navigate = useNavigate();
@@ -144,7 +146,7 @@ export function ReportTemplateEditor({ approve = false }: { approve?: boolean })
         setStored(definition);
       })
       .catch((error) => {
-        if (alive) setError(reportError(error));
+        if (alive && !denyAccess(error)) setError(reportError(error));
       })
       .finally(() => {
         if (alive) setLoading(false);

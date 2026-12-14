@@ -18,6 +18,7 @@ import type { TimeLimitedUserGrant } from "@/types/userManagement.types";
 import { tr } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 const WINDOW_STATE: Record<
   string,
@@ -44,6 +45,7 @@ const DetailField = ({
 
 /** Authoritative, full-page view of one time-limited grant. */
 export const TimeLimitedUserDetailView: React.FC = () => {
+  const denyAccess = useDenyAccess();
   const { id = "" } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { hasPermissionAlias } = usePermissions();
@@ -62,6 +64,7 @@ export const TimeLimitedUserDetailView: React.FC = () => {
     try {
       setGrant(await settingsApi.getTimeLimitedUserGrant(id));
     } catch (err) {
+      if (denyAccess(err)) return;
       setError(
         extractApiMessage(
           err,

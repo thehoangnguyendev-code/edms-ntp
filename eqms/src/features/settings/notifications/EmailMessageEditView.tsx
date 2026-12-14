@@ -47,6 +47,7 @@ import {
   type MessageEvent,
 } from "@/features/settings/api/notificationAdministration";
 import { tr, trFormat } from "@/i18n";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 type Field = "subject" | "content";
 
@@ -85,6 +86,7 @@ const paletteFor = (template: EmailTemplate): NotificationVariable[] => {
  * itself is fixed (the code finds it by its type), and its look is the shared Email Design.
  */
 export const EmailMessageEditView: React.FC = () => {
+  const denyAccess = useDenyAccess();
   const { id = "" } = useParams();
   const navigate = useNavigate();
   const { showToast } = useToast();
@@ -152,6 +154,7 @@ export const EmailMessageEditView: React.FC = () => {
       setSaved(state);
       setError("");
     } catch (e) {
+      if (denyAccess(e)) return;
       setError(getApiErrorMessage(e, "The email message could not be loaded."));
     }
   };

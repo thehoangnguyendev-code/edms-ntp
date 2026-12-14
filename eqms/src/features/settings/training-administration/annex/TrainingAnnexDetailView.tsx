@@ -33,6 +33,7 @@ import { TokenCheckBadge } from "./TokenCheckBadge";
 import { Collapsible } from "@/components/ui/collapsible";
 import { tr, trFormat } from "@/i18n";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 const STATUS_LABEL = { ENABLED: "Enabled", DISABLED: "Disabled" } as const;
 /** The code of the form as Document Control writes it: APD.0024 with the revision 2.0.0 is APD.0024.02. */
@@ -77,6 +78,7 @@ export function TrainingAnnexDetailView({ mode = "view" }: { mode?: "view" | "ed
   const [previewError, setPreviewError] = useState("");
   const previewOf = useRef("");
 
+  const denyAccess = useDenyAccess();
   const load = useCallback((keep?: string) => {
     trainingAnnexApi.detail(code).then((d) => {
       setDetail(d);
@@ -85,7 +87,7 @@ export function TrainingAnnexDetailView({ mode = "view" }: { mode?: "view" | "ed
         const wanted = keep ?? current;
         return d.templates.some((t) => t.id === wanted) ? wanted : (d.templates.find((t) => t.status === "ENABLED") ?? d.templates[0])?.id ?? "";
       });
-    }).catch((e) => setError(trainingError(e)));
+    }).catch((e) => { if (!denyAccess(e)) setError(trainingError(e)); });
   }, [code]);
   useEffect(() => { load(); }, [load]);
 

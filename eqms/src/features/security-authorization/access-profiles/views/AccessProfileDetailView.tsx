@@ -34,6 +34,7 @@ import { AccessProfilePermissionSetModal } from "./tabs/AccessProfilePermissionS
 import { accessProfileDetail as accessProfileDetailBreadcrumb } from "@/components/ui/breadcrumb/breadcrumbs/settings";
 import { tr, getCatalogLanguage } from "@/i18n";
 import { StatGroup } from "@/components/ui/stat-card/StatCard";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 type TabId = "general" | "permissions" | "permission-sets" | "workflow" | "users" | "audit";
 
@@ -58,6 +59,7 @@ const EMPTY_CHANGES: AssignChanges = {
 
 export const AccessProfileDetailView: React.FC = () => {
   const navigate = useNavigate();
+  const denyAccess = useDenyAccess();
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
   const { showToast } = useToast();
@@ -109,7 +111,7 @@ export const AccessProfileDetailView: React.FC = () => {
           active: p.active,
         });
       })
-      .catch(() => showToast({ type: "error", message: tr("Failed to load profile") }))
+      .catch((e) => { if (!denyAccess(e)) showToast({ type: "error", message: tr("Failed to load profile") }); })
       .finally(() => setLoading(false));
   }, [id, showToast]);
 

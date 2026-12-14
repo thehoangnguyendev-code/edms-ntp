@@ -26,6 +26,7 @@ import {
 import { reportError, type ReportTemplate } from "@/api/reportTemplates";
 import { tr, getCatalogLanguage } from "@/i18n";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 const blank = (): ReportScheduleDetail => ({
   id: "",
@@ -44,6 +45,7 @@ const blank = (): ReportScheduleDetail => ({
  * Scheduled Reports list. The server checks every rule again on save.
  */
 export function ScheduleEditorView() {
+  const denyAccess = useDenyAccess();
   const { id = "new" } = useParams();
   const create = id === "new";
   const navigate = useNavigate();
@@ -74,7 +76,7 @@ export function ScheduleEditorView() {
     reportsApi
       .scheduleDetail(id)
       .then((value) => alive && setDraft(value))
-      .catch((e) => alive && setError(reportError(e)))
+      .catch((e) => { if (alive && !denyAccess(e)) setError(reportError(e)); })
       .finally(() => alive && setLoading(false));
     return () => {
       alive = false;

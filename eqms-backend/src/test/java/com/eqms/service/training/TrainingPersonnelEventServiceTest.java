@@ -82,8 +82,8 @@ class TrainingPersonnelEventServiceTest {
         org.mockito.ArgumentCaptor<Map<String, String>> extra = org.mockito.ArgumentCaptor.forClass(Map.class);
         verify(notifier).sendKeyed(eq("TRAINING_PERSONNEL_EVENT"), eq(manager), any(), contains("a return after a long absence"), contains("(01/12/2026)"),
                 eq("TRAINING_PERSONNEL_EVENTS"), eq(eventId), eq("personnel-event:" + eventId), any(), any(), extra.capture());
-        assertThat(extra.getValue().get("titleVi")).isEqualTo("Đào tạo: trở lại làm việc sau thời gian vắng mặt dài — Nguyen Van A");
-        assertThat(extra.getValue().get("messageVi")).contains("NTP.0001").contains("(01/12/2026)").contains("Rà soát Đào tạo");
+        assertThat(extra.getValue().get("titleVi")).isEqualTo("Đào tạo: trở lại làm việc sau thời gian vắng mặt dài");
+        assertThat(extra.getValue().get("messageVi")).contains("Nguyen Van A").contains("NTP.0001").contains("(01/12/2026)").contains("Rà soát Đào tạo");
     }
 
     @Test

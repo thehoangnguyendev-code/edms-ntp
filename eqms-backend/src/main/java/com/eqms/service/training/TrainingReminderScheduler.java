@@ -292,7 +292,7 @@ public class TrainingReminderScheduler {
             long people = ((Number) row.get("people")).longValue();
             notifier.send("TRAINING_MAKEUP_PENDING_HEAD", head, null, "Training: not yet trained",
                     "Absent in the training " + row.get("training_number") + " (due " + com.eqms.util.DateTimeFormatUtils.display(row.get("due_date")) + ") and not yet in a make-up training: "
-                            + row.get("names") + ". As head of the department, make sure they are trained before they work alone on it (SOP.0003 5.1).",
+                            + row.get("names") + ". As head of " + row.get("department") + ", make sure they are trained before they work alone on it (SOP.0003 5.1).",
                     "TRAINING_ACTIVITY", (UUID) row.get("id"), "makeup-pending-head:" + week + ":" + row.get("head_id"));
             count++;
         }

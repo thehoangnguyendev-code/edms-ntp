@@ -1,7 +1,7 @@
 # Change record: training due dates, requirement copies and Matrix completion (2026-12-14)
 
 Decision: DECISION_LOG "TRAINING-DUE-2026-12-14 — DEC-TRAINING-2026-12-14" (D-1 to D-7). Sources read: SOP.0003 (TRAINING_2.0.0), APD.0011, APD.0118,
-Matrix_ QA.docx, Matrix_ QM.docx. Environment: DEV only. Not committed.
+Matrix_ QA.docx, Matrix_ QM.docx. Environment: DEV only.
 
 ## What changes
 
@@ -15,6 +15,8 @@ Matrix_ QA.docx, Matrix_ QM.docx. Environment: DEV only. Not committed.
 | D-8 | `TrainingRequirementService.open` (screen and export) and `TrainingCopyService` (list, mine, receive) also admit a department that was sent a copy. `get` is unchanged, so the Audit Trail and every change keep their former rule (GitNexus: `get` is HIGH, 24 direct callers, for that reason it was not widened). Integration tests: head without permission reads and confirms; a reader of the receiving department reads; other departments and persons are refused. |
 | Copies Received (owner request) | Sent By / Sent On / State / Received By / Received On are separate columns with date and time; the tab has search, Type, State, From department, Sent and Received date ranges, all applied by the server (`TrainingCopyService.mine` filters; they only narrow what the person may already see). GitNexus upstream impact for `mine` and `MyTrainingCopiesTab`: LOW, one caller each. |
 | Remind and no-head warning (owner approved) | On a requirement's copies, a sender may press Remind on a row not yet received: the current active Department Head is told again (same notification event); the sending row is unchanged; Audit Trail `TRAINING_COPY_REMINDED` (shown as Send) with the department. Refused when already received, when the requirement is not effective, without `training.requirement.prepare` or scope, or with no active head. Send a Copy warns, without blocking, when a chosen department has no active head, and such a row reads "No Department Head". No limit on how often Remind is pressed; job assignment copies have no notification and no Remind. `AuditActionVerb` reads REMIND/REMINDED as Send (also fixes `TRAINING_READ_REMINDED`, read as View). |
+| Head required to send (D-14, owner) | Replaces "Send a Copy warns without blocking": the window is a table of departments with head, username and e-mail; a department without an active head cannot be chosen and the server refuses it (`TRAINING_COPY_NO_HEAD`, all or nothing). GitNexus upstream impact for `TrainingCopyService.send`, `list` and `TrainingCopyBlock`: LOW. |
+| Audit Trail of copies | A sending records the names of the departments (with the head told) instead of their number; a receipt records the department name instead of its identifier. Entries written before keep their old text. Covered by `TrainingPeriodicDueIntegrationTest`. |
 | Wording and layout | Report Template commands "Cancel" and "Obsolete"; template status "Effective". The sidebar count badges in one column were built on DEV but are not committed with this record: they sit on an uncommitted change of the sidebar. |
 
 ## Invariants

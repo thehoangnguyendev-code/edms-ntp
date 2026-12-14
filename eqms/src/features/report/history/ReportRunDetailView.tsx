@@ -42,6 +42,7 @@ import { reportError } from "@/api/reportTemplates";
 import { displayDateTime, formatFileSize } from "@/utils/format";
 import { tr, trFormat, getCatalogLanguage } from "@/i18n";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 const APPROVAL_LABEL: Record<string, string> = {
   APPROVED: "Approved",
@@ -52,6 +53,7 @@ const APPROVAL_LABEL: Record<string, string> = {
 const when = (value?: string | null) => (value ? displayDateTime(value) : "—");
 /** The full view of one report run (REPORT-RUN-DETAIL-2026-10-14): replaces the side drawer. Every field the server returns is shown. */
 export function ReportRunDetailView() {
+  const denyAccess = useDenyAccess();
   const { runId = "" } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -107,7 +109,7 @@ export function ReportRunDetailView() {
     reportsApi
       .getRun(runId)
       .then((value) => alive && setRun(value))
-      .catch((e) => alive && setError(reportError(e)));
+      .catch((e) => { if (alive && !denyAccess(e)) setError(reportError(e)); });
     return () => {
       alive = false;
     };

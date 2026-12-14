@@ -1,21 +1,19 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
-import { StatGroup } from "@/components/ui/stat-card/StatCard";
+import { StatGroup, type StatItem } from "@/components/ui/stat-card/StatCard";
+import { ReportListToolbar } from "@/components/table/ReportListToolbar";
+import { DataTable, useCustomColumnLayout, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
-import { SectionLoading } from "@/components/ui/loading/Loading";
-import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
-import { useViewState } from "@/hooks/useViewState";
-import { auditTrailApi, type IntegritySealOverview, type IntegritySealProblem } from "@/api/auditTrail";
+import { useServerTable, type ServerQuery } from "@/hooks/useServerTable";
+import { resettingDates, useDateRange } from "@/hooks/listFilters";
+import { auditTrailApi, type IntegritySealOverview, type IntegritySealProblem, type IntegritySealRow } from "@/api/auditTrail";
 import { auditTrailIntegrity as auditTrailIntegrityBreadcrumb } from "@/components/ui/breadcrumb/breadcrumbs.config";
-import { displayDateTime } from "@/utils/format";
+import { displayDate, displayDateTime, displayTime } from "@/utils/format";
 import { tr } from "@/i18n";
 
-const hashClass = "whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-600";
-const cellClass = "whitespace-nowrap px-4 py-3 text-xs text-slate-600 sm:text-sm";
-/** The first seal starts at the epoch (the beginning of the audit trail), which is not a date anyone should read. */
 /** The words for a coded problem, in the language of the screen; the server only sends the code and the numbers. */
 const problemText = (p: IntegritySealProblem): string => {
   const what = (() => {
@@ -36,41 +34,81 @@ const problemText = (p: IntegritySealProblem): string => {
   return `${tr("Seal")} ${p.seq}: ${what}`;
 };
 
+/** The first seal starts at the epoch (the beginning of the audit trail), which is not a date anyone should read. */
 const periodStart = (iso: string) => (new Date(iso).getTime() < 86_400_000 ? tr("From the beginning") : displayDateTime(iso));
 /** A hash is long; the first 16 hex characters identify it on screen and the whole value is in the tooltip. */
 const short = (hex: string) => (hex.length > 16 ? `${hex.slice(0, 16)}…` : hex);
 
+const hash = (value: string, title: string) => <span className="font-mono text-xs text-slate-600" title={title}>{short(value)}</span>;
+
+function figures(overview: IntegritySealOverview | null): StatItem[] {
+  const check = overview?.lastCheck;
+  const lastCheck: StatItem = !overview
+    ? { label: tr("Last check"), value: "" }
+    : !check
+      ? { label: tr("Last check"), value: tr("Not Run Yet"), hint: tr("Next check at 01:30") }
+      : {
+          label: tr("Last check"),
+          value: check.problems.length === 0 ? tr("Passed") : tr("Failed"),
+          tone: check.problems.length === 0 ? "success" : "danger",
+          hint: displayDateTime(check.checkedAt),
+        };
+  return [
+    { label: tr("Seals"), value: overview ? overview.totalSeals : "" },
+    { label: tr("Audit records sealed"), value: overview ? overview.totalRowsSealed : "" },
+    lastCheck,
+    {
+      label: tr("Newest seal"),
+      value: overview ? (overview.newestSealAt ? displayDate(overview.newestSealAt) : "—") : "",
+      hint: overview?.newestSealAt ? displayTime(overview.newestSealAt) : undefined,
+    },
+    { label: tr("Signature"), value: overview ? overview.algorithm : "" },
+  ];
+}
+
 export const AuditTrailIntegrityView: React.FC = () => {
   const navigate = useNavigate();
   const [overview, setOverview] = useState<IntegritySealOverview | null>(null);
-  const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
-  const [currentPage, setCurrentPage] = useViewState("AuditTrailIntegrityView.currentPage", 1);
-  const [itemsPerPage, setItemsPerPage] = useViewState("AuditTrailIntegrityView.itemsPerPage", 10);
-  const [totalItems, setTotalItems] = useState(0);
-  const [totalPages, setTotalPages] = useState(1);
+  const created = useDateRange("auditTrail.integritySeals.created", "Created Date Range");
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setFailed(false);
+  const fetcher = useCallback(async (params: ServerQuery) => {
     try {
-      const result = await auditTrailApi.getIntegritySeals({ page: currentPage, limit: itemsPerPage });
+      const result = await auditTrailApi.getIntegritySeals(params);
+      const answer = { data: result.overview.seals, pagination: result.pagination };
       setOverview(result.overview);
-      setTotalItems(result.pagination.total);
-      setTotalPages(result.pagination.totalPages);
-    } catch {
+      setFailed(false);
+      return answer;
+    } catch (error) {
       setFailed(true);
-    } finally {
-      setLoading(false);
+      throw error;
     }
-  }, [currentPage, itemsPerPage]);
+  }, []);
+  const table = useServerTable<IntegritySealRow>({
+    persistKey: "auditTrail.integritySeals",
+    fetcher,
+    defaultSortBy: "seq",
+    defaultSortDirection: "desc",
+    extraParams: created.params("dateFrom", "dateTo"),
+  });
 
-  useEffect(() => { void load(); }, [load]);
+  const sorted = (key: string) => ({ direction: table.sortConfig.key === key ? table.sortConfig.direction : undefined, onSort: () => table.handleSort(key) });
+  const columns: DataTableColumn<IntegritySealRow>[] = [
+    { id: "no", header: "No.", locked: true, cell: (_seal, index) => (table.currentPage - 1) * table.itemsPerPage + index + 1 },
+    { id: "seal", header: "Seal", sort: sorted("seq"), cellClassName: "font-medium", cell: (seal) => seal.seq },
+    { id: "period", header: "Period", cell: (seal) => `${periodStart(seal.periodStart)} → ${displayDateTime(seal.periodEnd)}` },
+    { id: "records", header: "Audit records", sort: sorted("rows"), cell: (seal) => seal.rowCount },
+    { id: "fingerprint", header: "Fingerprint", cell: (seal) => hash(seal.merkleRoot, seal.merkleRoot) },
+    { id: "signingKey", header: "Signing key", cell: (seal) => hash(seal.keyId, `${seal.algorithm} ${seal.keyId}`) },
+    { id: "created", header: "Created", sort: sorted("created"), cell: (seal) => displayDateTime(seal.createdAt) },
+  ];
+  const { layout, control } = useCustomColumnLayout("audittrail.integrityseals.list", columns);
 
   const problems = overview?.lastCheck?.problems ?? [];
+  const filtered = Boolean(table.searchQuery || created.isSet);
 
   return (
-    <div className="flex w-full flex-1 flex-col space-y-6">
+    <div className="flex w-full min-w-0 flex-1 flex-col gap-4 md:gap-6">
       <PageHeader title={tr("Integrity Seals")} breadcrumbItems={auditTrailIntegrityBreadcrumb(navigate)} />
 
       {failed && <WarningBanner variant="error" description={tr("The integrity seals could not be read.")} />}
@@ -84,81 +122,45 @@ export const AuditTrailIntegrityView: React.FC = () => {
           </ul>
         </WarningBanner>
       )}
-      {overview && overview.enabled && problems.length === 0 && (
-        <WarningBanner
-          variant={overview.lastCheck ? "success" : "info"}
-          description={overview.lastCheck
-            ? `${tr("The last check found no problem.")} ${displayDateTime(overview.lastCheck.checkedAt)}`
-            : tr("No check has run since the server started. The next one runs at 01:30.")}
-        />
-      )}
 
-      <section className="flex w-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-        <div className="flex flex-col gap-4 px-4 pt-4 md:p-5">
-          <p className="text-sm text-slate-600">
-            {tr("Every day the new audit records are summed into one fingerprint, linked to the previous seal and signed with a post-quantum signature. A changed, removed or inserted record no longer matches its seal.")}
-          </p>
-          <StatGroup
-            label={tr("Integrity Seals")}
-            loading={loading && !overview}
-            items={[
-              { label: tr("Seals"), value: overview ? overview.totalSeals : "" },
-              { label: tr("Audit records sealed"), value: overview ? overview.totalRowsSealed : "" },
-              { label: tr("Signature"), value: overview ? overview.algorithm : "" },
-              { label: tr("Newest seal"), value: overview ? (overview.newestSealAt ? displayDateTime(overview.newestSealAt) : "—") : "" },
-            ]}
-          />
-        </div>
+      <p className="text-sm text-slate-600">
+        {tr("Every day the new audit records are summed into one fingerprint, linked to the previous seal and signed with a post-quantum signature. A changed, removed or inserted record no longer matches its seal.")}
+      </p>
 
-        <div className="mt-4 overflow-x-auto">
-          {loading && !overview ? (
-            <SectionLoading />
-          ) : (
-            <TableMarkup.Root className="w-full min-w-[56rem] border-spacing-0 text-left">
-              <TableMarkup.Head>
-                <TableMarkup.Row>
-                  {[tr("Seal"), tr("Period"), tr("Audit records"), tr("Fingerprint"), tr("Signing key"), tr("Created")].map((heading) => (
-                    <TableMarkup.HeaderCell key={heading} className={TABLE_STYLES.headerCell42}>{heading}</TableMarkup.HeaderCell>
-                  ))}
-                </TableMarkup.Row>
-              </TableMarkup.Head>
-              <TableMarkup.Body className="divide-y divide-slate-200 bg-white">
-                {overview && overview.seals.length === 0 ? (
-                  <TableMarkup.Row>
-                    <TableMarkup.Cell colSpan={6} className="p-0">
-                      <TableEmptyState title={tr("No seal yet")} description={tr("The first seal is written by the next daily run.")} />
-                    </TableMarkup.Cell>
-                  </TableMarkup.Row>
-                ) : (
-                  overview?.seals.map((seal) => (
-                    <TableMarkup.Row key={seal.seq}>
-                      <TableMarkup.Cell className="whitespace-nowrap px-4 py-3 text-xs font-medium text-emerald-600 sm:text-sm">{seal.seq}</TableMarkup.Cell>
-                      <TableMarkup.Cell className={cellClass}>{periodStart(seal.periodStart)} → {displayDateTime(seal.periodEnd)}</TableMarkup.Cell>
-                      <TableMarkup.Cell className={cellClass}>{seal.rowCount}</TableMarkup.Cell>
-                      <TableMarkup.Cell className={hashClass} title={seal.merkleRoot}>{short(seal.merkleRoot)}</TableMarkup.Cell>
-                      <TableMarkup.Cell className={hashClass} title={`${seal.algorithm} ${seal.keyId}`}>{short(seal.keyId)}</TableMarkup.Cell>
-                      <TableMarkup.Cell className={cellClass}>{displayDateTime(seal.createdAt)}</TableMarkup.Cell>
-                    </TableMarkup.Row>
-                  ))
-                )}
-              </TableMarkup.Body>
-            </TableMarkup.Root>
-          )}
-        </div>
-        {overview && overview.seals.length > 0 && (
-          <div className="border-t border-slate-200">
+      {/* wider than the shared minimum: a date is longer than the counts the cards are usually given */}
+      <StatGroup label={tr("Integrity Seals")} loading={!overview && !failed} items={figures(overview)} className="sm:[&>li]:basis-44" />
+
+      <ReportListToolbar
+        searchPlaceholder={tr("Search seal, fingerprint or key…")}
+        search={table.searchQuery}
+        onSearch={(value) => { table.setSearchQuery(value); table.setCurrentPage(1); }}
+        dates={resettingDates([created.filter], () => table.setCurrentPage(1))}
+        hasActiveFilters={filtered}
+        onClear={() => { created.clear(); table.setSearchQuery(""); table.setCurrentPage(1); }}
+        customControl={control}
+      >
+        <DataTable
+          rows={table.items}
+          getRowKey={(seal) => seal.seq}
+          isLoading={table.isLoading}
+          columns={columns}
+          columnLayout={layout}
+          emptyState={filtered
+            ? <TableEmptyState title={tr("No matching seals")} description={tr("Try another search or date range.")} />
+            : <TableEmptyState title={tr("No seal yet")} description={tr("The first seal is written by the next daily run.")} />}
+          pagination={table.totalItems > 0 ? (
             <TablePagination
-              currentPage={currentPage}
-              totalPages={totalPages}
-              onPageChange={setCurrentPage}
-              totalItems={totalItems}
-              itemsPerPage={itemsPerPage}
-              onItemsPerPageChange={setItemsPerPage}
+              currentPage={table.currentPage}
+              totalPages={table.totalPages}
+              onPageChange={table.setCurrentPage}
+              totalItems={table.totalItems}
+              itemsPerPage={table.itemsPerPage}
+              onItemsPerPageChange={table.setItemsPerPage}
               showItemCount
             />
-          </div>
-        )}
-      </section>
+          ) : undefined}
+        />
+      </ReportListToolbar>
     </div>
   );
 };

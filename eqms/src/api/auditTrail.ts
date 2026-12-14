@@ -241,7 +241,7 @@ export const auditTrailApi = {
     return response.data;
   },
 
-  getIntegritySeals: async (params: { page: number; limit: number }): Promise<{ overview: IntegritySealOverview; pagination: AuditTrailPageResponse<IntegritySealRow>['pagination'] }> => {
+  getIntegritySeals: async (params: Record<string, string | number | boolean | undefined>): Promise<{ overview: IntegritySealOverview; pagination: AuditTrailPageResponse<IntegritySealRow>['pagination'] }> => {
     const r = await api.get<{ overview: IntegritySealOverview; pagination: AuditTrailPageResponse<IntegritySealRow>['pagination'] }>(`${ENDPOINT}/integrity`, { params });
     return r.data;
   },

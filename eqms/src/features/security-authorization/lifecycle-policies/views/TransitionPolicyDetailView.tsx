@@ -22,6 +22,7 @@ import { extractApiError } from "@/features/security-authorization/lifecycle-pol
 import type { WorkflowActionPolicy } from "@/features/security-authorization/lifecycle-policies/lifecyclePolicies.types";
 import { readableCode, statusText } from "@/features/security-authorization/shared/humanizeCode";
 import { tr } from "@/i18n";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 const MANAGE_PERM = "security.workflow_authorization.manage";
 const LIST_ROUTE = `${ROUTES.SECURITY.WORKFLOW_AUTHORIZATION}?tab=transitions`;
@@ -94,6 +95,7 @@ const PolicyTable: React.FC<{ columns: string[]; rows: { key: string; cells: Rea
 export const TransitionPolicyDetailView: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const denyAccess = useDenyAccess();
   const { id } = useParams<{ id: string }>();
   const { showToast } = useToast();
   const { hasPermissionAlias } = usePermissions();
@@ -113,7 +115,8 @@ export const TransitionPolicyDetailView: React.FC = () => {
     setFailed(false);
     try {
       setPolicy(await workflowActionPolicyApi.getPolicy(id));
-    } catch {
+    } catch (error) {
+      if (denyAccess(error)) return;
       setFailed(true);
       setPolicy(null);
     } finally {

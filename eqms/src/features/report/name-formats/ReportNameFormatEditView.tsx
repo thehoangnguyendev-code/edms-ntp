@@ -25,6 +25,7 @@ import {
 } from "@/features/report/api/reportNameFormats";
 import { tr, trFormat } from "@/i18n";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 /** One part as the editor holds it. Fixed parts use fixedText; input parts use inputLabel, inputRule and maxLength. */
 interface PartDraft {
@@ -62,6 +63,7 @@ const snapshotOf = (value: { code: string; name: string; separator: string; desc
  * a numbered list with arrows to reorder, and a preview. The server checks every rule again on save.
  */
 export function ReportNameFormatEditView() {
+  const denyAccess = useDenyAccess();
   const { id = "new" } = useParams();
   const create = id === "new";
   const navigate = useNavigate();
@@ -120,7 +122,7 @@ export function ReportNameFormatEditView() {
         setParts(loaded);
         setBaseline(snapshotOf({ code: format.code, name: format.name, separator: format.separator, description: format.description ?? "", parts: loaded }));
       })
-      .catch((e) => alive && setLoadError(reportError(e)))
+      .catch((e) => { if (alive && !denyAccess(e)) setLoadError(reportError(e)); })
       .finally(() => alive && setLoading(false));
     return () => {
       alive = false;

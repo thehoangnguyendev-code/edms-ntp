@@ -19,9 +19,11 @@ import type { TimeLimitedUserGrant } from "@/types/userManagement.types";
 import { TimeLimitedUserGrantFields } from "@/features/security-authorization/user-management/time-limited/components/TimeLimitedUserGrantFields";
 import { toTimeLimitedUserIsoInstant, toTimeLimitedUserPickerDateTime } from "@/features/security-authorization/user-management/time-limited/utils/timeLimitedUserDate";
 import { tr, trFormat } from "@/i18n";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 /** Full-page editor. The server re-evaluates the grant status/window after the signed update. */
 export const TimeLimitedUserEditView: React.FC = () => {
+  const denyAccess = useDenyAccess();
   const { id = "" } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { showToast } = useToast();
@@ -47,6 +49,7 @@ export const TimeLimitedUserEditView: React.FC = () => {
       setReason(data.reason ?? "");
       setLoadError(null);
     } catch (err) {
+      if (denyAccess(err)) return;
       setLoadError(extractApiMessage(err, "Unable to load this time-limited access grant."));
     } finally { setLoading(false); }
   }, [id]);

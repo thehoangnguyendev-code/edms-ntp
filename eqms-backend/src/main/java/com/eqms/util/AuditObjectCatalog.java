@@ -128,7 +128,7 @@ public final class AuditObjectCatalog {
     }
 
     /** An identifier or an address is not a name: a UUID is cut out, a path or an address keeps the name of its file; what is left is tidied. */
-    static String clean(String value) {
+    public static String clean(String value) {
         if (value == null) return null;
         String text = value.trim();
         if (text.isEmpty()) return null;
@@ -138,6 +138,8 @@ public final class AuditObjectCatalog {
             text = path.substring(path.lastIndexOf('/') + 1);
         }
         text = UUID.matcher(text).replaceAll("");
+        // "report-<id>.pdf" is left as "report.pdf"
+        text = text.replaceAll("[\\s._\\-]+(?=\\.[A-Za-z0-9]{2,5}$)", "");
         text = text.replaceAll("\\s{2,}", " ").replaceAll("^[\\s.:/\\-|]+|[\\s.:/\\-|]+$", "");
         return text.isEmpty() ? null : text;
     }

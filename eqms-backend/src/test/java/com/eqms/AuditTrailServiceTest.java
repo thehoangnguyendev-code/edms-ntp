@@ -117,6 +117,8 @@ class AuditTrailServiceTest {
         when(userAccessProfileRepository.findByUserId(any())).thenReturn(java.util.List.of());
         org.springframework.test.util.ReflectionTestUtils.setField(service, "userAccessProfileRepository", userAccessProfileRepository);
 
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "references", org.mockito.Mockito.mock(com.eqms.service.AuditReferences.class));
+
         when(currentUserService.requireCurrentUser()).thenReturn(user);
         when(auditLogRepository.findAllByNormalizedEntityTypeAndEntityId(anyString(), any())).thenReturn(java.util.List.of());
     }

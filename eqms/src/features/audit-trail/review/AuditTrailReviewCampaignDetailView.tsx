@@ -57,6 +57,7 @@ import { formatAuditActionLabel } from "@/components/audit-trail/utils/actionBad
 import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr, trFormat } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 const DECISION_OPTIONS = [
   { label: "All", value: "ALL" },
@@ -176,6 +177,7 @@ const DecisionModal: React.FC<{
 export const AuditTrailReviewCampaignDetailView: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const denyAccess = useDenyAccess();
   const { id } = useParams<{ id: string }>();
   const { showToast } = useToast();
   const { hasPermissionAlias } = usePermissions();
@@ -278,7 +280,8 @@ export const AuditTrailReviewCampaignDetailView: React.FC = () => {
     (async () => {
       try {
         await loadCampaign();
-      } catch {
+      } catch (error) {
+        if (denyAccess(error)) return;
         showToast({ type: "error", message: tr("Failed to load campaign") });
       } finally {
         setInitialLoading(false);

@@ -76,6 +76,7 @@ import { displayDateTime } from "@/utils/format";
 import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr, trFormat, getCatalogLanguage } from "@/i18n";
 import { ModalExitMarker } from "@/components/ui/modal/ModalExit";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 type LayoutType = "PORTRAIT" | "LANDSCAPE";
 type ComponentType = "cover" | "header" | "footer";
@@ -261,6 +262,7 @@ export const PublishingTemplateEditorView: React.FC = () => {
   const location = useLocation();
   const { navigateTo, isNavigating } = useNavigateWithLoading();
   const { showToast } = useToast();
+  const denyAccess = useDenyAccess();
   const { id } = useParams<{ id?: string }>();
   const {
     openId: openHeaderMenuId,
@@ -629,6 +631,7 @@ const selectedPlaceholderType = inferPlaceholderType(selectedStylePlaceholder);
           setActiveSlot("cover:PORTRAIT");
         }
       } catch (error) {
+        if (alive && denyAccess(error)) return;
         console.error("Failed to load publishing template", error);
         showToast({
           type: "error",

@@ -22,6 +22,7 @@ import { permissionSets as permissionSetsBreadcrumb } from "@/components/ui/brea
 import { settingsApi } from "@/api/settings";
 import type { PermissionSetResponse } from "@/api/settings";
 import { tr, getCatalogLanguage } from "@/i18n";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 const labelClass = "text-xs sm:text-sm font-medium text-slate-700 mb-1.5 block";
 const inputClass =
@@ -32,6 +33,7 @@ const textareaClass =
 export const PermissionSetFormView: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const denyAccess = useDenyAccess();
   const { id } = useParams<{ id: string }>();
   const { showToast } = useToast();
   const { requestSignature, signatureModal } = useSecurityESign();
@@ -69,7 +71,7 @@ export const PermissionSetFormView: React.FC = () => {
         setActive(ps.active);
         setSelectedCodes(new Set(ps.permissionCodes));
       })
-      .catch(() => showToast({ type: "error", message: "Failed to load permission set" }))
+      .catch((e) => { if (!denyAccess(e)) showToast({ type: "error", message: "Failed to load permission set" }); })
       .finally(() => setLoadingSource(false));
   }, [id, isEdit, showToast]);
 

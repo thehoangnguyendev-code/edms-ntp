@@ -42,6 +42,7 @@ import {
   resolveRevisionPreviewVersionToken,
 } from "@/features/documents/shared/previewHelpers";
 import { tr, trFormat } from "@/i18n";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 // --- Types ---
 type TabType = "document" | "general" | "workingNotes" | "documentInfo" | "infoFromDocument" | "distribution" | "training" | "reviewers" | "approvers" | "signatures" | "audit";
@@ -83,6 +84,7 @@ export const RevisionApprovalView: React.FC<RevisionApprovalViewProps> = ({
     const [isNavigating, setIsNavigating] = useState(false);
     const [reviewComments, setReviewComments] = useState<RevisionReviewCommentItem[]>([]);
     const [currentReviewRound, setCurrentReviewRound] = useState(1);
+    const denyAccess = useDenyAccess();
     const revisionActionCapabilities = useRevisionActionCapabilities(revision?.id ?? revisionId ?? null);
     // Refresh in place when anyone changes this revision, so status and actions are never stale.
     useEntityChanged(["REVISION"], () => {
@@ -220,6 +222,7 @@ export const RevisionApprovalView: React.FC<RevisionApprovalViewProps> = ({
                     },
                 });
             } catch (error) {
+                if (mounted && denyAccess(error)) return;
                 console.error("Failed to load revision for approval", error);
             } finally {
                 if (mounted) {

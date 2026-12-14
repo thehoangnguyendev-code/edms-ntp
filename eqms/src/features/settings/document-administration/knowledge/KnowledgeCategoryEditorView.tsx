@@ -17,6 +17,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { ROUTES } from "@/config/routes";
 import { knowledgeApi, type KnowledgeFieldOption, type KnowledgeHierarchy } from "@/api/knowledge";
 import { tr, trFormat } from "@/i18n";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 const inputClass = "w-full h-9 px-3 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500 disabled:bg-slate-50";
 const labelClass = "text-xs sm:text-sm font-medium text-slate-700 mb-1.5 block";
@@ -72,6 +73,7 @@ export const KnowledgeCategoryEditorView: React.FC = () => {
     setLevels(value.levels.map((l) => ({ id: l.id, fieldCode: l.fieldCode, fieldLabel: l.fieldLabel })));
   }, []);
 
+  const denyAccess = useDenyAccess();
   useEffect(() => { knowledgeApi.listFields().then(setFields).catch(() => undefined); }, []);
 
   useEffect(() => {
@@ -79,7 +81,7 @@ export const KnowledgeCategoryEditorView: React.FC = () => {
     setLoading(true);
     knowledgeApi.getHierarchy(id)
       .then(apply)
-      .catch((error) => showToast({ type: "error", title: tr("Failed to load"), message: errorMessage(error, "Unable to load the hierarchy.") }))
+      .catch((error) => { if (!denyAccess(error)) showToast({ type: "error", title: tr("Failed to load"), message: errorMessage(error, "Unable to load the hierarchy.") }); })
       .finally(() => setLoading(false));
   }, [id, apply, showToast]);
 

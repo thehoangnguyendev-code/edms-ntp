@@ -43,6 +43,7 @@ import {
   resolveRevisionPreviewVersionToken,
 } from "@/features/documents/shared/previewHelpers";
 import { tr, trFormat } from "@/i18n";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 // --- Types ---
 type TabType =
@@ -93,6 +94,7 @@ export const RevisionReviewView: React.FC<RevisionReviewViewProps> = ({
   const [reviewComments, setReviewComments] = useState<RevisionReviewCommentItem[]>([]);
   const [currentReviewRound, setCurrentReviewRound] = useState(1);
   const currentRevision = document;
+  const denyAccess = useDenyAccess();
   const revisionActionCapabilities = useRevisionActionCapabilities(currentRevision?.id ?? revisionId ?? null);
   // Someone else (Reviewer, Approver, DCO ...) moved this revision on: refresh the page in place so the status,
   // stepper and available actions are current without a manual reload.
@@ -240,7 +242,7 @@ export const RevisionReviewView: React.FC<RevisionReviewViewProps> = ({
         });
       } catch (error) {
         console.error("Failed to load revision for review", error);
-        if (mounted) {
+        if (mounted && !denyAccess(error)) {
           setPreviewStatus("error");
           setPreviewMessage("Failed to load revision preview metadata.");
         }

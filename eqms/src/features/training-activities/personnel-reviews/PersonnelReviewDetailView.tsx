@@ -29,6 +29,7 @@ import { useTrainingBack } from "@/features/training-activities/shared/useTraini
 import { useTrainingRowMenu } from "@/components/training/useTrainingRowMenu";
 import { ClassDialog, JobRolesDialog, RetrainingDialog } from "@/features/training-activities/personnel-reviews/reviewDialogs";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 const ITEM_STATUS = { PENDING: "Pending", DONE: "Done", NOT_NEEDED: "Not needed" } as const;
 const ITEM_COLOR = { PENDING: "amber", DONE: "emerald", NOT_NEEDED: "slate" } as const;
@@ -55,7 +56,8 @@ export function PersonnelReviewDetailView() {
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const refetch = useCallback(() => { trainingReviewsApi.get(reviewId).then(setReview).catch((e) => setError(trainingError(e))); }, [reviewId]);
+  const denyAccess = useDenyAccess();
+  const refetch = useCallback(() => { trainingReviewsApi.get(reviewId).then(setReview).catch((e) => { if (!denyAccess(e)) setError(trainingError(e)); }); }, [reviewId]);
   useEffect(refetch, [refetch]);
   useEntityChanged(["TRAINING"], refetch);
   const run = useCallback(async (action: () => Promise<TrainingPersonnelReview>, done: [title: string, message: string]) => {

@@ -38,6 +38,15 @@ export const AuditExportModal: React.FC<AuditExportModalProps> = ({ isOpen, onCl
     return `${["Audit-Trail", object, date.replace(/\//g, ""), time.slice(0, 5).replace(":", "")].filter(Boolean).join("_")}.${extension}`;
   };
 
+  // What a person takes away cites the record by its audit number; the internal identifiers stay in the system.
+  const shareable = () => {
+    const { id: _id, entityId: _entityId, signatureId: _signatureId, user, metadata, ...rest } = record;
+    const { id: _userId, ...person } = user ?? {};
+    const { userId: _metaUserId, signatureId: _metaSignatureId, userAvatar: _avatar, ...details } = metadata ?? {};
+    return { auditNumber: metadata?.auditNumber, ...rest, user: user ? person : undefined, metadata: details };
+  };
+  const auditNumber = String(record.metadata?.auditNumber ?? "-");
+
   const doExport = async (format: ExportFormat) => {
     if (format === "pdf") {
       setIsExporting(true);
@@ -46,6 +55,7 @@ export const AuditExportModal: React.FC<AuditExportModalProps> = ({ isOpen, onCl
         const content = [
           "Audit Trail Record",
           "",
+          `Audit Number: ${auditNumber}`,
           `Timestamp: ${formatDateTime(record.timestamp)}`,
           `User: ${record.user?.fullName || record.fullName || "Not recorded"}`,
           `Module: ${record.module ? auditMenuModule(record) : tr("Not recorded")}`,
@@ -74,7 +84,7 @@ export const AuditExportModal: React.FC<AuditExportModalProps> = ({ isOpen, onCl
       return;
     }
     if (format === "json") {
-      const blob = new Blob([JSON.stringify(record, null, 2)], { type: "application/json" });
+      const blob = new Blob([JSON.stringify(shareable(), null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
@@ -85,6 +95,7 @@ export const AuditExportModal: React.FC<AuditExportModalProps> = ({ isOpen, onCl
       const text = `
 Audit Trail Record
 ==================
+Audit Number: ${auditNumber}
 Timestamp: ${formatDateTime(record.timestamp)}
 User: ${record.user?.fullName || record.fullName}${record.user?.employeeCode ? ` (${record.user.employeeCode})` : ""}
 IP Address: ${record.ipAddress}
@@ -95,7 +106,7 @@ Entity: ${record.entityLabel || record.entityName || record.module}
 Description: ${record.description}
 Severity: ${record.severity}
 ${record.changes?.length ? `\nChanges:\n${record.changes.map(c => `- ${c.field}: "${c.oldValue}" → "${c.newValue}"`).join("\n")}` : ""}
-${record.metadata && Object.keys(record.metadata).length ? `\nMetadata:\n${Object.entries(record.metadata).map(([k, v]) => `- ${k}: ${v}`).join("\n")}` : ""}
+${Object.keys(shareable().metadata).length ? `\nMetadata:\n${Object.entries(shareable().metadata).map(([k, v]) => `- ${k}: ${v}`).join("\n")}` : ""}
       `.trim();
       const blob = new Blob([text], { type: "text/plain" });
       const url = URL.createObjectURL(blob);

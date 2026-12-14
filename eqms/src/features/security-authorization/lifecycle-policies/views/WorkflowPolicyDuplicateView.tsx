@@ -21,6 +21,7 @@ import { statusText } from "@/features/security-authorization/shared/humanizeCod
 import { tr, trFormat } from "@/i18n";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import { DocumentStateMessage } from "@/components/ui/document-state/DocumentStateMessage";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 const VIEW_PERM = "security.workflow_authorization.view";
 const MANAGE_PERM = "security.workflow_authorization.manage";
@@ -37,6 +38,7 @@ const readOnlyField = (label: string, value: string) => (
 export const WorkflowPolicyDuplicateView: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const denyAccess = useDenyAccess();
   const { id } = useParams<{ id: string }>();
   const { showToast } = useToast();
   const { hasPermissionAlias } = usePermissions();
@@ -57,8 +59,8 @@ export const WorkflowPolicyDuplicateView: React.FC = () => {
       .then((p) => {
         if (!cancelled) setPolicy(p);
       })
-      .catch(() => {
-        if (!cancelled) showToast({ type: "error", message: tr("Failed to load source policy") });
+      .catch((error) => {
+        if (!cancelled && !denyAccess(error)) showToast({ type: "error", message: tr("Failed to load source policy") });
       })
       .finally(() => {
         if (!cancelled) setLoading(false);

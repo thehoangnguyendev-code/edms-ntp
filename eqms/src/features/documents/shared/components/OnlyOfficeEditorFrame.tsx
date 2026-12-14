@@ -6,6 +6,7 @@ import { getApiErrorMessage } from "@/utils/apiError";
 import { OnlyOfficeCapacityNotice } from "@/components/document-viewer/OnlyOfficeCapacityNotice";
 import { useEditorComparison } from "./useEditorComparison";
 import { tr } from "@/i18n";
+import { AccessDenied, isAccessRefused } from "@/components/ui/document-state/PageAccess";
 
 declare global {
   interface Window {
@@ -37,6 +38,7 @@ const EDITOR_CONTAINER_ID = "onlyoffice-editor-container";
 export const OnlyOfficeEditorFrame = ({ revisionId, title, onClose }: OnlyOfficeEditorFrameProps) => {
   const [loadState, setLoadState] = useState<"loading" | "ready" | "error">("loading");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [refused, setRefused] = useState(false);
   const editorInstanceRef = useRef<{ destroyEditor?: () => void } | null>(null);
   const hostRef = useRef<HTMLDivElement | null>(null);
   const [lockedReason, setLockedReason] = useState<string | null>(null);
@@ -88,6 +90,7 @@ export const OnlyOfficeEditorFrame = ({ revisionId, title, onClose }: OnlyOffice
         setLoadState("ready");
       } catch (error) {
         if (cancelled) return;
+        setRefused(isAccessRefused(error));
         setErrorMessage(getApiErrorMessage(error, "Unable to open the OnlyOffice editor for this revision."));
         setLoadState("error");
       }
@@ -166,7 +169,12 @@ export const OnlyOfficeEditorFrame = ({ revisionId, title, onClose }: OnlyOffice
             <span className="text-sm">{tr("Loading OnlyOffice editor...")}</span>
           </div>
         )}
-        {loadState === "error" && (
+        {loadState === "error" && refused && (
+          <div className="absolute inset-0 flex items-center justify-center overflow-y-auto bg-white">
+            <AccessDenied />
+          </div>
+        )}
+        {loadState === "error" && !refused && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-6 text-center text-slate-700">
             <AlertTriangle className="h-6 w-6 text-amber-400" />
             <span className="text-sm">{errorMessage}</span>

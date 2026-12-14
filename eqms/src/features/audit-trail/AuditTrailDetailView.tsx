@@ -2,12 +2,12 @@ import { navigateBack } from "@/lib/navigation/backNavigation";
 import { formatAuditActionLabel, formatAuditModuleLabel } from "@/components/audit-trail/utils/actionBadge";
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Activity, AlertTriangle, ChevronDown, Download, PenLine } from "lucide-react";
+import { AlertTriangle, ArrowLeftRight, Download, Info, KeyRound, MessageSquareText, PenLine } from "lucide-react";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { auditTrailDetail } from "@/components/ui/breadcrumb/breadcrumbs.config";
 import { Button } from "@/components/ui/button/Button";
 import { cn } from "@/components/ui/utils";
-import { FormSection } from "@/components/ui/form";
+import { CollapsibleFormSection, FormSection } from "@/components/ui/form";
 import { Badge } from "@/components/ui/badge/Badge";
 import { Avatar } from "@/components/ui/avatar";
 import { formatDateTime } from "@/utils/format";
@@ -20,13 +20,13 @@ import type { AuditTrailDetailRecord, AuditTrailRecord } from "@/types/auditTrai
 import { objectHistoryPath } from "./utils/objectHistory";
 import { CHANGE_KIND_LABEL, expandChange, formatAuditField, isBlank, isTechnicalField, listItems, orderByDifference, splitItems, type ChangeRow } from "./utils/changeRows";
 import { TableMarkup } from "@/components/ui/table/tablePrimitives";
-import { Collapsible } from "@/components/ui/collapsible";
 import { tr, trFormat } from "@/i18n";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 /** One label and value of a card, in a <dl>: the label is muted, the value stands out. */
 const DetailItem: React.FC<{ label: string; value: React.ReactNode }> = ({ label, value }) => (
-  <div className="grid gap-1 sm:grid-cols-[14rem_minmax(0,1fr)] sm:items-baseline sm:gap-4">
+  <div className="grid gap-1 sm:grid-cols-[12rem_minmax(0,1fr)] sm:items-baseline sm:gap-4">
     <dt className="text-xs text-slate-500 sm:text-sm">{label}</dt>
     <dd className="min-w-0 text-xs font-medium text-slate-900 [overflow-wrap:anywhere] sm:text-sm">{value}</dd>
   </div>
@@ -42,14 +42,6 @@ const buildEntityLabel = (r: AuditTrailRecord): string => {
 
 /** The reason the person gave, if any. A description the system wrote is not a reason and is shown on its own. */
 const buildReason = (r: AuditTrailRecord): string => (r.reason && r.reason.trim() ? r.reason.trim() : "");
-
-const formatSignatureId = (id?: string | null): string => {
-  if (!id || !id.trim()) return "";
-  const trimmed = id.trim();
-  if (trimmed.startsWith("SIG-") || trimmed.startsWith("ESIG-")) return trimmed;
-  const cleaned = trimmed.replace(/-/g, "").toUpperCase();
-  return `SIG-${cleaned.substring(0, 8)}`;
-};
 
 const isControlledCopyDestroyAction = (r: AuditTrailRecord): boolean => {
   const action = (r.actionType || r.action || "").toString().toUpperCase();
@@ -124,6 +116,20 @@ const formatAuditChangeValue = (field: string | null | undefined, value: unknown
     : formatted;
 };
 
+/**
+ * An electronic signature writes its own particulars as "changes" from nothing. They are not changes to the object: the header and the signature card
+ * already say them, and the rest is under "Show more".
+ */
+const SIGNATURE_PARTICULARS = new Set(["username", "fullname", "userid", "meaning", "reason", "signedat", "signatureid", "timestampdisplay",
+  "authmethod", "ipaddress", "useragent", "oldstatus", "newstatus", "documentid", "revisionid"]);
+
+const changeKey = (field?: string | null): string => String(field || "").replace(/[^a-z0-9]/gi, "").toLowerCase();
+
+/** The system's own sentence about a signature; it is not a reason anybody gave. */
+const SYSTEM_SIGNATURE_SENTENCE = /^electronic signature applied/i;
+
+const ACTOR_LABEL: Record<string, string> = { SYSTEM: "System action", EXTERNAL: "External action", USER: "User action" };
+
 const formatProcessingDuration = (seconds: number): string => {
   if (seconds < 1) return `${Math.round(seconds * 1000)} ms`;
   return `${seconds.toFixed(seconds < 10 ? 3 : 2)} sec`;
@@ -132,13 +138,14 @@ const formatProcessingDuration = (seconds: number): string => {
 /** A before or after value as a chip; a missing value is a dash. */
 const ValueChip: React.FC<{ field: string | null | undefined; value?: string | null; side: "before" | "after" }> = ({ field, value, side }) =>
   isBlank(value) ? (
-    <span className="italic text-slate-300">—</span>
+    // Nothing was there before: nothing is written. A value that was cleared is shown as a dash in "After".
+    side === "before" ? null : <span className="italic text-slate-300">—</span>
   ) : side === "before" ? (
-    <span className="break-all rounded bg-slate-100 px-2 py-1 text-xs font-medium text-slate-500 line-through sm:text-sm">
+    <span className="break-words [overflow-wrap:anywhere] rounded bg-slate-100 px-2 py-1 text-xs font-medium text-slate-500 line-through sm:text-sm">
       {formatAuditChangeValue(field, value)}
     </span>
   ) : (
-    <span className="inline-block break-all rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 sm:text-sm">
+    <span className="inline-block break-words [overflow-wrap:anywhere] rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 sm:text-sm">
       {formatAuditChangeValue(field, value)}
     </span>
   );
@@ -181,11 +188,11 @@ export const AuditTrailDetailView: React.FC<{
   const { recordId } = useParams<{ recordId: string }>();
   const resolvedRecordId = record?.id ?? recordId;
   const [detailRecord, setDetailRecord] = useState<AuditTrailDetailRecord | null>(null);
+  const denyAccess = useDenyAccess();
   const [isLoadingDetail, setIsLoadingDetail] = useState(true);
   const [detailError, setDetailError] = useState<string | null>(null);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [isNavigating, setIsNavigating] = useState(false);
-  const [showTechnical, setShowTechnical] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -202,7 +209,7 @@ export const AuditTrailDetailView: React.FC<{
       .getAuditRecordById(resolvedRecordId)
       .then((response) => { if (alive) setDetailRecord(response); })
       .catch((error) => {
-        if (!alive) return;
+        if (!alive || denyAccess(error)) return;
         setDetailError(error instanceof Error ? error.message : tr("Unable to load audit trail detail."));
         setDetailRecord(null);
       })
@@ -230,7 +237,8 @@ export const AuditTrailDetailView: React.FC<{
   // The reason is what a person typed. The server keeps it apart as `userReason`; a signature always carries the reason its signer typed.
   // The stored reason/comment of anything else is the system's own text ("Document draft updated | Co-authors=0, ...") and is never shown.
   const typedReason = r ? getMetadataValue(r.metadata, "userReason") : "";
-  const reason = typedReason || (isSigned && r ? buildReason(r) : "");
+  const signedReason = isSigned && r ? [getMetadataValue(r.metadata, "signatureReason"), typedReason, buildReason(r)] : [typedReason];
+  const reason = signedReason.find((text) => text && !SYSTEM_SIGNATURE_SENTENCE.test(text)) ?? "";
   // The specific action (SUBMIT_FOR_REVIEW -> "Submit for Review"), not the family it is filed under ("Submit").
   const actionLabel = (r?.actionType || r?.action || "").toString().toUpperCase() === "DESTROY"
     ? "Destroy"
@@ -242,6 +250,7 @@ export const AuditTrailDetailView: React.FC<{
   const recordAction = r ? getMetadataValue(r.metadata, "actionLabel") || eventLabel(r) : "-";
   const profileId = r?.user?.id || "";
   const userName = r?.user?.fullName || r?.fullName || "System User";
+  const actorType = getMetadataValue(r?.metadata, "actorType") || (/^system(\b|$)/i.test(userName) ? "SYSTEM" : "USER");
   const isDestroyAction = r ? isControlledCopyDestroyAction(r) : false;
 
   const destructionDetails = isDestroyAction && r ? [
@@ -277,13 +286,24 @@ export const AuditTrailDetailView: React.FC<{
 
   // The status transition of the record is the first row of "What changed" unless the change list already has it.
   // Blank before = created; blank after = removed; both blank (Login, View) or equal = nothing changed.
-  const fromStatus = (r?.fromStatus ?? "").trim();
-  const toStatus = (r?.toStatus ?? "").trim();
+  const particular = (name: string) => (fieldChanges.find((c) => changeKey(c.field) === name)?.newValue ?? "").trim();
+  const isSignatureEntry = fieldChanges.some((c) => changeKey(c.field) === "signatureid");
+  const fromStatus = (r?.fromStatus ?? "").trim() || (isSignatureEntry ? particular("oldstatus") : "");
+  const toStatus = (r?.toStatus ?? "").trim() || (isSignatureEntry ? particular("newstatus") : "");
+  const isSignatureParticular = (c: { field?: string | null; oldValue?: string | null; newValue?: string | null }) => {
+    if (!isSignatureEntry || !isBlank(c.oldValue)) return false;
+    const key = changeKey(c.field);
+    const value = (c.newValue ?? "").trim();
+    if (key === "comment") return value === reason;
+    if (key === "documentnumber" || key === "revisionnumber") return recordObjectCode.includes(value.replace(/\.+$/, ""));
+    return SIGNATURE_PARTICULARS.has(key);
+  };
+  const authMethod = isSignatureEntry ? particular("authmethod") : "";
   const hasStatusRow = fieldChanges.some((c) => /^(status|state)$/i.test((c.field || "").trim()));
   const readOnlyEvent = /^(view|login|logout|failed[ _]login|preview|open|download|export|send[ _]email)/i.test((r?.actionType || r?.action || "").toString().trim());
   const statusMoved = !readOnlyEvent && !(fromStatus === "" && toStatus === "") && fromStatus.toLowerCase() !== toStatus.toLowerCase();
   // File internals (checksum, storage keys, paths) are for an investigator: they are listed under "Technical details", not here.
-  const userFieldChanges = fieldChanges.filter((c) => !isTechnicalField(c.field));
+  const userFieldChanges = fieldChanges.filter((c) => !isTechnicalField(c.field) && !isSignatureParticular(c));
   const technicalChanges = fieldChanges.filter((c) => isTechnicalField(c.field));
   const changeRows: ChangeRow[] = [
     ...(statusMoved && !hasStatusRow ? expandChange({ field: "Status", oldValue: fromStatus, newValue: toStatus }) : []),
@@ -295,10 +315,9 @@ export const AuditTrailDetailView: React.FC<{
   type TechnicalItem = { label: string; value: React.ReactNode };
   const technicalItems: TechnicalItem[] = [];
   if (r) {
-    technicalItems.push({ label: tr("Record ID"), value: r.id });
-    if (r.entityId) technicalItems.push({ label: tr("Entity ID"), value: r.entityId });
     if (r.severity) technicalItems.push({ label: tr("Severity"), value: r.severity });
-    technicalItems.push({ label: tr("IP Address"), value: r.ipAddress || "-" });
+    if (r.ipAddress) technicalItems.push({ label: tr("IP Address"), value: r.ipAddress });
+    if (authMethod) technicalItems.push({ label: tr("Auth Method"), value: authMethod });
     if (r.userAgent || r.device) technicalItems.push({ label: tr("Client Device / Agent"), value: r.device || r.userAgent });
     if (r.progressDurationSeconds !== undefined && r.progressDurationSeconds !== null) {
       technicalItems.push({ label: tr("Processing Duration"), value: formatProcessingDuration(r.progressDurationSeconds) });
@@ -355,55 +374,37 @@ export const AuditTrailDetailView: React.FC<{
 
       {!isLoadingDetail && r && (
         <div className="min-w-0 space-y-5 md:space-y-6">
-            {/* The event: what was done, to what, by whom and when. */}
-            <div className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
-              <div className="flex items-start gap-3 sm:gap-4">
-                <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-600">
-                  {isSigned ? <PenLine className="h-5 w-5" /> : <Activity className="h-5 w-5" />}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <h2 className="text-balance text-lg font-semibold leading-snug text-slate-900">{actionLabel}</h2>
-                  <p className="mt-0.5 break-words text-sm text-slate-600">
-                    {entityLabel}
-                  </p>
-                </div>
-                <div className="hidden shrink-0 flex-wrap justify-end gap-1.5 sm:flex">
-                  <Badge color="slate" size="sm">{moduleLabel || "General"}</Badge>
-                  {isSigned && <Badge color="emerald" size="sm">{tr("Signed")}</Badge>}
-                </div>
+            {/* The event: what was done, to which object, under which audit number, when and by whom. */}
+            <div className="rounded-xl border border-slate-200 bg-white p-4 md:p-5">
+              <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+                <h2 className="min-w-0 text-base font-semibold leading-snug text-slate-900 [overflow-wrap:anywhere] md:text-lg">
+                  {actionLabel}
+                  {recordObjectCode !== "-" && <> <span>{recordObjectCode}</span></>}
+                </h2>
+                {getMetadataValue(r.metadata, "auditNumber") && (
+                  <span className="shrink-0 text-xs font-semibold tabular-nums text-slate-500 sm:text-sm">{getMetadataValue(r.metadata, "auditNumber")}</span>
+                )}
               </div>
-              <div className="mt-3 flex flex-wrap gap-1.5 sm:hidden">
-                <Badge color="slate" size="sm">{moduleLabel || "General"}</Badge>
+              {entityLabel !== recordObjectCode && (
+                <p className="mt-0.5 break-words text-sm text-slate-600">{entityLabel}</p>
+              )}
+              <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-slate-500 sm:text-sm">
+                <span className="tabular-nums text-slate-700">{formatDateTime(r.timestamp) || "-"}</span>
+                <Badge color={actorType === "SYSTEM" ? "purple" : actorType === "EXTERNAL" ? "amber" : "blue"} size="sm">{tr(ACTOR_LABEL[actorType] ?? ACTOR_LABEL.USER)}</Badge>
+                {actorType !== "SYSTEM" && (
+                  <span className="inline-flex flex-wrap items-center gap-1.5">
+                    <Avatar name={userName} src={r.user?.avatar || r.metadata?.userAvatar} tone="solid" className="h-5 w-5 text-[9px] font-bold" />
+                    <span className="font-medium text-slate-700">{userName}</span>
+                    {userCodeNode}
+                  </span>
+                )}
                 {isSigned && <Badge color="emerald" size="sm">{tr("Signed")}</Badge>}
+                {r.entityId && recordObjectCode !== "-" && (
+                  <button type="button" onClick={() => navigate(objectHistoryPath(r.entityId as string, recordObjectCode))} className="font-semibold text-emerald-600 hover:text-emerald-700 hover:underline sm:ml-auto">
+                    {tr("View all records of this object")}
+                  </button>
+                )}
               </div>
-              <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 sm:text-sm">
-                <span className="tabular-nums">{formatDateTime(r.timestamp) || "-"}</span>
-                <span aria-hidden="true">·</span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Avatar name={userName} src={r.user?.avatar || r.metadata?.userAvatar} tone="solid" className="h-5 w-5 text-[9px] font-bold" />
-                  <span className="font-medium text-slate-700">{userName}</span>
-                </span>
-                {userCodeNode}
-              </p>
-              {/* The four words the Audit Trail list shows, so this screen can be matched with the line that was opened. */}
-              <dl className="mt-3 space-y-2 border-t border-slate-100 pt-3">
-                <DetailItem label={tr("Module")} value={moduleLabel || "General"} />
-                <DetailItem label={tr("Object Type")} value={recordObjectType} />
-                <DetailItem
-                  label={tr("Object Code")}
-                  value={
-                    <span className="inline-flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                      <span className="font-mono">{recordObjectCode}</span>
-                      {r.entityId && recordObjectCode !== "-" && (
-                        <button type="button" onClick={() => navigate(objectHistoryPath(r.entityId as string, recordObjectCode))} className="text-xs font-semibold text-emerald-600 hover:text-emerald-700 hover:underline">
-                          {tr("View all records of this object")}
-                        </button>
-                      )}
-                    </span>
-                  }
-                />
-                <DetailItem label={tr("Action")} value={recordAction} />
-              </dl>
               {description && description !== entityLabel && changeRows.length === 0 && permissionChanges.length === 0 && (
                 <p className="mt-3 break-words border-t border-slate-100 pt-3 text-xs text-slate-600 sm:text-sm">{description}</p>
               )}
@@ -412,37 +413,45 @@ export const AuditTrailDetailView: React.FC<{
             {changeRows.length > 0 && (
               <FormSection
                 title={tr("What changed")}
+                icon={<ArrowLeftRight className="h-4 w-4" />}
                 contentClassName="p-0"
                 headerRight={changeRows.length > 0 ? <span className="text-xs text-slate-400">{changeRows.length} {tr(changeRows.length === 1 ? "field" : "fields")}</span> : undefined}
               >
                 {changeRows.length > 0 ? (
                   <div className="overflow-x-auto">
-                    <TableMarkup.Root className="w-full">
-                      <TableMarkup.Head className="border-b border-slate-200 bg-slate-50/90">
+                    <TableMarkup.Root className="block w-full sm:table">
+                      <TableMarkup.Head className="hidden border-b border-slate-200 bg-slate-50/90 sm:table-header-group">
                         <TableMarkup.Row>
                           <TableMarkup.HeaderCell className={cn(hasBefore ? "w-[28%]" : "w-[40%]", "px-3 py-2.5 sm:px-4 text-left text-2xs font-semibold uppercase tracking-wider text-slate-500 md:px-5 md:text-xs")}>{tr("Field")}</TableMarkup.HeaderCell>
                           {hasBefore && (
-                            <TableMarkup.HeaderCell className="px-3 py-2.5 text-left sm:px-4 text-2xs font-semibold uppercase tracking-wider text-slate-500 md:text-xs">{tr("Before")}</TableMarkup.HeaderCell>
+                            <TableMarkup.HeaderCell className="w-[36%] px-3 py-2.5 text-left sm:px-4 text-2xs font-semibold uppercase tracking-wider text-slate-500 md:text-xs">{tr("Before")}</TableMarkup.HeaderCell>
                           )}
                           <TableMarkup.HeaderCell className="px-3 py-2.5 text-left sm:px-4 text-2xs font-semibold uppercase tracking-wider text-slate-500 md:pr-5 md:text-xs">{tr("After")}</TableMarkup.HeaderCell>
                         </TableMarkup.Row>
                       </TableMarkup.Head>
-                      <TableMarkup.Body className="divide-y divide-slate-100 bg-white">
+                      <TableMarkup.Body className="block divide-y divide-slate-100 bg-white sm:table-row-group">
                         {changeRows.map((change, i) => (
-                          <TableMarkup.Row key={`${change.field}-${i}`}>
-                            <TableMarkup.Cell className="px-3 py-3 align-top text-xs font-semibold sm:px-4 text-slate-900 md:px-5 md:text-sm">
+                          <TableMarkup.Row key={`${change.field}-${i}`} className="block px-4 py-3 sm:table-row sm:p-0">
+                            <TableMarkup.Cell className="block align-top max-sm:!border-0 text-xs font-semibold text-slate-900 sm:table-cell sm:px-4 sm:py-3 md:px-5 md:text-sm">
                               <span className="[overflow-wrap:anywhere]">{change.field}</span>
-                              <span className={cn("ml-2 inline-block rounded px-1.5 py-0.5 align-middle text-2xs font-medium",
-                                change.kind === "set" && "bg-emerald-50 text-emerald-700",
-                                change.kind === "changed" && "bg-amber-50 text-amber-700",
-                                change.kind === "cleared" && "bg-rose-50 text-rose-700")}>
-                                {tr(CHANGE_KIND_LABEL[change.kind])}
-                              </span>
+                              {change.kind !== "set" && (
+                                <span className={cn("ml-2 inline-block rounded px-1.5 py-0.5 align-middle text-2xs font-medium",
+                                  change.kind === "changed" && "bg-amber-50 text-amber-700",
+                                  change.kind === "cleared" && "bg-rose-50 text-rose-700")}>
+                                  {tr(CHANGE_KIND_LABEL[change.kind])}
+                                </span>
+                              )}
                             </TableMarkup.Cell>
                             {hasBefore && (
-                              <TableMarkup.Cell className="px-3 py-3 align-top sm:px-4"><ChangeValue change={change} side="before" /></TableMarkup.Cell>
+                              <TableMarkup.Cell className={cn("mt-2 items-start gap-3 align-top max-sm:!border-0 sm:mt-0 sm:table-cell sm:px-4 sm:py-3", isBlank(change.oldValue) ? "hidden" : "flex")}>
+                                <span className="w-12 shrink-0 pt-1 text-2xs uppercase tracking-wider text-slate-400 sm:hidden">{tr("Before")}</span>
+                                <div className="min-w-0"><ChangeValue change={change} side="before" /></div>
+                              </TableMarkup.Cell>
                             )}
-                            <TableMarkup.Cell className="px-3 py-3 align-top sm:px-4 md:pr-5"><ChangeValue change={change} side="after" /></TableMarkup.Cell>
+                            <TableMarkup.Cell className="mt-2 flex items-start gap-3 align-top max-sm:!border-0 sm:mt-0 sm:table-cell sm:px-4 sm:py-3 md:pr-5">
+                              <span className="w-12 shrink-0 pt-1 text-2xs uppercase tracking-wider text-slate-400 sm:hidden">{tr("After")}</span>
+                              <div className="min-w-0"><ChangeValue change={change} side="after" /></div>
+                            </TableMarkup.Cell>
                           </TableMarkup.Row>
                         ))}
                       </TableMarkup.Body>
@@ -452,10 +461,9 @@ export const AuditTrailDetailView: React.FC<{
               </FormSection>
             )}
 
-            {/* Signed: the reason is in the signature card below. Unsigned: only when the person typed one. */}
-            {!isSigned && reason && (
-              <FormSection title={tr("Why")} contentClassName="px-4 py-4 md:px-5">
-                <div className="space-y-1 border-l-[3px] border-emerald-300 pl-3">
+            {reason && (
+              <FormSection title={tr("Reason")} icon={<MessageSquareText className="h-4 w-4" />} contentClassName="px-4 py-4 md:px-5">
+                <div className="space-y-1">
                   {reason.split("; ").map((segment, index) => (
                     <p key={index} className="whitespace-pre-wrap break-words text-sm text-slate-800">{segment}</p>
                   ))}
@@ -464,7 +472,7 @@ export const AuditTrailDetailView: React.FC<{
             )}
 
             {permissionChanges.length > 0 && (
-              <FormSection title={tr("Permission changes")} contentClassName="p-0" headerRight={<span className="text-xs text-slate-400">{permissionChanges.length}</span>}>
+              <FormSection title={tr("Permission changes")} icon={<KeyRound className="h-4 w-4" />} contentClassName="p-0" headerRight={<span className="text-xs text-slate-400">{permissionChanges.length}</span>}>
                 <div className="overflow-x-auto">
                   <TableMarkup.Root className="w-full min-w-[360px]">
                     <TableMarkup.Head className="border-b border-slate-200 bg-slate-50/90">
@@ -520,47 +528,33 @@ export const AuditTrailDetailView: React.FC<{
               </FormSection>
             )}
 
-            <FormSection title={isSigned ? tr("Signature and user") : "User"} contentClassName="p-0">
-              <dl className="space-y-3 px-4 py-4 md:px-5">
-                {isSigned && reason && (
-                  <DetailItem label={tr("Reason")} value={<span className="whitespace-pre-wrap">{reason}</span>} />
-                )}
-                {isSigned && r.signatureId && (
-                  <DetailItem label={tr("Signature ID")} value={<span className="font-mono text-xs" title={`Full UUID: ${r.signatureId}`}>{formatSignatureId(r.signatureId)}</span>} />
-                )}
-                <DetailItem
-                  label={tr("User")}
-                  value={<span className="inline-flex flex-wrap items-baseline gap-x-2"><span>{userName}</span>{userCodeNode}</span>}
-                />
+            {/* What the signature means, who gave it and when, as recorded at signing. */}
+            {isSigned && (
+              <FormSection title={tr("Electronic signature")} icon={<PenLine className="h-4 w-4" />} contentClassName="px-4 py-4 md:px-5">
+                <dl className="space-y-3">
+                  {([["Meaning", "signatureMeaning"], ["Signed by", "signatureSignerName"], ["Signed at", "signatureSignedAt"], ["Signature ID", "signatureCode"]] as const)
+                    .filter(([, key]) => getMetadataValue(r.metadata, key))
+                    .map(([label, key]) => <DetailItem key={key} label={tr(label)} value={<span className="tabular-nums">{getMetadataValue(r.metadata, key)}</span>} />)}
+                </dl>
+              </FormSection>
+            )}
+
+            {/* Needed by an investigator, not by every reader. */}
+            <CollapsibleFormSection title={tr("Show more")} className="[&>button[aria-expanded=false]]:border-b-0" icon={<Info className="h-4 w-4" />} contentClassName="px-4 py-4 md:px-5">
+              <dl className="space-y-3">
+                <DetailItem label={tr("Module")} value={moduleLabel || "General"} />
+                {recordObjectType !== "-" && <DetailItem label={tr("Object Type")} value={recordObjectType} />}
+                <DetailItem label={tr("Action")} value={recordAction} />
+                {r.user?.position && <DetailItem label={tr("Position")} value={r.user.position} />}
+                {r.user?.department && <DetailItem label={tr("Department")} value={r.user.department} />}
                 {userEmail && (
                   <DetailItem label={tr("Email")} value={<a href={`mailto:${userEmail}`} className="text-emerald-600 hover:text-emerald-700 hover:underline">{userEmail}</a>} />
                 )}
-                <DetailItem label={tr("Position")} value={r.user?.position || "-"} />
-                <DetailItem label={tr("Department")} value={r.user?.department || "-"} />
+                {technicalItems.map((item) => (
+                  <DetailItem key={item.label} label={item.label} value={item.value} />
+                ))}
               </dl>
-              {/* IP address, device, identifiers: needed by an investigator, not by every reader. */}
-              <div className="border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setShowTechnical((open) => !open)}
-                  aria-expanded={showTechnical}
-                  className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-xs text-slate-500 transition-colors hover:bg-slate-50 sm:text-sm md:px-5"
-                >
-                  <span>{tr("Technical details")} <span className="text-slate-400">· {tr("IP address, device, record ID, file internals")}</span></span>
-                  <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-emerald-600">
-                    {showTechnical ? tr("Hide") : tr("Show")}
-                    <ChevronDown className={cn("h-4 w-4 transition-transform", showTechnical && "rotate-180")} />
-                  </span>
-                </button>
-                <Collapsible open={showTechnical}>
-                  <dl className="space-y-3 border-t border-slate-100 px-4 py-4 md:px-5">
-                    {technicalItems.map((item) => (
-                      <DetailItem key={item.label} label={item.label} value={item.value} />
-                    ))}
-                  </dl>
-                </Collapsible>
-              </div>
-            </FormSection>
+            </CollapsibleFormSection>
         </div>
       )}
 

@@ -203,6 +203,40 @@ class IntegritySealServiceTest {
     }
 
     @Test
+    void theListCanBeSearchedByNumberOrHashFilteredByCreatedDayAndSortedWhileTheFiguresStayWhole() {
+        stored(1, 500, "2026-12-01T18:30:00Z"); // 02/12 in the zone of the site
+        stored(2, 20, "2026-12-02T18:30:00Z"); // 03/12
+        stored(3, 90, "2026-12-03T18:30:00Z"); // 04/12
+
+        var byHash = service.overview(1, 10, new IntegritySealService.SealQuery("02020202", null, null, "seq", false));
+        assertThat(byHash.seals()).extracting(IntegritySealService.SealView::seq).containsExactly(2L);
+        assertThat(byHash.matchingSeals()).isEqualTo(1);
+        assertThat(byHash.totalSeals()).isEqualTo(3);
+        assertThat(byHash.totalRowsSealed()).isEqualTo(610);
+
+        var byNumber = service.overview(1, 10, new IntegritySealService.SealQuery(" 3 ", null, null, "seq", false));
+        assertThat(byNumber.seals()).extracting(IntegritySealService.SealView::seq).containsExactly(3L);
+
+        // a short number is a seal number only: nearly every hash holds any one digit
+        assertThat(service.overview(1, 10, new IntegritySealService.SealQuery("0", null, null, "seq", false)).seals()).isEmpty();
+
+        var oneDay = java.time.LocalDate.of(2026, 12, 3);
+        assertThat(service.overview(1, 10, new IntegritySealService.SealQuery(null, oneDay, oneDay, "seq", false)).seals())
+                .extracting(IntegritySealService.SealView::seq).containsExactly(2L);
+
+        var smallestFirst = service.overview(1, 2, new IntegritySealService.SealQuery(null, null, null, "rows", true));
+        assertThat(smallestFirst.seals()).extracting(IntegritySealService.SealView::seq).containsExactly(2L, 3L);
+        assertThat(smallestFirst.matchingSeals()).isEqualTo(3);
+    }
+
+    /** A seal put straight into the store: its hashes are the number repeated, so a search can name one. */
+    private void stored(long seq, long rowCount, String createdAt) {
+        byte[] bytes = new byte[32];
+        Arrays.fill(bytes, (byte) seq);
+        store.insert(new Seal(seq, 0, 0, rowCount, bytes, bytes, bytes, "key", "ML-DSA-65", bytes, java.time.Instant.parse(createdAt)));
+    }
+
+    @Test
     void whenDisabledNothingHappens() {
         var off = new IntegritySealService(store, keys, false, 10, 30);
         assertThat(off.sealPending()).isEqualTo(IntegritySealService.SealOutcome.DISABLED);

@@ -58,6 +58,7 @@ import { TableMarkup } from "@/components/ui/table/tablePrimitives";
 import { tr, trFormat } from "@/i18n";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 type Dialog = "exception" | "cancel" | undefined;
 interface SignRequest {
@@ -133,11 +134,12 @@ export function TrainingJobDetailView() {
     setRequired((j.requiredItems ?? []).map((r) => ({ kind: r.topicText ? "TOPIC" as const : "DOCUMENT" as const, id: (r.topicText ?? r.documentId) as string, code: r.code ?? "", title: r.title })));
     setDirty(false);
   }, []);
+  const denyAccess = useDenyAccess();
   const refetch = useCallback(() => {
     trainingJobsApi
       .get(jobId)
       .then(apply)
-      .catch((e) => setError(trainingError(e)));
+      .catch((e) => { if (!denyAccess(e)) setError(trainingError(e)); });
   }, [jobId, apply]);
   useEffect(refetch, [refetch]);
   const editing = useRef(false);

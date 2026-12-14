@@ -39,6 +39,7 @@ import { useControlledCopyActionCapabilities } from "@/features/documents/hooks/
 import type { ControlledCopyRouteState } from "./controlledCopyNavigation";
 import { tr, trFormat } from "@/i18n";
 import { ModalExitMarker } from "@/components/ui/modal/ModalExit";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 
 interface EvidenceFile {
@@ -76,6 +77,7 @@ function mapControlledCopyPayload(payload: any, fallbackId: string): ControlledC
 }
 
 export const DestroyControlledCopyView: React.FC = () => {
+  const denyAccess = useDenyAccess();
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
   const navigate = useNavigate();
@@ -195,7 +197,7 @@ export const DestroyControlledCopyView: React.FC = () => {
         );
       } catch (error) {
         console.error("Failed to load controlled copy destruction context", error);
-        if (!mounted) {
+        if (!mounted || denyAccess(error)) {
           return;
         }
         showToast({

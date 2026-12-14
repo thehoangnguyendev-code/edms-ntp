@@ -12,6 +12,7 @@ import { formatBytes, formatDateTime, formatDuration } from "@/utils/backupForma
 import { tr } from "@/i18n";
 import { MonitoringPage } from "@/features/backup-monitoring/components/MonitoringPage";
 import { errorOf, kindLabel, localStamp, modeLabel, restoredTo, statusText } from "@/features/backup-monitoring/labels";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 /** Names of the figures a job puts in its report (the keys are the job's own, fixed names). */
 const DETAIL_LABELS: Record<string, string> = {
@@ -60,6 +61,7 @@ const valueText = (key: string, value: unknown): string => {
 
 /** One report a backup job sent, as it came: what the job did, where it put it and the figures it gave. */
 export const BackupReportDetailView: React.FC = () => {
+  const denyAccess = useDenyAccess();
   const { reportNumber = "" } = useParams();
   const navigate = useNavigate();
   const [report, setReport] = useState<BackupReportDetail>();
@@ -71,7 +73,7 @@ export const BackupReportDetailView: React.FC = () => {
     backupMonitoringApi
       .report(reportNumber)
       .then((r) => active && setReport(r))
-      .catch((e) => active && setError(errorOf(e, "Unable to load the backup report.")));
+      .catch((e) => { if (active && !denyAccess(e)) setError(errorOf(e, "Unable to load the backup report.")); });
     return () => {
       active = false;
     };

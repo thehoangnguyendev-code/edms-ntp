@@ -45,6 +45,7 @@ import { moduleLabel } from "./accessExplorerLabels";
 import { IconReportSearch } from "@tabler/icons-react";
 import { tr } from "@/i18n";
 import { statusColors } from "@/components/ui/badge/statusColors";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 const STATUS_COLOR = statusColors("Active", "Suspended", "Terminated", "Pending", "Inactive") as Record<string, BadgeColor>;
 type TabId = "general" | "people" | "through";
@@ -100,6 +101,7 @@ const ReadOnly: React.FC<{ children: React.ReactNode; strong?: boolean }> = ({
  * is what is enforced. Read only; the people are searched and paged by the server.
  */
 export const AccessExplorerDetailView: React.FC = () => {
+  const denyAccess = useDenyAccess();
   const { code = "" } = useParams<{ code: string }>();
   const navigate = useNavigate();
   const { showToast } = useToast();
@@ -132,7 +134,7 @@ export const AccessExplorerDetailView: React.FC = () => {
         }
       })
       .catch((e) => {
-        if (!cancelled) {
+        if (!cancelled && !denyAccess(e)) {
           setResult(null);
           setError(
             e?.response?.data?.message ||

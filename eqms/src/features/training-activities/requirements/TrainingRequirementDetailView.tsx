@@ -35,6 +35,7 @@ import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import { Checkbox } from "@/components/ui/checkbox/Checkbox";
 import { ParticipantSelectDialog, TrainingParticipantTab, type ParticipantRole } from "@/components/training/TrainingParticipantTab";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 const LINE_LABEL: Record<string, string> = { PLANNED: "Planned", POSTPONED: "Postponed", IN_PROGRESS: "In Progress", DONE: "Done", OVERDUE: "Overdue" };
 const LINE_COLOR: Record<string, "blue" | "amber" | "emerald" | "red"> = { PLANNED: "blue", POSTPONED: "amber", IN_PROGRESS: "amber", DONE: "emerald", OVERDUE: "red" };
@@ -103,7 +104,8 @@ export function TrainingRequirementDetailView({ mode = "view" }: { mode?: Requir
     setApprover(r.approverUser ?? null);
     setDirty(false);
   }, []);
-  const refetch = useCallback(() => { trainingRequirementsApi.get(requirementId).then(apply).catch((e) => setError(trainingError(e))); }, [requirementId, apply]);
+  const denyAccess = useDenyAccess();
+  const refetch = useCallback(() => { trainingRequirementsApi.get(requirementId).then(apply).catch((e) => { if (!denyAccess(e)) setError(trainingError(e)); }); }, [requirementId, apply]);
   useEffect(refetch, [refetch]);
   // A change made by someone else refreshes the screen, but never over what the person is typing.
   const editing = useRef(false);

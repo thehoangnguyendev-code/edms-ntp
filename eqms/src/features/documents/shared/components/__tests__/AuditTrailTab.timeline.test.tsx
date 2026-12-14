@@ -9,7 +9,7 @@ vi.mock("@/components/audit-trail/AuditExportModal", () => ({ AuditExportModal: 
 import { AuditTrailTab } from "@/components/audit-trail/AuditTrailTab";
 
 const page = (ids: string[], totalPages: number) => ({
-  data: ids.map((id) => ({ id, action: "Update", fullName: `Person ${id}`, userId: id, timestamp: "2026-11-15T03:00:00Z", module: "Revision", entityId: "e", entityName: `Revision ${id}`, description: "", ipAddress: "", severity: "Low" })),
+  data: ids.map((id) => ({ id, action: "Update", fullName: `Person ${id}`, userId: id, timestamp: "2026-11-15T03:00:00Z", module: "Revision", entityId: "e", entityName: `Revision ${id}`, description: "", ipAddress: "", severity: "Low", metadata: { auditNumber: `AUD-${id}` } })),
   pagination: { total: 3, totalPages },
 });
 
@@ -42,7 +42,16 @@ it("is the table it always was when the administrator chose the table", async ()
   render(<MemoryRouter><AuditTrailTab entityType="REVISION" entityId="rev" /></MemoryRouter>);
   expect(await screen.findByRole("table")).toBeInTheDocument();
   expect(screen.queryByLabelText("Audit trail timeline")).toBeNull();
+  expect(screen.getByRole("columnheader", { name: "Audit Number" })).toBeInTheDocument();
+  expect(screen.getByRole("cell", { name: "AUD-a" })).toBeInTheDocument();
   expect(api.getEntityPage).toHaveBeenCalledWith("REVISION", "rev", expect.objectContaining({ page: 1, limit: 10 }));
+});
+
+it.each(["RAIL", "CENTER", "COMPACT", "SCROLL_LIT"])("shows the audit number on each entry of the %s timeline", async (style) => {
+  branding.auditTabTimelineStyle = style;
+  api.getEntityPage.mockResolvedValue(page(["a"], 1));
+  render(<MemoryRouter><AuditTrailTab entityType="REVISION" entityId="rev" /></MemoryRouter>);
+  expect(await screen.findByText("AUD-a")).toBeInTheDocument();
 });
 
 it("says so when there is nothing to show, in a timeline too", async () => {

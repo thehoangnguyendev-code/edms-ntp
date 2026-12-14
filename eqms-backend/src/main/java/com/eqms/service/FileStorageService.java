@@ -645,7 +645,8 @@ public class FileStorageService {
             UUID syntheticEntityId = UUID.nameUUIDFromBytes(pathOrPrefix.getBytes(java.nio.charset.StandardCharsets.UTF_8));
             auditTrailService.logSafely(
                     "STORAGE_OBJECT",
-                    pathOrPrefix,
+                    // the name of the file; the whole address stays in the comment
+                    java.util.Objects.requireNonNullElse(com.eqms.util.AuditObjectCatalog.clean(pathOrPrefix), "Stored file"),
                     syntheticEntityId,
                     "DELETE_BLOCKED_BY_RETENTION",
                     null,

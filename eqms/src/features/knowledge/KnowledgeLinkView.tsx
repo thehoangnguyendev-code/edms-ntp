@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { SectionLoading } from "@/components/ui/loading/Loading";
 import { knowledgeApi, type SharingLinkTarget } from "@/api/knowledge";
 import { tr } from "@/i18n";
+import { DocumentStateMessage } from "@/components/ui/document-state/DocumentStateMessage";
+import { isAccessRefused } from "@/components/ui/document-state/PageAccess";
 
 const errorMessage = (error: unknown) =>
   (error as { response?: { data?: { error?: { message?: string }; message?: string } } })?.response?.data?.error?.message
@@ -40,6 +42,7 @@ export const KnowledgeLinkView: React.FC = () => {
   const { token = "" } = useParams<{ token: string }>();
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
+  const [refused, setRefused] = useState(false);
   const [folder, setFolder] = useState<SharingLinkTarget | null>(null);
   const asked = useRef(false);
 
@@ -57,7 +60,7 @@ export const KnowledgeLinkView: React.FC = () => {
           setFolder(target);
         }
       })
-      .catch((e) => setError(errorMessage(e)));
+      .catch((e) => { setRefused(isAccessRefused(e)); setError(errorMessage(e)); });
   }, [token, navigate]);
 
   return (
@@ -66,11 +69,17 @@ export const KnowledgeLinkView: React.FC = () => {
         {!error && !folder && <SectionLoading text="Opening the link..." minHeight="120px" />}
         {error && (
           <>
-            <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-red-50 text-red-600">
-              <Link2Off className="h-5 w-5" />
-            </div>
-            <h1 className="text-base font-semibold text-slate-900">{tr("This link cannot be opened")}</h1>
-            <p className="mt-1.5 text-sm text-slate-600">{error}</p>
+            {refused ? (
+              <DocumentStateMessage variant="no-access" compact title={tr("This link cannot be opened")} description={error} />
+            ) : (
+              <>
+                <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-red-50 text-red-600">
+                  <Link2Off className="h-5 w-5" />
+                </div>
+                <h1 className="text-base font-semibold text-slate-900">{tr("This link cannot be opened")}</h1>
+                <p className="mt-1.5 text-sm text-slate-600">{error}</p>
+              </>
+            )}
             <p className="mt-1 text-xs text-slate-500">{tr("Ask the person who sent it for a new link.")}</p>
             <Button className="mt-4" onClick={() => navigate(ROUTES.DOCUMENTS.KNOWLEDGE_EXPLORER, { replace: true })}>{tr("Go to the Knowledge Base")}</Button>
             <button

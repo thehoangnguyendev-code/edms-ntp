@@ -20,6 +20,7 @@ import { reportBreadcrumbs } from "@/features/report/shared/reportBreadcrumbs";
 import { ReportAppearanceEditor } from "./ReportAppearanceEditor";
 import { tr } from "@/i18n";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 const STANDARD = "__STANDARD__";
 
@@ -50,6 +51,7 @@ export const ReportAppearanceView: React.FC = () => {
 
   const blank = React.useCallback((name = "", appearance = defaultReportLayout()): ReportAppearance => ({ id: "", name, status: "INACTIVE", version: 0, createdAt: "", updatedAt: "", appearance }), []);
 
+  const denyAccess = useDenyAccess();
   const load = React.useCallback(() => {
     setLoading(true);
     setError("");
@@ -59,7 +61,7 @@ export const ReportAppearanceView: React.FC = () => {
         setValue(loaded);
         setOriginal(JSON.parse(JSON.stringify(loaded)));
       })
-      .catch((e) => setError(reportError(e)))
+      .catch((e) => { if (!denyAccess(e)) setError(reportError(e)); })
       .finally(() => setLoading(false));
   }, [id, isNew, copyFrom, blank]);
 

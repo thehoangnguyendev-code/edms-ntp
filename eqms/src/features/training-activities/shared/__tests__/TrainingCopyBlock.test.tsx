@@ -2,8 +2,6 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({ list: vi.fn(), send: vi.fn(), receive: vi.fn(), remind: vi.fn() }));
-const departments = vi.hoisted(() => vi.fn());
-vi.mock("@/api/dictionary", () => ({ dictionaryApi: { getDepartments: departments } }));
 vi.mock("@/api/trainingActivities", () => ({ trainingCopyApi: api, trainingError: () => "" }));
 vi.mock("@/hooks/useEntityChanged", () => ({ useEntityChanged: () => undefined }));
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
@@ -69,18 +67,27 @@ describe("TrainingCopyBlock", () => {
     await waitFor(() => expect(api.remind).toHaveBeenCalledWith("c1"));
   });
 
-  it("warns before sending to a department that has no Department Head, and still lets it be sent", async () => {
-    api.list.mockResolvedValue({ canSend: true, rows: [], departmentsWithoutHead: ["d2"] });
-    departments.mockResolvedValue([{ id: "d1", name: "Logistics" }, { id: "d2", name: "Warehouse" }]);
+  it("lists each department with its Department Head, and only a department that has one can be chosen", async () => {
+    api.list.mockResolvedValue({ canSend: true, rows: [], recipients: [
+      { departmentId: "d1", departmentName: "Logistics", headName: "Lan Nguyen", headUsername: "lannt", headEmail: "lan@site.test", sendable: true },
+      { departmentId: "d2", departmentName: "Warehouse", headName: null, headUsername: null, headEmail: null, sendable: false },
+    ] });
+    api.send.mockResolvedValue({ canSend: true, rows: [] });
 
     render(<TrainingCopyBlock type="requirement" objectId="r1" title="" />);
     fireEvent.click(await screen.findByRole("button", { name: "Send a Copy" }));
 
-    fireEvent.click(await screen.findByText("Logistics"));
-    expect(screen.queryByText(/No one will be told/)).not.toBeInTheDocument();
-    fireEvent.click(screen.getByText(/^Warehouse/));
-    expect(screen.getByText("No one will be told of the copy sent to Warehouse: there is no active Department Head. Add one, then use Remind.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Record sending" })).toBeEnabled();
+    const headed = (await screen.findByRole("cell", { name: "Lan Nguyen" })).closest("tr")!;
+    expect(headed).toHaveTextContent("lannt");
+    expect(headed).toHaveTextContent("lan@site.test");
+    expect(screen.getByRole("cell", { name: "No Department Head" })).toBeInTheDocument();
+    expect(screen.getByText("1 department(s) have no Department Head and cannot be chosen. Add one in Settings > Dictionaries > Departments.")).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Warehouse" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Record sending" })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Logistics" }));
+    fireEvent.click(screen.getByRole("button", { name: "Record sending" }));
+    await waitFor(() => expect(api.send).toHaveBeenCalledWith("requirement", "r1", ["d1"]));
   });
 
   it("is not blank under a tab for someone who cannot send, and tells the tab how many copies there are", async () => {

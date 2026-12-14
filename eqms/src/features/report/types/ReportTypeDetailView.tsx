@@ -16,6 +16,7 @@ import { reportBreadcrumbs } from "@/features/report/shared/reportBreadcrumbs";
 import { tr, trFormat } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 type Column = ReportTypeDetail["columns"][number];
 type Filter = ReportTypeDetail["filters"][number];
@@ -51,13 +52,14 @@ export const ReportTypeDetailView: React.FC = () => {
   const [error, setError] = React.useState("");
   const [loading, setLoading] = React.useState(true);
 
+  const denyAccess = useDenyAccess();
   const load = React.useCallback(() => {
     setLoading(true);
     setError("");
     reportTypesApi
       .detail(typeCode)
       .then(setDetail)
-      .catch((e) => setError(reportError(e)))
+      .catch((e) => { if (!denyAccess(e)) setError(reportError(e)); })
       .finally(() => setLoading(false));
   }, [typeCode]);
   React.useEffect(load, [load]);

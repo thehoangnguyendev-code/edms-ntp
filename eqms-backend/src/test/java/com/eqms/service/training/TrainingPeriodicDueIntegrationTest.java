@@ -177,7 +177,11 @@ class TrainingPeriodicDueIntegrationTest {
         requirement(document(), department, false, "EFFECTIVE", today);
         UUID requirement = jdbc.queryForObject("select id from training_requirements order by created_at desc limit 1", UUID.class);
 
-        copies.send(organizer, "TRAINING_REQUIREMENT", requirement, new TrainingCopyService.SendRequest(List.of(other, headless), null));
+        // a department without a head stops the whole sending: nothing is written and nobody is told
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> copies.send(organizer, "TRAINING_REQUIREMENT", requirement, new TrainingCopyService.SendRequest(List.of(other, headless), null)))
+                .hasMessageContaining("TRAINING_COPY_NO_HEAD");
+        assertThat(jdbc.queryForObject("select count(*) from training_copy_distributions where object_id = ?", Integer.class, requirement)).isZero();
+        copies.send(organizer, "TRAINING_REQUIREMENT", requirement, new TrainingCopyService.SendRequest(List.of(other), null));
         copies.send(organizer, "TRAINING_REQUIREMENT", requirement, new TrainingCopyService.SendRequest(List.of(other), null));
 
         verify(notifier, times(1)).sendKeyed(eq("TRAINING_REQUIREMENT_COPY_SENT"), argThat((UserAccount to) -> head.getId().equals(to.getId())), any(), anyString(), anyString(),
@@ -187,11 +191,37 @@ class TrainingPeriodicDueIntegrationTest {
 
     // SOP.0003 5.3.2: the copy goes to the departments concerned "to serve as the basis for training implementation", so a department that was sent one reads it.
 
+    @Test
+    void theAuditTrailNamesTheDepartmentAndItsHeadWhenACopyIsSentAndReceived() {
+        UUID other = fixture.department();
+        UserAccount head = headOf(other);
+        UUID requirement = sentRequirement(other);
+        copies.receive(head, (UUID) rows(copies.list(head, "TRAINING_REQUIREMENT", requirement), "rows").get(0).get("id"));
+        entities.flush();
+
+        String name = jdbc.queryForObject("select name from departments where id = ?", String.class, other);
+        assertThat(recorded(requirement, "TRAINING_COPY_SENT")).containsExactly("Departments Sent To = " + name + " (" + head.getFullName() + ")");
+        assertThat(recorded(requirement, "TRAINING_COPY_RECEIVED")).containsExactly("Department = " + name);
+    }
+
+    private List<String> recorded(UUID requirement, String action) {
+        return jdbc.queryForList("""
+            select c.field_name || ' = ' || c.new_value from audit_log_changes c join audit_logs a on a.id = c.audit_log_id
+             where a.entity_id = ? and a.action = ?
+            """, String.class, requirement, action);
+    }
+
     private UUID sentRequirement(UUID recipient) {
         UUID line = requirement(document(), department, false, "EFFECTIVE", today);
         UUID requirement = jdbc.queryForObject("select requirement_id from training_requirement_lines where id = ?", UUID.class, line);
+        // a copy can only go to a department that has a Department Head
+        if (jdbc.queryForObject("select department_head_id is null from departments where id = ?", Boolean.class, recipient)) headOf(recipient);
         copies.send(organizer, "TRAINING_REQUIREMENT", requirement, new TrainingCopyService.SendRequest(List.of(recipient), null));
         return requirement;
+    }
+
+    private Map<String, Object> recipient(Map<String, Object> log, UUID of) {
+        return rows(log, "recipients").stream().filter(r -> of.equals(r.get("departmentId"))).findFirst().orElseThrow();
     }
 
     private UserAccount headOf(UUID of) {
@@ -275,15 +305,20 @@ class TrainingPeriodicDueIntegrationTest {
         UUID other = fixture.department();
         UUID requirement = sentRequirement(other);
 
+        // the head is taken away after the copy was sent
+        jdbc.update("update departments set department_head_id = null where id = ?", other);
         Map<String, Object> log = copies.list(organizer, "TRAINING_REQUIREMENT", requirement);
-        assertThat((List<UUID>) log.get("departmentsWithoutHead")).contains(other);
+        assertThat(recipient(log, other)).containsEntry("sendable", false).containsEntry("headName", null);
         assertThat(rows(log, "rows").get(0)).containsEntry("headMissing", true).containsEntry("canRemind", false);
         UUID copy = (UUID) rows(log, "rows").get(0).get("id");
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> copies.remind(organizer, copy)).hasMessageContaining("TRAINING_COPY_NO_HEAD");
 
         UserAccount head = headOf(other);
         log = copies.list(organizer, "TRAINING_REQUIREMENT", requirement);
-        assertThat((List<UUID>) log.get("departmentsWithoutHead")).doesNotContain(other);
+        assertThat(recipient(log, other)).containsEntry("sendable", true).containsEntry("headName", head.getFullName())
+                .containsEntry("headUsername", head.getUsername()).containsEntry("headEmail", head.getEmail());
+        // only who may send is given the heads and their addresses
+        assertThat(rows(copies.list(head, "TRAINING_REQUIREMENT", requirement), "recipients")).isEmpty();
         assertThat(rows(log, "rows").get(0)).containsEntry("headMissing", false).containsEntry("canRemind", true);
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> copies.remind(person, copy)).isInstanceOf(SecurityException.class);
         copies.remind(organizer, copy);

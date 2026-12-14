@@ -5,6 +5,7 @@ import { SuccessCheck } from "@/components/ui/success-check/SuccessCheck";
 import { documentApi } from "@/api/documents";
 import { extractApiMessage } from "@/utils/dictionaries";
 import { tr } from "@/i18n";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 /**
  * Where the "Download" link in the DCO's batch-ZIP email lands. Requires the visitor to already be
@@ -13,6 +14,7 @@ import { tr } from "@/i18n";
  * download and reports the outcome. Never a public/token link: the DCO is always an internal user.
  */
 export const DcoBatchZipDownloadView: React.FC = () => {
+  const denyAccess = useDenyAccess();
   const { batchId } = useParams<{ batchId: string }>();
   const [state, setState] = useState<"loading" | "done" | "error">("loading");
   const [errorMessage, setErrorMessage] = useState("");
@@ -35,6 +37,7 @@ export const DcoBatchZipDownloadView: React.FC = () => {
         setState("done");
       })
       .catch((error) => {
+        if (denyAccess(error)) return;
         setErrorMessage(extractApiMessage(error, "Unable to download the batch ZIP."));
         setState("error");
       });

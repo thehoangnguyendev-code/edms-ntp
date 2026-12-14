@@ -97,6 +97,7 @@ import {
 } from "./changedByOthers";
 import { IconInfoCircle, IconPencilMinus } from "@tabler/icons-react";
 import { tr, trFormat } from "@/i18n";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 /** The two parts of the screen: what the notification says (and how it looks), and to whom it is sent. The placeholders belong to the first. */
 const TABS: TabItem[] = [
@@ -166,6 +167,7 @@ export const NotificationEventView: React.FC<{
   channel?: "IN_APP" | "EMAIL";
 }> = ({ channel = "IN_APP" }) => {
   const isEmail = channel === "EMAIL";
+  const denyAccess = useDenyAccess();
   const { eventCode = "" } = useParams();
   const navigate = useNavigate();
   const { showToast } = useToast();
@@ -256,6 +258,7 @@ export const NotificationEventView: React.FC<{
       setError("");
       setChangedByOthers(false);
     } catch (e) {
+      if (denyAccess(e)) return;
       setError(getApiErrorMessage(e, "The notification could not be loaded."));
     }
   }, [eventCode]);

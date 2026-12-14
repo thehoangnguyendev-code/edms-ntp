@@ -19,6 +19,19 @@ public class AuditTrailReportMetadataProvider implements ReportMetadataProvider 
 
     /** The module as the sidebar names it ("Training Management", "Document Control"), the same as the Audit Trail screen; the stored entity type is a machine value (REPORT-MODULE-NAMES-2026-11-16). */
     static final String MODULE = com.eqms.util.AuditMenuModule.sqlCase("al.entity_type");
+    private static final String ID = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
+    /** The recorded name without identifiers; an address keeps the name of its file. No question mark may stand in this SQL (it would be read as a parameter). */
+    private static final String RECORD_NAME = "nullif(btrim(regexp_replace(regexp_replace("
+            + "case when coalesce(nullif(al.entity_name,''), nullif(al.entity_code,''), nullif(al.document_number,'')) like '%://%' "
+            + "then regexp_replace(split_part(coalesce(nullif(al.entity_name,''), nullif(al.entity_code,'')), chr(63), 1), '^.*/', '') "
+            + "else coalesce(nullif(al.entity_name,''), nullif(al.entity_code,''), nullif(al.document_number,'')) end, "
+            + "'" + ID + "', '', 'g'), '[ ._-]+([.][A-Za-z0-9]{2,5})$', '\\1'), ' .:/|-'), '')";
+
+    /** "Name (id)" keeps the name; an identifier on its own becomes a dash. */
+    private static String hidden(String column) {
+        return "regexp_replace(regexp_replace(" + column + ", '[ ]*[(\\[][ ]*" + ID + "[ ]*[)\\]]', '', 'g'), '" + ID + "', '—', 'g')";
+    }
+
     private static final Map<String, String> COLUMNS = new LinkedHashMap<>();
     private static final Map<String, String> LABELS = new LinkedHashMap<>();
     private static final Map<String, String> GROUPS = new LinkedHashMap<>();
@@ -29,18 +42,20 @@ public class AuditTrailReportMetadataProvider implements ReportMetadataProvider 
         // the Object Type is the default name of the menu of the object's function, the one the Audit Trail screen shows (AUDIT-OBJECT-REGISTRY-2026-11-17)
         column("objectType", "Object Type", com.eqms.util.AuditObjectRegistry.sqlCase("al.entity_type", "al.action_type"));
         column("action", "Action", com.eqms.util.AuditActionVerb.sqlCase("al.action_type"));
-        // An identifier is never shown to a person: a record known only by its identifier is left empty (REPORT-NO-IDENTIFIER, the rule of every screen).
-        column("record", "Object Code", "case when coalesce(nullif(al.entity_name,''), nullif(al.entity_code,''), nullif(al.document_number,'')) ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then null else coalesce(nullif(al.entity_name,''), nullif(al.entity_code,''), nullif(al.document_number,'')) end");
+        // An identifier is never shown to a person (AUDIT-NUMBER-2026-12-14): cut out of a name, and of the texts as the Audit Trail screen does.
+        column("record", "Object Code", RECORD_NAME);
         column("fromStatus", "From Status", "al.from_status");
         column("toStatus", "To Status", "al.to_status");
-        column("description", "Description", "al.comment");
-        column("reason", "Reason", "al.reason");
+        column("description", "Description", hidden("al.comment"));
+        column("reason", "Reason", hidden("al.reason"));
         column("user", "User", "coalesce(al.user_full_name, u.full_name)");
         column("employeeCode", "Employee Code", "coalesce(al.employee_code, u.employee_code)");
         column("department", "Department", "al.department_name");
         column("ipAddress", "IP Address", "al.ip_address");
         column("eSignature", "Electronic Signature", "case when al.electronic_signature_applied then 'Yes' else 'No' end");
         // REPORT-FIELD-CATALOG-2026-11-15: more of the metadata the source holds.
+        group("Record", "auditNumber", "Audit Number",
+                "(select 'AUD-' || lpad(n.audit_no::text, greatest(6, length(n.audit_no::text)), '0') from audit_log_numbers n where n.audit_log_id = al.id)");
         group("Record", "recordCode", "Record Code", "al.entity_code");
         group("Record", "documentNumber", "Document Number", "al.document_number");
         group("Record", "revisionNumber", "Revision", "al.revision_number");

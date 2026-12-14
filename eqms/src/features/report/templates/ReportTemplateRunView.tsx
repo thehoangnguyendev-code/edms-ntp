@@ -9,9 +9,11 @@ import { reportBreadcrumbs } from "@/features/report/shared/reportBreadcrumbs";
 import { ReportTemplateRun } from "@/features/report/templates/ReportTemplateRun";
 import { reportTemplatesApi, reportError, type ReportTemplate } from "@/api/reportTemplates";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 /** Create a report from a template, on a page of its own (/report/templates/:code/run). The wizard itself is ReportTemplateRun. */
 export function ReportTemplateRunView() {
+  const denyAccess = useDenyAccess();
   const { code = "" } = useParams();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -33,7 +35,7 @@ export function ReportTemplateRunView() {
         if (found) setTemplate(found);
         else setError("This report template is not available to you.");
       })
-      .catch((e) => alive && setError(reportError(e)));
+      .catch((e) => { if (alive && !denyAccess(e)) setError(reportError(e)); });
     return () => {
       alive = false;
     };

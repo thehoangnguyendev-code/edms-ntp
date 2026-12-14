@@ -27,6 +27,7 @@ import { IconInfoCircle, IconSettingsAutomation } from "@tabler/icons-react";
 import { tr, trFormat, trPlural } from "@/i18n";
 import { StatGroup } from "@/components/ui/stat-card/StatCard";
 import { DocumentStateMessage } from "@/components/ui/document-state/DocumentStateMessage";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 const labelClass = "text-xs sm:text-sm font-medium text-slate-700 mb-1.5 block";
 const inputClass =
@@ -40,6 +41,7 @@ const MANAGE_PERM = "security.sod.manage";
 export const SodConstraintFormView: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const denyAccess = useDenyAccess();
   const { id } = useParams<{ id: string }>();
   const isEdit = Boolean(id);
   const { showToast } = useToast();
@@ -127,8 +129,8 @@ export const SodConstraintFormView: React.FC = () => {
         setRegulationRef(c.regulationRef ?? "");
         setActive(c.active);
       })
-      .catch(() => {
-        if (!cancelled) showToast({ type: "error", message: tr("Failed to load SoD constraint") });
+      .catch((error) => {
+        if (!cancelled && !denyAccess(error)) showToast({ type: "error", message: tr("Failed to load SoD constraint") });
       })
       .finally(() => {
         if (!cancelled) setLoading(false);

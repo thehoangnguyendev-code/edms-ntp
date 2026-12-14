@@ -70,6 +70,7 @@ import { isLiveViewStage } from "@/features/documents/shared/liveDocumentView";
 import { subscribeNotificationRealtime } from "@/lib/realtime/notificationRealtime";
 import { tr, getCatalogLanguage } from "@/i18n";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 // --- Types ---
 type TabType =
@@ -195,6 +196,7 @@ export const DetailRevisionView: React.FC<DetailRevisionViewProps> = ({
     "idle" | "loading" | "ready" | "error"
   >("idle");
   const [previewMessage, setPreviewMessage] = useState<string | null>(null);
+  const denyAccess = useDenyAccess();
   const [isLoadingDetail, setIsLoadingDetail] = useState(true);
   const [isNavigating, setIsNavigating] = useState(false);
   const [detailError, setDetailError] = useState<string | null>(null);
@@ -919,7 +921,7 @@ export const DetailRevisionView: React.FC<DetailRevisionViewProps> = ({
         fetchPromiseRef.current = null;
         filePromiseRef.current = null;
 
-        if (!mounted) return;
+        if (!mounted || denyAccess(error)) return;
         setPreviewStatus("error");
         setPreviewMessage("Failed to load revision preview metadata.");
         const message =

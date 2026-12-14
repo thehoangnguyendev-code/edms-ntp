@@ -20,6 +20,7 @@ import { documentComponentCreate, documentComponentEdit } from "@/components/ui/
 import type { DocumentComponentFormData, DocumentComponentItem } from "@/features/settings/document-administration/document-name-formats/documentNameFormat.types";
 import { tr, trFormat } from "@/i18n";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 const labelClass = "text-xs sm:text-sm font-medium text-slate-700 mb-1.5 block";
 const inputClass =
@@ -48,6 +49,7 @@ export const DocumentComponentEditorView: React.FC = () => {
 
   const [isLoading, setIsLoading] = useState(isEdit);
   const [isSaving, setIsSaving] = useState(false);
+  const denyAccess = useDenyAccess();
   const [loadError, setLoadError] = useState(false);
   const [item, setItem] = useState<DocumentComponentItem | null>(null);
 
@@ -82,7 +84,7 @@ export const DocumentComponentEditorView: React.FC = () => {
         setFreeText(found.freeText || "");
         setIsActive(found.isActive);
       })
-      .catch(() => setLoadError(true))
+      .catch((e) => { if (!denyAccess(e)) setLoadError(true); })
       .finally(() => setIsLoading(false));
   }, [id, isEdit]);
 

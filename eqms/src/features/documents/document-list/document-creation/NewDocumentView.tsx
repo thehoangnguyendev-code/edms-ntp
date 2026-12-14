@@ -138,6 +138,7 @@ import type { Reviewer, Approver } from "@/features/documents/types/document.typ
 import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { tr, getCatalogLanguage } from "@/i18n";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 type WorkflowUserOption = {
   id: string;
@@ -542,6 +543,7 @@ export const NewDocumentView: React.FC = () => {
     useState(false);
   const [canStartInitialAuthoring, setCanStartInitialAuthoring] = useState(false);
   const [isSettingsLoading, setIsSettingsLoading] = useState(true);
+  const denyAccess = useDenyAccess();
   const [isLookupLoading, setIsLookupLoading] = useState(true);
   const [isSaved, setIsSaved] = useState(initialData?.isSaved ?? false);
   const [isWorkflowSaved, setIsWorkflowSaved] = useState(
@@ -1295,6 +1297,7 @@ export const NewDocumentView: React.FC = () => {
           await hydrateDocumentFromBackend(initialId);
         }
       } catch (error) {
+        if (mounted && denyAccess(error)) return;
         console.error("Failed to load document creation data", error);
       } finally {
         if (mounted) {

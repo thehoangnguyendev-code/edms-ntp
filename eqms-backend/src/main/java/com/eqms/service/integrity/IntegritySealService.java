@@ -1,5 +1,6 @@
 package com.eqms.service.integrity;
 
+import com.eqms.util.DateTimeFormatUtils;
 import com.eqms.service.integrity.IntegritySealStore.Seal;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -12,8 +13,11 @@ import org.springframework.stereotype.Service;
 import java.security.MessageDigest;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -74,9 +78,44 @@ public class IntegritySealService implements MeterBinder {
     public record LastCheck(Instant checkedAt, int sealsChecked, int rowsRecomputedForSeals, List<Problem> problems) {
     }
 
-    /** What the Audit Trail Integrity screen shows. */
+    /**
+     * What the Audit Trail Integrity screen shows. The figures ({@code totalSeals} to {@code lastCheck}) are of every seal;
+     * {@code seals} is one page of those that match the query, and {@code matchingSeals} how many match.
+     */
     public record Overview(boolean enabled, String algorithm, long totalSeals, long totalRowsSealed, Instant newestSealAt,
-                           LastCheck lastCheck, List<SealView> seals) {
+                           LastCheck lastCheck, List<SealView> seals, long matchingSeals) {
+    }
+
+    /**
+     * Which seals to list: a seal number (up to seven digits) or part of a hash or key id, the days (in the zone of the site) they were written,
+     * and the order: {@code seq} (also the order of the periods), {@code rows} or {@code created}.
+     */
+    public record SealQuery(String search, LocalDate from, LocalDate to, String sortBy, boolean ascending) {
+        public static final SealQuery NEWEST_FIRST = new SealQuery(null, null, null, "seq", false);
+
+        private boolean matches(Seal seal) {
+            LocalDate day = seal.createdAt().atZone(DateTimeFormatUtils.ZONE).toLocalDate();
+            if ((from != null && day.isBefore(from)) || (to != null && day.isAfter(to))) {
+                return false;
+            }
+            String text = search == null ? "" : search.trim().toLowerCase(Locale.ROOT);
+            // a short number names a seal: looked for inside the hashes it would match almost every one
+            if (text.matches("[0-9]{1,7}")) {
+                return Long.toString(seal.seq()).equals(text);
+            }
+            return text.isEmpty() || SealCodec.hex(seal.merkleRoot()).contains(text)
+                    || SealCodec.hex(seal.sealHash()).contains(text) || seal.keyId().toLowerCase(Locale.ROOT).contains(text);
+        }
+
+        private Comparator<Seal> order() {
+            Comparator<Seal> bySeq = Comparator.comparingLong(Seal::seq);
+            Comparator<Seal> chosen = switch (sortBy == null ? "" : sortBy) {
+                case "rows" -> Comparator.comparingLong(Seal::rowCount).thenComparing(bySeq);
+                case "created" -> Comparator.comparing(Seal::createdAt).thenComparing(bySeq);
+                default -> bySeq;
+            };
+            return ascending ? chosen : chosen.reversed();
+        }
     }
 
     private volatile LastCheck lastCheck;
@@ -195,20 +234,26 @@ public class IntegritySealService implements MeterBinder {
         return report;
     }
 
-    /** Newest first. {@code page} counts from 1. Read-only; never signs, verifies or reads audit rows. */
+    /** Every seal, newest first. */
     public Overview overview(int page, int limit) {
+        return overview(page, limit, SealQuery.NEWEST_FIRST);
+    }
+
+    /** {@code page} counts from 1. Read-only; never signs, verifies or reads audit rows. */
+    public Overview overview(int page, int limit, SealQuery query) {
         List<Seal> seals = store.all();
         int size = Math.max(1, Math.min(limit, 100));
         int from = (int) Math.min((long) Math.max(1, page) - 1, Integer.MAX_VALUE / size) * size;
+        List<Seal> matching = seals.stream().filter(query::matches).sorted(query.order()).toList();
         List<SealView> view = new ArrayList<>();
-        for (int i = seals.size() - 1 - from; i >= 0 && view.size() < size; i--) {
-            Seal seal = seals.get(i);
+        for (int i = from; i < matching.size() && view.size() < size; i++) {
+            Seal seal = matching.get(i);
             view.add(new SealView(seal.seq(), Instant.ofEpochSecond(0, seal.periodStartUs() * 1000), Instant.ofEpochSecond(0, seal.periodEndUs() * 1000),
                     seal.rowCount(), seal.algorithm(), seal.keyId(), SealCodec.hex(seal.merkleRoot()), SealCodec.hex(seal.sealHash()), seal.createdAt()));
         }
         long rows = seals.stream().mapToLong(Seal::rowCount).sum();
         Instant newest = seals.isEmpty() ? null : seals.get(seals.size() - 1).createdAt();
-        return new Overview(enabled, MlDsaSealKeys.ALGORITHM, seals.size(), rows, newest, lastCheck, List.copyOf(view));
+        return new Overview(enabled, MlDsaSealKeys.ALGORITHM, seals.size(), rows, newest, lastCheck, List.copyOf(view), matching.size());
     }
 
     private void record(List<Seal> seals, int problemCount) {

@@ -6,7 +6,12 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 const mocks = vi.hoisted(() => ({
   getAuditTrail: vi.fn(),
   getAuditTrailUsers: vi.fn(),
+  getLayout: vi.fn(),
 }));
+
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "u1" } }) }));
+vi.mock("@/api/tablePreferences", () => ({ tablePreferencesApi: { get: mocks.getLayout, save: vi.fn(), reset: vi.fn() } }));
+vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 
 vi.mock("@/api/auditTrail", () => ({
   auditTrailApi: { getAuditTrail: mocks.getAuditTrail, getAuditTrailUsers: mocks.getAuditTrailUsers },
@@ -23,7 +28,7 @@ const record = (n: number) => ({
   fullName: "Test User",
   module: "Document",
   action: "Update",
-  metadata: { objectCodeLabel: `DOC-${n}` },
+  metadata: { objectCodeLabel: `DOC-${n}`, auditNumber: `AUD-00000${n}` },
 });
 
 const Location: React.FC = () => <span data-testid="url">{useLocation().search}</span>;
@@ -38,6 +43,8 @@ beforeEach(() => {
     unobserve() {}
     disconnect() {}
   } as unknown as typeof ResizeObserver;
+  window.localStorage.clear();
+  mocks.getLayout.mockReset().mockResolvedValue([]);
   mocks.getAuditTrailUsers.mockReset().mockResolvedValue([]);
   mocks.getAuditTrail.mockReset().mockImplementation(({ page }: { page: number }) =>
     Promise.resolve({ data: [record(page)], pagination: { total: 40, totalPages: 4, page, limit: 10 } }));
@@ -62,6 +69,23 @@ describe("Audit Trail pagination", () => {
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect(mocks.getAuditTrail).not.toHaveBeenLastCalledWith(expect.objectContaining({ page: 1 }));
     expect(screen.getByText("DOC-2")).toBeInTheDocument();
+  });
+
+  it("shows the audit number of each record in a column of its own", async () => {
+    render(<MemoryRouter initialEntries={["/audit-trail"]}><AuditTrailView /></MemoryRouter>);
+    expect(await screen.findByRole("cell", { name: "AUD-000001" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "Audit Number" })).toBeInTheDocument();
+  });
+
+  it("has a Custom Column control and keeps the columns the person chose hidden", async () => {
+    mocks.getLayout.mockResolvedValue([{ id: "auditNumber", visible: false, order: 1, pinned: false }]);
+    render(<MemoryRouter initialEntries={["/audit-trail"]}><AuditTrailView /></MemoryRouter>);
+    await screen.findByText("DOC-1");
+
+    expect(screen.getAllByRole("button", { name: "Custom Column" }).length).toBeGreaterThan(0);
+    expect(mocks.getLayout).toHaveBeenCalledWith("audittrail.records.list");
+    await waitFor(() => expect(screen.queryByRole("columnheader", { name: "Audit Number" })).toBeNull());
+    expect(screen.queryByText("AUD-000001")).toBeNull();
   });
 
   it("opens on the page named in the URL", async () => {

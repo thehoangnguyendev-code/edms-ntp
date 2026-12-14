@@ -16,6 +16,7 @@ import { formatDateTime } from "@/utils/backupFormat";
 import { tr } from "@/i18n";
 import { MonitoringPage } from "@/features/backup-monitoring/components/MonitoringPage";
 import { errorOf, localStamp, modeLabel, restoredTo, rowTableLabel, statusText } from "@/features/backup-monitoring/labels";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 type Decision = "APPROVED" | "REJECTED";
 const MEANING: Record<Decision, { code: string; name: string }> = {
@@ -28,6 +29,7 @@ const MEANING: Record<Decision, { code: string; name: string }> = {
  * backup.rehearsal.approve and did not record it approves or rejects it with an electronic signature; a decided record never changes.
  */
 export const RestoreRecordDetailView: React.FC = () => {
+  const denyAccess = useDenyAccess();
   const { recordNumber = "" } = useParams();
   const navigate = useNavigate();
   const { showToast } = useToast();
@@ -40,7 +42,7 @@ export const RestoreRecordDetailView: React.FC = () => {
     backupMonitoringApi
       .record(recordNumber)
       .then(setRecord)
-      .catch((e) => setError(errorOf(e, "Unable to load the restore record.")));
+      .catch((e) => { if (!denyAccess(e)) setError(errorOf(e, "Unable to load the restore record.")); });
   }, [recordNumber]);
 
   useEffect(load, [load]);

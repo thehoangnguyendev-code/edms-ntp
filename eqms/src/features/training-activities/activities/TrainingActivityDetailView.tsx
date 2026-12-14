@@ -115,6 +115,7 @@ import {
   when, statusChange } from "@/utils/labels/trainingLabels";
 import { useTrainingBack } from "@/features/training-activities/shared/useTrainingBack";
 import { tr, trFormat, getCatalogLanguage } from "@/i18n";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 const EMPTY_PARTICIPANT_STATS = { total: 0, pending: 0, attendancePending: 0, eligible: 0, unscored: 0, present: 0, absent: 0, actualAbsent: 0, passed: 0, failed: 0, readPending: 0 };
 
@@ -272,6 +273,7 @@ export function TrainingActivityDetailView({
   mode?: ActivityMode;
   workspaceSessionId?: string;
 }) {
+  const denyAccess = useDenyAccess();
   const { activityId = "" } = useParams();
   const navigate = useNavigate();
   const goBack = useTrainingBack("/training-management/activities");
@@ -332,7 +334,7 @@ export function TrainingActivityDetailView({
     const { activityId: currentId, ...params } = overviewQuery.current;
     return trainingActivitiesApi.overview(currentId, params)
       .then((result) => { if (generation === loadGeneration.current) setActivity(result); })
-      .catch((e) => { if (generation === loadGeneration.current) setError(trainingError(e)); });
+      .catch((e) => { if (generation === loadGeneration.current && !denyAccess(e)) setError(trainingError(e)); });
   }, [activityId, workspaceSessionId, pSession, participantContext]);
   useEffect(() => { void load(); return () => { loadGeneration.current++; }; }, [load]);
   useEntityChanged(["TRAINING"], load);

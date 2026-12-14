@@ -5,8 +5,6 @@ import { ConfiguredDesktopFilters } from '@/components/ui/filter/ConfiguredDeskt
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
-  ChevronDown,
-  ChevronUp,
   Download,
   MoreVertical,
   Search,
@@ -19,10 +17,7 @@ import { Select } from "@/components/ui/select/Select";
 import { DateRangePicker } from "@/components/ui/datetime-picker/DateRangePicker";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
-import {
-  FullPageLoading,
-  SectionLoading,
-} from "@/components/ui/loading/Loading";
+import { FullPageLoading } from "@/components/ui/loading/Loading";
 import { cn } from "@/components/ui/utils";
 import { Badge } from "@/components/ui/badge/Badge";
 import { flagColor } from "@/utils/status";
@@ -32,7 +27,6 @@ import { IconFilter2, IconInfoCircle } from "@tabler/icons-react";
 import { PortalDropdownPosition, usePortalDropdown } from "@/hooks/usePortalDropdown";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useUrlStateSync } from "@/hooks/useUrlStateSync";
-import { useTableDragScroll } from "@/hooks/useTableDragScroll";
 import { auditTrailApi } from "@/api/auditTrail";
 import { AuditTrailDetailView } from "./AuditTrailDetailView";
 import { AuditExportModal } from "@/components/audit-trail/AuditExportModal";
@@ -46,7 +40,7 @@ import {
 import { rangeSummary, selectionSummary } from "@/components/ui/filter/filterSummary";
 import { FilterOptionButton } from "@/components/ui/filter/FilterOptionButton";
 import type { AuditTrailRecord } from "@/types/auditTrail.types";
-import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
+import { DataTable, useCustomColumnLayout, type DataTableAction, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr } from "@/i18n";
 
@@ -177,7 +171,6 @@ export const AuditTrailView: React.FC<{ userId?: string }> = ({ userId }) => {
     toggle: handleDropdownToggle,
     close: closeDropdown,
   } = usePortalDropdown();
-  const { scrollerRef, isDragging, dragEvents } = useTableDragScroll();
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
 
   useUrlStateSync({ searchParams, setSearchParams, enabled: !embedded, read: (searchParams) => {
@@ -358,10 +351,76 @@ export const AuditTrailView: React.FC<{ userId?: string }> = ({ userId }) => {
     sortConfig,
   ]);
 
+  const sorted = (key: typeof sortConfig.key) => ({ direction: sortConfig.key === key ? sortConfig.direction : undefined, onSort: () => handleSort(key) });
+  const actionLabelOf = (record: AuditTrailRecord) => (record.metadata?.actionLabel as string | undefined) || record.action || "-";
+  const truncated = (width: string, text: string) => <div className={cn("truncate", width)} title={text}>{text}</div>;
+
+  const columns: DataTableColumn<AuditTrailRecord>[] = [
+    { id: "no", header: "No.", locked: true, cell: (_record, index) => (currentPage - 1) * itemsPerPage + index + 1 },
+    { id: "auditNumber", header: "Audit Number", cellClassName: "font-medium", cell: (record) => (record.metadata?.auditNumber as string | undefined) || "-" },
+    { id: "timestamp", header: "Timestamp", sort: sorted("timestamp"), cell: (record) => formatDateTime(record.timestamp) || "-" },
+    { id: "user", header: "User", sort: sorted("user"), cell: (record) => record.user?.fullName || record.fullName || "-" },
+    {
+      id: "employeeId",
+      header: "Employee ID",
+      cell: (record) => {
+        const profileId = record.user?.id;
+        const employeeCode = record.user?.employeeCode;
+        return profileId && employeeCode ? (
+          <button type="button" onClick={() => navigate(ROUTES.SETTINGS.USERS_PROFILE(profileId))} className="font-medium text-emerald-600 transition-colors hover:text-emerald-700">
+            {employeeCode}
+          </button>
+        ) : (
+          <span className="text-slate-500">{employeeCode || "-"}</span>
+        );
+      },
+    },
+    // Module, Object Type, Object Code and Action as the server words them (AuditObjectCatalog, AuditActionVerb); the detail screen has the full record.
+    { id: "module", header: "Module", sort: sorted("module"), cell: (record) => tr((record.metadata?.menuModule as string | undefined) || mapModuleLabel(record.module)) },
+    { id: "objectType", header: "Object Type", cell: (record) => tr((record.metadata?.objectTypeLabel as string | undefined) || mapModuleLabel(record.module) || "-") },
+    { id: "objectCode", header: "Object Code", sort: sorted("entityId"), cell: (record) => truncated("max-w-[200px]", (record.metadata?.objectCodeLabel as string | null | undefined) || "-") },
+    {
+      id: "action",
+      header: "Action",
+      sort: sorted("action"),
+      cell: (record) => (
+        <span className={cn("inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium", getAuditActionBadgeClass(actionLabelOf(record)))}>
+          {tr(actionLabelOf(record))}
+        </span>
+      ),
+    },
+    { id: "statusChange", header: "Status Change", cell: (record) => buildStatusChange(record) },
+    {
+      id: "eSignature",
+      header: "E-Signature",
+      cell: (record) => (
+        <Badge color={flagColor(hasESignature(record))} size="sm">
+          {tr(hasESignature(record) ? "Yes" : "No")}
+        </Badge>
+      ),
+    },
+    { id: "progressDuration", header: "Progress Duration", cell: (record) => formatProgressDuration(record.progressDurationSeconds) },
+    { id: "ipAddress", header: "IP Address", cell: (record) => truncated("max-w-[220px]", record.ipAddress || "-") },
+    { id: "device", header: "Device / Browser", cell: (record) => truncated("max-w-[260px]", record.device || "-") },
+  ];
+  const rowAction: DataTableAction<AuditTrailRecord> = {
+    header: "Action",
+    cell: (record) => (
+      <button
+        ref={getRef(record.id)}
+        onClick={(e) => handleDropdownToggle(record.id, e)}
+        className="inline-flex h-7 w-7 items-center justify-center rounded-lg transition-colors hover:bg-slate-100 sm:h-8 sm:w-8"
+        aria-label={tr("More actions")}
+      >
+        <MoreVertical className="h-3.5 w-3.5 text-slate-600 sm:h-4 sm:w-4" />
+      </button>
+    ),
+  };
+  const { layout, control: customColumnControl } = useCustomColumnLayout("audittrail.records.list", columns, rowAction);
+
   // The Action filter lists the small vocabulary of verbs of the Action column, not the hundreds of action codes.
   const actionOptions = ACTION_OPTIONS;
 
-  const isTableLoading = isLoading && records.length > 0;
   const isInitialLoading = isLoading && records.length === 0;
 
   if (selectedRecord) {
@@ -448,6 +507,7 @@ export const AuditTrailView: React.FC<{ userId?: string }> = ({ userId }) => {
           </div>
 
 <ConfiguredDesktopFilters
+  trailing={<div className="hidden md:block">{customColumnControl}</div>}
   search={
     <input
       aria-label={tr("Search")}
@@ -607,8 +667,9 @@ export const AuditTrailView: React.FC<{ userId?: string }> = ({ userId }) => {
               />
             </div>
 
-            <div className="flex items-end">
+            <div className="filter-actions flex items-end gap-2">
               <ClearFiltersButton onClearSearch={() => setSearchQuery("")} onClear={handleClearFilters}  disabled={!hasFilterValue(searchQuery, moduleFilter, actionFilter, chosenUser, entityFilter, eSignatureFilter, dateFrom === defaultDateRange.startDate ? "" : dateFrom, dateTo === defaultDateRange.endDate ? "" : dateTo)} />
+              {customColumnControl}
             </div>
           </div>
 </ConfiguredDesktopFilters>
@@ -622,243 +683,21 @@ export const AuditTrailView: React.FC<{ userId?: string }> = ({ userId }) => {
             </WarningBanner>
           )}
 
-          <div className="relative flex flex-1 flex-col">
-            {isTableLoading && (
-              <div className="absolute inset-0 z-20 flex items-center justify-center rounded-xl bg-white/40 backdrop-blur-[4px] transition-all duration-300">
-                <SectionLoading text="Searching..." minHeight="150px" />
-              </div>
-            )}
-
-            <div className="relative flex flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white transition-all duration-300">
-              <div
-                ref={scrollerRef}
-                className={cn(
-                  "overflow-x-auto",
-                  isDragging ? "cursor-grabbing select-none" : "cursor-grab",
-                )}
-                {...dragEvents}
-              >
-                {!isLoading && records.length === 0 ? (
-                  <div className="py-12 text-center">
-                    <TableEmptyState
-                      title={tr("No Audit Records Found")}
-                      description={tr("We couldn't find any audit records matching your filters. Try adjusting your search criteria.")}
-                    />
-                  </div>
-                ) : (
-                  <TableMarkup.Root className="w-full min-w-[1760px]">
-                    <TableMarkup.Head className="sticky top-0 z-30">
-                      <TableMarkup.Row>
-                        <TableMarkup.HeaderCell className={TABLE_STYLES.headerCell40}>
-                          {tr("No.")}
-                        </TableMarkup.HeaderCell>
-                        {[
-                          { label: tr("Timestamp"), key: "timestamp" },
-                          { label: tr("User"), key: "user" },
-                          { label: tr("Employee ID") },
-                          { label: tr("Module"), key: "module" },
-                          { label: tr("Object Type") },
-                          { label: tr("Object Code"), key: "entityId" },
-                          { label: tr("Action"), key: "action" },
-                          { label: tr("Status Change") },
-                          { label: tr("E-Signature") },
-                          { label: tr("Progress Duration") },
-                          { label: tr("IP Address") },
-                          { label: tr("Device / Browser") },
-                        ].map(({ label, key }) => (
-                          <TableMarkup.HeaderCell
-                            key={label}
-                            onClick={
-                              key
-                                ? () => handleSort(key as typeof sortConfig.key)
-                                : undefined
-                            }
-                            className={cn(
-                              "sticky top-0 z-20 whitespace-nowrap border-b-2 border-slate-200 bg-slate-50 px-4 py-3 text-left text-2xs font-bold uppercase tracking-wider text-slate-500 md:text-xs",
-                              key &&
-                                "cursor-pointer transition-colors hover:bg-slate-100 hover:text-slate-700 group",
-                            )}
-                          >
-                            <div className="flex w-full items-center justify-between gap-2">
-                              <span className="truncate">{label}</span>
-                              {key && (
-                                <div className="flex flex-shrink-0 flex-col text-slate-500 transition-colors group-hover:text-slate-700">
-                                  <ChevronUp
-                                    className={cn(
-                                      "-mb-1 h-3 w-3",
-                                      sortConfig.key === key &&
-                                        sortConfig.direction === "asc" &&
-                                        "text-emerald-600",
-                                    )}
-                                  />
-                                  <ChevronDown
-                                    className={cn(
-                                      "h-3 w-3",
-                                      sortConfig.key === key &&
-                                        sortConfig.direction === "desc" &&
-                                        "text-emerald-600",
-                                    )}
-                                  />
-                                </div>
-                              )}
-                            </div>
-                          </TableMarkup.HeaderCell>
-                        ))}
-                        <TableMarkup.HeaderCell className="sticky right-0 top-0 z-30 whitespace-nowrap border-b-2 border-slate-200 bg-slate-50 px-4 py-3 text-center text-2xs md:text-xs font-bold uppercase tracking-wider text-slate-500 shadow-[-6px_0_10px_-4px_rgba(0,0,0,0.05)] before:absolute before:inset-y-0 before:left-0 before:w-px before:bg-slate-200">
-                          {tr("Action")}
-                        </TableMarkup.HeaderCell>
-                      </TableMarkup.Row>
-                    </TableMarkup.Head>
-
-                    <TableMarkup.Body className="divide-y divide-slate-200 bg-white">
-                      {records.map((record, index) => {
-                        const user = record.user;
-                        const fullName =
-                          user?.fullName || record.fullName || "-";
-                        const employeeId = user?.employeeCode || "-";
-                        const profileId = user?.id || "";
-                        const action =
-                          (record.metadata?.actionLabel as string | undefined) ||
-                          record.action ||
-                          "-";
-                        const signature = hasESignature(record) ? "Yes" : "No";
-                        const device = record.device || "-";
-
-                        const moduleLabel =
-                          (record.metadata?.menuModule as string | undefined) ||
-                          mapModuleLabel(record.module);
-                        // Object Type, Object Code and Action as the server words them (AuditObjectCatalog, AuditActionVerb); the detail screen has the full record.
-                        const objectType =
-                          (record.metadata?.objectTypeLabel as string | undefined) ||
-                          mapModuleLabel(record.module) ||
-                          "-";
-                        const objectCode =
-                          (record.metadata?.objectCodeLabel as string | null | undefined) || "-";
-                        const statusChange = buildStatusChange(record);
-
-                        return (
-                          <TableMarkup.Row
-                            key={record.id}
-                            className="group transition-colors hover:bg-slate-50/80"
-                          >
-                            <TableMarkup.Cell className="whitespace-nowrap px-4 py-3 text-center text-xs font-medium text-slate-700 sm:text-sm">
-                              {(currentPage - 1) * itemsPerPage + index + 1}
-                            </TableMarkup.Cell>
-                            <TableMarkup.Cell className="whitespace-nowrap px-4 py-3 text-xs text-slate-700 sm:text-sm">
-                              {formatDateTime(record.timestamp) || "-"}
-                            </TableMarkup.Cell>
-                            <TableMarkup.Cell className="whitespace-nowrap px-4 py-3 text-xs text-slate-700 sm:text-sm">
-                              {fullName}
-                            </TableMarkup.Cell>
-                            <TableMarkup.Cell className="whitespace-nowrap px-4 py-3 text-xs sm:text-sm">
-                              {profileId && user?.employeeCode ? (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    navigate(
-                                      ROUTES.SETTINGS.USERS_PROFILE(profileId),
-                                    )
-                                  }
-                                  className="font-medium text-emerald-600 transition-colors hover:text-emerald-700"
-                                >
-                                  {employeeId}
-                                </button>
-                              ) : (
-                                <span className="text-slate-500">
-                                  {employeeId}
-                                </span>
-                              )}
-                            </TableMarkup.Cell>
-                            <TableMarkup.Cell className="whitespace-nowrap px-4 py-3 text-xs text-slate-700 sm:text-sm">
-                              {tr(moduleLabel)}
-                            </TableMarkup.Cell>
-                            <TableMarkup.Cell className="whitespace-nowrap px-4 py-3 text-xs text-slate-700 sm:text-sm">
-                              {tr(objectType)}
-                            </TableMarkup.Cell>
-                            <TableMarkup.Cell className="whitespace-nowrap px-4 py-3 text-xs text-slate-700 sm:text-sm">
-                              <div
-                                className="max-w-[200px] truncate"
-                                title={objectCode}
-                              >
-                                {objectCode}
-                              </div>
-                            </TableMarkup.Cell>
-                            <TableMarkup.Cell className="whitespace-nowrap px-4 py-3 text-xs text-slate-700 sm:text-sm">
-                              <span
-                                className={cn(
-                                  "inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium",
-                                  getAuditActionBadgeClass(action),
-                                )}
-                              >
-                                {tr(action)}
-                              </span>
-                            </TableMarkup.Cell>
-                            <TableMarkup.Cell className="whitespace-nowrap px-4 py-3 text-xs text-slate-700 sm:text-sm">
-                              {statusChange}
-                            </TableMarkup.Cell>
-                            <TableMarkup.Cell className="whitespace-nowrap px-4 py-3 text-xs text-slate-700 sm:text-sm">
-                              <div className="flex flex-col gap-1 items-start">
-                                <Badge
-                                  color={flagColor(signature === "Yes")}
-                                  size="sm"
-                                >
-                                  {tr(signature)}
-                                </Badge>
-                                {/* {record.signatureId && (
-                                  <span
-                                    className="text-xs font-medium text-slate-600 whitespace-nowrap"
-                                    title={`Full UUID: ${record.signatureId}`}
-                                  >
-                                    {formatSignatureId(record.signatureId)}
-                                  </span>
-                                )} */}
-                              </div>
-                            </TableMarkup.Cell>
-                            <TableMarkup.Cell className="whitespace-nowrap px-4 py-3 text-xs text-slate-700 sm:text-sm">
-                              {formatProgressDuration(
-                                record.progressDurationSeconds,
-                              )}
-                            </TableMarkup.Cell>
-                            <TableMarkup.Cell className="whitespace-nowrap px-4 py-3 text-xs text-slate-700 sm:text-sm">
-                              <div
-                                className="max-w-[220px] truncate"
-                                title={record.ipAddress || "-"}
-                              >
-                                {record.ipAddress || "-"}
-                              </div>
-                            </TableMarkup.Cell>
-                            <TableMarkup.Cell className="whitespace-nowrap px-4 py-3 text-xs text-slate-700 sm:text-sm">
-                              <div
-                                className="max-w-[260px] truncate"
-                                title={device}
-                              >
-                                {device}
-                              </div>
-                            </TableMarkup.Cell>
-                            <TableMarkup.Cell
-                              onClick={(e) => e.stopPropagation()}
-                              className="sticky right-0 z-30 whitespace-nowrap bg-white px-4 py-3 text-center text-xs shadow-[-6px_0_10px_-4px_rgba(0,0,0,0.05)] before:absolute before:bottom-0 before:left-0 before:top-0 before:w-[1px] before:bg-slate-200 group-hover:bg-slate-50 sm:text-sm"
-                            >
-                              <button
-                                ref={getRef(record.id)}
-                                onClick={(e) =>
-                                  handleDropdownToggle(record.id, e)
-                                }
-                                className="inline-flex h-7 w-7 items-center justify-center rounded-lg transition-colors hover:bg-slate-100 sm:h-8 sm:w-8"
-                                aria-label={tr("More actions")}
-                              >
-                                <MoreVertical className="h-3.5 w-3.5 text-slate-600 sm:h-4 sm:w-4" />
-                              </button>
-                            </TableMarkup.Cell>
-                          </TableMarkup.Row>
-                        );
-                      })}
-                    </TableMarkup.Body>
-                  </TableMarkup.Root>
-                )}
-              </div>
-
-              {totalItems > 0 && (
+          <DataTable
+            rows={records}
+            getRowKey={(record) => record.id}
+            isLoading={isLoading}
+            columns={columns}
+            columnLayout={layout}
+            action={rowAction}
+            emptyState={
+              <TableEmptyState
+                title={tr("No Audit Records Found")}
+                description={tr("We couldn't find any audit records matching your filters. Try adjusting your search criteria.")}
+              />
+            }
+            pagination={
+              totalItems > 0 ? (
                 <div className="border-t border-slate-200">
                   <TablePagination
                     currentPage={currentPage}
@@ -870,9 +709,9 @@ export const AuditTrailView: React.FC<{ userId?: string }> = ({ userId }) => {
                     showItemCount
                   />
                 </div>
-              )}
-            </div>
-          </div>
+              ) : undefined
+            }
+          />
         </div>
       </div>
 

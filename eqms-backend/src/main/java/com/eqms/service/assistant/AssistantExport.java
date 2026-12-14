@@ -1,5 +1,7 @@
 package com.eqms.service.assistant;
 
+import com.eqms.service.export.ExportFileNames;
+import com.eqms.util.DateTimeFormatUtils;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
@@ -17,8 +19,6 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -38,9 +38,6 @@ public class AssistantExport {
     private enum Kind { TITLE, WHO, BODY, NOTE }
     private record Line(Kind kind, String text) {}
 
-    private static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
-    private static final DateTimeFormatter SHOWN = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss").withZone(ZONE);
-    private static final DateTimeFormatter IN_NAME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH-mm").withZone(ZONE);
     private static final Pattern NAME = Pattern.compile("\\[\\[(.+?)]]");
     private static final int MAX_NAMES = 500;
     private static final int MAX_NAME = 300;
@@ -63,7 +60,7 @@ public class AssistantExport {
         List<Line> lines = lines(heading, turns, words, kind.equals("MD"), now);
         String safe = heading.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", " ").replaceAll("\\s+", " ").strip();
         if (safe.length() > 40) safe = safe.substring(0, 40).strip();
-        String file = "Assistant - " + safe + " - " + IN_NAME.format(now) + "." + kind.toLowerCase(java.util.Locale.ROOT);
+        String file = "Assistant - " + safe + " - " + ExportFileNames.stamp(now) + "." + kind.toLowerCase(java.util.Locale.ROOT);
         return switch (kind) {
             case "MD" -> new File(file, "text/markdown;charset=UTF-8", markdown(lines));
             case "DOCX" -> new File(file, "application/vnd.openxmlformats-officedocument.wordprocessingml.document", docx(lines));
@@ -75,9 +72,9 @@ public class AssistantExport {
     private static List<Line> lines(String title, List<AssistantHistoryService.Turn> turns, Map<String, String> words, boolean marks, Instant now) {
         List<Line> lines = new ArrayList<>();
         lines.add(new Line(Kind.TITLE, title));
-        lines.add(new Line(Kind.NOTE, word(words, "Exported") + " " + SHOWN.format(now)));
+        lines.add(new Line(Kind.NOTE, word(words, "Exported") + " " + DateTimeFormatUtils.formatDateTime(now)));
         for (AssistantHistoryService.Turn turn : turns) {
-            lines.add(new Line(Kind.WHO, word(words, "You") + " · " + SHOWN.format(turn.createdAt())));
+            lines.add(new Line(Kind.WHO, word(words, "You") + " · " + DateTimeFormatUtils.formatDateTime(turn.createdAt())));
             turn.question().lines().forEach(line -> lines.add(new Line(Kind.BODY, line)));
             if (turn.screenTitle() != null) lines.add(new Line(Kind.NOTE, word(words, "Screen") + ": " + turn.screenTitle()));
             List<String> files = turn.attachments().stream().map(a -> a.name() == null ? word(words, "Image") : a.name()).toList();

@@ -105,9 +105,13 @@ public class TrainingCopyService {
         Map<String, Object> out = new java.util.LinkedHashMap<>();
         out.put("rows", rows);
         out.put("canSend", subject.sendable() && maySend);
-        // The sender is warned before sending: nobody is told of a copy sent to a department without an active head.
-        out.put("departmentsWithoutHead", reminds ? jdbc.queryForList(
-                "select d.id from departments d where not exists(select 1 from app_users h where h.id = d.department_head_id and h.status = 'Active')", UUID.class) : List.of());
+        // What the sender chooses from: each active department with its head. A requirement goes to the head by name, so a department without one cannot be chosen.
+        out.put("recipients", subject.sendable() && maySend ? TrainingRows.camel(jdbc.queryForList("""
+            select d.id as department_id, d.name as department_name, h.full_name as head_name, h.username as head_username, h.email as head_email,
+                   (h.id is not null or ?::boolean) as sendable
+              from departments d left join app_users h on h.id = d.department_head_id and h.status = 'Active'
+             where d.is_active order by d.name
+            """, !REQUIREMENT.equals(type))) : List.of());
         return out;
     }
 
@@ -193,21 +197,31 @@ public class TrainingCopyService {
         if (unique.isEmpty() || unique.size() > MAX_DEPARTMENTS) throw new IllegalArgumentException("TRAINING_COPY_DEPARTMENTS_INVALID");
         String note = request.note() == null || request.note().isBlank() ? null : request.note().trim();
         if (note != null && note.length() > 500) throw new IllegalArgumentException("TRAINING_NOTE_TOO_LONG");
-        int sent = 0;
-        List<String> withoutHead = new ArrayList<>();
+        // All are checked before the first one is written: a refused sending sends nothing.
         for (UUID department : unique) {
             Integer exists = jdbc.queryForObject("select count(*) from departments where id = ?", Integer.class, department);
             if (exists == null || exists == 0) throw new IllegalArgumentException("TRAINING_COPY_DEPARTMENTS_INVALID");
-            int added = jdbc.update("insert into training_copy_distributions(id, object_type, object_id, recipient_department, sent_by, note) values (?,?,?,?,?,?) on conflict do nothing",
-                    UUID.randomUUID(), type, id, department, actor.getId(), note);
-            sent += added;
-            if (added > 0 && REQUIREMENT.equals(type) && !tellHead(actor, id, subject.name(), department, "copy:" + id + ":" + department)) {
-                withoutHead.add(jdbc.queryForObject("select name from departments where id = ?", String.class, department));
+            if (REQUIREMENT.equals(type) && !Boolean.TRUE.equals(jdbc.queryForObject(
+                    "select exists(select 1 from departments d join app_users h on h.id = d.department_head_id and h.status = 'Active' where d.id = ?)", Boolean.class, department))) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_COPY_NO_HEAD");
             }
         }
-        if (sent > 0) audit.logAs(actor, type, subject.name(), id, "TRAINING_COPY_SENT", null, null, sent + " department(s)" + (note == null ? "" : ". " + note)
-                        + (withoutHead.isEmpty() ? "" : ". No Department Head to notify: " + String.join(", ", withoutHead)),
-                note == null ? java.util.List.of(TrainingStore.change("Departments Sent To", null, sent)) : java.util.List.of(TrainingStore.change("Departments Sent To", null, sent), TrainingStore.change("Note", null, note)));
+        // The Audit Trail names every department the copy went to, with the head who was told of it.
+        List<String> sentTo = new ArrayList<>();
+        for (UUID department : unique) {
+            int added = jdbc.update("insert into training_copy_distributions(id, object_type, object_id, recipient_department, sent_by, note) values (?,?,?,?,?,?) on conflict do nothing",
+                    UUID.randomUUID(), type, id, department, actor.getId(), note);
+            if (added == 0) continue;
+            if (REQUIREMENT.equals(type)) tellHead(actor, id, subject.name(), department, "copy:" + id + ":" + department);
+            sentTo.add(jdbc.queryForObject("""
+                select d.name || coalesce(' (' || h.full_name || ')', '') from departments d
+                  left join app_users h on h.id = d.department_head_id and h.status = 'Active' and ?::boolean where d.id = ?
+                """, String.class, REQUIREMENT.equals(type), department));
+        }
+        java.util.Collections.sort(sentTo);
+        String names = String.join("; ", sentTo);
+        if (!sentTo.isEmpty()) audit.logAs(actor, type, subject.name(), id, "TRAINING_COPY_SENT", null, null, "Sent to " + names + (note == null ? "" : ". " + note),
+                note == null ? java.util.List.of(TrainingStore.change("Departments Sent To", null, names)) : java.util.List.of(TrainingStore.change("Departments Sent To", null, names), TrainingStore.change("Note", null, note)));
         return list(actor, type, id);
     }
 
@@ -257,8 +271,9 @@ public class TrainingCopyService {
         if (!head && (own == null || !own.equals(copy.get("recipient_department")))) throw new SecurityException(TrainingAccess.DENIED);
         if (copy.get("received_at") != null) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_COPY_ALREADY_RECEIVED");
         jdbc.update("update training_copy_distributions set received_by = ?, received_at = now() where id = ?", actor.getId(), copyId);
-        audit.logAs(actor, type, subject(type, id).name(), id, "TRAINING_COPY_RECEIVED", null, null, "Department " + copy.get("recipient_department"),
-                java.util.List.of(TrainingStore.change("Department", null, copy.get("recipient_department"))));
+        String department = jdbc.queryForObject("select name from departments where id = ?", String.class, copy.get("recipient_department"));
+        audit.logAs(actor, type, subject(type, id).name(), id, "TRAINING_COPY_RECEIVED", null, null, "Department " + department,
+                java.util.List.of(TrainingStore.change("Department", null, department)));
         // The reader of a received copy sees the log of the object, so the scope check of list() would refuse a person of another department; answer with the row alone.
         return Map.of("received", true);
     }

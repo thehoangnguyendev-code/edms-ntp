@@ -33,6 +33,7 @@ import { UncontrolledCopyDocumentTab } from "./tabs/UncontrolledCopyDocumentTab"
 import { UncontrolledCopyTimelineTab } from "./tabs/UncontrolledCopyTimelineTab";
 import { AuditTrailTab } from "@/components/audit-trail/AuditTrailTab";
 import { tr } from "@/i18n";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 type DetailTab =
   "information" | "recipient" | "document" | "timeline" | "audit";
@@ -47,6 +48,7 @@ const DETAIL_TABS: TabItem[] = [
 
 /** Detail view for one Uncontrolled Copy. Server capabilities remain the authority for every file/action request. */
 export const UncontrolledCopyDetailView: React.FC = () => {
+  const denyAccess = useDenyAccess();
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
   const { navigateTo, isNavigating } = useNavigateWithLoading();
@@ -90,7 +92,7 @@ export const UncontrolledCopyDetailView: React.FC = () => {
           });
       })
       .catch((err) => {
-        if (active)
+        if (active && !denyAccess(err))
           setError(
             extractApiMessage(err, "Unable to load the uncontrolled copy."),
           );

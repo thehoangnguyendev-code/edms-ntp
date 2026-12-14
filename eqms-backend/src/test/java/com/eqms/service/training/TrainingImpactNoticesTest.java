@@ -17,6 +17,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -59,7 +60,7 @@ class TrainingImpactNoticesTest {
         int told = notices.required(List.of(qaLine, productionLine));
 
         assertThat(told).isEqualTo(2);
-        verify(notifier).send(eq("TRAINING_IMPACT_ASSESSMENT_REQUIRED"), eq(qaHead), eq(null), contains("SOP.10500"), contains("is distributed to Quality Assurance"),
+        verify(notifier).send(eq("TRAINING_IMPACT_ASSESSMENT_REQUIRED"), eq(qaHead), eq(null), eq("Training: assess impact"), argThat((String body) -> body.contains("SOP.10500") && body.contains("is distributed to Quality Assurance")),
                 eq("TRAINING_DOCUMENT_IMPACT_LINE"), eq(qaLine), eq("impact-required:" + qaLine));
         verify(notifier).send(eq("TRAINING_IMPACT_ASSESSMENT_REQUIRED"), eq(productionHead), eq(null), anyString(), contains("is distributed to Production"),
                 eq("TRAINING_DOCUMENT_IMPACT_LINE"), eq(productionLine), eq("impact-required:" + productionLine));
@@ -70,7 +71,7 @@ class TrainingImpactNoticesTest {
         int told = notices.blocking(List.of(productionLine));
 
         assertThat(told).isEqualTo(1);
-        verify(notifier).send(eq("TRAINING_IMPACT_ASSESSMENT_OVERDUE"), eq(productionHead), eq(null), contains("waits for the assessment of Production"),
+        verify(notifier).send(eq("TRAINING_IMPACT_ASSESSMENT_OVERDUE"), eq(productionHead), eq(null), eq("Training: assessment overdue"),
                 contains("approval of SOP.10500 - Cleaning of rooms (revision 01) cannot be completed"), eq("TRAINING_DOCUMENT_IMPACT_LINE"), eq(productionLine), eq("impact-overdue:" + productionLine));
         verify(notifier, never()).send(eq("TRAINING_IMPACT_ASSESSMENT_REQUIRED"), any(), any(), anyString(), anyString(), anyString(), any(), anyString());
     }

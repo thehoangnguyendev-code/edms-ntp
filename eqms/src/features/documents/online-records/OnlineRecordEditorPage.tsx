@@ -11,6 +11,7 @@ import { useToast } from "@/components/ui/toast/Toast";
 import { OnlineRecordEditor } from "./OnlineRecordEditor";
 import { OnlineRecordSubmit } from "./OnlineRecordSubmit";
 import { onlineRecordApi, onlineRecordError, type OnlineRecordDetail } from "./onlineRecordApi";
+import { AccessDenied, isAccessRefused } from "@/components/ui/document-state/PageAccess";
 
 /** The working version in OnlyOffice over the whole tab, with only what the work needs above it: which record, submit, close. */
 export function OnlineRecordEditorPage() {
@@ -18,13 +19,14 @@ export function OnlineRecordEditorPage() {
   const { navigateTo } = useNavigateWithLoading();
   const [record, setRecord] = useState<OnlineRecordDetail>();
   const [error, setError] = useState("");
+  const [refused, setRefused] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [inserting, setInserting] = useState(false);
   const { showToast } = useToast();
 
   useEffect(() => {
-    onlineRecordApi.get(recordId).then(setRecord).catch((e) => setError(onlineRecordError(e)));
+    onlineRecordApi.get(recordId).then(setRecord).catch((e) => { setRefused(isAccessRefused(e)); setError(onlineRecordError(e)); });
   }, [recordId]);
   useEffect(() => {
     if (record) document.title = `${record.recordNo} · ${record.name}`;
@@ -63,6 +65,7 @@ export function OnlineRecordEditorPage() {
   };
 
   if (!record && !error) return <FullPageLoading text="Loading…" />;
+  if (refused) return <div className="flex min-h-screen items-center justify-center bg-white"><AccessDenied /></div>;
   const working = record?.workingVersion;
   const editable = Boolean(record?.capabilities.edit && working && !submitted);
   const settingUp = working?.kind === "SETUP";

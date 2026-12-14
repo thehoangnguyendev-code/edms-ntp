@@ -12,6 +12,7 @@ import { trainingError, trainingExamApi, type TrainingExamAttemptView, type Trai
 import { trainingBreadcrumbs, when, statusChange } from "@/utils/labels/trainingLabels";
 import { useTrainingBack } from "@/features/training-activities/shared/useTrainingBack";
 import { tr, trFormat } from "@/i18n";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 const isOpen = (a: TrainingExamMine["attempt"]): a is TrainingExamAttemptView => !!a && "questions" in a;
 
@@ -28,7 +29,8 @@ export function TrainingExamView() {
   const [busy, setBusy] = useState(false);
   const [left, setLeft] = useState<number | null>(null);
 
-  const load = useCallback(() => { trainingExamApi.mine(participantId).then(setMine).catch((e) => setError(trainingError(e))); }, [participantId]);
+  const denyAccess = useDenyAccess();
+  const load = useCallback(() => { trainingExamApi.mine(participantId).then(setMine).catch((e) => { if (!denyAccess(e)) setError(trainingError(e)); }); }, [participantId]);
   useEffect(load, [load]);
 
   const attempt = mine && isOpen(mine.attempt) ? mine.attempt : undefined;

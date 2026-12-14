@@ -20,6 +20,7 @@ import { allowNextLeave } from "@/hooks/useReportUnsavedChanges";
 import { navigateBack } from "@/lib/navigation/backNavigation";
 import { flagColor } from "@/utils/status";
 import { tr, trFormat } from "@/i18n";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 interface Form { code: string; name: string; departmentId: string; titlePositionId: string; description: string; jurisdiction: string }
 const EMPTY: Form = { code: "", name: "", departmentId: "", titlePositionId: "", description: "", jurisdiction: "" };
@@ -46,13 +47,14 @@ export function TrainingJobRoleEditorView() {
 
   useEffect(() => { dictionaryApi.getPositions().then((list) => setTitles(list.map((p) => ({ raw: true, label: p.name, value: p.id })))).catch(() => setTitles([])); }, []);
 
+  const denyAccess = useDenyAccess();
   const apply = useCallback((value: TrainingJobRole) => { setRole(value); setForm(formOf(value)); }, []);
   useEffect(() => {
     setError("");
     setTab("general");
     if (!id) { setRole(undefined); setForm(EMPTY); setLoading(false); return; }
     setLoading(true);
-    trainingJobRoleApi.get(id).then(apply).catch((e) => setError(trainingError(e))).finally(() => setLoading(false));
+    trainingJobRoleApi.get(id).then(apply).catch((e) => { if (!denyAccess(e)) setError(trainingError(e)); }).finally(() => setLoading(false));
   }, [id, apply]);
 
   const ready = isNew || !!role;

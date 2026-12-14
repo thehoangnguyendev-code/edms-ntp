@@ -7,6 +7,10 @@ const mocks = vi.hoisted(() => ({ getAuditTrail: vi.fn(), getAuditTrailUsers: vi
 vi.mock("@/api/auditTrail", () => ({ auditTrailApi: { getAuditTrail: mocks.getAuditTrail, getAuditTrailUsers: mocks.getAuditTrailUsers } }));
 vi.mock("@/components/ui/page/PageHeader", () => ({ PageHeader: ({ title }: { title: string }) => <h1>{title}</h1> }));
 vi.mock("@/components/ui/breadcrumb/breadcrumbs.config", () => ({ auditTrail: () => [] }));
+// the column layout of the table is kept per person on the server; these tests are about the address only
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: null }) }));
+vi.mock("@/api/tablePreferences", () => ({ tablePreferencesApi: { get: vi.fn().mockResolvedValue([]), save: vi.fn(), reset: vi.fn() } }));
+vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 
 import { AuditTrailView } from "@/features/audit-trail/AuditTrailView";
 

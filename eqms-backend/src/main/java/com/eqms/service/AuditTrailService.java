@@ -206,6 +206,9 @@ public class AuditTrailService {
     // incrementally to this service -- only used by buildActorSnapshot's Access Profile snapshot.
     @org.springframework.beans.factory.annotation.Autowired
     private com.eqms.repository.UserAccessProfileRepository userAccessProfileRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private AuditReferences references;
     /**
      * Resolve lazily because document authorization itself records/reads audit
      * information.  Eager constructor injection creates a Spring bean cycle
@@ -365,6 +368,7 @@ public class AuditTrailService {
         int safeLimit = Math.max(limit, 1);
         Pageable pageable = PageRequest.of(safePage - 1, safeLimit, sort);
 
+        UUID numbered = references.recordNumbered(search);
         Specification<AuditLog> spec = (root, query, builder) -> {
             List<Predicate> predicates = new ArrayList<>();
 
@@ -372,6 +376,7 @@ public class AuditTrailService {
             if (StringUtils.hasText(search)) {
                 String likePattern = "%" + search.toLowerCase(Locale.ROOT) + "%";
                 List<Predicate> searchPredicates = new ArrayList<>();
+                if (numbered != null) searchPredicates.add(builder.equal(root.get("id"), numbered));
                 searchPredicates.add(com.eqms.util.SearchText.like(builder, root.get("entityType"), likePattern));
                 // The name of the record too (a template number, a document number), so a record can be found by what people call it.
                 searchPredicates.add(com.eqms.util.SearchText.like(builder, root.get("entityName"), likePattern));
@@ -661,13 +666,14 @@ public class AuditTrailService {
             }
 
             // 10. Date boundary filters
-            if (resolvedDateRange.from() != null) {
+            // an audit number names one record: it is found whatever date range the screen still holds
+            if (numbered == null && resolvedDateRange.from() != null) {
                 Instant from = resolvedDateRange.from();
                 if (from != null) {
                     predicates.add(builder.greaterThanOrEqualTo(root.get("createdAt"), from));
                 }
             }
-            if (resolvedDateRange.to() != null) {
+            if (numbered == null && resolvedDateRange.to() != null) {
                 Instant to = resolvedDateRange.to();
                 if (to != null) {
                     predicates.add(builder.lessThanOrEqualTo(root.get("createdAt"), to));
@@ -984,7 +990,7 @@ public class AuditTrailService {
         if (!parsedSignature.principal().userId().equals(actor.getId())) {
             throw new org.springframework.security.access.AccessDeniedException("Electronic signature must belong to the current user");
         }
-        writer.headers("ID","Timestamp","User","Module","Action","Entity ID","Entity Name","Description","Severity","Entity Label","Object Code","Change Summary","Changes","Reason","IP Address","Device","User Agent","Signature ID","Electronic Signature Applied","Duration (Seconds)");
+        writer.headers("Audit Number","Timestamp","User","Module","Action","Entity Name","Description","Severity","Entity Label","Object Code","Change Summary","Changes","Reason","IP Address","Device","User Agent","Signature ID","Electronic Signature Applied","Duration (Seconds)");
 
         final int exportPageSize = 500;
         int pageNumber = 1;
@@ -995,12 +1001,11 @@ public class AuditTrailService {
                     eSignatureOnly, dateFrom, dateTo, sortBy, sortDirection, pageNumber, exportPageSize);
             for (AuditTrailRecordResponse row : result.data()) {
                 writer.row(
-                        row.id(),
+                        Objects.toString(row.metadata().get("auditNumber"), ""),
                         row.timestamp(),
                         row.user() == null ? "" : row.user().fullName(),
                         row.module(),
                         row.action(),
-                        row.entityId(),
                         row.entityName(),
                         row.description(),
                         row.severity(),
@@ -1014,7 +1019,7 @@ public class AuditTrailService {
                         row.ipAddress(),
                         row.device(),
                         row.userAgent(),
-                        row.signatureId(),
+                        Objects.toString(row.metadata().get("signatureCode"), ""),
                         Boolean.toString(row.electronicSignatureApplied()),
                         Objects.toString(row.progressDurationSeconds(), "")
                 );
@@ -1446,6 +1451,8 @@ public class AuditTrailService {
         final Map<String, AuditActorSnapshot> actorSnapshots = new HashMap<>();
         final Map<UUID, List<AuditTrailChangeResponse>> changesByLog = new HashMap<>();
         boolean changesPreloaded;
+        Map<UUID, String> numbers = Map.of();
+        Map<UUID, String> signatureNumbers = Map.of();
     }
 
     private final ThreadLocal<AuditResolveCache> resolveCache = new ThreadLocal<>();
@@ -1469,6 +1476,8 @@ public class AuditTrailService {
                 }
             }
             cache.changesPreloaded = true;
+            cache.numbers = references.numbers(ids);
+            cache.signatureNumbers = references.signatureNumbers(logs.stream().map(AuditLog::getSignatureId).filter(Objects::nonNull).toList());
         }
         resolveCache.set(cache);
         try {
@@ -1483,29 +1492,95 @@ public class AuditTrailService {
         return com.eqms.util.DisplayLabels.isMachineValue(value) ? com.eqms.util.DisplayLabels.humanize(value) : value;
     }
 
+    /** The name a person reads. A name that is only an identifier is replaced by the number or file name it stands for, or by nothing (AUDIT-NUMBER-2026-12-14). */
+    private String shownName(AuditLog log, String recorded) {
+        String name = com.eqms.util.AuditObjectCatalog.clean(recorded);
+        if (name != null) return plainName(name);
+        String type = stripEntityTypeKey(log.getEntityType());
+        if ("REPORTSCHEDULE".equals(type)) return com.eqms.util.AuditObjectCatalog.clean(references.reportScheduleNumber(log.getEntityId()));
+        if ("REPORTARTIFACT".equals(type)) return com.eqms.util.AuditObjectCatalog.clean(references.reportFileName(log.getEntityId()));
+        return null;
+    }
+
+    private String shownLabel(AuditLog log, String recorded) {
+        String name = shownName(log, recorded);
+        return name != null ? name : com.eqms.util.AuditObjectCatalog.typeLabel(log.getEntityType(), log.getActionType());
+    }
+
+    /** The Object Code: the number or name of the record; a sign-in is told apart by who signed in and when. Null when nothing readable is left. */
+    private String shownObjectCode(AuditLog log, AuditEntitySnapshot snapshot) {
+        String code = com.eqms.util.AuditObjectCatalog.objectCode(log.getEntityType(), snapshot.documentNumber(), snapshot.revisionNumber(),
+                snapshot.entityCode(), snapshot.entityName(), log.getComment());
+        if (code != null) return code;
+        String type = stripEntityTypeKey(log.getEntityType());
+        String when = formatInstant(log.getEventTime() == null ? log.getCreatedAt() : log.getEventTime());
+        if ("SESSION".equals(type) && StringUtils.hasText(log.getUsername())) return log.getUsername() + " · " + when;
+        String name = shownName(log, snapshot.entityName());
+        if (name != null) return name;
+        return "BACKUPALERT".equals(type) ? com.eqms.util.AuditObjectCatalog.typeLabel(log.getEntityType(), log.getActionType()) + " · " + when : null;
+    }
+
+    /** Old rows of a few actions hold a person's identifier where a status belongs. */
+    private String shownStatus(String entityType, String value) {
+        return isIdentifier(value) ? personOrDash(value) : AuditStatusWords.display(entityType, value);
+    }
+
+    /** An identifier kept as a status is no status: the change row says it, by name. */
+    private static String statusColumn(String entityType, String value) {
+        return isIdentifier(value) ? null : AuditStatusWords.display(entityType, value);
+    }
+
+    private static boolean isIdentifier(String value) {
+        if (value == null || value.length() < 36) return false;
+        try {
+            return UUID.fromString(value.trim()).toString().equalsIgnoreCase(value.trim());
+        } catch (IllegalArgumentException notOne) {
+            return false;
+        }
+    }
+
+    private String personOrDash(String identifier) {
+        String name = references.personName(UUID.fromString(identifier.trim()));
+        return name == null ? "—" : name;
+    }
+
+    private String auditNumber(AuditLog log) {
+        AuditResolveCache cache = resolveCache.get();
+        if (log.getId() == null) return null;
+        return cache != null && cache.changesPreloaded ? cache.numbers.get(log.getId()) : references.numbers(List.of(log.getId())).get(log.getId());
+    }
+
+    private String signatureNumber(AuditLog log) {
+        AuditResolveCache cache = resolveCache.get();
+        if (log.getSignatureId() == null) return null;
+        return cache != null && cache.changesPreloaded
+                ? cache.signatureNumbers.get(log.getSignatureId())
+                : references.signatureNumbers(List.of(log.getSignatureId())).get(log.getSignatureId());
+    }
+
     private AuditTrailRecordResponse toResponse(AuditLog log) {
         AuditActorSnapshot actorSnapshot = resolveActorSnapshot(log);
         String module = mapModule(log.getEntityType());
         String action = mapAction(log.getActionType());
         List<AuditTrailChangeResponse> changes = loadChanges(log);
         AuditEntitySnapshot entitySnapshot = resolveEntitySnapshot(log, module);
-        String entityLabel = plainName(entitySnapshot.entityLabel());
-        String objectCode = plainName(entitySnapshot.entityCode());
+        String entityLabel = shownLabel(log, entitySnapshot.entityLabel());
+        String objectCode = shownObjectCode(log, entitySnapshot);
         String changeSummary = com.eqms.util.DisplayLabels.prose(com.eqms.util.AuditDisplayText.hideIds(buildChangeSummary(log, changes)));
         String normalizedDescription = com.eqms.util.DisplayLabels.prose(com.eqms.util.AuditDisplayText.hideIds(buildDescription(log, action, entityLabel, changeSummary)));
         String resolvedReason = com.eqms.util.AuditDisplayText.hideIds(resolveReason(log, normalizedDescription));
 
         Map<String, Object> metadata = new LinkedHashMap<>();
         metadata.put("entityType", log.getEntityType());
-        metadata.put("entityName", log.getEntityName());
+        metadata.put("entityName", shownName(log, log.getEntityName()));
         metadata.put("entityLabel", entityLabel);
         metadata.put("objectCode", objectCode);
-        metadata.put("documentNumber", entitySnapshot.documentNumber());
+        metadata.put("documentNumber", com.eqms.util.AuditObjectCatalog.clean(entitySnapshot.documentNumber()));
         metadata.put("revisionNumber", entitySnapshot.revisionNumber());
         metadata.put("entityStatus", entitySnapshot.entityStatus());
         metadata.put("actionType", log.getActionType());
-        metadata.put("fromStatus", AuditStatusWords.display(log.getEntityType(), log.getFromStatus()));
-        metadata.put("toStatus", AuditStatusWords.display(log.getEntityType(), log.getToStatus()));
+        metadata.put("fromStatus", statusColumn(log.getEntityType(), log.getFromStatus()));
+        metadata.put("toStatus", statusColumn(log.getEntityType(), log.getToStatus()));
         metadata.put("reason", resolvedReason);
         metadata.put("comment", com.eqms.util.AuditDisplayText.hideIds(log.getComment()));
         metadata.put("oldValue", com.eqms.util.AuditDisplayText.hideIds(log.getOldValue()));
@@ -1528,7 +1603,7 @@ public class AuditTrailService {
                 module,
                 action,
                 log.getEntityId() == null ? null : log.getEntityId().toString(),
-                plainName(entitySnapshot.entityName()),
+                shownName(log, entitySnapshot.entityName()),
                 entityLabel,
                 objectCode,
                 normalizedDescription,
@@ -1552,8 +1627,8 @@ public class AuditTrailService {
         String action = mapAction(log.getActionType());
         List<AuditTrailChangeResponse> changes = loadChanges(log);
         AuditEntitySnapshot entitySnapshot = resolveEntitySnapshot(log, module);
-        String entityLabel = plainName(entitySnapshot.entityLabel());
-        String objectCode = plainName(entitySnapshot.entityCode());
+        String entityLabel = shownLabel(log, entitySnapshot.entityLabel());
+        String objectCode = shownObjectCode(log, entitySnapshot);
         String changeSummary = com.eqms.util.DisplayLabels.prose(com.eqms.util.AuditDisplayText.hideIds(buildChangeSummary(log, changes)));
         String normalizedDescription = com.eqms.util.DisplayLabels.prose(com.eqms.util.AuditDisplayText.hideIds(buildDescription(log, action, entityLabel, changeSummary)));
         String resolvedReason = com.eqms.util.AuditDisplayText.hideIds(resolveReason(log, normalizedDescription));
@@ -1571,10 +1646,10 @@ public class AuditTrailService {
                 log.getActionType(),
                 log.getEntityId() == null ? null : log.getEntityId().toString(),
                 log.getEntityType(),
-                plainName(entitySnapshot.entityName()),
+                shownName(log, entitySnapshot.entityName()),
                 entityLabel,
                 objectCode,
-                entitySnapshot.documentNumber(),
+                com.eqms.util.AuditObjectCatalog.clean(entitySnapshot.documentNumber()),
                 entitySnapshot.revisionNumber(),
                 entitySnapshot.entityStatus(),
                 normalizedDescription,
@@ -1589,8 +1664,8 @@ public class AuditTrailService {
                 // Distribution"). A null fromStatus with a real toStatus means "did not exist yet",
                 // not "unknown, assume unchanged" -- the raw stored value is passed through as-is
                 // and the frontend renders the null side as "None" for a creation.
-                AuditStatusWords.display(log.getEntityType(), log.getFromStatus()),
-                AuditStatusWords.display(log.getEntityType(), log.getToStatus()),
+                statusColumn(log.getEntityType(), log.getFromStatus()),
+                statusColumn(log.getEntityType(), log.getToStatus()),
                 com.eqms.util.AuditDisplayText.hideIds(log.getOldValue()),
                 com.eqms.util.AuditDisplayText.hideIds(log.getNewValue()),
                 log.getIpAddress(),
@@ -1602,6 +1677,12 @@ public class AuditTrailService {
                 log.getProcessingDurationSeconds(),
                 metadata
         );
+    }
+
+    /** Who did it: the system on its own, someone outside without an account (named by address), or a user. */
+    private static String actorType(AuditLog log) {
+        if ("system".equalsIgnoreCase(log.getUsername())) return "SYSTEM";
+        return log.getUserId() == null && log.getActedBy() == null ? "EXTERNAL" : "USER";
     }
 
     private String actorEmail(AuditLog log) {
@@ -1625,15 +1706,15 @@ public class AuditTrailService {
     ) {
         Map<String, Object> metadata = new LinkedHashMap<>();
         metadata.put("entityType", log.getEntityType());
-        metadata.put("entityName", log.getEntityName());
-        metadata.put("entityLabel", entitySnapshot.entityLabel());
-        metadata.put("objectCode", entitySnapshot.entityCode());
-        metadata.put("documentNumber", entitySnapshot.documentNumber());
+        metadata.put("entityName", shownName(log, log.getEntityName()));
+        metadata.put("entityLabel", shownLabel(log, entitySnapshot.entityLabel()));
+        metadata.put("objectCode", shownObjectCode(log, entitySnapshot));
+        metadata.put("documentNumber", com.eqms.util.AuditObjectCatalog.clean(entitySnapshot.documentNumber()));
         metadata.put("revisionNumber", entitySnapshot.revisionNumber());
         metadata.put("entityStatus", entitySnapshot.entityStatus());
         metadata.put("actionType", log.getActionType());
-        metadata.put("fromStatus", AuditStatusWords.display(log.getEntityType(), log.getFromStatus()));
-        metadata.put("toStatus", AuditStatusWords.display(log.getEntityType(), log.getToStatus()));
+        metadata.put("fromStatus", statusColumn(log.getEntityType(), log.getFromStatus()));
+        metadata.put("toStatus", statusColumn(log.getEntityType(), log.getToStatus()));
         metadata.put("reason", resolvedReason);
         metadata.put("comment", com.eqms.util.AuditDisplayText.hideIds(log.getComment()));
         metadata.put("changeSummary", changeSummary);
@@ -1648,6 +1729,14 @@ public class AuditTrailService {
         metadata.put("userReason", com.eqms.util.AuditDisplayText.hideIds(log.getUserReason()));
         // The e-mail address of the actor's account as it is now (the log keeps no snapshot of it); empty when the account is gone.
         metadata.put("userEmail", actorEmail(log));
+        AuditReferences.Manifestation signature = references.manifestation(log.getSignatureId());
+        if (signature != null) {
+            metadata.put("signatureMeaning", signature.meaning());
+            metadata.put("signatureSignerName", signature.signerName());
+            metadata.put("signatureSignedAt", formatInstant(signature.signedAt()));
+            metadata.put("signatureReason", com.eqms.util.AuditDisplayText.hideIds(signature.reason()));
+        }
+        metadata.put("actorType", actorType(log));
         metadata.put("action", action);
         return metadata;
     }
@@ -1658,8 +1747,9 @@ public class AuditTrailService {
      */
     private void putShownColumns(Map<String, Object> metadata, AuditLog log, AuditEntitySnapshot snapshot) {
         metadata.put("objectTypeLabel", com.eqms.util.AuditObjectCatalog.typeLabel(log.getEntityType(), log.getActionType()));
-        metadata.put("objectCodeLabel", com.eqms.util.AuditObjectCatalog.objectCode(log.getEntityType(), snapshot.documentNumber(), snapshot.revisionNumber(),
-                snapshot.entityCode(), snapshot.entityName(), log.getComment()));
+        metadata.put("objectCodeLabel", shownObjectCode(log, snapshot));
+        metadata.put("auditNumber", auditNumber(log));
+        metadata.put("signatureCode", signatureNumber(log));
         metadata.put("actionLabel", com.eqms.util.AuditActionVerb.of(log.getActionType()));
     }
 
@@ -2023,8 +2113,9 @@ public class AuditTrailService {
      */
     private AuditTrailChangeResponse toDisplayChange(AuditLogChange change) {
         String field = change == null ? null : change.getFieldName();
+        boolean aPersonAsStatus = change != null && "status".equalsIgnoreCase(field) && (isIdentifier(change.getOldValue()) || isIdentifier(change.getNewValue()));
         return new AuditTrailChangeResponse(
-                humanizeField(field),
+                aPersonAsStatus ? "Approver" : com.eqms.util.AuditDisplayText.hideIds(humanizeField(field)),
                 displayAuditValue(field, change == null ? null : change.getOldValue()),
                 displayAuditValue(field, change == null ? null : change.getNewValue())
         );
@@ -2041,7 +2132,7 @@ public class AuditTrailService {
         if (isBooleanAuditField(field) && "1".equals(normalized)) return "Yes";
         if (isBooleanAuditField(field) && "0".equals(normalized)) return "No";
         if (field != null && field.toLowerCase(Locale.ROOT).matches(".*(status|state).*")) {
-            return humanizeField(normalized);
+            return isIdentifier(normalized) ? personOrDash(normalized) : humanizeField(normalized);
         }
         // a setting that is one of a few named choices (layout, style, mode, severity...) is shown by the words of the choice, not by its code (SPLIT -> Split)
         if (com.eqms.util.DisplayLabels.isMachineValue(normalized) && (normalized.contains("_")
@@ -2059,8 +2150,8 @@ public class AuditTrailService {
 
     private List<AuditTrailChangeResponse> buildLegacyStatusChanges(AuditLog log) {
         List<AuditTrailChangeResponse> changes = new ArrayList<>();
-        if (log != null && isRealStatusTransition(AuditStatusWords.display(log.getEntityType(), log.getFromStatus()), AuditStatusWords.display(log.getEntityType(), log.getToStatus()))) {
-            changes.add(new AuditTrailChangeResponse("status", AuditStatusWords.display(log.getEntityType(), log.getFromStatus()), AuditStatusWords.display(log.getEntityType(), log.getToStatus())));
+        if (log != null && isRealStatusTransition(shownStatus(log.getEntityType(), log.getFromStatus()), shownStatus(log.getEntityType(), log.getToStatus()))) {
+            changes.add(new AuditTrailChangeResponse("status", shownStatus(log.getEntityType(), log.getFromStatus()), shownStatus(log.getEntityType(), log.getToStatus())));
         }
         return changes;
     }

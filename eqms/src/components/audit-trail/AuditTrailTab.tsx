@@ -505,6 +505,7 @@ export const AuditTrailTab: React.FC<AuditTrailTabProps> = ({
                       {tr("No.")}
                     </TableMarkup.HeaderCell>
                     {[
+                      { label: tr("Audit Number") },
                       { label: "Timestamp", key: "timestamp" as const },
                       { label: "User", key: "user" as const },
                       { label: tr("Employee ID") },
@@ -573,6 +574,10 @@ export const AuditTrailTab: React.FC<AuditTrailTabProps> = ({
                       <TableMarkup.Row key={record.id} className="hover:bg-slate-50/80 transition-colors group">
                         <TableMarkup.Cell className="py-3 px-4 text-xs sm:text-sm whitespace-nowrap text-center text-slate-700 font-medium">
                           {rowNumber}
+                        </TableMarkup.Cell>
+
+                        <TableMarkup.Cell className="py-3 px-4 text-xs sm:text-sm whitespace-nowrap text-slate-700 font-medium">
+                          {(record.metadata?.auditNumber as string | undefined) || "-"}
                         </TableMarkup.Cell>
 
                         <TableMarkup.Cell className="py-3 px-4 text-xs sm:text-sm whitespace-nowrap text-slate-700">

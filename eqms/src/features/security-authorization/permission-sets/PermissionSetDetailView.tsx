@@ -26,6 +26,7 @@ import { formatDateUS } from "@/utils/format";
 import { IconChartColumn } from "@tabler/icons-react";
 import { TableMarkup } from "@/components/ui/table/tablePrimitives";
 import { tr, trFormat, trPlural, getCatalogLanguage } from "@/i18n";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 type TabId = "general" | "permissions" | "access-profiles" | "audit";
 
@@ -68,6 +69,7 @@ const safeDate = (val?: string | null) => {
 export const PermissionSetDetailView: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const denyAccess = useDenyAccess();
   const { id } = useParams<{ id: string }>();
   const { showToast } = useToast();
 
@@ -86,7 +88,7 @@ export const PermissionSetDetailView: React.FC = () => {
     setLoading(true);
     settingsApi.getPermissionSet(id)
       .then(setPermissionSet)
-      .catch(() => showToast({ type: "error", message: "Failed to load permission set" }))
+      .catch((e) => { if (!denyAccess(e)) showToast({ type: "error", message: "Failed to load permission set" }); })
       .finally(() => setLoading(false));
   }, [id, showToast]);
 

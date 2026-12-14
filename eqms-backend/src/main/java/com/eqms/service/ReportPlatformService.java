@@ -950,7 +950,7 @@ public class ReportPlatformService {
         if (signature != null) event.put("signatureRef", signature.getSignatureId());
         jdbc.update("insert into report_run_events(run_id,event_type,detail) values(?, ?, cast(? as jsonb))", runId, legalHold ? "LEGAL_HOLD_APPLIED" : "LEGAL_HOLD_RELEASED", objectMapper.valueToTree(event).toString());
         String auditReason = reason.trim() + (signature == null ? "" : " [signature " + signature.getSignatureId() + "]");
-        auditTrail.logAs(actor, "REPORT_ARTIFACT", artifactId.toString(), artifactId, legalHold ? "REPORT_LEGAL_HOLD_APPLIED" : "REPORT_LEGAL_HOLD_RELEASED", null, null, auditReason,
+        auditTrail.logAs(actor, "REPORT_ARTIFACT", String.valueOf(current.get("generated_filename")), artifactId, legalHold ? "REPORT_LEGAL_HOLD_APPLIED" : "REPORT_LEGAL_HOLD_RELEASED", null, null, auditReason,
                 com.eqms.util.AuditChanges.with("Reason", auditReason, com.eqms.util.AuditChanges.of("Legal Hold",legalHold ? "No" : "Yes",legalHold ? "Yes" : "No")));
     }
 

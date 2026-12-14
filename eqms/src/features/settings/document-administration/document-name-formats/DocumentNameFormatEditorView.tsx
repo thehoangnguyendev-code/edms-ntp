@@ -20,6 +20,7 @@ import { IconInfoCircle } from "@tabler/icons-react";
 import { cn } from "@/components/ui/utils";
 import { tr, trFormat } from "@/i18n";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 const labelClass = "text-xs sm:text-sm font-medium text-slate-700 mb-1.5 block";
 const inputClass =
@@ -63,6 +64,7 @@ export const DocumentNameFormatEditorView: React.FC = () => {
 
   const [isLoading, setIsLoading] = useState(isEdit);
   const [isSaving, setIsSaving] = useState(false);
+  const denyAccess = useDenyAccess();
   const [loadError, setLoadError] = useState(false);
 
   const [name, setName] = useState("");
@@ -132,7 +134,7 @@ export const DocumentNameFormatEditorView: React.FC = () => {
           ids: ordered.map((c) => c.componentId),
         }));
       })
-      .catch(() => setLoadError(true))
+      .catch((e) => { if (!denyAccess(e)) setLoadError(true); })
       .finally(() => setIsLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, isEdit]);

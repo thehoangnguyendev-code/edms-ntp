@@ -13,6 +13,7 @@ import {
   readFileAsDataUrl,
 } from "@/utils/avatar";
 import { isValidEmail, isValidPhone, normalizeDigitsOnly } from "@/features/security-authorization/user-management/profile/validation";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 const createEmptyUser = (): User => ({
   id: "",
@@ -81,6 +82,7 @@ const PAGE_EDITABLE_FIELDS: (keyof User)[] = [
 ];
 
 export function useUserProfile(userId: string | undefined) {
+  const denyAccess = useDenyAccess();
   const { showToast } = useToast();
   const { user: currentAuthUser, updateUser: updateAuthUser } = useAuth();
   const [userData, setUserData] = useState<User>(createEmptyUser);
@@ -147,7 +149,7 @@ export function useUserProfile(userId: string | undefined) {
         setDraft(user);
         setAvatarPreview(user.avatar || "");
       } catch (error) {
-        if (active) {
+        if (active && !denyAccess(error)) {
           if (import.meta.env.DEV)
             console.error("Failed to load user profile", error);
           showToast({

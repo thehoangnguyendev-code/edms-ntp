@@ -99,10 +99,11 @@ export const TablePagination: React.FC<TablePaginationProps> = ({
 
   const rootRef = useRef<HTMLDivElement>(null);
   const isPhone = useMediaQuery('(max-width: 639px)');
-  // Nothing here ever wraps: when the room is short the pagination gives up detail, in this order, and never by the width of the screen
-  // (the sidebar and a modal take a different share of the same screen). 0 = everything; 1 = the page numbers become "3/113"; 2 = Previous
-  // and Next become arrows; 3 = "results" is dropped; 4 = the word "Show:" is dropped too.
-  const level = useFitLevel(rootRef, 5, `${totalItems}|${currentPage}|${totalPages}|${itemsPerPage}|${showPageNumbers}|${showItemCount}|${showItemsPerPageSelector}`);
+  // When the room is short the pagination gives up detail, in this order, and never by the width of the screen (the sidebar and a modal take
+  // a different share of the same screen). 0 = everything; 1 = the page numbers become "3/113"; 2 = Previous and Next become arrows;
+  // 3 = "results" is dropped; 4 = the word "Show:" is dropped too; 5 = still too wide (a phone with thousands of pages): the navigation goes
+  // to a second line, since a cut button cannot be pressed.
+  const level = useFitLevel(rootRef, 6, `${totalItems}|${currentPage}|${totalPages}|${itemsPerPage}|${showPageNumbers}|${showItemCount}|${showItemsPerPageSelector}`);
 
   if (totalPages === 0) return null;
 
@@ -116,6 +117,7 @@ export const TablePagination: React.FC<TablePaginationProps> = ({
       aria-label={t('common.pagination', 'Pagination')}
       className={cn(
         'flex w-full min-w-0 items-center justify-between gap-2 sm:gap-3 md:gap-4 px-3 sm:px-4 md:px-6 py-2 sm:py-2.5 md:py-3 border-t border-slate-200 bg-white overflow-hidden whitespace-nowrap',
+        level >= 5 && 'flex-wrap justify-center',
         className
       )}
     >

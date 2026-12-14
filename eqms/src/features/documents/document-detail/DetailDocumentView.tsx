@@ -94,6 +94,7 @@ import type {
 } from "@/features/documents/shared/navigationContext";
 import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { getCatalogLanguage, tr, trFormat } from "@/i18n";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 /** Server messages that carry a revision label must keep that label: translate the pattern, not the whole string. */
 /** A date shown as dd/MM/yyyy or yyyy-MM-dd that is before today. */
@@ -207,6 +208,7 @@ export const DetailDocumentView: React.FC<DetailDocumentViewProps> = ({
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const { user: currentUser } = useAuth();
+  const denyAccess = useDenyAccess();
   const { canUseDocumentTemplate } = useDocumentPermissions();
   const { navigateTo, isNavigating: isRouteNavigating } =
     useNavigateWithLoading();
@@ -601,8 +603,8 @@ export const DetailDocumentView: React.FC<DetailDocumentViewProps> = ({
             ensureDocumentSignatures(freshDetail);
           },
         });
-      } catch {
-        if (!isMounted) {
+      } catch (error) {
+        if (!isMounted || denyAccess(error)) {
           return;
         }
         setDocument({

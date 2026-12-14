@@ -39,6 +39,7 @@ import {
 import { tr, getCatalogLanguage } from "@/i18n";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import { ESignatureModal } from "@/components/ui/esign-modal/ESignatureModal";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 type FieldRow = ReportTemplate["fields"][number];
 type ScopeRow = NonNullable<ReportTemplate["roleScopes"]>[number];
@@ -71,6 +72,7 @@ export function ReportTemplateDetailView({
 }: {
   inAdministration?: boolean;
 }) {
+  const denyAccess = useDenyAccess();
   const { code = "" } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -118,7 +120,7 @@ export function ReportTemplateDetailView({
           });
     load
       .then((value) => alive && setTemplate(value))
-      .catch((e) => alive && setError(reportError(e)));
+      .catch((e) => { if (alive && !denyAccess(e)) setError(reportError(e)); });
     return () => {
       alive = false;
     };

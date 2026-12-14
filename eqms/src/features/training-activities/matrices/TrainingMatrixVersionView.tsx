@@ -41,6 +41,7 @@ import { useTrainingBack } from "@/features/training-activities/shared/useTraini
 import { FormDownloadButtons } from "@/features/training-activities/shared/FormDownloadButtons";
 import { tr, trFormat } from "@/i18n";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 const STATUS_LABEL: Record<string, string> = {
   DRAFT: "Draft",
@@ -100,12 +101,13 @@ export function TrainingMatrixVersionView({ mode = "view" }: { mode?: MatrixMode
     setReason(v.changeReason ?? "");
     setDirty(false);
   }, []);
+  const denyAccess = useDenyAccess();
   const refetch = useCallback(() => {
     setError("");
     trainingMatrixApi
       .version(versionId, unitFilter || undefined)
       .then(apply)
-      .catch((e) => setError(trainingError(e)));
+      .catch((e) => { if (!denyAccess(e)) setError(trainingError(e)); });
   }, [versionId, apply, unitFilter]);
   useEffect(refetch, [refetch]);
   const unsaved = useRef(false);

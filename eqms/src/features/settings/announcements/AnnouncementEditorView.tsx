@@ -40,6 +40,7 @@ import { MESSAGE_MAX, TITLE_MAX } from "@/types/announcements.types";
 import { IconEye, IconSpeakerphone } from "@tabler/icons-react";
 import { displayDateTime } from "@/utils/format";
 import { tr } from "@/i18n";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 /** The label, control and hint/error used by the other forms: 12/14px label, 14px control, 12px hint. */
 const CONTROL =
@@ -113,6 +114,7 @@ export const AnnouncementEditorView: React.FC = () => {
   const [number, setNumber] = useState("");
   const [errors, setErrors] = useState<AnnouncementFormErrors>({});
   const [loading, setLoading] = useState(!creating);
+  const denyAccess = useDenyAccess();
   const [loadError, setLoadError] = useState("");
   const [saving, setSaving] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -144,7 +146,7 @@ export const AnnouncementEditorView: React.FC = () => {
         setNumber(a.announcementNumber ?? "");
       })
       .catch((error) => {
-        if (alive)
+        if (alive && !denyAccess(error))
           setLoadError(
             getApiErrorMessage(error, "Unable to load this announcement."),
           );

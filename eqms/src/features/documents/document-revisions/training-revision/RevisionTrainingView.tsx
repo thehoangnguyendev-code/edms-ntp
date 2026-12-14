@@ -43,6 +43,7 @@ import {
 } from "@/features/documents/shared/previewHelpers";
 import { isLiveViewStage } from "@/features/documents/shared/liveDocumentView";
 import { tr, trFormat } from "@/i18n";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 // --- Types ---
 type TabType = "document" | "general" | "workingNotes" | "documentInfo" | "infoFromDocument" | "distribution" | "training" | "reviewers" | "approvers" | "signatures" | "audit";
@@ -137,6 +138,7 @@ export const RevisionTrainingView: React.FC<RevisionTrainingViewProps> = ({
   const integrated = trainingLink?.mode === "INTEGRATED";
   const [isNavigating, setIsNavigating] = useState(false);
   const [trainingSubmitValidationToken, setTrainingSubmitValidationToken] = useState(0);
+  const denyAccess = useDenyAccess();
   const revisionActionCapabilities = useRevisionActionCapabilities(document?.id ?? revisionId ?? null);
   // Refresh in place when anyone changes this revision, so status and actions are never stale.
   useEntityChanged(["REVISION"], () => {
@@ -291,6 +293,7 @@ export const RevisionTrainingView: React.FC<RevisionTrainingViewProps> = ({
           },
         });
       } catch (error) {
+        if (mounted && denyAccess(error)) return;
         console.error("Failed to load revision for training", error);
       } finally {
         if (mounted) {

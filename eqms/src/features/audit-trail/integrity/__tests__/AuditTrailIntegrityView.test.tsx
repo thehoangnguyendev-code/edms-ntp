@@ -1,28 +1,64 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AuditTrailIntegrityView } from "../AuditTrailIntegrityView";
 import { auditTrailApi, type IntegritySealOverview } from "@/api/auditTrail";
 
 vi.mock("@/api/auditTrail", async (original) => ({ ...(await original<typeof import("@/api/auditTrail")>()), auditTrailApi: { getIntegritySeals: vi.fn() } }));
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "u1" } }) }));
+vi.mock("@/api/tablePreferences", () => ({ tablePreferencesApi: { get: vi.fn().mockResolvedValue([]), save: vi.fn(), reset: vi.fn() } }));
+vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 
 const seal = { seq: 2, periodStart: "1970-01-01T00:00:00Z", periodEnd: "2026-12-13T17:00:00Z", rowCount: 120, algorithm: "ML-DSA-65", keyId: "ab".repeat(32), merkleRoot: "cd".repeat(32), sealHash: "ef".repeat(32), createdAt: "2026-12-13T18:30:00Z" };
 const overview = (patch: Partial<IntegritySealOverview> = {}): IntegritySealOverview => ({ enabled: true, algorithm: "ML-DSA-65", totalSeals: 2, totalRowsSealed: 240, newestSealAt: seal.createdAt, lastCheck: null, seals: [seal], ...patch });
 const answer = (o: IntegritySealOverview) => vi.mocked(auditTrailApi.getIntegritySeals).mockResolvedValue({ overview: o, pagination: { page: 1, limit: 10, total: o.totalSeals, totalPages: 1 } });
 const show = () => render(<MemoryRouter><AuditTrailIntegrityView /></MemoryRouter>);
+const lastQuery = () => vi.mocked(auditTrailApi.getIntegritySeals).mock.lastCall?.[0];
 
-beforeEach(() => vi.mocked(auditTrailApi.getIntegritySeals).mockReset());
+beforeEach(() => {
+  window.localStorage.clear();
+  window.sessionStorage.clear();
+  window.matchMedia = ((query: string) => ({
+    matches: true, media: query, addEventListener: () => undefined, removeEventListener: () => undefined,
+    addListener: () => undefined, removeListener: () => undefined, onchange: null, dispatchEvent: () => false,
+  })) as unknown as typeof window.matchMedia;
+  window.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+  vi.mocked(auditTrailApi.getIntegritySeals).mockReset();
+});
 afterEach(cleanup);
 
 it("lists the seals with a shortened fingerprint and says no check has run yet", async () => {
   answer(overview());
   show();
   expect(await screen.findByText("cdcdcdcdcdcdcdcd…")).toBeTruthy();
-  expect(screen.getByText(/No check has run since the server started/)).toBeTruthy();
+  expect(screen.getByText("Not Run Yet")).toBeTruthy();
   // the epoch is shown as "from the beginning", never as 1970
   expect(screen.getByText(/From the beginning/)).toBeTruthy();
   expect(screen.queryByText(/1970/)).toBeNull();
-  expect(vi.mocked(auditTrailApi.getIntegritySeals)).toHaveBeenCalledWith({ page: 1, limit: 10 });
+  expect(lastQuery()).toEqual(expect.objectContaining({ page: 1, limit: 10, sortBy: "seq", sortDirection: "desc" }));
+});
+
+it("asks the server to search and to sort", async () => {
+  answer(overview());
+  show();
+  await screen.findByText("cdcdcdcdcdcdcdcd…");
+
+  fireEvent.click(screen.getByRole("button", { name: "Audit records" }));
+  await waitFor(() => expect(lastQuery()).toEqual(expect.objectContaining({ sortBy: "rows", sortDirection: "asc" })));
+
+  fireEvent.change(screen.getAllByPlaceholderText(/Search seal, fingerprint/)[0], { target: { value: "cdcd" } });
+  await waitFor(() => expect(lastQuery()).toEqual(expect.objectContaining({ search: "cdcd", page: 1 })));
+});
+
+it("has a Custom Column control", async () => {
+  answer(overview());
+  show();
+  await screen.findByText("cdcdcdcdcdcdcdcd…");
+  expect(screen.getAllByRole("button", { name: "Custom Column" }).length).toBeGreaterThan(0);
 });
 
 it("shows every problem of the last check as an error", async () => {
@@ -31,6 +67,7 @@ it("shows every problem of the last check as an error", async () => {
   expect(await screen.findByText(/no longer match the sealed fingerprint/)).toBeTruthy();
   expect(screen.getByText(/5 audit records were sealed, now 4/)).toBeTruthy();
   expect(screen.getByText("The last check found problems")).toBeTruthy();
+  expect(screen.getByText("Failed")).toBeTruthy();
 });
 
 it("warns when sealing is off and shows the empty state", async () => {

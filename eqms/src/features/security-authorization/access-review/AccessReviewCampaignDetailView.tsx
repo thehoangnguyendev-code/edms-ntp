@@ -48,6 +48,7 @@ import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
 import { StatGroup } from "@/components/ui/stat-card/StatCard";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 const DECISIONS: {
   value: AccessReviewItem["decision"];
@@ -159,6 +160,7 @@ export const AccessReviewCampaignDetailView: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   useLocalizationPreferences();
+  const denyAccess = useDenyAccess();
   const { id } = useParams<{ id: string }>();
   const { showToast } = useToast();
   const { hasPermissionAlias } = usePermissions();
@@ -211,7 +213,8 @@ export const AccessReviewCampaignDetailView: React.FC = () => {
       setItems(page.data ?? []);
       setItemTotal(page.pagination?.total ?? 0);
       setItemTotalPages(page.pagination?.totalPages ?? 1);
-    } catch {
+    } catch (error) {
+      if (denyAccess(error)) return;
       showToast({ type: "error", message: tr("Failed to load campaign") });
     } finally {
       setLoading(false);

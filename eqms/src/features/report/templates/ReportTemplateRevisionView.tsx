@@ -32,6 +32,7 @@ import { SignaturesTab } from "@/components/signatures/SignaturesTab";
 import { ReadonlyField } from "@/features/report/shared/ReadonlyField";
 import { tr, getCatalogLanguage } from "@/i18n";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 type FieldRow = ReportTemplate["fields"][number];
 type ScopeRow = NonNullable<ReportTemplate["roleScopes"]>[number];
@@ -56,6 +57,7 @@ export function ReportTemplateRevisionView({
 }: {
   inAdministration?: boolean;
 }) {
+  const denyAccess = useDenyAccess();
   const { code = "", revision = "" } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -75,7 +77,7 @@ export function ReportTemplateRevisionView({
     reportTemplatesApi
       .revision(code, Number(revision))
       .then((value) => alive && setDetail(value))
-      .catch((e) => alive && setError(reportError(e)));
+      .catch((e) => { if (alive && !denyAccess(e)) setError(reportError(e)); });
     reportTemplatesApi
       .revisions(code, {
         sortBy: "revision",

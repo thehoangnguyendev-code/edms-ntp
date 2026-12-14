@@ -19,6 +19,7 @@ import type { SchoolItem, SchoolOwnership, SchoolType } from "@/types/education.
 import { SCHOOL_OWNERSHIP_OPTIONS, SCHOOL_TYPE_OPTIONS } from "@/types/education.types";
 import { tr, getCatalogLanguage, trFormat } from "@/i18n";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 type SchoolEditorData = Pick<SchoolPayload, "name" | "abbreviation" | "type" | "ownership" | "isActive" | "governingBody" | "countryOfOriginName">;
 
@@ -37,6 +38,7 @@ export const EducationSchoolEditorView: React.FC = () => {
   const [form, setForm] = React.useState<SchoolEditorData>(emptyForm);
   const [loading, setLoading] = React.useState(isEdit);
   const [saving, setSaving] = React.useState(false);
+  const denyAccess = useDenyAccess();
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [governingBodies, setGoverningBodies] = React.useState<string[]>([]);
   const [loadingGoverningBodies, setLoadingGoverningBodies] = React.useState(true);
@@ -46,7 +48,7 @@ export const EducationSchoolEditorView: React.FC = () => {
     let active = true;
     educationApi.schools.get(id)
       .then((school) => { if (active) setForm(formFromSchool(school)); })
-      .catch((error) => { if (active) setLoadError(extractApiMessage(error, "Unable to load school.")); })
+      .catch((error) => { if (active && !denyAccess(error)) setLoadError(extractApiMessage(error, "Unable to load school.")); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [id]);

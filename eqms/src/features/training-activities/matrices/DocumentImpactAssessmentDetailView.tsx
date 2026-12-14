@@ -21,6 +21,7 @@ import { STATUS_LABEL, trainingBreadcrumbs, when } from "@/utils/labels/training
 import { IMPACT_LABEL, NEXT_ACTION_LABEL, OUTCOME_LABEL } from "@/features/training-activities/matrices/DocumentImpactAssessmentView";
 import { RequiredPeopleEditor } from "@/components/training/RequiredPeopleDialog";
 import { tr } from "@/i18n";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 const LIST_PATH = "/training-management/document-impact-assessment";
 
@@ -69,9 +70,10 @@ function DocumentImpactAssessmentDetail({ distributionId }: { distributionId: st
   const [viewing, setViewing] = useState<{ title: string; load: () => Promise<TrainingListedPerson[]> }>();
 
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
+  const denyAccess = useDenyAccess();
   useEffect(() => {
     let alive = true;
-    trainingFollowUpApi.impactDetail(distributionId).then((d) => { if (alive) { setDetail(d); setError(""); } }).catch((e) => { if (alive) setError(trainingError(e)); });
+    trainingFollowUpApi.impactDetail(distributionId).then((d) => { if (alive) { setDetail(d); setError(""); } }).catch((e) => { if (alive && !denyAccess(e)) setError(trainingError(e)); });
     trainingFollowUpApi.requiredPeople(distributionId).then((l) => { if (alive) setPeople(l); }).catch(() => { if (alive) setPeople(undefined); });
     return () => { alive = false; };
   }, [distributionId, reloadKey]);

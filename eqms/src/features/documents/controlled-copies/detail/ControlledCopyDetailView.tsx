@@ -56,6 +56,7 @@ import { startControlledCopyJobStatusPolling } from "@/features/documents/contro
 import { buildControlledCopyRouteState } from "@/features/documents/controlled-copies/controlledCopyNavigation";
 import type { ControlledCopyRouteState } from "@/features/documents/controlled-copies/controlledCopyNavigation";
 import { tr, trFormat } from "@/i18n";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 // Tab Type
 type TabType = "document" | "file" | "distribution" | "signatures" | "audit" | "evidence" | "records";
@@ -77,6 +78,7 @@ export const ControlledCopyDetailView: React.FC<ControlledCopyDetailViewProps> =
   const locationState = location.state as ControlledCopyRouteState | undefined;
 
   const [controlledCopy, setControlledCopy] = useState<ControlledCopy & { copyIds?: string[] }>(() => normalizeControlledCopyDetail({ id: controlledCopyId }, controlledCopyId));
+  const denyAccess = useDenyAccess();
   const [isLoadingDetail, setIsLoadingDetail] = useState(true);
   const [isActionLoading, setIsActionLoading] = useState(false);
   const [isDestructionModalOpen, setIsDestructionModalOpen] = useState(false);
@@ -709,7 +711,7 @@ export const ControlledCopyDetailView: React.FC<ControlledCopyDetailViewProps> =
         });
       } catch (error) {
         console.error("Failed to load controlled copy detail", error);
-        if (!mounted) return;
+        if (!mounted || denyAccess(error)) return;
         showToast({
           type: "error",
           title: tr("Copy not loaded"),

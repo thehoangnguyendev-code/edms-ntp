@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Breadcrumb } from "@/components/ui/breadcrumb/Breadcrumb";
 import { TablePagination } from "@/components/ui/table/TablePagination";
@@ -8,6 +8,9 @@ import { TablePagination } from "@/components/ui/table/TablePagination";
  * test can say "a box of 400 pixels" and see what the control gives up to fit it.
  */
 let room = 2000;
+/** How wide a character is: it grows when a web font or a late stylesheet arrives. */
+let glyph = 10;
+let resized: (() => void)[] = [];
 const original = {
   client: Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientWidth"),
   scroll: Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollWidth"),
@@ -15,9 +18,16 @@ const original = {
 
 beforeEach(() => {
   room = 2000;
+  glyph = 10;
+  resized = [];
   Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, get: () => room });
-  Object.defineProperty(HTMLElement.prototype, "scrollWidth", { configurable: true, get() { return (this as HTMLElement).textContent!.length * 10; } });
-  (globalThis as { ResizeObserver?: unknown }).ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
+  Object.defineProperty(HTMLElement.prototype, "scrollWidth", { configurable: true, get() { return (this as HTMLElement).textContent!.length * glyph; } });
+  (globalThis as { ResizeObserver?: unknown }).ResizeObserver = class {
+    constructor(private callback: () => void) {}
+    observe() { resized.push(this.callback); }
+    unobserve() {}
+    disconnect() {}
+  };
   window.matchMedia = window.matchMedia ?? ((query: string) => ({ matches: false, media: query, onchange: null, addEventListener: () => undefined, removeEventListener: () => undefined, addListener: () => undefined, removeListener: () => undefined, dispatchEvent: () => false }) as MediaQueryList);
 });
 afterEach(() => {
@@ -69,7 +79,27 @@ describe("TablePagination fits the room it has", () => {
     expect(screen.getByRole("button", { name: "Next page" })).toBeInTheDocument();
   });
 
-  it("never lets its content wrap: the row is one line that clips instead", () => {
+  it("puts Previous and Next on a second line when even the shortest form does not fit, instead of cutting a button", () => {
+    room = 100; // a phone with a page count in the thousands
+    const { container } = pagination();
+    const root = container.firstElementChild as HTMLElement;
+    expect(root.className).toContain("flex-wrap");
+    expect(screen.getByRole("button", { name: "Previous page" })).toBeInTheDocument();
+    expect(screen.getByText("3/113")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Next page" })).toBeInTheDocument();
+  });
+
+  it("measures again when the content grows after the first look, as when its style or font arrives", () => {
+    room = 250;
+    const { container } = pagination();
+    const root = container.firstElementChild as HTMLElement;
+    expect(root.className).not.toContain("flex-wrap");
+    glyph = 20; // the same box, the same content, now drawn wider
+    act(() => resized.forEach((callback) => callback()));
+    expect(root.className).toContain("flex-wrap");
+  });
+
+  it("keeps one line while the content fits", () => {
     room = 900;
     const { container } = pagination();
     const root = container.firstElementChild as HTMLElement;

@@ -37,6 +37,7 @@ import type { ControlledCopyRequestRouteState } from "@/features/documents/share
 import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { tr } from "@/i18n";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 // --- Types ---
 type DistributionScope = "business-unit" | "department" | "individual";
@@ -181,6 +182,7 @@ export const RequestControlledCopyView: React.FC = () => {
   >([]);
   const [isLoadingMetadata, setIsLoadingMetadata] = useState(true);
   const [isNavigating, setIsNavigating] = useState(false);
+  const denyAccess = useDenyAccess();
   const [isLoadingContext, setIsLoadingContext] = useState(true);
   const [requestContext, setRequestContext] = useState<{
     documentId?: string | null;
@@ -326,7 +328,7 @@ export const RequestControlledCopyView: React.FC = () => {
         setRequestContext(context || null);
       } catch (error) {
         console.error("Failed to load controlled copy request context", error);
-        if (mounted) {
+        if (mounted && !denyAccess(error)) {
           setRequestContext(null);
         }
       } finally {

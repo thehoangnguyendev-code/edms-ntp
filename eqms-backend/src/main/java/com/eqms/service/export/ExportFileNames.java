@@ -18,6 +18,11 @@ public final class ExportFileNames {
     private ExportFileNames() {
     }
 
+    /** The time a file was made, as every downloaded file carries it. */
+    public static String stamp(Instant when) {
+        return DateTimeFormatter.ofPattern("ddMMyyyy_HHmm").withZone(DateTimeFormatUtils.ZONE).format(when);
+    }
+
     public static String of(String... parts) {
         List<String> name = new ArrayList<>();
         for (String part : parts) {
@@ -25,7 +30,7 @@ public final class ExportFileNames {
             if (safe.length() > MAX_PART) safe = safe.substring(0, MAX_PART).replaceAll("[-_.]+$", "");
             if (!safe.isEmpty()) name.add(safe);
         }
-        name.add(DateTimeFormatter.ofPattern("ddMMyyyy_HHmm").withZone(DateTimeFormatUtils.ZONE).format(Instant.now()));
+        name.add(stamp(Instant.now()));
         return String.join("_", name);
     }
 }

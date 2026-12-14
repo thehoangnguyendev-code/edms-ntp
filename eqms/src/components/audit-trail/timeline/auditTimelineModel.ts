@@ -33,6 +33,8 @@ export interface AuditTimelineItem {
   kind: AuditActionKind;
   tone: AuditTone;
   signed: boolean;
+  /** The number a person quotes for the record (AUD-000123); empty when the server sent none. */
+  auditNumber: string;
 }
 
 export interface AuditTimelineDay {
@@ -120,6 +122,7 @@ export function toTimelineItem(record: AuditTrailRecord): AuditTimelineItem {
       record.electronicSignatureApplied === true ||
       record.metadata?.electronicSignatureApplied === true ||
       Boolean(record.signatureId || record.metadata?.signatureId || record.metadata?.signature_id),
+    auditNumber: typeof record.metadata?.auditNumber === "string" ? record.metadata.auditNumber : "",
   };
 }
 

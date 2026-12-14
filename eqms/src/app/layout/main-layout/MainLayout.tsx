@@ -22,6 +22,7 @@ import { settingsApi } from '@/api/settings';
 import { SECURITY_CONFIG_STORAGE_KEY } from '@/config/security';
 import { AnnouncementHost } from '@/app/layout/AnnouncementHost';
 import { RouteFade } from '@/app/layout/main-layout/RouteFade';
+import { PageAccessBoundary } from '@/components/ui/document-state/PageAccess';
 import { LoadingFallback } from '@/app/routes/LoadingFallback';
 import { recordRoute } from '@/lib/navigation/routeTrail';
 import { recordViewLocation } from '@/lib/navigation/viewNavigation';
@@ -461,9 +462,11 @@ const MainLayoutContent: React.FC = () => {
                   <AnnouncementHost />
                   <RouteFade routeKey={location.pathname} className="space-y-4 md:space-y-6">
                     {/* a page without a boundary of its own still shows the loading indicator here, inside the layout */}
-                    <Suspense fallback={<LoadingFallback />}>
-                      <Outlet />
-                    </Suspense>
+                    <PageAccessBoundary>
+                      <Suspense fallback={<LoadingFallback />}>
+                        <Outlet />
+                      </Suspense>
+                    </PageAccessBoundary>
                   </RouteFade>
                 </div>
               </main>

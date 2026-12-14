@@ -60,6 +60,7 @@ import { ROUTES } from "@/config/routes";
 import { moduleDisplayName } from "@/utils/moduleDisplay";
 import { tr, trFormat, getCatalogLanguage } from "@/i18n";
 import { DocumentStateMessage } from "@/components/ui/document-state/DocumentStateMessage";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 const VIEW_PERM = "security.workflow_authorization.view";
 const MANAGE_PERM = "security.workflow_authorization.manage";
@@ -225,6 +226,7 @@ const readOnlyField = (label: string, value: string) => (
 const TransitionPolicyForm: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const denyAccess = useDenyAccess();
   const { id } = useParams<{ id: string }>();
   const [searchParams] = useSearchParams();
   const isOverrideRoute = searchParams.get("mode") === "override";
@@ -275,8 +277,8 @@ const TransitionPolicyForm: React.FC = () => {
         setExistingPolicies(policies);
         setForm(initTransitionForm(mode, policy));
       })
-      .catch(() => {
-        if (!cancelled)
+      .catch((error) => {
+        if (!cancelled && !denyAccess(error))
           showToast({
             type: "error",
             message: tr("Failed to load workflow policy data"),

@@ -29,6 +29,7 @@ import { BORDER_RADIUS, COLORS, COMPONENT_PRESETS, PADDING, TYPOGRAPHY } from "@
 import { IconBookmark, IconFileOrientation, IconFileTypePdf } from "@tabler/icons-react";
 import { TableMarkup } from "@/components/ui/table/tablePrimitives";
 import { getCatalogLanguage, tr, trFormat } from "@/i18n";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 const extractApiMessage = (error: unknown, fallback: string): string => {
   if (typeof error === "object" && error !== null) {
@@ -151,6 +152,7 @@ export const PublishingWorkspaceView: React.FC<PublishingWorkspaceViewProps> = (
   const [pageRangeDraft, setPageRangeDraft] = useState<PageRangeDraft>(EMPTY_PAGE_RANGE_DRAFT);
   const [placeholderCatalog, setPlaceholderCatalog] = useState<PublishingPlaceholderGroupResponse[]>([]);
   const componentPreviewSignatureRef = useRef<string>("");
+  const denyAccess = useDenyAccess();
   const revisionActionCapabilities = useRevisionActionCapabilities(revisionId);
 
   const templates = workspace?.templates || [];
@@ -456,6 +458,7 @@ export const PublishingWorkspaceView: React.FC<PublishingWorkspaceViewProps> = (
           setPreviewUrl(null);
         }
       } catch (error) {
+        if (alive && denyAccess(error)) return;
         console.error("Failed to load publishing workspace", error);
         showToast({ type: "error", title: tr("Publishing Workspace"), message: extractApiMessage(error, tr("Couldn't load workspace.")) });
       } finally {

@@ -414,7 +414,7 @@ public class AuditTrailReviewService {
                 log.getCreatedAt() != null ? log.getCreatedAt().toString() : null,
                 log.getUserFullName(), log.getEmployeeCode(),
                 com.eqms.util.AuditMenuModule.forEntityType(log.getEntityType()), log.getAction() != null ? log.getAction() : log.getActionType(),
-                log.getEntityName() != null ? log.getEntityName() : log.getEntityType(),
+                java.util.Objects.requireNonNullElse(com.eqms.util.AuditObjectCatalog.clean(log.getEntityName()), log.getEntityType()),
                 log.isElectronicSignatureApplied(),
                 i.getDecision(), displayLabel(i.getDecision()), i.getDecisionNote(), i.getDecidedAt());
     }

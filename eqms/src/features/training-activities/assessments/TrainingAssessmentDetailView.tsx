@@ -57,6 +57,7 @@ import {
 } from "@/features/training-activities/assessments/TrainingAssessmentListView";
 import { tr, trFormat, trPlural } from "@/i18n";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 const LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H"];
 const QUESTION_KIND_LABEL: Record<string, string> = {
@@ -321,6 +322,7 @@ export function TrainingAssessmentDetailView({
     setDirty(false);
     setTotalText(null);
   }, []);
+  const denyAccess = useDenyAccess();
   const refetch = useCallback(() => {
     trainingAssessmentsApi
       .get(assessmentId)
@@ -328,7 +330,7 @@ export function TrainingAssessmentDetailView({
         const same = loaded.current && loaded.current.version === d.version && loaded.current.status === d.status && loaded.current.updatedAt === d.updatedAt;
         if (!same) apply(d);
       })
-      .catch((e) => setError(trainingError(e)));
+      .catch((e) => { if (!denyAccess(e)) setError(trainingError(e)); });
   }, [assessmentId, apply]);
   useEffect(() => {
     if (!isNew) refetch();

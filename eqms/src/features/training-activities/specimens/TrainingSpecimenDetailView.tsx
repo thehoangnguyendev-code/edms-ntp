@@ -16,6 +16,7 @@ import { SpecimenRevisionsCard } from "@/features/training-activities/specimens/
 import { SPECIMEN_STATUS_LABEL } from "@/features/training-activities/specimens/specimenLabels";
 import { useSpecimenActions } from "@/features/training-activities/specimens/useSpecimenActions";
 import { tr } from "@/i18n";
+import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 /** One specimen signature (FRM.0007): the facts, what can be done with it, and every version of the specimen signature of the person under the footer buttons. */
 export function TrainingSpecimenDetailView() {
@@ -25,7 +26,8 @@ export function TrainingSpecimenDetailView() {
   const [error, setError] = useState("");
   const [tab, setTab] = useViewState("TrainingSpecimenDetailView.tab", "overview");
 
-  const refetch = useCallback(() => { trainingSpecimenApi.get(specimenId).then(setSpecimen).catch((e) => setError(trainingError(e))); }, [specimenId]);
+  const denyAccess = useDenyAccess();
+  const refetch = useCallback(() => { trainingSpecimenApi.get(specimenId).then(setSpecimen).catch((e) => { if (!denyAccess(e)) setError(trainingError(e)); }); }, [specimenId]);
   useEffect(() => { setSpecimen(undefined); setError(""); refetch(); }, [refetch]);
   useEntityChanged(["TRAINING"], refetch);
   const actions = useSpecimenActions();
