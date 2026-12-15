@@ -41,6 +41,7 @@ class TrainingTrainerServiceTest {
         when(jdbc.queryForList(contains("training_trainer_exceptions"), eq(sessionId))).thenReturn(List.of());
         when(users.findById(trainerId)).thenReturn(Optional.of(trainer));
         when(access.has(trainer, "training.trainer.qualified")).thenReturn(holdsPermission);
+        org.mockito.Mockito.lenient().when(jdbc.queryForObject(contains("from departments where department_head_id"), eq(Boolean.class), eq(trainerId))).thenReturn(false);
         return new TrainingTrainerService(jdbc, access, null, null, null, null, users, com.eqms.service.authorization.TestGuards.allowingTraining()).qualification(sessionId);
     }
 
@@ -56,6 +57,7 @@ class TrainingTrainerServiceTest {
         when(jdbc.queryForList(contains("training_trainer_exceptions"), eq(sessionId))).thenReturn(List.of());
         when(users.findById(trainerId)).thenReturn(Optional.of(trainer));
         when(access.has(trainer, "training.trainer.qualified")).thenReturn(false);
+        org.mockito.Mockito.lenient().when(jdbc.queryForObject(contains("from departments where department_head_id"), eq(Boolean.class), eq(trainerId))).thenReturn(false);
 
         Map<String, Object> q = new TrainingTrainerService(jdbc, access, null, null, null, null, users, com.eqms.service.authorization.TestGuards.allowingTraining()).qualification(sessionId);
 
@@ -86,11 +88,34 @@ class TrainingTrainerServiceTest {
         assertThat((List<?>) q.get("reasons")).hasSize(1);
     }
 
+    /** TRAINING-OWNER-CHOICES-2026-12-15 (Q4): SOP.0003 5.1 asks for training on the content first; the permission then stands for the supervisor. */
     @Test
-    void theQaGrantedPermissionQualifiesTheTrainerOnEveryTopic() {
+    void theQaGrantedPermissionDoesNotReplaceTrainingOnTheTopic() {
         Map<String, Object> q = qualification(true);
 
-        assertThat(q).containsEntry("qualified", true).containsEntry("qualifiedByPermission", true);
+        assertThat(q).containsEntry("qualified", false).containsEntry("qualifiedByPermission", true);
+    }
+
+    private Map<String, Object> trained(boolean permission, boolean head) {
+        qualification(permission);
+        when(jdbc.queryForObject(contains("training_topic_key(r.topic_text) = training_topic_key(?)"), eq(Integer.class), any(), any(), any(), any())).thenReturn(1);
+        org.mockito.Mockito.lenient().when(jdbc.queryForObject(contains("from departments where department_head_id"), eq(Boolean.class), eq(trainerId))).thenReturn(head);
+        return new TrainingTrainerService(jdbc, access, null, null, null, null, users, com.eqms.service.authorization.TestGuards.allowingTraining()).qualification(sessionId);
+    }
+
+    @Test
+    void aTrainedPersonWithNoPartInTheDocumentNoHeadshipAndNoPermissionIsNotQualified() {
+        assertThat(trained(false, false)).containsEntry("qualified", false);
+    }
+
+    @Test
+    void aTrainedHeadOfDepartmentIsQualified() {
+        assertThat(trained(false, true)).containsEntry("qualified", true);
+    }
+
+    @Test
+    void aTrainedPersonWithTheTrainerPermissionIsQualified() {
+        assertThat(trained(true, false)).containsEntry("qualified", true);
     }
 
     /** DEC-TRAINING-2026-12-05-01 (2A): a record of an activity QA marked as GMP training makes the trainer trained in GMP, whatever the activity is called. */

@@ -758,10 +758,14 @@ public class TrainingAssessmentLibraryService {
         return topics.isEmpty() ? topicsOf(activity) : topics;
     }
 
-    /** Which box of "Training type" is ticked: a training that supplements another is a re-training; otherwise the kind of the activity. */
+    /**
+     * Which box of "Training type" is ticked: a training for people who failed is a re-training; a make-up for people who were absent is the same training done later, so it ticks the
+     * box of the original activity ({@code parent_kind}); otherwise the kind of the activity (owner 2026-12-15, Q11).
+     */
     static String trainingTypeOf(Map<String, Object> activity) {
-        if (activity.get("parent_activity_id") != null) return "RETRAINING";
-        return switch (String.valueOf(activity.get("kind"))) {
+        boolean supplementary = activity.get("parent_activity_id") != null;
+        if (supplementary && !"ABSENT_MAKEUP".equals(activity.get("kind_reason"))) return "RETRAINING";
+        return switch (String.valueOf(activity.get(supplementary ? "parent_kind" : "kind"))) {
             case "INITIAL" -> "INITIAL";
             case "PERIODIC" -> "PERIODIC";
             case "UNPLANNED" -> "UNPLANNED";
@@ -806,7 +810,11 @@ public class TrainingAssessmentLibraryService {
         Integer minutes = (Integer) def.get("duration_minutes");
         List<String> topics = forSession == null ? topicsOf(activity) : topicsOfSession(forSession, activity);
         String number = String.valueOf(activity.get("training_number"));
-        String type = trainingTypeOf(activity);
+        Map<String, Object> forType = new java.util.HashMap<>(activity);
+        if (activity.get("parent_activity_id") != null) {
+            forType.put("parent_kind", jdbc.queryForList("select kind from training_activities where id = ?", String.class, activity.get("parent_activity_id")).stream().findFirst().orElse(null));
+        }
+        String type = trainingTypeOf(forType);
         byte[] exam = TrainingAssessmentForm.build(template, new TrainingAssessmentForm.Content(items, checklist, false, topics, number, type, minutes, restart((String) def.get("essay_numbering")), (String) def.get("instructions")));
         byte[] key = TrainingAssessmentForm.build(template, new TrainingAssessmentForm.Content(items, checklist, true, topics, number, type, minutes, restart((String) def.get("essay_numbering")), (String) def.get("instructions")));
         String label = def.get("code") + " " + def.get("revision_number");

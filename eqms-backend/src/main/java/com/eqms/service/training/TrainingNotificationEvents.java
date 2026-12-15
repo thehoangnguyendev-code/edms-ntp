@@ -34,6 +34,8 @@ public final class TrainingNotificationEvents {
             new Event("TRAINING_IMPACT_ASSESSMENT_OVERDUE", "Impact Assessment Blocks the Training", "Once, when the revision of a document that requires training was approved and the impact on the training matrix is still not assessed: the participants cannot be notified until it is.", "HIGH"),
             new Event("TRAINING_REQUIRED_LIST_SUBMITTED", "Training List Received", "A department that needs training on a document sent Document Control the list of the people to be trained (SOP.0003 5.3.4). In the application and by e-mail, to the people who confirm trainings for the department.", "MEDIUM"),
             new Event("TRAINING_INVITED", "Invited to Training", "A person is invited to attend a training.", "MEDIUM"),
+            new Event("TRAINING_JOB_DESCRIPTION_CHANGED", "Job Description Changed", "Once for each change, to the head of the department of a Work Position whose job description changed: the training matrix is reviewed and updated if needed (SOP.0003 5.3.1).", "MEDIUM"),
+            new Event("TRAINING_RETRAINING_LIMIT_PASSED", "Retraining Limit Passed", "To the head of the department of the person and the head of QA when a person fails more often than the retraining allowed in Training Properties. Nothing is blocked.", "HIGH"),
             new Event("TRAINING_JOB_ACCEPTED", "Job Assignment Accepted", "The person accepted a job assignment; the assignor is told.", "LOW"),
             new Event("TRAINING_JOB_WAITING", "Job Assignment Waiting", "A job assignment waits for the person to accept.", "MEDIUM"),
             new Event("TRAINING_LEGACY_IMPORTED", "Paper Document Imported", "A document was imported from paper and its training evidence must be verified.", "MEDIUM"),

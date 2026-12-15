@@ -51,6 +51,8 @@ export interface ESignatureModalProps {
    * case; the caller is responsible for its own error handling/feedback.
    */
   deferConfirm?: boolean;
+  /** What the signer must know before signing, shown above the Reason (for example who is left out of a list). */
+  notice?: React.ReactNode;
 }
 
 export const ESignatureModal: React.FC<ESignatureModalProps> = ({
@@ -60,6 +62,7 @@ export const ESignatureModal: React.FC<ESignatureModalProps> = ({
   meaningDisplayName,
   meaningCode,
   deferConfirm = false,
+  notice,
 }) => {
   const modalId = useId();
   const titleId = `${modalId}-title`;
@@ -310,6 +313,8 @@ export const ESignatureModal: React.FC<ESignatureModalProps> = ({
                     <span className="text-xs sm:text-sm font-medium text-slate-900 wrap-break-word min-w-0">{tr(effectiveMeaningDisplayName)}</span>
                   </div>
                 )}
+
+                {notice}
 
                 {/* Form Fields */}
                 <div className="space-y-3">

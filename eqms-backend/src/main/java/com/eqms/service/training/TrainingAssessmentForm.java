@@ -343,6 +343,35 @@ public final class TrainingAssessmentForm {
         }
     }
 
+    /**
+     * The box of the type of the training in a form that was already made: the boxes of the four types are emptied and the one of {@code type} is ticked (none when {@code type} is
+     * null). A supplementary activity holds people of different kinds, and each paper copy carries the box of its own person (owner 2026-12-15, Q11).
+     */
+    public static byte[] retick(byte[] docx, String type) {
+        try (XWPFDocument doc = new XWPFDocument(new ByteArrayInputStream(docx)); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            for (XWPFTable table : doc.getTables()) {
+                if (!tableText(table).contains("Training topic")) continue;
+                List<XWPFParagraph> paragraphs = cellParagraphs(table);
+                for (XWPFParagraph p : paragraphs) {
+                    String t = p.getText().toLowerCase(java.util.Locale.ROOT);
+                    if (t.contains("không đạt") || t.contains("đạt yêu cầu")) continue;
+                    if (!(t.contains("lần đầu") || t.contains("đào tạo lại") || t.contains("định kỳ") || t.contains("đột xuất"))) continue;
+                    for (XWPFRun r : p.getRuns()) {
+                        if (r.getCTR().sizeOfSymArray() > 0) {
+                            r.getCTR().getSymArray(0).setChar(new byte[] {(byte) 0xF0, (byte) 0x6F});
+                            break;
+                        }
+                    }
+                }
+                if (type != null) tickType(paragraphs, type);
+            }
+            doc.write(out);
+            return out.toByteArray();
+        } catch (IOException e) {
+            throw new IllegalStateException("TRAINING_PRINT_FAILED", e);
+        }
+    }
+
     // ------------------------------------------------------------------------------------------------------------------------------ the blanks of a paragraph
 
     private static String runText(XWPFRun r) {

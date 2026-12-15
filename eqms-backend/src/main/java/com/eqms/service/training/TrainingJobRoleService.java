@@ -2,6 +2,7 @@ package com.eqms.service.training;
 
 import com.eqms.dto.audittrail.AuditTrailChangeResponse;
 import com.eqms.entity.UserAccount;
+import com.eqms.repository.UserAccountRepository;
 import com.eqms.service.AuditTrailService;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -29,11 +30,16 @@ public class TrainingJobRoleService {
     private final TrainingAccess access;
     private final AuditTrailService audit;
 
-    public TrainingJobRoleService(JdbcTemplate jdbc, TrainingAccess access, AuditTrailService audit) {
+    public TrainingJobRoleService(JdbcTemplate jdbc, TrainingAccess access, AuditTrailService audit, UserAccountRepository users, TrainingNotifier notifier) {
+        this.users = users;
+        this.notifier = notifier;
         this.jdbc = jdbc;
         this.access = access;
         this.audit = audit;
     }
+
+    private final UserAccountRepository users;
+    private final TrainingNotifier notifier;
 
     public record SaveRequest(String code, String name, UUID departmentId, UUID titlePositionId, String description, String jurisdiction, Boolean active, Integer version) {}
 
@@ -147,7 +153,25 @@ public class TrainingJobRoleService {
             if (!java.util.Objects.equals(old, after)) changes.add(new AuditTrailChangeResponse(field, old, after));
         });
         audit.logAs(actor, TYPE, request.name().trim(), roleId, id == null ? "TRAINING_JOB_ROLE_CREATED" : "TRAINING_JOB_ROLE_UPDATED", null, null, request.name().trim(), changes);
+        if (id != null && !java.util.Objects.equals(before.get("Description"), blank(request.description()))) tellHeadToReviewMatrix(actor, roleId);
         return TrainingRows.camel(jdbc.queryForList(SELECT + " where r.id = ?", roleId).getFirst());
+    }
+
+    /** SOP.0003 5.3.1: the training matrix is updated when the job description of a position changes; the head of the department, who prepares it, is told once for each change. */
+    private void tellHeadToReviewMatrix(UserAccount actor, UUID roleId) {
+        Map<String, Object> role = jdbc.queryForList("""
+            select r.name, r.version, d.name as department_name, d.department_head_id as head_id
+              from training_job_roles r join departments d on d.id = r.department_id where r.id = ?
+            """, roleId).stream().findFirst().orElse(null);
+        if (role == null || role.get("head_id") == null || actor.getId().equals(role.get("head_id"))) return;
+        UserAccount head = users.findById((UUID) role.get("head_id")).orElse(null);
+        if (head == null || head.getStatus() != com.eqms.entity.UserStatus.Active) return;
+        String position = String.valueOf(role.get("name")), department = String.valueOf(role.get("department_name"));
+        notifier.sendKeyed("TRAINING_JOB_DESCRIPTION_CHANGED", head, actor, "Training: job description changed",
+                "The job description of the Work Position " + position + " (" + department + ") changed. Review the training matrix of the department and update it if needed (SOP.0003 5.3.1).",
+                "TRAINING_MATRIX_LIST", roleId, "job-description:" + roleId + ":" + role.get("version"), null, null,
+                Map.of("titleVi", "Đào tạo: mô tả công việc đã thay đổi",
+                        "messageVi", "Mô tả công việc của Vị trí làm việc " + position + " (" + department + ") đã thay đổi. Rà soát ma trận đào tạo của bộ phận và cập nhật nếu cần (SOP.0003 5.3.1)."));
     }
 
     /** The fields of a Work Position as the Audit Trail names and writes them (the job title by its name, never by its id); an empty field is null. */

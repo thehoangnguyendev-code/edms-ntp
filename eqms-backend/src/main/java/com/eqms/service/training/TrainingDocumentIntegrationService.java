@@ -408,8 +408,8 @@ public class TrainingDocumentIntegrationService implements TrainingRevisionHooks
     }
 
     /**
-     * One session for each department that needs training (SOP.0003 5.3.6: the head of each unit trains their own unit; a first version is trained by the drafting department, who plans the sessions
-     * of the related departments), with the Department Head as the proposed trainer and the people the department sent to Document Control as the participants (SOP.0003 5.3.4). The organizer
+     * One session for each department that needs training, with as proposed trainer (SOP.0003 5.3.6) the head of each unit for its own unit, and for a first version the head of the drafting
+     * department for every one of them, and the people the department sent to Document Control as the participants (SOP.0003 5.3.4). The organizer
      * changes the sessions as needed and confirms the list with a signature. An activity whose lines were made before the Distribution List (an older one) gets a session for each department
      * whose matrix says its positions must learn the document, as before. Nothing is prepared when sessions exist or the document is in the factory-wide list (everybody learns it together).
      */
@@ -450,13 +450,20 @@ public class TrainingDocumentIntegrationService implements TrainingRevisionHooks
         UUID id = (UUID) activity.get("id");
         UUID session = UUID.randomUUID();
         jdbc.update("insert into training_sessions(id, activity_id, session_no, method, assessment_method, trainer_user_id, created_by) values (?,?,?,'CLASSROOM','TEST',?,?)",
-                session, id, sessionNo, department.get("head_id"), createdBy);
+                session, id, sessionNo, proposedTrainer(activity, department), createdBy);
         jdbc.update("insert into training_session_topics(id, session_id, topic_text, document_id, document_revision_id, document_number, revision_number) values (?,?,?,?,?,?,?)",
                 UUID.randomUUID(), session, String.valueOf(activity.get("document_name")), activity.get("document_id"), activity.get("revision_id"), activity.get("document_number"), activity.get("revision_number"));
         if (department.get("distribution_id") != null) {
             insertListParticipants(id, session, department, createdBy, false);
         }
         return sessionNo;
+    }
+
+    /** SOP.0003 5.3.6: the drafting department trains a first version, also for the related departments; otherwise the head of the unit trains their own unit. */
+    private Object proposedTrainer(Map<String, Object> activity, Map<String, Object> department) {
+        if (!"NEW_SOP".equals(activity.get("kind_reason"))) return department.get("head_id");
+        return jdbc.queryForList("select u.id from departments d join app_users u on u.id = d.department_head_id and u.status = 'Active' where d.id = ?", UUID.class, activity.get("organizer_department_id"))
+                .stream().findFirst().orElse(null);
     }
 
     /**
@@ -469,9 +476,9 @@ public class TrainingDocumentIntegrationService implements TrainingRevisionHooks
             select gen_random_uuid(), ?, ?, u.id, u.employee_code, u.full_name, u.department, u.position, ?, ?, case when u.status = 'Suspended' then 'Account suspended (long leave or away)' end
               from training_list_submissions s cross join lateral jsonb_array_elements(s.people) e join app_users u on u.id = (e->>'personId')::uuid
              where s.id = (select x.id from training_list_submissions x where x.distribution_id = ? order by x.submitted_at desc limit 1)
-               and u.status in ('Active', 'Suspended') and u.id is distinct from ?
+               and u.status in ('Active', 'Suspended') and u.id is distinct from (select trainer_user_id from training_sessions where id = ?)
                and (? = false or not exists (select 1 from training_participants tp where tp.session_id = ? and tp.person_user_id = u.id))
-            """, activityId, session, listReason(department.get("department_name")), createdBy, department.get("distribution_id"), department.get("head_id"), onlyMissing, session);
+            """, activityId, session, listReason(department.get("department_name")), createdBy, department.get("distribution_id"), session, onlyMissing, session);
     }
 
     /**

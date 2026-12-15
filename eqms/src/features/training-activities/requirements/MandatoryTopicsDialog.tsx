@@ -40,7 +40,7 @@ export function MandatoryTopicsDialog({ onClose }: { onClose: () => void }) {
   };
   return (
     <FormModal isOpen onClose={onClose} onConfirm={onClose} title={tr("Contents the Annual Requirement Must Include")} confirmText={tr("Close")} showCancel={false} size="2xl"
-      description={tr("The mandatory topics are General GMP, data integrity and aseptic technique. A requirement without a line that has the keyword in its title is reminded; nothing is blocked.")}>
+      description={tr("A requirement that has no line with the keyword of one of these contents in its title is reminded; nothing is blocked.")}>
       {!items ? <SectionLoading text="Loading…" /> : (
         <div className="space-y-4">
           {error && <p role="alert" className="text-sm text-red-700">{error}</p>}

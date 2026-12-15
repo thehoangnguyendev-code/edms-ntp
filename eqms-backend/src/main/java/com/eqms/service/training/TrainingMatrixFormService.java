@@ -76,9 +76,7 @@ public class TrainingMatrixFormService {
         if (!"EFFECTIVE".equals(status) && !"OBSOLETED".equals(status)) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_PRINT_NOT_APPROVED");
         Map<String, Object> data = new java.util.HashMap<>(v);
         List<List<String>> signatureBlocks = new ArrayList<>();
-        for (Map<String, Object> a : (List<Map<String, Object>>) v.get("approvers")) {
-            if ("DONE".equals(a.get("status")) && a.get("signatureId") instanceof UUID id) signatureBlocks.add(blocks.lines(id, TEMPLATE_CODE, "MATRIX"));
-        }
+        for (UUID id : signaturesToPrint(v)) signatureBlocks.add(blocks.lines(id, TEMPLATE_CODE, "MATRIX"));
         data.put("signatureBlocks", signatureBlocks);
         data.put("signatureFontPt", blocks.fontPt());
         TrainingFormTemplates.Template template = templates.enabledFor(TEMPLATE_CODE, "MATRIX_VERSION", versionId, actor, format, true);
@@ -98,6 +96,17 @@ public class TrainingMatrixFormService {
     // ------------------------------------------------------------------------------------------------------------------------------ the form
 
     /** The tokens of APD.0011 (PLAN-TR-004, 8.5): the table of the matrix is drawn by the system at {{BLOCK:MATRIX}} because its columns follow the Work Positions of the version. */
+    /** APD.0011 is prepared and approved: the signature of the preparer comes before those of the approvers. */
+    @SuppressWarnings("unchecked")
+    static List<UUID> signaturesToPrint(Map<String, Object> v) {
+        List<UUID> signed = new ArrayList<>();
+        if (v.get("prepareSignatureId") instanceof UUID id) signed.add(id);
+        for (Map<String, Object> a : (List<Map<String, Object>>) v.get("approvers")) {
+            if ("DONE".equals(a.get("status")) && a.get("signatureId") instanceof UUID id) signed.add(id);
+        }
+        return signed;
+    }
+
     static TrainingAnnexData annex(Map<String, Object> v, List<List<String>> signatureBlocks, String revision) {
         List<String> signed = new ArrayList<>();
         for (List<String> block : signatureBlocks) signed.addAll(block);

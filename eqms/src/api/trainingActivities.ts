@@ -87,6 +87,8 @@ export interface TrainerQualification {
   applies: boolean; qualified: boolean; gmpTrained?: boolean; reasons: string[]; canDecide?: boolean;
   /** Granted by QA (training.trainer.qualified): every topic counts as met. */
   qualifiedByPermission?: boolean;
+  /** The trainer heads a department (SOP.0003 5.1). */
+  headOfUnit?: boolean;
   /** Each topic of the session: whether the trainer was trained on it or takes part in its document. */
   topics?: { topic: string; trained: boolean; involved: boolean }[];
   exception?: { id: string; status: "PENDING" | "APPROVED" | "REJECTED"; reason: string; rejectReason?: string | null } | null;
@@ -222,6 +224,8 @@ export interface TrainingActivityDetail extends Omit<TrainingActivitySummary, "p
   /** The revisions that go with the Training Number: the document of the activity first, then the documents it lists as related. */
   groupRevisions?: { revisionId: string; documentId: string; documentNumber: string; documentLabel?: string | null; revisionNumber?: string | null; revisionName?: string | null; revisionStatus: string; isMain: boolean }[];
   listPreparedBy?: string | null;
+  /** Sent while the list can be confirmed: people the training matrix asks to learn a topic of the activity who are not on it (SOP.0003 5.3.4). */
+  listMissing?: { personId: string; fullName: string; employeeCode?: string | null; department?: string | null; topicText: string }[];
   documentName?: string | null;
   parentActivityId?: string | null;
   sessions: TrainingSession[];
@@ -356,7 +360,7 @@ export interface TrainingNumberAllocationLogRow {
 export interface TrainingFileNameForm { form: string; label: string; pattern: string; defaultPattern: string; variables: { name: string; meaning: string }[]; example: string }
 export interface TrainingSettings {
   passPercent: number; documentTrainingDaysDefault: number; annualRequirementDueMonth: number; annualRequirementDueDay: number;
-  absenceRetrainMonths: number; retentionYearsAfterLeaving: number; reviewReadyReminderDays: number; reviewOpenReminderDays: number; resultsDueDays: number; /** How the days to send the results to QA are counted (SOP.0003 5.3.7). */ resultsDueDayType: "WORKING_MON_FRI" | "WORKING_MON_SAT" | "CALENDAR"; /** The days after the start during which a person counts as a new employee in Training Compliance (SOP.0003 5.1, initial training). */ initialTrainingDays: number; /** Warn when a session is scheduled after the due date of its activity. */ warnScheduledAfterDue: boolean; /** Days before the due date of a self-reading when a person who has not signed is reminded (first, earlier; second, later). */ selfReadingReminderFirstDays: number; selfReadingReminderSecondDays: number; /** Days after the due date of a training before the organizer is reminded of a person still absent without a make-up training. */ makeupReminderDays: number; /** Who gives the Training Number: the system (AUTO) or the person creating the document (MANUAL). */ trainingNumberEntryMode: "AUTO" | "MANUAL"; /** The departments that stand for HR and QA in the initial training (SOP.0003 5.1). */ hrDepartmentId?: string | null; qaDepartmentId?: string | null; /** The month (1 to 12) QA is reminded to print the personal training records, and whether a changed record is e-mailed to the head of the unit (SOP.0003 5.3.10). */ recordPrintReminderMonth: number; recordEmailToHead: boolean; version: number; updatedAt?: string;
+  absenceRetrainMonths: number; retentionYearsAfterLeaving: number; reviewReadyReminderDays: number; reviewOpenReminderDays: number; resultsDueDays: number; /** How the days to send the results to QA are counted (SOP.0003 5.3.7). */ resultsDueDayType: "WORKING_MON_FRI" | "WORKING_MON_SAT" | "CALENDAR"; /** The days after the start during which a person counts as a new employee in Training Compliance (SOP.0003 5.1, initial training). */ initialTrainingDays: number; /** Warn when a session is scheduled after the due date of its activity. */ warnScheduledAfterDue: boolean; /** Days before the due date of a self-reading when a person who has not signed is reminded (first, earlier; second, later). */ selfReadingReminderFirstDays: number; selfReadingReminderSecondDays: number; /** Days after the due date of a training before the organizer is reminded of a person still absent without a make-up training. */ makeupReminderDays: number; /** Who gives the Training Number: the system (AUTO) or the person creating the document (MANUAL). */ trainingNumberEntryMode: "AUTO" | "MANUAL"; /** The departments that stand for HR and QA in the initial training (SOP.0003 5.1). */ hrDepartmentId?: string | null; qaDepartmentId?: string | null; /** The month (1 to 12) QA is reminded to print the personal training records, and whether a changed record is e-mailed to the head of the unit (SOP.0003 5.3.10). */ recordPrintReminderMonth: number; recordEmailToHead: boolean; /** How many retrainings after a failed assessment before the head of the department and QA are told (nothing is blocked). */ retrainingLimit: number; version: number; updatedAt?: string;
   /** The people who prepare the training room and are told by e-mail (SOP.0003 5.3.6). */
   venueContacts?: { id: string; fullName: string; employeeCode: string }[];
   /** The pattern of the name of the file downloaded for each form (Training Properties, File Names). */
@@ -1379,6 +1383,7 @@ const ERROR_TEXT: Record<string, string> = {
   TRAINING_SESSION_REQUIRED: "Add at least one session.",
   TRAINING_TRAINER_REQUIRED: "Every session needs a trainer.",
   TRAINING_PARTICIPANT_REQUIRED: "Add at least one participant.",
+  TRAINING_LIST_MISSING_REASON_REQUIRED: "Give the reason why people the training matrix asks for are not on the list.",
   TRAINING_SCANS_PENDING: "Upload the scan of the written test of every person (or one scan of the whole session) before finishing the training.",
   TRAINING_NOT_DEPARTMENT_HEAD: "Only the Department Head of a department (Settings, Departments) confirms the self-reading of the people of that department, and no person of your department is waiting.",
   TRAINING_SELF_READING_DEPARTMENT_NOT_FOUND: "This session has no person of that department.",

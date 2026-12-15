@@ -114,7 +114,7 @@ import {
   trainingBreadcrumbs,
   when, statusChange } from "@/utils/labels/trainingLabels";
 import { useTrainingBack } from "@/features/training-activities/shared/useTrainingBack";
-import { tr, trFormat, getCatalogLanguage } from "@/i18n";
+import { tr, trFormat, trPlural, getCatalogLanguage } from "@/i18n";
 import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 const EMPTY_PARTICIPANT_STATS = { total: 0, pending: 0, attendancePending: 0, eligible: 0, unscored: 0, present: 0, absent: 0, actualAbsent: 0, passed: 0, failed: 0, readPending: 0 };
@@ -246,6 +246,7 @@ interface SignRequest {
   meaningCode: string;
   meaningName: string;
   changes?: ReturnType<typeof statusChange>;
+  notice?: React.ReactNode;
   /** The reason is what the signer typed in the electronic signature window; only the actions that write it on a form use it. */
   run: (signatureToken: string, reason?: string) => Promise<TrainingActivityDetail>;
 }
@@ -1089,7 +1090,24 @@ export function TrainingActivityDetailView({
     meaningName: string,
     runWith: (token: string, reason?: string) => Promise<TrainingActivityDetail>,
     changes?: ReturnType<typeof statusChange>,
-  ) => setSign({ title, meaningCode, meaningName, changes, run: runWith });
+    notice?: React.ReactNode,
+  ) => setSign({ title, meaningCode, meaningName, changes, notice, run: runWith });
+
+  // SOP.0003 5.3.4: who the matrix asks for and is not on the list is shown where the list is confirmed; the reason of the signature says why
+  const missing = activity.listMissing ?? [];
+  const missingNotice = missing.length > 0 ? (
+    <WarningBanner
+      variant="warning"
+      title={trPlural(missing.length, "The training matrix also asks {count} person who is not on the list.", "The training matrix also asks {count} people who are not on the list.")}
+      description={tr("Say why in Reason, or close this window and add them.")}
+    >
+      <ul className="max-h-32 overflow-y-auto text-xs">
+        {missing.map((person) => (
+          <li key={person.personId} className="wrap-break-word">{[person.fullName, person.employeeCode, person.department].filter(Boolean).join(" · ")}</li>
+        ))}
+      </ul>
+    </WarningBanner>
+  ) : undefined;
 
   const external = activity.kind === "EXTERNAL";
 
@@ -1814,8 +1832,9 @@ export function TrainingActivityDetailView({
               "Confirm Attendee List",
               "TRAINING_LIST_VERIFIED",
               "Attendance List Verified",
-              (t) => trainingActivitiesApi.confirmList(activity.id, t),
+              (t, reason) => trainingActivitiesApi.confirmList(activity.id, t, reason),
               statusChange("Not confirmed", "Confirmed", "Attendee list"),
+              missingNotice,
             )
           }
         >
@@ -2626,6 +2645,7 @@ export function TrainingActivityDetailView({
         }}
         actionTitle={sign?.title}
         changes={sign?.changes}
+        notice={sign?.notice}
         meaningDisplayName={sign?.meaningName}
         meaningCode={sign?.meaningCode}
         targetDetails={{

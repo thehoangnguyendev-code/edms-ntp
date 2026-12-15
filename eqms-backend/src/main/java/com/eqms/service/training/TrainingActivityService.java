@@ -441,7 +441,9 @@ public class TrainingActivityService {
         // The status the activity was cancelled from, so that the stepper shows how far it had come (read from the event written at the cancellation).
         out.put("cancelledFromStatus", "CANCELLED".equals(activity.get("status")) ? jdbc.queryForList("select payload->>'from' from training_events where activity_id=? and event_type='CANCELLED' order by occurred_at desc limit 1", String.class, id).stream().findFirst().orElse(null) : null);
         out.put("workflow", TrainingWorkflows.activity((String) activity.get("status"), (String) out.get("cancelledFromStatus")));
-        out.put("capabilities", withEngine(actor, activity, capabilities(actor, activity)));
+        Map<String, Object> caps = withEngine(actor, activity, capabilities(actor, activity));
+        out.put("capabilities", caps);
+        if (Boolean.TRUE.equals(caps.get("confirmList"))) out.put("listMissing", missingFromList(id));
         return out;
     }
 
@@ -579,6 +581,7 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         if (belongs == null || belongs == 0) throw new IllegalArgumentException("TRAINING_SESSION_INVALID");
         List<Object> args = new ArrayList<>();
         args.add(sessionId);
+        args.add(activity.get("parent_activity_id") != null);
         args.add(sessionId);
         args.add(sessionId);
         String scope = "";
@@ -609,7 +612,7 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
                 join app_users u on u.id = rp.person_id and u.status = 'Active'
                 left join documents md on md.id = r.document_id
                 cross join lateral training_requirement_state(u.id, md.document_number, r.topic_text, r.annual_required) st
-               where tp.session_id = ? and ((r.document_id is not null and r.document_id = tp.document_id) or (r.topic_text is not null and training_topic_key(r.topic_text) = training_topic_key(tp.topic_text)))
+               where tp.session_id = ? and ((r.document_id is not null and r.document_id = tp.document_id) or (r.topic_text is not null and not cast(? as boolean) and training_topic_key(r.topic_text) = training_topic_key(tp.topic_text)))
                  and not exists (select 1 from training_participants x where x.session_id = ? and x.person_user_id = u.id)
                  and not exists (select 1 from training_sessions ts where ts.id = ? and ts.trainer_user_id = u.id)
               """ + scope + """
@@ -844,6 +847,8 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         List<Map<String, Object>> sessions = jdbc.queryForList("select id, trainer_user_id, external_trainer_name from training_sessions where activity_id = ? and status = 'PLANNED' order by session_no", id);
         if (sessions.isEmpty()) out.add("TRAINING_SESSION_REQUIRED");
         else if (sessions.stream().anyMatch(x -> x.get("trainer_user_id") == null && blankToNull((String) x.get("external_trainer_name")) == null)) out.add("TRAINING_TRAINER_REQUIRED");
+        // an approved activity cannot change its trainer: an unqualified one is found before it is sent for approval (the same test as before the participants are told)
+        if (sessions.stream().anyMatch(x -> !trainers.cleared((UUID) x.get("id")))) out.add("TRAINING_TRAINER_NOT_QUALIFIED");
         boolean withoutPeople = false;
         for (Map<String, Object> x : sessions) {
             Integer people = jdbc.queryForObject("select count(*) from training_participants where session_id = ?", Integer.class, x.get("id"));
@@ -1188,17 +1193,86 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         return shadow.around(actor, TYPE, id, "CONFIRM_LIST", true, () -> confirmListInner(actor, id, request));
     }
 
+    /**
+     * The people the training matrix asks to learn a topic of the activity who are not on the list of that topic (SOP.0003 5.3.4). Left out are only the people who need not learn it now:
+     * up to date, and, when a revision of a document is taught, trained on that revision or a later one. A periodic training is for everybody the matrix names. Nobody is added or
+     * blocked: the person who confirms the list says why they are left out (owner 2026-12-15). A supplementary training is made for chosen people, so it has no such list.
+     */
+    List<Map<String, Object>> missingFromList(UUID activityId) {
+        Map<String, Object> activity = store.activity(activityId).orElseThrow(() -> new SecurityException(TrainingAccess.DENIED));
+        if (activity.get("parent_activity_id") != null || "RETRAINING".equals(activity.get("kind"))) return List.of();
+        boolean periodic = "PERIODIC".equals(activity.get("kind"));
+        // a training organized by Quality Assurance is for the whole plant; a department looks for its own people only (owner 2026-12-15)
+        Object organizing = activity.get("organizer_department_id");
+        UUID qa = settings.qaDepartmentId();
+        UUID hr = settings.hrDepartmentId();
+        // the company units (HR: rules and safety, QA: GMP) teach everybody, whoever organizes the session; a session of unit HR or QA is plant-wide, the others of the activity are not (owner 2026-12-15)
+        boolean wholePlant = (qa != null ? qa.equals(organizing)
+                : Boolean.TRUE.equals(jdbc.queryForObject("select exists(select 1 from departments where id = ? and code = 'QA')", Boolean.class, organizing)))
+                || (hr != null && hr.equals(organizing));
+        return TrainingRows.camel(jdbc.queryForList("""
+            select x.person_id, x.full_name, x.employee_code, x.department, string_agg(x.topic_text, '; ' order by x.topic_text) as topic_text
+              from (select distinct u.id as person_id, u.full_name, u.employee_code, u.department, tp.topic_text
+                      from training_sessions s
+                      join training_session_topics tp on tp.session_id = s.id
+                      join training_effective_requirements r on true
+                      join lateral (
+                        select pp.person_user_id as person_id
+                          from training_matrix_cells c join training_person_positions pp on pp.position_id = c.position_id and pp.valid_to is null
+                         where c.row_id = r.id
+                        union
+                        select u2.id from departments dp join app_users u2 on lower(trim(u2.department)) = lower(trim(dp.name))
+                         where dp.id = r.department_id and r.all_employees
+                        union
+                        select hp.person_user_id from training_person_positions hp join training_job_roles hr on hr.id = hp.position_id and hr.holder_user_id is not null join app_users u4 on u4.id = hp.person_user_id
+                         where hp.valid_to is null and hr.department_id = r.department_id and r.all_employees and (r.row_group <> 'DEPARTMENT_GENERAL' or nullif(trim(u4.department), '') is not null)) rp on true
+                      join app_users u on u.id = rp.person_id and u.status = 'Active'
+                      left join documents md on md.id = r.document_id
+                      cross join lateral training_requirement_state(u.id, md.document_number, r.topic_text, r.annual_required) st
+                     where s.activity_id = ? and s.status <> 'CANCELLED'
+                       and (cast(? as boolean) or s.training_unit in ('HR', 'QA') or lower(trim(u.department)) = (select lower(trim(od.name)) from departments od where od.id = ?)
+                            or exists (select 1 from training_person_positions op join training_job_roles o2 on o2.id = op.position_id and o2.holder_user_id is not null
+                                        where op.person_user_id = u.id and op.valid_to is null and o2.department_id = ?))
+                       and (cast(? as boolean) or st.status <> 'OK' or (tp.document_number is not null and tp.revision_number is not null and not exists (
+                              select 1 from training_records rec left join training_record_voids vv on vv.record_id = rec.id
+                               where rec.person_user_id = u.id and vv.id is null and rec.result <> 'TRAINER' and rec.document_number = tp.document_number
+                                 and (rec.document_revision = tp.revision_number or training_revision_key(rec.document_revision) >= training_revision_key(tp.revision_number)))))
+                       and ((r.document_id is not null and r.document_id = tp.document_id) or (r.topic_text is not null and training_topic_key(r.topic_text) = training_topic_key(tp.topic_text)))
+                       -- on the list, or the trainer, of any session that teaches the same topic
+                       and not exists (select 1 from training_sessions o join training_session_topics ot on ot.session_id = o.id
+                                        left join training_participants p on p.session_id = o.id and p.person_user_id = u.id
+                                        where o.activity_id = ? and o.status <> 'CANCELLED' and training_topic_key(ot.topic_text) = training_topic_key(tp.topic_text)
+                                          and (p.id is not null or o.trainer_user_id = u.id))) x
+             group by x.person_id, x.full_name, x.employee_code, x.department
+             order by x.full_name
+            """, activityId, wholePlant, organizing, organizing, periodic, activityId));
+    }
+
+    /** Refuses to confirm a list that leaves such people out without saying why; returns them for the Audit Trail. */
+    List<Map<String, Object>> requireReasonForMissing(UUID activityId, String reason) {
+        List<Map<String, Object>> missing = missingFromList(activityId);
+        if (!missing.isEmpty() && (reason == null || reason.isBlank())) throw new IllegalArgumentException("TRAINING_LIST_MISSING_REASON_REQUIRED");
+        return missing;
+    }
+
     private Map<String, Object> confirmListInner(UserAccount actor, UUID id, CommandRequest request) {
         // who may do this (the permission to organize and the department of the activity) is decided by the Hybrid engine (TrainingShadow, TRAINING_ACTIVITY / TRAINING_PARTICIPANT)
         Map<String, Object> activity = lockedUnderEngine(id);
         requireStatus(activity, "PLANNED");
         Integer people = jdbc.queryForObject("select count(*) from training_participants where activity_id=?", Integer.class, id);
         if (people == null || people == 0) throw new IllegalArgumentException("TRAINING_PARTICIPANT_REQUIRED");
+        List<Map<String, Object>> missing = requireReasonForMissing(id, request.reason());
         UUID signature = sign(actor, activity, "TRAINING_LIST_VERIFIED", request);
         jdbc.update("update training_activities set list_prepared_by=?, version=version+1, updated_at=now() where id=?", actor.getId(), id);
         confirmation(id, null, "ATTENDEE_LIST_PREPARED", actor, signature, null, null);
-        store.auditActivity(actor, activity, "TRAINING_LIST_CONFIRMED", null, null, "Attendee list confirmed",
-                List.of(new com.eqms.dto.audittrail.AuditTrailChangeResponse("Attendee List", null, "Confirmed")));
+        List<com.eqms.dto.audittrail.AuditTrailChangeResponse> changes = new ArrayList<>();
+        changes.add(new com.eqms.dto.audittrail.AuditTrailChangeResponse("Attendee List", null, "Confirmed"));
+        if (!missing.isEmpty()) {
+            String names = missing.stream().map(row -> String.valueOf(row.get("fullName"))).collect(java.util.stream.Collectors.joining(", "));
+            changes.add(new com.eqms.dto.audittrail.AuditTrailChangeResponse("Required People Not Listed", null, names));
+            changes.add(new com.eqms.dto.audittrail.AuditTrailChangeResponse("Reason", null, request.reason().trim()));
+        }
+        store.auditActivity(actor, activity, "TRAINING_LIST_CONFIRMED", null, null, "Attendee list confirmed", changes);
         return get(actor, id);
     }
 
@@ -2171,12 +2245,16 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
             values (?,?,?,?,?,?,?,?,?,?,?,?)
             """, UUID.randomUUID(), participantId, attempt, session.get("assessment_method"), request.scoreObtained(), request.scoreMax(), percent, pass, result, actor.getId(), request.remarks(), part);
         jdbc.update("update training_participants set result=?, version=version+1 where id=?", result, participantId);
+        // what the attempt before this one gave, for the old values of the Audit Trail
+        Map<String, Object> before = attempt > 1 ? jdbc.queryForList("select percent, result from training_assessments where participant_id=? and attempt_no<? order by attempt_no desc limit 1", participantId, attempt)
+                .stream().findFirst().orElse(Map.of()) : Map.of();
         // A failed assessment raises the "work suspended" flag; a pass (this attempt or the retraining) ends it.
         if ("FAILED".equals(result)) suspensions.raise(actor, activity, participant, percent);
         else suspensions.clearOnPass(actor, activity, participant);
         store.auditActivity(actor, activity, "TRAINING_ASSESSMENT_RECORDED", null, result, participant.get("full_name") + ": " + percent + "% (pass mark " + pass + "%), attempt " + attempt + (part == null ? "" : ", " + part),
                 List.of(TrainingStore.change("Participant", null, participant.get("full_name")), TrainingStore.change("Attempt", null, attempt), TrainingStore.change("Part", null, part),
-                        TrainingStore.change("Score", null, percent + "%"), TrainingStore.change("Pass Mark", null, pass + "%"), TrainingStore.change("Result", null, TrainingStore.resultWords(result))));
+                        TrainingStore.change("Score", before.get("percent") == null ? null : before.get("percent") + "%", percent + "%"), TrainingStore.change("Pass Mark", null, pass + "%"),
+                        TrainingStore.change("Result", before.get("result") == null ? null : TrainingStore.resultWords((String) before.get("result")), TrainingStore.resultWords(result))));
         return get(actor, (UUID) activity.get("id"));
     }
 
@@ -2738,14 +2816,18 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
     private UUID copySession(UserAccount actor, Map<String, Object> s, UUID childId) {
         List<Map<String, Object>> topics = jdbc.queryForList("select topic_text, document_revision_id from training_session_topics where session_id = ? order by topic_text", s.get("id"));
         if (topics.isEmpty()) return null;
-        String text = SUPPLEMENTARY_TOPIC_PREFIX + topics.stream().map(t -> String.valueOf(t.get("topic_text"))).collect(java.util.stream.Collectors.joining("; "));
-        UUID revision = topics.stream().map(t -> (UUID) t.get("document_revision_id")).filter(java.util.Objects::nonNull).findFirst().orElse(null);
+        // one topic for each topic of the original session, so that a record of it counts for the requirement of that topic (owner 2026-12-15, C1)
+        List<TopicRequest> copied = new ArrayList<>();
+        for (Map<String, Object> t : topics) {
+            String text = SUPPLEMENTARY_TOPIC_PREFIX + t.get("topic_text");
+            copied.add(new TopicRequest(text.length() > 500 ? text.substring(0, 500) : text, (UUID) t.get("document_revision_id")));
+        }
         UUID trainer = (UUID) s.get("trainer_user_id");
         if (trainer != null && users.findById(trainer).filter(u -> u.getStatus() == UserStatus.Active).isEmpty()) trainer = null;
         try {
             addSessionInner(actor, childId, new SessionRequest((String) s.get("method"), (String) s.get("assessment_method"), trainer, (String) s.get("external_trainer_name"), null,
                     (String) s.get("venue"), (String) s.get("location_type"), (String) s.get("online_platform"), (String) s.get("meeting_link"),
-                    List.of(new TopicRequest(text.length() > 500 ? text.substring(0, 500) : text, revision))));
+                    copied));
         } catch (IllegalArgumentException oldSessionNotValid) {
             return null;
         }

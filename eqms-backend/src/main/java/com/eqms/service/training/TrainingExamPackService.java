@@ -95,6 +95,9 @@ public class TrainingExamPackService {
         if (trainees.isEmpty()) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_PARTICIPANT_REQUIRED");
         if (trainees.size() > MAX_TRAINEES) throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "TRAINING_PAPER_TOO_LARGE");
 
+        boolean supplementary = activity.get("parent_activity_id") != null;
+        String originalType = !supplementary ? null : TrainingAssessmentLibraryService.trainingTypeOf(Map.of("parent_activity_id", activity.get("parent_activity_id"), "kind_reason", "ABSENT_MAKEUP",
+                "parent_kind", String.valueOf(jdbc.queryForList("select kind from training_activities where id = ?", String.class, activity.get("parent_activity_id")).stream().findFirst().orElse(""))));
         String code = session.get("training_number") + "/S" + session.get("session_no") + "/E" + copy;
         Object day = session.get("held_on") != null ? session.get("held_on") : session.get("scheduled_on");
         String date = day == null ? null : DateTimeFormatUtils.display(day);
@@ -111,7 +114,10 @@ public class TrainingExamPackService {
                 byte[] file;
                 String extension;
                 if (word) {
-                    byte[] copyDocx = TrainingAssessmentForm.personalize(examBytes, new TrainingAssessmentForm.Trainee(String.valueOf(t.get("full_name")),
+                    // a supplementary activity holds people who failed (Retraining) and people who were absent (the box of the original training): each copy has the box of its person
+                    byte[] form = !supplementary ? examBytes
+                            : TrainingAssessmentForm.retick(examBytes, TrainingMakeUp.failedBefore(jdbc, (UUID) t.get("id")) ? "RETRAINING" : originalType);
+                    byte[] copyDocx = TrainingAssessmentForm.personalize(form, new TrainingAssessmentForm.Trainee(String.valueOf(t.get("full_name")),
                             t.get("employee_code") == null ? null : String.valueOf(t.get("employee_code")), t.get("department") == null ? null : String.valueOf(t.get("department")), date), !wordOut);
                     file = wordOut ? copyDocx : toPdf(copyDocx, prefix + "-" + who + ".docx");
                     extension = wordOut ? ".docx" : ".pdf";

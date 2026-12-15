@@ -405,11 +405,39 @@ public class AccessProfileService {
         if (appSetRepo.existsByAccessProfileIdAndPermissionSetId(profileId, permissionSetId)) {
             return;
         }
+        requireHoldersWithoutNewConflict(profileId, permissionSetItemRepo.findAllByPermissionSet_Id(permissionSetId).stream()
+                .map(PermissionSetItem::getPermission).filter(Objects::nonNull).map(Permission::getCode).filter(Objects::nonNull)
+                .collect(java.util.stream.Collectors.toSet()));
         AccessProfilePermissionSet link = new AccessProfilePermissionSet();
         link.setAccessProfileId(profileId);
         link.setPermissionSetId(permissionSetId);
         link.setAssignedBy(actor);
         appSetRepo.save(link);
+    }
+
+    /**
+     * Segregation of Duties: what a profile gains reaches everyone who holds it, so it is refused when it would give one of them both permissions of a blocking rule.
+     * A conflict a person has already is left to the Segregation of Duties scan.
+     */
+    private void requireHoldersWithoutNewConflict(UUID profileId, Set<String> gained) {
+        if (gained.isEmpty()) return;
+        // what the profile holds counts too: a set linked earlier in the same save is not yet seen in the holder's effective permissions
+        Set<String> inProfile = getProfilePermissionCodes(profileId);
+        for (var assignment : uapRepo.findByAccessProfileId(profileId)) {
+            UserAccount holder = assignment.getUser();
+            if (holder == null || holder.getStatus() != com.eqms.entity.UserStatus.Active) continue;
+            Set<String> held = effectivePermissionService.getEffectivePermissionCodes(holder);
+            Set<String> after = new HashSet<>(held);
+            after.addAll(inProfile);
+            after.addAll(gained);
+            for (SodConstraint rule : sodConstraintRepo.findActiveConstraintsInvolvingAny(gained)) {
+                boolean already = held.contains(rule.getPermissionCodeA()) && held.contains(rule.getPermissionCodeB());
+                if (!already && "BLOCK".equalsIgnoreCase(rule.getSeverity()) && after.contains(rule.getPermissionCodeA()) && after.contains(rule.getPermissionCodeB())) {
+                    throw new IllegalStateException("Cannot save this Access Profile: it would give " + userLabel(holder)
+                            + " a blocked Segregation of Duties conflict — " + rule.getName() + " (" + rule.getPermissionCodeA() + " + " + rule.getPermissionCodeB() + ")");
+                }
+            }
+        }
     }
 
     private void linkBaselinePersonalWorkspace(UUID profileId, UserAccount actor) {
@@ -443,6 +471,7 @@ public class AccessProfileService {
         if (req.name() != null) role.setName(req.name());
         if (req.description() != null) role.setDescription(req.description());
         if (req.type() != null) role.setType(req.type());
+        if (!role.isActive() && req.active()) requireHoldersWithoutNewConflict(id, getProfilePermissionCodes(id));
         role.setActive(req.active());
         role = roleRepo.save(role);
 
@@ -557,6 +586,7 @@ public class AccessProfileService {
         if (role.isActive()) {
             requireProfileRemovalKeepsAdminCoverage(id);
         }
+        if (!role.isActive()) requireHoldersWithoutNewConflict(id, getProfilePermissionCodes(id));
         role.setActive(!role.isActive());
         RoleDefinition saved = roleRepo.save(role);
         ElectronicSignature esig = securityChangeSignatureService.record(actor, sig.signatureToken(),
@@ -685,6 +715,7 @@ public class AccessProfileService {
                 addChange(changes, "Status", profile.isActive() ? "Active" : "Inactive", g.active() ? "Active" : "Inactive");
                 if (g.name() != null) profile.setName(g.name().trim());
                 profile.setDescription(g.description());
+                if (!profile.isActive() && g.active()) requireHoldersWithoutNewConflict(id, getProfilePermissionCodes(id));
                 profile.setActive(g.active());
                 profile = roleRepo.save(profile);
             }
@@ -724,12 +755,12 @@ public class AccessProfileService {
             if (!added.isEmpty() || !removed.isEmpty()) {
                 preventSelfGrantOfCriticalPermissionSets(actor, id, added);
                 requireProfilePermissionSetRemovalKeepsAdminCoverage(id, removed);
+                for (UUID psId : removed) {
+                    appSetRepo.deleteByAccessProfileIdAndPermissionSetId(id, psId);
+                }
                 for (UUID psId : added) {
                     requirePermissionSet(psId);
                     linkPermissionSet(id, psId, actor);
-                }
-                for (UUID psId : removed) {
-                    appSetRepo.deleteByAccessProfileIdAndPermissionSetId(id, psId);
                 }
                 addChange(changes, "Shared Permission Sets",
                         currentIds.size() + " set(s)", requestedIds.size() + " set(s)");

@@ -3261,3 +3261,35 @@ Owner ("tôi muốn tên hoặc mã của record đó rõ ràng"; "đồng ý, l
   signature is cited by its own number (ESIG-…) instead of a code cut from its identifier.
 
 Change record: docs/validation/AUDIT_NUMBER_2026_12_14_CHANGE_RECORD.md.
+
+## TRAINING-SOP-ALIGNMENT-2026-12-15 (system owner)
+
+- APD.0116 (System Access Permissions Matrix) v1.0.0 is no longer suitable and is not applied to the software. Authorization is decided later.
+- Implemented on DEV: "Error trends" as a content of the annual requirement; the drafting department's head proposed as trainer of a first version; a notice to the department head when a job description changes.
+
+## TRAINING-OWNER-CHOICES-2026-12-15 (system owner: "làm theo đề xuất", list docs/plans/KE_HOACH_TRAINING_QUYET_DINH_2026_12_15.md)
+
+- **D-1 Conflicting permissions.** Blocked when permissions are given: training matrix, paper records and, new, the question bank (`training.assessment.manage` against `training.assessment.approve`). A Permission Set that holds both sides of a blocking rule is refused even when nobody holds it. Training content and job assignments are kept apart on each record only.
+- **D-1a Two earlier decisions are kept** (asked separately, because the list did not say it would reverse them): preparing against approving a training requirement has no profile rule (13/12/2026), and recording against approving a result stays a warning (09/12/2026).
+- **D-2** On DEV no permission is taken away: `admin` keeps the approve permissions to test the software (owner 15/12/2026, "admin vẫn giữ để test phần mềm", replacing the earlier choice of the list). `approver.test1` and `user.a.test` keep theirs as test accounts.
+- **D-3** A topic whose sessions were all held in its registered month is not moved to the next month, even while QA has not confirmed.
+- **D-4** A trainer is trained on the content **and** takes part in the document, or is head of a department (SOP 5.1 "Trưởng bộ phận"), or holds the trainer permission given by QA; GMP training is still required. This narrows D-10 and D-OA-1 of 29/10/2026, under which any one of the three was enough.
+- **D-5** How often a person is trained again after failing before the head of the department and QA are told is a setting (default 2). Nothing is blocked.
+- **D-6** When the attendee list is confirmed, the people the training matrix asks for who are not on it are shown; the reason of the signature says why and is kept in the Audit Trail. Nothing is blocked.
+
+Second round, after the cross-check (owner 15/12/2026, "làm theo đề xuất", Q7–Q12 of section 8 of the same list, option A each):
+
+- **D-7** APD.0024 of an assignment made by an approved exception says so, with who approved and why, instead of "training completed according to the matrix". A draft whose training is not complete and has no approved exception is not exported or paper-printed.
+- **D-8** `training.assessment.manage_all` against `training.assessment.approve` gets no profile rule (unchanged).
+- **D-9** The list of missing people covers the whole plant for a training organized by QA, and only the own people for one organized by another department.
+- **D-10** For moving a topic to the next month, a self-reading counts as held only when everyone in it has confirmed reading before the month ended.
+- **D-11** APD.0009 ticks "Đào tạo lại" only for people who failed.
+- **D-12** APD.0117 leaves "Execution date" blank while the session has not been held.
+- **D-13** (C1, owner "làm theo khuyến nghị") A passed supplementary training counts for a requirement that is only a topic name: the key of a topic ignores the prefix "Supplementary training: " (V1017). Records are not rewritten.
+- **D-14** (C3) The list of missing people is plant-wide when the organizer is the QA or HR department of Training Properties, or a session has the training unit HR or QA; otherwise only the own people.
+- **D-15** (C4) For a self-reading to count as held, only a trainee who is not absent and has no planned absence has to have read it.
+- **D-14a** (after cross-check) The plant-wide rule of D-14 is per session: only a session of unit HR or QA, or an activity organized by the QA or HR department; the other sessions of the same activity keep the own-people rule.
+- **D-13a** (after cross-check) A supplementary session keeps one topic row for each topic of the session it repeats ("Supplementary training: A", "Supplementary training: B"), so a record of it counts for the requirement of each topic. A supplementary training is not offered by Training Compliance as a place for other people, and its session does not suggest people by topic name (it is for chosen people).
+- **D-16** (C2) The retraining count of a supplementary training with several topics compares the joined topics of the whole session (done on 15/12/2026; the owner's "keep as is or another way" is answered in the change record).
+
+Change record: docs/validation/TRAINING_OWNER_CHOICES_2026_12_15_CHANGE_RECORD.md.

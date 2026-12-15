@@ -87,7 +87,7 @@ public class TrainingComplianceService {
                    (a.status = 'PLANNED' and a.list_prepared_by is null) as can_add,
                    (select count(*) from training_participants tp where tp.session_id = s.id) as participants
               from training_sessions s join training_activities a on a.id = s.activity_id join training_session_topics st on st.session_id = s.id
-             where a.status in ('PLANNED','NOTIFIED') and s.status <> 'CANCELLED' and (s.scheduled_on is null or s.scheduled_on >= current_date)
+             where a.status in ('PLANNED','NOTIFIED') and a.parent_activity_id is null and s.status <> 'CANCELLED' and (s.scheduled_on is null or s.scheduled_on >= current_date)
                and (? or a.organizer_department_id = ?)
                and ((?::text is not null and st.document_number = ?) or (?::text is not null and training_topic_key(st.topic_text) = training_topic_key(?)))
              order by s.scheduled_on nulls last, a.training_number limit 20

@@ -65,6 +65,7 @@ public class TrainingTrainerService {
         }
         boolean gmp = gmpTrained(trainer);
         boolean grantedByQa = users.findById(trainer).map(u -> access.has(u, QUALIFIED)).orElse(false);
+        boolean head = Boolean.TRUE.equals(jdbc.queryForObject("select exists(select 1 from departments where department_head_id = ?)", Boolean.class, trainer));
         List<Map<String, Object>> topics = new ArrayList<>();
         List<String> reasons = new ArrayList<>();
         if (!gmp) reasons.add("The trainer has no training record on GMP.");
@@ -81,11 +82,14 @@ public class TrainingTrainerService {
             row.put("trained", trained);
             row.put("involved", involved);
             topics.add(row);
-            if (!(trained || involved || grantedByQa)) reasons.add("The trainer was not trained on \"" + topic.get("topic_text") + "\" and does not take part in its document.");
+            // SOP.0003 5.1: trained on the content AND one of: takes part in the document, heads a department, or was given the permission by QA (owner 2026-12-15)
+            if (!trained) reasons.add("The trainer was not trained on \"" + topic.get("topic_text") + "\".");
+            else if (!(involved || head || grantedByQa)) reasons.add("The trainer does not take part in the document of \"" + topic.get("topic_text") + "\", does not head a department and has no trainer permission.");
         }
         out.put("applies", true);
         out.put("gmpTrained", gmp);
         out.put("qualifiedByPermission", grantedByQa);
+        out.put("headOfUnit", head);
         out.put("topics", topics);
         out.put("qualified", reasons.isEmpty());
         out.put("reasons", reasons);

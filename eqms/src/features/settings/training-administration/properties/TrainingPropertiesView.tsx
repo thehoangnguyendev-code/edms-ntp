@@ -105,7 +105,7 @@ export const TrainingPropertiesView: React.FC = () => {
 
   // The fields each tab holds, so a tab with a change that is not saved yet shows the amber dot (same as the Configuration pages).
   const TAB_FIELDS: Record<string, (keyof TrainingSettings)[]> = {
-    assessment: ["passPercent", "resultsDueDays", "resultsDueDayType"],
+    assessment: ["passPercent", "retrainingLimit", "resultsDueDays", "resultsDueDayType"],
     documents: ["documentTrainingDaysDefault", "trainingNumberEntryMode", "hrDepartmentId", "qaDepartmentId", "warnScheduledAfterDue", "venueContacts"],
     annual: ["annualRequirementDueMonth", "annualRequirementDueDay", "absenceRetrainMonths", "initialTrainingDays"],
     reminders: ["selfReadingReminderFirstDays", "selfReadingReminderSecondDays", "makeupReminderDays", "reviewReadyReminderDays", "reviewOpenReminderDays"],
@@ -180,6 +180,7 @@ export const TrainingPropertiesView: React.FC = () => {
     try {
       const saved = await trainingSettingsApi.update({
         passPercent: settings.passPercent,
+        retrainingLimit: settings.retrainingLimit,
         documentTrainingDaysDefault: settings.documentTrainingDaysDefault,
         annualRequirementDueMonth: settings.annualRequirementDueMonth,
         annualRequirementDueDay: settings.annualRequirementDueDay,
@@ -230,6 +231,18 @@ export const TrainingPropertiesView: React.FC = () => {
             fallback={1}
             disabled={!canManage}
             onChange={(v) => patch({ passPercent: v })}
+          />
+        </FormSection>
+        <FormSection title={tr("Retraining")} icon={<GraduationCap className="h-4 w-4" />} className="h-full">
+          <NumberField
+            label={tr("Retrainings before the head is told")}
+            hint={tr("When a person fails more often than this, the head of the department and the head of QA are told. Nothing is blocked.")}
+            value={settings.retrainingLimit ?? 2}
+            min={0}
+            max={10}
+            fallback={2}
+            disabled={!canManage}
+            onChange={(v) => patch({ retrainingLimit: v })}
           />
         </FormSection>
         <FormSection title={tr("Results to QA")} icon={<NotebookPen className="h-4 w-4" />} className="h-full">

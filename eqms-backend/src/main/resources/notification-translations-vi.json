@@ -2337,5 +2337,35 @@
  "english": "5da2bee1152623b8fa7bb7cf58ea311bc8ffcf85c21b9ca469732dc82f14a820",
  "title": "Bản sao yêu cầu đào tạo đã gửi đến bộ phận của bạn",
  "summary": "Bản sao yêu cầu đào tạo {{requestNo}} đã được gửi đến {{departmentName}}. Mở \"Bản sao đã nhận\" và xác nhận đã nhận (SOP.0003 5.3.2)."
+},
+{
+ "eventCode": "training.job_description_changed",
+ "channel": "EMAIL",
+ "english": "2b4e99cefaf9f2e383960e8758d3794c3adec7e9b064b109dd8ceec5184772f7",
+ "subject": "[EQMS] {{titleVi}}",
+ "body": "<p>Kính gửi {{recipientName}},</p><p>{{messageVi}}</p>",
+ "actionLabel": "Mở trong EQMS"
+},
+{
+ "eventCode": "training.job_description_changed",
+ "channel": "IN_APP",
+ "english": "5da2bee1152623b8fa7bb7cf58ea311bc8ffcf85c21b9ca469732dc82f14a820",
+ "title": "{{titleVi}}",
+ "summary": "{{messageVi}}"
+},
+{
+ "eventCode": "training.retraining_limit_passed",
+ "channel": "EMAIL",
+ "english": "2b4e99cefaf9f2e383960e8758d3794c3adec7e9b064b109dd8ceec5184772f7",
+ "subject": "[EQMS] {{titleVi}}",
+ "body": "<p>Kính gửi {{recipientName}},</p><p>{{messageVi}}</p>",
+ "actionLabel": "Mở trong EQMS"
+},
+{
+ "eventCode": "training.retraining_limit_passed",
+ "channel": "IN_APP",
+ "english": "5da2bee1152623b8fa7bb7cf58ea311bc8ffcf85c21b9ca469732dc82f14a820",
+ "title": "{{titleVi}}",
+ "summary": "{{messageVi}}"
 }
 ]

@@ -168,6 +168,7 @@ public class PermissionSetService {
         if (permissionSetRepository.findByCode(code).isPresent()) {
             throw new IllegalArgumentException("A permission set with code \"" + code + "\" already exists");
         }
+        requireSetWithoutBlockingPair(request.permissionCodes(), added(request.permissionCodes(), List.of()));
 
         PermissionSet ps = new PermissionSet();
         ps.setName(request.name().trim());
@@ -230,7 +231,11 @@ public class PermissionSetService {
         });
 
         // what the holders of the set gain: nothing from a set that stays inactive, everything from one that is switched on again
-        if (request.active()) requireNoNewBlockingSodConflict(id, added(request.permissionCodes(), oldActive ? oldCodes : List.of()));
+        if (request.active()) {
+            Set<String> gained = added(request.permissionCodes(), oldActive ? oldCodes : List.of());
+            requireSetWithoutBlockingPair(request.permissionCodes(), gained);
+            requireNoNewBlockingSodConflict(id, gained);
+        }
 
         ps.setName(request.name().trim());
         ps.setDescription(request.description());
@@ -328,6 +333,7 @@ public class PermissionSetService {
      * role operation. Audit logging is still performed here.
      */
     public PermissionSet createManagedSet(String name, String code, List<String> codes, UserAccount actor) {
+        requireSetWithoutBlockingPair(codes, added(codes, List.of()));
         String normalizedCode = code.trim().toUpperCase();
         if (permissionSetRepository.findByCode(normalizedCode).isPresent()) {
             throw new IllegalArgumentException("A permission set with code \"" + normalizedCode + "\" already exists");
@@ -355,7 +361,9 @@ public class PermissionSetService {
      */
     public List<String> replaceManagedSetItems(PermissionSet ps, List<String> codes, UserAccount actor) {
         List<String> oldCodes = getPermissionCodes(ps.getId());
-        requireNoNewBlockingSodConflict(ps.getId(), added(codes, oldCodes));
+        Set<String> gained = added(codes, oldCodes);
+        requireSetWithoutBlockingPair(codes, gained);
+        requireNoNewBlockingSodConflict(ps.getId(), gained);
         permissionSetItemRepository.deleteAllByPermissionSet_Id(ps.getId());
         List<String> newCodes = assignPermissions(ps, codes);
         ps.setUpdatedBy(actor);
@@ -373,6 +381,19 @@ public class PermissionSetService {
                 .collect(Collectors.toCollection(LinkedHashSet::new));
         held.forEach(added::remove);
         return added;
+    }
+
+    /** A set that holds both sides of a blocking rule is refused even when nobody holds it yet: it could only ever hand out the conflict. */
+    private void requireSetWithoutBlockingPair(List<String> codes, Set<String> added) {
+        if (added.isEmpty()) return;
+        Set<String> resulting = added(codes, List.of());
+        sodConstraintRepository.findActiveConstraintsInvolvingAny(added).stream()
+                .filter(c -> "BLOCK".equalsIgnoreCase(c.getSeverity()))
+                .filter(c -> resulting.contains(c.getPermissionCodeA()) && resulting.contains(c.getPermissionCodeB()))
+                .findFirst().ifPresent(rule -> {
+                    throw new IllegalStateException("Cannot save this Permission Set: it holds both sides of a blocked Segregation of Duties rule — "
+                            + rule.getName() + " (" + rule.getPermissionCodeA() + " + " + rule.getPermissionCodeB() + ")");
+                });
     }
 
     /**

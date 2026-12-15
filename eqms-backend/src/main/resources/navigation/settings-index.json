@@ -448,6 +448,8 @@
   {"page":"training-admin-properties","tab":"assessment","tabLabel":"Assessment","label":"Assessment","vi":"Đánh giá"},
   {"page":"training-admin-properties","tab":"assessment","tabLabel":"Assessment","label":"Pass Mark","vi":"Điểm đạt"},
   {"page":"training-admin-properties","tab":"assessment","tabLabel":"Assessment","label":"Pass mark (%)","vi":"Điểm đạt (%)"},
+  {"page":"training-admin-properties","tab":"assessment","tabLabel":"Assessment","label":"Retraining","vi":"Đào tạo lại"},
+  {"page":"training-admin-properties","tab":"assessment","tabLabel":"Assessment","label":"Retrainings before the head is told","vi":"Số lần đào tạo lại trước khi báo Trưởng bộ phận"},
   {"page":"training-admin-properties","tab":"assessment","tabLabel":"Assessment","label":"Results to QA","vi":"Kết quả gửi QA"},
   {"page":"training-admin-properties","tab":"assessment","tabLabel":"Assessment","label":"Days to finish the training and send the results to QA","vi":"Số ngày để hoàn tất đào tạo và gửi kết quả cho QA"},
   {"page":"training-admin-properties","tab":"assessment","tabLabel":"Assessment","label":"Which days are counted","vi":"Những ngày nào được tính"},

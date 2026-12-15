@@ -99,7 +99,16 @@ public class TrainingReminderScheduler {
               from training_requirement_lines l join training_requirements r on r.id = l.requirement_id
               left join documents d on d.id = l.document_id left join training_activities a on a.id = l.activity_id
              where r.status = 'EFFECTIVE' and l.postponed_from is null and l.planned_month = ? and (a.id is null or a.status <> 'COMPLETED')
-            """, java.sql.Date.valueOf(previous));
+               -- the month is kept when every session was held in it, even while QA has not confirmed yet; a self-reading is held when everyone in it has read it (owner 2026-12-15)
+               and not (a.id is not null and a.status <> 'CANCELLED'
+                        and exists (select 1 from training_sessions s where s.activity_id = a.id and s.status <> 'CANCELLED')
+                        and not exists (select 1 from training_sessions s where s.activity_id = a.id and s.status <> 'CANCELLED' and (s.held_on is null or s.held_on >= ?))
+                        and not exists (select 1 from training_participants p join training_sessions s on s.id = p.session_id
+                                         where s.activity_id = a.id and s.status <> 'CANCELLED' and s.method = 'SELF_READING' and p.external_name is null and coalesce(p.participation_role, 'TRAINEE') = 'TRAINEE'
+                                           and p.state <> 'ABSENT' and p.planned_absence is null
+                                           and (p.state = 'INVITED' or p.read_confirmed_at >= ?)))
+            """, java.sql.Date.valueOf(previous), java.sql.Date.valueOf(previous.plusMonths(1)),
+                java.sql.Timestamp.from(previous.plusMonths(1).atStartOfDay(TrainingNumberService.ZONE).toInstant()));
         for (Map<String, Object> row : rows) {
             LocalDate current = ((java.sql.Date) row.get("planned_month")).toLocalDate();
             LocalDate next = current.plusMonths(1);

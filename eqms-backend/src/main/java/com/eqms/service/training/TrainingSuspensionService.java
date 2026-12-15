@@ -46,7 +46,10 @@ public class TrainingSuspensionService {
         UUID person = (UUID) participant.get("person_user_id");
         if (person == null) return;
         UUID id = UUID.randomUUID();
-        String topic = jdbc.queryForList("select string_agg(topic_text, '; ') from training_session_topics where session_id=?", String.class, participant.get("session_id")).stream().findFirst().orElse(null);
+        // a session without a topic gives one row with null, which a stream cannot take the first of
+        List<String> topics = jdbc.queryForList("select string_agg(topic_text, '; ') from training_session_topics where session_id=?", String.class, participant.get("session_id"));
+        String topic = topics.isEmpty() ? null : topics.get(0);
+        tellWhenRetrainingLimitPassed(actor, activity, participant, person);
         int raised = jdbc.update("""
             insert into training_work_suspensions(id, person_user_id, activity_id, participant_id, topic_text, percent, raised_by) values (?,?,?,?,?,?,?)
             on conflict (participant_id) where status = 'OPEN' do nothing
@@ -69,6 +72,43 @@ public class TrainingSuspensionService {
                         name + " did not pass the assessment of " + activity.get("training_topics") + " (" + activity.get("training_number") + "). The work that depends on this training is suspended until the retraining is passed.",
                         "TRAINING_COMPLIANCE_SUSPENSIONS", access.departmentOf(trainee), "suspension:" + id + ":" + head.getId());
             }
+        }
+    }
+
+    /**
+     * The person failed more often than the retraining allowed by Training Properties: the head of their department and the head of QA are told. Nothing is blocked (owner 2026-12-15).
+     * The failed attempts of the person on the same topic count, in the activity and its supplementary activities.
+     */
+    private void tellWhenRetrainingLimitPassed(UserAccount actor, Map<String, Object> activity, Map<String, Object> participant, UUID person) {
+        UUID parent = (UUID) activity.get("parent_activity_id");
+        UUID root = parent != null ? parent : (UUID) activity.get("id");
+        Integer failures = jdbc.queryForObject("""
+            select count(*) from training_assessments s join training_participants p on p.id = s.participant_id join training_activities a on a.id = p.activity_id
+             where p.person_user_id = ? and s.result = 'FAILED' and (a.id = ? or a.parent_activity_id = ?)
+               -- a supplementary session has one topic "Supplementary training: <the topics of the session it repeats, joined>" (cut at 500): the prefix is not part of the topic
+               and (p.session_id = ? or left(training_topic_key(regexp_replace(coalesce((select string_agg(regexp_replace(t.topic_text, '^(Supplementary training: )+', ''), '; ' order by regexp_replace(t.topic_text, '^(Supplementary training: )+', '')) from training_session_topics t where t.session_id = p.session_id), ''), '^(Supplementary training: )+', '')), 476)
+                                      = left(training_topic_key(regexp_replace(coalesce((select string_agg(regexp_replace(t.topic_text, '^(Supplementary training: )+', ''), '; ' order by regexp_replace(t.topic_text, '^(Supplementary training: )+', '')) from training_session_topics t where t.session_id = ?), ''), '^(Supplementary training: )+', '')), 476))
+            """, Integer.class, person, root, root, participant.get("session_id"), participant.get("session_id"));
+        Integer limit = jdbc.queryForObject("select retraining_limit from training_settings where id = 1", Integer.class);
+        if (failures == null || limit == null || failures <= limit) return;
+        // the department of a person is the one named on the account, as everywhere in Training Management
+        UserAccount trainee = users.findById(person).orElse(null);
+        UUID department = trainee == null ? null : access.departmentOf(trainee);
+        List<UUID> heads = jdbc.queryForList("""
+            select distinct d.department_head_id from departments d
+             where d.department_head_id is not null and d.department_head_id <> ?
+               and (d.id = cast(? as uuid) or d.id = (select qa_department_id from training_settings where id = 1))
+            """, UUID.class, person, department);
+        String name = String.valueOf(participant.get("full_name"));
+        String number = String.valueOf(activity.get("training_number"));
+        for (UUID headId : heads) {
+            UserAccount head = users.findById(headId).orElse(null);
+            if (head == null) continue;
+            notifier.sendKeyed("TRAINING_RETRAINING_LIMIT_PASSED", head, actor, "Training: retraining limit passed",
+                    name + " did not pass the assessment of " + number + " " + failures + " times, which is more than the " + limit + " retraining allowed.",
+                    TrainingStore.OBJECT_ACTIVITY, (UUID) activity.get("id"), "retraining-limit:" + root + ":" + person + ":" + failures + ":" + headId, null, null,
+                    Map.of("titleVi", "Đào tạo: vượt số lần đào tạo lại",
+                            "messageVi", name + " không đạt đánh giá của " + number + " " + failures + " lần, vượt số lần đào tạo lại cho phép (" + limit + ")."));
         }
     }
 

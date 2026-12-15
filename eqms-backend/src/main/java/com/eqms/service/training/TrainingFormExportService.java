@@ -483,11 +483,43 @@ public class TrainingFormExportService {
         Map<String, Object> who = jdbc.queryForList("select position, department from app_users where id = ?", j.get("personUserId")).stream().findFirst().orElse(Map.of());
         boolean head = Boolean.TRUE.equals(jdbc.queryForObject("select exists(select 1 from departments where department_head_id = ?)", Boolean.class, j.get("personUserId")));
         String position = text(who.get("position"));
-        boolean management = head || position.matches("(?i).*(\bQM\b|\bQP\b|quality manager|qualified person|trưởng\b|manager).*");
+        boolean management = head || position.matches("(?iU).*(\\bQM\\b|\\bQP\\b|quality manager|qualified person|trưởng\\b|manager).*");
         if (management) return title.isBlank() ? "" : "Chức danh người giao việc/ Title of the assignor: " + title;
         Map<String, Object> dept = jdbc.queryForList("select h.full_name as head_name, d.name from departments d left join app_users h on h.id = d.department_head_id where lower(d.name) = lower(?)", text(who.get("department"))).stream().findFirst().orElse(Map.of());
         if (dept.get("head_name") == null) return title.isBlank() ? "" : "Chức danh người giao việc/ Title of the assignor: " + title;
         return "Trưởng đơn vị/ Head of department: " + dept.get("head_name") + " (" + dept.get("name") + ")";
+    }
+
+    /**
+     * APD.0024 says that the training of the matrix was completed. That is not true for an assignment made by an approved exception, so the line then says so, with who approved it and why
+     * (owner 2026-12-15). A draft whose training is not complete and has no approved exception would state it falsely, and is not printed. Null: the sentence of the form is right.
+     */
+    String basisLine(Map<String, Object> j) {
+        boolean draft = "DRAFT".equals(j.get("status"));
+        boolean excepted = j.get("exceptionApprovedBy") != null;
+        if (!draft && !excepted) return null;
+        boolean complete = draft
+                ? j.get("eligibility") instanceof Map<?, ?> eligibility && Boolean.TRUE.equals(eligibility.get("complete"))
+                : jdbc.queryForList("select matrix_completion_snapshot ->> 'complete' from training_job_assignments where id = ?", String.class, j.get("id")).contains("true");
+        if (complete) return null;
+        if (!excepted) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_MATRIX_INCOMPLETE");
+        String approver = jdbc.queryForList("select full_name from app_users where id = ?", String.class, j.get("exceptionApprovedBy")).stream().findFirst().orElse("");
+        return "Giao việc theo ngoại lệ đã duyệt/ Assignment by an approved exception. Người duyệt/ Approved by: " + approver + ". Lý do/ Reason: " + text(j.get("exceptionReason"));
+    }
+
+    /** Writes the line in place of the sentence of the form about the completed training. */
+    static byte[] withBasisLine(byte[] docx, String line) {
+        try (XWPFDocument doc = new XWPFDocument(new ByteArrayInputStream(docx)); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            List<XWPFParagraph> all = new ArrayList<>(doc.getParagraphs());
+            for (XWPFTable t : doc.getTables()) for (var r : t.getRows()) for (var c : r.getTableCells()) all.addAll(c.getParagraphs());
+            for (XWPFParagraph p : all) {
+                if (p.getText().contains("Completing training") || p.getText().contains("hoàn thiện đào tạo theo ma trận")) setParagraph(p, line);
+            }
+            doc.write(out);
+            return out.toByteArray();
+        } catch (IOException e) {
+            throw new IllegalStateException("TRAINING_PRINT_FAILED", e);
+        }
     }
 
     /** The code in the header of APD.0024 is the code of the form with the revision in force (APD.0024.02), not the code of the employee. */
@@ -558,6 +590,8 @@ public class TrainingFormExportService {
             controlText = controlLineText(printCode, copy, actor);
         }
         final String control = controlText;
+        // after the permission and status checks of a paper print: what the form may say about the training
+        final String basis = basisLine(j);
         Map<String, Object> person = jdbc.queryForList("select full_name, employee_code from app_users where id = ?", j.get("personUserId")).stream().findFirst().orElseThrow();
         boolean change = "CHANGE".equals(j.get("caseType")) || "ADDITIONAL".equals(j.get("caseType"));
         String previousDepartment = j.get("previousDepartmentId") == null ? "" : jdbc.queryForList("select name from departments where id = ?", String.class, j.get("previousDepartmentId")).stream().findFirst().orElse("");
@@ -588,7 +622,7 @@ public class TrainingFormExportService {
         if (annexed != null && !text(j.get("jurisdiction")).isBlank()) annexed = withoutJurisdictionDots(annexed);
         final String formCode = TrainingAnnexContract.fullCode("APD.0024", template.versionLabel());
         if (annexed != null) annexed = withHeaderCode(annexed, text(person.get("employee_code")), formCode);
-        byte[] docx = annexed != null ? annexed : write(template, true, doc -> {
+        byte[] written = annexed != null ? annexed : write(template, true, doc -> {
             XWPFTable header = find(doc, "Page:");
             setText(header.getRow(header.getRows().size() - 1).getCell(header.getRow(header.getRows().size() - 1).getTableCells().size() - 1), "Code: " + formCode);
             XWPFTable who = find(doc, "Full name");
@@ -643,6 +677,7 @@ public class TrainingFormExportService {
             }
             if (control != null) controlLine(doc, control);
         });
+        byte[] docx = basis == null ? written : withBasisLine(written, basis);
         if (paper) {
             String sha = sha256(docx);
             jdbc.update("insert into training_job_prints(id, assignment_id, copy_no, print_code, sha256, reason, printed_by) values (?,?,?,?,?,?,?)",

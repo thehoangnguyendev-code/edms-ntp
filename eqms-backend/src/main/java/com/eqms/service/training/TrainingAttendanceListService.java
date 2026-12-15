@@ -102,6 +102,14 @@ public class TrainingAttendanceListService {
 
     private Data load(Map<String, Object> activity) {
         UUID id = (UUID) activity.get("id");
+        if (activity.get("parent_activity_id") != null && "FAILED_ASSESSMENT".equals(text(activity.get("kind_reason")))) {
+            // an activity for people who failed may also hold people who were absent: their training is a make-up, not a retraining
+            boolean makeUp = jdbc.queryForList("select id from training_participants where activity_id = ?", UUID.class, id).stream().anyMatch(p -> !TrainingMakeUp.failedBefore(jdbc, p));
+            if (makeUp) {
+                activity = new HashMap<>(activity);
+                activity.put("includes_make_up", true);
+            }
+        }
         String department = jdbc.queryForList("select name from departments where id = ?", String.class, activity.get("organizer_department_id")).stream().findFirst().orElse("");
         List<Map<String, Object>> sessions = jdbc.queryForList("""
             select s.id, s.session_no, s.method, s.scheduled_on, s.held_on, s.attendance_confirmed_at, s.attendance_signature_id,
@@ -153,6 +161,10 @@ public class TrainingAttendanceListService {
         return switch (text(activity.get("kind"))) {
             case "INITIAL" -> "Ban đầu / Initial" + (reason.isEmpty() ? "" : " (" + reason.toLowerCase(Locale.ROOT).replace('_', ' ') + ")");
             case "PERIODIC" -> "Định kỳ / Periodic";
+            // people who were absent do the same training later: a make-up, not a retraining (owner 2026-12-15, Q11)
+            case "RETRAINING" -> "ABSENT_MAKEUP".equals(reason) ? "Đào tạo bù / Make-up training"
+                    : "FAILED_ASSESSMENT".equals(reason) && Boolean.TRUE.equals(activity.get("includes_make_up")) ? "Đào tạo lại và đào tạo bù / Retraining and make-up training"
+                    : "Đào tạo lại / Retraining" + (reason.isEmpty() || "OTHER".equals(reason) ? "" : " (" + reason.toLowerCase(Locale.ROOT).replace('_', ' ') + ")");
             case "EXTERNAL" -> "Bên ngoài / External" + (text(activity.get("training_unit_name")).isEmpty() ? "" : ": " + activity.get("training_unit_name"));
             default -> "Đột xuất / Unplanned" + (reason.isEmpty() || "OTHER".equals(reason) ? "" : " (" + reason.toLowerCase(Locale.ROOT).replace('_', ' ') + ")");
         };
@@ -246,7 +258,7 @@ public class TrainingAttendanceListService {
             List<List<String>> topicLines = new ArrayList<>();
             for (Map<String, Object> s : d.sessions()) {
                 boolean first = true;
-                Object day = s.get("held_on") != null ? s.get("held_on") : s.get("scheduled_on");
+                Object day = s.get("held_on"); // blank until the session was held (Q12)
                 for (Map<String, Object> t : d.topics().get(s.get("id"))) {
                     String name = text(t.get("document_name")).isEmpty() ? text(t.get("topic_text")) : text(t.get("document_name")) + (text(t.get("local_title")).isEmpty() ? "" : " / " + t.get("local_title"));
                     topicLines.add(List.of(first ? sessionLabel(s) : "", text(t.get("document_number")), name,
@@ -315,7 +327,7 @@ public class TrainingAttendanceListService {
         boolean finished = a.get("results_finished_at") != null;
         for (Map<String, Object> s : d.sessions()) {
             boolean first = true;
-            Object day = s.get("held_on") != null ? s.get("held_on") : s.get("scheduled_on");
+            Object day = s.get("held_on"); // the execution date stays blank until the session was held (owner 2026-12-15, Q12); the planned date is not written here
             for (Map<String, Object> t : d.topics().get(s.get("id"))) {
                 String name = text(t.get("document_name")).isEmpty() ? text(t.get("topic_text")) : text(t.get("document_name")) + (text(t.get("local_title")).isEmpty() ? "" : " / " + t.get("local_title"));
                 topicItems.add(new TrainingAnnexData.Item().field("SESSION_NO", first ? sessionLabel(s) : "").field("DOCUMENT_NUMBER", text(t.get("document_number"))).field("TITLE", name)

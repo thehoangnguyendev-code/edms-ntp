@@ -463,7 +463,7 @@ public class NotificationEventCatalogBootstrap implements ApplicationRunner {
     /** DC-DUTY-REMINDERS-2026-12-02: the notices whose module composes the text in English and in Vietnamese (titleVi, messageVi): the Vietnamese wording of the event shows those. */
     private static final String BILINGUAL_VARS = ",titleVi,messageVi";
     static final java.util.Set<String> BILINGUAL_EVENTS = java.util.Set.of("document.review_plan_due", "document.effective_list_due", "controlled_copy.list_due", "training.periodic_requirement_due",
-            "training.matrix_review_due", "training.personnel_event", "backup.alert", "system.monitoring_alert");
+            "training.matrix_review_due", "training.personnel_event", "training.job_description_changed", "training.retraining_limit_passed", "backup.alert", "system.monitoring_alert");
     /** What the Audit Trail raises says, in its own words: what was done, to which record, by whom, with which comment (the wording an administrator edits). */
     static final String AUDIT_SUMMARY = "{{actionName}}: {{entityName}} by {{actorName}}. {{actionComment}}";
     /** REPORT-TEMPLATE-REJECT-NOTICE-2026-11-15: the author is told which template was rejected, by whom, and the reason in so many words (migration V790 does the same for a database that has the event). */
