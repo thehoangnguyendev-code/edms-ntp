@@ -144,7 +144,7 @@ public class TrainingReminderScheduler {
 
     /**
      * SOP.0003 5.1.3: the training of a new or upgraded document should be completed within 10 days of the approval (the Due Date of the training). When the term has passed and the revision still
-     * waits for its training, the people of Document Control who complete the training of a revision are told, once, by e-mail. The work is never blocked.
+     * waits for its training, the people who can move it are told, once, by e-mail ({@link #termPassedRecipients}). The work is never blocked.
      */
     /**
      * SOP.0003 5.3.10 (option B of the owner): in the month chosen in Training Properties the people who print the personal training records (those who may export them) are told, once for each
@@ -177,31 +177,72 @@ public class TrainingReminderScheduler {
         return count;
     }
 
+    /** The trainers of the training, the head of the department that organizes it and the people of QA who receive the attendance lists (TRAINING-OPEN-QUESTIONS-2026-12-16, Q4). */
+    List<UserAccount> termPassedRecipients(UUID activityId) {
+        Map<UUID, UserAccount> out = new java.util.LinkedHashMap<>();
+        UUID organizer = jdbc.queryForObject("select organizer_department_id from training_activities where id = ?", UUID.class, activityId);
+        List<UUID> named = jdbc.queryForList("""
+                select s.trainer_user_id from training_sessions s where s.activity_id = ? and s.status <> 'CANCELLED' and s.trainer_user_id is not null
+                union select d.department_head_id from departments d where d.id = ? and d.department_head_id is not null
+                """, UUID.class, activityId, organizer);
+        for (UserAccount candidate : users.findAll()) {
+            if (candidate.getStatus() != UserStatus.Active) continue;
+            if (named.contains(candidate.getId()) || (access.codes(candidate).contains("training.attendance.receive") && access.inScope(candidate, organizer))) out.put(candidate.getId(), candidate);
+        }
+        return new java.util.ArrayList<>(out.values());
+    }
+
     private int revisionTermPassed(LocalDate today) {
         int count = 0;
         List<Map<String, Object>> rows = jdbc.queryForList("""
-            select r.id as revision_id, r.document_number, r.revision_number, a.training_number, a.due_date
+            select r.id as revision_id, r.document_number, r.revision_number, a.id as activity_id, a.training_number, a.due_date
               from document_revisions r join training_activities a on a.id = r.training_activity_id
              where r.status_code = 'PENDING_TRAINING' and a.due_date < ? and a.status <> 'CANCELLED' and a.kind_reason in ('NEW_SOP','SOP_VERSION')
             """, java.sql.Date.valueOf(today));
         if (rows.isEmpty()) return 0;
-        List<UserAccount> completers = new java.util.ArrayList<>();
-        for (UserAccount candidate : users.findAll()) {
-            if (candidate.getStatus() == UserStatus.Active && access.has(candidate, "documents.training.complete", "documents.training.manage", "training.material.manage")) completers.add(candidate);
-        }
         for (Map<String, Object> row : rows) {
             UUID revisionId = (UUID) row.get("revision_id");
-            for (UserAccount completer : completers) {
-                notifier.sendKeyed("TRAINING_TERM_PASSED", completer, null, "Training: the 10-day term has passed",
+            UUID activityId = (UUID) row.get("activity_id");
+            for (UserAccount recipient : termPassedRecipients(activityId)) {
+                notifier.sendKeyed("TRAINING_TERM_PASSED", recipient, null, "Training: the 10-day term has passed",
                         "The training " + row.get("training_number") + " of revision " + row.get("document_number") + " " + row.get("revision_number") + " should have been completed by "
                                 + com.eqms.util.DateTimeFormatUtils.display(row.get("due_date")) + " (10 days from the approval, SOP.0003 5.1.3) and the revision is still waiting for it.",
-                        "DOCUMENT_REVISION_TRAINING", revisionId, "term-passed:" + revisionId + ":" + completer.getId(), null, null,
+                        "TRAINING_ACTIVITY", activityId, "term-passed:" + revisionId + ":" + recipient.getId(), null, null,
                         Map.of("trainingNumber", String.valueOf(row.get("training_number")), "documentNumber", String.valueOf(row.get("document_number")), "revisionNumber", String.valueOf(row.get("revision_number")),
                                 "dueDate", com.eqms.util.DateTimeFormatUtils.display(row.get("due_date"))));
                 count++;
             }
         }
         return count;
+    }
+
+    /** Where a notice that names several trainings opens (TrainingNotifier.path). */
+    private static final String ACTIVITIES = "TRAINING_ACTIVITY_LIST";
+    private static final String MY_TASKS = "TRAINING_MY_TASKS";
+    private static final int LISTED_AT_MOST = 20;
+
+    /**
+     * The rows of a reminder, per person, oldest date first. A reminder has one key per person and period, so it must be one notice that names every training: one notice per training would be
+     * dropped by the key after the first (owner 2026-12-16).
+     */
+    private static Map<UUID, List<Map<String, Object>>> byPerson(List<Map<String, Object>> rows, String personColumn) {
+        Map<UUID, List<Map<String, Object>>> own = new java.util.LinkedHashMap<>();
+        for (Map<String, Object> row : rows) own.computeIfAbsent((UUID) row.get(personColumn), k -> new java.util.ArrayList<>()).add(row);
+        java.util.Comparator<Map<String, Object>> oldestFirst = java.util.Comparator
+                .<Map<String, Object>, String>comparing(r -> String.valueOf(r.get("held_on") != null ? r.get("held_on") : r.get("due_date")))
+                .thenComparing(r -> String.valueOf(r.get("training_number")));
+        own.values().forEach(list -> list.sort(oldestFirst));
+        return own;
+    }
+
+    /** The trainings in one line (an e-mail joins lines), the first twenty of them, then how many more. */
+    private static String listed(List<Map<String, Object>> rows, java.util.function.Function<Map<String, Object>, String> each) {
+        String shown = rows.stream().limit(LISTED_AT_MOST).map(each).collect(java.util.stream.Collectors.joining("; "));
+        return rows.size() > LISTED_AT_MOST ? shown + "; and " + (rows.size() - LISTED_AT_MOST) + " more" : shown;
+    }
+
+    private static String day(Map<String, Object> row, String column) {
+        return String.valueOf(com.eqms.util.DateTimeFormatUtils.display(row.get(column)));
     }
 
     private int dueSoon(LocalDate today) {
@@ -212,11 +253,16 @@ public class TrainingReminderScheduler {
              where a.status in ('NOTIFIED','IN_PROGRESS') and a.due_date between ? and ? and p.person_user_id is not null and p.state = 'INVITED'
                and not exists (select 1 from training_sessions s where s.id = p.session_id and s.method = 'SELF_READING')
             """, today, today.plusDays(3));
-        for (Map<String, Object> row : rows) {
-            UserAccount person = users.findById((UUID) row.get("person_user_id")).orElse(null);
+        for (var own : byPerson(rows, "person_user_id").entrySet()) {
+            UserAccount person = users.findById(own.getKey()).orElse(null);
             if (person == null) continue;
+            List<Map<String, Object>> due = own.getValue();
+            Map<String, Object> first = due.get(0);
+            boolean one = due.size() == 1;
             notifier.send("TRAINING_DUE_SOON", person, null, "Training: due soon",
-                    "The training " + row.get("training_number") + " (" + row.get("training_topics") + ") is due on " + com.eqms.util.DateTimeFormatUtils.display(row.get("due_date")) + ".", "TRAINING_ACTIVITY", (UUID) row.get("id"), "due-soon:" + today);
+                    one ? "The training " + first.get("training_number") + " (" + first.get("training_topics") + ") is due on " + day(first, "due_date") + "."
+                        : due.size() + " trainings are due soon: " + listed(due, r -> r.get("training_number") + " (due " + day(r, "due_date") + ")") + ".",
+                    one ? "TRAINING_ACTIVITY" : MY_TASKS, one ? (UUID) first.get("id") : null, "due-soon:" + today);
             count++;
         }
         return count;
@@ -257,7 +303,7 @@ public class TrainingReminderScheduler {
         int days = ((Number) jdbc.queryForMap("select makeup_reminder_days as d from training_settings where id = 1").get("d")).intValue();
         String week = today.get(IsoFields.WEEK_BASED_YEAR) + "-W" + today.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR);
         int count = 0;
-        for (Map<String, Object> row : jdbc.queryForList("""
+        List<Map<String, Object>> absences = jdbc.queryForList("""
             select a.id, a.training_number, a.due_date, a.created_by, count(*) as people
               from training_activities a join training_participants p on p.activity_id = a.id join app_users u on u.id = p.person_user_id and u.status = 'Active'
              where a.parent_activity_id is null and a.status = 'COMPLETED' and a.due_date is not null and a.due_date + (?::int) <= ?
@@ -265,14 +311,19 @@ public class TrainingReminderScheduler {
                and not exists (select 1 from training_activities c where c.parent_activity_id = a.id and c.status <> 'CANCELLED'
                                 and exists (select 1 from training_participants x where x.activity_id = c.id and x.person_user_id = p.person_user_id))
              group by a.id, a.training_number, a.due_date, a.created_by
-            """, days, java.sql.Date.valueOf(today))) {
-            UserAccount organizer = users.findById((UUID) row.get("created_by")).orElse(null);
+            """, days, java.sql.Date.valueOf(today));
+        for (var own : byPerson(absences, "created_by").entrySet()) {
+            UserAccount organizer = users.findById(own.getKey()).orElse(null);
             if (organizer == null) continue;
-            long people = ((Number) row.get("people")).longValue();
+            List<Map<String, Object>> trainings = own.getValue();
+            Map<String, Object> first = trainings.get(0);
+            boolean one = trainings.size() == 1;
             notifier.send("TRAINING_MAKEUP_PENDING", organizer, null, "Training: make-up needed",
-                    people + " person(s) were absent in the training " + row.get("training_number") + " (due " + com.eqms.util.DateTimeFormatUtils.display(row.get("due_date"))
-                            + ") and no make-up training lists them yet. Open the training and create the supplementary training.",
-                    "TRAINING_ACTIVITY", (UUID) row.get("id"), "makeup-pending:" + week);
+                    one ? first.get("people") + " person(s) were absent in the training " + first.get("training_number") + " (due " + day(first, "due_date")
+                                + ") and no make-up training lists them yet. Open the training and create the supplementary training."
+                        : "People were absent and no make-up training lists them yet: " + listed(trainings, r -> r.get("training_number") + " (due " + day(r, "due_date") + "): " + r.get("people") + " person(s)")
+                                + ". Open each training and create the supplementary training.",
+                    one ? "TRAINING_ACTIVITY" : ACTIVITIES, one ? (UUID) first.get("id") : null, "makeup-pending:" + week);
             count++;
         }
         return count + makeupRemindersToHeads(days, today, week);
@@ -285,7 +336,7 @@ public class TrainingReminderScheduler {
      */
     private int makeupRemindersToHeads(int days, LocalDate today, String week) {
         int count = 0;
-        for (Map<String, Object> row : jdbc.queryForList("""
+        List<Map<String, Object>> rows = jdbc.queryForList("""
             select a.id, a.training_number, a.due_date, d.department_head_id as head_id, d.name as department,
                    string_agg(u.full_name, ', ' order by u.full_name) as names, count(*) as people
               from training_activities a join training_participants p on p.activity_id = a.id join app_users u on u.id = p.person_user_id and u.status = 'Active'
@@ -295,14 +346,19 @@ public class TrainingReminderScheduler {
                and not exists (select 1 from training_activities c where c.parent_activity_id = a.id and c.status <> 'CANCELLED'
                                 and exists (select 1 from training_participants x where x.activity_id = c.id and x.person_user_id = p.person_user_id))
              group by a.id, a.training_number, a.due_date, d.department_head_id, d.name
-            """, days, java.sql.Date.valueOf(today))) {
-            UserAccount head = users.findById((UUID) row.get("head_id")).orElse(null);
+            """, days, java.sql.Date.valueOf(today));
+        for (var own : byPerson(rows, "head_id").entrySet()) {
+            UserAccount head = users.findById(own.getKey()).orElse(null);
             if (head == null) continue;
-            long people = ((Number) row.get("people")).longValue();
+            List<Map<String, Object>> trainings = own.getValue();
+            Map<String, Object> first = trainings.get(0);
+            boolean one = trainings.size() == 1;
             notifier.send("TRAINING_MAKEUP_PENDING_HEAD", head, null, "Training: not yet trained",
-                    "Absent in the training " + row.get("training_number") + " (due " + com.eqms.util.DateTimeFormatUtils.display(row.get("due_date")) + ") and not yet in a make-up training: "
-                            + row.get("names") + ". As head of " + row.get("department") + ", make sure they are trained before they work alone on it (SOP.0003 5.1).",
-                    "TRAINING_ACTIVITY", (UUID) row.get("id"), "makeup-pending-head:" + week + ":" + row.get("head_id"));
+                    one ? "Absent in the training " + first.get("training_number") + " (due " + day(first, "due_date") + ") and not yet in a make-up training: "
+                                + first.get("names") + ". As head of " + first.get("department") + ", make sure they are trained before they work alone on it (SOP.0003 5.1)."
+                        : "Absent and not yet in a make-up training: " + listed(trainings, r -> r.get("training_number") + " (due " + day(r, "due_date") + ", " + r.get("department") + "): " + r.get("names"))
+                                + ". As head of the department, make sure they are trained before they work alone on these (SOP.0003 5.1).",
+                    one ? "TRAINING_ACTIVITY" : ACTIVITIES, one ? (UUID) first.get("id") : null, "makeup-pending-head:" + week + ":" + own.getKey());
             count++;
         }
         return count;
@@ -315,11 +371,16 @@ public class TrainingReminderScheduler {
             select id, training_number, training_activity_topics(id) as training_topics, due_date, created_by from training_activities
              where status in ('PLANNED','PENDING_APPROVAL','NOTIFIED','IN_PROGRESS','PENDING_QA_CONFIRMATION') and due_date < ? and created_by is not null
             """, today);
-        for (Map<String, Object> row : rows) {
-            UserAccount organizer = users.findById((UUID) row.get("created_by")).orElse(null);
+        for (var own : byPerson(rows, "created_by").entrySet()) {
+            UserAccount organizer = users.findById(own.getKey()).orElse(null);
             if (organizer == null) continue;
+            List<Map<String, Object>> late = own.getValue();
+            Map<String, Object> first = late.get(0);
+            boolean one = late.size() == 1;
             notifier.send("TRAINING_OVERDUE", organizer, null, "Training: overdue",
-                    "The training " + row.get("training_number") + " (" + row.get("training_topics") + ") was due on " + com.eqms.util.DateTimeFormatUtils.display(row.get("due_date")) + " and is not completed.", "TRAINING_ACTIVITY", (UUID) row.get("id"), "overdue:" + week);
+                    one ? "The training " + first.get("training_number") + " (" + first.get("training_topics") + ") was due on " + day(first, "due_date") + " and is not completed."
+                        : late.size() + " trainings are past their due date and not completed: " + listed(late, r -> r.get("training_number") + " (due " + day(r, "due_date") + ")") + ".",
+                    one ? "TRAINING_ACTIVITY" : ACTIVITIES, one ? (UUID) first.get("id") : null, "overdue:" + week);
             count++;
         }
         return count;
@@ -332,26 +393,39 @@ public class TrainingReminderScheduler {
     private int qaListReminders(LocalDate today) {
         int count = 0;
         String week = today.get(IsoFields.WEEK_BASED_YEAR) + "-W" + today.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR);
-        for (Map<String, Object> row : jdbc.queryForList("""
+        List<Map<String, Object>> todays = jdbc.queryForList("""
             select distinct a.id, a.training_number, training_activity_topics(a.id) as training_topics, a.created_by from training_activities a join training_sessions s on s.activity_id = a.id
              where a.status in ('NOTIFIED','IN_PROGRESS') and a.document_id is not null and a.kind_reason in ('NEW_SOP','SOP_VERSION') and a.created_by is not null
                and s.status = 'PLANNED' and s.held_on is null and s.scheduled_on = ?
-            """, today)) {
-            UserAccount organizer = users.findById((UUID) row.get("created_by")).orElse(null);
+            """, today);
+        for (var own : byPerson(todays, "created_by").entrySet()) {
+            UserAccount organizer = users.findById(own.getKey()).orElse(null);
             if (organizer == null) continue;
+            List<Map<String, Object>> trainings = own.getValue();
+            Map<String, Object> first = trainings.get(0);
+            boolean one = trainings.size() == 1;
             notifier.send("TRAINING_QA_LIST_TODAY", organizer, null, "Training today: send the list to QA today",
-                    "Today is the training " + row.get("training_number") + " (" + row.get("training_topics") + ") on a new or revised document. Send the attendance list to QA today (SOP.0003 5.3.6).", "TRAINING_ACTIVITY", (UUID) row.get("id"), "qa-list-today:" + today);
+                    one ? "Today is the training " + first.get("training_number") + " (" + first.get("training_topics") + ") on a new or revised document. Send the attendance list to QA today (SOP.0003 5.3.6)."
+                        : "Today are " + trainings.size() + " trainings on new or revised documents: " + listed(trainings, r -> String.valueOf(r.get("training_number")))
+                                + ". Send each attendance list to QA today (SOP.0003 5.3.6).",
+                    one ? "TRAINING_ACTIVITY" : ACTIVITIES, one ? (UUID) first.get("id") : null, "qa-list-today:" + today);
             count++;
         }
-        for (Map<String, Object> row : jdbc.queryForList("""
+        List<Map<String, Object>> lateLists = jdbc.queryForList("""
             select a.id, a.training_number, training_activity_topics(a.id) as training_topics, a.created_by, max(s.held_on) as held_on from training_activities a join training_sessions s on s.activity_id = a.id and s.status = 'PLANNED' and s.held_on is not null
              where a.status = 'IN_PROGRESS' and a.attendance_sent_at is null and a.document_id is not null and a.kind_reason in ('NEW_SOP','SOP_VERSION') and a.created_by is not null
              group by a.id, a.training_number, training_activity_topics(a.id), a.created_by having max(s.held_on) < ?
-            """, java.sql.Date.valueOf(today))) {
-            UserAccount organizer = users.findById((UUID) row.get("created_by")).orElse(null);
+            """, java.sql.Date.valueOf(today));
+        for (var own : byPerson(lateLists, "created_by").entrySet()) {
+            UserAccount organizer = users.findById(own.getKey()).orElse(null);
             if (organizer == null) continue;
+            List<Map<String, Object>> trainings = own.getValue();
+            Map<String, Object> first = trainings.get(0);
+            boolean one = trainings.size() == 1;
             notifier.send("TRAINING_QA_LIST_LATE", organizer, null, "Training: the list for QA is late",
-                    "The attendance list of " + row.get("training_number") + " (" + row.get("training_topics") + ") was due to QA on " + com.eqms.util.DateTimeFormatUtils.display(row.get("held_on")) + " and has not been sent.", "TRAINING_ACTIVITY", (UUID) row.get("id"), "qa-list-late:" + week);
+                    one ? "The attendance list of " + first.get("training_number") + " (" + first.get("training_topics") + ") was due to QA on " + day(first, "held_on") + " and has not been sent."
+                        : trainings.size() + " attendance lists for QA have not been sent: " + listed(trainings, r -> r.get("training_number") + " (due to QA on " + day(r, "held_on") + ")") + ".",
+                    one ? "TRAINING_ACTIVITY" : ACTIVITIES, one ? (UUID) first.get("id") : null, "qa-list-late:" + week);
             count++;
         }
         return count;

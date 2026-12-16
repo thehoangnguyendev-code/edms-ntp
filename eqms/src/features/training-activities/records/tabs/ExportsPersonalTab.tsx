@@ -15,6 +15,7 @@ import { TablePagination } from "@/components/ui/table/TablePagination";
 import { PortalDropdownMenu, DropdownMenuItem } from "@/components/ui/dropdown";
 import { useToast } from "@/components/ui/toast/Toast";
 import { usePortalDropdown } from "@/hooks/usePortalDropdown";
+import { useTableRequest } from "@/hooks/useTableRequest";
 import { useServerTable } from "@/hooks/useServerTable";
 import { ReportListToolbar, type ReportSelectFilter } from "@/components/table/ReportListToolbar";
 import { trainingActivitiesApi, trainingError, trainingExportsApi, type TrainingPerson, type TrainingRecordExport } from "@/api/trainingActivities";
@@ -37,7 +38,6 @@ export function ExportsPersonalTab({ creating, setCreating }: { creating: boolea
   const departments = useDepartmentNameOptions();
   const requestedRange = useDateRange("training.exports.personal.requested", "Requested Date Range");
   const generatedRange = useDateRange("training.exports.personal.generated", "Generated Date Range");
-  const [error, setError] = useState("");
   const [personId, setPersonId] = usePersistedState("training.exports.personal.personId", "");
   const [people, setPeople] = useState<{ label: string; value: string }[]>([]);
   const [approvers, setApprovers] = useState<TrainingPerson[]>([]);
@@ -48,7 +48,7 @@ export function ExportsPersonalTab({ creating, setCreating }: { creating: boolea
   const [signApprove, setSignApprove] = useState<TrainingRecordExport>();
   const [rejecting, setRejecting] = useState<{ id: string; reason: string }>();
 
-  const fetcher = useCallback((params: Record<string, string | number | boolean | undefined>) => trainingExportsApi.list(params).catch((e) => { setError(trainingError(e)); throw e; }), []);
+  const { fetcher, error } = useTableRequest(trainingExportsApi.list, trainingError);
   const waiting = useWaitingForMe("training-record-exports", () => table.setCurrentPage(1), false);
   const extra = useMemo(() => ({
     status: status || undefined, department: departmentFilter || undefined,
@@ -144,6 +144,7 @@ export function ExportsPersonalTab({ creating, setCreating }: { creating: boolea
   const { layout, control } = useCustomColumnLayout("training.record.exports", columns, action);
   const row = table.items.find((r) => r.id === menu.openId);
   const filters: ReportSelectFilter[] = [
+    { ...waiting.assignedFilter, disabled: false }, // one menu number covers both lists, so here the person's own queue is a plain filter, not a tab
     { id: "status", label: "Status", value: status, options: [{ label: "All", value: "" }, ...Object.entries(STATUS_LABEL).map(([value, label]) => ({ label, value }))], onChange: (v) => { setStatus(v); table.setCurrentPage(1); } },
     { id: "department", label: "Department", value: departmentFilter, options: [{ label: "All", value: "" }, ...departments], onChange: (v) => { setDepartmentFilter(v); table.setCurrentPage(1); } },
   ];
@@ -151,7 +152,6 @@ export function ExportsPersonalTab({ creating, setCreating }: { creating: boolea
   return (
     <div className="space-y-4">
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-      {waiting.node}
       <ReportListToolbar searchPlaceholder={tr("Search employee, code or reason…")} search={table.searchQuery} onSearch={(v) => { table.setSearchQuery(v); table.setCurrentPage(1); }}
         filters={filters} dates={resettingDates([requestedRange.filter, generatedRange.filter], () => table.setCurrentPage(1))}
         hasActiveFilters={Boolean(status || departmentFilter || requestedRange.isSet || generatedRange.isSet || table.searchQuery)}

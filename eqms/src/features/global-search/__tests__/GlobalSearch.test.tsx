@@ -104,6 +104,54 @@ describe('The search box of the top bar', () => {
     expect(screen.getByText(whole('Vũ Thị Giang'))).toBeInTheDocument();
   });
 
+  it('cannot open an old result during debounce or while waiting for the next answer', async () => {
+    const input = openBox();
+    fireEvent.change(input, { target: { value: 'sop' } });
+    await screen.findByText(whole('SOP.QA.0127'));
+    let finish!: (value: ReturnType<typeof answer>) => void;
+    api.globalSearch.mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+    fireEvent.change(input, { target: { value: 'giang' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(api.navigate).not.toHaveBeenCalled();
+    await waitFor(() => expect(api.globalSearch).toHaveBeenCalledTimes(2));
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(api.navigate).not.toHaveBeenCalled();
+    await act(async () => { finish(answer([users])); });
+    await screen.findByText(whole('Vũ Thị Giang'));
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(api.navigate).toHaveBeenCalledWith('/settings/users/profile/u9');
+  });
+
+  it('ignores an earlier answer arriving after the latest search has finished', async () => {
+    const input = openBox();
+    let finish!: (value: ReturnType<typeof answer>) => void;
+    api.globalSearch.mockReturnValueOnce(new Promise(resolve => { finish = resolve; }))
+      .mockResolvedValueOnce(answer([users]));
+    fireEvent.change(input, { target: { value: 'sop' } });
+    await waitFor(() => expect(api.globalSearch).toHaveBeenCalledTimes(1));
+    fireEvent.change(input, { target: { value: 'giang' } });
+    await screen.findByText(whole('Vũ Thị Giang'));
+    await act(async () => { finish(answer([documents])); });
+    expect(screen.queryByText(whole('SOP.QA.0127'))).toBeNull();
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(api.navigate).toHaveBeenCalledWith('/settings/users/profile/u9');
+  });
+
+  it('clears stale rows on failure and can reuse an earlier successful search', async () => {
+    const input = openBox();
+    fireEvent.change(input, { target: { value: 'sop' } });
+    await screen.findByText(whole('SOP.QA.0127'));
+    api.globalSearch.mockRejectedValueOnce(new Error('offline'));
+    fireEvent.change(input, { target: { value: 'xyz' } });
+    await screen.findByText(/search is not available/i);
+    expect(screen.queryByText(whole('SOP.QA.0127'))).toBeNull();
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(api.navigate).not.toHaveBeenCalled();
+    fireEvent.change(input, { target: { value: 'sop' } });
+    await screen.findByText(whole('SOP.QA.0127'));
+    expect(api.globalSearch).toHaveBeenCalledTimes(2);
+  });
+
   it('moves with the arrow keys and opens the chosen result with Enter, remembering it for the next time', async () => {
     const input = openBox();
     fireEvent.change(input, { target: { value: 'sop' } });

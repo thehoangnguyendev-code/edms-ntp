@@ -1,7 +1,7 @@
 import { browserQuery } from "@/lib/navigation/publicBrowserRouter";
 import { useCallback, useState } from "react";
 import { tr } from "@/i18n";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { Button } from "@/components/ui/button/Button";
 import { TabNav, type TabItem } from "@/components/ui/tabs/TabNav";
@@ -26,7 +26,8 @@ export function MyTrainingView({
   openCheckIn?: boolean;
 }) {
   const navigate = useNavigate();
-  const [checkIn, setCheckIn] = useState(openCheckIn);
+  const location = useLocation();
+  const [manualCheckIn, setManualCheckIn] = useState<string>();
   const scannedCode = openCheckIn
     ? (new URLSearchParams(browserQuery()).get("code") ?? "")
     : "";
@@ -77,7 +78,7 @@ export function MyTrainingView({
             <Button
               size="sm"
               variant="default"
-              onClick={() => setCheckIn(true)}
+              onClick={() => setManualCheckIn(location.key)}
               className="whitespace-nowrap gap-2"
             >
               <TabletSmartphone className="h-4 w-4" />
@@ -87,15 +88,15 @@ export function MyTrainingView({
         }
       />
       <CheckInDialog
-        isOpen={checkIn}
+        isOpen={openCheckIn || (section === "tasks" && manualCheckIn === location.key)}
         initialCode={scannedCode}
         onClose={() => {
-          setCheckIn(false);
+          setManualCheckIn(undefined);
           if (openCheckIn)
             navigate(ROUTES.TRAINING.MY_TASKS, { replace: true });
         }}
         onDone={() => {
-          setCheckIn(false);
+          setManualCheckIn(undefined);
           if (openCheckIn)
             navigate(ROUTES.TRAINING.MY_TASKS, { replace: true });
         }}

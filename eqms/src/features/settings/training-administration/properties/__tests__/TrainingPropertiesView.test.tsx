@@ -63,6 +63,25 @@ describe("TrainingPropertiesView", () => {
     expect(screen.getByDisplayValue("80")).toBeTruthy();
   });
 
+  it("says when a number is out of range or not whole, keeps what was typed and does not let it be saved", async () => {
+    render(<MemoryRouter><TrainingPropertiesView /></MemoryRouter>);
+    const pass = await screen.findByDisplayValue("70") as HTMLInputElement;
+    const save = () => screen.getAllByRole("button", { name: "Save" })[0] as HTMLButtonElement;
+    for (const typed of ["101", "0", "-5", "2.5", ""]) {
+      fireEvent.change(pass, { target: { value: typed } });
+      expect(pass.value).toBe(typed);
+      expect(screen.getByRole("alert")).toHaveTextContent("Enter a whole number from 1 to 100.");
+      expect(save().disabled).toBe(true);
+    }
+    // the problem stays in force when another tab is open
+    fireEvent.click(screen.getByRole("tab", { name: "Records Retention" }));
+    expect(save().disabled).toBe(true);
+    fireEvent.click(screen.getByRole("tab", { name: /^Assessment/ }));
+    fireEvent.change(screen.getByRole("alert").closest("div")!.querySelector("input")!, { target: { value: "90" } });
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(save().disabled).toBe(false);
+  });
+
   it("confirms a save without requesting or inventing a reason", async () => {
     updateSettings.mockResolvedValue({ ...settings, passPercent: 80, version: 2 });
     render(<MemoryRouter><TrainingPropertiesView /></MemoryRouter>);

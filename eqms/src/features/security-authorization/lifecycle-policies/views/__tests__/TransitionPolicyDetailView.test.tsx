@@ -1,10 +1,14 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ getPolicy: vi.fn(), activatePolicy: vi.fn(), deactivatePolicy: vi.fn(), resetToDefault: vi.fn(), toast: vi.fn(), canManage: { value: true }, sign: vi.fn() }));
 vi.mock("@/features/security-authorization/api/workflowActionPolicy", () => ({
-  workflowActionPolicyApi: { getPolicy: mocks.getPolicy, activatePolicy: mocks.activatePolicy, deactivatePolicy: mocks.deactivatePolicy, resetToDefault: mocks.resetToDefault },
+  workflowActionPolicyApi: {
+    getPolicy: mocks.getPolicy, activatePolicy: mocks.activatePolicy, deactivatePolicy: mocks.deactivatePolicy,
+    resetToDefault: mocks.resetToDefault, getOptions: vi.fn().mockResolvedValue({ documentTypes: [] }),
+    listPolicies: vi.fn().mockResolvedValue([]), listPoliciesPaged: vi.fn(),
+  },
 }));
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => ({ showToast: mocks.toast }) }));
 vi.mock("@/hooks/usePermissions", () => ({ usePermissions: () => ({ hasPermissionAlias: () => mocks.canManage.value }) }));
@@ -36,6 +40,39 @@ const renderAt = () =>
 afterEach(() => { cleanup(); mocks.canManage.value = true; Object.values(mocks).forEach((m) => typeof m === "function" && (m as ReturnType<typeof vi.fn>).mockReset()); });
 
 const openTab = (name: RegExp) => fireEvent.click(screen.getByRole("tab", { name }));
+
+it("retains the latest policy when the previous route resolves last", async () => {
+  let finish!: (value: ReturnType<typeof policy>) => void;
+  mocks.getPolicy.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }))
+    .mockResolvedValueOnce(policy({ id: "p2", actionLabel: "New action" }));
+  render(<MemoryRouter initialEntries={["/p/p1"]}><BreadcrumbProvider>
+    <Link to="/p/p2">Next policy</Link>
+    <Routes><Route path="/p/:id" element={<TransitionPolicyDetailView />} /></Routes>
+  </BreadcrumbProvider></MemoryRouter>);
+  fireEvent.click(screen.getByText("Next policy"));
+  await screen.findByDisplayValue("New action");
+  await act(async () => { finish(policy()); });
+  expect(screen.queryByDisplayValue("Add Session")).toBeNull();
+  expect(screen.getByDisplayValue("New action")).toBeTruthy();
+});
+
+it("drops old transition policies on a failed filter request", async () => {
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  try {
+    const { workflowActionPolicyApi } = await import("@/features/security-authorization/api/workflowActionPolicy");
+    const list = vi.mocked(workflowActionPolicyApi.listPoliciesPaged);
+    list.mockResolvedValueOnce({ data: [policy()], pagination: { total: 1, totalPages: 1 } } as never);
+    const { WorkflowTransitionsView } = await import("../WorkflowTransitionsView");
+    render(<MemoryRouter><BreadcrumbProvider><WorkflowTransitionsView /></BreadcrumbProvider></MemoryRouter>);
+    await screen.findAllByText("Add Session");
+    list.mockRejectedValueOnce(new Error("offline"));
+    fireEvent.change(screen.getAllByPlaceholderText(/Search policies/)[0], { target: { value: "zzz" } });
+    await waitFor(() => expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ message: "Failed to load policies." })));
+    expect(screen.queryByText("Add Session")).toBeNull();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
 
 it("is a read-only page titled Transition Policy Details with the policy on three tabs", async () => {
   mocks.getPolicy.mockResolvedValue(policy());

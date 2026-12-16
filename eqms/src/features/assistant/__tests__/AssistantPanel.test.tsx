@@ -1,4 +1,5 @@
 import React from "react";
+import { AssistantHistory } from "../AssistantHistory";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { MemoryRouter } from "react-router-dom";
@@ -135,6 +136,31 @@ describe("Assistant panel", () => {
     expect(screen.queryByText("one")).toBeNull();
     type("three");
     await waitFor(() => expect(state.ask).toHaveBeenLastCalledWith("three", { conversationId: null, images: [], files: [] }));
+  });
+
+  it("ignores an earlier conversation arriving after New conversation", async () => {
+    let finish!: (rows: typeof stored) => void;
+    const pending = new Promise<typeof stored>((resolve) => { finish = resolve; });
+    state.conversations.mockImplementation(params => Promise.resolve(params.latest ? { data: [] } : {
+      ...listed, data: [{ ...listed.data[0], title: "Earlier discussion" }],
+    }));
+    state.turns.mockReturnValue(pending);
+    render(<Panel />);
+    fireEvent.click(screen.getByRole("button", { name: "Recent conversations" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Earlier discussion/ }));
+    expect(state.turns).toHaveBeenCalledWith("c9");
+    fireEvent.click(screen.getByRole("button", { name: "New conversation" }));
+    await act(async () => { finish(stored); await pending; });
+    expect(screen.queryByText(/only answer questions about using/)).toBeNull();
+  });
+
+  it("drops earlier results when a new history search fails", async () => {
+    state.conversations.mockResolvedValueOnce(listed).mockRejectedValueOnce(new Error("Offline"));
+    render(<AssistantHistory current={null} onOpen={vi.fn()} onDeleted={vi.fn()} />);
+    await screen.findByText("publish a document");
+    fireEvent.change(screen.getByPlaceholderText("Search conversations"), { target: { value: "xyz" } });
+    await screen.findByText("Try again");
+    expect(screen.queryByText("publish a document")).toBeNull();
   });
 
   it("opens an earlier conversation from the history", async () => {

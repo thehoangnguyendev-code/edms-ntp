@@ -23,7 +23,7 @@ import {
   type WorkflowRoleCatalogSummary,
 } from "@/api/settings";
 import type { User } from "@/types/userManagement.types";
-import { IconPencilMinus, IconUserKey } from "@tabler/icons-react";
+import { IconInfoCircle, IconPencilMinus, IconUserKey } from "@tabler/icons-react";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useAuth } from "@/contexts/AuthContext";
 import { EditAccessProfilesModal } from "@/features/security-authorization/user-management/profile/components/EditAccessProfilesModal";
@@ -372,7 +372,7 @@ const ExistingModeSecurityTab: React.FC<ExistingModeProps> = ({
         className="h-7 w-7 sm:h-8 sm:w-8 inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition-colors"
         title={tr("View Access Profile Details")}
       >
-        <Eye className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+        <IconInfoCircle className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
       </button>
     ),
   }));

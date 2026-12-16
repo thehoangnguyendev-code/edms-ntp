@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { ChevronRight, Download, ExternalLink, Eye, Link2, Lock } from "lucide-react";
+import { ChevronRight, Link2, Lock } from "lucide-react";
 import { Badge } from "@/components/ui/badge/Badge";
 import { Button } from "@/components/ui/button/Button";
 import { Drawer } from "@/components/ui/drawer/Drawer";
@@ -55,17 +55,17 @@ export function TrainingMaterialsReader({ items, lockedNote, emptyText, onPrevie
 
   const buttons = (m: MaterialItem, tall: string) => {
     if (m.removedAt) return null;
-    const main = m.linkUrl ? { label: "Open", icon: ExternalLink, run: () => open(m) } : canPreview(m) ? { label: "Preview", icon: Eye, run: () => onPreview?.(m) } : null;
+    const main = m.linkUrl ? { label: "Open", run: () => open(m) } : canPreview(m) ? { label: "Preview", run: () => onPreview?.(m) } : null;
     return (
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-1">
         {main && (
           <Button size="sm" className={tall} onClick={main.run}>
-            <main.icon className="mr-1.5 h-4 w-4" aria-hidden="true" />{main.label}
+            {main.label}
           </Button>
         )}
         {canDownload(m) && (
           <Button size="sm" variant={main ? "outline-emerald" : "default"} className={`${tall} ${main ? "" : "col-span-2 lg:col-span-1"}`} onClick={() => onDownload?.(m)}>
-            <Download className="mr-1.5 h-4 w-4" aria-hidden="true" />{tr("Download")}
+            {tr("Download")}
           </Button>
         )}
       </div>

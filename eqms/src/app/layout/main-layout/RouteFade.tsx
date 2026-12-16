@@ -4,6 +4,7 @@ import { motion, useAnimationControls, useReducedMotion } from "framer-motion";
 interface RouteFadeProps {
   /** Changes when the person goes to another page; the page fades in each time. */
   routeKey: string;
+  disabled?: boolean;
   className?: string;
   children: React.ReactNode;
 }
@@ -15,20 +16,23 @@ interface RouteFadeProps {
  * Only opacity is animated (no transform: that would trap the fixed elements of the page inside this box). Nothing runs for
  * people who ask their system for reduced motion, and not for the first page of a visit.
  */
-export const RouteFade: React.FC<RouteFadeProps> = ({ routeKey, className, children }) => {
+export const RouteFade: React.FC<RouteFadeProps> = ({ routeKey, disabled, className, children }) => {
   const controls = useAnimationControls();
   const reduceMotion = useReducedMotion();
-  const isFirstRoute = useRef(true);
+  const previousRoute = useRef(routeKey);
 
   useLayoutEffect(() => {
-    if (isFirstRoute.current) {
-      isFirstRoute.current = false;
+    const changed = previousRoute.current !== routeKey;
+    previousRoute.current = routeKey;
+    if (disabled || reduceMotion) {
+      controls.stop();
+      controls.set({ opacity: 1 });
       return;
     }
-    if (reduceMotion) return;
+    if (!changed) return;
     controls.set({ opacity: 0 });
     void controls.start({ opacity: 1, transition: { duration: 0.18, ease: "easeOut" } });
-  }, [routeKey, reduceMotion, controls]);
+  }, [routeKey, disabled, reduceMotion, controls]);
 
   return (
     <motion.div animate={controls} className={className}>

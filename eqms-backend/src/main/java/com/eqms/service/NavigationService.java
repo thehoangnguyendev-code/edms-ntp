@@ -194,7 +194,7 @@ public class NavigationService {
                 records.add(new NavigationItemResponse("training-compliance", "Training Compliance", null, "/training-management/compliance", false, null));
                 records.add(new NavigationItemResponse("training-number-allocation-log", "Training Number Allocation Log", null, "/training-management/number-allocation-log", false, null));
             }
-            if (hasPermission(normalizedPermissions, "training.record.export")) {
+            if (hasPermission(normalizedPermissions, "training.record.export") || hasPermission(normalizedPermissions, "training.record.approve")) {
                 records.add(new NavigationItemResponse("training-record-exports", "Training Record Exports", null, "/training-management/record-exports", false, null));
             }
             if (hasPermission(normalizedPermissions, "training.activity.view")) {

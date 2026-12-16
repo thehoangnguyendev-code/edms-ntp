@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { IconPencil, IconPencilMinus } from "@tabler/icons-react";
 import { PageHeader } from "@/components/ui/page/PageHeader";
@@ -12,6 +12,7 @@ import { TablePagination } from "@/components/ui/table/TablePagination";
 import { useToast } from "@/components/ui/toast/Toast";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useTableDragScroll } from "@/hooks/useTableDragScroll";
+import { useTableRequest } from "@/hooks/useTableRequest";
 import { useServerTable } from "@/hooks/useServerTable";
 import { ReportListToolbar, type ReportSelectFilter } from "@/components/table/ReportListToolbar";
 import { Input, Textarea } from "@/components/training/trainingFields";
@@ -61,18 +62,13 @@ export function TrainingCodeRulesView() {
   const canManage = hasPermission("training.settings.manage");
   const [entity, setEntity] = useState("");
   const [changed, setChanged] = useState("");
-  const [error, setError] = useState("");
   const [editing, setEditing] = useState<{ rule: TrainingCodeRule; pattern: string; reason: string }>();
   const [example, setExample] = useState<{ text: string; error: string }>({ text: "", error: "" });
   const [saving, setSaving] = useState(false);
 
-  const fetcher = useCallback(
-    (params: Record<string, string | number | boolean | undefined>) => trainingCodeRulesApi.list(params).catch((e) => { setError(trainingError(e)); throw e; }),
-    [],
-  );
+  const { fetcher, error } = useTableRequest(trainingCodeRulesApi.list, trainingError);
   const extraParams = useMemo(() => ({ entity: entity || undefined, changed: changed || undefined }), [entity, changed]);
   const table = useServerTable<TrainingCodeRule>({ persistKey: "training.codeRules", fetcher, defaultSortBy: "entity", extraParams, initialItemsPerPage: 10, syncToUrl: false });
-  useEffect(() => setError(""), [table.items]);
   const rows: RuleRow[] = table.items.map((r) => ({ ...r, id: r.entity }));
 
   // The example is asked from the server while the pattern is typed, so what is shown is what the server would write.

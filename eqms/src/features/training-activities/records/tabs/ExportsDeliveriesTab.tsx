@@ -1,9 +1,10 @@
-import { useCallback, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { usePersistedState } from "@/hooks/usePersistedState";
 import { Badge } from "@/components/ui/badge/Badge";
 import { DataTable, useCustomColumnLayout, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { TablePagination } from "@/components/ui/table/TablePagination";
+import { useTableRequest } from "@/hooks/useTableRequest";
 import { useServerTable } from "@/hooks/useServerTable";
 import { ReportListToolbar, type ReportSelectFilter } from "@/components/table/ReportListToolbar";
 import { trainingRecordDeliveriesApi, trainingError, type TrainingRecordDelivery } from "@/api/trainingActivities";
@@ -20,8 +21,7 @@ const KIND_LABEL: Record<string, string> = localized({ PRINTED: "Printed", EMAIL
 export function ExportsDeliveriesTab() {
   const [kind, setKind] = usePersistedState("training.exports.deliveries.kind", "");
   const [year, setYear] = usePersistedState("training.exports.deliveries.year", "");
-  const [error, setError] = useState("");
-  const fetcher = useCallback((params: Record<string, string | number | boolean | undefined>) => trainingRecordDeliveriesApi.list(params).catch((e) => { setError(trainingError(e)); throw e; }), []);
+  const { fetcher, error } = useTableRequest(trainingRecordDeliveriesApi.list, trainingError);
   const extra = useMemo(() => ({ kind: kind || undefined, year: year || undefined }), [kind, year]);
   const table = useServerTable<TrainingRecordDelivery>({ persistKey: "training.exports.deliveries", liveTypes: ["TRAINING"], fetcher, defaultSortBy: "doneAt", defaultSortDirection: "desc", extraParams: extra, initialItemsPerPage: 10, syncToUrl: false });
   const sorted = (key: string) => ({ direction: table.sortConfig.key === key ? table.sortConfig.direction : undefined, onSort: () => table.handleSort(key) });

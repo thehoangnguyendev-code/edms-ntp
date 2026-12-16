@@ -461,8 +461,13 @@ public class TrainingDocumentIntegrationService implements TrainingRevisionHooks
 
     /** SOP.0003 5.3.6: the drafting department trains a first version, also for the related departments; otherwise the head of the unit trains their own unit. */
     private Object proposedTrainer(Map<String, Object> activity, Map<String, Object> department) {
-        if (!"NEW_SOP".equals(activity.get("kind_reason"))) return department.get("head_id");
-        return jdbc.queryForList("select u.id from departments d join app_users u on u.id = d.department_head_id and u.status = 'Active' where d.id = ?", UUID.class, activity.get("organizer_department_id"))
+        Object head = "NEW_SOP".equals(activity.get("kind_reason"))
+                ? jdbc.queryForList("select u.id from departments d join app_users u on u.id = d.department_head_id and u.status = 'Active' where d.id = ?", UUID.class, activity.get("organizer_department_id"))
+                        .stream().findFirst().orElse(null)
+                : department.get("head_id");
+        if (head != null) return head;
+        // no head: the person who drafted the document is proposed (SOP.0003 5.1; TRAINING-OPEN-QUESTIONS-2026-12-16, Q3)
+        return jdbc.queryForList("select u.id from documents d join app_users u on u.id = d.author_user_id and u.status = 'Active' where d.id = ?", UUID.class, activity.get("document_id"))
                 .stream().findFirst().orElse(null);
     }
 

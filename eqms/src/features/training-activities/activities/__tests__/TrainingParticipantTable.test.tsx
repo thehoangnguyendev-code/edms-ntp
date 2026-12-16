@@ -70,3 +70,17 @@ it("a refresh that only follows a change of the activity keeps the rows on the s
   finish({ data: [{ id: "a", fullName: "Anne" }, { id: "b", fullName: "Bao" }], pagination: { total: 2, totalPages: 1 } });
   expect(await screen.findByText("Bao")).toBeTruthy();
 });
+it("the single list with filters asks the server for one answer and sends the attendance and the kind of person chosen", async () => {
+  api.participantPage.mockResolvedValue({ data: [{ id: "a", fullName: "Anne" }], pagination: { total: 1, totalPages: 1 } });
+  render(<TrainingParticipantTable activityId="activity-f" group="ALL" title="Participants" filterable columns={[{ id: "name", header: "Name", cell: p => p.fullName }]} refreshToken={1} />);
+  await screen.findByText("Anne");
+  expect(api.participantPage).toHaveBeenLastCalledWith("activity-f", expect.objectContaining({ group: "ALL", attendance: undefined }));
+  fireEvent.click(screen.getByRole("combobox", { name: "Attendance" }));
+  fireEvent.click(await screen.findByRole("option", { name: "Absent" }));
+  await waitFor(() => expect(api.participantPage).toHaveBeenLastCalledWith("activity-f", expect.objectContaining({ group: "ALL", attendance: "ABSENT", page: 1 })));
+  fireEvent.click(screen.getByRole("combobox", { name: "Kind of person" }));
+  fireEvent.click(await screen.findByRole("option", { name: "Outside persons" }));
+  await waitFor(() => expect(api.participantPage).toHaveBeenLastCalledWith("activity-f", expect.objectContaining({ group: "OUTSIDE", attendance: "ABSENT" })));
+  fireEvent.change(screen.getByRole("textbox", { name: "Search Participants" }), { target: { value: "quality" } });
+  await waitFor(() => expect(api.participantPage).toHaveBeenLastCalledWith("activity-f", expect.objectContaining({ search: "quality", page: 1 })));
+});

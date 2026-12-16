@@ -63,8 +63,12 @@ const snapshotOf = (value: { code: string; name: string; separator: string; desc
  * a numbered list with arrows to reorder, and a preview. The server checks every rule again on save.
  */
 export function ReportNameFormatEditView() {
-  const denyAccess = useDenyAccess();
   const { id = "new" } = useParams();
+  return <ReportNameFormatEditor key={id} id={id} />;
+}
+
+function ReportNameFormatEditor({ id }: { id: string }) {
+  const denyAccess = useDenyAccess();
   const create = id === "new";
   const navigate = useNavigate();
   const { showToast } = useToast();
@@ -153,7 +157,7 @@ export function ReportNameFormatEditView() {
   })();
 
   const isDirty = baseline === null ? Boolean(code.trim() || name.trim() || description.trim()) : snapshotOf({ code, name, separator, description, parts }) !== baseline;
-  const canSubmit = !problem && isDirty && !saving;
+  const canSubmit = !loading && !loadError && (create || !!stored) && !problem && isDirty && !saving;
 
   // Back and the breadcrumb ask first when there is a change that was not saved (also the sidebar and a reload); the move after a successful Save is not a leave.
   const { go, modal: leaveModal } = useLeaveGuard(isDirty, "Report Name Format", "the list");

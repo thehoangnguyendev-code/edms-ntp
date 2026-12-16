@@ -224,13 +224,19 @@ export const KnowledgeExplorerView: React.FC = () => {
     return () => { alive = false; };
   }, [nav, activeHierarchyId, browseVersion, page, pageSize, sort, sortDir, showToast]);
 
+  const submitSearch = useCallback(() => {
+    const trimmed = searchInput.trim();
+    const next = trimmed.length >= MIN_SEARCH_LENGTH ? trimmed : "";
+    if (next !== searchTerm) {
+      setPage(1);
+      setSearchTerm(next);
+    }
+  }, [searchInput, searchTerm]);
+
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      const trimmed = searchInput.trim();
-      setSearchTerm(trimmed.length >= MIN_SEARCH_LENGTH ? trimmed : "");
-    }, SEARCH_DEBOUNCE_MS);
+    const timer = window.setTimeout(submitSearch, SEARCH_DEBOUNCE_MS);
     return () => window.clearTimeout(timer);
-  }, [searchInput]);
+  }, [submitSearch]);
 
   useEffect(() => {
     const collection = nav.kind === "smart" && nav.key !== "subscribed" ? nav.key : undefined;
@@ -647,7 +653,7 @@ export const KnowledgeExplorerView: React.FC = () => {
             onUp={goUp}
             onCrumb={go}
             onSearch={setSearchInput}
-            onSubmitSearch={() => { const typed = searchInput.trim(); if (typed.length >= MIN_SEARCH_LENGTH) setSearchTerm(typed); }}
+            onSubmitSearch={submitSearch}
             onOpenSuggestion={openKnowledgeSuggestion}
             onSort={(value) => chooseSort(value)}
             onView={(mode) => { setViewMode(mode); writeStored(VIEW_STORAGE_KEY, mode); }}

@@ -1,5 +1,5 @@
 import "@/features/report/testing/browserStubs";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/components/ui/toast/Toast";
@@ -122,4 +122,43 @@ it("a copy opens with the layout of the row and a name that says it is a copy", 
   expect(await screen.findByDisplayValue("Standard copy")).toBeInTheDocument();
   expect(reportAppearanceApi.get).toHaveBeenCalledWith("a1");
   expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+});
+
+it("keeps the latest source and layout together when a previous request finishes late", async () => {
+  const api = vi.mocked(reportAppearanceApi);
+  let finish!: () => void;
+  api.list.mockResolvedValue({ data: [{ ...loaded, name: "Alpha" }, { ...loaded, id: "a2", name: "Beta" }], pagination: { page: 1, totalPages: 1, total: 2, limit: 100 } } as never);
+  api.get.mockImplementationOnce(() => new Promise(resolve => {
+    finish = () => resolve({ ...loaded, appearance: { ...loaded.appearance, header: "Alpha header" } } as never);
+  })).mockResolvedValueOnce({ ...loaded, appearance: { ...loaded.appearance, header: "Beta header" } } as never);
+  renderView("/settings/report-appearance/new");
+  const choose = async (name: string) => {
+    fireEvent.click(await screen.findByRole("combobox", { name: /Start from/ }));
+    fireEvent.click(await screen.findByRole("option", { name }));
+  };
+  fireEvent.change(await screen.findByLabelText(/^Appearance Name/), { target: { value: "Site" } });
+  await choose("Alpha");
+  expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+  await choose("Beta");
+  await screen.findByDisplayValue("Beta header");
+  await act(async () => finish());
+  expect(screen.getByLabelText("Appearance header")).toHaveValue("Beta header");
+  expect(screen.getByRole("combobox", { name: /Start from/ })).toHaveTextContent("Beta");
+  expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+  api.create.mockResolvedValue({ ...loaded, id: "created" } as never);
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Create" }));
+  await waitFor(() => expect(api.create).toHaveBeenCalledWith("Site", expect.objectContaining({ header: "Beta header" }), "a2"));
+});
+
+it("preserves the draft if a new starting layout fails to load", async () => {
+  vi.mocked(reportAppearanceApi.list).mockResolvedValue({ data: [loaded], pagination: { page: 1, totalPages: 1, total: 1, limit: 100 } } as never);
+  vi.mocked(reportAppearanceApi.get).mockRejectedValueOnce(new Error("offline"));
+  renderView("/settings/report-appearance/new");
+  fireEvent.change(await screen.findByLabelText("Appearance header"), { target: { value: "Draft" } });
+  fireEvent.click(screen.getByRole("combobox", { name: /Start from/ }));
+  fireEvent.click(await screen.findByRole("option", { name: "Standard" }));
+  await waitFor(() => expect(screen.getByRole("combobox", { name: /Start from/ })).toHaveTextContent("Standard layout (blank)"));
+  expect(screen.getByLabelText("Appearance header")).toHaveValue("Draft");
+  expect(screen.getByLabelText("Appearance header")).toBeEnabled();
 });

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { IconInfoCircle, IconPencilMinus, IconToggleLeft, IconToggleRight } from "@tabler/icons-react";
 import { PageHeader } from "@/components/ui/page/PageHeader";
@@ -13,6 +13,7 @@ import { useToast } from "@/components/ui/toast/Toast";
 import { DataTable, useCustomColumnLayout, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { TablePagination } from "@/components/ui/table/TablePagination";
+import { useTableRequest } from "@/hooks/useTableRequest";
 import { useServerTable } from "@/hooks/useServerTable";
 import { ReportListToolbar, type ReportSelectFilter } from "@/components/table/ReportListToolbar";
 import { ROUTES } from "@/config/routes";
@@ -44,11 +45,7 @@ export function TrainingAnnexView() {
   const [enabling, setEnabling] = useState<{ row: TrainingAnnexRow; versions: TrainingFormTemplate[]; chosen: string; sign: boolean }>();
   const [disabling, setDisabling] = useState<{ row: TrainingAnnexRow; template?: TrainingFormTemplate; reason: string }>();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const fetcher = useCallback(
-    (params: Record<string, string | number | boolean | undefined>) => trainingAnnexApi.page(params).catch((e) => { setError(trainingError(e)); throw e; }),
-    [],
-  );
+  const { fetcher, error } = useTableRequest(trainingAnnexApi.page, trainingError);
   const extra = useMemo(() => ({ status: status || undefined }), [status]);
   const table = useServerTable<TrainingAnnexRow>({ persistKey: "training.annex", fetcher, defaultSortBy: "code", extraParams: extra, initialItemsPerPage: 10, syncToUrl: false });
   const sorted = (key: string) => ({ direction: table.sortConfig.key === key ? table.sortConfig.direction : undefined, onSort: () => table.handleSort(key) });

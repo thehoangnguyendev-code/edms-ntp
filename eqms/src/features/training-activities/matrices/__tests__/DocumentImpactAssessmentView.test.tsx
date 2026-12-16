@@ -51,12 +51,20 @@ describe("DocumentImpactAssessmentView", () => {
     expect(params.sortBy).toBeFalsy();
   });
 
-  it("has no 'Waiting for me' button: what the department can act on is a filter and a column", async () => {
+  it("has the 'Waiting for me' tab like the other lists: it asks the server for the own department's waiting lines", async () => {
+    render(<MemoryRouter><DocumentImpactAssessmentView /></MemoryRouter>);
+    await screen.findByText("SOP.10292");
+    fireEvent.click(screen.getByRole("tab", { name: /Waiting for me/ }));
+
+    await waitFor(() => expect(api.documentImpactAssessments.mock.calls.at(-1)![0]).toMatchObject({ waitingForMe: true, departmentId: "d1" }));
+    expect(screen.getByRole("tab", { name: /All Document Impact Assessments/ })).toBeTruthy();
+  });
+
+  it("says what is left to do in a filter and a column", async () => {
     api.documentImpactAssessments.mockResolvedValue(page([{ ...row, nextAction: "ASSESS" }]));
     render(<MemoryRouter><DocumentImpactAssessmentView /></MemoryRouter>);
     await screen.findByText("SOP.10292");
 
-    expect(screen.queryByRole("button", { name: /Waiting for me/ })).toBeNull();
     expect(screen.getAllByText("Action Needed").length).toBeGreaterThan(0);
     expect(screen.getByText("Assess the impact")).toBeTruthy();
   });

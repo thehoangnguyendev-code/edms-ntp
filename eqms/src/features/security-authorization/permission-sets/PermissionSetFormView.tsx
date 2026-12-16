@@ -31,10 +31,14 @@ const textareaClass =
   "w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500 transition-colors placeholder:text-slate-400 resize-none";
 
 export const PermissionSetFormView: React.FC = () => {
+  const { id } = useParams<{ id: string }>();
+  return <PermissionSetForm key={id} id={id} />;
+};
+
+function PermissionSetForm({ id }: { id?: string }) {
   const navigate = useNavigate();
   const location = useLocation();
   const denyAccess = useDenyAccess();
-  const { id } = useParams<{ id: string }>();
   const { showToast } = useToast();
   const { requestSignature, signatureModal } = useSecurityESign();
   const isEdit = Boolean(id);
@@ -55,15 +59,18 @@ export const PermissionSetFormView: React.FC = () => {
   const [submitted, setSubmitted] = useState(false);
 
   // Leaving with a change that was not saved asks first (Back, the breadcrumb, the sidebar, a reload); the move after a successful Save is not a leave.
-  const { isDirty } = useFormDirty({ name, code, description, active, permissions: [...selectedCodes].sort() }, !(isEdit && loadingSource));
+  const { isDirty } = useFormDirty({ name, code, description, active, permissions: [...selectedCodes].sort() }, !isEdit || (!!source && !loadingSource));
   const { go, modal: leaveModal } = useLeaveGuard(isDirty, isEdit ? tr("Edit Shared Permission Set") : tr("New Shared Permission Set"), "the previous page");
 
+  const [attempt, retry] = React.useReducer((value: number) => value + 1, 0);
   useEffect(() => {
     if (!isEdit || !id) return;
+    let current = true;
     setLoadingSource(true);
     settingsApi
       .getPermissionSet(id)
       .then((ps) => {
+        if (!current) return;
         setSource(ps);
         setName(ps.name);
         setCode(ps.code);
@@ -71,9 +78,10 @@ export const PermissionSetFormView: React.FC = () => {
         setActive(ps.active);
         setSelectedCodes(new Set(ps.permissionCodes));
       })
-      .catch((e) => { if (!denyAccess(e)) showToast({ type: "error", message: "Failed to load permission set" }); })
-      .finally(() => setLoadingSource(false));
-  }, [id, isEdit, showToast]);
+      .catch((e) => { if (current && !denyAccess(e)) showToast({ type: "error", message: "Failed to load permission set" }); })
+      .finally(() => { if (current) setLoadingSource(false); });
+    return () => { current = false; };
+  }, [id, isEdit, showToast, attempt]);
 
   const handleBack = () => navigateBack(go, location.state, ROUTES.SECURITY.PERMISSION_SETS);
 
@@ -138,6 +146,13 @@ export const PermissionSetFormView: React.FC = () => {
   if (isEdit && loadingSource) {
     return <FullPageLoading text="Loading permission set..." />;
   }
+  if (isEdit && !source) return (
+    <div role="alert" className="flex flex-wrap items-center gap-3">
+      {tr("Unable to load data. Please try again.")}
+      <Button variant="outline" onClick={handleBack}>{tr("Back")}</Button>
+      <Button onClick={() => retry()}>{tr("Retry")}</Button>
+    </div>
+  );
 
   const isSystemLocked = isEdit && source?.system;
 

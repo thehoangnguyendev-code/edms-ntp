@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 
 const get = vi.fn();
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
@@ -18,6 +18,18 @@ const exam = {
 
 describe("Test in the system block", () => {
   beforeEach(() => get.mockResolvedValue(exam));
+
+  it("keeps the current activity's questions when the first request finishes last", async () => {
+    let finish!: (data: typeof exam) => void;
+    get.mockImplementationOnce(() => new Promise<typeof exam>(resolve => { finish = resolve; }))
+      .mockResolvedValue({ ...exam, questions: [{ ...exam.questions[0], prompt: "Current question" }] });
+    const { rerender } = render(<TrainingExamBlock activityId="a" />);
+    rerender(<TrainingExamBlock activityId="b" />);
+    expect(await screen.findByText(/Current question/)).toBeTruthy();
+    await act(async () => { finish(exam); });
+    expect(screen.getByText(/Current question/)).toBeTruthy();
+    expect(screen.queryByText(/Which area needs/)).toBeNull();
+  });
 
   it("marks the right answer for a person who may see the key", async () => {
     render(<TrainingExamBlock activityId="a1" />);

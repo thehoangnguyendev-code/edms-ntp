@@ -21,6 +21,10 @@ import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 /** One specimen signature (FRM.0007): the facts, what can be done with it, and every version of the specimen signature of the person under the footer buttons. */
 export function TrainingSpecimenDetailView() {
   const { specimenId = "" } = useParams();
+  return <SpecimenContent key={specimenId} specimenId={specimenId} />;
+}
+
+function SpecimenContent({ specimenId }: { specimenId: string }) {
   const navigate = useNavigate();
   const [specimen, setSpecimen] = useState<TrainingSpecimen>();
   const [error, setError] = useState("");

@@ -26,6 +26,8 @@ import { useTrainingRowMenu } from "@/components/training/useTrainingRowMenu";
 import { STATUS_COLOR, STATUS_LABEL, statusChange, trainingBreadcrumbs, TRAINING_PAGES, when } from "@/utils/labels/trainingLabels";
 import { tr, trFormat } from "@/i18n";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
+import { WaitingTabsFrame } from "@/components/ui/tabs/WaitingTabsFrame";
+import { useWaitingForMe } from "@/hooks/useWaitingForMe";
 
 /** What is left to do on a line, in words; the server sends the machine value. */
 export const NEXT_ACTION_LABEL: Record<string, string> = {
@@ -73,7 +75,9 @@ function DocumentImpactAssessment({ ownDepartmentId, canSeeAll }: { ownDepartmen
   const [departments, setDepartments] = useState<{ label: string; value: string }[]>([]);
   const [chosenDepartmentId, setDepartmentId] = useState(startDepartment);
   // DEC-TRAINING-2026-12-01-02: every department can be chosen to look at its lines; what a line opens is up to the server (canOpen)
-  const departmentId = chosenDepartmentId;
+  // "Waiting for me" is about the person's own department (what the menu number counts), so the Department filter shows it and is locked there
+  const waiting = useWaitingForMe("training-document-impact-assessment", () => table.setCurrentPage(1));
+  const departmentId = waiting.on ? ownDepartmentId : chosenDepartmentId;
   const [activityStatus, setActivityStatus] = usePersistedState("training.documentImpactAssessment.activityStatus", "");
   const [error, setError] = useState("");
   const [assessing, setAssessing] = useState<{ row: TrainingImpactRow; context: TrainingImpactContext }>();
@@ -100,7 +104,7 @@ function DocumentImpactAssessment({ ownDepartmentId, canSeeAll }: { ownDepartmen
   const extra = useMemo(() => ({ departmentId: all ? undefined : departmentId || undefined, allDepartments: all || undefined, status: status || undefined, needs: needs || undefined, activityStatus: activityStatus || undefined }), [all, departmentId, status, needs, activityStatus]);
   const table = useServerTable<TrainingImpactRow>({ persistKey: "training.documentImpactAssessment.list", liveTypes: ["TRAINING"], fetcher,
     // no column is the default sort: the server lists what the department can still act on first, then the deviations, then what is done (a sort by the code of the status would put "DONE" first)
-    defaultSortBy: "", extraParams: extra, initialItemsPerPage: 10, syncToUrl: false });
+    defaultSortBy: "", extraParams: { ...extra, ...waiting.params }, initialItemsPerPage: 10, syncToUrl: false });
   const sorted = (key: string) => ({ direction: table.sortConfig.key === key ? table.sortConfig.direction : undefined, onSort: () => table.handleSort(key) });
 
   const open = async (row: TrainingImpactRow) => {
@@ -146,13 +150,14 @@ function DocumentImpactAssessment({ ownDepartmentId, canSeeAll }: { ownDepartmen
   ];
   const { layout, control } = useCustomColumnLayout("training.document.impact.assessment", columns, rowMenu.action);
   const filters: ReportSelectFilter[] = [
-    { id: "department", label: "Department", value: departmentId, options: canSeeAll ? [{ label: tr("All departments"), value: ALL_DEPARTMENTS }, ...departments] : departmentOptions(departments, ownDepartmentId), onChange: (v) => { setDepartmentId(v); table.setCurrentPage(1); } },
+    { id: "department", label: "Department", value: departmentId, disabled: waiting.on, options: canSeeAll ? [{ label: tr("All departments"), value: ALL_DEPARTMENTS }, ...departments] : departmentOptions(departments, ownDepartmentId), onChange: (v) => { setDepartmentId(v); table.setCurrentPage(1); } },
     {
       id: "needs", label: tr("Action Needed"), value: needs,
       // the same words as the column of that name: what the filter offers is what the column shows
       options: [{ label: "All", value: "" }, ...Object.entries(NEXT_ACTION_LABEL).map(([value, label]) => ({ label: tr(label), value }))],
       onChange: (v) => { setNeeds(v); table.setCurrentPage(1); },
     },
+    waiting.assignedFilter,
     { id: "activityStatus", label: tr("Training Status"), value: activityStatus, options: [{ label: tr("All statuses"), value: "" }, ...Object.entries(STATUS_LABEL).map(([value, label]) => ({ label, value }))], onChange: (v) => { setActivityStatus(v); table.setCurrentPage(1); } },
     { id: "status", label: "Impact", value: status, options: [{ label: "All", value: "" }, { label: tr("Not done yet"), value: "OPEN" }, ...Object.entries(IMPACT_LABEL).map(([value, label]) => ({ label, value }))], onChange: (v) => { setStatus(v); table.setCurrentPage(1); } },
   ];
@@ -186,11 +191,12 @@ function DocumentImpactAssessment({ ownDepartmentId, canSeeAll }: { ownDepartmen
     <div className="flex h-full w-full min-w-0 flex-1 flex-col gap-4 md:gap-6">
       <PageHeader title={TRAINING_PAGES.documentImpactAssessment.title} breadcrumbItems={trainingBreadcrumbs(navigate, "documentImpactAssessment")} />
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-      <ReportListToolbar
+      <WaitingTabsFrame waiting={waiting} allLabel={tr("All Document Impact Assessments")} ariaLabel={tr("Document Impact Assessment")} idPrefix="impact-assessments">
+      <ReportListToolbar framed={false}
         searchPlaceholder={tr("Search document or training number…")}
         search={table.searchQuery}
         onSearch={(v) => { table.setSearchQuery(v); table.setCurrentPage(1); }}
-        filters={filters} dates={[]} hasActiveFilters={Boolean(departmentId !== startDepartment || activityStatus || status || needs || table.searchQuery)}
+        filters={filters} dates={[]} hasActiveFilters={Boolean(chosenDepartmentId !== startDepartment || activityStatus || status || needs || table.searchQuery)}
         onClear={() => { setDepartmentId(startDepartment); setActivityStatus(""); setStatus(""); setNeeds(""); table.setSearchQuery(""); table.setCurrentPage(1); }}
         customControl={control}
       >
@@ -203,6 +209,7 @@ function DocumentImpactAssessment({ ownDepartmentId, canSeeAll }: { ownDepartmen
           pagination={table.totalItems > 0 ? <TablePagination currentPage={table.currentPage} totalPages={table.totalPages} totalItems={table.totalItems} itemsPerPage={table.itemsPerPage} onPageChange={table.setCurrentPage} onItemsPerPageChange={table.setItemsPerPage} /> : undefined}
         />
       </ReportListToolbar>
+      </WaitingTabsFrame>
       {rowMenu.node}
       {listLine && <RequiredPeopleDialog line={listLine} onClose={() => setListLine(undefined)} onChanged={() => table.reload()} />}
       <FormModal

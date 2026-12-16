@@ -18,6 +18,7 @@ import { useToast } from "@/components/ui/toast/Toast";
 import { usePortalDropdown } from "@/hooks/usePortalDropdown";
 import { useTableDragScroll } from "@/hooks/useTableDragScroll";
 import { usePermissions } from "@/hooks/usePermissions";
+import { useTableRequest } from "@/hooks/useTableRequest";
 import { useServerTable } from "@/hooks/useServerTable";
 import { ReportListToolbar, pickerDateToIso, type ReportSelectFilter } from "@/components/table/ReportListToolbar";
 import { myTrainingApi } from "@/api/myTraining";
@@ -57,18 +58,15 @@ export function TrainingRecordsTable({ mine }: { mine: boolean }) {
   const departments = useDepartmentNameOptions();
   const completedRange = useDateRange(`training.records.${scope}.completedRange`, "Completed Date Range");
   const recordedRange = useDateRange(`training.records.${scope}.recordedRange`, "Recorded Date Range");
-  const [error, setError] = useState("");
   const [voiding, setVoiding] = useState<{ record: TrainingRecord; reason: string; step: "reason" | "sign" }>();
   const [busy, setBusy] = useState(false);
 
-  const fetcher = useCallback(
+  const request = useCallback(
     (params: Record<string, string | number | boolean | undefined>) =>
-      (mine ? myTrainingApi.records(params) : trainingRecordsApi.list(params)).catch((e) => {
-        setError(trainingError(e));
-        throw e;
-      }),
+      (mine ? myTrainingApi.records(params) : trainingRecordsApi.list(params)),
     [mine],
   );
+  const { fetcher, error } = useTableRequest(request, trainingError);
   const extraParams = useMemo(() => (mine ? {
     method: method || undefined, result: result || undefined, recordState: recordState || undefined,
     fromDate: pickerDateToIso(from) || undefined, toDate: pickerDateToIso(to) || undefined,

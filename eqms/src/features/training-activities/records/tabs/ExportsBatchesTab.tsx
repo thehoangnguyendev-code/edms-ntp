@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { usePersistedState } from "@/hooks/usePersistedState";
 import { MoreVertical } from "lucide-react";
 import { IconBan, IconCheck, IconFileDownload } from "@tabler/icons-react";
@@ -13,6 +13,7 @@ import { TablePagination } from "@/components/ui/table/TablePagination";
 import { PortalDropdownMenu, DropdownMenuItem } from "@/components/ui/dropdown";
 import { useToast } from "@/components/ui/toast/Toast";
 import { usePortalDropdown } from "@/hooks/usePortalDropdown";
+import { useTableRequest } from "@/hooks/useTableRequest";
 import { useServerTable } from "@/hooks/useServerTable";
 import { ReportListToolbar, type ReportSelectFilter } from "@/components/table/ReportListToolbar";
 import { dictionaryApi } from "@/api/dictionary";
@@ -40,7 +41,6 @@ export function ExportsBatchesTab({ creating, setCreating }: { creating: boolean
   const [yearFilter, setYearFilter] = usePersistedState("training.exports.batches.yearFilter", "");
   const requestedRange = useDateRange("training.exports.batches.requested", "Requested Date Range");
   const generatedRange = useDateRange("training.exports.batches.generated", "Generated Date Range");
-  const [error, setError] = useState("");
   const [departments, setDepartments] = useState<{ label: string; value: string }[]>([]);
   const [departmentId, setDepartmentId] = usePersistedState("training.exports.batches.departmentId", "");
   const [year, setYear] = usePersistedState("training.exports.batches.year", String(new Date().getFullYear() - 1));
@@ -53,7 +53,7 @@ export function ExportsBatchesTab({ creating, setCreating }: { creating: boolean
   const [signApprove, setSignApprove] = useState<TrainingExportBatch>();
   const [rejecting, setRejecting] = useState<{ id: string; reason: string }>();
 
-  const fetcher = useCallback((params: Record<string, string | number | boolean | undefined>) => trainingBatchExportsApi.list(params).catch((e) => { setError(trainingError(e)); throw e; }), []);
+  const { fetcher, error } = useTableRequest(trainingBatchExportsApi.list, trainingError);
   const waiting = useWaitingForMe("training-record-exports", () => table.setCurrentPage(1), false);
   const extra = useMemo(() => ({
     status: status || undefined, departmentId: departmentFilter || undefined, year: yearFilter || undefined,
@@ -151,6 +151,7 @@ export function ExportsBatchesTab({ creating, setCreating }: { creating: boolean
   const { layout, control } = useCustomColumnLayout("training.record.export.batches", columns, action);
   const row = table.items.find((r) => r.id === menu.openId);
   const filters: ReportSelectFilter[] = [
+    { ...waiting.assignedFilter, disabled: false }, // one menu number covers both lists, so here the person's own queue is a plain filter, not a tab
     { id: "status", label: "Status", value: status, options: [{ label: "All", value: "" }, ...Object.entries(STATUS_LABEL).map(([value, label]) => ({ label, value }))], onChange: (v) => { setStatus(v); table.setCurrentPage(1); } },
     { id: "department", label: "Department", value: departmentFilter, options: [{ label: "All", value: "" }, ...departments], onChange: (v) => { setDepartmentFilter(v); table.setCurrentPage(1); } },
     { id: "year", label: tr("Up To End Of Year"), value: yearFilter, options: [{ label: "All", value: "" }, ...Array.from({ length: 8 }, (_x, i) => String(new Date().getFullYear() - i)).map((y) => ({ label: y, value: y }))], onChange: (v) => { setYearFilter(v); table.setCurrentPage(1); } },
@@ -159,7 +160,6 @@ export function ExportsBatchesTab({ creating, setCreating }: { creating: boolean
   return (
     <div className="space-y-4">
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-      {waiting.node}
       <ReportListToolbar searchPlaceholder={tr("Search department or reason…")} search={table.searchQuery} onSearch={(v) => { table.setSearchQuery(v); table.setCurrentPage(1); }}
         filters={filters} dates={resettingDates([requestedRange.filter, generatedRange.filter], () => table.setCurrentPage(1))}
         hasActiveFilters={Boolean(status || departmentFilter || yearFilter || requestedRange.isSet || generatedRange.isSet || table.searchQuery)}

@@ -1,4 +1,5 @@
-import React, { Suspense, lazy, useEffect, useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
+import { routeLazy as lazy, useProgressRoutes } from './routes/navigationProgress';
 import { Routes, Route, Navigate, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
 
@@ -252,10 +253,7 @@ export const AppRoutes: React.FC = () => {
   const location = useLocation();
   const navigationType = useNavigationType();
   const isAuthPath = AUTH_PATHS.has(location.pathname);
-  return (
-    // the last boundary: a page that loads its code outside any boundary of its own shows the loading indicator instead of failing
-    <Suspense fallback={<LoadingFallback />}>
-    <AnimatePresence mode="wait" initial={false} custom={{ type: navigationType, toAuth: isAuthPath }}>
+  const pages = (
     <Routes location={location} key={isAuthPath ? 'auth' : 'app'}>
       {/* ==================== PUBLIC ROUTES ==================== */}
       <Route path="/" element={<Navigate to={ROUTES.LOGIN} replace />} />
@@ -462,6 +460,12 @@ export const AppRoutes: React.FC = () => {
         <Route path="*" element={<UnderConstruction />} />
       </Route>
     </Routes>
+  );
+  useProgressRoutes(pages.props.children);
+  return (
+    <Suspense fallback={<LoadingFallback />}>
+    <AnimatePresence mode="wait" initial={false} custom={{ type: navigationType, toAuth: isAuthPath }}>
+      {pages}
     </AnimatePresence>
     </Suspense>
   );

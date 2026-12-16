@@ -80,12 +80,14 @@ describe("PersonnelAlertsTab", () => {
 
   it("asks for the reason once, in the signature, and sends both", async () => {
     api.dismiss.mockResolvedValue({});
-    renderTab(true);
+    const refreshed = vi.fn();
+    render(<MemoryRouter><PersonnelAlertsTab canManage onOpenReview={vi.fn()} onDismissed={refreshed} /></MemoryRouter>);
     await screen.findByText("Anne Tran");
     fireEvent.click(screen.getAllByRole("button", { name: "More actions" })[0]);
     fireEvent.click(await screen.findByText("Dismiss"));
     fireEvent.click(await screen.findByRole("button", { name: "Sign" }));
     await waitFor(() => expect(api.dismiss).toHaveBeenCalledWith("e1", "No training needed", "tok"));
+    await waitFor(() => expect(refreshed).toHaveBeenCalledTimes(1));
     expect(screen.queryByRole("button", { name: "Continue to Signature" })).toBeNull();
   });
 
@@ -95,9 +97,11 @@ describe("PersonnelAlertsTab", () => {
     expect((await screen.findByRole("alert")).textContent).toBeTruthy();
   });
 
-  it("reports the number of open alerts to the page", async () => {
-    const seen = vi.fn();
-    render(<MemoryRouter><PersonnelAlertsTab canManage onOpenReview={vi.fn()} onCount={seen} /></MemoryRouter>);
-    await waitFor(() => expect(seen).toHaveBeenCalledWith(4));
+  it("recovers a page that no longer exists without losing the open filter", async () => {
+    api.list.mockResolvedValueOnce({ data: [], pagination: { page: 3, limit: 10, total: 4, totalPages: 1 } });
+    render(<MemoryRouter initialEntries={["/?page=3"]}><PersonnelAlertsTab canManage onOpenReview={vi.fn()} /></MemoryRouter>);
+    await screen.findByText("Anne Tran");
+    expect(api.list.mock.calls.map(([params]) => params.page)).toEqual([3, 1]);
+    expect(api.list.mock.calls[1][0].status).toBe("OPEN");
   });
 });

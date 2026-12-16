@@ -104,7 +104,7 @@ class UserManagementServicePermissionCatalogLifecycleTest {
         when(workflowActionPolicyRepository.findAllByRequiredPermissionCodeInAndActiveTrue(Set.of(referenced.getCode())))
                 .thenReturn(List.of(workflowPolicy(referenced.getCode())));
 
-        var page = service.getPermissionCatalogPaged(null, null, 1, 10, "code", "asc");
+        var page = service.getPermissionCatalogPaged(null, null, null, 1, 10, "code", "asc");
 
         assertEquals(1, page.data().size());
         PermissionCatalogFlatResponse item = page.data().get(0);
@@ -122,7 +122,7 @@ class UserManagementServicePermissionCatalogLifecycleTest {
         when(permissionRepository.findAll()).thenReturn(List.of(unreferenced));
         when(workflowActionPolicyRepository.findAllByRequiredPermissionCodeInAndActiveTrue(any())).thenReturn(List.of());
 
-        var page = service.getPermissionCatalogPaged(null, null, 1, 10, "code", "asc");
+        var page = service.getPermissionCatalogPaged(null, null, null, 1, 10, "code", "asc");
 
         assertEquals(1, page.data().size());
         assertNotNull(page.data().get(0).lifecycleUsages());
@@ -159,7 +159,7 @@ class UserManagementServicePermissionCatalogLifecycleTest {
         when(permissionRepository.findAll()).thenReturn(List.of(a, b));
         when(workflowActionPolicyRepository.findAllByRequiredPermissionCodeInAndActiveTrue(any())).thenReturn(List.of());
 
-        service.getPermissionCatalogPaged(null, null, 1, 10, "code", "asc");
+        service.getPermissionCatalogPaged(null, null, null, 1, 10, "code", "asc");
 
         org.mockito.Mockito.verify(workflowActionPolicyRepository, org.mockito.Mockito.times(1))
                 .findAllByRequiredPermissionCodeInAndActiveTrue(any());

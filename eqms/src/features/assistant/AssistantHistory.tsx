@@ -35,7 +35,12 @@ export const AssistantHistory: React.FC<{ current: string | null; onOpen: (id: s
       setPage({ number, total: found.pagination.totalPages });
       setState("ready");
     } catch {
-      if (request === latest.current) setState("failed");
+      if (request !== latest.current) return;
+      if (number === 1) {
+        setRows([]);
+        setPage({ number: 0, total: 0 });
+      }
+      setState("failed");
     }
   }, [query]);
 

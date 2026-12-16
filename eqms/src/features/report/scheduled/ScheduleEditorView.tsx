@@ -45,8 +45,12 @@ const blank = (): ReportScheduleDetail => ({
  * Scheduled Reports list. The server checks every rule again on save.
  */
 export function ScheduleEditorView() {
-  const denyAccess = useDenyAccess();
   const { id = "new" } = useParams();
+  return <ScheduleEditor key={id} id={id} />;
+}
+
+function ScheduleEditor({ id }: { id: string }) {
+  const denyAccess = useDenyAccess();
   const create = id === "new";
   const navigate = useNavigate();
   const { showToast } = useToast();
@@ -89,14 +93,16 @@ export function ScheduleEditorView() {
   const { isDirty, changed } = useFormDirty({ draft, reason }, !loading);
   const { go, modal: leaveModal } = useLeaveGuard(isDirty, title, "the list");
   const back = () => navigateBack(go, null, "/report/scheduled");
-  const canSave = canManage && !!draft.name.trim() && !!draft.definitionCode && (create || !!reason.trim());
+  const ready = !loading && (create || draft.id === id);
+  const canSave = ready && canManage && !!draft.name.trim() && !!draft.definitionCode && (create || !!reason.trim());
 
   const save = async () => {
+    if (!canSave || saving) return;
     setSaving(true);
     setError("");
     try {
-      if (draft.id) await reportsApi.updateSchedule(draft.id, draft.version, draft, reason);
-      else await reportsApi.createSchedule(draft);
+      if (create) await reportsApi.createSchedule(draft);
+      else await reportsApi.updateSchedule(draft.id, draft.version, draft, reason);
       showToast({ type: "success", title: tr("Schedule saved"), message: tr("The changes apply to future runs of the scheduled report.") });
       navigate("/report/scheduled");
     } catch (e) {
@@ -147,7 +153,7 @@ export function ScheduleEditorView() {
       )}
       {loading ? (
         <SectionLoading text="Loading report schedule…" />
-      ) : (
+      ) : !ready ? null : (
         <>
           <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
             <TabNav tabs={tabs} activeTab={activeTab} onChange={setActiveTab} layoutId="report-schedule-editor-tab" />

@@ -1,3 +1,4 @@
+import { expectLatestRoute } from "@/__tests__/expectLatestRoute";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -42,6 +43,13 @@ beforeEach(() => {
   api.revisions.mockResolvedValue(revisionPage);
 });
 afterEach(cleanup);
+
+it("keeps the current TrainingSpecimenDetailView when the previous request resolves last", async () => {
+  await expectLatestRoute(
+    <TrainingSpecimenDetailView />, "specimenId", api.get,
+    specimen({ id: "a" }), specimen({ id: "b", fullName: "Current record" }),
+  );
+});
 
 describe("TrainingSpecimenDetailView", () => {
   it("shows the facts of the version as a record to look up, with no step to confirm", async () => {

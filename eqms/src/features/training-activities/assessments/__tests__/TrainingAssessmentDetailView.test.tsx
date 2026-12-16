@@ -1,3 +1,4 @@
+import { expectLatestRoute } from "@/__tests__/expectLatestRoute";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { BreadcrumbProvider } from "@/contexts/BreadcrumbContext";
@@ -68,6 +69,13 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+it("keeps the current TrainingAssessmentDetailView when the previous request resolves last", async () => {
+  await expectLatestRoute(
+    <TrainingAssessmentDetailView />, "assessmentId", api.get,
+    detail({ id: "a", version: 4 }), detail({ id: "b", name: "Current record" }),
+  );
+});
+
 describe("distributePoints: the total score shared among the questions", () => {
   it("keeps the proportions and adds up to the total exactly", () => {
     expect(distributePoints([draftOf("1"), draftOf("1"), draftOf("2")], 8)).toEqual(["2", "2", "4"]);
@@ -87,7 +95,8 @@ describe("Training Assessment (APD.0009) in the library", () => {
     expect(await screen.findByText("Essay or multiple-choice test (APD.0009) (SOP default)")).toBeTruthy();
     expect(screen.queryByText(/Document \(for example/)).toBeNull();
     expect(screen.queryByText("Remarks")).toBeNull();
-    expect(screen.getAllByText("Draft").length).toBeGreaterThan(0);
+    // the steps come from their own request, which may answer after the page is on screen
+    expect((await screen.findAllByText("Draft")).length).toBeGreaterThan(0);
     expect(screen.getAllByText("Pending Approval").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Effective").length).toBeGreaterThan(0);
   });
@@ -250,11 +259,11 @@ describe("the flow of the assessment", () => {
     api.approve.mockResolvedValue(detail({ status: "EFFECTIVE", approvedByName: "Approver", approvedAt: "2026-10-24T08:00:00Z" }, { ...NO_CAPS, upgradeRevision: true }));
     renderPage("/training-management/assessments/d1/edit");
     expect((await screen.findAllByRole("button", { name: "Save Draft" })).length).toBe(1);
-    // save, submit and delete are at the foot of the page only; Preview is beside Back too
+    // every command is at the foot of the page only; the header has Back alone
     expect(screen.getAllByRole("button", { name: "Obsolete" }).length).toBe(1);
     expect(screen.queryByRole("button", { name: "Delete Draft" })).toBeNull();
     expect(screen.getAllByRole("button", { name: "Submit for Approval" }).length).toBe(1);
-    expect(screen.getAllByRole("button", { name: "Preview" }).length).toBe(2);
+    expect(screen.getAllByRole("button", { name: "Preview" }).length).toBe(1);
     expect(screen.queryByRole("button", { name: "Complete Approval" })).toBeNull();
     fireEvent.click(screen.getAllByRole("button", { name: "Submit for Approval" })[0]);
     await waitFor(() => expect(api.submit).toHaveBeenCalledWith("d1"));
@@ -266,7 +275,7 @@ describe("the flow of the assessment", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "Complete Approval" })[0]);
     fireEvent.click(await screen.findByRole("button", { name: "SIGN" }));
     await waitFor(() => expect(api.approve).toHaveBeenCalledWith("d1", "tok"));
-    expect((await screen.findAllByRole("button", { name: "Upgrade Revision" })).length).toBe(2);
+    expect((await screen.findAllByRole("button", { name: "Upgrade Revision" })).length).toBe(1);
     expect(screen.queryByRole("button", { name: "Complete Approval" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Submit for Approval" })).toBeNull();
   });
@@ -414,7 +423,7 @@ describe("the flow of the assessment", () => {
   it("Preview is also there for an effective version, which is read only", async () => {
     api.get.mockResolvedValue(detail({ status: "EFFECTIVE" }, { ...NO_CAPS, upgradeRevision: true }));
     renderPage("/training-management/assessments/d1");
-    expect((await screen.findAllByRole("button", { name: "Preview" })).length).toBe(2);
+    expect((await screen.findAllByRole("button", { name: "Preview" })).length).toBe(1);
   });
 });
 

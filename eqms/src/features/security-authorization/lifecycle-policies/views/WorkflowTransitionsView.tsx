@@ -132,7 +132,9 @@ export const WorkflowTransitionsView = React.forwardRef<WorkflowTransitionsViewH
     }
   }, [canView]);
 
+  const latestRequest = React.useRef(0);
   const loadData = useCallback(async () => {
+    const request = ++latestRequest.current;
     if (!canView) { setLoading(false); return; }
     setLoading(true);
     try {
@@ -153,18 +155,26 @@ export const WorkflowTransitionsView = React.forwardRef<WorkflowTransitionsViewH
         sortBy: sortKey,
         sortDir,
       });
+      if (request !== latestRequest.current) return;
       setPolicies(res.data ?? []);
       setTotalItems(res.pagination?.total ?? 0);
       setTotalPages(res.pagination?.totalPages ?? 1);
     } catch {
+      if (request !== latestRequest.current) return;
+      setPolicies([]);
+      setTotalItems(0);
+      setTotalPages(1);
       showToast({ type: "error", title: tr("Load Failed"), message: "Failed to load policies." });
     } finally {
-      setLoading(false);
+      if (request === latestRequest.current) setLoading(false);
     }
   }, [canView, currentPage, itemsPerPage, debouncedSearch, workflowFilter, actionFilter, statusFilter, docTypeFilter, activeFilter, systemFilter, createdFrom, createdTo, updatedFrom, updatedTo, sortKey, sortDir, showToast]);
 
   useEffect(() => { void loadOptions(); }, [loadOptions]);
-  useEffect(() => { void loadData(); }, [loadData]);
+  useEffect(() => {
+    void loadData();
+    return () => { latestRequest.current += 1; };
+  }, [loadData]);
 
   const handleSort = (key: SortKey) => {
     if (sortKey === key) setSortDir((d) => (d === "asc" ? "desc" : "asc"));

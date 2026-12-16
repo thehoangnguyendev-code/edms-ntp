@@ -2,6 +2,7 @@ import { navigateBack } from "@/lib/navigation/backNavigation";
 import { trFormat as __ariaTrFormat } from "@/i18n";
 import { sessionStarted, sessionNotStarted } from "@/api/trainingActivities";
 import { SessionEditDialog } from "@/features/training-activities/activities/components/SessionEditDialog";
+import { ChangeTrainerDialog } from "@/features/training-activities/activities/components/ChangeTrainerDialog";
 import { LegacyPeopleTab } from "@/features/training-activities/activities/components/LegacyPeopleTab";
 import type { SessionCardData } from "@/features/training-activities/activities/components/SessionCards";
 import { sessionFormFrom, type CopySource } from "@/features/training-activities/activities/components/SessionFormModal";
@@ -18,6 +19,7 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { Button } from "@/components/ui/button/Button";
 import { Badge } from "@/components/ui/badge/Badge";
+import { statusColor as colorOfStatus } from "@/components/ui/badge/statusColors";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import { Check, X } from "lucide-react";
 import { trainerShortfalls } from "@/features/training-activities/shared/trainerShortfalls";
@@ -167,7 +169,7 @@ const MODE_CAPS: Record<ActivityMode, string[]> = {
     "notify",
     "cancel",
   ],
-  prepare: ["adjustPlan", "printPaper", "startTraining", "resendNotifications", "cancel"],
+  prepare: ["adjustPlan", "changeTrainer", "printPaper", "startTraining", "resendNotifications", "cancel"],
   conduct: [
     "resendNotifications",
     "adjustPlan",
@@ -196,13 +198,14 @@ const limitCaps = (
   const out: Record<string, unknown> = { ...raw };
   for (const key of Object.keys(out))
     // markGmp is QA's classification of the activity (SOP.0003 5.1), not a step of the flow: it is offered in every mode, the server checks training.admin.manage
-    if (key !== "notifyBlockers" && key !== "submitBlockers" && key !== "startBlockers" && key !== "markGmp" && !allowed.has(key)) out[key] = false;
+    if (key !== "notifyBlockers" && key !== "submitBlockers" && key !== "startBlockers" && key !== "startWarnings" && key !== "markGmp" && !allowed.has(key)) out[key] = false;
   return out as unknown as TrainingCapabilities;
 };
 
 type Dialog =
   | { type: "cancel" }
   | { type: "editSession"; session: TrainingSession }
+  | { type: "changeTrainer"; session: TrainingSession }
   | { type: "cancelSession"; session: TrainingSession }
   | { type: "reopenContent" }
   | { type: "gmp" }
@@ -274,8 +277,16 @@ export function TrainingActivityDetailView({
   mode?: ActivityMode;
   workspaceSessionId?: string;
 }) {
-  const denyAccess = useDenyAccess();
   const { activityId = "" } = useParams();
+  return <ActivityContent key={activityId} activityId={activityId} mode={mode} workspaceSessionId={workspaceSessionId} />;
+}
+
+function ActivityContent({ activityId, mode, workspaceSessionId }: {
+  activityId: string;
+  mode: ActivityMode;
+  workspaceSessionId?: string;
+}) {
+  const denyAccess = useDenyAccess();
   const navigate = useNavigate();
   const goBack = useTrainingBack("/training-management/activities");
   const { showToast } = useToast();
@@ -573,6 +584,11 @@ export function TrainingActivityDetailView({
                 {tr("Change")}
               </Button>
             )}
+            {caps?.changeTrainer && (
+              <Button size="sm" variant="outline-emerald" onClick={() => setDialog({ type: "changeTrainer", session: s })}>
+                {tr("Change Trainer")}
+              </Button>
+            )}
             {sessionNotStarted(s) && caps?.adjustPlan && (
               <Button
                 size="sm"
@@ -596,6 +612,13 @@ export function TrainingActivityDetailView({
     p.state === "INVITED" && p.accountStatus && p.accountStatus !== "Active" ? (
       <div className="text-xs text-red-600">{`Account ${p.accountStatus.toLowerCase()}: cannot sign`}</div>
     ) : null;
+  /** Took part or read (ATTENDED), is away or planned away (ABSENT), or is still to come (PENDING): the same three groups the server filters by. */
+  const attendanceCode = (p: TrainingParticipant) =>
+    ["ATTENDED", "ONLINE", "READ_CONFIRMED"].includes(p.state)
+      ? "ATTENDED"
+      : p.state === "ABSENT" || (p.state === "INVITED" && p.plannedAbsence)
+        ? "ABSENT"
+        : "PENDING";
   const labelOfState = (p: TrainingParticipant) =>
     p.plannedAbsence && p.state === "INVITED"
       ? `Absent (planned): ${p.plannedAbsence}`
@@ -941,6 +964,14 @@ export function TrainingActivityDetailView({
           cell: () => activity.trainingNumber,
         },
         {
+          id: "status",
+          header: tr("Attendance"),
+          cell: (p) => {
+            const code = attendanceCode(p);
+            return <Badge color={colorOfStatus(code)}>{code === "ATTENDED" ? tr("Attended") : code === "ABSENT" ? tr("Absent") : tr("Not yet")}</Badge>;
+          },
+        },
+        {
           id: "read",
           header: tr("Reading day"),
           cell: (p) => (p.readConfirmedAt ? day(p.readConfirmedAt) : "—"),
@@ -963,11 +994,6 @@ export function TrainingActivityDetailView({
         ...participantColumns.filter((c) => c.id === "actions"),
       ]
     : participantColumns;
-  const groups = [
-    { id: "EMPLOYEES", title: tr("Employees") },
-    { id: "ABSENT", title: tr("Absent (stay on the list)") },
-    { id: "OUTSIDE", title: tr("Outside persons") },
-  ];
   const targetSession =
     activity.sessions.find((x) => x.id === pSession) ?? activity.sessions[0];
 
@@ -1043,19 +1069,26 @@ export function TrainingActivityDetailView({
           tr("Start Training"),
           "TRAINING_SESSION_STARTED",
           "Training Started",
-          (t) => trainingActivitiesApi.startTraining(activity.id, activity.version, t),
+          (t, reason) => trainingActivitiesApi.startTraining(activity.id, activity.version, t, reason),
           statusChange("Notified", "In Progress", "Training activity"),
+          (caps.startWarnings ?? []).length > 0 ? (
+            <WarningBanner
+              variant="warning"
+              title={trFormat("Trainer account not active: {names}", { names: (caps.startWarnings ?? []).join(", ") })}
+              description={tr("Say in Reason how the training is given, or close this window and use Change Trainer.")}
+            />
+          ) : undefined,
         )
       }
     >
       {tr("Start Training")}
     </Button>
   ) : null;
-  const groupTables = (columns: DataTableColumn<TrainingParticipant>[], renderRow?: (p: TrainingParticipant, index: number) => ReactNode) =>
-    groups.map((group) => (
-      <TrainingParticipantTable key={group.id} activityId={activity.id} sessionId={workspaceSessionId || pSession || undefined}
-        group={group.id} title={group.title} columns={columns} refreshToken={activity} renderRow={renderRow} />
-    ));
+  /** One list for everybody of the session, with a column of the attendance and the filters Attendance and Kind of person (employees, absent and outside persons were three tables). */
+  const groupTables = (columns: DataTableColumn<TrainingParticipant>[], renderRow?: (p: TrainingParticipant, index: number) => ReactNode) => (
+    <TrainingParticipantTable activityId={activity.id} sessionId={workspaceSessionId || pSession || undefined}
+      group="ALL" filterable title={tr("Participants")} columns={columns} refreshToken={activity} renderRow={renderRow} />
+  );
   /** One person of the attendance step as a line: the status and every action at the right on a desktop, Mark and a menu on a phone. */
   const attendanceRow = (p: TrainingParticipant) => {
     const more = renderActions(p, "attendance", { skipMark: true });
@@ -1266,7 +1299,8 @@ export function TrainingActivityDetailView({
   const blockers = caps?.notifyBlockers ?? [];
   const stepsToDo = [
     {
-      done: activity.sessions.length > 0,
+      // a session whose trainer is still missing (e.g. the drafting department has no head) is not a finished step
+      done: activity.sessions.length > 0 && (external || activity.sessions.filter((x) => x.status !== "CANCELLED").every((x) => Boolean(x.trainerUserId || x.externalTrainerName?.trim()))),
       text: external
         ? tr("Add the session: topic, date and place (General Information)")
         : tr("Add the session: topic, method, trainer and date (General Information)"),
@@ -2329,6 +2363,14 @@ export function TrainingActivityDetailView({
           busy={busy}
           onClose={() => setDialog(undefined)}
           onSave={(change) => void run(() => trainingActivitiesApi.updateSession(dialog.session.id, change), ["Session saved", "A session of training {number} was updated."])}
+        />
+      )}
+      {dialog?.type === "changeTrainer" && (
+        <ChangeTrainerDialog
+          session={dialog.session}
+          busy={busy}
+          onClose={() => setDialog(undefined)}
+          onSave={(change) => void run(() => trainingActivitiesApi.changeTrainer(dialog.session.id, change), ["Trainer changed", "The trainer of a session of training {number} was changed."])}
         />
       )}
       {dialog?.type === "cancelSession" && (

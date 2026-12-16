@@ -105,6 +105,8 @@ export function TrainingJobDetailView() {
   const goBack = useTrainingBack("/training-management/job-assignments");
   const { showToast } = useToast();
   const [job, setJob] = useState<TrainingJobDetail>();
+  // where "Send a Copy" stands among the commands at the foot
+  const [copySlot, setCopySlot] = useState<HTMLSpanElement | null>(null);
   const [error, setError] = useState("");
   const [tab, setTab] = useViewState("TrainingJobDetailView.tab", "overview");
   const [form, setForm] = useState({
@@ -266,6 +268,17 @@ export function TrainingJobDetailView() {
 
   const footer = (
     <>
+      {/* a command that ends the assignment comes first, like Reject elsewhere */}
+      {caps.cancel && (
+        <Button
+          size="sm"
+          variant="outline-emerald"
+          className="whitespace-nowrap"
+          onClick={() => setDialog("cancel")}
+        >
+          {tr("Cancel")}
+        </Button>
+      )}
       {editable && (
         <Button
           size="sm"
@@ -369,16 +382,7 @@ export function TrainingJobDetailView() {
           load={(format) => trainingFormsApi.jobAssignment(job.id, format)}
         />
       )}
-      {caps.cancel && (
-        <Button
-          size="sm"
-          variant="destructive"
-          className="whitespace-nowrap"
-          onClick={() => setDialog("cancel")}
-        >
-          {tr("Cancel")}
-        </Button>
-      )}
+      <span ref={setCopySlot} className="contents" />
     </>
   );
 
@@ -408,6 +412,7 @@ export function TrainingJobDetailView() {
                           type="job-assignment"
                           objectId={job.id}
                           title=""
+                          actionSlot={copySlot}
                         />
                       ),
                     },

@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge/Badge";
 import { DataTable, useCustomColumnLayout, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { TablePagination } from "@/components/ui/table/TablePagination";
+import { useTableRequest } from "@/hooks/useTableRequest";
 import { useServerTable } from "@/hooks/useServerTable";
 import { ReportListToolbar, type ReportSelectFilter } from "@/components/table/ReportListToolbar";
 import { trainingError, trainingFollowUpApi, type TrainingRetentionRow } from "@/api/trainingActivities";
@@ -19,14 +20,14 @@ const STATE_LABEL: Record<string, string> = { RETAINED: "Kept", ENDED: "Retentio
  */
 export function ComplianceRetentionTab({ departmentId, departmentFilter }: { departmentId: string; departmentFilter: ReportSelectFilter }) {
   const [state, setState] = usePersistedState("training.compliance.retention.state", "");
-  const [error, setError] = useState("");
   const [years, setYears] = useState<number>();
 
-  const fetcher = useCallback(
+  const request = useCallback(
     (params: Record<string, string | number | boolean | undefined>) =>
-      trainingFollowUpApi.retention(params as Record<string, string | number | undefined>).then((page) => { setYears(page.retentionYears); return page; }).catch((e) => { setError(trainingError(e)); throw e; }),
+      trainingFollowUpApi.retention(params as Record<string, string | number | undefined>).then((page) => { setYears(page.retentionYears); return page; }),
     [],
   );
+  const { fetcher, error } = useTableRequest(request, trainingError);
   const extra = useMemo(() => ({ departmentId: departmentId || undefined, state: state || undefined }), [departmentId, state]);
   const table = useServerTable<TrainingRetentionRow>({ persistKey: "training.compliance.retention", liveTypes: ["TRAINING"], fetcher, defaultSortBy: "retainedUntil", extraParams: extra, initialItemsPerPage: 10, syncToUrl: false });
   const sorted = (key: string) => ({ direction: table.sortConfig.key === key ? table.sortConfig.direction : undefined, onSort: () => table.handleSort(key) });

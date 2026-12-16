@@ -3,6 +3,7 @@ import { useNavigate, Outlet, useLocation, useNavigationType } from 'react-route
 import { ROUTES, isDashboardPath } from '@/config/routes';
 import { Sidebar } from '@/app/layout/sidebar/Sidebar';
 import { Header } from '@/app/layout/header/Header';
+import { useBranding } from '@/components/branding/BrandLogo';
 import { Footer } from '@/app/layout/footer/Footer';
 import { NotificationDockProvider, useNotificationDock } from '@/app/layout/header/NotificationDockContext';
 import { NotificationDock } from '@/app/layout/header/NotificationDock';
@@ -79,6 +80,7 @@ const MainLayoutContent: React.FC = () => {
   const [headerTitle, setHeaderTitle] = useState('');
   const [showHeaderTitle, setShowHeaderTitle] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
+  const { headerNavigationProgress = false } = useBranding();
 
   // The "scroll to top" button floats over the page, not over a panel beside it (such as the pinned notification list). The layout
   // measures its own page column, so the button follows whatever width that panel has, including while it slides in or out.
@@ -192,7 +194,10 @@ const MainLayoutContent: React.FC = () => {
       });
     };
 
-    scrollContainer.addEventListener('scroll', handleScrollProgress, { passive: true });
+    if (!headerNavigationProgress) {
+      scrollContainer.addEventListener('scroll', handleScrollProgress, { passive: true });
+      handleScrollProgress();
+    }
 
     return () => {
       domObserver.disconnect();
@@ -200,7 +205,7 @@ const MainLayoutContent: React.FC = () => {
       scrollContainer.removeEventListener('scroll', handleScrollProgress);
       if (frame) window.cancelAnimationFrame(frame);
     };
-  }, [location.pathname]);
+  }, [location.pathname, headerNavigationProgress]);
 
   // Reset viewport zoom on iOS Safari
   useEffect(() => {
@@ -442,6 +447,7 @@ const MainLayoutContent: React.FC = () => {
           headerTitle={headerTitle}
           showHeaderTitle={showHeaderTitle}
           scrollProgress={scrollProgress}
+          headerNavigationProgress={headerNavigationProgress}
           pinSystemTitle={isDashboardPath(location.pathname)}
         />
 
@@ -460,7 +466,7 @@ const MainLayoutContent: React.FC = () => {
               <main className="w-full px-4 pt-2 pb-6 md:px-6 md:pt-3 lg:px-8 lg:pt-4">
                 <div className="w-full max-w-[1920px] mx-auto space-y-4 md:space-y-6">
                   <AnnouncementHost />
-                  <RouteFade routeKey={location.pathname} className="space-y-4 md:space-y-6">
+                  <RouteFade routeKey={location.pathname} disabled={headerNavigationProgress} className="space-y-4 md:space-y-6">
                     {/* a page without a boundary of its own still shows the loading indicator here, inside the layout */}
                     <PageAccessBoundary>
                       <Suspense fallback={<LoadingFallback />}>

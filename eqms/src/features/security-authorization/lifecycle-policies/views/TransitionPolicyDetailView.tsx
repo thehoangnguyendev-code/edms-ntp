@@ -93,10 +93,14 @@ const PolicyTable: React.FC<{ columns: string[]; rows: { key: string; cells: Rea
  * fields and tables, Back in the header.
  */
 export const TransitionPolicyDetailView: React.FC = () => {
+  const { id } = useParams<{ id: string }>();
+  return <TransitionPolicyDetails key={id} id={id} />;
+};
+
+const TransitionPolicyDetails = ({ id }: { id?: string }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const denyAccess = useDenyAccess();
-  const { id } = useParams<{ id: string }>();
   const { showToast } = useToast();
   const { hasPermissionAlias } = usePermissions();
   const canManage = hasPermissionAlias(MANAGE_PERM);

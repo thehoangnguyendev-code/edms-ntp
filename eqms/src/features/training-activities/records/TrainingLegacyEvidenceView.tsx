@@ -17,6 +17,7 @@ import { TablePagination } from "@/components/ui/table/TablePagination";
 import { PortalDropdownMenu, DropdownMenuItem } from "@/components/ui/dropdown";
 import { useToast } from "@/components/ui/toast/Toast";
 import { usePortalDropdown } from "@/hooks/usePortalDropdown";
+import { useTableRequest } from "@/hooks/useTableRequest";
 import { useServerTable } from "@/hooks/useServerTable";
 import { ReportListToolbar, type ReportSelectFilter } from "@/components/table/ReportListToolbar";
 import { ROUTES } from "@/config/routes";
@@ -25,6 +26,7 @@ import { TrainingFileDropzone } from "@/components/files/TrainingFileDropzone";
 import { day, trainingBreadcrumbs, TRAINING_PAGES, statusChange } from "@/utils/labels/trainingLabels";
 import { resettingDates, useDateRange, useDepartmentOptions } from "@/hooks/listFilters";
 import { tr, trFormat } from "@/i18n";
+import { WaitingTabsFrame } from "@/components/ui/tabs/WaitingTabsFrame";
 import { useWaitingForMe } from "@/hooks/useWaitingForMe";
 import { statusColors } from "@/components/ui/badge/statusColors";
 import type { BadgeColor } from "@/components/ui/badge/Badge";
@@ -46,18 +48,18 @@ export function TrainingLegacyEvidenceView() {
   const completedRange = useDateRange("training.legacy.completed", "Paper Training Completed Date Range");
   const submittedRange = useDateRange("training.legacy.submitted", "Evidence Submitted Date Range");
   const verifiedRange = useDateRange("training.legacy.verified", "Evidence Verified Date Range");
-  const [error, setError] = useState("");
   const [canSubmit, setCanSubmit] = useState(false);
   const [busy, setBusy] = useState(false);
   const [submitting, setSubmitting] = useState<{ row: TrainingLegacyRow; none: boolean; file: File | null; reason: string; trainees: ProposedPerson[] }>();
   const [signing, setSigning] = useState(false);
   const [viewing, setViewing] = useState<{ row: TrainingLegacyRow; url: string; isPdf: boolean }>();
 
-  const fetcher = useCallback(
+  const request = useCallback(
     (params: Record<string, string | number | boolean | undefined>) =>
-      trainingLegacyApi.queue(params).then((page) => { setCanSubmit(page.canSubmit); return page; }).catch((e) => { setError(trainingError(e)); throw e; }),
+      trainingLegacyApi.queue(params).then((page) => { setCanSubmit(page.canSubmit); return page; }),
     [],
   );
+  const { fetcher, error } = useTableRequest(request, trainingError);
   const waiting = useWaitingForMe("training-legacy-evidence", () => table.setCurrentPage(1));
   const extra = useMemo(() => ({
     status: status || undefined, departmentId: departmentFilter || undefined,
@@ -139,6 +141,7 @@ export function TrainingLegacyEvidenceView() {
   const { layout, control } = useCustomColumnLayout("training.legacy.evidence", columns, action);
   const row = table.items.find((r) => r.revisionId === menu.openId);
   const filters: ReportSelectFilter[] = [
+    waiting.assignedFilter,
     { id: "status", label: "Evidence", value: status, options: [{ label: "All", value: "" }, ...Object.entries(STATE_LABEL).map(([value, label]) => ({ label, value }))], onChange: (v) => { setStatus(v); table.setCurrentPage(1); } },
     { id: "department", label: "Department", value: departmentFilter, options: [{ label: "All", value: "" }, ...departments], onChange: (v) => { setDepartmentFilter(v); table.setCurrentPage(1); } },
   ];
@@ -147,8 +150,8 @@ export function TrainingLegacyEvidenceView() {
     <div className="flex min-w-0 flex-col gap-4 md:gap-6">
       <PageHeader title={TRAINING_PAGES.legacy.title} breadcrumbItems={trainingBreadcrumbs(navigate, "legacy")} />
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-      {waiting.node}
-      <ReportListToolbar searchPlaceholder={tr("Search training number, document number or name…")} search={table.searchQuery} onSearch={(v) => { table.setSearchQuery(v); table.setCurrentPage(1); }}
+      <WaitingTabsFrame waiting={waiting} allLabel={tr("All Legacy Evidence")} ariaLabel={tr("Legacy Training Evidence")} idPrefix="legacy">
+      <ReportListToolbar framed={false} searchPlaceholder={tr("Search training number, document number or name…")} search={table.searchQuery} onSearch={(v) => { table.setSearchQuery(v); table.setCurrentPage(1); }}
         filters={filters} dates={resettingDates([completedRange.filter, submittedRange.filter, verifiedRange.filter], () => table.setCurrentPage(1))}
         hasActiveFilters={Boolean(status || departmentFilter || completedRange.isSet || submittedRange.isSet || verifiedRange.isSet || table.searchQuery)}
         onClear={() => { setStatus(""); setDepartmentFilter(""); completedRange.clear(); submittedRange.clear(); verifiedRange.clear(); table.setCurrentPage(1); }} customControl={control}>
@@ -156,6 +159,7 @@ export function TrainingLegacyEvidenceView() {
           emptyState={<TableEmptyState title={tr("Nothing to show")} description={tr("Documents imported from paper that required training appear here.")} />}
           pagination={table.totalItems > 0 ? <TablePagination currentPage={table.currentPage} totalPages={table.totalPages} totalItems={table.totalItems} itemsPerPage={table.itemsPerPage} onPageChange={table.setCurrentPage} onItemsPerPageChange={table.setItemsPerPage} /> : undefined} />
       </ReportListToolbar>
+      </WaitingTabsFrame>
       <PortalDropdownMenu isOpen={!!row} onClose={menu.close} position={menu.position} minWidth={220}>
         {row && (
           <div className="py-1">

@@ -72,15 +72,17 @@ export const AuditTrailIntegrityView: React.FC = () => {
   const [failed, setFailed] = useState(false);
   const created = useDateRange("auditTrail.integritySeals.created", "Created Date Range");
 
-  const fetcher = useCallback(async (params: ServerQuery) => {
+  const fetcher = useCallback(async (params: ServerQuery, signal?: AbortSignal) => {
     try {
       const result = await auditTrailApi.getIntegritySeals(params);
       const answer = { data: result.overview.seals, pagination: result.pagination };
-      setOverview(result.overview);
-      setFailed(false);
+      if (!signal?.aborted) {
+        setOverview(result.overview);
+        setFailed(false);
+      }
       return answer;
     } catch (error) {
-      setFailed(true);
+      if (!signal?.aborted) setFailed(true);
       throw error;
     }
   }, []);

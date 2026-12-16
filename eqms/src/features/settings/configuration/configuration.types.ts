@@ -70,6 +70,7 @@ export interface AppearanceSettings {
   tableColumnDividers?: boolean;
   /** Desktop Search + two-column draft filter panel. */
   compactDesktopFilters?: boolean;
+  headerNavigationProgress?: boolean;
   /** The sign-in screen every user sees: the classic one (default) or a card with a blue product panel beside the form. */
   loginLayout?: 'CLASSIC' | 'SPLIT';
   /** Pictures, titles, subtitles and the speed of the right-hand panel of the Split sign-in screen. */

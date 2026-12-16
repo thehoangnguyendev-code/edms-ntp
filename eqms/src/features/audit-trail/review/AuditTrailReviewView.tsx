@@ -1,5 +1,6 @@
 import { useViewState } from "@/hooks/useViewState";
 import { trFormat as __ariaTrFormat } from "@/i18n";
+import { WaitingTabsFrame } from "@/components/ui/tabs/WaitingTabsFrame";
 import { ClearFiltersButton, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
 import React, { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -293,9 +294,8 @@ export const AuditTrailReviewView: React.FC = () => {
           <DocumentStateMessage variant="no-access" title={tr("Access Denied")} description={tr("You do not have permission to view audit trail reviews.")} />
         </section>
       ) : (
-        <section className="flex w-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <WaitingTabsFrame waiting={waiting} allLabel={tr("All Audit Trail Reviews")} ariaLabel={tr("Audit Trail Review")} idPrefix="audit-trail-review">
           <div className="flex flex-col px-4 pt-4 md:p-5">
-            {waiting.node && <div className="mb-3">{waiting.node}</div>}
             <div className="-mx-1.5 mb-[-0.375rem] px-1.5 pb-1.5">
               <div className="mb-4 flex w-full flex-col gap-1.5 md:hidden">
                 <label className={labelClass}>{tr("Search")}</label>
@@ -365,6 +365,13 @@ export const AuditTrailReviewView: React.FC = () => {
                     )}
                   </div>
                 </div>
+                <Select
+                  label={waiting.assignedFilter.label}
+                  value={waiting.assignedFilter.value}
+                  onChange={(value) => waiting.assignedFilter.onChange(String(value))}
+                  options={waiting.assignedFilter.options}
+                  disabled={waiting.assignedFilter.disabled}
+                />
                 <Select
                   label={tr("Status")}
                   value={status}
@@ -460,8 +467,8 @@ export const AuditTrailReviewView: React.FC = () => {
                         <TableMarkup.Cell colSpan={10} className="p-0">
                           <TableEmptyState
                            
-                            title={tr("No Audit Trail Review Campaigns")}
-                            description={tr("Create a periodic campaign to review audit trail entries.")}
+                            title={waiting.on ? tr("Nothing is waiting for you") : tr("No Audit Trail Review Campaigns")}
+                            description={waiting.on ? tr("Campaigns that need your review will appear here.") : tr("Create a periodic campaign to review audit trail entries.")}
                           />
                         </TableMarkup.Cell>
                       </TableMarkup.Row>
@@ -599,7 +606,7 @@ export const AuditTrailReviewView: React.FC = () => {
               )}
             </div>
           </div>
-        </section>
+        </WaitingTabsFrame>
       )}
 
       <FilterDrawer
@@ -607,6 +614,7 @@ export const AuditTrailReviewView: React.FC = () => {
         onClose={() => setFilterDrawerOpen(false)}
         onClear={clearFilters}
         fields={[
+          { id: waiting.assignedFilter.id, label: waiting.assignedFilter.label, value: waiting.assignedFilter.value, options: waiting.assignedFilter.options, disabled: waiting.assignedFilter.disabled, onChange: waiting.assignedFilter.onChange },
           { id: "status", label: tr("Status"), value: status, options: STATUS_OPTIONS, onChange: (value: string) => setStatus(value) },
         ]}
         onApplied={() => setCurrentPage(1)}

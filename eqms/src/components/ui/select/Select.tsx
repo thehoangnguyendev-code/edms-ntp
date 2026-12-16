@@ -8,6 +8,7 @@ import { displayText } from '@/utils/machineText';
 import { InlineLoading } from '@/components/ui/loading/Loading';
 import { CONTROL_STATE_CLASSES } from '@/components/ui/controlState';
 import { useDebounce } from '@/hooks/useDebounce';
+import { useRemoteOptions } from './useRemoteOptions';
 import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { useLanguage, tr } from "@/i18n";
 
@@ -90,22 +91,15 @@ export const Select: React.FC<SelectProps> = ({
   const localQuery = searchQuery ? debouncedLocalQuery : "";
   const [position, setPosition] = useState({ top: 0, left: 0, width: 0, showAbove: false, zIndex: 50 });
   const [focusedIndex, setFocusedIndex] = useState<number>(-1);
-  const [asyncOptions, setAsyncOptions] = useState<SelectOption[]>([]);
-  const [isSearching, setIsSearching] = useState(false);
+  const { results: asyncOptions, isSearching } = useRemoteOptions(
+    onSearch, searchQuery, isOpen, debounceMs, minSearchLength,
+  );
 
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const debounceTimerRef = useRef<NodeJS.Timeout | undefined>(undefined);
-  // See the matching comment in MultiSelect.tsx: onSearch is frequently a fresh inline function
-  // on every render, so it must not sit in the debounce effect's dependency array below or every
-  // unrelated parent re-render re-triggers (and visually flashes) the search.
-  const onSearchRef = useRef(onSearch);
-  useEffect(() => {
-    onSearchRef.current = onSearch;
-  }, [onSearch]);
 
   // Flatten groups to options for internal use
   const safeOptions = options.filter(Boolean) as SelectOption[];
@@ -117,7 +111,7 @@ export const Select: React.FC<SelectProps> = ({
     }));
   const allOptions = safeGroups ? safeGroups.flatMap(g => g.options) : safeOptions;
 
-  const displayOptions = onSearch && asyncOptions.length > 0 ? asyncOptions : allOptions;
+  const displayOptions = isSearching ? [] : asyncOptions ?? allOptions;
 
   const filteredOptions = enableSearch && !onSearch
     ? displayOptions.filter((opt) =>
@@ -135,45 +129,15 @@ export const Select: React.FC<SelectProps> = ({
     })).filter(g => g.options.length > 0)
     : safeGroups;
 
-  const selectedOption = displayOptions.find((opt) => opt.value === value);
-
-  // Debounced async search
+  // A search page can exclude the current value, even when the search succeeds.
+  const remoteMatch = asyncOptions?.find((opt) => opt.value === value);
+  const [lastSelection, setLastSelection] = useState<SelectOption>();
   useEffect(() => {
-    if (!onSearch || !isOpen) return;
-
-    // Clear previous timer
-    if (debounceTimerRef.current) {
-      clearTimeout(debounceTimerRef.current);
-    }
-
-    // Check min length
-    if (searchQuery.length < minSearchLength) {
-      setAsyncOptions([]);
-      setIsSearching(false);
-      return;
-    }
-
-    setIsSearching(true);
-
-    debounceTimerRef.current = setTimeout(async () => {
-      try {
-        const results = await onSearchRef.current!(searchQuery);
-        setAsyncOptions(results);
-      } catch (error) {
-        console.error('Search failed:', error);
-        setAsyncOptions([]);
-      } finally {
-        setIsSearching(false);
-      }
-    }, debounceMs);
-
-    return () => {
-      if (debounceTimerRef.current) {
-        clearTimeout(debounceTimerRef.current);
-      }
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- onSearch intentionally excluded, see onSearchRef above
-  }, [searchQuery, debounceMs, minSearchLength, isOpen]);
+    if (remoteMatch) setLastSelection(remoteMatch);
+    else if (lastSelection && (!onSearch || lastSelection.value !== value)) setLastSelection(undefined);
+  }, [onSearch, remoteMatch, value, lastSelection]);
+  const selectedOption = allOptions.find((opt) => opt.value === value) ?? remoteMatch
+    ?? (onSearch && lastSelection?.value === value ? lastSelection : undefined);
 
   // Calculate dropdown position
   const updatePosition = () => {
@@ -469,7 +433,7 @@ export const Select: React.FC<SelectProps> = ({
                   <div className="py-8 text-center text-sm text-slate-500">
                     {tr("No results found")}
                   </div>
-                ) : groups && filteredGroups ? (
+                ) : groups && filteredGroups && !asyncOptions ? (
                   // Render grouped options
                   filteredGroups.map((group, groupIndex) => (
                     <div key={group.groupLabel} className="py-1">

@@ -19,6 +19,10 @@ import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
  */
 export function TrainingMyParticipationView() {
   const { participantId = "" } = useParams();
+  return <ParticipationContent key={participantId} participantId={participantId} />;
+}
+
+function ParticipationContent({ participantId }: { participantId: string }) {
   const navigate = useNavigate();
   const goBack = useTrainingBack("/training-management/my-training/tasks");
   const { showToast } = useToast();
@@ -53,7 +57,7 @@ export function TrainingMyParticipationView() {
 
   return (
     <div className="flex min-w-0 flex-col gap-4 md:gap-6">
-      <PageHeader title={title} breadcrumbItems={crumbs} actions={<Button size="sm" variant="outline" onClick={goBack}>{tr("Back")}</Button>} />
+      <PageHeader title={title} breadcrumbItems={crumbs} actions={<Button size="sm" variant="outline-emerald" onClick={goBack}>{tr("Back")}</Button>} />
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       {!mine && !error && <SectionLoading text="Loading…" />}
 

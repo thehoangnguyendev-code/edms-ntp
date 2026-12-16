@@ -160,7 +160,7 @@ export const CertAddModal: React.FC<CertAddModalProps> = ({ isOpen, onClose, onS
             ) : (
               <div className="space-y-1.5">
                 <Upload className="h-6 w-6 text-slate-300 mx-auto" />
-                <p className="text-sm text-slate-500">{tr("Click to upload or drag &amp; drop")}</p>
+                <p className="text-sm text-slate-500">{tr("Click to upload or drag & drop")}</p>
                 <p className="text-xs text-slate-400">{tr("PDF, JPG, PNG, DOCX (max 10MB)")}</p>
               </div>
             )}

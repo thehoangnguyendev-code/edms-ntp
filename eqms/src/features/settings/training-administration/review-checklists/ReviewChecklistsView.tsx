@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { IconPencilMinus, IconPlus } from "@tabler/icons-react";
 import { PageHeader } from "@/components/ui/page/PageHeader";
@@ -13,6 +13,7 @@ import { DataTable, useCustomColumnLayout, type DataTableColumn } from "@/compon
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { useToast } from "@/components/ui/toast/Toast";
+import { useTableRequest } from "@/hooks/useTableRequest";
 import { useServerTable } from "@/hooks/useServerTable";
 import { ReportListToolbar, type ReportSelectFilter } from "@/components/table/ReportListToolbar";
 import { statusColor } from "@/components/ui/badge/statusColors";
@@ -42,19 +43,15 @@ export function ReviewChecklistsView() {
   const navigate = useNavigate();
   const { showToast } = useToast();
   const [kind, setKind] = useState("");
-  const [error, setError] = useState("");
   const [draft, setDraft] = useState<Draft>();
   const [saving, setSaving] = useState(false);
 
-  const fetcher = useCallback(
-    (params: Record<string, string | number | boolean | undefined>) => trainingReviewTemplatesApi.list(params).catch((e) => { setError(trainingError(e)); throw e; }),
-    [],
-  );
+  const { fetcher, error, clearError } = useTableRequest(trainingReviewTemplatesApi.list, trainingError);
   const extra = useMemo(() => ({ kind: kind || undefined }), [kind]);
   const table = useServerTable<TrainingReviewTemplate>({ persistKey: "training.reviewTemplates", fetcher, defaultSortBy: "kind", extraParams: extra, initialItemsPerPage: 10, syncToUrl: false });
   const sorted = (key: string) => ({ direction: table.sortConfig.key === key ? table.sortConfig.direction : undefined, onSort: () => table.handleSort(key) });
 
-  const edit = (t: TrainingReviewTemplate) => { setError(""); setDraft({ id: t.id, version: t.version, kind: t.kind, title: t.title, titleVi: t.titleVi ?? "", hint: t.hint ?? "", checkType: t.checkType, active: t.active, sortOrder: String(t.sortOrder), locked: t.locked, reason: "" }); };
+  const edit = (t: TrainingReviewTemplate) => { clearError(); setDraft({ id: t.id, version: t.version, kind: t.kind, title: t.title, titleVi: t.titleVi ?? "", hint: t.hint ?? "", checkType: t.checkType, active: t.active, sortOrder: String(t.sortOrder), locked: t.locked, reason: "" }); };
   const rowMenu = useTrainingRowMenu(table.items, (t) => [{ label: "Edit Item", icon: <IconPencilMinus className="h-4 w-4" />, onClick: () => edit(t) }]);
 
   const save = async () => {
@@ -92,7 +89,7 @@ export function ReviewChecklistsView() {
   return (
     <div className="flex h-full flex-col gap-4 md:gap-6">
       <PageHeader title={tr("Review Checklists")} breadcrumbItems={[...trainingAdministrationBase(navigate), { label: tr("Review Checklists"), isActive: true }]}
-        actions={<Button size="sm" onClick={() => { setError(""); setDraft({ ...blank }); }}><IconPlus className="mr-2 h-4 w-4" />{tr("New Item")}</Button>} />
+        actions={<Button size="sm" onClick={() => { clearError(); setDraft({ ...blank }); }}><IconPlus className="mr-2 h-4 w-4" />{tr("New Item")}</Button>} />
       <WarningBanner variant="info" description={tr("The training lines of a review come from the training matrix. The items below are the others: signatures, job assignment, hand over of records and the like. The items the SOP names are locked. A change applies to the reviews opened after it, and to an open review when it is opened.")} />
       {error && <WarningBanner variant="error" role="alert">{error}</WarningBanner>}
       <ReportListToolbar searchPlaceholder={tr("Search item…")} search={table.searchQuery} onSearch={(v) => { table.setSearchQuery(v); table.setCurrentPage(1); }} filters={filters}

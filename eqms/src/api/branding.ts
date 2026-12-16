@@ -75,6 +75,7 @@ export interface PublicBranding {
   loadingStyle?: import('@/config/loading').LoadingStyle;
   loadingColor?: string;
   compactDesktopFilters?: boolean;
+  headerNavigationProgress?: boolean;
   alternatingRecordColors?: boolean;
   alternatingRecordColor?: string;
   /** "#RRGGBB" colours of the text and icons of dropdown menu items; null or missing: built-in colours. */

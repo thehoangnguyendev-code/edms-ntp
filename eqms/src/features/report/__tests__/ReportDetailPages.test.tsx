@@ -1,6 +1,6 @@
 import "@/features/report/testing/browserStubs";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/components/ui/toast/Toast";
 import { ScheduleEditorView } from "@/features/report/scheduled/ScheduleEditorView";
@@ -116,6 +116,28 @@ it("a new schedule opens on its own page, with a title, a full breadcrumb, and n
   expect(screen.getByLabelText(/Schedule Name/)).toBeInTheDocument();
   fireEvent.click(screen.getAllByRole("button", { name: "Back" })[0]);
   expect(await screen.findByText("Scheduled list")).toBeInTheDocument();
+});
+
+it("cannot save the previous schedule or create a new one after an edit route fails", async () => {
+  vi.mocked(reportsApi.scheduleDetail).mockResolvedValueOnce({
+    id: "s1", version: 2, name: "Monthly register", definitionCode: "DOCUMENT_STATUS",
+    cronExpression: "0 0 8 1 * *", format: "PDF", recipientUserIds: [], parameters: {}, fields: [],
+  } as never).mockRejectedValueOnce(new Error("offline"));
+  render(<ToastProvider><MemoryRouter initialEntries={["/s/s1"]}>
+    <Link to="/s/s2">Next schedule</Link>
+    <Routes><Route path="/s/:id" element={<ScheduleEditorView />} /></Routes>
+  </MemoryRouter></ToastProvider>);
+  await screen.findByDisplayValue("Monthly register");
+  fireEvent.click(screen.getByText("Next schedule"));
+  await screen.findByRole("alert");
+  expect(reportsApi.scheduleDetail).toHaveBeenLastCalledWith("s2");
+  expect(screen.queryByDisplayValue("Monthly register")).toBeNull();
+  expect(screen.queryByLabelText(/Reason For The Change/)).toBeNull();
+  const save = screen.getByRole("button", { name: "Save" });
+  expect(save).toBeDisabled();
+  fireEvent.click(save);
+  expect(reportsApi.updateSchedule).not.toHaveBeenCalled();
+  expect(reportsApi.createSchedule).not.toHaveBeenCalled();
 });
 
 it("an existing schedule is edited on its page and needs a reason before it can be saved", async () => {

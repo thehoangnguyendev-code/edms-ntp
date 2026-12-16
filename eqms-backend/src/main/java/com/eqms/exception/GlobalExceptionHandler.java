@@ -14,6 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
+import org.springframework.web.context.request.async.AsyncRequestTimeoutException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
@@ -88,11 +89,37 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(status)
                 .body(new ApiErrorResponse(
                         new ApiErrorResponse.ErrorBody(
-                                "RESOURCE_NOT_FOUND",
+                                codeFor(status),
                                 exception.getMessage() == null ? "Resource not found" : exception.getMessage(),
                                 List.of()
                         )
                 ));
+    }
+
+    /** The machine code of a ResponseStatusException follows its HTTP status; only a missing record is RESOURCE_NOT_FOUND. */
+    private static String codeFor(HttpStatus status) {
+        return switch (status) {
+            case UNAUTHORIZED -> "UNAUTHORIZED";
+            case FORBIDDEN -> "FORBIDDEN";
+            case CONFLICT -> "INVALID_STATE";
+            case NOT_FOUND -> "RESOURCE_NOT_FOUND";
+            default -> status.is4xxClientError() ? "BAD_REQUEST" : "INTERNAL_ERROR";
+        };
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.eqms.service.WorkflowDeniedAuditService deniedAudit;
+
+    /** A refusal by separation of duties in Training Management: written in the Audit Trail (the refused transaction is already rolled back), answered like any refused request. */
+    @ExceptionHandler(com.eqms.service.training.TrainingSegregationException.class)
+    public ResponseEntity<ApiErrorResponse> handleSegregation(com.eqms.service.training.TrainingSegregationException refusal) {
+        try {
+            if (deniedAudit != null) deniedAudit.recordDenied(refusal.actor(), refusal.objectType(), refusal.objectNumber(), refusal.objectId(), "WORKFLOW_ACCESS_DENIED", null,
+                    "Refused by separation of duties: " + refusal.what() + ".");
+        } catch (RuntimeException failure) {
+            log.error("The refusal {} could not be written in the Audit Trail", refusal.getMessage(), failure);
+        }
+        return handleBadRequest(refusal);
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
@@ -432,6 +459,16 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AsyncRequestNotUsableException.class)
     public void handleClientGone(AsyncRequestNotUsableException exception) {
         log.debug("Client closed the connection: {}", exception.getMessage());
+    }
+
+    /**
+     * An event stream or another async request reached its timeout (for example the SSE emitter's
+     * bounded lifetime). The container has already ended the request; there is nobody to answer and
+     * nothing wrong on the server, so this must not be logged as an unhandled 500.
+     */
+    @ExceptionHandler(AsyncRequestTimeoutException.class)
+    public void handleAsyncTimeout(AsyncRequestTimeoutException exception) {
+        log.debug("Async request timed out: {}", exception.getMessage());
     }
 
     @ExceptionHandler(Exception.class)

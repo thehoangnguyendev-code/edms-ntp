@@ -2,10 +2,10 @@ import React from "react";
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ catalog: vi.fn(), paged: vi.fn() }));
+const mocks = vi.hoisted(() => ({ catalog: vi.fn(), paged: vi.fn(), groups: vi.fn() }));
 
 vi.mock("@/api/settings", () => ({
-  settingsApi: { getPermissionCatalog: mocks.catalog, getPermissionCatalogPaged: mocks.paged },
+  settingsApi: { getPermissionCatalog: mocks.catalog, getPermissionCatalogPaged: mocks.paged, getPermissionGroups: mocks.groups },
 }));
 vi.mock("@/components/ui/table/useTableColumnPreferences", async () => {
   const actual = await vi.importActual<typeof import("@/components/ui/table/useTableColumnPreferences")>("@/components/ui/table/useTableColumnPreferences");
@@ -39,5 +39,16 @@ describe("Permission catalog: Custom Column", () => {
     const table = screen.getByRole("table");
     expect(table.closest("div[class*='overflow']")?.parentElement?.contains(customColumn)).toBe(false);
     expect(await screen.findByText("audit.export")).toBeInTheDocument();
+  });
+});
+
+describe("Permission catalog: Group filter", () => {
+  it("is All and closed while Module is All: nothing is asked and nothing is filtered", async () => {
+    render(<PermissionCatalogTab />);
+    expect(await screen.findByText("audit.export")).toBeInTheDocument();
+
+    expect(screen.getByText("Group", { selector: "label" })).toBeInTheDocument();
+    expect(mocks.groups).not.toHaveBeenCalled();
+    expect(mocks.paged).toHaveBeenLastCalledWith(expect.objectContaining({ module: undefined, group: undefined }));
   });
 });

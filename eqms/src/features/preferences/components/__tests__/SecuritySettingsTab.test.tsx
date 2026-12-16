@@ -15,6 +15,69 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+it("sends pending preferences with disable and never saves them separately after rejection", async () => {
+  auth.user = { mfaEnabled: true };
+  api.disableMFA.mockReset().mockRejectedValueOnce(new Error("Password verification failed"));
+  api.updateMfaSettings.mockClear();
+  let save!: () => Promise<void>;
+  render(<SecuritySettingsTab onRegisterSaveHandler={handler => { if (handler) save = handler; }} />);
+  fireEvent.click(screen.getAllByRole("switch")[1]);
+  fireEvent.click(screen.getByText("Disable Authenticator App"));
+  fireEvent.change(await screen.findByPlaceholderText("Enter password"), { target: { value: "invalid" } });
+  fireEvent.click(screen.getByText("Disable"));
+  await act(async () => { await expect(save()).rejects.toThrow("Password verification failed"); });
+  expect(api.disableMFA).toHaveBeenCalledWith({ password: "invalid", settings: { mfaRememberDeviceEnabled: false } });
+  expect(api.updateMfaSettings).not.toHaveBeenCalled();
+});
+
+it("combines enrollment and preferences in one request", async () => {
+  api.updateMfaSettings.mockClear();
+  api.getCurrentUser.mockResolvedValue({ mfaEnabled: true, mfaRememberDeviceEnabled: false });
+  let save!: () => Promise<void>;
+  const { container } = render(<SecuritySettingsTab onRegisterSaveHandler={handler => { if (handler) save = handler; }} />);
+  fireEvent.click(screen.getAllByRole("switch")[1]);
+  await act(async () => { fireEvent.click(screen.getByText("Setup Authenticator App")); });
+  container.querySelectorAll('input[inputmode="numeric"]').forEach((input, index) => {
+    fireEvent.change(input, { target: { value: String(index + 1) } });
+  });
+  fireEvent.click(screen.getByText("Confirm and Enable"));
+  await act(async () => { await save(); });
+  expect(api.enableMFA).toHaveBeenCalledWith({ method: "app", otp: "123456", settings: { mfaRememberDeviceEnabled: false } });
+  expect(api.updateMfaSettings).not.toHaveBeenCalled();
+});
+
+it("uses the existing settings endpoint for preferences alone", async () => {
+  api.updateMfaSettings.mockClear();
+  api.getCurrentUser.mockResolvedValue({ mfaEnabled: false, mfaRememberDeviceEnabled: false });
+  let save!: () => Promise<void>;
+  render(<SecuritySettingsTab onRegisterSaveHandler={handler => { if (handler) save = handler; }} />);
+  fireEvent.click(screen.getAllByRole("switch")[1]);
+  await act(async () => { await save(); });
+  expect(api.updateMfaSettings).toHaveBeenCalledWith({ mfaRememberDeviceEnabled: false });
+});
+
+it("keeps the confirmed password until Save and asks again after a rejection", async () => {
+  auth.user = { mfaEnabled: true, mfaSetupRequired: false };
+  api.disableMFA.mockReset().mockRejectedValueOnce(new Error("Password verification failed")).mockResolvedValueOnce(undefined);
+  api.getCurrentUser.mockResolvedValue({ mfaEnabled: false });
+  let save: (() => Promise<void>) | null = null;
+  render(<SecuritySettingsTab onRegisterSaveHandler={handler => { save = handler; }} />);
+  fireEvent.click(screen.getByText("Disable Authenticator App"));
+  const confirm = async (password: string) => {
+    fireEvent.change(await screen.findByPlaceholderText("Enter password"), { target: { value: password } });
+    fireEvent.click(screen.getByText("Disable"));
+  };
+  await confirm("first");
+  expect(api.disableMFA).not.toHaveBeenCalled();
+  await act(async () => { await expect(save!()).rejects.toThrow("Password verification failed"); });
+  expect(api.disableMFA).toHaveBeenCalledWith({ password: "first" });
+  expect((await screen.findByPlaceholderText("Enter password") as HTMLInputElement).value).toBe("");
+  await confirm("second");
+  await act(async () => { await save!(); });
+  expect(api.disableMFA).toHaveBeenLastCalledWith({ password: "second" });
+  expect(screen.getByText("Not enabled")).toBeTruthy();
+});
+
 it("shows the policy notice and a status badge, then lays the setup out as two numbered steps", async () => {
   const dirty = vi.fn();
   render(<SecuritySettingsTab onDirtyChange={dirty} />);

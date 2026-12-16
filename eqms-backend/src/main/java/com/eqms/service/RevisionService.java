@@ -82,6 +82,10 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.MissingNode;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
@@ -464,12 +468,10 @@ public class RevisionService implements DocumentTrainingCompletion {
     public Map<String, Long> getPendingCounts() {
         UserAccount currentUser = currentUserService.requireCurrentUser();
         UUID currentUserId = currentUser.getId();
-        long pendingReview = revisionWorkflowParticipantRepository.countByRevision_Status_CodeAndParticipantTypeAndUser_Id(
-                "PENDING_REVIEW", "REVIEWER", currentUserId
-        );
-        long pendingApproval = revisionWorkflowParticipantRepository.countByRevision_Status_CodeAndParticipantTypeAndUser_Id(
-                "PENDING_APPROVAL", "APPROVER", currentUserId
-        );
+        long pendingReview = revisionRepository.count(
+                (root, query, cb) -> pendingTurnPredicate(root, query, cb, "PENDING_REVIEW", "REVIEWER", currentUserId));
+        long pendingApproval = revisionRepository.count(
+                (root, query, cb) -> pendingTurnPredicate(root, query, cb, "PENDING_APPROVAL", "APPROVER", currentUserId));
         Map<String, Long> counts = new HashMap<>();
         counts.put("pendingReview", pendingReview);
         counts.put("pendingApproval", pendingApproval);
@@ -3039,6 +3041,49 @@ public class RevisionService implements DocumentTrainingCompletion {
         );
     }
 
+    /**
+     * The revision waits for this person's signature: they have not acted yet and, where the order is enforced, nobody
+     * before them is still to act. Same rule as {@link #requirePendingParticipant}, so what is listed can be signed.
+     */
+    private Predicate pendingTurnPredicate(
+            Root<DocumentRevisionRecord> root,
+            CriteriaQuery<?> query,
+            CriteriaBuilder cb,
+            String statusCode,
+            String participantType,
+            UUID userId
+    ) {
+        var mine = query.subquery(UUID.class);
+        var participant = mine.from(RevisionWorkflowParticipant.class);
+
+        var earlier = mine.subquery(UUID.class);
+        var before = earlier.from(RevisionWorkflowParticipant.class);
+        earlier.select(before.get("id")).where(
+                cb.equal(before.get("revision").get("id"), root.get("id")),
+                cb.equal(before.get("participantType"), participantType),
+                cb.equal(cb.upper(before.get("actionStatus")), "PENDING"),
+                cb.lessThan(before.<Integer>get("sequenceOrder"), participant.<Integer>get("sequenceOrder")));
+
+        // A revision that froze its Reviewer mode at submission keeps it; anything else follows the current setting.
+        Expression<String> mode = cb.upper(cb.trim(cb.coalesce(root.<String>get("reviewFlowMode"), "")));
+        Predicate noFrozenMode = "REVIEWER".equals(participantType) ? cb.equal(mode, "") : cb.conjunction();
+        Predicate frozenSequential = "REVIEWER".equals(participantType)
+                ? cb.and(cb.notEqual(mode, ""), cb.notEqual(mode, ReviewFlowMode.PARALLEL))
+                : cb.disjunction();
+        Predicate sequenced = systemConfigurationService.isSequenceEnforcedForParticipantType(participantType)
+                ? cb.or(frozenSequential, noFrozenMode)
+                : frozenSequential;
+
+        mine.select(participant.get("id")).where(
+                cb.equal(participant.get("revision").get("id"), root.get("id")),
+                cb.equal(participant.get("user").get("id"), userId),
+                cb.equal(participant.get("participantType"), participantType),
+                cb.equal(cb.upper(participant.get("actionStatus")), "PENDING"),
+                cb.or(cb.not(sequenced), cb.not(cb.exists(earlier))));
+
+        return cb.and(cb.equal(root.get("status").get("code"), statusCode), cb.exists(mine));
+    }
+
     private RevisionWorkflowParticipant requirePendingParticipant(DocumentRevisionRecord revision, String participantType, UserAccount currentUser) {
         RevisionWorkflowParticipant participant = revisionWorkflowParticipantRepository
                 .findByRevision_IdAndParticipantTypeAndUser_Id(revision.getId(), participantType, currentUser.getId())
@@ -3785,25 +3830,9 @@ public class RevisionService implements DocumentTrainingCompletion {
 
             if (pending) {
                 UUID currentUserId = currentUser.getId();
-                predicates.add(statusJoin.get("code").in(List.of("PENDING_REVIEW", "PENDING_APPROVAL")));
-                var subquery = query.subquery(UUID.class);
-                var participantRoot = subquery.from(RevisionWorkflowParticipant.class);
-                subquery.select(participantRoot.get("revision").get("id"));
-                subquery.where(
-                        cb.equal(participantRoot.get("revision").get("id"), root.get("id")),
-                        cb.equal(participantRoot.get("user").get("id"), currentUserId),
-                        cb.or(
-                                cb.and(
-                                        cb.equal(statusJoin.get("code"), "PENDING_REVIEW"),
-                                        cb.equal(participantRoot.get("participantType"), "REVIEWER")
-                                ),
-                                cb.and(
-                                        cb.equal(statusJoin.get("code"), "PENDING_APPROVAL"),
-                                        cb.equal(participantRoot.get("participantType"), "APPROVER")
-                                )
-                        )
-                );
-                predicates.add(cb.exists(subquery));
+                predicates.add(cb.or(
+                        pendingTurnPredicate(root, query, cb, "PENDING_REVIEW", "REVIEWER", currentUserId),
+                        pendingTurnPredicate(root, query, cb, "PENDING_APPROVAL", "APPROVER", currentUserId)));
             }
 
             addBooleanPredicate(predicates, cb, root.get("hasRelatedDocuments"), relatedDocument);

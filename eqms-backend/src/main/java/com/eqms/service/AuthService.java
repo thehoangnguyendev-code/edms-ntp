@@ -906,8 +906,12 @@ public class AuthService {
         return security == null ? 10 : Math.max(1, Math.min(60, security.path("mfaSetupCodeMinutes").asInt(10)));
     }
 
-    // noRollbackFor: a wrong code is an expected outcome; the count of wrong codes (and of the account lockout) must persist although this method throws.
-    @Transactional(noRollbackFor = IllegalArgumentException.class)
+    // Persist incorrect-code attempts and lockouts, but roll back failures during the subsequent settings update.
+    private static final class InvalidSetupCode extends IllegalArgumentException {
+        InvalidSetupCode(String message) { super(message); }
+    }
+
+    @Transactional(noRollbackFor = InvalidSetupCode.class)
     public void enableMfa(EnableMfaRequest request) {
         UserAccount user = currentUserService.requireCurrentUser();
         String method = request.method() == null ? "app" : request.method().toLowerCase(Locale.ROOT);
@@ -956,7 +960,7 @@ public class AuthService {
             } else if (factor.getSetupAttempts() >= maxSetupAttempts) {
                 message = "Too many wrong codes for this setup. " + again;
             }
-            throw new IllegalArgumentException(message);
+            throw new InvalidSetupCode(message);
         }
 
         factor.setSetupAttempts(0);
@@ -979,6 +983,9 @@ public class AuthService {
                 null,
                 "MFA enabled successfully"
         );
+        if ("app".equals(method) && request.settings() != null) {
+            updateMfaSettings(request.settings());
+        }
         notificationDispatcher.dispatch("security.mfa_updated", List.of(user), Map.of());
     }
 
@@ -1004,6 +1011,9 @@ public class AuthService {
                 null,
                 "Authenticator app disabled"
         );
+        if (request.settings() != null) {
+            updateMfaSettings(request.settings());
+        }
         notificationDispatcher.dispatch("security.mfa_updated", List.of(user), Map.of());
     }
 

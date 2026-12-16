@@ -13,6 +13,7 @@ import { ExportsDeliveriesTab } from "./tabs/ExportsDeliveriesTab";
 import { useToast } from "@/components/ui/toast/Toast";
 import { trainingRecordDeliveriesApi, trainingError } from "@/api/trainingActivities";
 import { trFormat } from "@/i18n";
+import { usePermissions } from "@/hooks/usePermissions";
 
 const TABS: TabItem[] = [
   { id: "personal", get label() { return tr("One person"); } },
@@ -24,7 +25,10 @@ const TABS: TabItem[] = [
 export function TrainingRecordExportsView() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const tab = TABS.find((item) => item.id === searchParams.get("tab"))?.id ?? "personal";
+  // the Head of QA may hold only the permission to approve: nothing to prepare, print or send
+  const canPrepare = usePermissions().hasPermission("training.record.export");
+  const tabs = canPrepare ? TABS : TABS.filter((item) => item.id !== "deliveries");
+  const tab = tabs.find((item) => item.id === searchParams.get("tab"))?.id ?? "personal";
   const [creating, setCreating] = useState(false);
   const [sending, setSending] = useState(false);
   const [listKey, setListKey] = useState(0);
@@ -50,11 +54,11 @@ export function TrainingRecordExportsView() {
   return (
     <div className="flex min-w-0 flex-col gap-4 md:gap-6">
       <PageHeader title={TRAINING_PAGES.exports.title} breadcrumbItems={trainingBreadcrumbs(navigate, "exports")}
-        actions={tab === "deliveries"
+        actions={!canPrepare ? undefined : tab === "deliveries"
           ? <Button size="sm" className="whitespace-nowrap" disabled={sending} onClick={() => void sendNow()}><IconMailForward className="mr-2 h-4 w-4" />{tr("Send Changed Records Now")}</Button>
           : <Button size="sm" className="whitespace-nowrap" onClick={() => setCreating(true)}><IconPlus className="mr-2 h-4 w-4" />{tab === "personal" ? "New Export" : "New Batch"}</Button>} />
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <TabNav tabs={TABS} activeTab={tab} onChange={changeTab} variant="underline" ariaLabel={__ariaTr("Record exports")} tabIdPrefix="exports-tab" panelIdPrefix="exports-panel" />
+        <TabNav tabs={tabs} activeTab={tab} onChange={changeTab} variant="underline" ariaLabel={__ariaTr("Record exports")} tabIdPrefix="exports-tab" panelIdPrefix="exports-panel" />
         <div className="p-4 md:p-5">
           <div id={`exports-panel-${tab}`} role="tabpanel" aria-labelledby={`exports-tab-${tab}`} className="min-w-0">
             {tab === "personal" && <ExportsPersonalTab creating={creating} setCreating={setCreating} />}

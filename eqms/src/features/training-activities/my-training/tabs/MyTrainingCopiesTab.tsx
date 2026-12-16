@@ -9,6 +9,7 @@ import { ReportListToolbar, type ReportSelectFilter } from "@/components/table/R
 import { resettingDates, useDateRange, useDepartmentNameOptions } from "@/hooks/listFilters";
 import { usePersistedState } from "@/hooks/usePersistedState";
 import { useServerTable } from "@/hooks/useServerTable";
+import { withPageRecovery } from "@/hooks/useTableRequest";
 import { useToast } from "@/components/ui/toast/Toast";
 import { trainingCopyApi, trainingError, type TrainingMyCopy } from "@/api/trainingActivities";
 import { formatDateTime } from "@/utils/format";
@@ -27,13 +28,14 @@ export function MyTrainingCopiesTab() {
   const departments = useDepartmentNameOptions();
   const sentRange = useDateRange("training.my.copies.sentRange", "Sent Date Range");
   const receivedRange = useDateRange("training.my.copies.receivedRange", "Received Date Range");
+  const fetchCopies = useMemo(() => withPageRecovery(trainingCopyApi.mine), []);
   const extraParams = useMemo(() => ({
     objectType: objectType || undefined, state: state || undefined, fromDepartment: fromDepartment || undefined,
     ...sentRange.params("sentFrom", "sentTo"), ...receivedRange.params("receivedFrom", "receivedTo"),
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [objectType, state, fromDepartment, sentRange.from, sentRange.to, receivedRange.from, receivedRange.to]);
   // Sorted, paged, filtered and limited to the kinds of copy the person may read by the server.
-  const table = useServerTable<TrainingMyCopy>({ persistKey: "training.my.copies", liveTypes: ["TRAINING"], fetcher: trainingCopyApi.mine, defaultSortBy: "sent", defaultSortDirection: "desc", extraParams, initialItemsPerPage: 10, syncToUrl: false });
+  const table = useServerTable<TrainingMyCopy>({ persistKey: "training.my.copies", liveTypes: ["TRAINING"], fetcher: fetchCopies, defaultSortBy: "sent", defaultSortDirection: "desc", extraParams, initialItemsPerPage: 10, syncToUrl: false });
   const sorted = (key: string) => ({ direction: table.sortConfig.key === key ? table.sortConfig.direction : undefined, onSort: () => table.handleSort(key) });
 
   const receive = async (row: TrainingMyCopy) => {

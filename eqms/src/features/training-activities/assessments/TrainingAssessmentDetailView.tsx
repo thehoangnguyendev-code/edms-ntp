@@ -242,6 +242,14 @@ export function TrainingAssessmentDetailView({
   mode?: "view" | "edit";
 }) {
   const { assessmentId = "" } = useParams();
+  return <AssessmentContent key={isNew ? "new" : assessmentId} assessmentId={assessmentId} isNew={isNew} mode={mode} />;
+}
+
+function AssessmentContent({ assessmentId, isNew, mode }: {
+  assessmentId: string;
+  isNew: boolean;
+  mode: "view" | "edit";
+}) {
   const navigate = useNavigate();
   const goBack = useTrainingBack("/training-management/tests-library");
   const { showToast } = useToast();
@@ -950,7 +958,7 @@ export function TrainingAssessmentDetailView({
       {tr("Edit Test")}
     </Button>
   ) : null;
-  // Writing and removing a draft (save, submit, delete) are at the foot of the page only; the other commands are beside Back too.
+  // Every command of the page is at the foot; the header has only Back.
   const draftButtons = (
     <>
       {editable && (
@@ -1056,13 +1064,6 @@ export function TrainingAssessmentDetailView({
         onTab={setTab}
         tabLayoutId="training-assessment-detail-tab"
         footer={footer}
-        headerExtra={
-          <>
-            {editButton}
-            {previewButton}
-            {decisionButtons}
-          </>
-        }
         afterFooter={
           tab === "overview" && !isNew && detail ? (
             <AssessmentRevisionsCard

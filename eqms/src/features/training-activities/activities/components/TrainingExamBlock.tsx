@@ -16,12 +16,7 @@ const KIND_LABEL = {
  * The test of APD.0009 taken in the system, shown read only. A test is no longer written in the system for an activity (only an approved assessment of the library is put into a training); this shows
  * the ones that were written before, which the trainees still take. A trainee never receives the key.
  */
-export function TrainingExamBlock({
-  activityId,
-  hideKey = false,
-  bare = false,
-  onSummary,
-}: {
+type ExamBlockProps = {
   activityId: string;
   /** The Session Workspace shows the questions, their kind and points only: no choices and never which answer is right, whoever looks at it. */
   hideKey?: boolean;
@@ -29,7 +24,13 @@ export function TrainingExamBlock({
   bare?: boolean;
   /** Tells the screen how many questions the test has, once it is loaded. */
   onSummary?: (questions: number | undefined) => void;
-}) {
+};
+
+export function TrainingExamBlock(props: ExamBlockProps) {
+  return <ExamQuestions key={props.activityId} {...props} />;
+}
+
+function ExamQuestions({ activityId, hideKey = false, bare = false, onSummary }: ExamBlockProps) {
   const [exam, setExam] = useState<TrainingExamDefinition>();
   const load = useCallback(() => {
     trainingExamApi

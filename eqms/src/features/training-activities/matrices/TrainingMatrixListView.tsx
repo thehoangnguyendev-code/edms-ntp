@@ -24,6 +24,7 @@ import { TablePagination } from "@/components/ui/table/TablePagination";
 import { useToast } from "@/components/ui/toast/Toast";
 import { useTableDragScroll } from "@/hooks/useTableDragScroll";
 import { usePermissions } from "@/hooks/usePermissions";
+import { useTableRequest } from "@/hooks/useTableRequest";
 import { useServerTable } from "@/hooks/useServerTable";
 import {
   ReportListToolbar,
@@ -43,6 +44,7 @@ import {
 } from "@/utils/labels/trainingLabels";
 import { useTrainingRowMenu } from "@/components/training/useTrainingRowMenu";
 import { tr, trFormat } from "@/i18n";
+import { WaitingTabsFrame } from "@/components/ui/tabs/WaitingTabsFrame";
 import { statusColor } from "@/components/ui/badge/statusColors";
 import { useWaitingForMe } from "@/hooks/useWaitingForMe";
 
@@ -74,7 +76,7 @@ export function TrainingMatrixListView() {
   const newMenu = usePortalDropdown();
   const drag = useTableDragScroll();
   const [state, setState] = usePersistedState("training.matrices.state", "");
-  const [error, setError] = useState("");
+  const [peopleError, setError] = useState("");
   const [creating, setCreating] = useState(false);
   const [departments, setDepartments] = useState<
     { label: string; value: string }[]
@@ -92,14 +94,8 @@ export function TrainingMatrixListView() {
   const preparesSenior = canManage && hasPermission("training.matrix.manage_senior");
   const [busy, setBusy] = useState(false);
 
-  const fetcher = useCallback(
-    (params: Record<string, string | number | boolean | undefined>) =>
-      trainingMatrixApi.list(params).catch((e) => {
-        setError(trainingError(e));
-        throw e;
-      }),
-    [],
-  );
+  const { fetcher, error: listError } = useTableRequest(trainingMatrixApi.list, trainingError);
+  const error = listError || peopleError;
   const waiting = useWaitingForMe("training-matrices", () => table.setCurrentPage(1));
   const extraParams = useMemo(() => ({ state: state || undefined, scope: scope || undefined, positionId: positionId || undefined }), [state, scope, positionId]);
   const table = useServerTable<TrainingMatrixSummary>({ persistKey: "training.matrices", liveTypes: ["TRAINING"],
@@ -109,7 +105,6 @@ export function TrainingMatrixListView() {
     extraParams: { ...extraParams, ...waiting.params },
     initialItemsPerPage: 10,
   });
-  useEffect(() => setError(""), [table.items]);
   useEffect(() => {
     dictionaryApi
       .getDepartments()
@@ -127,6 +122,7 @@ export function TrainingMatrixListView() {
   const optionOf = (p: TrainingSeniorCandidate) => ({ raw: true, label: p.employeeCode ? `${p.fullName} (${p.employeeCode})` : p.fullName, value: p.id });
   const searchPeople = useCallback(async (search: string) => {
     const result = await trainingMatrixApi.seniorCandidates({ search: search.trim() || undefined, page: 1, limit: 20 });
+    setError("");
     setPeople(result.data);
     return result.data.map(optionOf);
   }, []);
@@ -224,6 +220,7 @@ export function TrainingMatrixListView() {
     rowMenu.action,
   );
   const filters: ReportSelectFilter[] = [
+    waiting.assignedFilter,
     {
       id: "scope",
       label: tr("Matrix type"),
@@ -302,8 +299,8 @@ export function TrainingMatrixListView() {
           {preparesSenior && <DropdownMenuItem onClick={() => { newMenu.close(); open("senior"); }}>{tr("For Senior Management Positions")}</DropdownMenuItem>}
         </div>
       </PortalDropdownMenu>
-      {waiting.node}
-      <ReportListToolbar
+      <WaitingTabsFrame waiting={waiting} allLabel={tr("All Training Matrices")} ariaLabel={tr("Training Matrices")} idPrefix="matrices">
+      <ReportListToolbar framed={false}
         searchPlaceholder={tr("Matrix, department, position…")}
         search={table.searchQuery}
         onSearch={(value) => {
@@ -353,6 +350,7 @@ export function TrainingMatrixListView() {
           }
         />
       </ReportListToolbar>
+      </WaitingTabsFrame>
       {rowMenu.node}
       <FormModal
         isOpen={creating}

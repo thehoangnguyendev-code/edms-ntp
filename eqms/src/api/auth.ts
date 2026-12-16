@@ -16,6 +16,10 @@ export interface AuthResponse {
 }
 
 export type MfaMethod = 'email' | 'app';
+export interface MfaSettingsUpdate {
+  mfaEmailFallbackEnabled?: boolean;
+  mfaRememberDeviceEnabled?: boolean;
+}
 export type PasswordChangeReason = 'FIRST_LOGIN' | 'ADMIN_RESET' | 'PASSWORD_EXPIRED' | 'SECURITY_INCIDENT' | 'LEGACY_REQUIRED';
 
 /** GET /auth/me/account-status */
@@ -310,20 +314,17 @@ export const authApi = {
   },
 
   /** POST /auth/mfa/enable */
-  enableMFA: async (data: { otp: string; method?: MfaMethod }): Promise<void> => {
+  enableMFA: async (data: { otp: string; method?: MfaMethod; settings?: MfaSettingsUpdate }): Promise<void> => {
     await apiClient.post('/auth/mfa/enable', data);
   },
 
   /** POST /auth/mfa/disable */
-  disableMFA: async (data: { password?: string }): Promise<void> => {
+  disableMFA: async (data: { password?: string; settings?: MfaSettingsUpdate }): Promise<void> => {
     await apiClient.post('/auth/mfa/disable', data);
   },
 
   /** PUT /auth/mfa/settings */
-  updateMfaSettings: async (data: {
-    mfaEmailFallbackEnabled?: boolean;
-    mfaRememberDeviceEnabled?: boolean;
-  }): Promise<AuthUser> => {
+  updateMfaSettings: async (data: MfaSettingsUpdate): Promise<AuthUser> => {
     const response = await apiClient.put<AuthUser>('/auth/mfa/settings', data);
     return response.data;
   },

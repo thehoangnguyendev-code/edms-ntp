@@ -49,11 +49,13 @@ import { useMediaQuery } from "@/hooks/useMediaQuery";
 
 // Constants
 const BASE_PADDING = 12;
-// Nested rows are indented only as far as the guide rail needs, so long names keep their room.
-const LEVEL_PADDING = 8;
 /** Space between a nested item's guide rail and the left edge of its highlight. */
 const NESTED_RAIL_GAP = 2;
 const NESTED_PADDING = 6;
+/** Indent of a child list (`pl-2`), side margin of a first-level row (`mx-2`) and half the box of the icon or dot (`w-5`), in pixels. */
+const LIST_INDENT = 8;
+const ROW_MARGIN = 8;
+const HALF_MARKER = 10;
 
 /**
  * A menu name that does not fit is cut with "…", and the full name appears as a tooltip only then
@@ -809,7 +811,8 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
     // Memoized menu item renderer
     const renderMenuItem = useCallback(
       // `flat`: the entries listed beside the icon column, which have no parent above them to hang from.
-      (item: NavItem, level: number = 0, index: number = 0, flat: boolean = false) => {
+      // `parentCentre`: where the centre of the parent's icon or dot lies, measured in the parent's row; the guide line hangs from it.
+      (item: NavItem, level: number = 0, index: number = 0, flat: boolean = false, parentCentre: number = 0) => {
         const hasChildren = Boolean(item.children?.length);
         const starred = favorites.isFavorite(item.id);
         // Collapsed, only the icon is left: the top-level entry that holds the current screen gets a filled tile.
@@ -823,13 +826,14 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
         const submenuId = `sidebar-submenu-${item.id}`;
         // Nested items sit beside the guide rail: the highlight starts just right of it, stops short of the
         // sidebar edge and has its own padding, so it reads as a pill rather than a full-width bar.
-        const railLeft = level === 1 ? BASE_PADDING + 4 : BASE_PADDING + LEVEL_PADDING;
-        const nestedMarginLeft = flat ? 8 : railLeft + NESTED_RAIL_GAP;
+        const railCentre = parentCentre - LIST_INDENT;
+        const nestedMarginLeft = flat ? ROW_MARGIN : railCentre + NESTED_RAIL_GAP;
         const paddingLeft = isCollapsed
           ? 0
           : level === 0
             ? BASE_PADDING
             : NESTED_PADDING;
+        const markerCentre = (level === 0 ? ROW_MARGIN : nestedMarginLeft) + paddingLeft + HALF_MARKER;
 
         return (
           <React.Fragment key={item.id}>
@@ -841,9 +845,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
               {!isCollapsed && !flat && level > 0 && (
                 <div
                   className="absolute top-0 bottom-0 border-l border-slate-200 w-px z-0"
-                  // Align level two with its parent icon axis; nest level three only as far as
-                  // needed to distinguish hierarchy without truncating its label.
-                  style={{ left: `${level === 1 ? BASE_PADDING + 4 : BASE_PADDING + LEVEL_PADDING}px` }}
+                  style={{ left: `${railCentre - 0.5}px` }}
                 />
               )}
               <div className="relative group/row">
@@ -875,7 +877,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
                   isActive
                     ? "text-emerald-700"
                     : "text-slate-600 hover:text-slate-900 active:bg-slate-100",
-                  !isCollapsed && level === 0 && "mx-1.5 md:mx-2",
+                  !isCollapsed && level === 0 && "mx-2",
                 )}
                 style={{
                   paddingLeft: isCollapsed ? 0 : `${paddingLeft}px`,
@@ -1060,7 +1062,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
                   >
                     <div className="pl-2 py-1">
                       {item.children?.map((child, childIndex) =>
-                        renderMenuItem(child, level + 1, childIndex),
+                        renderMenuItem(child, level + 1, childIndex, false, markerCentre),
                       )}
                     </div>
                   </motion.div>
@@ -1669,7 +1671,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
               aria-label={tr("Sidebar navigation")}
               className={cn(
                 // Mobile: Larger spacing between items
-                "space-y-[-1px] md:space-y-0.5",
+                "-space-y-px md:space-y-0.5",
                 // Auto margins center short menus and become zero when scrolling is needed.
                 isCollapsed && "my-auto w-full shrink-0",
               )}
@@ -1751,6 +1753,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
                 onChange={(id) => void setLanguage(id as ApplicationLanguage)}
                 variant="pill"
                 fullWidth
+                collapseLabels
                 ariaLabel={t("shell.language", "Language")}
                 tabIdPrefix="sidebar-language"
               />

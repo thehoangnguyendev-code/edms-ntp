@@ -335,10 +335,10 @@ export const knowledgeComponentCreate = (navigate?: NavigateFn): BreadcrumbItem[
   { label: "New Knowledge Category Component", isActive: true },
 ];
 
-export const knowledgeComponentEdit = (navigate?: NavigateFn, componentName?: string): BreadcrumbItem[] => [
+export const knowledgeComponentEdit = (navigate?: NavigateFn, _componentName?: string): BreadcrumbItem[] => [
   ...documentControlBase(navigate),
   { label: "Knowledge Category Components", onClick: () => navigate?.(ROUTES.DOCUMENTS.ADMIN.KNOWLEDGE_COMPONENTS) },
-  { label: componentName || tr("Edit Knowledge Category Component"), isActive: true },
+  { label: tr("Edit Knowledge Category Component"), isActive: true },
 ];
 
 export const knowledgeCategoryCreate = (navigate?: NavigateFn): BreadcrumbItem[] => [
@@ -347,10 +347,10 @@ export const knowledgeCategoryCreate = (navigate?: NavigateFn): BreadcrumbItem[]
   { label: "New Knowledge Categories Hierarchy", isActive: true },
 ];
 
-export const knowledgeCategoryEdit = (navigate?: NavigateFn, hierarchyName?: string): BreadcrumbItem[] => [
+export const knowledgeCategoryEdit = (navigate?: NavigateFn, _hierarchyName?: string): BreadcrumbItem[] => [
   ...documentControlBase(navigate),
   { label: "Knowledge Categories Hierarchies", onClick: () => navigate?.(ROUTES.DOCUMENTS.ADMIN.KNOWLEDGE_CATEGORIES) },
-  { label: hierarchyName || tr("Edit Knowledge Categories Hierarchy"), isActive: true },
+  { label: tr("Edit Knowledge Categories Hierarchy"), isActive: true },
 ];
 
 export const documentComponentsAdmin = (navigate?: NavigateFn): BreadcrumbItem[] => [
@@ -414,7 +414,8 @@ const trainingJobRoleCrumbs = (navigate: NavigateFn | undefined, last: string): 
 
 export const trainingJobRoleCreate = (navigate?: NavigateFn): BreadcrumbItem[] => trainingJobRoleCrumbs(navigate, "New Work Position");
 
-export const trainingJobRoleEdit = (navigate?: NavigateFn, name?: string): BreadcrumbItem[] => trainingJobRoleCrumbs(navigate, name || "Edit Work Position");
+/** The breadcrumb names the screen, never the record: the name of the Work Position is in the page, not in the trail. */
+export const trainingJobRoleEdit = (navigate?: NavigateFn, _name?: string): BreadcrumbItem[] => trainingJobRoleCrumbs(navigate, "Edit Work Position");
 
 export const trainingProperties = (navigate?: NavigateFn): BreadcrumbItem[] => [
   ...trainingAdministrationBase(navigate),
@@ -522,7 +523,7 @@ export const accessReview = (navigate?: NavigateFn, campaignName?: string): Brea
     ? [
         ...securityAuthorizationBase(navigate),
         { label: "Access Review", onClick: () => navigate?.(ROUTES.SECURITY.ACCESS_REVIEW) },
-        { label: campaignName, isActive: true },
+        { label: "Access Review Details", isActive: true },
       ]
     : [
         ...securityAuthorizationBase(navigate),

@@ -64,7 +64,7 @@ export const STATUS_LABEL: Record<OnlineRecordStatus, string> = {
 const BASE = "/online-records";
 
 export const onlineRecordApi = {
-  list: async (params: Record<string, string | number | undefined>) =>
+  list: async (params: Record<string, string | number | boolean | undefined>) =>
     (await apiClient.get<{ data: OnlineRecordRow[]; pagination: { page: number; limit: number; total: number; totalPages: number } }>(BASE, { params })).data,
   filterOptions: async () => (await apiClient.get<OnlineRecordFilterOptions>(`${BASE}/filter-options`)).data,
   get: async (id: string) => (await apiClient.get<OnlineRecordDetail>(`${BASE}/${id}`)).data,

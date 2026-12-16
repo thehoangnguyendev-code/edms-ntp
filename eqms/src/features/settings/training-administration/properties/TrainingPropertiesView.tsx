@@ -20,38 +20,61 @@ import { useToast } from "@/components/ui/toast/Toast";
 import { usePermissions } from "@/hooks/usePermissions";
 import { trainingProperties } from "@/components/ui/breadcrumb/breadcrumbs/settings";
 import { trainingError, trainingSettingsApi, type TrainingSettings } from "@/api/trainingActivities";
-import { tr } from "@/i18n";
+import { tr, trFormat } from "@/i18n";
 import { dictionaryApi } from "@/api/dictionary";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
-/** Whole-number input that clamps to [min, max] and falls back when the field is emptied. */
+/** The allowed range of every number of this screen (the server refuses the same). */
+const NUMBER_RANGES = {
+  passPercent: [1, 100],
+  retrainingLimit: [0, 10],
+  resultsDueDays: [1, 60],
+  documentTrainingDaysDefault: [1, 365],
+  annualRequirementDueMonth: [1, 12],
+  annualRequirementDueDay: [1, 31],
+  absenceRetrainMonths: [1, 60],
+  initialTrainingDays: [1, 730],
+  selfReadingReminderFirstDays: [1, 30],
+  selfReadingReminderSecondDays: [1, 30],
+  makeupReminderDays: [1, 365],
+  reviewReadyReminderDays: [1, 60],
+  reviewOpenReminderDays: [1, 365],
+  retentionYearsAfterLeaving: [10, 100],
+  recordPrintReminderMonth: [1, 12],
+} as const satisfies Partial<Record<keyof TrainingSettings, readonly [number, number]>>;
+
+/** Why a number cannot be saved, or "" when it can. A setting the server did not send is not judged. */
+const numberProblem = (value: number | undefined, [min, max]: readonly [number, number]) =>
+  value === undefined || (Number.isInteger(value) && value >= min && value <= max) ? "" : trFormat("Enter a whole number from {min} to {max}.", { min, max });
+
+/** Whole-number input. What is typed is kept: a value out of range or not whole is said under the field, never changed silently (owner 2026-12-16). */
 const NumberField: React.FC<{
   label: string;
   hint?: string;
   value: number;
-  min: number;
-  max: number;
-  fallback: number;
+  name: keyof typeof NUMBER_RANGES;
   disabled?: boolean;
   onChange: (value: number) => void;
-}> = ({ label, hint, value, min, max, fallback, disabled, onChange }) => (
-  <div className="min-w-0">
-    <label className="block text-xs sm:text-sm font-medium text-slate-700 mb-1.5 capitalize">{label}</label>
-    <input
-      type="number"
-      min={min}
-      max={max}
-      disabled={disabled}
-      value={value}
-      onChange={(e) => {
-        const parsed = parseInt(e.target.value, 10);
-        onChange(Number.isFinite(parsed) ? Math.min(max, Math.max(min, parsed)) : fallback);
-      }}
-      className="w-full h-9 px-3 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500 disabled:bg-slate-50"
-    />
-    {hint && <p className="mt-1.5 text-xs text-slate-500">{hint}</p>}
-  </div>
-);
+}> = ({ label, hint, value, name, disabled, onChange }) => {
+  const problem = numberProblem(value, NUMBER_RANGES[name]);
+  return (
+    <div className="min-w-0">
+      <label className="block text-xs sm:text-sm font-medium text-slate-700 mb-1.5 capitalize">{label}</label>
+      <input
+        type="number"
+        min={NUMBER_RANGES[name][0]}
+        max={NUMBER_RANGES[name][1]}
+        disabled={disabled}
+        aria-invalid={Boolean(problem)}
+        value={Number.isNaN(value) ? "" : value}
+        onChange={(e) => onChange(e.target.value.trim() === "" ? Number.NaN : Number(e.target.value))}
+        className="w-full h-9 px-3 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500 disabled:bg-slate-50 aria-[invalid=true]:border-red-500"
+      />
+      {problem && <p className="mt-1.5 text-xs text-red-600" role="alert">{problem}</p>}
+      {hint && <p className="mt-1.5 text-xs text-slate-500">{hint}</p>}
+    </div>
+  );
+};
 
 /**
  * The settings are one record saved together, but they govern different things, so each tab holds one subject and says in a sentence what it governs and where it is used.
@@ -145,6 +168,7 @@ export const TrainingPropertiesView: React.FC = () => {
   // Leaving with a change that was not saved asks first (the breadcrumb, the sidebar, a reload).
   const { go, modal: leaveModal } = useLeaveGuard(isDirty, "Training Properties", "another page");
   const hasFileNameProblem = Boolean(settings?.downloadFileNames.some((f) => fileNameProblem(f)));
+  const hasNumberProblem = Boolean(settings && (Object.keys(NUMBER_RANGES) as (keyof typeof NUMBER_RANGES)[]).some((key) => numberProblem(settings[key], NUMBER_RANGES[key])));
   // A change made by someone else refreshes the values, but never over what the person is typing.
   const unsaved = React.useRef(false);
   unsaved.current = isDirty;
@@ -223,36 +247,30 @@ export const TrainingPropertiesView: React.FC = () => {
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <FormSection title={tr("Pass Mark")} icon={<GraduationCap className="h-4 w-4" />} className="h-full">
           <NumberField
+            name="passPercent"
             label={tr("Pass mark (%)")}
             hint={tr("A trainee passes a test with at least this percentage. The system computes the result.")}
             value={settings.passPercent}
-            min={1}
-            max={100}
-            fallback={1}
             disabled={!canManage}
             onChange={(v) => patch({ passPercent: v })}
           />
         </FormSection>
         <FormSection title={tr("Retraining")} icon={<GraduationCap className="h-4 w-4" />} className="h-full">
           <NumberField
+            name="retrainingLimit"
             label={tr("Retrainings before the head is told")}
             hint={tr("When a person fails more often than this, the head of the department and the head of QA are told. Nothing is blocked.")}
             value={settings.retrainingLimit ?? 2}
-            min={0}
-            max={10}
-            fallback={2}
             disabled={!canManage}
             onChange={(v) => patch({ retrainingLimit: v })}
           />
         </FormSection>
         <FormSection title={tr("Results to QA")} icon={<NotebookPen className="h-4 w-4" />} className="h-full">
           <NumberField
+            name="resultsDueDays"
             label={tr("Days to finish the training and send the results to QA")}
             hint={tr("The results go to QA within this many working days of the training. Finish Training sends them at once; the trainer is reminded on the last day, then every week while late.")}
             value={settings.resultsDueDays}
-            min={1}
-            max={60}
-            fallback={7}
             disabled={!canManage}
             onChange={(v) => patch({ resultsDueDays: v })}
           />
@@ -278,12 +296,10 @@ export const TrainingPropertiesView: React.FC = () => {
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <FormSection title={tr("Training Period")} icon={<Timer className="h-4 w-4" />} className="h-full">
           <NumberField
+            name="documentTrainingDaysDefault"
             label={tr("Days to train on a new document")}
             hint={tr("Default Training Period (days) proposed for a document that requires training.")}
             value={settings.documentTrainingDaysDefault}
-            min={1}
-            max={365}
-            fallback={1}
             disabled={!canManage}
             onChange={(v) => patch({ documentTrainingDaysDefault: v })}
           />
@@ -370,32 +386,26 @@ export const TrainingPropertiesView: React.FC = () => {
       <FormSection title={tr("Annual Requirement & Retraining")} icon={<CalendarClock className="h-4 w-4" />}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <NumberField
+            name="annualRequirementDueMonth"
             label={tr("Due month")}
             hint={tr("Month (1 to 12) by which the annual requirement is due.")}
             value={settings.annualRequirementDueMonth}
-            min={1}
-            max={12}
-            fallback={1}
             disabled={!canManage}
             onChange={(v) => patch({ annualRequirementDueMonth: v })}
           />
           <NumberField
+            name="annualRequirementDueDay"
             label={tr("Due day")}
             hint={tr("Day of that month.")}
             value={settings.annualRequirementDueDay}
-            min={1}
-            max={31}
-            fallback={1}
             disabled={!canManage}
             onChange={(v) => patch({ annualRequirementDueDay: v })}
           />
           <NumberField
+            name="absenceRetrainMonths"
             label={tr("Absence limit (months)")}
             hint={tr("After a longer absence a person is retrained. A training review for a return after an absence is opened only for an absence longer than this.")}
             value={settings.absenceRetrainMonths}
-            min={1}
-            max={60}
-            fallback={1}
             disabled={!canManage}
             onChange={(v) => patch({ absenceRetrainMonths: v })}
           />
@@ -404,12 +414,10 @@ export const TrainingPropertiesView: React.FC = () => {
       <FormSection title={tr("New Employees")} icon={<UserPlus className="h-4 w-4" />}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <NumberField
+            name="initialTrainingDays"
             label={tr("Days a person counts as a new employee")}
             hint={tr("A person who started within this number of days shows the label New employee in Training Compliance, Initial Training. The start is the start date of the person, or the day the account was created.")}
             value={settings.initialTrainingDays}
-            min={1}
-            max={730}
-            fallback={90}
             disabled={!canManage}
             onChange={(v) => patch({ initialTrainingDays: v })}
           />
@@ -422,32 +430,26 @@ export const TrainingPropertiesView: React.FC = () => {
       <FormSection title={tr("Self-reading Reminders")} icon={<BellRing className="h-4 w-4" />}>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <NumberField
+            name="selfReadingReminderFirstDays"
             label={tr("First reminder: days before the due date")}
             hint={tr("Every invited person who has not read and signed a self-reading receives an e-mail and a notice this many days before the due date of the training. Must be more than the second reminder.")}
             value={settings.selfReadingReminderFirstDays}
-            min={1}
-            max={30}
-            fallback={3}
             disabled={!canManage}
             onChange={(v) => patch({ selfReadingReminderFirstDays: v })}
           />
           <NumberField
+            name="selfReadingReminderSecondDays"
             label={tr("Second reminder: days before the due date")}
             hint={tr("The same reminder once more, closer to the due date. The trainer can also remind one person at any time with Send Reminder in the Reading step.")}
             value={settings.selfReadingReminderSecondDays}
-            min={1}
-            max={30}
-            fallback={1}
             disabled={!canManage}
             onChange={(v) => patch({ selfReadingReminderSecondDays: v })}
           />
           <NumberField
+            name="makeupReminderDays"
             label={tr("Make-up reminder: days after the due date")}
             hint={tr("This many days after the due date of a training, and every week after, the organizer is told of each person still absent whom no supplementary training lists. People who left the company or are suspended are not chased.")}
             value={settings.makeupReminderDays}
-            min={1}
-            max={365}
-            fallback={14}
             disabled={!canManage}
             onChange={(v) => patch({ makeupReminderDays: v })}
           />
@@ -456,22 +458,18 @@ export const TrainingPropertiesView: React.FC = () => {
       <FormSection title={tr("Training Review Reminders")} icon={<BellRing className="h-4 w-4" />}>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <NumberField
+            name="reviewReadyReminderDays"
             label={tr("Days before a review ready to close is reminded")}
             hint={tr("Every item is settled and the person chosen to close it has not signed. The reminder goes to that person every week.")}
             value={settings.reviewReadyReminderDays}
-            min={1}
-            max={60}
-            fallback={3}
             disabled={!canManage}
             onChange={(v) => patch({ reviewReadyReminderDays: v })}
           />
           <NumberField
+            name="reviewOpenReminderDays"
             label={tr("Days before a review with items to do is reminded")}
             hint={tr("The person who opened the review is reminded every week.")}
             value={settings.reviewOpenReminderDays}
-            min={1}
-            max={365}
-            fallback={14}
             disabled={!canManage}
             onChange={(v) => patch({ reviewOpenReminderDays: v })}
           />
@@ -519,12 +517,10 @@ export const TrainingPropertiesView: React.FC = () => {
       <div className="space-y-4">
       <FormSection title={tr("Records Retention")} icon={<Archive className="h-4 w-4" />}>
         <NumberField
+            name="retentionYearsAfterLeaving"
           label={tr("Years to keep records after the employee leaves")}
           hint={tr("Training records are kept at least 10 years after the employee leaves.")}
           value={settings.retentionYearsAfterLeaving}
-          min={10}
-          max={100}
-          fallback={10}
           disabled={!canManage}
           onChange={(v) => patch({ retentionYearsAfterLeaving: v })}
         />
@@ -532,12 +528,10 @@ export const TrainingPropertiesView: React.FC = () => {
       <FormSection title={tr("Personal Training Records")} icon={<Archive className="h-4 w-4" />}>
         <div className="space-y-4">
           <NumberField
+            name="recordPrintReminderMonth"
             label={tr("Month to print the records")}
             hint={tr("Month (1 to 12) in which QA is told which personal training records were not printed this year.")}
             value={settings.recordPrintReminderMonth}
-            min={1}
-            max={12}
-            fallback={1}
             disabled={!canManage}
             onChange={(v) => patch({ recordPrintReminderMonth: v })}
           />
@@ -573,7 +567,7 @@ export const TrainingPropertiesView: React.FC = () => {
               <IconArrowUp className="mr-1 h-4 w-4" /> {tr("Raise Counter")}
             </Button>
           ) : settingTab && canManage && settings ? (
-            <Button size="sm" variant="outline-emerald" disabled={!isDirty || saving || hasFileNameProblem} onClick={() => setShowSaveModal(true)}>
+            <Button size="sm" variant="outline-emerald" disabled={!isDirty || saving || hasFileNameProblem || hasNumberProblem} onClick={() => setShowSaveModal(true)}>
               {tr("Save")}
             </Button>
           ) : undefined

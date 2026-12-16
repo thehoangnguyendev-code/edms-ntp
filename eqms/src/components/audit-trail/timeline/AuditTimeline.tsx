@@ -23,9 +23,9 @@ import {
   IconUserPlus,
   IconX,
   IconEye,
-  IconSignature,
 } from "@tabler/icons-react";
 import { Avatar as ProfileAvatar } from "@/components/ui/avatar";
+import { PenToolRotated } from "@/config/menu";
 import type { AuditActionKind } from "@/components/audit-trail/utils/actionKind";
 import type { AuditTrailRecord } from "@/types/auditTrail.types";
 import { groupByDay, type AuditTimelineItem, type AuditTimelineStyle } from "@/components/audit-trail/timeline/auditTimelineModel";
@@ -118,7 +118,7 @@ const Actions: React.FC<Pick<MarkProps, "item" | "onOpenDetails" | "onExport">> 
 const Signed: React.FC<{ item: AuditTimelineItem }> = ({ item }) =>
   item.signed ? (
     <span className="aud-sig" title={tr("Electronically signed")}>
-      <IconSignature size={12} />
+      <PenToolRotated size={12} />
       {tr("Signed")}
     </span>
   ) : null;

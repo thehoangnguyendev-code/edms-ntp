@@ -60,12 +60,15 @@ public class TrainingComplianceService {
             from app_users u left join training_person_positions tp on tp.person_user_id = u.id and tp.valid_to is null left join training_job_roles p on p.id = tp.position_id
            where u.status = 'Active' /*SENIOR*/
              and (lower(trim(u.department)) = lower(trim((select name from departments where id = (select id from d)))) or p.department_id = (select id from d))),
-        gaps as (
+        pairs as (
+          -- one row per person and required training BEFORE the state is computed: a requirement for all employees is repeated for every Work Position of its row
           select distinct on (pe.pid, req.row_id) req.row_id, pe.pid, pe.position_id, pe.full_name, pe.employee_code, pe.position_name, pe.is_new, pe.no_role, req.title, req.code, req.annual_required, req.all_employees,
-                 req.tname, req.dnum, st.last_done, st.last_revision, st.required_revision, st.status
+                 req.tname, req.dnum
             from people pe join req on ((req.all_employees and not (pe.no_dept and req.row_group = 'DEPARTMENT_GENERAL')) or req.position_id = pe.position_id)
-            cross join lateral training_requirement_state(pe.pid, req.dnum, req.tname, req.annual_required) st
-           order by pe.pid, req.row_id, pe.position_name)
+           order by pe.pid, req.row_id, pe.position_name),
+        gaps as (
+          select p.*, st.last_done, st.last_revision, st.required_revision, st.status
+            from pairs p cross join lateral training_requirement_state(p.pid, p.dnum, p.tname, p.annual_required) st)
         select * from gaps
         """;
 
@@ -190,6 +193,8 @@ public class TrainingComplianceService {
         UUID department = department(actor, departmentId);
         List<Object> args = new ArrayList<>();
         args.add(department);
+        // SOP.0003 5.3.4: a person who is away (account Suspended) stays on the list of missing training and is marked; the percentages count the people at work
+        String people = base(actor).replace("u.status = 'Active'", "u.status in ('Active', 'Suspended')");
         StringBuilder where = new StringBuilder(" where 1=1");
         if (newOnly) where.append(" and x.is_new");
         if (rowId != null) { where.append(" and x.row_id = ?"); args.add(rowId); }
@@ -204,10 +209,10 @@ public class TrainingComplianceService {
             args.add(like); args.add(like); args.add(like); args.add(like); args.add(like);
         }
         int safeLimit = Math.min(Math.max(limit, 1), 100), safePage = Math.max(page, 1);
-        Long total = jdbc.queryForObject("select count(*) from (" + base(actor) + ") x" + where, Long.class, args.toArray());
+        Long total = jdbc.queryForObject("select count(*) from (" + people + ") x" + where, Long.class, args.toArray());
         args.add(safeLimit);
         args.add((safePage - 1) * safeLimit);
-        List<Map<String, Object>> rows = jdbc.queryForList("select x.*, au.avatar from (" + base(actor) + ") x left join app_users au on au.id = x.pid" + where
+        List<Map<String, Object>> rows = jdbc.queryForList("select x.*, au.avatar, au.status = 'Suspended' as suspended from (" + people + ") x left join app_users au on au.id = x.pid" + where
                 + TrainingRows.orderBy(sortBy, sortDirection, Map.of("fullName", "x.full_name", "employeeCode", "x.employee_code", "positionName", "x.position_name", "title", "x.title", "annualRequired", "x.annual_required", "lastDone", "x.last_done", "status", "case x.status when 'MISSING' then 0 when 'UPDATE_NEEDED' then 1 when 'DUE' then 2 else 3 end"),
                 "case x.status when 'MISSING' then 0 when 'UPDATE_NEEDED' then 1 when 'DUE' then 2 else 3 end, x.full_name, x.title") + " limit ? offset ?", args.toArray());
         Map<String, Object> result = new LinkedHashMap<>();

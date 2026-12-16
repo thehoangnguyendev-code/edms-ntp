@@ -8,6 +8,7 @@ import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { SectionLoading } from "@/components/ui/loading/Loading";
 import { useTableDragScroll } from "@/hooks/useTableDragScroll";
+import { useTableRequest } from "@/hooks/useTableRequest";
 import { useServerTable } from "@/hooks/useServerTable";
 import { ReportListToolbar, type ReportSelectFilter } from "@/components/table/ReportListToolbar";
 import { dictionaryApi } from "@/api/dictionary";
@@ -37,27 +38,23 @@ function TrainingNumberAllocationLog({ ownDepartmentId }: { ownDepartmentId: str
   const [status, setStatus] = usePersistedState("training.numberAllocationLog.status", "");
   const [reason, setReason] = usePersistedState("training.numberAllocationLog.reason", "");
   const issuedRange = useDateRange("training.numberAllocationLog.issued", "Issued Date Range");
-  const [error, setError] = useState("");
 
   useEffect(() => {
     dictionaryApi.getDepartments().then((list) => setDepartments(list.map((d) => ({ raw: true, label: d.name, value: d.id })))).catch(() => setDepartments([]));
   }, []);
 
-  const fetcher = useCallback(
+  const request = useCallback(
     (params: Record<string, string | number | boolean | undefined>) =>
-      trainingRecordsApi.numberAllocationLog(params as Record<string, string | number | undefined>).catch((e) => {
-        setError(trainingError(e));
-        throw e;
-      }),
+      trainingRecordsApi.numberAllocationLog(params as Record<string, string | number | undefined>),
     [],
   );
+  const { fetcher, error } = useTableRequest(request, trainingError);
   const extraParams = useMemo(() => ({
     departmentId: departmentId || undefined, year: Number(year) || undefined, kind: kind || undefined, status: status || undefined, kindReason: reason || undefined,
     ...issuedRange.params("issuedFrom", "issuedTo"),
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [departmentId, year, kind, status, reason, issuedRange.from, issuedRange.to]);
   const table = useServerTable<TrainingNumberAllocationLogRow>({ persistKey: "training.numberAllocationLog", liveTypes: ["TRAINING"], fetcher, defaultSortBy: "number", defaultSortDirection: "asc", extraParams, initialItemsPerPage: 10 });
-  useEffect(() => setError(""), [table.items]);
 
   const sorted = (key: string) => ({ direction: table.sortConfig.key === key ? table.sortConfig.direction : undefined, onSort: () => table.handleSort(key) });
 

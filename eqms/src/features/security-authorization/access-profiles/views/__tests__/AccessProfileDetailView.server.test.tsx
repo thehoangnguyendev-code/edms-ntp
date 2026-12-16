@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 const m = vi.hoisted(() => ({ summary: vi.fn(), capabilities: vi.fn(), update: vi.fn(), sign: vi.fn(), toast: vi.fn() }));
 vi.mock("@/api/settings", () => ({ settingsApi: { getAccessProfileEditorSummary: m.summary, getAccessProfileCapabilities: m.capabilities, updateAccessProfileConfiguration: m.update, listPermissionSets: () => Promise.resolve([]) } }));
@@ -24,4 +24,20 @@ it("submits the complete server assignment IDs with the pending diff and one sig
   fireEvent.click(screen.getByRole("button", { name: "Continue to E-Sign" }));
   await waitFor(() => expect(m.update).toHaveBeenCalledWith("p1", expect.objectContaining({ expectedUpdatedAt: "version", userIds: ["off-page", "new"] }), { signatureToken: "signed" }));
   expect(m.sign).toHaveBeenCalledTimes(1);
+});
+
+it("discards a late profile response after navigating to another profile", async () => {
+  const result = (id: string) => ({ profile: { id, code: id, name: id, active: true, system: false, permissionSets: [], workflowRoles: [], assignedUsers: [], updatedAt: "version" }, assignedUserIds: [] });
+  let finish!: () => void;
+  m.summary.mockImplementationOnce(() => new Promise(resolve => { finish = () => resolve(result("First")); })).mockResolvedValue(result("Second"));
+  m.capabilities.mockResolvedValue({ actions: {} });
+  render(<MemoryRouter initialEntries={["/profiles/p1"]}>
+    <Link to="/profiles/p2">Next profile</Link>
+    <Routes><Route path="/profiles/:id" element={<AccessProfileDetailView />} /></Routes>
+  </MemoryRouter>);
+  fireEvent.click(screen.getByText("Next profile"));
+  await screen.findByRole("heading", { name: "Second" });
+  await act(async () => finish());
+  expect(screen.queryByRole("heading", { name: "First" })).toBeNull();
+  expect(screen.getByRole("heading", { name: "Second" })).toBeTruthy();
 });

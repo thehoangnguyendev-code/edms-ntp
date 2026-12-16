@@ -2,6 +2,7 @@ import { navigateBack } from "@/lib/navigation/backNavigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ChevronDown, Layers3, ListChecks, PenLine, SearchCheck } from "lucide-react";
+import { PenToolRotated } from "@/config/menu";
 import { IconDownload, IconEye, IconFileTypeDocx, IconFileTypePdf, IconPlus, IconRefresh } from "@tabler/icons-react";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { trainingAnnexDetail } from "@/components/ui/breadcrumb/breadcrumbs/settings";
@@ -184,8 +185,8 @@ export function TrainingAnnexDetailView({ mode = "view" }: { mode?: "view" | "ed
         actions={(
           <div className="flex flex-wrap items-center gap-2">
             <Button size="sm" variant="outline-emerald" className="whitespace-nowrap" onClick={() => navigateBack(navigate, null, ROUTES.SETTINGS.TRAINING_ADMINISTRATION.ANNEX)}>{tr("Back")}</Button>
-            {checked && detail.starterAvailable && <Button size="sm" variant="outline-emerald" className="gap-2 whitespace-nowrap" onClick={() => void download("starter")}><IconDownload className="h-4 w-4" />{tr("Download Starter File")}</Button>}
-            {canManage && <Button size="sm" variant="outline-emerald" className="gap-2 whitespace-nowrap" onClick={() => setUploadOpen(true)}><IconPlus className="h-4 w-4" />{tr("Upload Template")}</Button>}
+            {checked && detail.starterAvailable && <Button size="sm" variant="outline-emerald" className="gap-2 whitespace-nowrap" onClick={() => void download("starter")}>{tr("Download Starter File")}</Button>}
+            {canManage && <Button size="sm" variant="outline-emerald" className="gap-2 whitespace-nowrap" onClick={() => setUploadOpen(true)}>{tr("Upload Template")}</Button>}
           </div>
         )}
       />
@@ -223,7 +224,7 @@ export function TrainingAnnexDetailView({ mode = "view" }: { mode?: "view" | "ed
                     <div className="flex items-start gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
                       <IconFileTypeDocx className="mt-0.5 h-5 w-5 shrink-0 text-blue-600" />
                       <div className="min-w-0">
-                        <p className="break-words text-sm font-medium text-slate-900">{selected.originalName}</p>
+                        <p className="wrap-break-word text-sm font-medium text-slate-900">{selected.originalName}</p>
                         <p className="mt-0.5 text-xs text-slate-500">
                           {selected.sizeBytes >= 1048576 ? `${(selected.sizeBytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(selected.sizeBytes / 1024))} KB`}
                           <span className="mx-1.5">·</span>
@@ -257,8 +258,8 @@ export function TrainingAnnexDetailView({ mode = "view" }: { mode?: "view" | "ed
                       </div>
                     )}
                     <div className="flex flex-wrap gap-2">
-                      <Button size="sm" variant="outline-emerald" className="gap-2" onClick={() => setViewing(true)}><IconEye className="h-4 w-4" />{tr("View File")}</Button>
-                      <Button size="sm" variant="outline-emerald" className="gap-2" onClick={() => void download("template")}><IconDownload className="h-4 w-4" />{tr("Download")}</Button>
+                      <Button size="sm" variant="outline-emerald" className="gap-2" onClick={() => setViewing(true)}>{tr("View File")}</Button>
+                      <Button size="sm" variant="outline-emerald" className="gap-2" onClick={() => void download("template")}>{tr("Download")}</Button>
                     </div>
                   </>
                 )}
@@ -308,7 +309,7 @@ export function TrainingAnnexDetailView({ mode = "view" }: { mode?: "view" | "ed
           )}
 
           {checked && (
-            <Fold title={tr("Electronic Signatures")} icon={<PenLine className="h-4 w-4" />} open={open.signatures} onToggle={() => toggle("signatures")}>
+            <Fold title={tr("Electronic Signatures")} icon={<PenToolRotated className="h-4 w-4" />} open={open.signatures} onToggle={() => toggle("signatures")}>
               <p className="mb-3 text-xs text-slate-600">{tr("Each slot is filled when its stage is reached, in the order below. Every signature is written the same way as in any document: the name, “Electronically” and the meaning, then the date and time.")}</p>
               <ol className="space-y-2">
                 {contract.slots.map((s, i) => (
@@ -316,7 +317,7 @@ export function TrainingAnnexDetailView({ mode = "view" }: { mode?: "view" | "ed
                     <div className="flex items-start gap-2.5">
                       <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-xs font-semibold text-emerald-700">{i + 1}</span>
                       <div className="min-w-0 flex-1">
-                        <p className="break-words text-sm font-medium text-slate-900">{s.name}</p>
+                        <p className="wrap-break-word text-sm font-medium text-slate-900">{s.name}</p>
                         <p className="text-xs text-slate-500">{s.stage}</p>
                         <div className="mt-1.5 flex flex-wrap gap-1">{s.meanings.map((m) => <span key={m} className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-600">{m}</span>)}</div>
                       </div>

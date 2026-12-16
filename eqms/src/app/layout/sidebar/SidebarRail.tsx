@@ -36,7 +36,7 @@ export const PaneTitle: React.FC<{ direction: number; text: string }> = ({ direc
       initial={still ? false : { opacity: 0, y: direction * 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.32, ease: EASE }}
-      className="min-w-0 truncate text-sm font-semibold text-slate-900"
+      className="min-w-0 truncate text-base font-bold text-slate-900"
     >
       {text}
     </motion.h2>

@@ -245,7 +245,7 @@ public class TrainingPaperService {
         return y - 13;
     }
 
-    private static String dateOf(Object o) { return o == null ? "" : String.valueOf(o); }
+    static String dateOf(Object o) { return o == null ? "" : com.eqms.util.DateTimeFormatUtils.display(o); }
 
     private static String valueOf(Object o) { return o == null ? "" : String.valueOf(o); }
 

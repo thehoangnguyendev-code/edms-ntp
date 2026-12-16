@@ -8,7 +8,8 @@ const permissions = vi.hoisted(() => ({ manage: true }));
 const page = (data: unknown[]) => ({ data, pagination: { page: 1, limit: 10, total: data.length, totalPages: 1 } });
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "u1" } }) }));
 vi.mock("@/hooks/usePermissions", () => ({ usePermissions: () => ({ hasPermission: () => permissions.manage }) }));
-vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
+const toast = vi.hoisted(() => ({ showToast: vi.fn() }));
+vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => toast }));
 vi.mock("@/api/trainingActivities", () => ({
   trainingError: (e: unknown) => String(e),
   trainingCodeRulesApi: {
@@ -25,6 +26,16 @@ vi.mock("@/api/trainingActivities", () => ({
 const renderView = () => render(<MemoryRouter><BreadcrumbProvider><TrainingCodeRulesView /></BreadcrumbProvider></MemoryRouter>);
 
 describe("TrainingCodeRulesView", () => {
+  it("keeps a load error until the next successful search", async () => {
+    const { trainingCodeRulesApi } = await import("@/api/trainingActivities");
+    vi.mocked(trainingCodeRulesApi.list).mockRejectedValueOnce(new Error("offline"));
+    renderView();
+    await screen.findByText("Error: offline");
+    fireEvent.change(screen.getAllByPlaceholderText(/Search code, pattern/)[0], { target: { value: "matrix" } });
+    await screen.findByText("TMX/QA");
+    expect(screen.queryByText("Error: offline")).toBeNull();
+  });
+
   beforeEach(() => {
     permissions.manage = true;
     window.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;

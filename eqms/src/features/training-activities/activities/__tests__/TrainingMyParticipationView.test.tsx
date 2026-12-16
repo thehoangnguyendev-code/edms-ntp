@@ -1,3 +1,4 @@
+import { expectLatestRoute } from "@/__tests__/expectLatestRoute";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { BreadcrumbProvider } from "@/contexts/BreadcrumbContext";
@@ -5,8 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mine = vi.hoisted(() => ({ participation: vi.fn() }));
 const activities = vi.hoisted(() => ({ confirmRead: vi.fn() }));
+const examApi = vi.hoisted(() => ({ mine: vi.fn() }));
 vi.mock("@/api/myTraining", () => ({ myTrainingApi: mine }));
-vi.mock("@/api/trainingActivities", async (importOriginal) => ({ ...(await importOriginal<object>()), trainingActivitiesApi: activities }));
+vi.mock("@/api/trainingActivities", async (importOriginal) => ({ ...(await importOriginal<object>()), trainingActivitiesApi: activities, trainingExamApi: examApi }));
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 vi.mock("@/components/ui/esign-modal/ESignatureModal", () => ({
   ESignatureModal: ({ isOpen, actionTitle, onConfirm }: { isOpen: boolean; actionTitle?: string; onConfirm: (d: { signatureToken: string; reason?: string }) => void }) =>
@@ -37,6 +39,23 @@ beforeEach(() => {
   activities.confirmRead.mockReset().mockResolvedValue({});
 });
 afterEach(cleanup);
+
+it("keeps the current TrainingMyParticipationView when the previous request resolves last", async () => {
+  await expectLatestRoute(
+    <TrainingMyParticipationView />, "participantId", mine.participation,
+    participation({ participantId: "a" }), participation({ participantId: "b", trainingNumber: "Current record" }),
+  );
+});
+
+it("does not restore another participant's open exam after navigation", async () => {
+  const { TrainingExamView } = await import("../TrainingExamView");
+  await expectLatestRoute(
+    <TrainingExamView />, "participantId", examApi.mine,
+    { attempt: { attemptId: "previous", attemptNo: 1, questions: [] } },
+    { canStart: true }, "Start the test",
+  );
+  expect(screen.queryByText("Finish and sign")).toBeNull();
+});
 
 describe("TrainingMyParticipationView", () => {
   it("shows the training, the link to read and the button to sign, and signs the reading with the e-signature", async () => {

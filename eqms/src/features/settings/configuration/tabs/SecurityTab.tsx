@@ -275,7 +275,7 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({ config, onChange, acti
           <div className={groupClass}>
             <h3 className={headingClass}>{tr("Two-Factor Authentication")}</h3>
             <Checkbox id="enable2FA" label={tr("Enforce Two-Factor Authentication (2FA)")} checked={config.enable2FA} onChange={(checked) => handleChange('enable2FA', checked)} />
-            <FieldHint indent>{tr("Every user must set up 2FA (authenticator app or e-mail). To start with some users only, use Require Multifactor Authentication on their Security &amp; Authorization tab in Users.")}</FieldHint>
+            <FieldHint indent>{tr("Every user must set up 2FA (authenticator app or e-mail). To start with some users only, use Require Multifactor Authentication on their Security & Authorization tab in Users.")}</FieldHint>
 
             {/* the setup of 2FA by a user (DEC-SEC-2026-12-03-05) */}
             <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">

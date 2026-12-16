@@ -40,6 +40,9 @@ public class EmailService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private EmailDesignService emailDesignService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private EmailTemplateTranslationService emailTemplateTranslations;
+
     public EmailService(
             SystemConfigurationService systemConfigurationService,
             EmailTemplateService emailTemplateService
@@ -141,8 +144,11 @@ public class EmailService {
             return false;
         }
 
-        String populatedSubject = stripHeaderInjectionChars(emailTemplateService.renderTemplateText(template.getSubject(), variables));
-        String populatedBody = emailTemplateService.renderTemplateContent(template, variables);
+        EmailTemplateTranslationService.Wording wording = emailTemplateTranslations == null ? null : emailTemplateTranslations.forRecipient(template, to);
+        String populatedSubject = stripHeaderInjectionChars(emailTemplateService.renderTemplateText(
+                wording == null ? template.getSubject() : wording.subject(), variables));
+        String populatedBody = emailTemplateService.renderTemplateContent(
+                template, wording == null ? template.getContent() : wording.content(), variables);
 
         JavaMailSender mailSender = getMailSender(emailConfig);
 
@@ -246,8 +252,11 @@ public class EmailService {
             return false;
         }
 
-        String populatedSubject = stripHeaderInjectionChars(emailTemplateService.renderTemplateText(template.getSubject(), variables));
-        String populatedBody = emailTemplateService.renderTemplateContent(template, variables);
+        EmailTemplateTranslationService.Wording wording = emailTemplateTranslations == null ? null : emailTemplateTranslations.forRecipient(template, to);
+        String populatedSubject = stripHeaderInjectionChars(emailTemplateService.renderTemplateText(
+                wording == null ? template.getSubject() : wording.subject(), variables));
+        String populatedBody = emailTemplateService.renderTemplateContent(
+                template, wording == null ? template.getContent() : wording.content(), variables);
 
         JavaMailSender mailSender = getMailSender(emailConfig);
         String senderEmail = emailConfig.path("senderEmail").asText("noreply@example.com");

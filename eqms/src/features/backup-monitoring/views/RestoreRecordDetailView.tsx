@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { IconCheck, IconX } from "@tabler/icons-react";
 import { Badge } from "@/components/ui/badge/Badge";
@@ -29,23 +29,29 @@ const MEANING: Record<Decision, { code: string; name: string }> = {
  * backup.rehearsal.approve and did not record it approves or rejects it with an electronic signature; a decided record never changes.
  */
 export const RestoreRecordDetailView: React.FC = () => {
-  const denyAccess = useDenyAccess();
   const { recordNumber = "" } = useParams();
+  return <RestoreRecordContent key={recordNumber} recordNumber={recordNumber} />;
+};
+
+function RestoreRecordContent({ recordNumber }: { recordNumber: string }) {
+  const denyAccess = useDenyAccess();
   const navigate = useNavigate();
   const { showToast } = useToast();
   const [record, setRecord] = useState<RestoreRecordDetail>();
   const [error, setError] = useState("");
   const [decision, setDecision] = useState<Decision | null>(null);
 
-  const load = useCallback(() => {
+  const [attempt, load] = React.useReducer((value: number) => value + 1, 0);
+  useEffect(() => {
+    let current = true;
+    setRecord(undefined);
     setError("");
     backupMonitoringApi
       .record(recordNumber)
-      .then(setRecord)
-      .catch((e) => { if (!denyAccess(e)) setError(errorOf(e, "Unable to load the restore record.")); });
-  }, [recordNumber]);
-
-  useEffect(load, [load]);
+      .then((result) => { if (current) setRecord(result); })
+      .catch((e) => { if (current && !denyAccess(e)) setError(errorOf(e, "Unable to load the restore record.")); });
+    return () => { current = false; };
+  }, [recordNumber, attempt]);
 
   // The reason typed in the signature dialog is the comment of the decision: kept on the signature and on the record, typed once.
   const signed = async (data: { signatureToken: string; reason?: string }) => {
@@ -89,7 +95,7 @@ export const RestoreRecordDetailView: React.FC = () => {
         ) : undefined
       }
     >
-      {error && <WarningBanner variant="error" description={error} />}
+      {error && <WarningBanner variant="error" description={error}><Button variant="outline" onClick={() => load()}>{tr("Retry")}</Button></WarningBanner>}
       {!record && !error && <SectionLoading />}
       {record && (
         <>

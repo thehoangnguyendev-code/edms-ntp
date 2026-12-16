@@ -1,0 +1,170 @@
+[
+ {
+  "type": "account-unlocked",
+  "name": "Account Unlocked - Temporary Password",
+  "english": "914646cca0c8dfe77b1468656695c025e7a685872459b515735fcda452de840e",
+  "subject": "Tài khoản EQMS của bạn đã được mở khoá",
+  "content": "<p>Xin chào {fullName},</p><p>Tài khoản EQMS của bạn đã bị khoá sau quá nhiều lần đăng nhập thất bại. Quản trị viên đã mở khoá và cấp mật khẩu tạm thời mới.</p><p><strong>Tên đăng nhập:</strong> {username}<br/><strong>Mật khẩu tạm thời:</strong> {tempPassword}</p><p><a href=\"{loginLink}\">Nhấn vào đây để đăng nhập</a></p><p>Vì lý do bảo mật, bạn phải đặt mật khẩu mới ngay sau khi đăng nhập. Nếu bạn không mong đợi thông báo này, vui lòng liên hệ quản trị viên hệ thống ngay.</p><p>Trân trọng,<br/>Hệ thống EQMS</p>"
+ },
+ {
+  "type": "controlled-copy-batch-distribution-dco-zip",
+  "name": "Controlled Copy Batch Distributed (DCO ZIP)",
+  "english": "d8176c0ccbe41b09a62fa810e3a31c80df8848ac1e121bb528445292f03e86b1",
+  "subject": "Bản sao kiểm soát sẵn sàng in - Lô {{batchNumber}}",
+  "content": "<div style=\"font-family: Arial, sans-serif; color: #1f2937; line-height: 1.6;\"><p>Xin chào {{recipientName}},</p><p>Một lô phân phối bản sao kiểm soát đã hoàn tất và được chuyển đến bạn.</p><div style=\"padding: 16px; border: 1px solid #e5e7eb; border-radius: 8px; background: #f9fafb;\"><p><strong>Số lô:</strong> {{batchNumber}}</p><p><strong>Tài liệu:</strong> {{documentTitle}}</p><p><strong>Số bản sửa đổi:</strong> {{revisionNumber}}</p><p><strong>Số bản sao:</strong> {{copyCount}}</p></div><p style=\"margin-top: 16px;\">Tất cả bản sao trong lô này được đính kèm trong một tệp ZIP. Nếu ứng dụng thư của bạn bỏ tệp đính kèm, hãy dùng nút bên dưới (cần đăng nhập eQMS):</p><p style=\"margin-top: 16px;\"><a href=\"{{dcoZipDownloadUrl}}\" style=\"display: inline-block; padding: 10px 20px; background: #059669; color: #ffffff; text-decoration: none; border-radius: 6px; font-weight: 600;\">Tải tệp ZIP</a></p><p style=\"margin-top: 16px;\">Vui lòng in và phân phối cho từng người nhận.</p><p>Trân trọng,<br/>{{systemName}}</p></div>"
+ },
+ {
+  "type": "controlled-copy-cancellation-notification",
+  "name": "Controlled Copy Cancellation Notification",
+  "english": "f0e47d02543a7b24b4e56eb0075a9b5864a7e3a2d1615ae4ac4752540eb273f9",
+  "subject": "{{controlledCopyNumber}} - Bản sao kiểm soát đã huỷ",
+  "content": "<div style=\"font-family: Arial, sans-serif; color: #1f2937; line-height: 1.6;\">\n  <p>Xin chào {{recipientName}},</p>\n  <p>Một bản sao kiểm soát đã bị huỷ và không còn được sử dụng.</p>\n  <div style=\"padding: 16px; border: 1px solid #e5e7eb; border-radius: 8px; background: #f9fafb;\">\n    <p><strong>Phạm vi:</strong> {{workflowScope}}</p>\n    <p><strong>Số lô:</strong> {{batchNumber}}</p>\n    <p><strong>Bản sao kiểm soát:</strong> {{controlledCopyNumber}}</p>\n    <p><strong>Tài liệu:</strong> {{documentTitle}}</p>\n    <p><strong>Số bản sửa đổi:</strong> {{revisionNumber}}</p>\n    <p><strong>Trạng thái:</strong> {{controlledCopyStatus}}</p>\n    <p><strong>Lý do:</strong> {{workflowComment}}</p>\n    <p><strong>Chi tiết:</strong> <a href=\"{{controlledCopyUrl}}\">{{controlledCopyUrl}}</a></p>\n  </div>\n  <p style=\"margin-top: 16px;\">Lưu ý: không sử dụng bản sao kiểm soát này nữa.</p>\n  <p>Trân trọng,<br/>{{systemName}}</p>\n</div>\n"
+ },
+ {
+  "type": "controlled-copy-distribution-no-access",
+  "name": "Controlled Copy Distributed (No Direct Access)",
+  "english": "44ff918dc88f74d754d9cea6642a60227fd8f2ee8cc88918309974c68f612aa2",
+  "subject": "{{controlledCopyNumber}} - Đã phân phối bản sao kiểm soát",
+  "content": "<div style=\"font-family: Arial, sans-serif; color: #1f2937; line-height: 1.6;\"><p>Xin chào {{recipientName}},</p><p>Bản sao kiểm soát bạn yêu cầu đã được phân phối.</p><div style=\"padding: 16px; border: 1px solid #e5e7eb; border-radius: 8px; background: #f9fafb;\"><p><strong>Tài liệu:</strong> {{documentTitle}}</p><p><strong>Số bản sửa đổi:</strong> {{revisionNumber}}</p><p><strong>Số bản sao kiểm soát:</strong> {{controlledCopyNumber}}</p></div><p style=\"margin-top: 16px;\">Bộ phận Kiểm soát Tài liệu sẽ cung cấp bản in cho bạn.</p><p>Trân trọng,<br/>{{systemName}}</p></div>"
+ },
+ {
+  "type": "controlled-copy-distribution-notification",
+  "name": "Controlled Copy Distribution Notification",
+  "english": "0b965c68ebf86152417b6b18f36031f9e70acefdc4ce641fcf521d6537e2cf41",
+  "subject": "{{controlledCopyNumber}} - Có bản sao kiểm soát",
+  "content": "<div style=\"font-family: Arial, sans-serif; color: #1f2937; line-height: 1.6;\"><p>Xin chào {{recipientName}},</p><p>Đã có bản sao kiểm soát mới.</p><div style=\"padding: 16px; border: 1px solid #e5e7eb; border-radius: 8px; background: #f9fafb;\"><p><strong>Tài liệu:</strong> {{documentTitle}}</p><p><strong>Số bản sửa đổi:</strong> {{revisionNumber}}</p><p><strong>Số bản sao kiểm soát:</strong> {{controlledCopyNumber}}</p><p><strong>Ngày hết hạn:</strong> {{expiryDateDisplay}}</p><p><strong>Liên kết xem trước:</strong> <a href=\"{{controlledCopyPreviewUrl}}\">{{controlledCopyPreviewUrl}}</a></p><p><strong>Mật khẩu xem trước:</strong> {{previewPassword}}</p></div><p style=\"margin-top: 16px;\">Vui lòng xem tài liệu qua liên kết xem trước ở trên. Bạn sẽ được yêu cầu nhập mật khẩu ghi tại đây trước khi bản xem trước mở ra.</p><p style=\"margin-top: 8px; color: #6b7280; font-size: 12px;\">Liên kết này mở bản xem trước PDF chỉ đọc của bản sao kiểm soát — không cần tài khoản hay đăng nhập EQMS. Mật khẩu có hiệu lực đến ngày hết hạn ở trên; việc truy cập qua liên kết bị giới hạn thời gian và được ghi nhật ký kiểm toán.</p><p>Trân trọng,<br/>{{systemName}}</p></div>"
+ },
+ {
+  "type": "controlled-copy-expiry-notification",
+  "name": "Controlled Copy Expiry Notification",
+  "english": "d7d5e5fff14bb810d4b26f520219cf862d3f7b6dc8fbff22aedd91d5488c7f87",
+  "subject": "{{controlledCopyNumber}} - Nhắc bản sao kiểm soát sắp hết hạn",
+  "content": "<div style=\"font-family: Arial, sans-serif; color: #1f2937; line-height: 1.6;\">\n  <p>Xin chào {{recipientName}},</p>\n  <p>Bản sao kiểm soát dưới đây sắp hết hạn.</p>\n  <div style=\"padding: 16px; border: 1px solid #e5e7eb; border-radius: 8px; background: #f9fafb;\">\n    <p><strong>Tài liệu:</strong> {{documentTitle}}</p>\n    <p><strong>Số bản sửa đổi:</strong> {{revisionNumber}}</p>\n    <p><strong>Số bản sao kiểm soát:</strong> {{controlledCopyNumber}}</p>\n    <p><strong>Ngày hết hạn:</strong> {{expiryDate}}</p>\n    <p><strong>Ngày thực hiện:</strong> {{executionDate}}</p>\n    <p><strong>Liên kết xem trước:</strong> <a href=\"{{controlledCopyPreviewUrl}}\">{{controlledCopyPreviewUrl}}</a></p>\n  </div>\n  <p style=\"margin-top: 16px;\">Vui lòng xử lý trước ngày hết hạn.</p>\n  <p>Trân trọng,<br/>{{systemName}}</p>\n</div>\n"
+ },
+ {
+  "type": "controlled-copy-notification",
+  "name": "Controlled Copy Notification",
+  "english": "2e3013b80ed6a1719266309896cf2c4c303f1bf6a563f4cd233117cf8f8d7157",
+  "subject": "Bản sao kiểm soát {{controlledCopyNumber}} - {{workflowAction}}",
+  "content": "<div style=\"font-family: Arial, sans-serif; color: #1f2937; line-height: 1.6;\">\n  <p>Xin chào {{recipientName}},</p>\n  <p>Một thao tác quy trình đã được thực hiện trên bản sao kiểm soát.</p>\n  <div style=\"padding: 16px; border: 1px solid #e5e7eb; border-radius: 8px; background: #f9fafb;\">\n    <p><strong>Bản sao kiểm soát:</strong> {{controlledCopyNumber}}</p>\n    <p><strong>Số bản sao:</strong> {{copyNumber}} / {{totalCopies}}</p>\n    <p><strong>Trạng thái:</strong> {{controlledCopyStatus}}</p>\n    <p><strong>Phạm vi phân phối:</strong> {{distributionScope}}</p>\n    <p><strong>Nơi phân phối:</strong> {{distributionLocation}}</p>\n    <p><strong>Ghi chú phân phối:</strong> {{distributionComment}}</p>\n    <p><strong>Chữ ký người nhận:</strong> {{recipientSignature}}</p>\n    <p><strong>Ngày nhận:</strong> {{recipientDate}}</p>\n    <p><strong>Lý do thu hồi:</strong> {{recallReason}}</p>\n    <p><strong>Lý do tiêu huỷ:</strong> {{destroyReason}}</p>\n    <p><strong>Thời điểm tiêu huỷ:</strong> {{destroyedAt}}</p>\n    <p><strong>Người chứng kiến:</strong> {{witnessName}}</p>\n  </div>\n  <p style=\"margin-top: 16px;\">Mở hồ sơ bản sao kiểm soát: <a href=\"{{controlledCopyUrl}}\">{{controlledCopyUrl}}</a></p>\n  <p><strong>Thao tác:</strong> {{workflowAction}}</p>\n  <p><strong>Ghi chú:</strong> {{workflowComment}}</p>\n  <p>Trân trọng,<br/>{{systemName}}</p>\n</div>\n"
+ },
+ {
+  "type": "controlled-copy-obsoleted-notification",
+  "name": "Controlled Copy Obsoleted Notification",
+  "english": "d53389671dfedb8d65840ea0aed7442be45a9e62feb5554a28fab871efaf7acd",
+  "subject": "{{controlledCopyNumber}} - Bản sao kiểm soát hết hiệu lực",
+  "content": "<div style=\"font-family: Arial, sans-serif; color: #1f2937; line-height: 1.6;\">\n  <p>Xin chào {{recipientName}},</p>\n  <p>Tài liệu/bản sửa đổi nguồn của bản sao kiểm soát này đã hết hiệu lực, nên bản sao không còn giá trị sử dụng.</p>\n  <div style=\"padding: 16px; border: 1px solid #e5e7eb; border-radius: 8px; background: #f9fafb;\">\n    <p><strong>Bản sao kiểm soát:</strong> {{controlledCopyNumber}}</p>\n    <p><strong>Tài liệu:</strong> {{documentTitle}}</p>\n    <p><strong>Số bản sửa đổi:</strong> {{revisionNumber}}</p>\n    <p><strong>Trạng thái:</strong> {{controlledCopyStatus}}</p>\n    <p><strong>Lý do:</strong> {{workflowComment}}</p>\n    <p><strong>Chi tiết:</strong> <a href=\"{{controlledCopyUrl}}\">{{controlledCopyUrl}}</a></p>\n  </div>\n  <p style=\"margin-top: 16px;\">Vui lòng ngừng sử dụng bản sao kiểm soát này ngay.</p>\n  <p>Trân trọng,<br/>{{systemName}}</p>\n</div>\n"
+ },
+ {
+  "type": "controlled-copy-recall-notification",
+  "name": "Controlled Copy Recall Notification",
+  "english": "643e14197f7a517cfd510d61796b457a9708b5faf9fb2d1e01d20a263f670014",
+  "subject": "{{controlledCopyNumber}} - Bản sao kiểm soát đã thu hồi",
+  "content": "<div style=\"font-family: Arial, sans-serif; color: #1f2937; line-height: 1.6;\">\n  <p>Xin chào {{recipientName}},</p>\n  <p>Một bản sao kiểm soát đã bị thu hồi và không còn giá trị sử dụng.</p>\n  <div style=\"padding: 16px; border: 1px solid #e5e7eb; border-radius: 8px; background: #f9fafb;\">\n    <p><strong>Phạm vi:</strong> {{workflowScope}}</p>\n    <p><strong>Số lô:</strong> {{batchNumber}}</p>\n    <p><strong>Bản sao kiểm soát:</strong> {{controlledCopyNumber}}</p>\n    <p><strong>Tài liệu:</strong> {{documentTitle}}</p>\n    <p><strong>Số bản sửa đổi:</strong> {{revisionNumber}}</p>\n    <p><strong>Trạng thái:</strong> {{controlledCopyStatus}}</p>\n    <p><strong>Lý do:</strong> {{workflowComment}}</p>\n    <p><strong>Chi tiết:</strong> <a href=\"{{controlledCopyUrl}}\">{{controlledCopyUrl}}</a></p>\n  </div>\n  <p style=\"margin-top: 16px;\">Vui lòng ngừng sử dụng bản sao kiểm soát này ngay.</p>\n  <p>Trân trọng,<br/>{{systemName}}</p>\n</div>\n"
+ },
+ {
+  "type": "document-approval",
+  "name": "Document Approval Notification",
+  "english": "05c4ff4da000db25a03a8bb9bbed947363fcb1242013449ceff348a615925b74",
+  "subject": "{{documentNumber}} - Cần phê duyệt: {{documentTitle}}",
+  "content": "<div style=\"font-family: Arial, sans-serif; color: #1f2937; line-height: 1.6;\">\n  <p>Xin chào {{recipientName}},</p>\n  <p>Tài liệu đã rà soát sẵn sàng để bạn phê duyệt.</p>\n  <div style=\"padding: 16px; border: 1px solid #e5e7eb; border-radius: 8px; background: #f9fafb;\">\n    <p><strong>Tài liệu:</strong> {{documentTitle}} ({{documentNumber}})</p>\n    <p><strong>Bản sửa đổi:</strong> {{revisionNumber}}</p>\n    <p><strong>Giai đoạn hiện tại:</strong> {{workflowStage}}</p>\n    <p><strong>Ngày hiệu lực:</strong> {{revisionEffectiveDate}}</p>\n    <p><strong>Có hiệu lực đến:</strong> {{revisionValidUntil}}</p>\n  </div>\n  <p style=\"margin-top: 16px;\">Vui lòng xem bản PDF và hoàn tất thao tác phê duyệt.</p>\n  <p><strong>Thao tác:</strong> {{workflowAction}}</p>\n  <p><strong>Ghi chú:</strong> {{workflowComment}}</p>\n  <p>Mở tài liệu: <a href=\"{{documentUrl}}\">{{documentUrl}}</a></p>\n  <p>Trân trọng,<br/>{{systemName}}</p>\n</div>\n"
+ },
+ {
+  "type": "document-approval-rejected",
+  "name": "Revision Approval Rejected",
+  "english": "3cc20ad03a04c1b71f3b9d2aa6191e8310bddccfbc075b17fe572bec8688d9c7",
+  "subject": "Phê duyệt bị từ chối: {documentNumber}",
+  "content": "<p>Xin chào {recipientName},</p><p>Bản sửa đổi <strong>{documentNumber} - {documentTitle}</strong> đã bị <strong>từ chối khi phê duyệt</strong> bởi {actorName} và được trả về Bản nháp. Các bước rà soát và phê duyệt sẽ phải thực hiện lại.</p><p>Lý do: {workflowComment}</p><p><a href=\"{revisionUrl}\">Mở bản sửa đổi</a></p><p>Trân trọng,<br/>Hệ thống EQMS</p>"
+ },
+ {
+  "type": "document-edit-online-notification",
+  "name": "Document Office Online Edit Notification",
+  "english": "8b5d3bc5e6b914a260331f7cf223993e49bcab10fa11b785c1308066a4c0ddd9",
+  "subject": "{{documentNumber}} - Sẵn sàng chỉnh sửa trực tuyến: {{documentTitle}}",
+  "content": "<div style=\"font-family: Arial, sans-serif; color: #1f2937; line-height: 1.6;\">\n  <p>Xin chào {{recipientName}},</p>\n  <p>Bạn được giao chỉnh sửa bản sửa đổi tài liệu dưới đây trong Office Online.</p>\n  <div style=\"padding: 16px; border: 1px solid #e5e7eb; border-radius: 8px; background: #f9fafb;\">\n    <p><strong>Tài liệu:</strong> {{documentTitle}} ({{documentNumber}})</p>\n    <p><strong>Bản sửa đổi:</strong> {{revisionName}} - {{revisionNumber}}</p>\n    <p><strong>Trạng thái:</strong> {{revisionStatus}}</p>\n    <p><strong>Tác giả:</strong> {{documentAuthorName}}</p>\n    <p><strong>Thao tác:</strong> {{workflowAction}}</p>\n  </div>\n  <p style=\"margin-top: 16px;\">Mở không gian làm việc của bản sửa đổi: <a href=\"{{revisionUrl}}\">{{revisionUrl}}</a></p>\n  <p>Chỉnh sửa tệp trực tuyến: <a href=\"{{officeEditUrl}}\">{{officeEditUrl}}</a></p>\n  <p><strong>Ghi chú:</strong> {{workflowComment}}</p>\n  <p>Trân trọng,<br/>{{systemName}}</p>\n</div>\n"
+ },
+ {
+  "type": "document-publish",
+  "name": "Document Publish Notification",
+  "english": "5848257e40beaec247d79cb34d92fa466ac9cce8fc62d698797749ea34ddb1bf",
+  "subject": "{{documentNumber}} - Đã xuất bản: {{documentTitle}}",
+  "content": "<div style=\"font-family: Arial, sans-serif; color: #1f2937; line-height: 1.6;\">\n  <p>Xin chào {{recipientName}},</p>\n  <p>Bản sửa đổi tài liệu dưới đây đã được xuất bản và có hiệu lực.</p>\n  <div style=\"padding: 16px; border: 1px solid #e5e7eb; border-radius: 8px; background: #f9fafb;\">\n    <p><strong>Tài liệu:</strong> {{documentTitle}} ({{documentNumber}})</p>\n    <p><strong>Bản sửa đổi:</strong> {{revisionNumber}}</p>\n    <p><strong>Xuất bản lúc:</strong> {{revisionPublishedAt}}</p>\n    <p><strong>Xuất bản bởi:</strong> {{revisionPublishedBy}}</p>\n    <p><strong>Ngày hiệu lực:</strong> {{revisionEffectiveDate}}</p>\n    <p><strong>Có hiệu lực đến:</strong> {{revisionValidUntil}}</p>\n  </div>\n  <p style=\"margin-top: 16px;\">Mở phiên bản hiệu lực mới nhất tại đây: <a href=\"{{documentUrl}}\">{{documentUrl}}</a></p>\n  <p>Trân trọng,<br/>{{systemName}}</p>\n</div>\n"
+ },
+ {
+  "type": "document-ready-for-publishing",
+  "name": "Document Ready for Publishing Notification",
+  "english": "18bf0651e221a35f1b1f016b287dde98413585a272582bf54950f13ab30cacc8",
+  "subject": "{{documentNumber}} - Sẵn sàng xuất bản: {{documentTitle}}",
+  "content": "<div style=\"font-family: Arial, sans-serif; color: #1f2937; line-height: 1.6;\">\n  <p>Xin chào {{recipientName}},</p>\n  <p>Bản sửa đổi tài liệu đã hoàn tất quy trình và sẵn sàng để Bộ phận Kiểm soát Tài liệu xuất bản.</p>\n  <div style=\"padding: 16px; border: 1px solid #e5e7eb; border-radius: 8px; background: #f9fafb;\">\n    <p><strong>Tài liệu:</strong> {{documentTitle}} ({{documentNumber}})</p>\n    <p><strong>Bản sửa đổi:</strong> {{revisionNumber}}</p>\n    <p><strong>Trạng thái:</strong> {{revisionStatus}}</p>\n    <p><strong>Ngày hiệu lực:</strong> {{revisionEffectiveDate}}</p>\n  </div>\n  <p style=\"margin-top: 16px;\">Vui lòng kiểm tra gói xuất bản và xuất bản khi sẵn sàng. Bản sửa đổi này chưa có hiệu lực.</p>\n  <p>Mở bản sửa đổi: <a href=\"{{documentUrl}}\">{{documentUrl}}</a></p>\n  <p>Trân trọng,<br/>{{systemName}}</p>\n</div>\n"
+ },
+ {
+  "type": "document-ready-for-submission",
+  "name": "Revision Ready for Submission",
+  "english": "6d1b89c07f859bff0ff03e69137458243b42093b619c6052af74a60fa2698a54",
+  "subject": "Bản sửa đổi sẵn sàng để bạn rà soát: {documentNumber}",
+  "content": "<p>Xin chào,</p><p>Tác giả đã hoàn tất chỉnh sửa bản sửa đổi <strong>{documentNumber} - {documentTitle}</strong> và bản sửa đổi đã sẵn sàng để bạn kiểm tra và trình rà soát.</p><p>Vui lòng mở không gian làm việc của bản sửa đổi để kiểm tra nội dung trước khi trình rà soát.</p><p>Trân trọng,<br/>Hệ thống EQMS</p>"
+ },
+ {
+  "type": "document-review",
+  "name": "Document Review Notification",
+  "english": "f76cb2f4c5439cb1b37aa8950314e7cf737f1d0017ed16a855e1dd79f5e26e6d",
+  "subject": "{{documentNumber}} - Cần rà soát: {{documentTitle}}",
+  "content": "<p>Xin chào {{recipientName}},</p><p>Một bản sửa đổi tài liệu đang chờ bạn rà soát.</p><p><strong>Tài liệu:</strong> {{documentTitle}} ({{documentNumber}})</p><p><strong>Bản sửa đổi:</strong> {{revisionNumber}}</p><p><strong>Trạng thái:</strong> {{revisionStatus}}</p><p><strong>Tác giả:</strong> {{documentAuthorName}}</p><p><strong>Bộ phận:</strong> {{documentDepartment}}</p><p><strong>Ngày đến hạn:</strong> {{documentReviewDate}}</p><p>Vui lòng mở nhiệm vụ rà soát tài liệu và hoàn tất thao tác.</p><p><strong>Thao tác:</strong> {{workflowAction}}</p><p><strong>Ghi chú:</strong> {{workflowComment}}</p><p>Mở tài liệu: <a target=\"_blank\" rel=\"noopener noreferrer\" href=\"{{documentUrl}}\">{{documentUrl}}</a></p><p>Trân trọng,<br>{{systemName}}</p>"
+ },
+ {
+  "type": "document-review-rejected",
+  "name": "Revision Review Rejected",
+  "english": "86971da32c3bb1d89f15f3ba0dc5cb8dac9293b0fa4c0afeaf3096fd6d917c55",
+  "subject": "Rà soát bị từ chối: {documentNumber}",
+  "content": "<p>Xin chào {recipientName},</p><p>Bản sửa đổi <strong>{documentNumber} - {documentTitle}</strong> đã bị <strong>từ chối trong quá trình rà soát</strong> bởi {actorName} và được trả về Bản nháp. Vòng rà soát hiện tại đã đóng.</p><p>Lý do: {workflowComment}</p><p>Tác giả có thể mở bản sửa đổi để xử lý các góp ý; quyền truy cập của Người rà soát vào bản Word Online đã bị thu hồi.</p><p><a href=\"{revisionUrl}\">Mở bản sửa đổi</a></p><p>Trân trọng,<br/>Hệ thống EQMS</p>"
+ },
+ {
+  "type": "document-revision-cancelled",
+  "name": "Revision Cancelled",
+  "english": "cc8597263f8a276465760079d3dc93ed4d11817ff9ac4cf84dba5814dc3c61e6",
+  "subject": "Bản sửa đổi đã huỷ: {documentNumber}",
+  "content": "<p>Xin chào,</p><p>Bản sửa đổi <strong>{documentNumber} - {documentTitle}</strong> của bạn đã bị huỷ bởi {actorName}.</p><p>Lý do: {comment}</p><p>Trân trọng,<br/>Hệ thống EQMS</p>"
+ },
+ {
+  "type": "knowledge-share-notification",
+  "name": "Knowledge Base Sharing by a Delegate",
+  "english": "b01d4ba1955438a9aa4428b1496c3c5097687386288c9b91d76ddc4b33bd087d",
+  "subject": "Chia sẻ Cơ sở Kiến thức: {actionTitle}",
+  "content": "<p>Xin chào {recipientName},</p><p><strong>{actorName}</strong>, người được phép chia sẻ thay bạn, {actionText}.</p><p>Mục: <strong>{itemLabel}</strong><br/>Phạm vi: {scopeName}<br/>Chi tiết: {detail}</p><p>Việc này được ghi trong Nhật ký kiểm toán. Bạn có thể xem và gỡ nội dung đã chia sẻ bằng cách bấm chuột phải vào mục trong trình duyệt Cơ sở Kiến thức rồi chọn Chia sẻ.</p><p>Trân trọng,<br/>Hệ thống EQMS</p>"
+ },
+ {
+  "type": "password-reset",
+  "name": "MFA OTP Login Code",
+  "english": "6ba78490cea858e6438cd19f092cd6aa6962425da3c24d08975d51cafc92e48c",
+  "subject": "Mã xác minh của bạn: {otpCode}",
+  "content": "<p>Xin chào,</p><p>Mã xác minh đăng nhập của bạn là: <strong>{otpCode}</strong></p><p>Mã này sẽ hết hạn sau {expiresIn} phút.</p><p>Nếu bạn không yêu cầu mã này, vui lòng bỏ qua thư này.</p><p>Trân trọng,<br/>Hệ thống EQMS</p>"
+ },
+ {
+  "type": "password-reset",
+  "name": "Password Reset Link",
+  "english": "b1b4cca03d967a6494550fd3ada5f7369c53854d6b4e7e56d13917d147d79c8b",
+  "subject": "Yêu cầu đặt lại mật khẩu",
+  "content": "<p>Xin chào,</p><p>Bạn đã yêu cầu đặt lại mật khẩu. Vui lòng nhấn vào liên kết dưới đây để đặt mật khẩu mới:</p><p><a href=\"{resetLink}\">{resetLink}</a></p><p>Liên kết này có hiệu lực trong 24 giờ.</p><p>Nếu bạn không yêu cầu đặt lại mật khẩu, vui lòng bỏ qua thư này.</p><p>Trân trọng,<br/>Hệ thống EQMS</p>"
+ },
+ {
+  "type": "preference-notification",
+  "name": "Preference Change Notification",
+  "english": "de2e3d67b1345abe0687c976ab49ff23dc2168f9b534c57f14d8bf6cb548e524",
+  "subject": "{{preferenceSection}} đã được cập nhật thành công",
+  "content": "<div style=\"font-family: Arial, sans-serif; color: #1f2937; line-height: 1.6;\">\n  <p>Xin chào {{recipientName}},</p>\n  <p>Tùy chọn hoặc cài đặt bảo mật của bạn đã được cập nhật thành công.</p>\n  <div style=\"padding: 16px; border: 1px solid #e5e7eb; border-radius: 8px; background: #f9fafb;\">\n    <p><strong>Mục:</strong> {{preferenceSection}}</p>\n    <p><strong>Tùy chọn:</strong> {{preferenceName}}</p>\n    <p><strong>Tóm tắt thay đổi:</strong> {{changeSummary}}</p>\n    <p><strong>Cập nhật lúc:</strong> {{updatedAt}}</p>\n    <p><strong>Người thực hiện:</strong> {{actorName}} ({{actorEmail}})</p>\n  </div>\n  <p style=\"margin-top: 16px;\">Nếu bạn không yêu cầu thay đổi này, vui lòng liên hệ quản trị viên hệ thống.</p>\n  <p>Trân trọng,<br/>{{systemName}}</p>\n</div>\n"
+ },
+ {
+  "type": "training-notification",
+  "name": "Training Notification",
+  "english": "f77ae50cbbe02f27f47c406ede139a02fdae01b2722eee29826f6b2007c257ff",
+  "subject": "Cần đào tạo: {{documentTitle}} (Bản sửa đổi {{revisionNumber}})",
+  "content": "<div style=\"font-family: Arial, sans-serif; color: #1f2937; line-height: 1.6;\">\n  <p>Xin chào {{recipientName}},</p>\n  <p>Đào tạo đã được giao cho một bản sửa đổi tài liệu cần hoàn thành.</p>\n  <div style=\"padding: 16px; border: 1px solid #e5e7eb; border-radius: 8px; background: #f9fafb;\">\n    <p><strong>Tài liệu:</strong> {{documentTitle}} ({{documentNumber}})</p>\n    <p><strong>Bản sửa đổi:</strong> {{revisionNumber}}</p>\n    <p><strong>Ngày dự kiến:</strong> {{trainingPlannedDate}}</p>\n    <p><strong>Kết thúc thời hạn đào tạo:</strong> {{trainingPeriodEndDate}}</p>\n    <p><strong>Ngày hoàn thành:</strong> {{trainingCompletionDate}}</p>\n  </div>\n  <p style=\"margin-top: 16px;\">Vui lòng hoàn thành đào tạo được giao trước thời hạn.</p>\n  <p><strong>Thao tác:</strong> {{workflowAction}}</p>\n  <p><strong>Ghi chú:</strong> {{workflowComment}}</p>\n  <p>Mở tài liệu: <a href=\"{{documentUrl}}\">{{documentUrl}}</a></p>\n  <p>Trân trọng,<br/>{{systemName}}</p>\n</div>\n"
+ },
+ {
+  "type": "uncontrolled-copy-distribution",
+  "name": "Uncontrolled Copy Distribution",
+  "english": "a20764a652cf67b936b06c98accb90801394fcbbc1cfaa19cba9fc528e6fcf55",
+  "subject": "Bản sao không kiểm soát: {documentNumber} - {documentTitle}",
+  "content": "<p>Xin chào {recipientName},</p><p>Một bản sao không kiểm soát của tài liệu dưới đây đã được cấp để bạn tham khảo:</p><p><strong>{documentNumber} - {documentTitle}</strong> (Bản sửa đổi {revisionNumber})</p><p>Bản sao này được đánh dấu BẢN SAO KHÔNG KIỂM SOÁT – KHÔNG CÓ GIÁ TRỊ SỬ DỤNG CHO SẢN XUẤT và chỉ có giá trị tham khảo tại thời điểm cấp ({issuedAt}). Bản sao không được theo dõi thu hồi và có thể lỗi thời bất cứ lúc nào.</p><p>Đăng nhập để tải xuống: <a href=\"{downloadLink}\">{downloadLink}</a></p><p>Trân trọng,<br/>Hệ thống EQMS</p>"
+ }
+]

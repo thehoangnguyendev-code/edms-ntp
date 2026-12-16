@@ -19,9 +19,24 @@ class TrainingOtherLifecyclesMatrixTest {
     private static final String OBSOLETE_MIGRATION = "src/main/resources/db/migration/V985__training_assessment_obsolete.sql";
     private static final Set<String> ASSESSMENT_CHANGED = Set.of("UPDATE|DRAFT", "OBSOLETE|DRAFT", "OBSOLETE|EFFECTIVE", "SUBMIT|DRAFT", "UPGRADE_REVISION|EFFECTIVE");
 
+    /** V1018: approving and rejecting a record export asks for its own permission. The rows of V812 with exactly that change, after checking that V1018 makes it. */
+    private static String asChangedByV1018(String workflow) throws Exception {
+        String later = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/db/migration/V1018__training_open_questions.sql")).replaceAll("\\s+", " ");
+        assertThat(later).contains("SET required_permission_code = 'training.record.approve'").contains("'TRAINING_RECORD_EXPORT', 'TRAINING_RECORD_EXPORT_BATCH'");
+        String sql = java.nio.file.Files.readString(java.nio.file.Path.of(MIGRATION)).replaceAll("\\s+", " ");
+        for (String action : List.of("APPROVE", "REJECT")) {
+            String row = "('" + workflow + "', '" + workflow + "', '" + action + "', 'PENDING_APPROVAL', ";
+            sql = sql.replace(row + "'training.record.export'", row + "'training.record.approve'");
+        }
+        java.nio.file.Path file = java.nio.file.Files.createTempFile("v812-v1018", ".sql");
+        file.toFile().deleteOnExit();
+        java.nio.file.Files.writeString(file, sql);
+        return file.toString();
+    }
+
     private static int cells(String workflow, String type, List<String> states, List<String> perms, List<String> relations, List<String> actions, Set<String> unscoped, PolicyMatrixHarness.Rule rule) throws Exception {
         boolean assessment = workflow.equals("TRAINING_ASSESSMENT");
-        PolicyMatrixHarness.assertMigrationHasThePolicies(MIGRATION, workflow, type, (int) PolicyMatrixHarness.defaultsOf(workflow).size(), assessment ? ASSESSMENT_CHANGED : Set.of(), assessment ? ASSESSMENT_MIGRATION + ";" + OBSOLETE_MIGRATION : "");
+        PolicyMatrixHarness.assertMigrationHasThePolicies(workflow.startsWith("TRAINING_RECORD_EXPORT") ? asChangedByV1018(workflow) : MIGRATION, workflow, type, (int) PolicyMatrixHarness.defaultsOf(workflow).size(), assessment ? ASSESSMENT_CHANGED : Set.of(), assessment ? ASSESSMENT_MIGRATION + ";" + OBSOLETE_MIGRATION : "");
         String migrations = assessment ? MIGRATION + ";" + ASSESSMENT_MIGRATION + ";" + OBSOLETE_MIGRATION : MIGRATION;
         int n = PolicyMatrixHarness.run("TRAINING", workflow, type, migrations, states, perms, relations, actions, unscoped, rule);
         assertThat(n).isEqualTo(states.size() * (1 << perms.size()) * (1 << relations.size()) * 2 * actions.size());
@@ -100,9 +115,9 @@ class TrainingOtherLifecyclesMatrixTest {
     @Test
     void theExportOfAPersonalRecordAndOfADepartmentBatch() throws Exception {
         for (String workflow : List.of("TRAINING_RECORD_EXPORT", "TRAINING_RECORD_EXPORT_BATCH")) {
-            cells(workflow, workflow, List.of("PENDING_APPROVAL", "APPROVED", "REJECTED"), List.of("training.record.export"), List.of("PREPARER", "APPROVAL_ASSIGNEE"),
+            cells(workflow, workflow, List.of("PENDING_APPROVAL", "APPROVED", "REJECTED"), List.of("training.record.approve"), List.of("PREPARER", "APPROVAL_ASSIGNEE"),
                     List.of("APPROVE", "REJECT"), Set.of(),
-                    (action, state, perms, rel, inScope) -> state.equals("PENDING_APPROVAL") && perms.contains("training.record.export") && rel.contains("APPROVAL_ASSIGNEE") && !rel.contains("PREPARER") && inScope);
+                    (action, state, perms, rel, inScope) -> state.equals("PENDING_APPROVAL") && perms.contains("training.record.approve") && rel.contains("APPROVAL_ASSIGNEE") && !rel.contains("PREPARER") && inScope);
         }
     }
 

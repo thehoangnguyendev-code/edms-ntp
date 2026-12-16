@@ -122,7 +122,8 @@ public class TrainingMatrixService {
             args.add(like); args.add(like); args.add(like); args.add(like);
         }
         if (waitingForMe) {
-            where.append(" and exists (select 1 from training_matrix_versions wv where wv.matrix_id = m.id and ").append(TrainingWaiting.assigned(TYPE, "wv.id")).append(")");
+            where.append(" and ").append(TrainingWaiting.matrix("m.id"));
+            args.add(actor.getId());
             args.add(actor.getId());
         }
         if (scope != null && List.of("DEPARTMENT", "FACTORY", "POSITION").contains(scope)) {

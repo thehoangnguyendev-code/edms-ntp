@@ -220,6 +220,24 @@ describe("KnowledgeExplorerView", () => {
     expect(await screen.findByRole("option", { name: /Manufacturing/ })).toBeTruthy();
   });
 
+  it.each(["Enter", "debounce"])("starts a different search on page one via %s", async (mode) => {
+    knowledgeApiMock.queryDocuments.mockImplementation(async options => ({
+      documents: [doc("s1", options.search + " result")], totalDocuments: 60,
+      page: options.page, limit: options.limit, folders: [], path: [],
+    }));
+    renderPage();
+    await screen.findByRole("option", { name: /Manufacturing/ });
+    const input = screen.getByLabelText("Search all documents");
+    fireEvent.change(input, { target: { value: "deviation" } });
+    await screen.findByRole("option", { name: /deviation result/ });
+    fireEvent.click(screen.getByRole("button", { name: /Next/i }));
+    await waitFor(() => expect(knowledgeApiMock.queryDocuments).toHaveBeenCalledWith(expect.objectContaining({ page: 2 })));
+    fireEvent.change(input, { target: { value: "sop" } });
+    if (mode === "Enter") fireEvent.keyDown(input, { key: "Enter" });
+    await screen.findByRole("option", { name: /sop result/ });
+    expect(knowledgeApiMock.queryDocuments).toHaveBeenLastCalledWith(expect.objectContaining({ search: "sop", page: 1 }));
+  });
+
   it("says so when a search finds nothing", async () => {
     knowledgeApiMock.search.mockResolvedValue([]);
     renderPage();

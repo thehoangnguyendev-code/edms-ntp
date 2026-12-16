@@ -26,6 +26,7 @@ import { PortalDropdownMenu, DropdownMenuItem } from "@/components/ui/dropdown";
 import { useToast } from "@/components/ui/toast/Toast";
 import { usePortalDropdown } from "@/hooks/usePortalDropdown";
 import { usePermissions } from "@/hooks/usePermissions";
+import { useTableRequest } from "@/hooks/useTableRequest";
 import { useServerTable } from "@/hooks/useServerTable";
 import {
   ReportListToolbar,
@@ -43,6 +44,7 @@ import {
   TRAINING_PAGES } from "@/utils/labels/trainingLabels";
 import { SpecimenImagePicker } from "@/features/training-activities/shared/SpecimenImagePicker";
 import { tr } from "@/i18n";
+import { WaitingTabsFrame } from "@/components/ui/tabs/WaitingTabsFrame";
 import { useWaitingForMe } from "@/hooks/useWaitingForMe";
 
 
@@ -58,7 +60,6 @@ export function TrainingSpecimenView() {
   const departments = useDepartmentNameOptions();
   const effectiveRange = useDateRange("training.specimens.effective", "Effective Date Range");
   const uploadedRange = useDateRange("training.specimens.uploaded", "Uploaded Date Range");
-  const [error, setError] = useState("");
   const [uploading, setUploading] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [file2, setFile2] = useState<File | null>(null);
@@ -68,14 +69,7 @@ export function TrainingSpecimenView() {
   const [headSigned, setHeadSigned] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const fetcher = useCallback(
-    (params: Record<string, string | number | boolean | undefined>) =>
-      trainingSpecimenApi.list(params).catch((e) => {
-        setError(trainingError(e));
-        throw e;
-      }),
-    [],
-  );
+  const { fetcher, error } = useTableRequest(trainingSpecimenApi.list, trainingError);
   const waiting = useWaitingForMe("training-specimen-signatures", () => table.setCurrentPage(1));
   const extra = useMemo(() => ({
     status: status || undefined, department: departmentFilter || undefined,
@@ -204,6 +198,7 @@ export function TrainingSpecimenView() {
   );
   const row = table.items.find((r) => r.id === menu.openId);
   const filters: ReportSelectFilter[] = [
+    waiting.assignedFilter,
     {
       id: "status",
       label: "Status",
@@ -240,8 +235,8 @@ export function TrainingSpecimenView() {
           {error}
         </p>
       )}
-      {waiting.node}
-      <ReportListToolbar
+      <WaitingTabsFrame waiting={waiting} allLabel={tr("All Specimen Signatures")} ariaLabel={tr("Specimen Signatures")} idPrefix="specimens">
+      <ReportListToolbar framed={false}
         searchPlaceholder={tr("Search employee…")}
         search={table.searchQuery}
         onSearch={(v) => {
@@ -288,6 +283,7 @@ export function TrainingSpecimenView() {
           }
         />
       </ReportListToolbar>
+      </WaitingTabsFrame>
       <PortalDropdownMenu
         isOpen={!!row}
         onClose={menu.close}

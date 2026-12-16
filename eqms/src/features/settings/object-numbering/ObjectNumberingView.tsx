@@ -70,7 +70,7 @@ export const ObjectNumberingView: React.FC = () => {
   const [digits, setDigits] = useState(4);
   const [reason, setReason] = useState("");
   const [formError, setFormError] = useState("");
-  const [example, setExample] = useState("");
+  const [preview, setPreview] = useState<{ next?: string; error?: string }>({});
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
@@ -94,7 +94,7 @@ export const ObjectNumberingView: React.FC = () => {
     setDigits(row.digits);
     setReason("");
     setFormError("");
-    setExample(row.example);
+    setPreview({});
   };
 
   const validation = useMemo(() => {
@@ -106,13 +106,14 @@ export const ObjectNumberingView: React.FC = () => {
 
   // The example comes from the server so that the screen and the real number can never differ.
   useEffect(() => {
+    setPreview({});
     if (!editing || validation) return;
     let current = true;
     const timer = window.setTimeout(() => {
       objectNumberingApi
         .preview(editing.kind, { prefix: prefix.trim().toUpperCase(), separator, includeYear, digits })
-        .then((p) => current && setExample(p.next))
-        .catch(() => undefined);
+        .then((p) => { if (current) setPreview({ next: p.next }); })
+        .catch((error) => { if (current) setPreview({ error: reportError(error) }); });
     }, 250);
     return () => {
       current = false;
@@ -126,7 +127,7 @@ export const ObjectNumberingView: React.FC = () => {
     if (!reason.trim()) return setFormError("Enter the reason for the change.");
     setSaving(true);
     try {
-      await objectNumberingApi.update(editing.kind, {
+      const saved = await objectNumberingApi.update(editing.kind, {
         prefix: prefix.trim().toUpperCase(),
         separator,
         includeYear,
@@ -136,7 +137,7 @@ export const ObjectNumberingView: React.FC = () => {
       });
       setEditing(null);
       await load();
-      showToast({ type: "success", title: tr("Numbering updated"), message: trFormat("\"{name}\" now makes numbers like {example}.", { name: editing.label, example }) });
+      showToast({ type: "success", title: tr("Numbering updated"), message: trFormat("\"{name}\" now makes numbers like {example}.", { name: editing.label, example: saved.example }) });
     } catch (e) {
       setFormError(reportError(e));
     } finally {
@@ -261,7 +262,8 @@ export const ObjectNumberingView: React.FC = () => {
             <span className="text-sm text-slate-700">{tr("Include the year (the sequence starts again each year)")}</span>
           </div>
           <div className="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-sm">
-              {tr("Next number:")} <span className="font-mono font-medium text-slate-900">{validation ? "-" : example}</span>
+              {tr("Next number:")} <span aria-live="polite" className="font-mono font-medium text-slate-900">{validation || preview.error ? "-" : preview.next ?? "…"}</span>
+              {!validation && preview.error && <p role="alert" className="text-red-600">{preview.error}</p>}
           </div>
           <div>
             <label className={labelClass} htmlFor="on-reason">{tr("Reason for the change")}</label>

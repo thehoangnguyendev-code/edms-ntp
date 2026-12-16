@@ -1,10 +1,11 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { usePersistedState } from "@/hooks/usePersistedState";
 import { Badge } from "@/components/ui/badge/Badge";
 import { DataTable, useCustomColumnLayout, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { TablePagination } from "@/components/ui/table/TablePagination";
+import { useTableRequest } from "@/hooks/useTableRequest";
 import { useServerTable } from "@/hooks/useServerTable";
 import { ReportListToolbar, type ReportSelectFilter } from "@/components/table/ReportListToolbar";
 import { trainingError, trainingFollowUpApi, type TrainingSuspension } from "@/api/trainingActivities";
@@ -26,12 +27,12 @@ const BASIS_LABEL: Record<string, string> = { RETRAINED_PASSED: "Qualified after
 export function ComplianceSuspensionsTab({ departmentId, departmentFilter }: { departmentId: string; departmentFilter: ReportSelectFilter }) {
   const navigate = useNavigate();
   const [status, setStatus] = usePersistedState("training.compliance.suspensions.status", "OPEN");
-  const [error, setError] = useState("");
-  const fetcher = useCallback(
+  const request = useCallback(
     (params: Record<string, string | number | boolean | undefined>) =>
-      trainingFollowUpApi.suspensions(params as Record<string, string | number | undefined>).catch((e) => { setError(trainingError(e)); throw e; }),
+      trainingFollowUpApi.suspensions(params as Record<string, string | number | undefined>),
     [],
   );
+  const { fetcher, error } = useTableRequest(request, trainingError);
   const extra = useMemo(() => ({ departmentId: departmentId || undefined, status: status || undefined }), [departmentId, status]);
   const table = useServerTable<TrainingSuspension>({ persistKey: "training.compliance.suspensions", liveTypes: ["TRAINING"], fetcher, defaultSortBy: "raisedAt", defaultSortDirection: "desc", extraParams: extra, initialItemsPerPage: 10, syncToUrl: false });
   const sorted = (key: string) => ({ direction: table.sortConfig.key === key ? table.sortConfig.direction : undefined, onSort: () => table.handleSort(key) });

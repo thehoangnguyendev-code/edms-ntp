@@ -21,6 +21,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { ROUTES } from '@/config/routes';
 import logoNoBg from '@/assets/images/logo_nobg.png';
 import { useBranding } from '@/components/branding/BrandLogo';
+import { NavigationProgressBar } from '@/app/routes/navigationProgress';
 import { LoginLogoTarget } from '@/components/branding/SidebarLoginLogo';
 
 interface HeaderProps {
@@ -32,6 +33,7 @@ interface HeaderProps {
   headerTitle?: string;
   showHeaderTitle?: boolean;
   scrollProgress?: number;
+  headerNavigationProgress?: boolean;
   /**
    * Desktop only: show the system header title (set in Settings > Configuration > Branding) instead of the breadcrumbs and the
    * scrolled-page title, and keep it there while the page scrolls. Used by the Dashboard.
@@ -39,7 +41,7 @@ interface HeaderProps {
   pinSystemTitle?: boolean;
 }
 
-export const Header: React.FC<HeaderProps> = React.memo(({ onToggleSidebar, isSidebarCollapsed, isMobileMenuOpen, onNavigateToProfile, onLogout, headerTitle, showHeaderTitle, scrollProgress = 0, pinSystemTitle = false }) => {
+export const Header: React.FC<HeaderProps> = React.memo(({ onToggleSidebar, isSidebarCollapsed, isMobileMenuOpen, onNavigateToProfile, onLogout, headerTitle, showHeaderTitle, scrollProgress = 0, headerNavigationProgress, pinSystemTitle = false }) => {
   const { user, logout } = useAuth();
   const { t, language } = useLanguage();
   const { showSidebarUserProfile, systemHeaderTitle, systemHeaderTitleVi } = useBranding();
@@ -332,14 +334,13 @@ export const Header: React.FC<HeaderProps> = React.memo(({ onToggleSidebar, isSi
           </motion.div>
         </div>
 
-        {/* Scroll Progress Bar - Sát mép dưới */}
         <div className="absolute bottom-0 left-0 w-full h-0.5 pointer-events-none overflow-hidden">
-          <motion.div
+          {headerNavigationProgress ? <NavigationProgressBar /> : <motion.div
             className="h-full bg-emerald-400"
             initial={{ width: 0 }}
             animate={{ width: `${scrollProgress}%` }}
             transition={{ type: "spring", damping: 20, stiffness: 100 }}
-          />
+          />}
         </div>
       </header>
     </>

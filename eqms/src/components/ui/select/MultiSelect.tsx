@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button/Button';
 import { Checkbox } from '@/components/ui/checkbox/Checkbox';
 import { Popover } from '@/components/ui/popover/Popover';
 import { useDebounce } from '@/hooks/useDebounce';
+import { useRemoteOptions } from './useRemoteOptions';
 import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr, trFormat } from "@/i18n";
 
@@ -75,8 +76,9 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
   const localQuery = searchQuery ? debouncedLocalQuery : "";
   const [position, setPosition] = useState({ top: 0, left: 0, width: 0, showAbove: false });
   const [focusedIndex, setFocusedIndex] = useState<number>(-1);
-  const [asyncOptions, setAsyncOptions] = useState<MultiSelectOption[]>([]);
-  const [isSearching, setIsSearching] = useState(false);
+  const { results: asyncOptions = [], isSearching } = useRemoteOptions(
+    onSearch, searchQuery, isOpen, debounceMs, minSearchLength,
+  );
   // every option there is, once "Select all" loaded it (only with onSearch + onLoadAll)
   const [allLoaded, setAllLoaded] = useState<MultiSelectOption[]>();
   const [loadingAll, setLoadingAll] = useState(false);
@@ -86,18 +88,6 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
   const dropdownRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const debounceTimerRef = useRef<NodeJS.Timeout | undefined>(undefined);
-  // Callers very often pass onSearch as a fresh inline arrow function on every render (it
-  // legitimately needs to close over current form state, e.g. to exclude the already-picked
-  // Author from the Co-Author search). Depending on that unstable reference directly in the
-  // debounce effect below would re-run — and reset asyncOptions/isSearching, flashing the
-  // dropdown back to "Searching..." — on every parent re-render, including the one caused by
-  // ticking a checkbox here (onChange -> parent state update -> new onSearch identity). Route
-  // through a ref instead so only an actual searchQuery/isOpen change re-triggers the search.
-  const onSearchRef = useRef(onSearch);
-  useEffect(() => {
-    onSearchRef.current = onSearch;
-  }, [onSearch]);
 
   const safeOptions = options.filter(Boolean) as MultiSelectOption[];
 
@@ -120,42 +110,6 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
       opt.label.toLowerCase().includes(localQuery.toLowerCase())
     )
     : displayOptions;
-
-  // Debounced async search
-  useEffect(() => {
-    if (!onSearch || !isOpen) return;
-
-    if (debounceTimerRef.current) {
-      clearTimeout(debounceTimerRef.current);
-    }
-
-    if (searchQuery.length < minSearchLength) {
-      setAsyncOptions([]);
-      setIsSearching(false);
-      return;
-    }
-
-    setIsSearching(true);
-
-    debounceTimerRef.current = setTimeout(async () => {
-      try {
-        const results = await onSearchRef.current!(searchQuery);
-        setAsyncOptions(results);
-      } catch (error) {
-        console.error('Search failed:', error);
-        setAsyncOptions([]);
-      } finally {
-        setIsSearching(false);
-      }
-    }, debounceMs);
-
-    return () => {
-      if (debounceTimerRef.current) {
-        clearTimeout(debounceTimerRef.current);
-      }
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- onSearch intentionally excluded, see onSearchRef above
-  }, [searchQuery, debounceMs, minSearchLength, isOpen]);
 
   const selectedOptions = displayOptions.filter((opt) => value.includes(opt.value));
   const visibleTags = selectedOptions.slice(0, maxVisibleTags);

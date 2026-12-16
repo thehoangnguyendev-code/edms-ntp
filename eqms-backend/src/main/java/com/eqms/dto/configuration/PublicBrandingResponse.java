@@ -80,6 +80,7 @@ public record PublicBrandingResponse(
         /** Allowlisted button presentation shared by all users after a committed General save. */
         JsonNode buttonAppearance,
         /** The expanded sidebar: SINGLE (one tree) or DOUBLE (module icons with their entries beside); SINGLE when the administrator set nothing. */
-        String sidebarLayout
+        String sidebarLayout,
+        boolean headerNavigationProgress
 ) {
 }

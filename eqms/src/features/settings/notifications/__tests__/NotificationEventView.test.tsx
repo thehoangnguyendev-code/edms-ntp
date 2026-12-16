@@ -1,3 +1,4 @@
+import { expectLatestRoute } from "@/__tests__/expectLatestRoute";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -96,6 +97,13 @@ const open = async (channel: "IN_APP" | "EMAIL" = "IN_APP") => {
   );
   await screen.findByRole("textbox", { name: channel === "EMAIL" ? "Email subject" : "In-app title" });
 };
+
+it("keeps the current NotificationEventView when the previous request resolves last", async () => {
+  await expectLatestRoute(
+    <NotificationEventView />, "eventCode", api.getDetail,
+    detail({ eventCode: "a" }), detail({ eventCode: "b", name: "Current record" }),
+  );
+});
 
 describe("Edit a notification", () => {
   it("shows the wording, every placeholder with its example, and no way to create, copy or delete a notification", async () => {

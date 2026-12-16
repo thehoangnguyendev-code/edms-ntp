@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -55,6 +55,30 @@ const openDetail = () => render(
 );
 
 describe("Access Explorer list", () => {
+  it("discards an old permission response that arrives after the current one", async () => {
+    openList();
+    await screen.findAllByText(verify.name);
+    let finish!: (data: typeof page) => void;
+    const input = screen.getAllByPlaceholderText(/Search permissions/)[0];
+    mocks.list.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }))
+      .mockResolvedValueOnce({ ...page, content: [orphan] });
+    fireEvent.change(input, { target: { value: "Verify" } });
+    fireEvent.change(input, { target: { value: "Report" } });
+    await waitFor(() => expect(screen.queryByText(verify.name)).toBeNull());
+    await act(async () => { finish({ ...page, content: [verify] }); });
+    expect(screen.queryByText(verify.name)).toBeNull();
+    expect(screen.getAllByText(orphan.name).length).toBeGreaterThan(0);
+  });
+
+  it("clears previous permissions when the next lookup fails", async () => {
+    openList();
+    await screen.findAllByText(verify.name);
+    mocks.list.mockRejectedValueOnce(new Error("offline"));
+    fireEvent.change(screen.getAllByPlaceholderText(/Search permissions/)[0], { target: { value: "xyz" } });
+    await screen.findAllByText(/Failed to load permissions/);
+    expect(screen.queryByText(verify.name)).toBeNull();
+    expect(screen.queryByText(orphan.name)).toBeNull();
+  });
   it("lists the permissions with how widely each is held and says plainly when nobody holds one", async () => {
     openList();
 

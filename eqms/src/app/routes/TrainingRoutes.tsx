@@ -1,4 +1,5 @@
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense } from 'react';
+import { routeLazy as lazy } from './navigationProgress';
 import { Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { ROUTES } from '@/config/routes';
 import { LoadingFallback } from './LoadingFallback';
@@ -114,7 +115,7 @@ export function trainingRoutes() {
       <Route path="personnel-reviews/:reviewId" element={<Suspense fallback={<LoadingFallback />}><PersonnelReviewDetailView /></Suspense>} />
       <Route path="specimen-signatures" element={<Suspense fallback={<LoadingFallback />}><TrainingSpecimenView /></Suspense>} />
       <Route path="specimen-signatures/:specimenId" element={<Suspense fallback={<LoadingFallback />}><TrainingSpecimenDetailView /></Suspense>} />
-      <Route path="record-exports" element={guardedTrainingElement("training.record.export", <TrainingRecordExportsView />)} />
+      <Route path="record-exports" element={guardedTrainingElement(["training.record.export", "training.record.approve"], <TrainingRecordExportsView />)} />
       <Route path="requirements" element={guardedTrainingElement("training.requirement.view", <TrainingRequirementListView />)} />
       <Route path="requirements/:requirementId" element={<Suspense fallback={<LoadingFallback />}><TrainingRequirementDetailView /></Suspense>} />
       <Route path="requirements/:requirementId/new" element={<Suspense fallback={<LoadingFallback />}><TrainingRequirementDetailView mode="new" /></Suspense>} />

@@ -3,7 +3,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({ permissions: new Set<string>(["training.job_assignment.manage"]) }));
-const api = vi.hoisted(() => ({ list: vi.fn(), closers: vi.fn(), create: vi.fn(), cancel: vi.fn(), plan: vi.fn() }));
+const api = vi.hoisted(() => ({ list: vi.fn(), closers: vi.fn(), create: vi.fn(), cancel: vi.fn(), plan: vi.fn(), waitingCount: vi.fn() }));
 const events = vi.hoisted(() => ({ list: vi.fn(), count: vi.fn(), dismiss: vi.fn() }));
 const page = (data: unknown[]) => ({ data, pagination: { page: 1, limit: 10, total: data.length, totalPages: 1 } });
 vi.mock("@/hooks/usePermissions", () => ({ usePermissions: () => ({ hasPermission: (code: string) => state.permissions.has(code) }) }));
@@ -40,6 +40,7 @@ beforeEach(() => {
   state.permissions = new Set(["training.job_assignment.manage"]);
   api.list.mockReset().mockResolvedValue(page([review]));
   events.count.mockReset().mockResolvedValue(0);
+  api.waitingCount.mockReset().mockResolvedValue(0);
   api.closers.mockReset().mockResolvedValue([{ id: "c1", fullName: "Carol Pham" }]);
   events.list.mockReset().mockResolvedValue(page([]));
   api.create.mockReset();
@@ -115,6 +116,14 @@ describe("Training Reviews return navigation", () => {
 });
 
 describe("PersonnelReviewListView", () => {
+  it("clears a previous error when a filtered request succeeds", async () => {
+    api.list.mockRejectedValueOnce(new Error("offline"));
+    renderList();
+    await screen.findByText(/action could not be completed/i);
+    fireEvent.change(screen.getAllByPlaceholderText(/Search employee/i)[0], { target: { value: "Anne" } });
+    await screen.findByText("Anne Tran");
+    expect(screen.queryByText(/action could not be completed/i)).toBeNull();
+  });
   it("lists the reviews that the server returns, newest first", async () => {
     renderList();
 
@@ -152,6 +161,7 @@ describe("PersonnelReviewListView", () => {
     renderList();
 
     expect(await screen.findByText("Bob Le")).toBeTruthy();
+    expect(events.count).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("Anne Tran")).toBeNull();
     expect(screen.queryByText(/started in the last 60 days/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "More actions" }));
@@ -159,14 +169,30 @@ describe("PersonnelReviewListView", () => {
     await waitFor(() => expect(screen.getByText("Open a Training Review")).toBeTruthy());
   });
 
-  it("filters by the chosen closer on the server instead of a Waiting for me button", async () => {
+  it("has a 'Waiting for me' tab with its own count, separate from the alerts", async () => {
+    events.count.mockResolvedValue(5);
+    api.waitingCount.mockResolvedValue(2);
+    window.sessionStorage.setItem("eqms.list.anonymous.training.reviews.status", JSON.stringify("CLOSED"));
+    window.sessionStorage.setItem("eqms.list.anonymous.training.reviews.closer", JSON.stringify("c1"));
+    renderList();
+    const tab = await screen.findByRole("tab", { name: /Waiting for me/ });
+    await waitFor(() => expect(tab.textContent).toContain("2"));
+    fireEvent.click(tab);
+
+    // what waits for me is decided by the server: a status or closer remembered from the Reviews tab must not hide it
+    await waitFor(() => expect(api.list).toHaveBeenLastCalledWith(expect.objectContaining({ waitingForMe: true, status: undefined, closerId: undefined, page: 1 })));
+    expect(tab.getAttribute("aria-selected")).toBe("true");
+    fireEvent.click(screen.getByRole("tab", { name: /Reviews/ }));
+    await waitFor(() => expect(api.list).toHaveBeenLastCalledWith(expect.objectContaining({ waitingForMe: undefined, status: "CLOSED", closerId: "c1" })));
+  });
+
+  it("filters by the chosen closer on the server", async () => {
     window.sessionStorage.setItem("eqms.list.anonymous.training.reviews.closer", JSON.stringify("c1"));
     renderList();
 
     await screen.findByText("Anne Tran");
     await waitFor(() => expect(api.list).toHaveBeenCalledWith(expect.objectContaining({ closerId: "c1" })));
     expect(api.closers).toHaveBeenCalled();
-    expect(screen.queryByRole("button", { name: /Waiting for me/ })).toBeNull();
   });
 
   it("stays on the Reviews tab when there is no open alert", async () => {

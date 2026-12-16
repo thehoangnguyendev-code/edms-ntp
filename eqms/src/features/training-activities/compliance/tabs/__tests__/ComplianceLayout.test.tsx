@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ComplianceCompletionTab } from "@/features/training-activities/compliance/tabs/ComplianceCompletionTab";
@@ -8,7 +8,8 @@ const api = vi.hoisted(() => ({ positions: vi.fn(), matrixCompletion: vi.fn(), c
 const access = vi.hoisted(() => ({ organize: false }));
 vi.mock("@/api/trainingActivities", async (original) => ({ ...(await original<object>()), trainingComplianceApi: api }));
 vi.mock("@/hooks/useEntityChanged", () => ({ useEntityChanged: () => undefined }));
-vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
+const toast = vi.hoisted(() => ({ showToast: vi.fn() }));
+vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => toast }));
 vi.mock("@/hooks/usePermissions", () => ({ usePermissions: () => ({ hasPermission: () => access.organize }) }));
 
 const department = { id: "department", label: "Department", value: "qa", options: [{ label: "Quality Assurance", value: "qa" }], onChange: vi.fn() };
@@ -28,6 +29,22 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("M1 / G1 preserve filter and authorization behavior", () => {
+  it.each(["success", "failure"])("ignores a late %s from the previous Gap List department", async (outcome) => {
+    let finish!: () => void;
+    api.gapTrainings.mockImplementationOnce(() => new Promise((resolve, reject) => {
+      finish = () => outcome === "failure" ? reject(new Error("offline")) : resolve({ matrixVersionNo: 2, data: [] });
+    }));
+    const view = (id: string) => <MemoryRouter><ComplianceGapsTab departmentId={id} departmentFilter={{ ...department, value: id }} /></MemoryRouter>;
+    const { rerender } = render(view("qc"));
+    expect(api.gapTrainings).toHaveBeenCalledWith("qc");
+    rerender(view("qa"));
+    await screen.findByText("Required training with a gap");
+    await act(async () => finish());
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.click(screen.getByRole("combobox", { name: "Required training" }));
+    expect(screen.getByRole("option", { name: /GMP basics \(3\)/ })).toBeTruthy();
+  });
+
   it("keeps row mode's server parameters and only offers person filters in person mode", async () => {
     render(<MemoryRouter><ComplianceCompletionTab departmentId="qa" departmentFilter={department} /></MemoryRouter>);
     await waitFor(() => expect(api.matrixCompletion).toHaveBeenCalledWith(expect.objectContaining({ departmentId: "qa", positionId: "dco", columnLimit: 200, page: 1 })));

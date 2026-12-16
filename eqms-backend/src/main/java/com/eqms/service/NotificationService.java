@@ -76,6 +76,8 @@ public class NotificationService {
     private com.eqms.repository.NotificationTemplateVersionRepository templateVersions;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private NotificationTranslationService translations;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private EmailTemplateTranslationService emailTemplateTranslations;
 
     public NotificationService(
             UserNotificationRepository notificationRepository,
@@ -462,8 +464,10 @@ public class NotificationService {
         if (template == null || recipient == null) {
             return null;
         }
-        String renderedSubject = renderTemplate(template.getSubject(), variables);
-        String renderedBody = renderTemplate(template.getContent(), variables);
+        EmailTemplateTranslationService.Wording wording = emailTemplateTranslations == null ? null
+                : emailTemplateTranslations.forRecipient(template, recipient.getEmail());
+        String renderedSubject = renderTemplate(wording == null ? template.getSubject() : wording.subject(), variables);
+        String renderedBody = renderTemplate(wording == null ? template.getContent() : wording.content(), variables);
         String cleanMessage = summarize(renderedBody);
         String actionUrl = resolveActionUrl(variables);
         return recordNotification(

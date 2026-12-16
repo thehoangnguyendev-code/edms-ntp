@@ -18,6 +18,14 @@ import org.junit.jupiter.api.Test;
 class SystemConfigurationServiceBrandingTest {
 
     @Test
+    void onlyExplicitTrueEnablesNavigationProgress() throws Exception {
+        assertFalse(serviceWithGeneral("{}").getPublicBranding().headerNavigationProgress());
+        assertFalse(serviceWithGeneral("{\"appearance\":{\"headerNavigationProgress\":\"true\"}}").getPublicBranding().headerNavigationProgress());
+        assertFalse(serviceWithGeneral("{\"appearance\":{\"headerNavigationProgress\":false}}").getPublicBranding().headerNavigationProgress());
+        assertTrue(serviceWithGeneral("{\"appearance\":{\"headerNavigationProgress\":true}}").getPublicBranding().headerNavigationProgress());
+    }
+
+    @Test
     void pageBackgroundsArePublicAndInvalidLegacyValuesFallBack() throws Exception {
         assertNull(serviceWithGeneral("{}").getPublicBranding().mainBackground());
         var branding = serviceWithGeneral("{\"appearance\":{\"authBackground\":{\"mode\":\"linear\",\"colors\":[\"#FFFFFF\",\"#123456\"],\"angle\":45,\"extra\":\"not public\"}}}").getPublicBranding();

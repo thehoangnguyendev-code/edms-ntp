@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePersistedState } from "@/hooks/usePersistedState";
+import { recoverEmptyPage, useTableRequest } from "@/hooks/useTableRequest";
 import { useServerTable } from "@/hooks/useServerTable";
 import { trainingError, trainingReviewsApi, type TrainingPersonnelReviewSummary } from "@/api/trainingActivities";
 import { useDateRange, useDepartmentNameOptions } from "@/hooks/listFilters";
@@ -8,7 +9,8 @@ import { useDateRange, useDepartmentNameOptions } from "@/hooks/listFilters";
  * The list of training reviews: the filters, the dates, the search, the sort and the paging, all done by the server. It is the counterpart of `useDocumentServerTable`
  * for this list, so the screen only draws what the hook gives. Every filter is remembered for the screen.
  */
-export function usePersonnelReviewServerTable(active: boolean) {
+/** `waitingForMe`: only the reviews that wait for the person's signature; the status and the closer are then decided by the server. */
+export function usePersonnelReviewServerTable(active: boolean, waitingForMe = false) {
   const [statusFilter, setStatusFilterState] = usePersistedState("training.reviews.status", "");
   const [kindFilter, setKindFilterState] = usePersistedState("training.reviews.kind", "");
   const [departmentFilter, setDepartmentFilterState] = usePersistedState("training.reviews.department", "");
@@ -17,34 +19,22 @@ export function usePersonnelReviewServerTable(active: boolean) {
   const [closerOptions, setCloserOptions] = useState<{ label: string; value: string }[]>([]);
   const eventRange = useDateRange("training.reviews.event", "Event Date Range");
   const openedRange = useDateRange("training.reviews.opened", "Opened Date Range");
-  const [error, setError] = useState("");
 
-  const fetcher = useCallback(
-    (params: Record<string, string | number | boolean | undefined>) =>
-      trainingReviewsApi.list(params).then((result) => {
-        // The API echoes even an obsolete page number. Let useServerTable refetch the last valid page.
-        const { page, totalPages } = result.pagination;
-        const lastPage = Math.max(1, totalPages);
-        return page > lastPage && result.data.length === 0
-          ? { ...result, pagination: { ...result.pagination, page: lastPage } }
-          : result;
-      }).catch((e) => {
-        setError(trainingError(e));
-        throw e;
-      }),
-    [],
-  );
+  const request = useCallback((params: Record<string, string | number | boolean | undefined>) =>
+    trainingReviewsApi.list(params).then(recoverEmptyPage), []);
+  const { fetcher, error } = useTableRequest(request, trainingError);
   const extraParams = useMemo(
     () => ({
-      status: statusFilter || undefined,
+      waitingForMe: waitingForMe || undefined,
+      status: waitingForMe ? undefined : statusFilter || undefined,
       kind: kindFilter || undefined,
       department: departmentFilter || undefined,
-      closerId: closerFilter || undefined,
+      closerId: waitingForMe ? undefined : closerFilter || undefined,
       ...eventRange.params("eventFrom", "eventTo"),
       ...openedRange.params("createdFrom", "createdTo"),
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [statusFilter, kindFilter, departmentFilter, closerFilter, eventRange.from, eventRange.to, openedRange.from, openedRange.to],
+    [waitingForMe, statusFilter, kindFilter, departmentFilter, closerFilter, eventRange.from, eventRange.to, openedRange.from, openedRange.to],
   );
   const table = useServerTable<TrainingPersonnelReviewSummary>({
     persistKey: "training.reviews",

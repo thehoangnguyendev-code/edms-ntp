@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/components/ui/utils";
+import { Tooltip } from "@/components/ui/tooltip/Tooltip";
 import {
   APP_SIDEBAR_KEYBOARD_STEP,
   APP_SIDEBAR_MAX_WIDTH,
   APP_SIDEBAR_MIN_WIDTH,
-  APP_SIDEBAR_WIDTH,
   clampSidebarWidth,
 } from "@/config/sidebarWidths";
 import { tr } from "@/i18n";
@@ -125,6 +125,7 @@ export const SidebarResizeHandle: React.FC<SidebarResizeHandleProps> = ({
   };
 
   return (
+    <Tooltip label={tr("Drag to resize the sidebar. Double-click to reset.")} side="right" hidden={dragging}>
     <div
       role="separator"
       aria-orientation="vertical"
@@ -133,7 +134,6 @@ export const SidebarResizeHandle: React.FC<SidebarResizeHandleProps> = ({
       aria-valuemax={APP_SIDEBAR_MAX_WIDTH}
       aria-valuenow={width}
       tabIndex={0}
-      title={`Drag to resize the sidebar. Double-click to reset to ${APP_SIDEBAR_WIDTH}px.`}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
@@ -156,5 +156,6 @@ export const SidebarResizeHandle: React.FC<SidebarResizeHandleProps> = ({
         )}
       />
     </div>
+    </Tooltip>
   );
 };

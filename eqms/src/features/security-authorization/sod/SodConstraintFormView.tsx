@@ -21,6 +21,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { useSecurityESign } from "@/hooks/useSecurityESign";
 import { usePermissionCatalog } from "@/features/security-authorization/shared/usePermissionCatalog";
 import { useDebounce } from "@/hooks/useDebounce";
+import { moduleDisplayName } from "@/utils/moduleDisplay";
 import { ROUTES } from "@/config/routes";
 import { navigateBack } from "@/lib/navigation/backNavigation";
 import { IconInfoCircle, IconSettingsAutomation } from "@tabler/icons-react";
@@ -56,7 +57,8 @@ export const SodConstraintFormView: React.FC = () => {
   const buildGroups = (excludeCode: string): SelectOptionGroup[] =>
     permissionGroups
       .map((group) => ({
-        groupLabel: tr(group.name),
+        // the catalog is grouped by module; group.name is the screen of its first permission only
+        groupLabel: tr(moduleDisplayName(group.permissions[0]?.module)),
         options: group.permissions
           .filter((p) => p.id !== excludeCode)
           .map((p) => ({
@@ -276,7 +278,7 @@ export const SodConstraintFormView: React.FC = () => {
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-600">
                       {(c.fullName ?? c.username).split(" ").filter(Boolean).slice(-2).map((w) => w[0]).join("").toUpperCase()}
                     </span>
-                    <span className="min-w-0 flex-1 break-words text-sm font-medium text-slate-900">{c.fullName ?? c.username}</span>
+                    <span className="min-w-0 flex-1 wrap-break-word text-sm font-medium text-slate-900">{c.fullName ?? c.username}</span>
                   </li>
                 ))}
               </ul>
@@ -391,12 +393,6 @@ export const SodConstraintFormView: React.FC = () => {
       {saving ? "Saving…" : "Save"}
     </Button>
   );
-  const footerBar = (
-    <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-start">
-      {cancelButton}
-      {saveButton}
-    </div>
-  );
   const shell = (body: React.ReactNode) => (
     <div className="flex flex-col gap-4 md:gap-6">
       {signatureModal}
@@ -457,7 +453,6 @@ export const SodConstraintFormView: React.FC = () => {
           {regField}
         </div>
       </FormSection>
-      {footerBar}
     </div>
   );
 

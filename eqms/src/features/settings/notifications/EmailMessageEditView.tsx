@@ -86,8 +86,12 @@ const paletteFor = (template: EmailTemplate): NotificationVariable[] => {
  * itself is fixed (the code finds it by its type), and its look is the shared Email Design.
  */
 export const EmailMessageEditView: React.FC = () => {
-  const denyAccess = useDenyAccess();
   const { id = "" } = useParams();
+  return <EmailMessageEditor key={id} id={id} />;
+};
+
+const EmailMessageEditor = ({ id }: { id: string }) => {
+  const denyAccess = useDenyAccess();
   const navigate = useNavigate();
   const { showToast } = useToast();
   const { hasPermissionAlias } = usePermissions();

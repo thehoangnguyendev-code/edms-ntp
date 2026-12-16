@@ -1,4 +1,5 @@
 import "@/features/report/testing/browserStubs";
+import { reportError } from "@/api/reportTemplates";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -33,6 +34,16 @@ beforeEach(() => {
   vi.mocked(reportAppearanceApi.remove).mockResolvedValue({} as never);
 });
 afterEach(cleanup);
+
+it("clears the list error when search succeeds", async () => {
+  const failure = new Error("offline");
+  vi.mocked(reportAppearanceApi.list).mockRejectedValueOnce(failure);
+  renderView();
+  await screen.findByText(reportError(failure));
+  fireEvent.change(screen.getAllByPlaceholderText(/Search by name/)[0], { target: { value: "Audit" } });
+  await screen.findAllByText("Audit look");
+  expect(screen.queryByText(reportError(failure))).toBeNull();
+});
 
 function Where() {
   const location = useLocation();

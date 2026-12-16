@@ -16,6 +16,7 @@ import { PortalDropdownMenu, DropdownMenuItem } from "@/components/ui/dropdown";
 import { usePortalDropdown } from "@/hooks/usePortalDropdown";
 import { useTableDragScroll } from "@/hooks/useTableDragScroll";
 import { usePermissions } from "@/hooks/usePermissions";
+import { useTableRequest } from "@/hooks/useTableRequest";
 import { useServerTable } from "@/hooks/useServerTable";
 import { ReportListToolbar, pickerDateToIso, type ReportDateFilter, type ReportSelectFilter } from "@/components/table/ReportListToolbar";
 import { reportBreadcrumbs } from "@/features/report/shared/reportBreadcrumbs";
@@ -43,14 +44,13 @@ export function ReportAppearanceListView() {
   const [filter, setFilter] = useState({ status: "", orientation: "", cover: "", logo: "" });
   const [changed, setChanged] = useState({ from: "", to: "" });
   const [activated, setActivated] = useState({ from: "", to: "" });
-  const [error, setError] = useState("");
   const [previewing, setPreviewing] = useState<ReportAppearanceRow | null>(null);
   const [activating, setActivating] = useState<ReportAppearanceRow | null>(null);
   const [deleting, setDeleting] = useState<ReportAppearanceRow | null>(null);
   const [busy, setBusy] = useState(false);
   const [modalError, setModalError] = useState("");
 
-  const fetcher = useCallback(
+  const request = useCallback(
     (params: Record<string, string | number | boolean | undefined>) =>
       reportAppearanceApi
         .list({
@@ -67,13 +67,10 @@ export function ReportAppearanceListView() {
           direction: params.sortDirection as "asc" | "desc",
           page: params.page as number,
           limit: params.limit as number,
-        })
-        .catch((failure) => {
-          setError(reportError(failure));
-          throw failure;
         }),
     [],
   );
+  const { fetcher, error } = useTableRequest(request, reportError);
   const extraParams = useMemo(
     () => ({ ...filter, changedFrom: pickerDateToIso(changed.from), changedTo: pickerDateToIso(changed.to), activatedFrom: pickerDateToIso(activated.from), activatedTo: pickerDateToIso(activated.to) }),
     [filter, changed, activated],

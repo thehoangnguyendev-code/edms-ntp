@@ -37,7 +37,7 @@ export const NotificationDock: React.FC = () => {
     if (focusRequest > 0 && docked) headingRef.current?.focus({ preventScroll: true });
   }, [focusRequest, docked]);
 
-  const { notifications, counts, loaded, markAllAsRead, tab, setTab } = useNotificationFeed(docked, limit, refreshSignal);
+  const { notifications, counts, loaded, retry, markAllAsRead, tab, setTab } = useNotificationFeed(docked, limit, refreshSignal);
   const total = countForTab(counts, tab);
   // The width slides like the sidebar's; the fade is quicker, so the edge shadow of a closing list is gone before it has shrunk away.
   const edgeTransition = reduceMotion
@@ -69,6 +69,7 @@ export const NotificationDock: React.FC = () => {
                 notifications={notifications}
                 counts={counts}
                 loaded={loaded}
+                retry={retry}
                 tab={tab}
                 onTabChange={setTab}
                 onItemOpened={() => undefined}

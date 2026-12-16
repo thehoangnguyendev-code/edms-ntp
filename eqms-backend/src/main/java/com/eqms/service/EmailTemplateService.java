@@ -501,7 +501,12 @@ public class EmailTemplateService {
     }
 
     public String renderTemplateContent(EmailTemplate template, Map<String, String> variables) {
-        String renderedContent = renderTemplateText(template.getContent(), variables);
+        return renderTemplateContent(template, template.getContent(), variables);
+    }
+
+    /** Renders the given wording in the template's frame (used for the Vietnamese wording of the message). */
+    public String renderTemplateContent(EmailTemplate template, String content, Map<String, String> variables) {
+        String renderedContent = renderTemplateText(content, variables);
         renderedContent = sanitizeRenderedHtml(renderedContent);
         renderedContent = com.eqms.util.EmailFrameRenderer.withGreeting(renderedContent, recipientName(variables),
                 renderedContent.contains(com.eqms.util.EmailFrameRenderer.VIETNAMESE_MARK));

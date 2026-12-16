@@ -176,6 +176,24 @@ describe('Pinning the notification list to the side', () => {
 });
 
 describe('The tabs of the notification list are filters of the server', () => {
+  it('refreshes only the current tab if mark-all finishes after a tab switch', async () => {
+    let finish!: () => void;
+    api.markAllAsRead.mockImplementationOnce(() => new Promise<void>(resolve => { finish = resolve; }));
+    api.getNotifications.mockImplementation(async ({ status }) => page(status === 'unread' ? 0 : 1));
+    render(<Layout />);
+    fireEvent.click(bell());
+    await screen.findByText('Notice 1');
+    fireEvent.click(screen.getByRole('button', { name: 'Mark all as read' }));
+    fireEvent.click(screen.getByRole('tab', { name: /^Unread/ }));
+    await screen.findByText('Nothing unread');
+    api.getNotifications.mockClear();
+    await act(async () => finish());
+    await waitFor(() => expect(api.getNotifications).toHaveBeenCalledTimes(1));
+    expect(api.getNotifications).toHaveBeenCalledWith(expect.objectContaining({ status: 'unread' }));
+    expect(screen.queryByText('Notice 1')).toBeNull();
+    expect(screen.getByText('Nothing unread')).toBeInTheDocument();
+  });
+
   it('keeps the frame, controls and list region mounted while the new tab loads and becomes empty', async () => {
     render(<Layout />);
     fireEvent.click(bell());
@@ -212,6 +230,21 @@ describe('The tabs of the notification list are filters of the server', () => {
     fireEvent.click(screen.getByRole('tab', { name: /^Unread/ }));
     await waitFor(() => expect(api.getNotifications).toHaveBeenLastCalledWith(expect.objectContaining({ scope: 'all', status: 'unread' })));
     expect(screen.getByRole('tab', { name: /^Unread/ })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('recovers a failed tab without replacing the notification panel', async () => {
+    render(<Layout />);
+    fireEvent.click(bell());
+    await screen.findByText('Notice 1');
+    const panel = screen.getByRole('tabpanel');
+    api.getNotifications.mockRejectedValueOnce(new Error('offline'));
+    fireEvent.click(screen.getByRole('tab', { name: /^Unread/ }));
+    const retry = await within(panel).findByRole('button', { name: 'Try again' });
+    expect(panel).toHaveAttribute('aria-busy', 'false');
+    expect(within(panel).queryByText('Notice 1')).toBeNull();
+    fireEvent.click(retry);
+    await within(panel).findByText('Notice 1');
+    expect(api.getNotifications).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'unread' }));
   });
 
   it('shows the notifications under a heading of the day', async () => {

@@ -32,9 +32,13 @@ const STANDARD = "__STANDARD__";
 export const ReportAppearanceView: React.FC = () => {
   const { id = "" } = useParams();
   const [searchParams] = useSearchParams();
+  const copyFrom = searchParams.get("copyFrom") ?? "";
+  return <AppearanceContent key={JSON.stringify([id, copyFrom])} id={id} copyFrom={copyFrom} />;
+};
+
+function AppearanceContent({ id, copyFrom }: { id: string; copyFrom: string }) {
   // The address "new" is its own route and carries no id; it is read both ways so that it cannot be taken for an appearance.
   const isNew = id === "new" || id === "";
-  const copyFrom = searchParams.get("copyFrom") ?? "";
   const navigate = useNavigate();
   const { showToast } = useToast();
   const { hasAnyPermission } = usePermissions();
@@ -43,6 +47,8 @@ export const ReportAppearanceView: React.FC = () => {
   const [value, setValue] = React.useState<ReportAppearance | null>(null);
   const [original, setOriginal] = React.useState<ReportAppearance | null>(null);
   const [startFrom, setStartFrom] = React.useState(copyFrom || STANDARD);
+  const [pendingSource, setPendingSource] = React.useState<string | null>(null);
+  const sourceRequest = React.useRef(0);
   const [choices, setChoices] = React.useState<{ label: string; value: string }[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState("");
@@ -53,20 +59,23 @@ export const ReportAppearanceView: React.FC = () => {
 
   const denyAccess = useDenyAccess();
   const load = React.useCallback(() => {
+    const token = ++sourceRequest.current;
     setLoading(true);
     setError("");
     const request = isNew ? (copyFrom ? reportAppearanceApi.get(copyFrom).then((source) => blank(`${source.name} copy`.slice(0, 120), source.appearance)) : Promise.resolve(blank())) : reportAppearanceApi.get(id);
     request
       .then((loaded) => {
+        if (token !== sourceRequest.current) return;
         setValue(loaded);
         setOriginal(JSON.parse(JSON.stringify(loaded)));
       })
-      .catch((e) => { if (!denyAccess(e)) setError(reportError(e)); })
-      .finally(() => setLoading(false));
+      .catch((e) => { if (token === sourceRequest.current && !denyAccess(e)) setError(reportError(e)); })
+      .finally(() => { if (token === sourceRequest.current) setLoading(false); });
   }, [id, isNew, copyFrom, blank]);
 
   React.useEffect(() => {
     load();
+    return () => { sourceRequest.current++; };
   }, [load]);
 
   // The appearances that a new one can start from.
@@ -83,9 +92,18 @@ export const ReportAppearanceView: React.FC = () => {
   }, [isNew]);
 
   const changeStart = (next: string) => {
-    setStartFrom(next);
+    const token = ++sourceRequest.current;
+    setPendingSource(next);
     const source = next === STANDARD ? Promise.resolve(defaultReportLayout()) : reportAppearanceApi.get(next).then((copy) => copy.appearance);
-    source.then((appearance) => setValue((previous) => (previous ? { ...previous, appearance } : previous))).catch((e) => setError(reportError(e)));
+    source.then((appearance) => {
+      if (token !== sourceRequest.current) return;
+      setStartFrom(next);
+      setValue((previous) => (previous ? { ...previous, appearance } : previous));
+    }).catch((e) => {
+      if (token === sourceRequest.current) showToast({ type: "error", message: reportError(e) });
+    }).finally(() => {
+      if (token === sourceRequest.current) setPendingSource(null);
+    });
   };
 
   const isDirty = !!value && !!original && (isNew ? !!value.name.trim() : JSON.stringify(value.appearance) !== JSON.stringify(original.appearance) || value.name !== original.name);
@@ -93,7 +111,7 @@ export const ReportAppearanceView: React.FC = () => {
   const { go, modal: leaveModal } = useLeaveGuard(isDirty, isNew ? tr("Create Appearance") : tr("Report Appearance Details"), "the list");
 
   const save = async () => {
-    if (!value) return;
+    if (!value || pendingSource !== null) return;
     setSaving(true);
     try {
       if (isNew) {
@@ -129,7 +147,7 @@ export const ReportAppearanceView: React.FC = () => {
                 {tr("Back")}
               </Button>
               {canManage && (
-                <Button size="sm" variant="outline-emerald" disabled={!isDirty || saving} onClick={() => setShowSaveModal(true)}>
+                <Button size="sm" variant="outline-emerald" disabled={!isDirty || saving || pendingSource !== null} onClick={() => setShowSaveModal(true)}>
                   {tr("Save")}
                 </Button>
               )}
@@ -164,12 +182,12 @@ export const ReportAppearanceView: React.FC = () => {
               <FormField label={tr("Appearance Name")} required>
                 <Input maxLength={120} value={value.name} disabled={!canManage} onChange={(e) => setValue((previous) => (previous ? { ...previous, name: e.target.value } : previous))} />
               </FormField>
-              {isNew && <Select label={tr("Start from")} value={startFrom} enableSearch={false} options={[{ label: tr("Standard layout (blank)"), value: STANDARD }, ...choices]} onChange={changeStart} />}
+              {isNew && <Select label={tr("Start from")} value={pendingSource ?? startFrom} enableSearch={false} options={[{ label: tr("Standard layout (blank)"), value: STANDARD }, ...choices]} onChange={changeStart} />}
             </div>
           </FormSection>
           <ReportAppearanceEditor
             value={value.appearance}
-            disabled={!canManage}
+            disabled={!canManage || pendingSource !== null}
             onChange={(appearance) => setValue((previous) => (previous ? { ...previous, appearance } : previous))}
           />
         </>

@@ -1,4 +1,5 @@
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense } from 'react';
+import { registerWrappedPage, routeLazy as lazy } from './navigationProgress';
 import { Route, Outlet, useLocation, Navigate } from 'react-router-dom';
 import { NavigateFunction } from 'react-router-dom';
 import { ROUTES } from '@/config/routes';
@@ -84,6 +85,8 @@ const ProfileViewWrapper = ({ navigate }: { navigate: NavigateFunction }) => {
 };
 
 // ==================== SETTINGS ROUTES ====================
+registerWrappedPage(ProfileViewWrapper, ProfileView);
+
 export function settingsRoutes(navigate: NavigateFunction) {
   return (
     <>

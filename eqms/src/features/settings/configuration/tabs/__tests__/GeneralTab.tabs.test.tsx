@@ -20,6 +20,20 @@ afterEach(() => cleanup());
 const open = (name: string) => fireEvent.click(screen.getByRole("tab", { name }));
 
 describe("General configuration tabs", () => {
+  it("tracks navigation loading only in Appearance and resets it independently of Branding", async () => {
+    const onChange = vi.fn();
+    render(<GeneralTab config={config} onChange={onChange} />);
+    open("Appearance");
+    const select = screen.getByRole("combobox", { name: "Page Navigation Loading" });
+    expect(select).toHaveTextContent("Default loading animation");
+    fireEvent.click(select);
+    fireEvent.click(await screen.findByRole("option", { name: "Header progress bar" }));
+    const draft = onChange.mock.lastCall![0] as GeneralConfig;
+    expect(draft.appearance.headerNavigationProgress).toBe(true);
+    expect(changedGeneralTabs(draft, config)).toEqual(new Set(["appearance"]));
+    expect(revertGeneralTab(draft, config, "appearance").appearance.headerNavigationProgress).toBeUndefined();
+  });
+
   it("shows the five tabs and the History tab, opens Branding first and shows only the sections of the open tab", () => {
     render(<GeneralTab config={config} onChange={vi.fn()} />);
 

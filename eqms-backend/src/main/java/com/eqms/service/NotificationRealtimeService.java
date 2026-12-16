@@ -31,14 +31,21 @@ public class NotificationRealtimeService {
 
         Runnable cleanup = () -> removeEmitter(userId, emitter);
         emitter.onCompletion(cleanup);
-        emitter.onTimeout(cleanup);
+        emitter.onTimeout(() -> {
+            cleanup.run();
+            try {
+                emitter.complete();
+            } catch (IllegalStateException ignored) {
+                // the container already closed the stream
+            }
+        });
         emitter.onError(error -> cleanup.run());
 
         try {
             emitter.send(SseEmitter.event()
                     .name("connected")
                     .data(new NotificationStreamEventResponse("connected", Instant.now().toString())));
-        } catch (IOException ignored) {
+        } catch (IOException | IllegalStateException ignored) {
             cleanup.run();
         }
 
@@ -66,7 +73,7 @@ public class NotificationRealtimeService {
         for (SseEmitter emitter : emitters) {
             try {
                 emitter.send(SseEmitter.event().name(eventName).data(payload));
-            } catch (IOException error) {
+            } catch (IOException | IllegalStateException error) {
                 removeEmitter(userId, emitter);
             }
         }
@@ -81,11 +88,11 @@ public class NotificationRealtimeService {
     /** Broadcasts a non-sensitive event with a payload (ids only, never document data) to every connected client. */
     public void publishGlobalEvent(String eventName, Object payload) {
         if (eventName == null || eventName.isBlank() || payload == null) return;
-        emittersByUser.values().forEach(emitters -> emitters.forEach(emitter -> {
+        emittersByUser.forEach((userId, emitters) -> emitters.forEach(emitter -> {
             try {
                 emitter.send(SseEmitter.event().name(eventName).data(payload));
-            } catch (IOException error) {
-                emitters.remove(emitter);
+            } catch (IOException | IllegalStateException error) {
+                removeEmitter(userId, emitter);
             }
         }));
     }
@@ -94,11 +101,11 @@ public class NotificationRealtimeService {
     public void publishGlobalEvent(String eventName) {
         if (eventName == null || eventName.isBlank()) return;
         NotificationStreamEventResponse payload = new NotificationStreamEventResponse(eventName, Instant.now().toString());
-        emittersByUser.values().forEach(emitters -> emitters.forEach(emitter -> {
+        emittersByUser.forEach((userId, emitters) -> emitters.forEach(emitter -> {
             try {
                 emitter.send(SseEmitter.event().name(eventName).data(payload));
-            } catch (IOException error) {
-                emitters.remove(emitter);
+            } catch (IOException | IllegalStateException error) {
+                removeEmitter(userId, emitter);
             }
         }));
     }
@@ -115,7 +122,7 @@ public class NotificationRealtimeService {
             for (SseEmitter emitter : emitters) {
                 try {
                     emitter.send(SseEmitter.event().name("ping").data(payload));
-                } catch (IOException error) {
+                } catch (IOException | IllegalStateException error) {
                     removeEmitter(userId, emitter);
                 }
             }

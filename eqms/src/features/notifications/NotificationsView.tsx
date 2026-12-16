@@ -465,12 +465,33 @@ export const NotificationsView: React.FC = () => {
 
   useEffect(() => {
     const timer = window.setTimeout(() => { void loadNotifications(false); }, SEARCH_DEBOUNCE_MS);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      // Invalidate the old response immediately, including during the debounce interval.
+      requestSeqRef.current++;
+    };
   }, [loadNotifications, currentPage, itemsPerPage]);
 
   useEffect(() => {
     setSelectedIds(new Set());
-  }, [currentPage, activeTab]);
+  }, [currentPage, itemsPerPage, activeTab, search, statusFilter, module, priority, dateFrom, dateTo]);
+
+  useEffect(() => {
+    // A refresh may remove selected rows even if no filter changed.
+    const visible = new Set(notifications.map((item) => item.id));
+    setSelectedIds((previous) => {
+      const remaining = [...previous].filter((id) => visible.has(id));
+      return remaining.length === previous.size ? previous : new Set(remaining);
+    });
+  }, [notifications]);
+
+  useEffect(() => {
+    // The server echoes the requested page after the last row on it disappears.
+    const last = Math.max(1, pagination.totalPages);
+    if (pagination.page > last) {
+      setCurrentPage((current) => current === pagination.page ? last : current);
+    }
+  }, [pagination]);
 
   useEffect(() => {
     const unsubscribe = subscribeNotificationsChanged(() => { void loadNotifications(false, true); });
@@ -495,7 +516,7 @@ export const NotificationsView: React.FC = () => {
 
   // Handlers
   const handleMarkAsRead = (id: string) => {
-    void notificationApi.markAsRead(id).then(() => { emitNotificationsChanged(); return reload(); }).catch((error) => fail("Failed to mark as read", error));
+    void notificationApi.markAsRead(id).then(emitNotificationsChanged).catch((error) => fail("Failed to mark as read", error));
   };
 
   /** The line opens the record it is about; reading it is what marks it read. A notification without a record is only marked read. */
@@ -505,13 +526,13 @@ export const NotificationsView: React.FC = () => {
   };
 
   const handleMarkAllAsRead = () => {
-    void notificationApi.markAllAsRead().then(() => { emitNotificationsChanged(); return reload(); })
+    void notificationApi.markAllAsRead().then(emitNotificationsChanged)
       .catch((error) => fail("Failed to mark all as read", error))
       .finally(() => setIsMarkAllModalOpen(false));
   };
 
   const handleDeleteNotification = (id: string) => {
-    void notificationApi.deleteNotification(id).then(() => { emitNotificationsChanged(); return reload(); }).catch((error) => fail("Failed to delete notification", error));
+    void notificationApi.deleteNotification(id).then(emitNotificationsChanged).catch((error) => fail("Failed to delete notification", error));
   };
 
   const toggleSelectOne = useCallback((id: string) => {
@@ -534,7 +555,6 @@ export const NotificationsView: React.FC = () => {
       await action();
       emitNotificationsChanged();
       clearSelection();
-      await reload();
     } catch (error) {
       fail(failure, error);
     } finally {

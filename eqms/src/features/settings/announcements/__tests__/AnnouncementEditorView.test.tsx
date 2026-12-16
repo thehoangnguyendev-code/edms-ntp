@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/components/ui/toast/Toast";
 import { BreadcrumbProvider } from "@/contexts/BreadcrumbContext";
@@ -30,6 +30,21 @@ beforeEach(() => {
   api.get.mockReset();
 });
 afterEach(cleanup);
+
+it("loads another announcement after an unsuccessful edit request", async () => {
+  api.get.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce({
+    id: "b", title: "Recovered", message: "Updated text", severity: "INFO", enabled: true, version: 2,
+    startsAt: "2026-10-08T05:00:00Z", endsAt: "2026-10-09T05:00:00Z",
+  });
+  render(<ToastProvider><BreadcrumbProvider><MemoryRouter initialEntries={["/edit/a"]}>
+    <Link to="/edit/b">Next announcement</Link>
+    <Routes><Route path="/edit/:id" element={<AnnouncementEditorView />} /></Routes>
+  </MemoryRouter></BreadcrumbProvider></ToastProvider>);
+  await screen.findByText(/offline|Unable to load this announcement/i);
+  fireEvent.click(screen.getByText("Next announcement"));
+  await screen.findByDisplayValue("Recovered");
+  expect(screen.queryByText(/offline|Unable to load this announcement/i)).toBeNull();
+});
 
 it("previews the banner, with its Close button, and follows what is typed", () => {
   renderAt(ROUTES.SETTINGS.ANNOUNCEMENTS_NEW);

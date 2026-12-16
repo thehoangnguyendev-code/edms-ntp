@@ -400,7 +400,22 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({ config, onChange, onVali
                 checked={config.appearance?.showSidebarUserProfile??false}
                 onChange={(checked) => handleAppearanceChange('showSidebarUserProfile',checked)}
               />
-              <FieldHint indent className="mt-1">{tr("Shows the user&apos;s avatar, name and position. Collapsed sidebar: avatar only.")}</FieldHint>
+              <FieldHint indent className="mt-1">{tr("Shows the user's avatar, name and position. Collapsed sidebar: avatar only.")}</FieldHint>
+            </div>
+            <div className="border-t border-slate-200 pt-6">
+              <div className="md:w-1/2 md:pr-2">
+                <Select
+                  label={tr("Page Navigation Loading")}
+                  value={config.appearance?.headerNavigationProgress ? 'header' : 'default'}
+                  enableSearch={false}
+                  options={[
+                    { value: 'default', label: tr("Default loading animation") },
+                    { value: 'header', label: tr("Header progress bar") },
+                  ]}
+                  onChange={(value) => handleAppearanceChange('headerNavigationProgress', value === 'header')}
+                />
+              </div>
+              <FieldHint className="mt-1">{tr("Header progress disables scroll tracking. Other loading indicators stay the same. Applies to everyone after saving.")}</FieldHint>
             </div>
             <div className="border-t border-slate-200 pt-6">
               <h3 className="mb-3 text-sm font-semibold text-slate-900">{tr("Desktop Filters")}</h3>

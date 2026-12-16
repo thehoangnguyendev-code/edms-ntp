@@ -32,6 +32,8 @@ export const STATUS_LABEL: Record<string, string> = localized({
   COMPLETED: "Completed",
   CANCELLED: "Closed - Cancelled",
 });
+/** What a list shows for an activity whose content both approvers signed but which is not notified yet (the status code stays PENDING_APPROVAL). */
+export const APPROVED_READY_LABEL = "Approved - Ready to Notify";
 export const STATUS_COLOR = statusColors("RESERVED", "PLANNED", "PENDING_APPROVAL", "NOTIFIED", "IN_PROGRESS", "PENDING_QA_CONFIRMATION", "COMPLETED", "CANCELLED") as Record<string, BadgeColor>;
 export const KIND_LABEL: Record<string, string> = localized({
   INITIAL: "Initial Training",
@@ -106,7 +108,9 @@ export const when = (value?: string | null) => (value ? displayDateTime(value) :
 /** What the e-signature modal shows before the person signs: the status the record is in now and the status it will be after the signature. */
 export const statusChange = (from: string, to: string, action = tr("Update Status")) => [{ action, oldValue: from, newValue: to, category: "status" as const }];
 
-export const day = (value?: string | null) => (value ? displayDate(`${value.slice(0, 10)}T00:00:00`) : "—");
+// A moment with a zone ("...Z", "+07:00") is shown as the date it is in the zone of the site; cutting its first ten characters gave the date in UTC (the evening of the day before for UTC+7).
+const WITH_ZONE = /T\d{2}:\d{2}.*(Z|[+-]\d{2}:?\d{2})$/;
+export const day = (value?: string | null) => (value ? displayDate(WITH_ZONE.test(value) ? value : `${value.slice(0, 10)}T00:00:00`) : "—");
 
 export type TrainingPageKey = "myTasks" | "myRecords" | "activities" | "assessments" | "matrices" | "requirements" | "jobs" | "reviews" | "specimen" | "records" | "compliance" | "documentImpactAssessment" | "numberAllocationLog" | "exports" | "legacy";
 

@@ -10,7 +10,7 @@ import { cn } from "@/components/ui/utils";
 import { CollapsibleFormSection, FormSection } from "@/components/ui/form";
 import { Badge } from "@/components/ui/badge/Badge";
 import { Avatar } from "@/components/ui/avatar";
-import { formatDateTime } from "@/utils/format";
+import { formatDateTime, showIsoDay } from "@/utils/format";
 import { AuditExportModal } from "@/components/audit-trail/AuditExportModal";
 import { SectionLoading } from "@/components/ui/loading/Loading";
 import { auditTrailApi } from "@/api/auditTrail";
@@ -91,6 +91,7 @@ const formatStructuredAuditValue = (value: unknown, field?: string | null): stri
   }
   const raw = String(value).trim();
   if (!raw || /^(null|undefined|n\/a)$/i.test(raw) || raw === "-") return "Not specified";
+  if (showIsoDay(raw) !== raw) return showIsoDay(raw);
   if (/^(true|false)$/i.test(raw)) return /^true$/i.test(raw) ? "Yes" : "No";
   if (isBooleanAuditField(field) && /^(0|1)$/.test(raw)) return raw === "1" ? "Yes" : "No";
   if ((raw.startsWith("{") && raw.endsWith("}")) || (raw.startsWith("[") && raw.endsWith("]"))) {
@@ -399,8 +400,8 @@ export const AuditTrailDetailView: React.FC<{
                   </span>
                 )}
                 {isSigned && <Badge color="emerald" size="sm">{tr("Signed")}</Badge>}
-                {r.entityId && recordObjectCode !== "-" && (
-                  <button type="button" onClick={() => navigate(objectHistoryPath(r.entityId as string, recordObjectCode))} className="font-semibold text-emerald-600 hover:text-emerald-700 hover:underline sm:ml-auto">
+                {recordObjectCode !== "-" && (
+                  <button type="button" onClick={() => navigate(objectHistoryPath(recordObjectCode))} className="font-semibold text-emerald-600 hover:text-emerald-700 hover:underline sm:ml-auto">
                     {tr("View all records of this object")}
                   </button>
                 )}

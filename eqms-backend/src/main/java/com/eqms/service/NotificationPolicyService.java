@@ -92,10 +92,12 @@ public class NotificationPolicyService {
             String sortBy, String sortDirection, int page, int limit
     ) {
         String query = StringUtils.hasText(search) ? search.trim().toLowerCase(Locale.ROOT) : null;
+        var policiesByCode = policyRepository.findAll().stream()
+                .collect(java.util.stream.Collectors.toMap(NotificationPolicy::getEventCode, java.util.function.Function.identity()));
         List<NotificationPolicySummaryResponse> summaries = eventRepository.findAll().stream()
                 .filter(e -> !StringUtils.hasText(module) || com.eqms.util.ModuleKeys.same(module, e.getModule()))
                 .map(event -> {
-                    NotificationPolicy policy = policyRepository.findByEventCode(event.getCode()).orElse(null);
+                    NotificationPolicy policy = policiesByCode.get(event.getCode());
                     return toSummary(event, policy);
                 })
                 .filter(summary -> !StringUtils.hasText(status) || status.equalsIgnoreCase(summary.policyStatus()))

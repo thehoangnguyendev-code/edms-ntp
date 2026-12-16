@@ -12,7 +12,7 @@ import {
   IconPencilMinus,
 } from "@tabler/icons-react";
 import { useTrainingRowMenu } from "@/components/training/useTrainingRowMenu";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { usePersistedState } from "@/hooks/usePersistedState";
 import { useNavigate } from "react-router-dom";
 import { IconPlus } from "@tabler/icons-react";
@@ -27,6 +27,7 @@ import {
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { usePermissions } from "@/hooks/usePermissions";
+import { useTableRequest } from "@/hooks/useTableRequest";
 import { useServerTable } from "@/hooks/useServerTable";
 import {
   ReportListToolbar,
@@ -99,7 +100,6 @@ export function TrainingJobListView() {
     "training.jobs.created",
     "Created Date Range",
   );
-  const [error, setError] = useState("");
   const [positions, setPositions] = useState<TrainingPosition[]>([]);
   useEffect(() => {
     trainingMatrixApi
@@ -107,14 +107,7 @@ export function TrainingJobListView() {
       .then(setPositions)
       .catch(() => setPositions([]));
   }, []);
-  const fetcher = useCallback(
-    (params: Record<string, string | number | boolean | undefined>) =>
-      trainingJobsApi.list(params).catch((e) => {
-        setError(trainingError(e));
-        throw e;
-      }),
-    [],
-  );
+  const { fetcher, error } = useTableRequest(trainingJobsApi.list, trainingError);
   const waiting = useWaitingForMe("training-job-assignments", () => table.setCurrentPage(1));
   const extra = useMemo(
     () => ({
@@ -266,6 +259,7 @@ export function TrainingJobListView() {
     rowMenu.action,
   );
   const filters: ReportSelectFilter[] = [
+    waiting.assignedFilter,
     {
       id: "status",
       label: "Status",
@@ -336,8 +330,8 @@ export function TrainingJobListView() {
         }
       />
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-        <TabNav tabs={TABS} activeTab={tab} onChange={setTab} variant="underline" ariaLabel={__ariaTr("Job assignments")} tabIdPrefix="jobs-tab" panelIdPrefix="jobs-panel" />
-        <div id={`jobs-panel-${tab}`} role="tabpanel" aria-labelledby={`jobs-tab-${tab}`} className="min-w-0">
+        <TabNav tabs={[TABS[0], { id: "waiting", label: tr("Waiting for me"), count: waiting.count }, TABS[1]]} activeTab={tab === "assignments" && waiting.on ? "waiting" : tab} onChange={(id) => { setTab(id === "waiting" ? "assignments" : id); waiting.select(id === "waiting"); }} variant="underline" ariaLabel={__ariaTr("Job assignments")} tabIdPrefix="jobs-tab" panelIdPrefix="jobs-panel" />
+        <div id={`jobs-panel-${tab}`} role="tabpanel" aria-labelledby={`jobs-tab-${tab === "assignments" && waiting.on ? "waiting" : tab}`} className="min-w-0">
       {tab === "roles" && <PersonJobRolesPanel />}
       {tab === "assignments" && (
         <>
@@ -346,7 +340,6 @@ export function TrainingJobListView() {
           {error}
         </p>
       )}
-      {waiting.node}
       <ReportListToolbar
         framed={false}
         searchPlaceholder={tr("Search employee or work position…")}

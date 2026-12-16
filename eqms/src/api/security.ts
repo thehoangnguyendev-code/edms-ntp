@@ -158,38 +158,6 @@ export const securityApi = {
     return response.data;
   },
 
-  /** Server-side filter/sort/pagination variant of the relation catalog, for the Relation Definitions tab. */
-  getAuthorizationRelationDefinitionsPaged: async (params: {
-    page: number;
-    limit: number;
-    search?: string;
-    resourceType?: string;
-    status?: string;
-    updatedFrom?: string;
-    updatedTo?: string;
-    sortBy?: string;
-    sortDir?: string;
-  }): Promise<{
-    data: AuthorizationRelationDefinition[];
-    pagination: {
-      page: number;
-      limit: number;
-      total: number;
-      totalPages: number;
-    };
-  }> => {
-    const response = await api.get<{
-      data: AuthorizationRelationDefinition[];
-      pagination: {
-        page: number;
-        limit: number;
-        total: number;
-        totalPages: number;
-      };
-    }>("/authorization/relation-definitions/paged", { params });
-    return response.data;
-  },
-
   /**
    * GET /security/eligible-users?permissionCode=...
    * Returns active users who currently hold the given permission code (via Access Profile

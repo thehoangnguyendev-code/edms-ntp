@@ -29,12 +29,12 @@ public class OnlineRecordController {
 
     @GetMapping
     public Map<String, Object> list(@RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "10") int limit, @RequestParam(required = false) String search,
-                                    @RequestParam(required = false) String status, @RequestParam(required = false) String myRole, @RequestParam(required = false) String usage,
+                                    @RequestParam(required = false) String status, @RequestParam(required = false) String myRole, @RequestParam(required = false) String usage, @RequestParam(defaultValue = "false") boolean waitingForMe,
                                     @RequestParam(required = false) UUID documentTypeId, @RequestParam(required = false) UUID departmentId,
                                     @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate approvedFrom,
                                     @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate approvedTo,
                                     @RequestParam(required = false) String sortBy, @RequestParam(required = false) String sortDirection) {
-        return records.list(page, limit, new OnlineRecordService.ListFilter(search, status, myRole, documentTypeId, departmentId, approvedFrom, approvedTo, usage), sortBy, sortDirection);
+        return records.list(page, limit, new OnlineRecordService.ListFilter(search, status, myRole, documentTypeId, departmentId, approvedFrom, approvedTo, usage, waitingForMe), sortBy, sortDirection);
     }
 
     @GetMapping("/filter-options")

@@ -86,7 +86,7 @@ export function useBranding() {
   return branding;
 }
 
-const brandingResource = createSharedPollingResource(brandingApi.get, BRANDING_REFRESH_INTERVAL_MS);
+const brandingResource = createSharedPollingResource(brandingApi.get, BRANDING_REFRESH_INTERVAL_MS, { firstLoadRetryMs: 1_000 });
 
 export function BrandLogo({ className, alt, variant = 'default' }: { className?: string; alt?: string; variant?: 'default' | 'collapsedSidebar' }) {
   const { systemLogo, systemSidebarCollapsedLogo, systemDisplayName } = useBranding();

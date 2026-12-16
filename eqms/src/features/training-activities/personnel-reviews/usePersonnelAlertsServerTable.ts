@@ -1,5 +1,6 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import { usePersistedState } from "@/hooks/usePersistedState";
+import { recoverEmptyPage, useTableRequest } from "@/hooks/useTableRequest";
 import { useServerTable } from "@/hooks/useServerTable";
 import { trainingError, trainingPersonnelEventsApi, type TrainingPersonnelEvent } from "@/api/trainingActivities";
 import { useDateRange, useDepartmentNameOptions } from "@/hooks/listFilters";
@@ -14,16 +15,10 @@ export function usePersonnelAlertsServerTable() {
   const [departmentFilter, setDepartmentFilterState] = usePersistedState("training.alerts.department", "");
   const departmentOptions = useDepartmentNameOptions();
   const eventRange = useDateRange("training.alerts.event", "Event Date Range");
-  const [error, setError] = useState("");
 
-  const fetcher = useCallback(
-    (params: Record<string, string | number | boolean | undefined>) =>
-      trainingPersonnelEventsApi.list(params).then((page) => { setError(""); return page; }).catch((e) => {
-        setError(trainingError(e));
-        throw e;
-      }),
-    [],
-  );
+  const request = useCallback((params: Record<string, string | number | boolean | undefined>) =>
+    trainingPersonnelEventsApi.list(params).then(recoverEmptyPage), []);
+  const { fetcher, error } = useTableRequest(request, trainingError);
   const extraParams = useMemo(
     () => ({ status: statusFilter || undefined, kind: kindFilter || undefined, department: departmentFilter || undefined, ...eventRange.params("eventFrom", "eventTo") }),
     // eslint-disable-next-line react-hooks/exhaustive-deps

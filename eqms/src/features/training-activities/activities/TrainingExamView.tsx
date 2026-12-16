@@ -19,6 +19,10 @@ const isOpen = (a: TrainingExamMine["attempt"]): a is TrainingExamAttemptView =>
 /** The test of APD.0009 taken in the system: questions without the key, a clock when there is a time limit, a signature at the end, and the result the system graded. */
 export function TrainingExamView() {
   const { participantId = "" } = useParams();
+  return <ExamContent key={participantId} participantId={participantId} />;
+}
+
+function ExamContent({ participantId }: { participantId: string }) {
   const navigate = useNavigate();
   const goBack = useTrainingBack("/training-management/my-training/tasks");
   const { showToast } = useToast();

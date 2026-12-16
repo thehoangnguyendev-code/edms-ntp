@@ -23,7 +23,7 @@ export const Tooltip = ({ label, side = "bottom", disabled = false, hidden = fal
       <AnimatePresence>
         {open && !hidden && (
           <BaseTooltip.Portal keepMounted>
-            <BaseTooltip.Positioner side={side} sideOffset={8} collisionPadding={8} className="z-[100]">
+            <BaseTooltip.Positioner side={side} sideOffset={8} collisionPadding={8} className="z-100">
               <BaseTooltip.Popup
                 render={
                   <motion.div
@@ -33,7 +33,7 @@ export const Tooltip = ({ label, side = "bottom", disabled = false, hidden = fal
                     transition={{ type: "spring", stiffness: 300, damping: 25 }}
                   />
                 }
-                className="max-w-xs origin-[var(--transform-origin)] rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900 shadow-lg"
+                className="max-w-xs origin-(--transform-origin) rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-900 shadow-lg"
               >
                 {label}
                 <BaseTooltip.Arrow className="h-2 w-2 rotate-45 border-slate-200 bg-white data-[side=bottom]:-top-[5px] data-[side=bottom]:border-l data-[side=bottom]:border-t data-[side=left]:-right-[5px] data-[side=left]:border-r data-[side=left]:border-t data-[side=right]:-left-[5px] data-[side=right]:border-b data-[side=right]:border-l data-[side=top]:-bottom-[5px] data-[side=top]:border-b data-[side=top]:border-r" />

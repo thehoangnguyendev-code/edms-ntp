@@ -67,6 +67,8 @@ public class TrainingNotifier {
     public static String path(String objectType, UUID id) {
         return switch (objectType == null ? "" : objectType) {
             case "TRAINING_ACTIVITY" -> "/training-management/activities/" + id;
+            // a reminder that names several trainings; a learner's own goes to the default (My Tasks)
+            case "TRAINING_ACTIVITY_LIST" -> "/training-management/activities";
             case "DOCUMENT_REVISION_TRAINING" -> "/documents/revisions/training/" + id;
             case "TRAINING_MATRIX_VERSION" -> "/training-management/matrix/" + id + "/task";
             case "TRAINING_JOB_ASSIGNMENT" -> "/training-management/job-assignments/" + id;

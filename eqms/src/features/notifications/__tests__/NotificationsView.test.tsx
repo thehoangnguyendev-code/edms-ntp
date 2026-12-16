@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { emitNotificationsChanged } from "@/lib/realtime/notificationEvents";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { BreadcrumbProvider } from "@/contexts/BreadcrumbContext";
@@ -103,10 +104,17 @@ describe("Notifications inbox, priority tabs (the layout when nothing was chosen
     const { container } = renderView();
     await screen.findByText("Review requested");
     const calls = api.getNotifications.mock.calls.length;
+    let finish!: () => void;
+    api.getNotifications.mockImplementationOnce(() => new Promise(resolve => {
+      finish = () => resolve(page([]));
+    }));
     fireEvent.click(screen.getAllByRole("button", { name: "Mark as read" })[0]);
     await waitFor(() => expect(api.markAsRead).toHaveBeenCalled());
-    // the silent reload of the change and the reload with the spinner
-    await waitFor(() => expect(api.getNotifications.mock.calls.length).toBeGreaterThanOrEqual(calls + 2));
+    await waitFor(() => expect(api.getNotifications).toHaveBeenCalledTimes(calls + 1));
+    // An independent realtime update overtakes the pending mark-as-read refresh.
+    act(() => emitNotificationsChanged());
+    await waitFor(() => expect(api.getNotifications).toHaveBeenCalledTimes(calls + 2));
+    await act(async () => finish());
     await waitFor(() => expect(container.querySelector('[aria-busy="true"], [role="status"]')).toBeNull());
     expect(screen.getByText("Review requested")).toBeTruthy();
   });
@@ -196,4 +204,41 @@ describe("Notifications inbox, timeline (chosen in Configuration)", () => {
     await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/controlled-copies/9"));
     expect(api.markAsRead).toHaveBeenCalledWith("1");
   });
+});
+
+it("refreshes the inbox once after marking a notification as read", async () => {
+  renderView();
+  await screen.findByText("Recall overdue");
+  api.getNotifications.mockClear();
+  fireEvent.click(screen.getAllByRole("button", { name: "Mark as read" })[0]);
+  await waitFor(() => expect(api.getNotifications).toHaveBeenCalledTimes(1));
+});
+
+it("recovers the last valid page with the same filters", async () => {
+  api.getNotifications.mockImplementation(async ({ page: requested }) => ({
+    data: requested === 1 ? [item("1")] : [],
+    pagination: { page: requested, limit: 10, total: 1, totalPages: 1 },
+  }));
+  renderView("/notifications?page=2&priority=medium");
+  await screen.findByText("Title 1", {}, { timeout: 3000 });
+  expect(api.getNotifications.mock.calls.map(([query]) => query.page)).toEqual([2, 1]);
+  expect(api.getNotifications.mock.lastCall?.[0].priority).toBe("medium");
+  expect(screen.getByTestId("where").textContent).not.toContain("page=2");
+});
+
+it("drops hidden selections before bulk actions on another priority", async () => {
+  renderView();
+  await screen.findByText("Recall overdue");
+  fireEvent.click(screen.getAllByRole("button", { name: "More actions" })[0]);
+  fireEvent.click(await screen.findByText("Select notifications"));
+  fireEvent.click(screen.getAllByRole("checkbox")[0]);
+  await screen.findByText("1 selected");
+  api.getNotifications.mockResolvedValue(page([item("99", { priority: "low" })]));
+  fireEvent.click(screen.getByRole("tab", { name: /^Low/ }));
+  await screen.findByText("Title 99");
+  expect(screen.queryByText("1 selected")).toBeNull();
+  fireEvent.click(screen.getAllByRole("checkbox")[0]);
+  const bar = screen.getByText("Clear selection").parentElement!;
+  fireEvent.click(within(bar).getByRole("button", { name: "Delete" }));
+  expect(api.deleteNotifications).toHaveBeenCalledWith(["99"]);
 });

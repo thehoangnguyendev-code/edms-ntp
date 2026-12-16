@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { IconCheck, IconChecks, IconInfoCircle, IconListDetails, IconPencil, IconPencilMinus, IconPlayerPlay, IconPlayerStop, IconPlus, IconToggleLeft, IconToggleRight } from "@tabler/icons-react";
 import { PageHeader } from "@/components/ui/page/PageHeader";
@@ -12,6 +12,7 @@ import { DataTable, useCustomColumnLayout, type DataTableColumn } from "@/compon
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { useToast } from "@/components/ui/toast/Toast";
+import { useTableRequest } from "@/hooks/useTableRequest";
 import { useServerTable } from "@/hooks/useServerTable";
 import { ReportListToolbar, type ReportSelectFilter } from "@/components/table/ReportListToolbar";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -44,7 +45,6 @@ export function TrainingVendorsView() {
   const [approvedBy, setApprovedBy] = useState("");
   const [withoutEnd, setWithoutEnd] = useState("");
   const [approvers, setApprovers] = useState<{ label: string; value: string }[]>([]);
-  const [error, setError] = useState("");
   const [editing, setEditing] = useState<{ id?: string; name: string; reference: string; validUntil: string }>();
   const [saving, setSaving] = useState(false);
   const [changing, setChanging] = useState<{ vendor: TrainingVendor; kind: "deactivate" | "activate"; reason: string; validUntil: string }>();
@@ -56,10 +56,7 @@ export function TrainingVendorsView() {
   const validRange = useDateRange("training.vendors.valid", tr("Valid Until Range"));
   useEffect(() => { trainingVendorsApi.approvers().then(setApprovers).catch(() => setApprovers([])); }, []);
 
-  const fetcher = useCallback(
-    (params: Record<string, string | number | boolean | undefined>) => trainingVendorsApi.list(params).catch((e) => { setError(trainingError(e)); throw e; }),
-    [],
-  );
+  const { fetcher, error } = useTableRequest(trainingVendorsApi.list, trainingError);
   const extra = useMemo(() => ({
     status: status || undefined, approvedBy: approvedBy || undefined, withoutEnd: withoutEnd || undefined,
     ...approvedRange.params("approvedFrom", "approvedTo"), ...validRange.params("validFrom", "validTo"),

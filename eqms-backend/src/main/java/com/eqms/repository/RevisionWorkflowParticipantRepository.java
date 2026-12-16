@@ -19,6 +19,5 @@ public interface RevisionWorkflowParticipantRepository extends JpaRepository<Rev
     long countByRevision_IdAndParticipantTypeAndUser_Id(UUID revisionId, String participantType, UUID userId);
     long countByRevision_Document_IdAndUser_Id(UUID documentId, UUID userId);
     long countByRevision_IdAndUser_Id(UUID revisionId, UUID userId);
-    long countByRevision_Status_CodeAndParticipantTypeAndUser_Id(String statusCode, String participantType, UUID userId);
     long countByRevision_IdAndParticipantTypeAndActionStatus(UUID revisionId, String participantType, String actionStatus);
 }

@@ -1,4 +1,5 @@
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense } from 'react';
+import { routeLazy as lazy } from './navigationProgress';
 import { Route, Navigate } from 'react-router-dom';
 import { LoadingFallback } from './LoadingFallback';
 import { ProtectedRoute } from '@/app/routes/ProtectedRoute';

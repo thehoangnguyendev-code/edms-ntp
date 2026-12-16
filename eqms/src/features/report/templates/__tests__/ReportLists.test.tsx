@@ -11,7 +11,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ReportHistoryView } from "@/features/report/history/ReportHistoryView";
 import { ToastProvider } from "@/components/ui/toast/Toast";
 import { ScheduledReportsView } from "@/features/report/scheduled/ScheduledReportsView";
-import { defaultReportLayout } from "@/api/reportTemplates";
+import { defaultReportLayout, reportError } from "@/api/reportTemplates";
 import { reportsApi } from "@/api/reports";
 import { reportBreadcrumbs } from "@/features/report/shared/reportBreadcrumbs";
 
@@ -79,6 +79,17 @@ beforeEach(() => {
   });
 });
 afterEach(cleanup);
+
+it("clears the history error when search succeeds", async () => {
+  vi.mocked(reportsApi.listRuns).mockRejectedValueOnce(new Error("offline"));
+  render(<ToastProvider><MemoryRouter><ReportHistoryView /></MemoryRouter></ToastProvider>);
+  const message = reportError(new Error("offline"));
+  await screen.findByText(message);
+  fireEvent.change(screen.getAllByPlaceholderText(/Search report name/)[0], { target: { value: "Test" } });
+  await screen.findByRole("button", { name: "Test report" });
+  expect(screen.queryByText(message)).toBeNull();
+});
+
 it("history delegates search and sorting to server, and disables unavailable downloads in the portal menu", async () => {
   render(
     <ToastProvider>
@@ -115,6 +126,23 @@ it("history delegates search and sorting to server, and disables unavailable dow
     screen.getByRole("button", { name: "View Detail" }),
   ).toBeInTheDocument();
 });
+it("removes schedules on filter failure and clears the error when the next filter succeeds", async () => {
+  render(<ToastProvider><MemoryRouter><ScheduledReportsView /></MemoryRouter></ToastProvider>);
+  await screen.findByRole("button", { name: "Test schedule" });
+  vi.mocked(reportsApi.searchSchedules).mockRejectedValueOnce(new Error("offline"));
+  const choose = (name: string) => {
+    fireEvent.click(screen.getByRole("combobox", { name: "Schedule Status" }));
+    fireEvent.click(screen.getByRole("option", { name }));
+  };
+  choose("Paused");
+  await screen.findByRole("alert");
+  expect(screen.queryByRole("button", { name: "Test schedule" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "More actions" })).toBeNull();
+  choose("All");
+  await screen.findByRole("button", { name: "Test schedule" });
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
 it("scheduled reports use shared filters (maximum three columns), server criteria and portal actions", async () => {
   render(
     <ToastProvider>

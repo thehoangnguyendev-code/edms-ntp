@@ -146,8 +146,6 @@ export const AuditTrailView: React.FC<{ userId?: string }> = ({ userId }) => {
   const [moduleFilter, setModuleFilter] = useViewState(viewKey("moduleFilter"), "");
   const [chosenUser, setUserFilter] = useViewState(viewKey("userFilter"), "");
   const userFilter = userId ?? chosenUser;
-  /** One object whose whole history is shown (from the link on a record's detail); the code is the words the chip shows. */
-  const [entityFilter, setEntityFilter] = useViewState<{ id: string; code: string } | null>(viewKey("entityFilter"), null);
   const [eSignatureFilter, setESignatureFilter] = useViewState<
     "All" | "Yes" | "No"
   >(viewKey("eSignatureFilter"), "All");
@@ -179,9 +177,6 @@ export const AuditTrailView: React.FC<{ userId?: string }> = ({ userId }) => {
     setActionFilter(searchParams.get("action") ?? "All");
     setUserFilter(searchParams.get("user") ?? "");
     setModuleFilter(searchParams.get("module") ?? "");
-    const entityIdParam = searchParams.get("entityId");
-    const entityCodeParam = searchParams.get("objectCode") ?? "";
-    setEntityFilter((current) => (entityIdParam ? (current?.id === entityIdParam && current.code === entityCodeParam ? current : { id: entityIdParam, code: entityCodeParam }) : null));
     setESignatureFilter((searchParams.get("eSignature") as "All" | "Yes" | "No") ?? "All");
     setDateFrom(searchParams.get("dateFrom") ?? defaults.startDate);
     setDateTo(searchParams.get("dateTo") ?? defaults.endDate);
@@ -198,10 +193,6 @@ export const AuditTrailView: React.FC<{ userId?: string }> = ({ userId }) => {
     if (actionFilter !== "All") params.set("action", actionFilter);
     if (userFilter) params.set("user", userFilter);
     if (moduleFilter) params.set("module", moduleFilter);
-    if (entityFilter) {
-      params.set("entityId", entityFilter.id);
-      if (entityFilter.code) params.set("objectCode", entityFilter.code);
-    }
     if (eSignatureFilter !== "All") params.set("eSignature", eSignatureFilter);
     if (dateFrom) params.set("dateFrom", dateFrom);
     if (dateTo) params.set("dateTo", dateTo);
@@ -218,7 +209,6 @@ export const AuditTrailView: React.FC<{ userId?: string }> = ({ userId }) => {
     setActionFilter("All");
     setUserFilter("");
     setModuleFilter("");
-    setEntityFilter(null);
     setESignatureFilter("All");
     const defaults = getDefaultAuditTrailDateRange();
     setDateFrom(defaults.startDate);
@@ -302,7 +292,6 @@ export const AuditTrailView: React.FC<{ userId?: string }> = ({ userId }) => {
           action: actionFilter as any,
           user: userFilter,
           module: moduleFilter,
-          entityId: entityFilter?.id,
           eSignatureOnly:
             eSignatureFilter === "All" ? undefined : eSignatureFilter === "Yes",
           dateFrom,
@@ -342,7 +331,6 @@ export const AuditTrailView: React.FC<{ userId?: string }> = ({ userId }) => {
     actionFilter,
     userFilter,
     moduleFilter,
-    entityFilter,
     eSignatureFilter,
     dateFrom,
     dateTo,
@@ -668,20 +656,11 @@ export const AuditTrailView: React.FC<{ userId?: string }> = ({ userId }) => {
             </div>
 
             <div className="filter-actions flex items-end gap-2">
-              <ClearFiltersButton onClearSearch={() => setSearchQuery("")} onClear={handleClearFilters}  disabled={!hasFilterValue(searchQuery, moduleFilter, actionFilter, chosenUser, entityFilter, eSignatureFilter, dateFrom === defaultDateRange.startDate ? "" : dateFrom, dateTo === defaultDateRange.endDate ? "" : dateTo)} />
+              <ClearFiltersButton onClearSearch={() => setSearchQuery("")} onClear={handleClearFilters}  disabled={!hasFilterValue(searchQuery, moduleFilter, actionFilter, chosenUser, eSignatureFilter, dateFrom === defaultDateRange.startDate ? "" : dateFrom, dateTo === defaultDateRange.endDate ? "" : dateTo)} />
               {customColumnControl}
             </div>
           </div>
 </ConfiguredDesktopFilters>
-
-          {entityFilter && (
-            <WarningBanner variant="success" className="flex flex-wrap items-center gap-2">
-              <span>{tr("History of this object only")}{entityFilter.code ? <>: <span className="font-semibold">{entityFilter.code}</span></> : null}</span>
-              <button type="button" onClick={() => { setEntityFilter(null); setCurrentPage(1); }} className="ml-auto font-semibold text-emerald-700 hover:underline">
-                {tr("Show all records")}
-              </button>
-            </WarningBanner>
-          )}
 
           <DataTable
             rows={records}

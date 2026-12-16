@@ -22,11 +22,13 @@ import { PortalDropdownMenu, DropdownMenuItem } from "@/components/ui/dropdown";
 import { Select, type SelectOption } from "@/components/ui/select/Select";
 import { onlineRecords as onlineRecordsBreadcrumbs } from "@/components/ui/breadcrumb/breadcrumbs.config";
 import { useDebounce } from "@/hooks/useDebounce";
+import { useWaitingForMe } from "@/hooks/useWaitingForMe";
 import { usePortalDropdown } from "@/hooks/usePortalDropdown";
 import { useNavigateWithLoading } from "@/hooks/useNavigateWithLoading";
 import { formatDateTime } from "@/utils/format";
 import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr, trFormat } from "@/i18n";
+import { WaitingTabsFrame } from "@/components/ui/tabs/WaitingTabsFrame";
 import { onlineRecordApi, onlineRecordError, STATUS_LABEL, type OnlineRecordFilterOptions, type OnlineRecordRow } from "./onlineRecordApi";
 
 /** The emerald text of a cell that opens something: the record, the document. */
@@ -68,6 +70,7 @@ export const OnlineRecordsView: React.FC = () => {
   const [totalPages, setTotalPages] = useState(1);
   const [sort, setSort] = useViewState<{ key: SortKey; direction: "asc" | "desc" }>("OnlineRecordsView.sort", { key: "recordNo", direction: "desc" });
   const [drawer, setDrawer] = useState(false);
+  const waiting = useWaitingForMe("online-records", () => setPage(1));
   const set = (key: keyof Filters) => (value: string) => setFilters((all) => ({ ...all, [key]: value }));
 
   // the record may have moved on in the tab of the editor
@@ -90,7 +93,8 @@ export const OnlineRecordsView: React.FC = () => {
     onlineRecordApi
       .list({
         page, limit, search: debounced || undefined,
-        status: filters.status || undefined, myRole: filters.myRole || undefined, usage: filters.usage || undefined,
+        status: filters.status || undefined, myRole: filters.myRole || undefined, // an update on a record that is no longer used can still wait for a signature: the usage filter does not narrow what waits
+        usage: waiting.on ? undefined : filters.usage || undefined, ...waiting.params,
         documentTypeId: filters.documentTypeId || undefined, departmentId: filters.departmentId || undefined,
         approvedFrom: filters.approvedFrom ? toIsoDate(filters.approvedFrom) : undefined,
         approvedTo: filters.approvedTo ? toIsoDate(filters.approvedTo) : undefined,
@@ -111,7 +115,7 @@ export const OnlineRecordsView: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [page, limit, debounced, filters, sort, reloadKey]);
+  }, [page, limit, debounced, filters, sort, reloadKey, waiting.on, waiting.params]);
 
   useViewFilterChange(() => setPage(1), [debounced, filters]);
 
@@ -206,7 +210,7 @@ export const OnlineRecordsView: React.FC = () => {
     <div className="flex h-full flex-col gap-4 md:gap-6">
       {loading && !hasLoaded && <FullPageLoading text={tr("Loading records...")} />}
       <PageHeader title={tr("Online Records")} breadcrumbItems={onlineRecordsBreadcrumbs(navigateTo)} />
-      <div className="flex w-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      <WaitingTabsFrame waiting={waiting} allLabel={tr("All Online Records")} ariaLabel={tr("Online Records")} idPrefix="online-records">
         <div className="flex flex-1 flex-col p-4 md:p-5">
           <div className="mb-4 flex w-full items-center gap-2 md:hidden">
             <div className="flex-1">{searchInput}</div>
@@ -215,7 +219,7 @@ export const OnlineRecordsView: React.FC = () => {
           <ConfiguredDesktopFilters
             search={searchInput}
             trailing={control}
-            filters={selects.map((s) => ({ id: s.id, label: s.label, value: filters[s.id], options: s.options, onChange: set(s.id) }))}
+            filters={[waiting.assignedFilter, ...selects.map((s) => ({ id: s.id, label: s.label, value: filters[s.id], options: s.options, onChange: set(s.id) }))]}
             dates={[{ id: "approved", label: tr("Last Approved Date Range"), from: filters.approvedFrom, to: filters.approvedTo, onFromChange: set("approvedFrom"), onToChange: set("approvedTo") }]}
           >
             <div className="hidden items-end gap-4 pb-4 md:grid md:grid-cols-2 md:pb-5 lg:grid-cols-3">
@@ -227,6 +231,7 @@ export const OnlineRecordsView: React.FC = () => {
                     className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-10 pr-4 text-sm transition-all placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500" />
                 </div>
               </div>
+              <div><Select label={waiting.assignedFilter.label} value={waiting.assignedFilter.value} options={waiting.assignedFilter.options} disabled={waiting.assignedFilter.disabled} onChange={(value) => waiting.assignedFilter.onChange(String(value))} /></div>
               {selects.map((s) => <div key={s.id}>{select(s)}</div>)}
               <div>{dateRange}</div>
               <div className="filter-actions flex items-end gap-2">
@@ -241,6 +246,7 @@ export const OnlineRecordsView: React.FC = () => {
             onClear={clear}
             onApplied={() => setPage(1)}
             fields={[
+              { id: waiting.assignedFilter.id, label: waiting.assignedFilter.label, value: waiting.assignedFilter.value, options: waiting.assignedFilter.options, disabled: waiting.assignedFilter.disabled, onChange: waiting.assignedFilter.onChange },
               ...selects.map((s) => ({ id: s.id, label: s.label, value: filters[s.id], options: s.options, onChange: (value: string) => set(s.id)(value) })),
               { id: "approved", type: "dateRange", label: tr("Last Approved Date Range"), from: filters.approvedFrom, to: filters.approvedTo, onChange: (from, to) => { set("approvedFrom")(from); set("approvedTo")(to); } },
             ]}
@@ -266,7 +272,7 @@ export const OnlineRecordsView: React.FC = () => {
             />
           </div>
         </div>
-      </div>
+      </WaitingTabsFrame>
     </div>
   );
 };

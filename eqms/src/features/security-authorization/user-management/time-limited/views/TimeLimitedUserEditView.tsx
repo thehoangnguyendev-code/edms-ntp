@@ -23,8 +23,12 @@ import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
 /** Full-page editor. The server re-evaluates the grant status/window after the signed update. */
 export const TimeLimitedUserEditView: React.FC = () => {
-  const denyAccess = useDenyAccess();
   const { id = "" } = useParams<{ id: string }>();
+  return <GrantEditor key={id} id={id} />;
+};
+
+const GrantEditor = ({ id }: { id: string }) => {
+  const denyAccess = useDenyAccess();
   const navigate = useNavigate();
   const { showToast } = useToast();
   const [grant, setGrant] = useState<TimeLimitedUserGrant | null>(null);

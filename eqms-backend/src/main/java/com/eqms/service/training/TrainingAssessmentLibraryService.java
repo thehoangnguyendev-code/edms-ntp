@@ -181,6 +181,17 @@ public class TrainingAssessmentLibraryService {
         args.addAll(extra.args());
         if (status != null && Set.of("DRAFT", "PENDING_APPROVAL", "EFFECTIVE", "OBSOLETED").contains(status)) { where.append(" and d.status = ?"); args.add(status); }
         if (kind != null && Set.of("QUESTIONS", "CHECKLIST").contains(kind)) { where.append(" and d.kind = ?"); args.add(kind); }
+        // What waits for this person: an assessment sent for approval that the person may approve, and did not make, change or send themselves (the Approve button's own rule).
+        if ("true".equals(more.get("waitingForMe"))) {
+            // or a test the person sent that was sent back to them
+            String sentBack = "(d.status = 'DRAFT' and d.returned_to = ?)";
+            if (!approver(actor)) where.append(" and ").append(sentBack);
+            else {
+                where.append(" and ((d.status = 'PENDING_APPROVAL' and d.created_by is distinct from ? and d.updated_by is distinct from ? and d.submitted_by is distinct from ?) or ").append(sentBack).append(")");
+                args.add(actor.getId()); args.add(actor.getId()); args.add(actor.getId());
+            }
+            args.add(actor.getId());
+        }
         String from = " from training_assessment_defs d join app_users u on u.id = d.updated_by left join app_users a on a.id = d.approved_by";
         Long total = jdbc.queryForObject("select count(*)" + from + where, Long.class, args.toArray());
         int safeLimit = Math.min(Math.max(limit, 1), 100), safePage = Math.max(page, 1);
@@ -652,7 +663,7 @@ public class TrainingAssessmentLibraryService {
         if (!"DRAFT".equals(def.get("status"))) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_ASSESSMENT_NOT_DRAFT");
         Integer count = jdbc.queryForObject("select count(*) from training_assessment_def_items where def_id = ?", Integer.class, id);
         if (count == null || count == 0) throw new IllegalArgumentException("TRAINING_ASSESSMENT_ITEMS_REQUIRED");
-        jdbc.update("update training_assessment_defs set status = 'PENDING_APPROVAL', submitted_by = ?, submitted_at = now(), version = version + 1 where id = ?", actor.getId(), id);
+        jdbc.update("update training_assessment_defs set status = 'PENDING_APPROVAL', submitted_by = ?, submitted_at = now(), returned_to = null, version = version + 1 where id = ?", actor.getId(), id);
         audit.logAs(actor, TYPE, def.get("code") + " " + def.get("revision_number"), id, "TRAINING_ASSESSMENT_SUBMITTED", "DRAFT", "PENDING_APPROVAL", def.get("code") + " " + def.get("revision_number") + ": " + def.get("name"));
         return detail(actor, row(id));
     }
@@ -668,7 +679,8 @@ public class TrainingAssessmentLibraryService {
         Map<String, Object> def = lock(id);
         if (!"PENDING_APPROVAL".equals(def.get("status"))) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_ASSESSMENT_NOT_PENDING");
         if (request == null || request.reason() == null || request.reason().isBlank()) throw new IllegalArgumentException("TRAINING_REASON_REQUIRED");
-        jdbc.update("update training_assessment_defs set status = 'DRAFT', submitted_by = null, submitted_at = null, version = version + 1 where id = ?", id);
+        // taken back by the person who sent it, it does not wait for them as something sent back
+        jdbc.update("update training_assessment_defs set status = 'DRAFT', returned_to = nullif(submitted_by, ?), submitted_by = null, submitted_at = null, version = version + 1 where id = ?", actor.getId(), id);
         audit.logAs(actor, TYPE, def.get("code") + " " + def.get("revision_number"), id, "TRAINING_ASSESSMENT_RETURNED", "PENDING_APPROVAL", "DRAFT", def.get("code") + " " + def.get("revision_number") + ": " + request.reason().trim(),
                 List.of(TrainingStore.change("Reason for Returning", null, request.reason().trim())));
         return detail(actor, row(id));

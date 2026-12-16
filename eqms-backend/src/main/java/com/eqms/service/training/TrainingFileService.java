@@ -514,7 +514,7 @@ public class TrainingFileService {
         Map<String, Object> activity = store.activityForUpdate(activityId).orElseThrow(() -> new SecurityException(TrainingAccess.DENIED));
         if (!conductor(actor, activity)) throw new SecurityException(TrainingAccess.DENIED);
         if (e.get("received_at") != null) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_EVIDENCE_ALREADY_RECEIVED");
-        if (actor.getId().equals(e.get("uploaded_by"))) throw new IllegalArgumentException(TrainingApprovalService.SEGREGATION);
+        if (actor.getId().equals(e.get("uploaded_by"))) throw new TrainingSegregationException(TrainingApprovalService.SEGREGATION, actor, TrainingStore.OBJECT_ACTIVITY, activity.get("training_number"), activityId, "checking a scan they uploaded themselves");
         jdbc.update("update training_paper_evidence set received_by=?, received_at=now() where id=?", actor.getId(), id);
         if (e.get("participant_id") != null) jdbc.update("update training_participants set sign_mode='PAPER_SCAN', version=version+1 where id=?", e.get("participant_id"));
         store.auditActivity(actor, activity, "TRAINING_PAPER_EVIDENCE_RECEIVED", null, null, e.get("original_name") + " checked against the paper",

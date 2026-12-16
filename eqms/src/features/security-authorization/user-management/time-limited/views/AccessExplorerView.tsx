@@ -1,6 +1,6 @@
 import { useUrlStateSync } from "@/hooks/useUrlStateSync";
 import { trFormat as __ariaTrFormat } from "@/i18n";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Eye, Search, X } from "lucide-react";
 import { IconFilter2, IconReportSearch } from "@tabler/icons-react";
@@ -91,29 +91,33 @@ export const AccessExplorerView: React.FC = () => {
     settingsApi.getAccessExplorerModules().then(setModules).catch(() => setModules([]));
   }, []);
 
-  const fetchRows = useCallback(async () => {
+  useEffect(() => {
+    let active = true;
     setIsLoading(true);
-    try {
-      const res = await settingsApi.listAccessExplorerPermissions({
-        page: currentPage - 1,
-        size: itemsPerPage,
-        search: debouncedSearch || undefined,
-        module: moduleFilter !== "ALL" ? moduleFilter : undefined,
-        held: heldFilter !== "all" ? heldFilter : undefined,
-        sortBy: sortConfig.key,
-        sortDir: sortConfig.direction,
-      });
+    settingsApi.listAccessExplorerPermissions({
+      page: currentPage - 1,
+      size: itemsPerPage,
+      search: debouncedSearch || undefined,
+      module: moduleFilter !== "ALL" ? moduleFilter : undefined,
+      held: heldFilter !== "all" ? heldFilter : undefined,
+      sortBy: sortConfig.key,
+      sortDir: sortConfig.direction,
+    }).then((res) => {
+      if (!active) return;
       setRows(res.content ?? []);
       setTotalItems(res.totalElements ?? 0);
       setTotalPages(res.totalPages ?? 1);
-    } catch {
+    }).catch(() => {
+      if (!active) return;
+      setRows([]);
+      setTotalItems(0);
+      setTotalPages(1);
       showToast({ type: "error", message: tr("Failed to load permissions") });
-    } finally {
-      setIsLoading(false);
-    }
+    }).finally(() => {
+      if (active) setIsLoading(false);
+    });
+    return () => { active = false; };
   }, [currentPage, itemsPerPage, debouncedSearch, moduleFilter, heldFilter, sortConfig, showToast]);
-
-  useEffect(() => { void fetchRows(); }, [fetchRows]);
 
   const hasFilters = !!searchQuery || moduleFilter !== "ALL" || heldFilter !== "all";
   const clearFilters = () => { setSearchQuery(""); setModuleFilter("ALL"); setHeldFilter("all"); setCurrentPage(1); };

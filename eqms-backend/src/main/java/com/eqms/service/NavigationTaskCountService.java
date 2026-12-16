@@ -1,9 +1,11 @@
 package com.eqms.service;
 
 import com.eqms.entity.UserAccount;
+import com.eqms.service.onlinerecord.OnlineRecordService;
 import com.eqms.service.report.ReportTemplateRevisionService;
 import com.eqms.service.training.MyTrainingQueryService;
 import com.eqms.service.training.TrainingActivityService;
+import com.eqms.service.training.TrainingAssessmentLibraryService;
 import com.eqms.service.training.TrainingImpactService;
 import com.eqms.service.training.TrainingPersonnelEventService;
 import com.eqms.service.training.TrainingJobAssignmentService;
@@ -61,12 +63,17 @@ public class NavigationTaskCountService {
     private final UncontrolledCopyService uncontrolledCopies;
     private final PermissionEvaluationService permissions;
     private final NavigationTaskCountCache cache;
+    private final OnlineRecordService onlineRecords;
+    private final TrainingAssessmentLibraryService assessments;
 
     public NavigationTaskCountService(MyTrainingQueryService myTraining, TrainingActivityService activities, TrainingRequirementService requirements, TrainingMatrixService matrices,
                                       TrainingJobAssignmentService jobs, TrainingPersonnelReviewService reviews, TrainingSpecimenService specimens, TrainingRecordExportService exports,
                                       TrainingRecordExportBatchService batches, TrainingLegacyEvidenceService evidence, RevisionService revisions, ReportTemplateRevisionService reportRevisions,
                                       TrainingImpactService impacts, TrainingPersonnelEventService personnelEvents, AccessReviewService accessReviews, AuditTrailReviewService auditReviews, ControlledCopyService controlledCopies,
-                                      UncontrolledCopyService uncontrolledCopies, PermissionEvaluationService permissions, NavigationTaskCountCache cache) {
+                                      UncontrolledCopyService uncontrolledCopies, PermissionEvaluationService permissions, NavigationTaskCountCache cache, OnlineRecordService onlineRecords,
+                                      TrainingAssessmentLibraryService assessments) {
+        this.assessments = assessments;
+        this.onlineRecords = onlineRecords;
         this.cache = cache;
         this.personnelEvents = personnelEvents;
         this.impacts = impacts;
@@ -105,6 +112,7 @@ public class NavigationTaskCountService {
         }
         put(counts, "training-activities", () -> total(activities.list(actor, null, null, null, (UUID) null, null, null, false, TrainingActivityService.ListFilters.WAITING, "createdAt", "desc", 1, 1)));
         put(counts, "training-requirements", () -> total(requirements.list(actor, null, null, null, TrainingRequirementService.ListFilters.WAITING, null, null, 1, 1)));
+        put(counts, "training-assessments", () -> total(assessments.page(actor, null, null, null, null, "desc", 1, 1, Map.of("waitingForMe", "true"))));
         put(counts, "training-matrices", () -> total(matrices.matrices(actor, null, null, true, null, null, 1, 1)));
         put(counts, "training-job-assignments", () -> total(jobs.list(actor, null, null, null, null, 1, 1, WAITING)));
         // the reviews that wait for the person to close, and the alerts that ask for a review to be opened
@@ -121,6 +129,7 @@ public class NavigationTaskCountService {
             skipped("pending revisions", e);
         }
 
+        put(counts, "online-records", onlineRecords::countWaitingForMe);
         put(counts, "rev-owned-me", () -> revisions.listRevisions(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
                 true, false, "revisionName", "asc", 1, 1, true).pagination().total());
         put(counts, "sec-access-review", () -> accessReviews.listPaged(1, 1, null, null, null, null, null, null, true, "createdAt", "desc").pagination().total());

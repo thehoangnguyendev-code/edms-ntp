@@ -179,9 +179,13 @@ export const SegregationOfDutiesView: React.FC = () => {
 
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
 
+  const requestNumber = React.useRef(0);
   const load = useCallback(async () => {
+    const request = ++requestNumber.current;
     if (!canViewSod) {
       setConstraints([]);
+      setTotalItems(0);
+      setTotalPages(1);
       setLoading(false);
       return;
     }
@@ -201,17 +205,25 @@ export const SegregationOfDutiesView: React.FC = () => {
         sortBy: sortKey,
         sortDir,
       });
+      if (request !== requestNumber.current) return;
       setConstraints(res.data ?? []);
       setTotalItems(res.pagination?.total ?? 0);
       setTotalPages(res.pagination?.totalPages ?? 1);
     } catch {
+      if (request !== requestNumber.current) return;
+      setConstraints([]);
+      setTotalItems(0);
+      setTotalPages(1);
       showToast({ type: "error", message: tr("Failed to load SoD constraints") });
     } finally {
-      setLoading(false);
+      if (request === requestNumber.current) setLoading(false);
     }
   }, [canViewSod, currentPage, itemsPerPage, debouncedSearch, severityFilter, typeFilter, statusFilter, createdFrom, createdTo, updatedFrom, updatedTo, sortKey, sortDir, showToast]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    void load();
+    return () => { requestNumber.current += 1; };
+  }, [load]);
 
   useEffect(() => {
     if (!canViewSod) return;

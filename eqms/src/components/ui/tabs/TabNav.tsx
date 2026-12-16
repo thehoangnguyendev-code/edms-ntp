@@ -3,6 +3,7 @@ import { cn } from "@/components/ui/utils";
 import { gsap, prefersReducedMotion, useGSAP } from "@/lib/gsap";
 import { useCountBump } from "@/hooks/useCountBump";
 import { useLanguage } from "@/i18n";
+import { Tooltip } from "@/components/ui/tooltip/Tooltip";
 
 export interface TabItem {
   id: string;
@@ -34,6 +35,11 @@ interface TabNavProps {
   fullWidth?: boolean;
   /** Vertical variants: use a compact single-line layout without descriptions. */
   compactVertical?: boolean;
+  /**
+   * Pill variant, tabs with an icon: the tabs stay on one row, and when the labels no longer fit beside each other only the icons are shown (the label moves to a tooltip
+   * and stays for screen readers). The labels come back as soon as there is room again.
+   */
+  collapseLabels?: boolean;
 }
 
 interface IndicatorStyle {
@@ -246,6 +252,7 @@ function HorizontalTabs({
   panelIdPrefix,
   variant,
   fullWidth,
+  collapseLabels,
 }: Omit<TabNavProps, "variant" | "layoutId"> & { variant: HorizontalVariant }) {
   const config = HORIZONTAL_VARIANTS[variant];
   const safeTabs = tabs.filter(Boolean) as TabItem[];
@@ -253,6 +260,45 @@ function HorizontalTabs({
     activeTab,
     safeTabs.length > 0
   );
+
+  // Icons only while the labels do not fit on one row. The width the labels need is measured while they are shown and kept for the way back.
+  const [iconOnly, setIconOnly] = useState(false);
+  const neededWidth = useRef(0);
+  const labelKey = safeTabs.map((tab) => tab.label).join("|");
+  const shownLabelKey = useRef(labelKey);
+  useLayoutEffect(() => {
+    const list = containerRef.current;
+    if (!collapseLabels || !list) return;
+    if (shownLabelKey.current !== labelKey) {
+      // The words changed (a language switch): measure them again from the full labels.
+      shownLabelKey.current = labelKey;
+      if (iconOnly) {
+        setIconOnly(false);
+        return;
+      }
+    }
+    const fits = () => {
+      if (iconOnly) return list.clientWidth >= neededWidth.current;
+      const gap = parseFloat(getComputedStyle(list).columnGap) || 0;
+      const buttons = Array.from(list.querySelectorAll<HTMLElement>('[role="tab"]'));
+      let need = gap * Math.max(buttons.length - 1, 0);
+      for (const button of buttons) {
+        const style = getComputedStyle(button);
+        need += ((button.firstElementChild as HTMLElement | null)?.offsetWidth ?? 0) + parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+      }
+      neededWidth.current = need;
+      return need <= list.clientWidth + 0.5;
+    };
+    const update = () => setIconOnly(!fits());
+    update();
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", update);
+      return () => window.removeEventListener("resize", update);
+    }
+    const observer = new ResizeObserver(update);
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [collapseLabels, iconOnly, labelKey, containerRef]);
 
   // The tab that was just chosen lifts its icon and label a couple of pixels (the count keeps its own pop, the fallback underline stays put).
   const shownTab = useRef<string | null>(null);
@@ -271,7 +317,7 @@ function HorizontalTabs({
     <div className={cn(config.rootClassName, className)}>
       <div
         ref={containerRef}
-        className={cn(config.tabListClassName, fullWidth && "overflow-visible")}
+        className={cn(config.tabListClassName, fullWidth && "overflow-visible", collapseLabels && "flex-nowrap")}
         role="tablist"
         aria-label={ariaLabel}
         aria-orientation="horizontal"
@@ -298,10 +344,11 @@ function HorizontalTabs({
           const tabId = tabIdPrefix ? `${tabIdPrefix}-${tab.id}` : undefined;
           const panelId = panelIdPrefix ? `${panelIdPrefix}-${tab.id}` : undefined;
 
+          const labelHidden = Boolean(collapseLabels && iconOnly && Icon);
           const content = config.contentWrapperClassName ? (
             <span className={config.contentWrapperClassName}>
               {Icon && <Icon className={config.iconClassName} />}
-              <span className={cn("capitalize", config.labelClassName)}>{tab.label}</span>
+              <span className={cn("capitalize", config.labelClassName, labelHidden && "sr-only")}>{tab.label}</span>
               {renderBadge(tab, isActive, config)}
             </span>
           ) : (
@@ -312,7 +359,7 @@ function HorizontalTabs({
             </>
           );
 
-          return (
+          const button = (
             <button
               key={tab.id}
               ref={(element) => setButtonRef(tab.id, element)}
@@ -335,6 +382,8 @@ function HorizontalTabs({
               )}
             </button>
           );
+          // Always wrapped when the labels can collapse (a wrapper that comes and goes would remount the button the indicator measures); it only speaks while they are hidden.
+          return collapseLabels && Icon ? <Tooltip key={tab.id} label={tab.label} side="top" hidden={!labelHidden}>{button}</Tooltip> : button;
         })}
 
         {indicatorStyle && (
@@ -456,6 +505,7 @@ export const TabNav: React.FC<TabNavProps> = ({
   panelIdPrefix,
   fullWidth,
   compactVertical,
+  collapseLabels,
 }) => {
   const { tLabel } = useLanguage();
   // Only the displayed name changes; the tab id, count and handlers stay as given.
@@ -486,6 +536,7 @@ export const TabNav: React.FC<TabNavProps> = ({
       panelIdPrefix={panelIdPrefix}
       variant={variant}
       fullWidth={fullWidth}
+      collapseLabels={collapseLabels}
     />
   );
 };

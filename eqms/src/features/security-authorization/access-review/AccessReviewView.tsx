@@ -68,6 +68,11 @@ export const AccessReviewView: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   /** Campaigns of the periodic review, or what the Department Heads shared in the Knowledge Base. */
   const pageTab = PAGE_TABS.find((item) => item.id === searchParams.get("tab"))?.id ?? "campaigns";
+  /** The Waiting-for-me tab is the campaigns list with the person's own filter on; the other tabs switch it off. */
+  const pickPageTab = (id: string) => {
+    waiting.select(id === "waiting");
+    changePageTab(id === "waiting" ? "campaigns" : id);
+  };
   const changePageTab = (id: string) => {
     if (id === pageTab) return;
     const next = new URLSearchParams(searchParams);
@@ -144,6 +149,8 @@ export const AccessReviewView: React.FC = () => {
   const [cancelling, setCancelling] = useState(false);
 
   const waiting = useWaitingForMe("sec-access-review", () => setCurrentPage(1));
+  const pageTabs: TabItem[] = [PAGE_TABS[0], { id: "waiting", label: tr("Waiting for me"), count: waiting.count }, PAGE_TABS[1], PAGE_TABS[2]];
+  const activePageTab = pageTab === "campaigns" && waiting.on ? "waiting" : pageTab;
   const load = useCallback(async () => {
     if (!canView) {
       setCampaigns([]);
@@ -394,19 +401,18 @@ export const AccessReviewView: React.FC = () => {
         </div>
       ) : pageTab === "shares" ? (
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm w-full overflow-hidden flex flex-col flex-1">
-          <TabNav tabs={PAGE_TABS} activeTab={pageTab} onChange={changePageTab} variant="underline" />
+          <TabNav tabs={pageTabs} activeTab={activePageTab} onChange={pickPageTab} variant="underline" />
           <KnowledgeSharesPanel />
         </div>
       ) : pageTab === "links" ? (
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm w-full overflow-hidden flex flex-col flex-1">
-          <TabNav tabs={PAGE_TABS} activeTab={pageTab} onChange={changePageTab} variant="underline" />
+          <TabNav tabs={pageTabs} activeTab={activePageTab} onChange={pickPageTab} variant="underline" />
           <KnowledgeLinksPanel />
         </div>
       ) : (
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm w-full overflow-hidden flex flex-col">
-          <TabNav tabs={PAGE_TABS} activeTab={pageTab} onChange={changePageTab} variant="underline" />
+          <TabNav tabs={pageTabs} activeTab={activePageTab} onChange={pickPageTab} variant="underline" />
           <div className="p-4 md:p-5 flex-1 flex flex-col">
-            {waiting.node && <div className="mb-3">{waiting.node}</div>}
 
             {/* Mobile: search + filter drawer */}
             <div className="flex md:hidden items-center gap-2 mb-4">
@@ -446,6 +452,7 @@ export const AccessReviewView: React.FC = () => {
     />
   }
   filters={[
+    waiting.assignedFilter,
     {
       id: "statusFilter",
       label: "Status",
@@ -501,6 +508,7 @@ export const AccessReviewView: React.FC = () => {
                   />
                 </div>
               </div>
+              <Select label={waiting.assignedFilter.label} value={waiting.assignedFilter.value} onChange={(v) => waiting.assignedFilter.onChange(String(v))} options={waiting.assignedFilter.options} disabled={waiting.assignedFilter.disabled} />
               <Select label={tr("Status")} value={statusFilter} onChange={(v) => { setStatusFilter(String(v)); setCurrentPage(1); }} options={statusOptions} />
               <DateRangePicker label={tr("Created Date Range")} startDate={createdFrom} endDate={createdTo} onStartDateChange={(value) => { setCreatedFrom(value); setCurrentPage(1); }} onEndDateChange={(value) => { setCreatedTo(value); setCurrentPage(1); }} placeholder={tr("Select created date range")} autoApply />
               <DateRangePicker label={tr("Last Updated Range")} startDate={updatedFrom} endDate={updatedTo} onStartDateChange={(value) => { setUpdatedFrom(value); setCurrentPage(1); }} onEndDateChange={(value) => { setUpdatedTo(value); setCurrentPage(1); }} placeholder={tr("Select last updated range")} autoApply />
@@ -521,8 +529,8 @@ export const AccessReviewView: React.FC = () => {
                 <div className="border border-slate-200 rounded-xl py-12 bg-white">
                   <TableEmptyState
 
-                    title={tr("No Access Review Campaigns")}
-                    description={tr("Create a campaign to snapshot and review every user's current access.")}
+                    title={waiting.on ? tr("Nothing is waiting for you") : tr("No Access Review Campaigns")}
+                    description={waiting.on ? tr("Campaigns that need your review will appear here.") : tr("Create a campaign to snapshot and review every user's current access.")}
                   />
                 </div>
               ) : (
@@ -564,6 +572,7 @@ export const AccessReviewView: React.FC = () => {
         onClose={() => setIsFilterDrawerOpen(false)}
         onClear={clearFilters}
         fields={[
+          { id: waiting.assignedFilter.id, label: waiting.assignedFilter.label, value: waiting.assignedFilter.value, options: waiting.assignedFilter.options, disabled: waiting.assignedFilter.disabled, onChange: waiting.assignedFilter.onChange },
           { id: "createdFrom", type: "dateRange", label: tr("Created Date Range"), from: createdFrom, to: createdTo, onChange: (from, to) => { setCreatedFrom(from); setCreatedTo(to); }, placeholder: tr("Select created date range") },
           { id: "updatedFrom", type: "dateRange", label: tr("Last Updated Range"), from: updatedFrom, to: updatedTo, onChange: (from, to) => { setUpdatedFrom(from); setUpdatedTo(to); }, placeholder: tr("Select last updated range") },
           { id: "statusFilter", label: tr("Status"), value: statusFilter, options: statusOptions, onChange: (value: string) => setStatusFilter(String(value)) },

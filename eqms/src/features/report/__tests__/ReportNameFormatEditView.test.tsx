@@ -1,6 +1,6 @@
 import "@/features/report/testing/browserStubs";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/components/ui/toast/Toast";
 import { ReportNameFormatEditView } from "@/features/report/name-formats/ReportNameFormatEditView";
@@ -30,6 +30,19 @@ beforeEach(() => {
   } as never);
 });
 afterEach(cleanup);
+
+it("removes the earlier format and disables Save while the next format is loading", async () => {
+  render(<ToastProvider><MemoryRouter initialEntries={["/formats/f1"]}>
+    <Link to="/formats/f2">Next format</Link>
+    <Routes><Route path="/formats/:id" element={<ReportNameFormatEditView />} /></Routes>
+  </MemoryRouter></ToastProvider>);
+  await screen.findByDisplayValue("EQMS topic");
+  vi.mocked(reportNameFormatsApi.detail).mockReturnValueOnce(new Promise(() => {}));
+  fireEvent.click(screen.getByText("Next format"));
+  expect(reportNameFormatsApi.detail).toHaveBeenLastCalledWith("f2");
+  expect(screen.queryByDisplayValue("EQMS topic")).toBeNull();
+  expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+});
 
 it("lists the parts as compact numbered rows like the components of a document name format, and adds a part in a dialog", async () => {
   render(

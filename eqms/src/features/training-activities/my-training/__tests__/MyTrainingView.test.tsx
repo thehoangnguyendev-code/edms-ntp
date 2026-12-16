@@ -35,7 +35,27 @@ beforeEach(() => {
   for (const method of Object.values(api)) method.mockImplementation(async (params: any) => ({ data: [], pagination: { page: params.page, limit: params.limit, total: 25, totalPages: 3 } }));
 });
 
+vi.mock("../components/CheckInDialog", () => ({
+  CheckInDialog: ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) =>
+    isOpen ? <button onClick={onClose}>Close check-in</button> : null,
+}));
+
 describe("My Training server tables", () => {
+  it("opens check-in on internal QR navigation and closes on return to tasks", async () => {
+    const tasks = "/training-management/my-training/tasks";
+    render(<MemoryRouter initialEntries={[tasks]}>
+      <Link to="/check-in?code=123456">Scan QR</Link>
+      <Routes>
+        <Route path={tasks} element={<MyTrainingView section="tasks" />} />
+        <Route path="/check-in" element={<MyTrainingView section="tasks" openCheckIn />} />
+      </Routes>
+    </MemoryRouter>);
+    expect(screen.queryByText("Close check-in")).toBeNull();
+    fireEvent.click(screen.getByText("Scan QR"));
+    fireEvent.click(await screen.findByText("Close check-in"));
+    await waitFor(() => expect(screen.queryByText("Close check-in")).toBeNull());
+    expect(screen.getByLabelText("Mode")).toBeInTheDocument();
+  });
   it("sends task search, filters, sort and pagination to the server and clears them", async () => {
     render(<MemoryRouter><MyTrainingView section="tasks" /></MemoryRouter>);
     await waitFor(() => expect(api.tasks).toHaveBeenCalledWith(expect.objectContaining({ page: 1, limit: 10, sortBy: "dueDate" }), expect.any(AbortSignal)));

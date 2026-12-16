@@ -438,18 +438,18 @@ public final class WorkflowActionDefaultPolicyRegistry {
         m.put("TRAINING_PERSONNEL_REVIEW|CHANGE_CLOSER|OPEN", new ModuleDefault("TRAINING", "TRAINING_PERSONNEL_REVIEW", "TRAINING_PERSONNEL_REVIEW", new DefaultPolicy("CHANGE_CLOSER", "OPEN", "training.job_assignment.manage", 100, true,
                 "A person who may reassign approval steps hands the closing over to another person, with a reason.",
                 List.of(permission("training.job_assignment.manage")))));
-        m.put("TRAINING_RECORD_EXPORT|APPROVE|PENDING_APPROVAL", new ModuleDefault("TRAINING", "TRAINING_RECORD_EXPORT", "TRAINING_RECORD_EXPORT", new DefaultPolicy("APPROVE", "PENDING_APPROVAL", "training.record.export", 100, true,
+        m.put("TRAINING_RECORD_EXPORT|APPROVE|PENDING_APPROVAL", new ModuleDefault("TRAINING", "TRAINING_RECORD_EXPORT", "TRAINING_RECORD_EXPORT", new DefaultPolicy("APPROVE", "PENDING_APPROVAL", "training.record.approve", 100, true,
                 "The person designated, who did not prepare the export of a personal training record, approves it with a signature.",
-                List.of(permission("training.record.export")))));
-        m.put("TRAINING_RECORD_EXPORT|REJECT|PENDING_APPROVAL", new ModuleDefault("TRAINING", "TRAINING_RECORD_EXPORT", "TRAINING_RECORD_EXPORT", new DefaultPolicy("REJECT", "PENDING_APPROVAL", "training.record.export", 100, true,
+                List.of(permission("training.record.approve")))));
+        m.put("TRAINING_RECORD_EXPORT|REJECT|PENDING_APPROVAL", new ModuleDefault("TRAINING", "TRAINING_RECORD_EXPORT", "TRAINING_RECORD_EXPORT", new DefaultPolicy("REJECT", "PENDING_APPROVAL", "training.record.approve", 100, true,
                 "The person designated rejects the export, with a reason.",
-                List.of(permission("training.record.export")))));
-        m.put("TRAINING_RECORD_EXPORT_BATCH|APPROVE|PENDING_APPROVAL", new ModuleDefault("TRAINING", "TRAINING_RECORD_EXPORT_BATCH", "TRAINING_RECORD_EXPORT_BATCH", new DefaultPolicy("APPROVE", "PENDING_APPROVAL", "training.record.export", 100, true,
+                List.of(permission("training.record.approve")))));
+        m.put("TRAINING_RECORD_EXPORT_BATCH|APPROVE|PENDING_APPROVAL", new ModuleDefault("TRAINING", "TRAINING_RECORD_EXPORT_BATCH", "TRAINING_RECORD_EXPORT_BATCH", new DefaultPolicy("APPROVE", "PENDING_APPROVAL", "training.record.approve", 100, true,
                 "The person designated, who did not prepare the yearly export of a department, approves it with a signature.",
-                List.of(permission("training.record.export")))));
-        m.put("TRAINING_RECORD_EXPORT_BATCH|REJECT|PENDING_APPROVAL", new ModuleDefault("TRAINING", "TRAINING_RECORD_EXPORT_BATCH", "TRAINING_RECORD_EXPORT_BATCH", new DefaultPolicy("REJECT", "PENDING_APPROVAL", "training.record.export", 100, true,
+                List.of(permission("training.record.approve")))));
+        m.put("TRAINING_RECORD_EXPORT_BATCH|REJECT|PENDING_APPROVAL", new ModuleDefault("TRAINING", "TRAINING_RECORD_EXPORT_BATCH", "TRAINING_RECORD_EXPORT_BATCH", new DefaultPolicy("REJECT", "PENDING_APPROVAL", "training.record.approve", 100, true,
                 "The person designated rejects the batch, with a reason.",
-                List.of(permission("training.record.export")))));
+                List.of(permission("training.record.approve")))));
         m.put("TRAINING_TRAINER_EXCEPTION|APPROVE|PENDING", new ModuleDefault("TRAINING", "TRAINING_TRAINER_EXCEPTION", "TRAINING_TRAINER_EXCEPTION", new DefaultPolicy("APPROVE", "PENDING", "training.trainer.exception.approve", 100, true,
                 "The person designated approves a trainer who is not qualified, unless they asked for it or are the trainer.",
                 List.of(permission("training.trainer.exception.approve")))));
@@ -530,6 +530,9 @@ public final class WorkflowActionDefaultPolicyRegistry {
                 List.of(permission("training.activity.organize")))));
         m.put("TRAINING_ACTIVITY|POSTPONE_SESSION|IN_PROGRESS", new ModuleDefault("TRAINING", "TRAINING_ACTIVITY", "TRAINING_ACTIVITY", new DefaultPolicy("POSTPONE_SESSION", "IN_PROGRESS", "training.activity.organize", 100, true,
                 "A person who organizes, in the department, moves a session that has not started, with a reason.",
+                List.of(permission("training.activity.organize")))));
+        m.put("TRAINING_ACTIVITY|CHANGE_TRAINER|NOTIFIED", new ModuleDefault("TRAINING", "TRAINING_ACTIVITY", "TRAINING_ACTIVITY", new DefaultPolicy("CHANGE_TRAINER", "NOTIFIED", "training.activity.organize", 100, true,
+                "A person who organizes, in the department, changes the trainer of a session of a notified training, with a reason.",
                 List.of(permission("training.activity.organize")))));
         m.put("TRAINING_ACTIVITY|UPDATE_SESSION|PLANNED", new ModuleDefault("TRAINING", "TRAINING_ACTIVITY", "TRAINING_ACTIVITY", new DefaultPolicy("UPDATE_SESSION", "PLANNED", "training.activity.organize", 100, true,
                 "A person who organizes, in the department, changes a session that has not started, with a reason.",

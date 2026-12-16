@@ -1,17 +1,15 @@
 import { useViewState, useViewFilterChange } from "@/hooks/useViewState";
-import { ClearFiltersButton } from "@/components/ui/filter/ClearFiltersButton";
+import { ReportListToolbar, type ReportSelectFilter } from "@/components/table/ReportListToolbar";
 import React, { useCallback, useEffect, useState } from "react";
-import { PortalDropdownMenu } from "@/components/ui/dropdown";
-import { ChevronDown, ChevronUp, Search, X } from "lucide-react";
+import { Popover } from "@/components/ui/popover";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { Badge } from "@/components/ui/badge/Badge";
-import { Select, type SelectOption } from "@/components/ui/select/Select";
 import { SectionLoading } from "@/components/ui/loading/Loading";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { DataTable, useCustomColumnLayout, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { useTableDragScroll } from "@/hooks/useTableDragScroll";
 import { useDebounce } from "@/hooks/useDebounce";
-import { usePortalDropdown } from "@/hooks/usePortalDropdown";
 import { cn } from "@/components/ui/utils";
 import { settingsApi, type PermissionCatalogFlatItem, type PermissionLifecycleUsage } from "@/api/settings";
 import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
@@ -52,7 +50,6 @@ const thBase =
  */
 export const PermissionCatalogTab: React.FC = () => {
   const { scrollerRef, isDragging, dragEvents } = useTableDragScroll();
-  const { openId: openLifecycleId, position: lifecyclePosition, getRef: getLifecycleRef, toggle: toggleLifecycle, close: closeLifecycle } = usePortalDropdown();
 
   const [items, setItems] = useState<PermissionCatalogFlatItem[]>([]);
   const [totalItems, setTotalItems] = useState(0);
@@ -62,9 +59,11 @@ export const PermissionCatalogTab: React.FC = () => {
 
   const [search, setSearch] = useViewState("PermissionCatalogTab.search", "");
   const debouncedSearch = useDebounce(search, SEARCH_DEBOUNCE_MS);
-  const [moduleFilter, setModuleFilter] = useViewState("PermissionCatalogTab.moduleFilter", "ALL");
-  const [moduleOptions, setModuleOptions] = useState<SelectOption[]>([{ label: "All", value: "ALL" }]);
+  const [moduleFilter, setModuleFilter] = useViewState("PermissionCatalogTab.module", "");
+  const [moduleOptions, setModuleOptions] = useState<ReportSelectFilter["options"]>([{ label: "All", value: "" }]);
 
+  const [groupFilter, setGroupFilter] = useViewState("PermissionCatalogTab.group", "");
+  const [groups, setGroups] = useState<string[]>([]);
   const [sortConfig, setSortConfig] = useViewState<{ key: SortKey; direction: "asc" | "desc" }>("PermissionCatalogTab.sortConfig", { key: "code", direction: "asc" });
   const [currentPage, setCurrentPage] = useViewState("PermissionCatalogTab.currentPage", 1);
   const [itemsPerPage, setItemsPerPage] = useViewState("PermissionCatalogTab.itemsPerPage", 10);
@@ -75,9 +74,24 @@ export const PermissionCatalogTab: React.FC = () => {
     settingsApi.getPermissionCatalog().then((groups) => {
       const modules = new Set<string>();
       groups.forEach((g) => g.permissions.forEach((p) => p.module && modules.add(p.module)));
-      setModuleOptions([{ label: "All", value: "ALL" }, ...moduleSelectOptions(Array.from(modules))]);
-    }).catch(() => setModuleOptions([{ label: "All", value: "ALL" }]));
+      setModuleOptions([{ label: "All", value: "" }, ...moduleSelectOptions(Array.from(modules))]);
+    }).catch(() => setModuleOptions([{ label: "All", value: "" }]));
   }, []);
+
+  // the groups offered are those of the chosen module; with every module there is nothing to narrow
+  useEffect(() => {
+    setGroups([]);
+    if (!moduleFilter) return;
+    let active = true;
+    settingsApi.getPermissionGroups(moduleFilter)
+      .then((result) => { if (active) setGroups(result); })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, [moduleFilter]);
+  const filters: ReportSelectFilter[] = [
+    { id: "module", label: tr("Module"), value: moduleFilter, options: moduleOptions, onChange: (value) => { setModuleFilter(value); setGroupFilter(""); } },
+    { id: "group", label: tr("Group"), value: groupFilter, options: [{ label: "All", value: "" }, ...groups.map((g) => ({ label: g, value: g }))], disabled: !moduleFilter, onChange: setGroupFilter },
+  ];
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -87,7 +101,8 @@ export const PermissionCatalogTab: React.FC = () => {
         page: currentPage,
         limit: itemsPerPage,
         search: debouncedSearch || undefined,
-        module: moduleFilter !== "ALL" ? moduleFilter : undefined,
+        module: moduleFilter || undefined,
+        group: (moduleFilter && groupFilter) || undefined,
         sortBy: sortConfig.key,
         sortDir: sortConfig.direction,
       });
@@ -99,18 +114,18 @@ export const PermissionCatalogTab: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [currentPage, itemsPerPage, debouncedSearch, moduleFilter, sortConfig]);
+  }, [currentPage, itemsPerPage, debouncedSearch, moduleFilter, groupFilter, sortConfig]);
 
   useEffect(() => { void load(); }, [load]);
-  useViewFilterChange(() => { setCurrentPage(1); }, [debouncedSearch, moduleFilter]);
+  useViewFilterChange(() => { setCurrentPage(1); }, [debouncedSearch, moduleFilter, groupFilter]);
 
   const handleSort = (key: SortKey) => {
     setSortConfig((prev) => ({ key, direction: prev.key === key && prev.direction === "asc" ? "desc" : "asc" }));
     setCurrentPage(1);
   };
 
-  const hasFilters = !!search || moduleFilter !== "ALL";
-  const clearFilters = () => { setSearch(""); setModuleFilter("ALL"); setCurrentPage(1); };
+  const hasFilters = !!search || !!moduleFilter || !!groupFilter;
+  const clearFilters = () => { setSearch(""); setModuleFilter(""); setGroupFilter(""); setCurrentPage(1); };
 
   const isInitialLoading = loading && items.length === 0;
   const isTableLoading = loading && items.length > 0;
@@ -139,14 +154,18 @@ export const PermissionCatalogTab: React.FC = () => {
               {formatLifecycleState(p.lifecycleUsages[0])}
             </Badge>
             {p.lifecycleUsages.length > 1 && (
-              <button
-                ref={getLifecycleRef(p.code)}
-                type="button"
-                onClick={(e) => toggleLifecycle(p.code, e, { menuHeight: Math.min(40 + p.lifecycleUsages!.length * 24, 280), menuWidth: 260 })}
-                className="text-2xs text-slate-400 hover:text-emerald-600 hover:underline transition-colors"
-              >
-                {trFormat("+{count} more", { count: p.lifecycleUsages.length - 1 })}
-              </button>
+              <Popover
+                title={tr("Lifecycle")}
+                triggerAriaLabel={trFormat("+{count} more", { count: p.lifecycleUsages.length - 1 })}
+                trigger={<span className="text-2xs">{trFormat("+{count} more", { count: p.lifecycleUsages.length - 1 })}</span>}
+                triggerClassName="text-slate-400 hover:text-emerald-600 hover:underline"
+                contentClassName="w-[260px]"
+                content={
+                  <ul className="max-h-[240px] space-y-2 overflow-y-auto">
+                    {p.lifecycleUsages.map((usage, i) => <li key={i}>{formatLifecycleUsage(usage)}</li>)}
+                  </ul>
+                }
+              />
             )}
           </span>
         ) : (
@@ -163,37 +182,18 @@ export const PermissionCatalogTab: React.FC = () => {
         {tr("Seed-managed catalog — every permission grants exactly one action type. New permissions require a migration and code review; there is no \"create permission\" action here.")}
       </p>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-end pb-4 md:pb-5">
-        <div className="w-full">
-          <label className="text-xs sm:text-sm font-medium text-slate-700 mb-1.5 block transition-colors capitalize">{tr("Search")}</label>
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none transition-colors">
-              <Search className="h-4 w-4 text-slate-400 transition-colors" />
-            </div>
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={tr("Search code, name, description...")}
-              className="block w-full pl-10 pr-10 h-9 border border-slate-200 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500 text-sm transition-all placeholder:text-slate-400"
-            />
-            {search && (
-              <button
-                onClick={() => setSearch("")}
-                className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 transition-colors"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            )}
-          </div>
-        </div>
-        <Select label={tr("Module")} value={moduleFilter} onChange={setModuleFilter} options={moduleOptions} />
-        <div className="filter-actions flex items-end gap-2">
-          <ClearFiltersButton onClearSearch={() => setSearch("")} onClear={clearFilters} disabled={!hasFilters} />
-          {catalogControl}
-        </div>
-      </div>
-
+      <ReportListToolbar
+        framed={false}
+        flush
+        bare
+        searchPlaceholder={tr("Search code, name, description...")}
+        search={search}
+        onSearch={setSearch}
+        filters={filters}
+        hasActiveFilters={hasFilters}
+        onClear={clearFilters}
+        customControl={catalogControl}
+      >
       <div className="flex-1 flex flex-col relative">
         {isInitialLoading ? (
           <div className="py-12"><SectionLoading minHeight="150px" /></div>
@@ -204,7 +204,7 @@ export const PermissionCatalogTab: React.FC = () => {
                 <SectionLoading text="Searching..." minHeight="150px" />
               </div>
             )}
-            <div className="flex flex-col flex-1">
+            <div className="flex flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white">
               <DataTable
                 rows={items}
                 getRowKey={(p) => p.code}
@@ -245,15 +245,7 @@ export const PermissionCatalogTab: React.FC = () => {
         )}
       </div>
 
-      <PortalDropdownMenu isOpen={!!openLifecycleId} onClose={closeLifecycle} position={lifecyclePosition}>
-        <div className="max-h-[280px] w-[260px] overflow-y-auto py-1.5">
-          {(items.find((p) => p.code === openLifecycleId)?.lifecycleUsages ?? []).map((usage: PermissionLifecycleUsage, i: number) => (
-            <div key={i} className="px-3 py-1.5 text-xs text-slate-600">
-              {formatLifecycleUsage(usage)}
-            </div>
-          ))}
-        </div>
-      </PortalDropdownMenu>
+      </ReportListToolbar>
     </div>
   );
 };

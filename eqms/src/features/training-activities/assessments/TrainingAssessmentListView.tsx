@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { IconChecks, IconEye, IconInfoCircle, IconArchive, IconPencilMinus, IconPlus, IconSend } from "@tabler/icons-react";
 import { PageHeader } from "@/components/ui/page/PageHeader";
@@ -9,6 +9,7 @@ import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { usePermissions } from "@/hooks/usePermissions";
 import { usePersistedState } from "@/hooks/usePersistedState";
+import { useTableRequest } from "@/hooks/useTableRequest";
 import { useServerTable } from "@/hooks/useServerTable";
 import { ReportListToolbar, type ReportSelectFilter } from "@/components/table/ReportListToolbar";
 import { resettingDates, useDateRange } from "@/hooks/listFilters";
@@ -20,6 +21,8 @@ import { useToast } from "@/components/ui/toast/Toast";
 import { AssessmentPreviewModal } from "./AssessmentPreviewModal";
 import { ObsoleteAssessmentDialog } from "./ObsoleteAssessmentDialog";
 import { tr, trFormat } from "@/i18n";
+import { useWaitingForMe } from "@/hooks/useWaitingForMe";
+import { WaitingTabsFrame } from "@/components/ui/tabs/WaitingTabsFrame";
 import { statusColors } from "@/components/ui/badge/statusColors";
 import type { BadgeColor } from "@/components/ui/badge/Badge";
 
@@ -42,7 +45,6 @@ export function TrainingAssessmentListView() {
   useEffect(() => {
     trainingAssessmentsApi.editors().then((names) => setPeople(names.map((v) => ({ label: v, value: v })))).catch(() => setPeople([]));
   }, []);
-  const [error, setError] = useState("");
   const { showToast } = useToast();
   // Obsolete, as on the detail page
   const [obsoleting, setObsoleting] = useState<TrainingAssessmentSummary | null>(null);
@@ -51,18 +53,12 @@ export function TrainingAssessmentListView() {
   const [submitting, setSubmitting] = useState<TrainingAssessmentSummary | null>(null);
   const [submitBusy, setSubmitBusy] = useState(false);
 
-  const fetcher = useCallback(
-    (params: Record<string, string | number | boolean | undefined>) =>
-      trainingAssessmentsApi.list(params).catch((e) => {
-        setError(trainingError(e));
-        throw e;
-      }),
-    [],
-  );
+  const { fetcher, error } = useTableRequest(trainingAssessmentsApi.list, trainingError);
+  const waiting = useWaitingForMe("training-assessments", () => table.setCurrentPage(1));
   const extra = useMemo(
-    () => ({ status: status || undefined, kind: kind || undefined, updatedBy: updatedBy || undefined, ...changedRange.params("updatedFrom", "updatedTo") }),
+    () => ({ ...waiting.params, status: status || undefined, kind: kind || undefined, updatedBy: updatedBy || undefined, ...changedRange.params("updatedFrom", "updatedTo") }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [status, kind, updatedBy, changedRange.from, changedRange.to],
+    [status, kind, updatedBy, changedRange.from, changedRange.to, waiting.params],
   );
   const table = useServerTable<TrainingAssessmentSummary>({
     persistKey: "training.assessments",
@@ -144,6 +140,7 @@ export function TrainingAssessmentListView() {
   ]);
   const { layout, control } = useCustomColumnLayout("training.assessments", columns, rowMenu.action);
   const filters: ReportSelectFilter[] = [
+    waiting.assignedFilter,
     {
       id: "status",
       label: "Status",
@@ -169,7 +166,9 @@ export function TrainingAssessmentListView() {
         actions={canDesign ? <Button size="sm" onClick={() => navigate("/training-management/tests-library/new")}><IconPlus className="mr-2 h-4 w-4" />{tr("New Test")}</Button> : undefined}
       />
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      <WaitingTabsFrame waiting={waiting} allLabel={tr("All Training Tests")} ariaLabel={tr("Training Tests Library")} idPrefix="assessments">
       <ReportListToolbar
+        framed={false}
         searchPlaceholder={tr("Search test number, revision or name…")}
         search={table.searchQuery}
         onSearch={(v) => { table.setSearchQuery(v); table.setCurrentPage(1); }}
@@ -195,6 +194,7 @@ export function TrainingAssessmentListView() {
           }
         />
       </ReportListToolbar>
+      </WaitingTabsFrame>
       {rowMenu.node}
       {preview && (
         <AssessmentPreviewModal

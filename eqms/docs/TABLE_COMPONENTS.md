@@ -107,7 +107,6 @@ import { TableMarkup } from "@/components/ui/table";
 | `src/features/security-authorization/lifecycle-policies/components/ActionStatusMatrix.tsx` | TableMarkup |
 | `src/features/security-authorization/lifecycle-policies/views/ActorPickerModal.tsx` | TableMarkup |
 | `src/features/security-authorization/lifecycle-policies/views/EngineHealthTab.tsx` | TableMarkup |
-| `src/features/security-authorization/lifecycle-policies/views/RelationDefinitionsTab.tsx` | TableMarkup |
 | `src/features/security-authorization/lifecycle-policies/views/StateCapabilitiesView.tsx` | TableMarkup |
 | `src/features/security-authorization/lifecycle-policies/views/WorkflowRolesView.tsx` | TableMarkup |
 | `src/features/security-authorization/lifecycle-policies/views/WorkflowTransitionsView.tsx` | TableMarkup |

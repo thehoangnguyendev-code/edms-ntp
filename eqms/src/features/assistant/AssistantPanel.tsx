@@ -274,11 +274,14 @@ export const AssistantPanel: React.FC<{ open: boolean; side?: boolean; onClose: 
     setExportFailed(false);
     setFinding(false);
     setEditAsked(null);
+    const request = ++sequence.current;
     try {
-      sequence.current += 1;
-      show(await assistantApi.turns(id));
+      const stored = await assistantApi.turns(id);
+      if (request !== sequence.current) return;
+      show(stored);
       setConversationId(id);
     } catch {
+      if (request !== sequence.current) return;
       setOpenFailed(true);
     }
     setView("chat");

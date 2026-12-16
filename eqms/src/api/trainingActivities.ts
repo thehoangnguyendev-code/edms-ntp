@@ -24,6 +24,8 @@ export interface TrainingActivitySummary {
   paperMethod?: string | null;
   vendorRef?: string | null;
   status: TrainingActivityStatus;
+  /** Both approvers have signed the content: a Pending Approval activity is then waiting only for Notify. */
+  contentApproved?: boolean;
   dueDate?: string | null;
   documentNumber?: string | null; documentLabel?: string | null;
   revisionNumber?: string | null;
@@ -181,6 +183,10 @@ export interface TrainingCapabilities {
   startTraining?: boolean;
   /** Codes of what still stops Start Training (empty when ready). */
   startBlockers?: string[];
+  /** Names of the trainers whose account is not Active: Start Training asks why the training goes on. */
+  startWarnings?: string[];
+  /** The trainer of a notified session may be changed. */
+  changeTrainer?: boolean;
   /** Send the invitations again to the people the last batch did not reach. */
   resendNotifications?: boolean;
 }
@@ -265,7 +271,7 @@ export const trainingActivitiesApi = {
   impactLines: async (id: string) => (await apiClient.get<TrainingActivityDepartmentLine[]>(`/training/activities/${id}/impact-lines`)).data,
   overview: async (id: string, params: { sessionId?: string; participantContext?: boolean } = {}) =>
     (await apiClient.get<TrainingActivityDetail>(`/training/activities/${id}/overview`, { params })).data,
-  participantPage: async (id: string, params: { sessionId?: string; group: string; search?: string; page: number; limit: number; sortBy?: string; sortDirection?: "asc" | "desc" }) =>
+  participantPage: async (id: string, params: { sessionId?: string; group: string; search?: string; attendance?: string; page: number; limit: number; sortBy?: string; sortDirection?: "asc" | "desc" }) =>
     (await apiClient.get<TrainingPage<TrainingParticipant>>(`/training/activities/${id}/participants`, { params })).data,
   create: (body: { departmentId?: string; kind: TrainingKind; kindReason?: string; externalType?: string; dueDate?: string; remarks?: string; trainingUnitName?: string; vendorRef?: string }) =>
     command("/training/activities", body),
@@ -291,7 +297,9 @@ export const trainingActivitiesApi = {
     command(`/training/activities/${id}/confirm-content`, { step, signatureToken }),
   notify: (id: string, version: number, signatureToken: string) => command(`/training/activities/${id}/notify`, { version, signatureToken }),
   resendNotifications: (id: string) => command(`/training/activities/${id}/resend-notifications`, {}),
-  startTraining: (id: string, version: number, signatureToken: string) => command(`/training/activities/${id}/start-training`, { version, signatureToken }),
+  startTraining: (id: string, version: number, signatureToken: string, reason?: string) => command(`/training/activities/${id}/start-training`, { version, signatureToken, reason }),
+  changeTrainer: async (sessionId: string, body: { trainerUserId?: string; externalTrainerName?: string; reason: string }) =>
+    (await apiClient.post<TrainingActivityDetail>(`/training/sessions/${sessionId}/trainer`, body)).data,
   finishTraining: (id: string, version: number, signatureToken: string) => command(`/training/activities/${id}/finish-training`, { version, signatureToken }),
   sendAttendanceList: (id: string, version: number, signatureToken: string) => command(`/training/activities/${id}/send-attendance-list`, { version, signatureToken }),
   /** `completionDate` (yyyy-MM-dd) and `reason`: Document Control puts another actual completion date than the day of the last session (SOP.0001 5.3.3). */
@@ -531,7 +539,7 @@ export interface TrainingComplianceSummary {
 export interface TrainingComplianceSummaryPosition { id: string; /** Given when every department is counted. */ departmentName?: string; name: string; people: number; required: number; ok: number; missing: number; updateNeeded: number; due: number; percentTrained: number | null }
 export interface TrainingGapTraining { id: string; code?: string | null; title: string; people: number; missing: number; updateNeeded: number; due: number }
 export interface TrainingGapTrainings { data: TrainingGapTraining[]; matrixVersionNo?: number; matrixEffectiveAt?: string | null; generatedAt?: string }
-export interface TrainingGap { pid: string; fullName: string; avatar?: string | null; employeeCode?: string | null; positionName?: string | null; title: string; code?: string | null; annualRequired: boolean; lastDone?: string | null; status: "MISSING" | "UPDATE_NEEDED" | "DUE" | "OK"; lastRevision?: string | null; requiredRevision?: string | null; /** Started in the last days that Training Properties allows. */ isNew?: boolean; /** Holds no Work Position: only the rows for all employees apply. */ noRole?: boolean; allEmployees?: boolean; /** The Department that gives the training. */ unitName?: string | null; tname?: string | null; dnum?: string | null }
+export interface TrainingGap { pid: string; fullName: string; avatar?: string | null; employeeCode?: string | null; positionName?: string | null; title: string; code?: string | null; annualRequired: boolean; lastDone?: string | null; status: "MISSING" | "UPDATE_NEEDED" | "DUE" | "OK"; lastRevision?: string | null; requiredRevision?: string | null; /** Started in the last days that Training Properties allows. */ isNew?: boolean; /** Holds no Work Position: only the rows for all employees apply. */ noRole?: boolean; /** The account is Suspended (away): listed, but not at work. */ suspended?: boolean; allEmployees?: boolean; /** The Department that gives the training. */ unitName?: string | null; tname?: string | null; dnum?: string | null }
 /** A session of a planned training activity that covers a training. */
 export interface TrainingPlannedSession { activityId: string; trainingNumber: string; trainingTopics: string; kind: string; status: string; sessionId: string; sessionNo: number; scheduledOn?: string | null; canAdd: boolean; participants: number }
 export interface TrainingScanBatchResult {
@@ -773,6 +781,8 @@ export const trainingReviewsApi = {
   /** The people of the Closer filter. */
   closers: async () => (await apiClient.get<{ data: { id: string; fullName: string }[] }>("/training/personnel-reviews/closers")).data.data,
   list: async (params: Record<string, string | number | boolean | undefined>) => (await apiClient.get<TrainingPage<TrainingPersonnelReviewSummary>>("/training/personnel-reviews", { params })).data,
+  /** How many reviews are ready and wait for the signed-in person to close them. */
+  waitingCount: async () => (await apiClient.get<TrainingPage<TrainingPersonnelReviewSummary>>("/training/personnel-reviews", { params: { waitingForMe: true, page: 1, limit: 1 } })).data.pagination.total,
   get: async (id: string) => (await apiClient.get<TrainingPersonnelReview>(`/training/personnel-reviews/${id}`)).data,
   create: async (body: { personUserId: string; kind: string; eventDate: string; absenceFrom?: string; absenceTo?: string; departmentTo?: string; note?: string; jobRoleIds?: string[]; assigneeUserId?: string }) =>
     (await apiClient.post<TrainingPersonnelReview>("/training/personnel-reviews", body)).data,
@@ -1425,6 +1435,7 @@ const ERROR_TEXT: Record<string, string> = {
   TRAINING_COMPARE_SAME_MATRIX: "Choose two different versions to compare.",
   TRAINING_COPY_TYPE_INVALID: "This kind of record cannot be sent as a copy.",
   TRAINING_DATE_INVALID: "The date is not valid. Use dd/MM/yyyy.",
+  TRAINING_DATE_OUT_OF_RANGE: "The year is out of range. Use a year from 2000 to ten years from now.",
   TRAINING_DATE_RANGE_INVALID: "The first date must not be after the second date.",
   TRAINING_DATE_REQUIRED: "Choose a date.",
   TRAINING_DEPARTMENT_CODE_INVALID: "The department code is not valid.",

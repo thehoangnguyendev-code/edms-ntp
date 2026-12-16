@@ -259,6 +259,7 @@ public class SystemConfigurationService {
         validateMobileFilterLayout(nextGeneral);
         validateAssistantScanStyle(nextGeneral);
         validateSidebarLayout(nextGeneral);
+        validateNavigationProgress(nextGeneral);
         validateLoginLayout(nextGeneral);
         validateLoginCarousel(nextGeneral);
         for (String slideVideo : loginCarouselVideoIds(nextGeneral)) {
@@ -498,7 +499,8 @@ public class SystemConfigurationService {
                 mobileFilterLayout(appearance),
                 assistantScanStyle(appearance),
                 ButtonAppearancePolicy.publicValue(appearance),
-                sidebarLayout(appearance)
+                sidebarLayout(appearance),
+                appearance != null && appearance.path("headerNavigationProgress").booleanValue()
         );
     }
 
@@ -864,6 +866,13 @@ public class SystemConfigurationService {
         JsonNode layout = appearance == null ? null : appearance.get("trainingMaterialsLayout");
         if (layout != null && !layout.isNull() && (!layout.isTextual() || !TRAINING_MATERIALS_LAYOUTS.contains(layout.asText()))) {
             throw new IllegalArgumentException("trainingMaterialsLayout must be one of " + TRAINING_MATERIALS_LAYOUTS);
+        }
+    }
+
+    static void validateNavigationProgress(JsonNode general) {
+        JsonNode value = general == null ? null : general.path("appearance").get("headerNavigationProgress");
+        if (value != null && !value.isBoolean()) {
+            throw new IllegalArgumentException("headerNavigationProgress must be true or false");
         }
     }
 

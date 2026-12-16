@@ -197,7 +197,7 @@ public class TrainingActivityService {
             where.append(" and (eqms_fold(t.training_number) like eqms_fold(?) escape '\\' or eqms_fold(training_activity_topics(t.id)) like eqms_fold(?) escape '\\' or eqms_fold(coalesce(t.document_number,'')) like eqms_fold(?) escape '\\' or eqms_fold(coalesce(cu.full_name,'')) like eqms_fold(?) escape '\\' or eqms_fold(coalesce(d.name,'')) like eqms_fold(?) escape '\\' or exists (select 1 from training_sessions s left join app_users tu on tu.id = s.trainer_user_id left join training_session_topics st on st.session_id = s.id where s.activity_id = t.id and (eqms_fold(coalesce(st.topic_text,'')) like eqms_fold(?) escape '\\' or eqms_fold(coalesce(tu.full_name,'')) like eqms_fold(?) escape '\\' or eqms_fold(coalesce(s.external_trainer_name,'')) like eqms_fold(?) escape '\\')))");
             args.add(like); args.add(like); args.add(like); args.add(like); args.add(like); args.add(like); args.add(like); args.add(like);
         }
-        if (extra.waitingForMe()) { where.append(" and ").append(TrainingWaiting.activity("t.id")); args.add(actor.getId()); args.add(actor.getId()); }
+        if (extra.waitingForMe()) { where.append(" and ").append(TrainingWaiting.activity("t.id")); for (int i = 0; i < 4; i++) args.add(actor.getId()); }
         if (status != null && !status.isBlank()) { where.append(" and t.status = ?"); args.add(status); }
         if (kind != null && !kind.isBlank()) { where.append(" and t.kind = ?"); args.add(kind); }
         if (departmentId != null) { where.append(" and t.organizer_department_id = ?"); args.add(departmentId); }
@@ -250,7 +250,8 @@ public class TrainingActivityService {
                    (select min(s.scheduled_on) from training_sessions s where s.activity_id = t.id) as scheduled_from,
                    (select max(s.scheduled_on) from training_sessions s where s.activity_id = t.id) as scheduled_to,
                    (select bool_or(s.delivery_mode <> 'ELECTRONIC') from training_sessions s where s.activity_id = t.id) as on_paper,
-                   t.training_unit_name, t.external_type, cu.full_name as created_by_name
+                   t.training_unit_name, t.external_type, cu.full_name as created_by_name,
+                   exists (select 1 from training_active_confirmations c where c.activity_id = t.id and c.kind = 'CONTENT_APPROVED') as content_approved
               from training_activities t join departments d on d.id = t.organizer_department_id left join app_users cu on cu.id = t.created_by
             """ + where + " order by " + column + " " + direction + ", t.training_number desc limit ? offset ?", pageArgs.toArray());
         Map<String, Object> result = new LinkedHashMap<>();
@@ -462,6 +463,16 @@ public class TrainingActivityService {
     @Transactional(readOnly = true)
     public com.eqms.dto.user.PageResponse<Map<String, Object>> participantPage(UserAccount actor, UUID id, UUID sessionId,
             String group, String search, int page, int limit, String sortBy, String sortDirection) {
+        return participantPage(actor, id, sessionId, group, search, page, limit, sortBy, sortDirection, null);
+    }
+
+    /**
+     * The same page with one more filter for the single list of the people of an activity: the attendance (PRESENT took part or read, ABSENT is away or planned away, WAITING is invited and
+     * not away). The search reads the name, the employee ID and the department; every value is bound, never joined into the SQL.
+     */
+    @Transactional(readOnly = true)
+    public com.eqms.dto.user.PageResponse<Map<String, Object>> participantPage(UserAccount actor, UUID id, UUID sessionId,
+            String group, String search, int page, int limit, String sortBy, String sortDirection, String attendance) {
         visible(actor, id);
         String key = group == null ? "ALL" : group.toUpperCase(Locale.ROOT);
         if (!Set.of("ALL", "EMPLOYEES", "ABSENT", "OUTSIDE").contains(key)) throw new IllegalArgumentException("TRAINING_PARTICIPANT_GROUP_INVALID");
@@ -472,10 +483,18 @@ public class TrainingActivityService {
         if (key.equals("EMPLOYEES")) where += " and p.person_user_id is not null and not " + away;
         if (key.equals("ABSENT")) where += " and p.person_user_id is not null and " + away;
         if (key.equals("OUTSIDE")) where += " and p.person_user_id is null";
+        String presence = attendance == null || attendance.isBlank() ? "" : attendance.trim().toUpperCase(Locale.ROOT);
+        switch (presence) {
+            case "" -> { }
+            case "PRESENT" -> where += " and p.state in ('ATTENDED','ONLINE','READ_CONFIRMED')";
+            case "ABSENT" -> where += " and " + away;
+            case "WAITING" -> where += " and p.state = 'INVITED' and nullif(p.planned_absence,'') is null";
+            default -> throw new IllegalArgumentException("TRAINING_PARTICIPANT_ATTENDANCE_INVALID");
+        }
         if (search != null && !search.isBlank()) {
-            where += " and (eqms_fold(coalesce(p.full_name,'')) like eqms_fold(?) escape '\\' or eqms_fold(coalesce(p.employee_code,'')) like eqms_fold(?) escape '\\')";
+            where += " and (eqms_fold(coalesce(p.full_name,'')) like eqms_fold(?) escape '\\' or eqms_fold(coalesce(p.employee_code,'')) like eqms_fold(?) escape '\\' or eqms_fold(coalesce(p.department,'')) like eqms_fold(?) escape '\\')";
             String needle = "%" + escapeLike(search.trim().toLowerCase(Locale.ROOT)) + "%";
-            args.add(needle); args.add(needle);
+            args.add(needle); args.add(needle); args.add(needle);
         }
         Long total = jdbc.queryForObject("select count(*) from training_participants p where p.activity_id=?" + where, Long.class, args.toArray());
         int safePage = Math.max(1, page), size = Math.max(1, Math.min(100, limit));
@@ -705,7 +724,7 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
     /** The buttons follow the decision of the Hybrid engine (EngineCapabilities); the keys that name no action stay as the hints were. */
     private Map<String, Object> withEngine(UserAccount actor, Map<String, Object> row, Map<String, Object> caps) {
         return engineCapabilities == null ? caps : engineCapabilities.apply(actor, "TRAINING_ACTIVITY", (UUID) row.get("id"), caps,
-                Map.of(), Map.ofEntries(Map.entry("edit", "UPDATE"), Map.entry("planSessions", "ADD_SESSION"), Map.entry("addParticipants", "ADD_PARTICIPANTS"), Map.entry("confirmList", "CONFIRM_LIST"), Map.entry("notify", "NOTIFY"), Map.entry("startTraining", "START_TRAINING"), Map.entry("sendAttendanceList", "SEND_ATTENDANCE_LIST"), Map.entry("finishTraining", "FINISH"), Map.entry("confirmCompletion", "CONFIRM_COMPLETION"), Map.entry("reopenContent", "REOPEN_CONTENT"), Map.entry("submitForApproval", "SUBMIT_FOR_APPROVAL"), Map.entry("cancel", "CANCEL"), Map.entry("addSupplementary", "SUPPLEMENTARY")));
+                Map.of(), Map.ofEntries(Map.entry("edit", "UPDATE"), Map.entry("planSessions", "ADD_SESSION"), Map.entry("addParticipants", "ADD_PARTICIPANTS"), Map.entry("confirmList", "CONFIRM_LIST"), Map.entry("notify", "NOTIFY"), Map.entry("startTraining", "START_TRAINING"), Map.entry("sendAttendanceList", "SEND_ATTENDANCE_LIST"), Map.entry("finishTraining", "FINISH"), Map.entry("confirmCompletion", "CONFIRM_COMPLETION"), Map.entry("reopenContent", "REOPEN_CONTENT"), Map.entry("submitForApproval", "SUBMIT_FOR_APPROVAL"), Map.entry("cancel", "CANCEL"), Map.entry("addSupplementary", "SUPPLEMENTARY"), Map.entry("changeTrainer", "CHANGE_TRAINER")));
     }
 
     private Map<String, Object> capabilities(UserAccount actor, Map<String, Object> activity) {
@@ -746,6 +765,8 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         // Start Training (owner decision 2026-11-23): from Notified, with a signature, once the preparation is done and the tests are printed; a self-reading only activity starts when its readings are verified
         caps.put("startTraining", conduct && "NOTIFIED".equals(status) && !selfReadingOnly(activityId));
         caps.put("startBlockers", "NOTIFIED".equals(status) ? startBlockers(activity) : List.of());
+        caps.put("startWarnings", "NOTIFIED".equals(status) ? inactiveTrainers(activityId) : List.of());
+        caps.put("changeTrainer", organize && "NOTIFIED".equals(status) && !externalKind);
         // Send the invitations again to the people the last batch did not reach
         caps.put("resendNotifications", organize && "NOTIFIED".equals(status) && ((Number) invitationProgressOrZero(activityId)).intValue() > 0);
         caps.put("recordAttendance", conduct && "IN_PROGRESS".equals(status));
@@ -897,6 +918,15 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
 
     // ------------------------------------------------------------------------------------------------------------------------------ creating and planning
 
+    /** A year outside 2000 .. ten years ahead is a typing mistake (0001, 9999); refused wherever a training date is typed (owner 2026-12-16). */
+    static void requireSensibleDate(LocalDate date, LocalDate today) {
+        if (date != null && (date.getYear() < 2000 || date.getYear() > today.getYear() + 10)) throw new IllegalArgumentException("TRAINING_DATE_OUT_OF_RANGE");
+    }
+
+    private static void requireSensibleDate(LocalDate date) {
+        requireSensibleDate(date, LocalDate.now(TrainingNumberService.ZONE));
+    }
+
     @Transactional
     public Map<String, Object> create(UserAccount actor, CreateRequest request) {
         access.require(actor, "training.activity.organize");
@@ -907,6 +937,7 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         if ("EXTERNAL".equals(request.kind()) && (request.externalType() == null || !Set.of("ACTIVE", "PASSIVE").contains(request.externalType()))) throw new IllegalArgumentException("TRAINING_EXTERNAL_TYPE_REQUIRED");
         boolean external = "EXTERNAL".equals(request.kind());
         String unit = blankToNull(request.trainingUnitName());
+        requireSensibleDate(request.dueDate());
         if (external && unit == null) throw new IllegalArgumentException("TRAINING_UNIT_REQUIRED");
         if ((unit != null && unit.length() > 255) || (request.vendorRef() != null && request.vendorRef().trim().length() > 120)) throw new IllegalArgumentException("TRAINING_UNIT_REQUIRED");
         UUID department = request.departmentId() != null ? request.departmentId() : access.departmentOf(actor);
@@ -965,6 +996,8 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         // who may do this (the permission to organize and the department of the activity) is decided by the Hybrid engine (TrainingShadow, TRAINING_ACTIVITY / TRAINING_PARTICIPANT)
         Map<String, Object> activity = lockedUnderEngine(id);
         requireVersion(activity, request == null ? null : request.version());
+        // a stored date is not judged again, so an old record can still get remarks
+        if (request.dueDate() != null && !request.dueDate().toString().equals(String.valueOf(activity.get("due_date")))) requireSensibleDate(request.dueDate());
         // The remarks do not touch the training or its record, so they stay open until the activity is completed; the title, due date and training unit are fixed once it is notified.
         requireStatus(activity, "PLANNED", "IN_PROGRESS", "PENDING_QA_CONFIRMATION");
         if (!"PLANNED".equals(activity.get("status"))) {
@@ -1004,6 +1037,7 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         // who may do this (the permission to organize and the department of the activity) is decided by the Hybrid engine (TrainingShadow, TRAINING_ACTIVITY / TRAINING_PARTICIPANT)
         Map<String, Object> activity = lockedUnderEngine(id);
         requireStatus(activity, "PLANNED");
+        if (request != null) requireSensibleDate(request.scheduledOn());
         boolean externalActivity = "EXTERNAL".equals(activity.get("kind"));
         if (request == null || (!externalActivity && (request.method() == null || request.assessmentMethod() == null))) throw new IllegalArgumentException("TRAINING_SESSION_INVALID");
         if (externalActivity && (request.method() != null || request.assessmentMethod() != null || request.trainerUserId() != null)) throw new IllegalArgumentException("TRAINING_SESSION_INVALID");
@@ -1725,11 +1759,69 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         requireStatus(activity, "NOTIFIED");
         List<String> blockers = startBlockers(activity);
         if (!blockers.isEmpty()) throw new ResponseStatusException(HttpStatus.CONFLICT, blockers.get(0));
+        // a trainer whose account is not Active any more does not stop the training, but the person who starts it says why (TRAINING-OPEN-QUESTIONS-2026-12-16, Q6)
+        List<String> away = inactiveTrainers(id);
+        String why = request == null || request.reason() == null ? "" : request.reason().trim();
+        if (!away.isEmpty() && why.isEmpty()) throw new IllegalArgumentException("TRAINING_REASON_REQUIRED");
         sign(actor, activity, "TRAINING_SESSION_STARTED", request);
         // the related documents the trainees are going to read, and the revision of each, are written down today (DEC-TRAINING-2026-11-25-6)
         int frozen = documents.freeze(id, "START");
-        transition(actor, activity, "IN_PROGRESS", "TRAINING_STARTED", "Training started" + (frozen > 0 ? "; " + frozen + " related document(s) written down as read in this training" : ""));
+        transition(actor, activity, "IN_PROGRESS", "TRAINING_STARTED", "Training started" + (frozen > 0 ? "; " + frozen + " related document(s) written down as read in this training" : "")
+                + (away.isEmpty() ? "" : "; trainer account not active: " + String.join(", ", away) + ". Reason: " + why));
         return get(actor, id);
+    }
+
+    /** The trainers of the planned sessions whose account is not Active. */
+    private List<String> inactiveTrainers(UUID activityId) {
+        return jdbc.queryForList("""
+                select distinct u.full_name from training_sessions s join app_users u on u.id = s.trainer_user_id
+                 where s.activity_id = ? and s.status = 'PLANNED' and u.status <> 'Active' order by u.full_name
+                """, String.class, activityId);
+    }
+
+    public record ChangeTrainerRequest(UUID trainerUserId, String externalTrainerName, String reason) {}
+
+    /**
+     * Changes only the trainer of a session of a notified training (TRAINING-OPEN-QUESTIONS-2026-12-16, Q6); the rest of the plan stays locked (DEC-TRAINING-2026-11-23). With a reason; the new
+     * trainer meets the same conditions as before; the trainers are told as at the notice.
+     */
+    @Transactional
+    public Map<String, Object> changeTrainer(UserAccount actor, UUID sessionId, ChangeTrainerRequest request) {
+        return shadow.around(actor, TYPE, (UUID) session(sessionId).get("activity_id"), "CHANGE_TRAINER", false, () -> changeTrainerInner(actor, sessionId, request));
+    }
+
+    private Map<String, Object> changeTrainerInner(UserAccount actor, UUID sessionId, ChangeTrainerRequest request) {
+        Map<String, Object> session = session(sessionId);
+        Map<String, Object> activity = lockedUnderEngine((UUID) session.get("activity_id"));
+        UUID activityId = (UUID) activity.get("id");
+        requireStatus(activity, "NOTIFIED");
+        if (!"PLANNED".equals(session.get("status")) || !TrainingSessionState.notStarted(session)) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_SESSION_STARTED");
+        if (request == null || request.reason() == null || request.reason().isBlank()) throw new IllegalArgumentException("TRAINING_REASON_REQUIRED");
+        String external = blankToNull(request.externalTrainerName());
+        if ("EXTERNAL".equals(activity.get("kind")) || (request.trainerUserId() == null) == (external == null)) throw new IllegalArgumentException("TRAINING_TRAINER_REQUIRED");
+        if (request.trainerUserId() != null) {
+            UserAccount trainer = users.findById(request.trainerUserId()).orElseThrow(() -> new IllegalArgumentException("TRAINING_TRAINER_NOT_FOUND"));
+            if (trainer.getStatus() != UserStatus.Active) throw new IllegalArgumentException("TRAINING_TRAINER_NOT_FOUND");
+            Integer onList = jdbc.queryForObject("select count(*) from training_participants where session_id=? and person_user_id=?", Integer.class, sessionId, request.trainerUserId());
+            if (onList != null && onList > 0) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_TRAINER_IS_PARTICIPANT");
+        }
+        String before = trainerName((UUID) session.get("trainer_user_id"), (String) session.get("external_trainer_name"));
+        String after = trainerName(request.trainerUserId(), external);
+        if (java.util.Objects.equals(session.get("trainer_user_id"), request.trainerUserId()) && java.util.Objects.equals(blankToNull((String) session.get("external_trainer_name")), external)) {
+            throw new IllegalArgumentException("TRAINING_SESSION_UNCHANGED");
+        }
+        Integer open = jdbc.queryForObject("select count(*) from training_trainer_exceptions where session_id=? and status in ('PENDING','APPROVED')", Integer.class, sessionId);
+        if (open != null && open > 0) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_TRAINER_EXCEPTION_OPEN");
+        jdbc.update("update training_sessions set trainer_user_id=?, external_trainer_name=?, version=version+1 where id=?", request.trainerUserId(), external, sessionId);
+        // throwing here takes the change back
+        if (!trainers.cleared(sessionId)) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_TRAINER_NOT_QUALIFIED");
+        store.event(TrainingStore.OBJECT_ACTIVITY, activityId, activityId, "SESSION_CHANGED", Map.of("sessionNo", session.get("session_no"), "changes", 1), actor.getId());
+        store.auditActivity(actor, activity, "TRAINING_SESSION_UPDATED", null, null,
+                "Trainer of session " + session.get("session_no") + " changed after the notice. Reason: " + request.reason().trim(),
+                List.of(new com.eqms.dto.audittrail.AuditTrailChangeResponse("Component", null, "Training Session (Session " + session.get("session_no") + ")"),
+                        new com.eqms.dto.audittrail.AuditTrailChangeResponse("Session " + session.get("session_no") + " Trainer", before, after)));
+        noticeTrainers(actor, activity);
+        return get(actor, activityId);
     }
 
     /** What still stops Start Training: the same rules the server applies, as stable codes the screen can show. */
@@ -2031,6 +2123,7 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         requireStatus(activity, "PLANNED", "NOTIFIED", "IN_PROGRESS");
         if (request == null || request.reason() == null || request.reason().isBlank()) throw new IllegalArgumentException("TRAINING_REASON_REQUIRED");
         if (request.newDate() == null) throw new IllegalArgumentException("TRAINING_DATE_REQUIRED");
+        requireSensibleDate(request.newDate());
         if (!TrainingSessionState.notStarted(session)) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_ACTIVITY_INVALID_TRANSITION");
         // The number is kept; the postponement is a recorded event with the reason and both dates (SOP, TR-04).
         jdbc.update("update training_sessions set scheduled_on=?, postpone_reason=?, version=version+1 where id=?", request.newDate(), request.reason().trim(), sessionId);
@@ -2114,7 +2207,7 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         if (!"SELF_READING".equals(session.get("method")) && !TrainingSessionState.started(session)) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_SESSION_NOT_HELD");
         if (!"INVITED".equals(participant.get("state"))) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_ATTENDANCE_ALREADY");
         if ("ABSENT".equals(request.state()) && (request.absenceReason() == null || request.absenceReason().isBlank())) throw new IllegalArgumentException("TRAINING_REASON_REQUIRED");
-        if (participant.get("person_user_id") != null && participant.get("person_user_id").equals(actor.getId())) throw new IllegalArgumentException(TrainingApprovalService.SEGREGATION);
+        if (participant.get("person_user_id") != null && participant.get("person_user_id").equals(actor.getId())) throw new TrainingSegregationException(TrainingApprovalService.SEGREGATION, actor, TrainingStore.OBJECT_ACTIVITY, activity.get("training_number"), (UUID) activity.get("id"), "recording their own attendance");
         // An external training has no score: the person who attended has completed it. So has a person who takes no assessment (trainer, attends only, listed only).
         String result = resultOnAttendance(activity, participant, request.state());
         jdbc.update("update training_participants set state=?, absence_reason=?, result=?, version=version+1 where id=?", request.state(),
@@ -2158,9 +2251,14 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
                 request.state(), "ABSENT".equals(request.state()) ? reason : null, result, participantId);
         store.event(TrainingStore.OBJECT_ACTIVITY, (UUID) activity.get("id"), (UUID) activity.get("id"), "ATTENDANCE_CORRECTED",
                 Map.of("participant", String.valueOf(participant.get("full_name")), "from", before, "to", request.state(), "reason", reason, "was", String.valueOf(participant.get("sign_mode"))), actor.getId());
-        store.auditActivity(actor, activity, "TRAINING_ATTENDANCE_CORRECTED", before, request.state(), participant.get("full_name") + " (was " + participant.get("sign_mode") + "): " + reason,
+        store.auditActivity(actor, activity, "TRAINING_ATTENDANCE_CORRECTED", before, request.state(), attendanceCorrectionComment(String.valueOf(participant.get("full_name")), before, reason),
                 com.eqms.util.AuditChanges.with("Reason", reason, com.eqms.util.AuditChanges.of("Participant",null,participant.get("full_name")), com.eqms.util.AuditChanges.of("Previous Sign Mode",null,participant.get("sign_mode"))));
         return get(actor, (UUID) activity.get("id"));
+    }
+
+    /** The comment of the audit record of a corrected attendance: who, the attendance that is replaced, and why. */
+    static String attendanceCorrectionComment(String person, String before, String reason) {
+        return person + " (was " + before + "): " + reason;
     }
 
     /** What the result of a person is once the attendance is recorded: a person who takes no assessment (or an external training) is done; the others wait for their score. */
@@ -2190,7 +2288,7 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         if (request == null || request.role() == null || !PARTICIPATION_ROLES.contains(request.role())) throw new IllegalArgumentException("TRAINING_PARTICIPATION_INVALID");
         Map<String, Object> session = session((UUID) p.get("session_id"));
         if ("EXTERNAL".equals(activity.get("kind")) || "SELF_READING".equals(session.get("method"))) throw new IllegalArgumentException("TRAINING_PARTICIPATION_NOT_APPLICABLE");
-        if (p.get("person_user_id") != null && p.get("person_user_id").equals(actor.getId())) throw new IllegalArgumentException(TrainingApprovalService.SEGREGATION);
+        if (p.get("person_user_id") != null && p.get("person_user_id").equals(actor.getId())) throw new TrainingSegregationException(TrainingApprovalService.SEGREGATION, actor, TrainingStore.OBJECT_ACTIVITY, activity.get("training_number"), (UUID) activity.get("id"), "changing their own part in the training");
         String before = String.valueOf(p.get("participation_role"));
         boolean trainee = "TRAINEE".equals(request.role());
         String reason = trainee || request.reason() == null || request.reason().isBlank() ? null : request.reason().trim();
@@ -2226,7 +2324,7 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         requireStatus(activity, "IN_PROGRESS");
         // Once the trainer has finished the training the results are written in the list and signed: they are not changed any more (a retraining is a supplementary training).
         if (activity.get("results_finished_at") != null) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_ALREADY_FINISHED");
-        if (participant.get("person_user_id") != null && participant.get("person_user_id").equals(actor.getId())) throw new IllegalArgumentException("TRAINING_ASSESSMENT_SELF");
+        if (participant.get("person_user_id") != null && participant.get("person_user_id").equals(actor.getId())) throw new TrainingSegregationException("TRAINING_ASSESSMENT_SELF", actor, TrainingStore.OBJECT_ACTIVITY, activity.get("training_number"), (UUID) activity.get("id"), "recording their own assessment");
         String state = String.valueOf(participant.get("state"));
         if (!"ATTENDED".equals(state) && !"ONLINE".equals(state)) throw new IllegalArgumentException("TRAINING_PARTICIPANT_NOT_ELIGIBLE");
         if ("PASSED".equals(participant.get("result"))) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_RESULT_ALREADY_PASSED");
@@ -2252,10 +2350,20 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         if ("FAILED".equals(result)) suspensions.raise(actor, activity, participant, percent);
         else suspensions.clearOnPass(actor, activity, participant);
         store.auditActivity(actor, activity, "TRAINING_ASSESSMENT_RECORDED", null, result, participant.get("full_name") + ": " + percent + "% (pass mark " + pass + "%), attempt " + attempt + (part == null ? "" : ", " + part),
-                List.of(TrainingStore.change("Participant", null, participant.get("full_name")), TrainingStore.change("Attempt", null, attempt), TrainingStore.change("Part", null, part),
-                        TrainingStore.change("Score", before.get("percent") == null ? null : before.get("percent") + "%", percent + "%"), TrainingStore.change("Pass Mark", null, pass + "%"),
-                        TrainingStore.change("Result", before.get("result") == null ? null : TrainingStore.resultWords((String) before.get("result")), TrainingStore.resultWords(result))));
+                java.util.stream.Stream.concat(java.util.stream.Stream.of(TrainingStore.change("Participant", null, participant.get("full_name")), TrainingStore.change("Attempt", null, attempt), TrainingStore.change("Part", null, part),
+                        TrainingStore.change("Pass Mark", null, pass + "%")), assessmentChanges(before, percent, result).stream()).toList());
         return get(actor, (UUID) activity.get("id"));
+    }
+
+    /**
+     * The score and result of one attempt, with those of the attempt before when they differ. When they are the same no old value is given, so that the attempt's own score is still written
+     * (the Audit Trail drops a line whose old and new value are equal; owner 2026-12-16).
+     */
+    static List<com.eqms.dto.audittrail.AuditTrailChangeResponse> assessmentChanges(Map<String, Object> before, BigDecimal percent, String result) {
+        String score = percent + "%", words = TrainingStore.resultWords(result);
+        String oldScore = before.get("percent") == null ? null : before.get("percent") + "%";
+        String oldWords = before.get("result") == null ? null : TrainingStore.resultWords((String) before.get("result"));
+        return List.of(TrainingStore.change("Score", score.equals(oldScore) ? null : oldScore, score), TrainingStore.change("Result", words.equals(oldWords) ? null : oldWords, words));
     }
 
     /** Self-reading: the person confirms having read and understood, with a signature (TR-16). Only for the person's own row. */
@@ -2385,7 +2493,7 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         List<Map<String, Object>> settled = rows.stream().filter(r -> !notSigned.contains(r.get("department_id") == null ? new UUID(0, 0) : (UUID) r.get("department_id"))).toList();
         if (settled.isEmpty()) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_SELF_READING_NOT_ALL_SIGNED");
         rows = settled;
-        if (rows.stream().anyMatch(r -> actor.getId().equals(r.get("person_user_id")))) throw new IllegalArgumentException(TrainingApprovalService.SEGREGATION);
+        if (rows.stream().anyMatch(r -> actor.getId().equals(r.get("person_user_id")))) throw new TrainingSegregationException(TrainingApprovalService.SEGREGATION, actor, TrainingStore.OBJECT_ACTIVITY, activity.get("training_number"), (UUID) activity.get("id"), "confirming a self-reading list that holds their own name");
         UUID signature = sign(actor, activity, "TRAINING_READ_VERIFIED", request);
         for (Map<String, Object> row : rows) jdbc.update("update training_participants set result='PASSED', version=version+1 where id=?", row.get("id"));
         // A self-reading has no roll-call that starts its session, so the day it was done is the day the head confirmed it: without that day the training records of the people are not written
@@ -3027,6 +3135,7 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         requireStatus(activity, "PLANNED");
         if (!TrainingSessionState.notStarted(session)) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_SESSION_STARTED");
         if (request == null || request.reason() == null || request.reason().isBlank()) throw new IllegalArgumentException("TRAINING_REASON_REQUIRED");
+        requireSensibleDate(request.scheduledOn());
         boolean externalActivity = "EXTERNAL".equals(activity.get("kind"));
         if (externalActivity && request.trainerUserId() != null) throw new IllegalArgumentException("TRAINING_SESSION_INVALID");
         if (request.trainerUserId() != null) {

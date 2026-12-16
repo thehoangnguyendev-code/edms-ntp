@@ -1,5 +1,5 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -66,6 +66,40 @@ beforeEach(() => {
 afterEach(() => { mocks.canAudit = false; cleanup(); mocks.getUserCapabilities.mockReset(); mocks.startEdit.mockReset(); });
 
 describe("UserProfileView layout", () => {
+  it("ignores late edit permission from the previous account", async () => {
+    let finish!: (value: unknown) => void;
+    mocks.getUserCapabilities.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }))
+      .mockResolvedValue({ userId: "u2", actions: { edit: { allowed: false } } });
+    render(
+      <MemoryRouter initialEntries={["/users/u1"]}>
+        <Link to="/users/u2">Next</Link>
+        <Routes><Route path="/users/:userId" element={<UserProfileView />} /></Routes>
+      </MemoryRouter>,
+    );
+    setProfile({ user: { ...baseUser, id: "u2", fullName: "Second person" } });
+    await act(async () => { fireEvent.click(screen.getByText("Next")); });
+    expect(mocks.getUserCapabilities).toHaveBeenLastCalledWith("u2");
+    expect(screen.getByRole("heading", { name: "Second person" })).toBeTruthy();
+    await act(async () => { finish({ userId: "u1", actions: { edit: { allowed: true } } }); });
+    expect(screen.queryByRole("button", { name: "Edit Profile" })).toBeNull();
+  });
+
+  it("rejects an edit grant returned for a different user", async () => {
+    mocks.getUserCapabilities.mockResolvedValue({ userId: "u2", actions: { edit: { allowed: true } } });
+    await act(async () => { renderView(); });
+    expect(screen.getByText("personal fields")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Edit Profile" })).toBeNull();
+  });
+
+  it("keeps Back available without showing tabs or actions after a profile failure", async () => {
+    setProfile({ user: { id: "" } });
+    await act(async () => { renderView(); });
+    expect(screen.getByRole("alert").textContent).toContain("Unable to load user profile");
+    expect(screen.getByRole("button", { name: "Back" })).toBeTruthy();
+    expect(screen.queryByRole("tab")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Edit Profile" })).toBeNull();
+  });
+
   it("shows who the person is beside five tabs and opens on Personal & Identity", async () => {
     renderView();
 

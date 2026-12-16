@@ -39,6 +39,10 @@ const GROUP_LABEL: Record<string, string> = { FACTORY_GENERAL: "Whole factory", 
 /** One training review of a person: the facts, the checklist of the SOP, and the signature that closes it. */
 export function PersonnelReviewDetailView() {
   const { reviewId = "" } = useParams();
+  return <ReviewContent key={reviewId} reviewId={reviewId} />;
+}
+
+function ReviewContent({ reviewId }: { reviewId: string }) {
   const navigate = useNavigate();
   const goBack = useTrainingBack("/training-management/personnel-reviews");
   const { showToast } = useToast();

@@ -7,7 +7,7 @@ import com.eqms.dto.settings.AccessProfileRequest;
 import com.eqms.dto.settings.AccessProfileResponse;
 import com.eqms.dto.settings.SecurityChangeRequest;
 import com.eqms.service.AccessProfileService;
-import org.springframework.data.domain.Page;
+import com.eqms.dto.settings.AccessProfilePage;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -26,7 +26,7 @@ public class SecurityAccessProfileController {
     }
 
     @GetMapping
-    public Page<AccessProfileResponse> list(
+    public AccessProfilePage list(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(required = false) String search,
@@ -38,7 +38,7 @@ public class SecurityAccessProfileController {
             @RequestParam(required = false) String updatedTo,
             @RequestParam(defaultValue = "name") String sortBy,
             @RequestParam(defaultValue = "asc") String sortDir) {
-        return service.listProfiles(page, size, search, type, status, createdFrom, createdTo, updatedFrom, updatedTo, sortBy, sortDir);
+        return AccessProfilePage.from(service.listProfiles(page, size, search, type, status, createdFrom, createdTo, updatedFrom, updatedTo, sortBy, sortDir));
     }
 
     @GetMapping("/all")

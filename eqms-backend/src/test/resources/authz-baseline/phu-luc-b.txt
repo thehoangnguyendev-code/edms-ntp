@@ -210,6 +210,7 @@ training.module.view | ADMINISTRATOR, AP_BASE
 training.paper.transcribe | AP_TR_TRAINER
 training.paper.verify | AP_QA_TRAINING
 training.quality_manager | AP_QM
+training.record.approve | AP_HEAD_OF_QA_SIGNATURE
 training.record.export | AP_QA_TRAINING
 training.record.view | AP_AUDITOR, AP_PRODUCTION_MANAGER, AP_QA_MANAGER, AP_QA_TRAINING, AP_QM, AP_TR_COORD, AP_TR_HEAD, AP_TR_TRAINER
 training.record.void | AP_QA_MANAGER
@@ -217,7 +218,7 @@ training.requirement.approve | AP_QM
 training.requirement.prepare | AP_QA_TRAINING
 training.requirement.review | AP_QA_MANAGER
 training.requirement.view | AP_AUDITOR, AP_PRODUCTION_MANAGER, AP_QA_MANAGER, AP_QA_TRAINING, AP_QM, AP_TR_COORD, AP_TR_HEAD, AP_TR_TRAINER
-training.scope.all | AP_AUDITOR, AP_QA_MANAGER, AP_QA_TRAINING, AP_QM
+training.scope.all | AP_AUDITOR, AP_HEAD_OF_QA_SIGNATURE, AP_QA_MANAGER, AP_QA_TRAINING, AP_QM
 training.scope.view_all | ADMINISTRATOR, AP_AUDITOR, AP_PRODUCTION_MANAGER, AP_QA_MANAGER, AP_QA_TRAINING, AP_QM
 training.self.view | AP_BASE
 training.senior_status.view | -

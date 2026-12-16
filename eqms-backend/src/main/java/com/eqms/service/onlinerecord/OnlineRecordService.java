@@ -153,7 +153,7 @@ public class OnlineRecordService {
     // ---------------------------------------------------------------- records
 
     /** What the list is narrowed by; every value is optional. usage: IN_USE or STOPPED (the Effective revision is not the one the record was made from); anything else shows both. */
-    public record ListFilter(String search, String status, String myRole, UUID documentTypeId, UUID departmentId, LocalDate approvedFrom, LocalDate approvedTo, String usage) {}
+    public record ListFilter(String search, String status, String myRole, UUID documentTypeId, UUID departmentId, LocalDate approvedFrom, LocalDate approvedTo, String usage, boolean waitingForMe) {}
 
     private static final String LIST_FROM = " from online_records r join documents d on d.id = r.document_id"
             + " left join online_record_settings s on s.document_id = r.document_id"
@@ -170,6 +170,31 @@ public class OnlineRecordService {
     private static final String IS_MAINTAINER = "exists (select 1 from online_record_updaters m where m.record_id = r.id and m.user_id = ?)";
     /** The record is no longer used: the Effective revision is not the one it was made from. Its history stays. */
     private static final String IS_STOPPED = "(ef.revision_number is null or v1.revision_number is distinct from ef.revision_number)";
+    /** A submitted update that waits for one person (given twice): with a chain, the one whose turn it is; without, the approver of the document. Never the one who made the update. */
+    private static final String IS_MY_TURN = "w.status = 'PENDING_APPROVAL' and w.edited_by <> ? and case when r.chain_status = 'ACTIVE' then exists (select 1 from online_record_chain_steps cs where cs.record_id = r.id and cs.user_id = ?"
+            + " and cs.order_no = (select count(*) + 1 from online_record_version_signatures vs where vs.version_id = w.id)) else s.approver_user_id = ? end";
+
+    /** What the number on the menu counts: an update to sign or approve, and an update of the person that was sent back. The permission is needed as well as the name. */
+    private String waitingFor(UserAccount actor, List<Object> args) {
+        List<String> any = new ArrayList<>();
+        if (has(actor, P_APPROVE)) {
+            any.add("(" + IS_MY_TURN + ")");
+            args.addAll(List.of(actor.getId(), actor.getId(), actor.getId()));
+        }
+        if (has(actor, P_UPDATE)) {
+            any.add("(w.status = 'EDITING' and w.reject_reason is not null and w.edited_by = ? and " + IS_MAINTAINER + " and not " + IS_STOPPED + ")");
+            args.addAll(List.of(actor.getId(), actor.getId()));
+        }
+        return any.isEmpty() ? "false" : "(" + String.join(" or ", any) + ")";
+    }
+
+    @Transactional(readOnly = true)
+    public long countWaitingForMe() {
+        List<Object> args = new ArrayList<>();
+        String waiting = waitingFor(actor(), args);
+        Long total = jdbc.queryForObject("select count(*)" + LIST_FROM + " where " + waiting, Long.class, args.toArray());
+        return total == null ? 0 : total;
+    }
 
     /** A person without a record permission sees the records they are named on, and no others. */
     private void visibleTo(UserAccount actor, StringBuilder where, List<Object> args) {
@@ -204,6 +229,7 @@ public class OnlineRecordService {
             args.add(actor.getId());
             args.add(actor.getId());
         }
+        if (filter.waitingForMe()) where.append(" and ").append(waitingFor(actor, args));
         if ("IN_USE".equals(filter.usage())) where.append(" and not ").append(IS_STOPPED);
         else if ("STOPPED".equals(filter.usage())) where.append(" and ").append(IS_STOPPED);
         if (filter.documentTypeId() != null) {
@@ -244,9 +270,7 @@ public class OnlineRecordService {
                 + " (w.id is null and not " + IS_STOPPED + " and " + IS_MAINTAINER + ") as \"canOpen\","
                 + " " + IS_STOPPED + " as stopped,"
                 + " coalesce(w.status = 'EDITING' and w.edited_by = ? and " + IS_MAINTAINER + ", false) as \"canContinue\","
-                // with a chain, the one whose turn it is; without, the approver of the document
-                + " coalesce(w.status = 'PENDING_APPROVAL' and w.edited_by <> ? and case when r.chain_status = 'ACTIVE' then exists (select 1 from online_record_chain_steps cs where cs.record_id = r.id and cs.user_id = ?"
-                + " and cs.order_no = (select count(*) + 1 from online_record_version_signatures vs where vs.version_id = w.id)) else s.approver_user_id = ? end, false) as \"canDecide\""
+                + " coalesce(" + IS_MY_TURN + ", false) as \"canDecide\""
                 + LIST_FROM + where + " order by " + order + ", r.id limit ? offset ?", pageArgs.toArray());
         // the menu of a row offers what the person may do: the name on the document and the permission, both
         boolean mayUpdate = has(actor, P_UPDATE), mayApprove = has(actor, P_APPROVE);
@@ -656,8 +680,11 @@ public class OnlineRecordService {
                     signature == null ? null : signature.getId());
             // the one who must act: the next signer of the chain, else the approver of the document
             UUID waitingFor = following != null ? (UUID) following.get("userId") : (UUID) settingsRow((UUID) record.get("document_id")).get("approver_user_id");
+            String what = record.get("record_no") + " " + record.get("name");
             tell("online_record.pending_approval", waitingFor, actor, record, "Record to sign",
-                    record.get("record_no") + " " + record.get("name") + ", version " + v.get("version_no") + ": " + request.reason().trim());
+                    what + ", version " + v.get("version_no") + ": " + request.reason().trim(),
+                    chain ? "Hồ sơ chờ bạn ký" : "Hồ sơ chờ bạn duyệt",
+                    what + ", phiên bản nội dung " + v.get("version_no") + ": " + request.reason().trim());
             return id;
         });
         onlyOffice.dropSession(editKey[0]);
@@ -683,7 +710,9 @@ public class OnlineRecordService {
         audit.logAs(actor, ENTITY_TYPE, String.valueOf(record.get("record_no")), recordId, "ONLINE_RECORD_APPROVED", "PENDING_APPROVAL", "APPROVED", "Version " + v.get("version_no") + " approved",
                 List.of(new AuditTrailChangeResponse("File Checksum (SHA-256)", null, String.valueOf(v.get("sha256")))), signature == null ? null : signature.getId());
         tell("online_record.approved", (UUID) v.get("edited_by"), actor, record, "Update approved",
-                record.get("record_no") + " " + record.get("name") + ", version " + v.get("version_no") + " was approved by " + actor.getFullName() + ".");
+                record.get("record_no") + " " + record.get("name") + ", version " + v.get("version_no") + " was approved by " + actor.getFullName() + ".",
+                "Bản cập nhật đã được duyệt",
+                record.get("record_no") + " " + record.get("name") + ", phiên bản nội dung " + v.get("version_no") + " đã được " + actor.getFullName() + " duyệt.");
         return get(recordId);
     }
 
@@ -704,7 +733,9 @@ public class OnlineRecordService {
         audit.logAs(actor, ENTITY_TYPE, String.valueOf(record.get("record_no")), recordId, "ONLINE_RECORD_REJECTED", "PENDING_APPROVAL", "EDITING",
                 "Version " + v.get("version_no") + " sent back. Reason: " + request.reason().trim(), List.of(), signature == null ? null : signature.getId());
         tell("online_record.rejected", (UUID) v.get("edited_by"), actor, record, "Update sent back",
-                record.get("record_no") + " " + record.get("name") + ", version " + v.get("version_no") + " was sent back by " + actor.getFullName() + ": " + request.reason().trim());
+                record.get("record_no") + " " + record.get("name") + ", version " + v.get("version_no") + " was sent back by " + actor.getFullName() + ": " + request.reason().trim(),
+                "Bản cập nhật bị trả lại",
+                record.get("record_no") + " " + record.get("name") + ", phiên bản nội dung " + v.get("version_no") + " bị " + actor.getFullName() + " trả lại: " + request.reason().trim());
         return get(recordId);
     }
 
@@ -948,7 +979,8 @@ public class OnlineRecordService {
             steps.forEach(s -> lines.add(new AuditTrailChangeResponse("Signature " + s.get("orderNo") + " (box " + s.get("stepNo") + ")", null, s.get("userName") == null ? "Whoever updates the record" : String.valueOf(s.get("userName")))));
             audit.logAs(actor, ENTITY_TYPE, String.valueOf(record.get("record_no")), recordId, "ONLINE_RECORD_CHAIN_ACTIVATED", "SETUP", "ACTIVE", "The signature chain was activated; the record can be updated", lines, signature == null ? null : signature.getId());
             jdbc.queryForList("select user_id from online_record_updaters where record_id = ?", recordId)
-                    .forEach(m -> tell("online_record.approved", (UUID) m.get("user_id"), actor, record, "Ready for updating", record.get("record_no") + " " + record.get("name") + " can be updated now; each update is signed in the file."));
+                    .forEach(m -> tell("online_record.approved", (UUID) m.get("user_id"), actor, record, "Ready for updating", record.get("record_no") + " " + record.get("name") + " can be updated now; each update is signed in the file.",
+                            "Hồ sơ đã sẵn sàng để cập nhật", record.get("record_no") + " " + record.get("name") + " đã cập nhật được; mỗi lần cập nhật được ký trong tệp."));
             return get(recordId);
         });
         onlyOffice.dropSession(String.valueOf(setup.get("edit_key")));
@@ -977,14 +1009,18 @@ public class OnlineRecordService {
             audit.logAs(actor, ENTITY_TYPE, String.valueOf(record.get("record_no")), recordId, "ONLINE_RECORD_SIGNED", "PENDING_APPROVAL", "PENDING_APPROVAL",
                     "Version " + v.get("version_no") + " signed in box " + step.get("stepNo"), lines, signature == null ? null : signature.getId());
             tell("online_record.pending_approval", (UUID) following.get("userId"), actor, record, "Record to sign",
-                    record.get("record_no") + " " + record.get("name") + ", version " + v.get("version_no") + " is signed up to box " + step.get("stepNo") + " by " + actor.getFullName() + ".");
+                    record.get("record_no") + " " + record.get("name") + ", version " + v.get("version_no") + " is signed up to box " + step.get("stepNo") + " by " + actor.getFullName() + ".",
+                    "Hồ sơ chờ bạn ký",
+                    record.get("record_no") + " " + record.get("name") + ", phiên bản nội dung " + v.get("version_no") + ": " + actor.getFullName() + " đã ký ô " + step.get("stepNo") + ", đến lượt bạn.");
         } else {
             jdbc.update("update online_record_versions set status = 'SUPERSEDED' where record_id = ? and status = 'APPROVED'", recordId);
             jdbc.update("update online_record_versions set status = 'APPROVED', decided_by = ?, decided_at = now(), decision_signature_id = ? where id = ?", actor.getId(), signature == null ? null : signature.getId(), versionId);
             audit.logAs(actor, ENTITY_TYPE, String.valueOf(record.get("record_no")), recordId, "ONLINE_RECORD_APPROVED", "PENDING_APPROVAL", "APPROVED",
                     "Version " + v.get("version_no") + " signed by all and approved", lines, signature == null ? null : signature.getId());
             tell("online_record.approved", (UUID) v.get("edited_by"), actor, record, "Update approved",
-                    record.get("record_no") + " " + record.get("name") + ", version " + v.get("version_no") + " was signed by everybody and approved.");
+                    record.get("record_no") + " " + record.get("name") + ", version " + v.get("version_no") + " was signed by everybody and approved.",
+                    "Bản cập nhật đã được duyệt",
+                    record.get("record_no") + " " + record.get("name") + ", phiên bản nội dung " + v.get("version_no") + " đã được ký đủ và duyệt.");
         }
         return get(recordId);
     }
@@ -1019,7 +1055,9 @@ public class OnlineRecordService {
             Map<String, Object> turn = nextStep(waiting.get("id"));
             if (turn != null && Objects.equals(turn.get("stepNo"), stepNo)) {
                 tell("online_record.pending_approval", request.userId(), actor, record, "Record to sign",
-                        record.get("record_no") + " " + record.get("name") + ", version " + waiting.get("version_no") + " waits for your signature: box " + step.get("stepNo") + ".");
+                        record.get("record_no") + " " + record.get("name") + ", version " + waiting.get("version_no") + " waits for your signature: box " + step.get("stepNo") + ".",
+                        "Hồ sơ chờ bạn ký",
+                        record.get("record_no") + " " + record.get("name") + ", phiên bản nội dung " + waiting.get("version_no") + " chờ bạn ký: ô " + step.get("stepNo") + ".");
             }
         }
         return get(recordId);
@@ -1054,7 +1092,9 @@ public class OnlineRecordService {
                     "Working version " + v.get("version_no") + " was handed over. Reason: " + request.reason().trim(),
                     List.of(new AuditTrailChangeResponse("Held by", before, after)));
             tell("online_record.approved", request.toUserId(), actor, record, "Record handed to you",
-                    record.get("record_no") + " " + record.get("name") + ": version " + v.get("version_no") + " was handed over to you to complete. Reason: " + request.reason().trim());
+                    record.get("record_no") + " " + record.get("name") + ": version " + v.get("version_no") + " was handed over to you to complete. Reason: " + request.reason().trim(),
+                    "Hồ sơ được bàn giao cho bạn",
+                    record.get("record_no") + " " + record.get("name") + ": phiên bản nội dung " + v.get("version_no") + " được bàn giao cho bạn hoàn thành. Lý do: " + request.reason().trim());
             return null;
         });
         onlyOffice.dropSession(oldKey[0]);
@@ -1088,6 +1128,10 @@ public class OnlineRecordService {
         audit.logAs(actor, ENTITY_TYPE, String.valueOf(record.get("record_no")), recordId, "ONLINE_RECORD_UPDATER_REPLACED", null, null,
                 "The person who updates the record was replaced. Reason: " + request.reason().trim(),
                 List.of(new AuditTrailChangeResponse("Person who updates", before, after)), signature == null ? null : signature.getId());
+        tell("online_record.approved", request.toUserId(), actor, record, "Record assigned to you",
+                record.get("record_no") + " " + record.get("name") + ": you now update this record in place of " + before + ". Reason: " + request.reason().trim(),
+                "Bạn được giao cập nhật hồ sơ",
+                record.get("record_no") + " " + record.get("name") + ": từ nay bạn cập nhật hồ sơ này thay " + before + ". Lý do: " + request.reason().trim());
         return get(recordId);
     }
 
@@ -1327,11 +1371,14 @@ public class OnlineRecordService {
     }
 
     /** Only the person who must act, or who waits for the answer, is told; after the transaction, and never failing it. */
-    private void tell(String event, UUID recipientId, UserAccount sender, Map<String, Object> record, String title, String message) {
+    private void tell(String event, UUID recipientId, UserAccount sender, Map<String, Object> record, String title, String message, String titleVi, String messageVi) {
         if (recipientId == null || recipientId.equals(sender.getId())) return;
         UserAccount recipient = users.findById(recipientId).orElse(null);
         if (recipient == null) return;
         Map<String, String> variables = NotificationDispatcher.noticeVariables(title, message, "/documents/online-records/" + record.get("id") + "/work");
+        Map<String, String> vietnamese = NotificationDispatcher.noticeVariables(titleVi, messageVi, null);
+        variables.put("titleVi", vietnamese.get("title"));
+        variables.put("messageVi", vietnamese.get("message"));
         Runnable send = () -> {
             try {
                 notifications.dispatchIndependently(event, List.of(recipient), variables);

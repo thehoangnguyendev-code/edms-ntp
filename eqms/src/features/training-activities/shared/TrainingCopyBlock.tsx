@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useEntityChanged } from "@/hooks/useEntityChanged";
 import { Button } from "@/components/ui/button/Button";
@@ -32,8 +32,24 @@ export function TrainingCopyBlock({ type, objectId, title = "Copies Sent To Depa
   const [sending, setSending] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(() => { trainingCopyApi.list(type, objectId).then(setLog).catch(() => setLog(undefined)); }, [type, objectId]);
-  useEffect(load, [load]);
+  const requestId = useRef(0);
+  const [failed, setFailed] = useState(false);
+  const load = useCallback(() => {
+    const id = ++requestId.current;
+    setFailed(false);
+    trainingCopyApi.list(type, objectId).then((next) => {
+      if (id === requestId.current) setLog(next);
+    }).catch(() => {
+      if (id !== requestId.current) return;
+      setLog(undefined);
+      setFailed(true);
+    });
+  }, [type, objectId]);
+  useEffect(() => {
+    setLog(undefined);
+    load();
+    return () => { requestId.current++; };
+  }, [load]);
   useEntityChanged(["TRAINING"], load);
   const count = log?.rows.length;
   useEffect(() => { if (count !== undefined) onCount?.(count); }, [count, onCount]);
@@ -75,7 +91,13 @@ export function TrainingCopyBlock({ type, objectId, title = "Copies Sent To Depa
     { id: "note", header: "Note", cell: (r) => <div className="max-w-64 whitespace-normal text-xs text-slate-600">{r.note ?? "—"}</div> },
     { id: "action", header: "Action", cell: action },
   ];
-  if (!log) return null;
+  if (failed) return (
+    <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-slate-600">
+      {tr("Unable to load data. Please try again.")}
+      <Button variant="outline" onClick={load}>{tr("Try again")}</Button>
+    </div>
+  );
+  if (!log) return <div role="status">{tr("Loading...")}</div>;
   // A block with its own title says nothing when there is nothing to say; under a tab (no title) the tab must not be blank.
   if (title && log.rows.length === 0 && !log.canSend) return null;
   const inBlock = actionSlot === undefined;
@@ -98,15 +120,20 @@ function SendDialog({ type, objectId, recipients, onClose, onSent }: { type: Tra
   const { showToast } = useToast();
   const [chosen, setChosen] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
-  const toggle = (id: string) => setChosen((old) => { const next = new Set(old); if (next.has(id)) next.delete(id); else next.add(id); return next; });
+  // why the last attempt failed: it stays in the window (a toast is gone in seconds) and the same choice can be sent again
+  const [failure, setFailure] = useState<string>();
+  const toggle = (id: string) => { setFailure(undefined); setChosen((old) => { const next = new Set(old); if (next.has(id)) next.delete(id); else next.add(id); return next; }); };
   // a head can be taken away while the window is open: what is no longer offered is not sent
   const picked = recipients.filter((d) => d.sendable && chosen.has(d.departmentId)).map((d) => d.departmentId);
   const send = async () => {
     setBusy(true);
+    setFailure(undefined);
     try {
       onSent(await trainingCopyApi.send(type, objectId, picked));
     } catch (e) {
-      showToast({ type: "error", title: tr("Copy not sent"), message: trainingError(e) });
+      const reason = trainingError(e);
+      setFailure(reason);
+      showToast({ type: "error", title: tr("Copy not sent"), message: reason });
     } finally {
       setBusy(false);
     }
@@ -119,8 +146,9 @@ function SendDialog({ type, objectId, recipients, onClose, onSent }: { type: Tra
   ];
   const blocked = recipients.filter((d) => !d.sendable).length;
   return (
-    <FormModal isOpen onClose={onClose} onConfirm={() => void send()} title={tr("Send a Copy")} description={tr("Record that a copy was sent to the departments concerned. Each department confirms when it receives it.")} confirmText={tr("Record sending")} isLoading={busy} confirmDisabled={picked.length === 0} size="3xl">
+    <FormModal isOpen onClose={onClose} onConfirm={() => void send()} title={tr("Send a Copy")} description={tr("Record that a copy was sent to the departments concerned. Each department confirms when it receives it.")} confirmText={failure ? tr("Try again") : tr("Record sending")} isLoading={busy} confirmDisabled={picked.length === 0} size="3xl">
       <div className="grid gap-4">
+        {failure && <WarningBanner variant="error" role="alert" title={tr("The copy was not sent")} description={<><p>{tr(failure)}</p><p>{tr("Nothing was recorded. Correct the cause or press Try again.")}</p></>} />}
         {blocked > 0 && <WarningBanner description={trFormat("{count} department(s) have no Department Head and cannot be chosen. Add one in Settings > Dictionaries > Departments.", { count: blocked })} />}
         <FormField label={tr("Departments")} required>
           <div className="max-h-80 overflow-y-auto rounded-lg border border-slate-200">

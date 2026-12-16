@@ -1,4 +1,5 @@
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense } from 'react';
+import { registerWrappedPage, routeLazy as lazy } from './navigationProgress';
 import { Route, Navigate, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { NavigateFunction } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
@@ -164,6 +165,14 @@ const ControlledCopyDetailViewWrapper = () => {
     />
   );
 };
+
+registerWrappedPage(DetailDocumentViewWrapper, DetailDocumentView);
+registerWrappedPage(DetailRevisionViewWrapper, DetailRevisionView);
+registerWrappedPage(RevisionReviewViewWrapper, RevisionReviewView);
+registerWrappedPage(RevisionApprovalViewWrapper, RevisionApprovalView);
+registerWrappedPage(RevisionTrainingViewWrapper, RevisionTrainingView);
+registerWrappedPage(PublishingWorkspaceViewWrapper, PublishingWorkspaceView);
+registerWrappedPage(ControlledCopyDetailViewWrapper, ControlledCopyDetailView);
 
 // ==================== DOCUMENT ROUTES ====================
 export function documentRoutes(navigate: NavigateFunction) {

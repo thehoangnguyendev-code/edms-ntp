@@ -73,7 +73,6 @@ export function TrainingPersonRelatedCard({ personId, extraTabs = [] }: { person
   const [positionsOf, setPositionsOf] = useState<{ issueNo: number | string; names: string[] }>();
   if (tabs.length === 0) return null;
   const active = tabs.some((t) => t.id === chosen) ? (chosen as Kind) : tabs[0].id;
-  const extra = extraTabs.find((t) => t.id === active);
   const link = (text: string, to: string) => <button type="button" className="font-medium text-emerald-600 hover:underline" onClick={() => navigate(to)}>{text}</button>;
   const no = (offset: number) => ({ id: "rowNo", header: "No.", locked: true, cell: (_r: unknown, i: number) => offset + i + 1 });
 
@@ -81,7 +80,8 @@ export function TrainingPersonRelatedCard({ personId, extraTabs = [] }: { person
     <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
       <TabNav tabs={tabs} activeTab={active} onChange={(id) => setChosen(id as Kind)} variant="simple-underline" />
       <div className="p-4 md:p-5">
-        {extra?.node}
+        {/* kept mounted while another tab is open: a tab may put a command in the command row of the screen */}
+        {extraTabs.map((t) => <div key={t.id} hidden={t.id !== active}>{t.node}</div>)}
         {active === "records" && (
           <RelatedTable<TrainingRecord> persistKey="training.related.records" personId={personId} fetcher={trainingRecordsApi.list} defaultSortBy="completedOn" empty="No training record" searchPlaceholder={tr("Search training, training number or SOP…")}
             columns={(offset, sorted) => [

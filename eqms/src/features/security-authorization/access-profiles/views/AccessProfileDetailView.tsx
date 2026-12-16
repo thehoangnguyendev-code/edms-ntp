@@ -35,6 +35,7 @@ import { accessProfileDetail as accessProfileDetailBreadcrumb } from "@/componen
 import { tr, getCatalogLanguage } from "@/i18n";
 import { StatGroup } from "@/components/ui/stat-card/StatCard";
 import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
+import { IconUserKey } from "@tabler/icons-react";
 
 type TabId = "general" | "permissions" | "permission-sets" | "workflow" | "users" | "audit";
 
@@ -58,9 +59,13 @@ const EMPTY_CHANGES: AssignChanges = {
 };
 
 export const AccessProfileDetailView: React.FC = () => {
+  const { id } = useParams<{ id: string }>();
+  return <AccessProfileContent key={id} id={id} />;
+};
+
+function AccessProfileContent({ id }: { id?: string }) {
   const navigate = useNavigate();
   const denyAccess = useDenyAccess();
-  const { id } = useParams<{ id: string }>();
   const location = useLocation();
   const { showToast } = useToast();
   const { requestSignature, signatureModal } = useSecurityESign();
@@ -95,12 +100,16 @@ export const AccessProfileDetailView: React.FC = () => {
     active: true,
   });
 
+  const [attempt, retry] = React.useReducer((value: number) => value + 1, 0);
   useEffect(() => {
+    let current = true;
+    setLoading(true);
     Promise.all([
       settingsApi.getAccessProfileEditorSummary(id!),
       settingsApi.getAccessProfileCapabilities(id!),
     ])
       .then(([summary, caps]) => {
+        if (!current) return;
         const p = summary.profile;
         setProfile(p);
         setAssignedUserIds(summary.assignedUserIds);
@@ -111,9 +120,10 @@ export const AccessProfileDetailView: React.FC = () => {
           active: p.active,
         });
       })
-      .catch((e) => { if (!denyAccess(e)) showToast({ type: "error", message: tr("Failed to load profile") }); })
-      .finally(() => setLoading(false));
-  }, [id, showToast]);
+      .catch((e) => { if (current && !denyAccess(e)) showToast({ type: "error", message: tr("Failed to load profile") }); })
+      .finally(() => { if (current) setLoading(false); });
+    return () => { current = false; };
+  }, [id, showToast, attempt]);
 
   useEffect(() => {
     if (!profile) return;
@@ -327,6 +337,13 @@ export const AccessProfileDetailView: React.FC = () => {
   }, [profile, assignedUserIds.length, getCatalogLanguage()]);
 
   if (loading) return <FullPageLoading text="Loading…" />;
+  if (!profile) return (
+    <div role="alert" className="flex flex-wrap items-center gap-3">
+      {tr("Failed to load profile")}
+      <Button variant="outline" onClick={() => navigateBack(go, location.state as never, ROUTES.SECURITY.ACCESS_PROFILES)}>{tr("Back")}</Button>
+      <Button onClick={() => retry()}>{tr("Retry")}</Button>
+    </div>
+  );
 
   return (
     <div className="space-y-5 w-full flex-1 flex flex-col">
@@ -363,11 +380,10 @@ export const AccessProfileDetailView: React.FC = () => {
                   {profile?.active ? "Disable" : "Enable"}
                 </Button>
                 <Button
-                  variant="outline"
+                  variant="destructive"
                   size="sm"
                   disabled={!can("delete")}
                   title={!can("delete") ? reason("delete") : undefined}
-                  className="text-red-500 border-red-200 hover:bg-red-50 hover:border-red-300 disabled:text-slate-400 disabled:border-slate-200 disabled:hover:bg-white"
                   onClick={() => setDeleteModal(true)}
                 >
                   {tr("Delete")}
@@ -404,11 +420,11 @@ export const AccessProfileDetailView: React.FC = () => {
         <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm" aria-label={tr("Access Profile summary")}>
           <div className="flex items-start gap-3 p-4 md:gap-4 md:p-5">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600" aria-hidden="true">
-              <ShieldCheck className="h-5 w-5" />
+              <IconUserKey className="h-5 w-5" />
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-                <h2 className="min-w-0 break-words text-lg font-semibold leading-tight text-slate-900 md:text-xl">{profile.name}</h2>
+                <h2 className="min-w-0 wrap-break-word text-lg font-semibold leading-tight text-slate-900 md:text-xl">{profile.name}</h2>
                 <Badge color={profile.type === "SYSTEM" ? "blue" : "teal"} size="sm">
                   {profile.type === "SYSTEM" ? "System" : "Custom"}
                 </Badge>

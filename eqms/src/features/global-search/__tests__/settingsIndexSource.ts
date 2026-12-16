@@ -55,7 +55,7 @@ export const SCREENS: Screen[] = [
   { page: "preferences", file: "features/preferences/PreferencesView.tsx", tabs: [["localization", "Localization"], ["notifications", "Notifications"], ["security", "Security"]] },
   { page: "system-information", tabs: [["application", "Application"], ["server", "Server"], ["database", "Database"], ["stack", "Technology Stack"], ["compliance", "Compliance"], ["licenses", "Licenses"], ["routing", "Routing"]] },
   { page: "sec-workflow-authorization", tabs: [["matrix", "Action Matrix"], ["transitions", "Workflow Transitions"], ["capabilities", "State Capabilities"], ["roles", "Workflow Roles"]] },
-  { page: "sec-authorization-diagnostics", tabs: [["resolver", "Policy Resolver"], ["simulator", "Simulator"], ["relations", "Relation Definitions"]] },
+  { page: "sec-authorization-diagnostics", tabs: [["resolver", "Policy Resolver"], ["simulator", "Simulator"]] },
   { page: "sec-permission-sets", tabs: [["sets", "Permission Sets"], ["catalog", "Browse Catalog"]] },
   { page: "sec-sod", tabs: [["same-record", "Same Record Rules"], ["constraints", "Permission Conflict Rules"]] },
   { page: "sec-access-review", tabs: [["campaigns", "Campaigns"], ["shares", "Knowledge Shares"], ["links", "Knowledge Links"]] },

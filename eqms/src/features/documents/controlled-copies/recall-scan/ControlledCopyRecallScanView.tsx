@@ -403,7 +403,7 @@ export const ControlledCopyRecallScanView: React.FC = () => {
         onFileDone?.(file);
       }
       if (stopped) {
-        showToast({ type: "info", title: tr("Upload stopped"), message: trPlural(files.length - sentFiles, "{count} file not sent.", "{count} files not sent.") });
+        showToast({ type: "error", title: tr("Upload stopped"), message: trPlural(files.length - sentFiles, "{count} file not sent.", "{count} files not sent.") });
         return false;
       }
       setUploadProgress({ index: files.length, count: files.length, fileName: files[files.length - 1].name, percent: 100, filePercent: 100, processing: true, step: "Done.", finished: true });

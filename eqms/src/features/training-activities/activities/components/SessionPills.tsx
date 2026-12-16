@@ -24,7 +24,8 @@ export function SessionPills({ pills, value, onChange }: { pills: SessionPill[];
           onClick={() => onChange(pill.id)}
           className={`max-w-xs truncate rounded-full border px-3 py-1 text-xs font-medium transition-colors ${value === pill.id ? "border-emerald-500 bg-emerald-50 text-emerald-700" : "border-slate-200 bg-white text-slate-600 hover:border-emerald-200"}`}
         >
-          {pill.label}
+          {/* the chip of every session is written "All (n)" by the screens; only its word is translated */}
+          {pill.id ? pill.label : pill.label.replace(/^All\b/, tr("All"))}
           {pill.mark === "ok" && <span aria-hidden="true" className="ml-1 text-emerald-600">✓</span>}
           {pill.mark === "warn" && <span aria-hidden="true" className="ml-1 text-amber-600">!</span>}
         </button>

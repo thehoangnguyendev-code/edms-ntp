@@ -43,8 +43,8 @@ class TrainingParticipantQueryTest {
         var args = org.mockito.ArgumentCaptor.forClass(Object[].class);
         verify(jdbc).queryForObject(sql.capture(), eq(Long.class), args.capture());
         assertThat(sql.getValue()).contains("p.activity_id=?", "p.session_id=?", "p.person_user_id is not null", "planned_absence", "like eqms_fold(?)").doesNotContain("e%_");
-        assertThat(args.getValue()).containsExactly(id, session, "%e\\%\\_%", "%e\\%\\_%");
-        verify(jdbc).queryForList(contains("order by lower(p.full_name), p.id limit ? offset ?"), eq(id), eq(session), eq("%e\\%\\_%"), eq("%e\\%\\_%"), eq(10), eq(10L));
+        assertThat(args.getValue()).containsExactly(id, session, "%e\\%\\_%", "%e\\%\\_%", "%e\\%\\_%");
+        verify(jdbc).queryForList(contains("order by lower(p.full_name), p.id limit ? offset ?"), eq(id), eq(session), eq("%e\\%\\_%"), eq("%e\\%\\_%"), eq("%e\\%\\_%"), eq(10), eq(10L));
         assertThatThrownBy(() -> service.participantPage(actor, id, null, "SQL", null, 1, 10)).isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -115,5 +115,19 @@ class TrainingParticipantQueryTest {
     @Test void aPersonWhoseAccountIsNotActiveCannotBeTrainedSoNothingIsOffered() throws Exception {
         assertThat(needsSupplementary(List.of(absentOrFailed("Terminated")), 0)).isFalse();
     }
-}
 
+    @Test void attendanceFilterIsBoundTheSearchAlsoReadsTheDepartmentAndAnUnknownAttendanceIsRefused() {
+        when(jdbc.queryForObject(anyString(), eq(Long.class), any(Object[].class))).thenReturn(3L);
+        when(jdbc.queryForList(anyString(), any(Object[].class))).thenReturn(List.of());
+        service.participantPage(actor, id, null, "ALL", "Quality", 1, 10, null, null, "PRESENT");
+        var sql = org.mockito.ArgumentCaptor.forClass(String.class);
+        var args = org.mockito.ArgumentCaptor.forClass(Object[].class);
+        verify(jdbc).queryForObject(sql.capture(), eq(Long.class), args.capture());
+        assertThat(sql.getValue()).contains("p.state in ('ATTENDED','ONLINE','READ_CONFIRMED')", "coalesce(p.department,'')").doesNotContain("Quality");
+        assertThat(args.getValue()).containsExactly(id, "%quality%", "%quality%", "%quality%");
+        service.participantPage(actor, id, null, "ALL", null, 1, 10, null, null, "ABSENT");
+        service.participantPage(actor, id, null, "ALL", null, 1, 10, null, null, "WAITING");
+        service.participantPage(actor, id, null, "ALL", null, 1, 10, null, null, "");
+        assertThatThrownBy(() -> service.participantPage(actor, id, null, "ALL", null, 1, 10, null, null, "1; drop table x")).isInstanceOf(IllegalArgumentException.class);
+    }
+}

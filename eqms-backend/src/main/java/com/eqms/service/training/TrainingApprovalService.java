@@ -51,7 +51,7 @@ public class TrainingApprovalService {
             Map.entry("MATRIX_APPROVE", new Step("MATRIX_APPROVE", "training.matrix.approve", "TRAINING_MATRIX_REVIEWED")),
             Map.entry("JOB_ASSIGN_EXCEPTION", new Step("JOB_ASSIGN_EXCEPTION", "training.job_assignment.exception.approve", "TRAINING_JOB_EXCEPTION_APPROVED")),
             Map.entry("SPECIMEN_CONFIRM", new Step("SPECIMEN_CONFIRM", "training.signature.confirm", "TRAINING_SPECIMEN_APPROVED")),
-            Map.entry("RECORD_EXPORT_APPROVE", new Step("RECORD_EXPORT_APPROVE", "training.record.export", "TRAINING_RECORD_APPROVED")),
+            Map.entry("RECORD_EXPORT_APPROVE", new Step("RECORD_EXPORT_APPROVE", "training.record.approve", "TRAINING_RECORD_APPROVED")),
             Map.entry("REQUIREMENT_REVIEW", new Step("REQUIREMENT_REVIEW", "training.requirement.review", "TRAINING_REQUIREMENT_REVIEWED")),
             Map.entry("REQUIREMENT_APPROVE", new Step("REQUIREMENT_APPROVE", "training.requirement.approve", "TRAINING_REQUIREMENT_APPROVED")),
             Map.entry("TRAINER_EXCEPTION", new Step("TRAINER_EXCEPTION", "training.trainer.exception.approve", "TRAINING_TRAINER_EXCEPTION_APPROVED")),
@@ -241,7 +241,7 @@ public class TrainingApprovalService {
     public UUID requireCanSign(UserAccount signer, Subject subject, String stepCode, Set<UUID> keptApart) {
         Step step = step(stepCode);
         if (!eligible(signer, step, subject.departmentId(), keptApart)) {
-            if (keptApart != null && keptApart.contains(signer.getId())) throw new IllegalArgumentException(SEGREGATION);
+            if (keptApart != null && keptApart.contains(signer.getId())) throw new TrainingSegregationException(SEGREGATION, signer, subject.objectType(), subject.label(), subject.id(), "the step \"" + TrainingNotifier.stepText(stepCode) + "\" on a record they are kept apart from");
             throw new IllegalArgumentException(NOT_ELIGIBLE);
         }
         List<Map<String, Object>> mine = jdbc.queryForList("select id from training_approval_assignments where object_type=? and object_id=? and step_code=? and status='PENDING' and assignee_user_id=? for update",
@@ -265,7 +265,7 @@ public class TrainingApprovalService {
     @Transactional(readOnly = true)
     public List<Map<String, Object>> assignments(String objectType, UUID objectId) {
         return jdbc.queryForList("""
-            select a.id, a.step_code as "stepCode", a.assignee_user_id as "assigneeId", u.full_name as "assigneeName", u.avatar as "avatar", a.status, a.assigned_at as "assignedAt", a.completed_at as "completedAt"
+            select a.id, a.step_code as "stepCode", a.assignee_user_id as "assigneeId", u.full_name as "assigneeName", u.avatar as "avatar", a.status, a.assigned_at as "assignedAt", a.completed_at as "completedAt", a.signature_id as "signatureId"
               from training_approval_assignments a join app_users u on u.id = a.assignee_user_id
              where a.object_type=? and a.object_id=? order by a.assigned_at
             """, objectType, objectId);

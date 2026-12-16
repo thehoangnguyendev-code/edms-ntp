@@ -37,6 +37,9 @@ const SERVER_EVENTS = new Set(["entity-changed", "task-counts-changed", "notific
 export function useNavTaskCountsSync(userId: string | undefined, pathname: string) {
   const reading = useRef(false);
   const again = useRef(false);
+  /** Who the numbers are for right now: an answer that comes back after somebody else signed in belongs to the person before and is thrown away. */
+  const owner = useRef(userId);
+  owner.current = userId;
   const load = useCallback(() => {
     if (!userId) return setNavTaskCounts(NONE);
     if (reading.current) {
@@ -45,8 +48,8 @@ export function useNavTaskCountsSync(userId: string | undefined, pathname: strin
     }
     reading.current = true;
     void navigationApi.getTaskCounts()
-      .then((r) => setNavTaskCounts({ counts: r.counts ?? {}, shared: r.shared ?? {} }))
-      .catch(() => setNavTaskCounts(NONE))
+      .then((r) => { if (owner.current === userId) setNavTaskCounts({ counts: r.counts ?? {}, shared: r.shared ?? {} }); })
+      .catch(() => { if (owner.current === userId) setNavTaskCounts(NONE); })
       .finally(() => {
         reading.current = false;
         if (!again.current) return;
@@ -55,6 +58,8 @@ export function useNavTaskCountsSync(userId: string | undefined, pathname: strin
       });
   }, [userId]);
 
+  // another person signed in (or out) in this browser: never show the numbers of the one before while this one's are on their way
+  useEffect(() => { reading.current = false; again.current = false; setNavTaskCounts(NONE); }, [userId]);
   useEffect(() => { load(); }, [load, pathname]);
   useEffect(() => {
     const whenVisible = () => { if (!document.hidden) load(); };

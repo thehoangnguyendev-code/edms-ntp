@@ -22,7 +22,7 @@ import java.util.Locale;
 
 /**
  * The one list of Notifications Administration: the system events (in-app) and the email messages (email) side by side, filtered, sorted and
- * paged here. Both kinds are small configuration sets, so they are read whole and cut in memory, the way the other administration lists are.
+ * paged by PostgreSQL. The repository-only implementation is retained for standalone use without a JDBC data source.
  * A filter that only one kind has (the module of an event, the type or the sent count of an email) leaves out the rows of the other kind.
  */
 @Service
@@ -74,6 +74,9 @@ public class NotificationAdministrationService {
     private final EmailTemplateRepository emailTemplates;
     private final org.springframework.jdbc.core.JdbcTemplate jdbc;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private EmailTemplateTranslationService emailTranslations;
+
     public NotificationAdministrationService(NotificationPolicyService policies, EmailTemplateRepository emailTemplates, org.springframework.jdbc.core.JdbcTemplate jdbc) {
         this.policies = policies;
         this.emailTemplates = emailTemplates;
@@ -117,6 +120,10 @@ public class NotificationAdministrationService {
 
     @Transactional(readOnly = true)
     public PageResponse<Row> list(Query q, boolean includeEvents, boolean includeEmails) {
+        if (jdbc != null && jdbc.getDataSource() != null) {
+            return new NotificationDirectory(jdbc, emailTemplates, this::emailTranslationStatus)
+                    .list(q, includeEvents, includeEmails, start(q.updatedFrom()), end(q.updatedTo()));
+        }
         String channel = StringUtils.hasText(q.channel()) ? q.channel().trim().toUpperCase(Locale.ROOT) : "";
         // an event is listed once for each channel it supports (the in-app notification and the e-mail are edited separately); the channel filter is applied below
         boolean wantEvents = includeEvents;
@@ -131,12 +138,12 @@ public class NotificationAdministrationService {
                             (IN_APP.equals(row.channel()) ? inApp : mail).getOrDefault(row.code(), 0), row.status(), row.updatedAt(), translations.get(row.code() + "/" + row.channel()), row.sendTimeConfigurable(), row.sendFromTime()))));
         }
         if (wantEmails) {
-            emailTemplates.findAll().forEach(t -> rows.add(fromEmail(t)));
+            emailTemplates.findAll().forEach(t -> rows.add(fromEmail(t, emailTranslationStatus(t))));
         }
         // the notices of the modules that are still written as an e-mail message produce an in-app notification too, from the same wording: they are listed
         // among the in-app notifications (and open the e-mail message that holds the wording), so that no notification of the system is missing from the list
         if (includeEmails && !EMAIL.equals(channel)) {
-            emailTemplates.findAll().stream().filter(t -> producesInAppNotification(t.getType())).forEach(t -> rows.add(fromEmailInApp(t)));
+            emailTemplates.findAll().stream().filter(t -> producesInAppNotification(t.getType())).forEach(t -> rows.add(fromEmailInApp(t, emailTranslationStatus(t))));
         }
 
         String needle = StringUtils.hasText(q.search()) ? q.search().trim().toLowerCase(Locale.ROOT) : null;
@@ -238,17 +245,21 @@ public class NotificationAdministrationService {
         return "SYSTEM";
     }
 
-    private static Row fromEmailInApp(EmailTemplate t) {
+    private static Row fromEmailInApp(EmailTemplate t, String translation) {
         String note = "The in-app text is taken from this e-mail message. ";
         return new Row(t.getId().toString(), IN_APP, t.getName(), t.getType(), note + (t.getDescription() == null ? "" : t.getDescription()), moduleOfType(t.getType()), null,
-                t.getType(), t.getUsageCount(), statusKey(t.getStatus()), t.getUpdatedDate(), "NOT_TRANSLATED");
+                t.getType(), t.getUsageCount(), statusKey(t.getStatus()), t.getUpdatedDate(), translation);
     }
 
-    private static Row fromEmail(EmailTemplate t) {
+    private static Row fromEmail(EmailTemplate t, String translation) {
         // the notification of such a message is its registry event; the message is kept for an e-mail to an external address and as the wording it started from
         String note = LegacyMessageEvents.forMessageType(t.getType()).map(e -> "The notification itself is edited as the event " + e.code() + "; this message is used for e-mail to an external address. ").orElse("");
         return new Row(t.getId().toString(), EMAIL, t.getName(), t.getType(), note + (t.getDescription() == null ? "" : t.getDescription()), null, null,
-                t.getType(), t.getUsageCount(), statusKey(t.getStatus()), t.getUpdatedDate(), "NOT_TRANSLATED");
+                t.getType(), t.getUsageCount(), statusKey(t.getStatus()), t.getUpdatedDate(), translation);
+    }
+
+    private String emailTranslationStatus(EmailTemplate template) {
+        return emailTranslations == null ? EmailTemplateTranslationService.NOT_TRANSLATED : emailTranslations.status(template);
     }
 
     /** Active, Draft and Inactive for both kinds: an event is "disabled" where an email message is "inactive". */

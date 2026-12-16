@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { IconEye, IconInfoCircle, IconPencilMinus, IconPlus, IconToggleLeft, IconToggleRight } from "@tabler/icons-react";
 import { PageHeader } from "@/components/ui/page/PageHeader";
@@ -11,6 +11,7 @@ import { DataTable, useCustomColumnLayout, type DataTableColumn } from "@/compon
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { useToast } from "@/components/ui/toast/Toast";
+import { useTableRequest } from "@/hooks/useTableRequest";
 import { useServerTable } from "@/hooks/useServerTable";
 import { ReportListToolbar, type ReportSelectFilter } from "@/components/table/ReportListToolbar";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -39,7 +40,6 @@ export function TrainingJobRolesView() {
   const [status, setStatus] = useState("");
   const [departmentId, setDepartmentId] = useState("");
   const [titlePositionId, setTitlePositionId] = useState("");
-  const [error, setError] = useState("");
   const [viewing, setViewing] = useState<TrainingJobRole>();
   const [needs, setNeeds] = useState<Awaited<ReturnType<typeof trainingJobRoleApi.requirements>>>();
   useEffect(() => {
@@ -48,7 +48,7 @@ export function TrainingJobRolesView() {
   }, [viewing]);
   useEffect(() => { dictionaryApi.getPositions().then((list) => setTitles(list.map((p) => ({ raw: true, label: p.name, value: p.id })))).catch(() => setTitles([])); }, []);
 
-  const fetcher = useCallback((params: Record<string, string | number | boolean | undefined>) => trainingJobRoleApi.list(params).catch((e) => { setError(trainingError(e)); throw e; }), []);
+  const { fetcher, error } = useTableRequest(trainingJobRoleApi.list, trainingError);
   const extra = useMemo(() => ({ status: status || undefined, departmentId: departmentId || undefined, titlePositionId: titlePositionId || undefined }), [status, departmentId, titlePositionId]);
   const table = useServerTable<TrainingJobRole>({ persistKey: "training.job.roles", fetcher, defaultSortBy: "name", extraParams: extra, initialItemsPerPage: 10, syncToUrl: false });
   const sorted = (key: string) => ({ direction: table.sortConfig.key === key ? table.sortConfig.direction : undefined, onSort: () => table.handleSort(key) });

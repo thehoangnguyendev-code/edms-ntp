@@ -130,7 +130,7 @@ export const WorkflowStepper: React.FC<WorkflowStepperProps> = ({
                   </motion.div>
                   <span
                     className={cn(
-                      "mt-1 text-[10px] font-medium text-center leading-tight transition-colors whitespace-normal break-words max-w-[64px] min-h-[24px]",
+                      "mt-1 text-[10px] font-medium text-center leading-tight transition-colors whitespace-normal wrap-break-word max-w-[64px] min-h-[24px]",
                       hasStripe || isTerminalGap
                         ? "text-slate-500"
                         : isCurrent
@@ -148,7 +148,7 @@ export const WorkflowStepper: React.FC<WorkflowStepperProps> = ({
                     data-step-connector
                     data-step-index={index}
                     className={cn(
-                      "w-4 h-0.5 flex-shrink-0 transition-all self-start mt-3.5 rounded-full origin-left",
+                      "w-4 h-0.5 shrink-0 transition-all self-start mt-3.5 rounded-full origin-left",
                       isCompleted ? "bg-emerald-500" : "bg-slate-200",
                     )}
                   />
@@ -212,20 +212,11 @@ export const WorkflowStepper: React.FC<WorkflowStepperProps> = ({
                     />
                   )}
                 </div>
-                <div className="relative z-10 flex items-center justify-center gap-1.5 px-4 w-full max-w-full">
-                  {(isCompleted || isTerminalProgressStep) && !hasStripe && !numbered ? (
-                    <Check data-step-check data-step-index={index} className="h-4 w-4 text-emerald-600 shrink-0" />
-                  ) : icons?.[index] ? (
-                    React.createElement(icons[index], {
-                      className: cn(
-                        "h-4 w-4 shrink-0",
-                        isCurrent ? "text-white" : "text-slate-400"
-                      ),
-                    })
-                  ) : null}
+                <div className="relative z-10 flex items-center justify-center px-4 w-full max-w-full">
+                  {/* the icon is part of the text: a name that wraps takes the whole width, and an icon beside that block would be left at the edge of the step */}
                   <span
                     className={cn(
-                      "text-xs md:text-sm font-medium text-center whitespace-normal break-words",
+                      "min-w-0 text-xs md:text-sm font-medium text-center text-balance whitespace-normal wrap-break-word",
                       isCurrent
                         ? "text-white"
                         : hasStripe || isTerminalGap
@@ -235,6 +226,16 @@ export const WorkflowStepper: React.FC<WorkflowStepperProps> = ({
                             : "text-slate-400",
                     )}
                   >
+                    {(isCompleted || isTerminalProgressStep) && !hasStripe && !numbered ? (
+                      <Check data-step-check data-step-index={index} className="mr-1.5 inline-block h-4 w-4 align-[-3px] text-emerald-600" />
+                    ) : icons?.[index] ? (
+                      React.createElement(icons[index], {
+                        className: cn(
+                          "mr-1.5 inline-block h-4 w-4 align-[-3px]",
+                          isCurrent ? "text-white" : "text-slate-400"
+                        ),
+                      })
+                    ) : null}
                     {numbered ? `${index + 1}. ${tLabel(step)}` : tLabel(step)}
                   </span>
                 </div>

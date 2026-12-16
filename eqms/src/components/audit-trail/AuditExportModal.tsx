@@ -4,7 +4,7 @@ import { FileJson, FileType, FileText } from "lucide-react";
 import { FormModal } from "@/components/ui/modal/FormModal";
 import { ESignatureModal } from "@/components/ui/esign-modal/ESignatureModal";
 import { useToast } from "@/components/ui/toast/Toast";
-import { formatDateTime } from "@/utils/format";
+import { formatDateTime, showIsoDay } from "@/utils/format";
 import { cn } from "@/components/ui/utils";
 import type { AuditTrailRecord } from "@/types/auditTrail.types";
 import { auditMenuModule, formatAuditActionLabel } from "@/components/audit-trail/utils/actionBadge";
@@ -65,7 +65,7 @@ export const AuditExportModal: React.FC<AuditExportModalProps> = ({ isOpen, onCl
           `Severity: ${record.severity || "Not recorded"}`,
           `IP Address: ${record.ipAddress || "Not recorded"}`,
           ...(record.changes?.length
-            ? ["", "Changes:", ...record.changes.map((change) => `- ${change.field}: ${change.oldValue ?? ""} -> ${change.newValue ?? ""}`)]
+            ? ["", "Changes:", ...record.changes.map((change) => `- ${change.field}: ${showIsoDay(change.oldValue ?? "")} -> ${showIsoDay(change.newValue ?? "")}`)]
             : []),
         ].join("\n");
         pdf.setFontSize(11);
@@ -105,7 +105,7 @@ Action: ${formatAuditActionLabel(record.action)}
 Entity: ${record.entityLabel || record.entityName || record.module}
 Description: ${record.description}
 Severity: ${record.severity}
-${record.changes?.length ? `\nChanges:\n${record.changes.map(c => `- ${c.field}: "${c.oldValue}" → "${c.newValue}"`).join("\n")}` : ""}
+${record.changes?.length ? `\nChanges:\n${record.changes.map(c => `- ${c.field}: "${showIsoDay(c.oldValue ?? "")}" → "${showIsoDay(c.newValue ?? "")}"`).join("\n")}` : ""}
 ${Object.keys(shareable().metadata).length ? `\nMetadata:\n${Object.entries(shareable().metadata).map(([k, v]) => `- ${k}: ${v}`).join("\n")}` : ""}
       `.trim();
       const blob = new Blob([text], { type: "text/plain" });

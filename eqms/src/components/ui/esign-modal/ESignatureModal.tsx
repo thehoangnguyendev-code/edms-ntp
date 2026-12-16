@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect, useCallback, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, AlertCircle, PenTool } from 'lucide-react';
+import { X, AlertCircle } from 'lucide-react';
+import { PenToolRotated } from '@/config/menu';
 import { IconArrowBigUpFilled } from "@tabler/icons-react";
 import { Button } from '@/components/ui/button/Button';
 import { Loading } from '@/components/ui/loading/Loading';
@@ -283,7 +284,7 @@ export const ESignatureModal: React.FC<ESignatureModalProps> = ({
             <div className="flex-shrink-0 flex items-center justify-between px-4 py-2.5 border-b border-slate-200 bg-slate-50/50 min-h-[56px]">
               <div className="flex items-center gap-2 min-w-0">
                 <div className="h-8 w-8 rounded-full bg-emerald-50 flex items-center justify-center border border-emerald-100 shrink-0">
-                  <PenTool className="h-4 w-4 text-emerald-700 -rotate-[90deg]" />
+                  <PenToolRotated className="h-4 w-4 text-emerald-700" />
                 </div>
                 <div className="min-w-0">
                   <h3 id={titleId} className="text-sm md:text-base font-semibold text-slate-900 leading-tight truncate">

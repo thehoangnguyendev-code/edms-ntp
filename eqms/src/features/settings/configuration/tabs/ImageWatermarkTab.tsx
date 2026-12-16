@@ -1,6 +1,7 @@
 import { tr as __ariaTr, trFormat as __ariaTrFormat } from "@/i18n";
 import React, { useEffect, useRef, useState } from "react";
-import { IconCamera, IconSignature } from "@tabler/icons-react";
+import { IconCamera } from "@tabler/icons-react";
+import { PenToolRotated } from "@/config/menu";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import { Button } from "@/components/ui/button/Button";
 import { Checkbox } from "@/components/ui/checkbox/Checkbox";
@@ -254,7 +255,7 @@ export const ImageWatermarkCard: React.FC<CardProps> = ({ target, title, descrip
 
 const TABS = [
   { id: "controlled-copy", get label() { return tr("Controlled Copy Destruction Evidence"); }, icon: IconCamera },
-  { id: "specimen-signature", get label() { return tr("Specimen Signature"); }, icon: IconSignature },
+  { id: "specimen-signature", get label() { return tr("Specimen Signature"); }, icon: PenToolRotated },
   HISTORY_TAB,
 ] as const;
 

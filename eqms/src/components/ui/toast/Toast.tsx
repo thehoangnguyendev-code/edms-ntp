@@ -9,7 +9,7 @@ import React, {
 } from "react";
 import { X, Info, XCircle, CheckCircle2, AlertTriangle } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { DEFAULT_TOAST_HEX, DEFAULT_TOAST_SHADOW } from "@/styles/tokens";
+import { DEFAULT_TOAST_HEX, DEFAULT_TOAST_SHADOW, TOAST_ERROR_HEX, TOAST_WARNING_HEX } from "@/styles/tokens";
 import { cn } from "@/components/ui/utils";
 import { IconAlertTriangle, IconCheck, IconX } from "@tabler/icons-react";
 import { useBranding } from "@/components/branding/BrandLogo";
@@ -56,7 +56,7 @@ const ICONS = {
 };
 
 /**
- * Every toast has the one colour the administrator chose (Configuration, Notifications): its border, its time bar and, unless the caller gives the colours of a
+ * A success or information toast has the one colour the administrator chose (Configuration, Notifications); an error is red and a warning amber: its border, its time bar and, unless the caller gives the colours of a
  * notification icon, the tile of its icon. The kind of the toast (success, error…) only picks the icon and the default heading.
  */
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -79,6 +79,9 @@ const DEFAULT_TITLES: Record<ToastType, string> = {
 
 const resolveToastTitle = (toast: Pick<Toast, "type" | "title">) =>
   toast.title?.trim() || DEFAULT_TITLES[toast.type];
+
+/** A failure is red and a warning amber, so that it is not read as good news; success and information take the colour of the administrator. A colour the caller gives (a notification priority) comes first. */
+const KIND_HEX: Partial<Record<ToastType, string>> = { error: TOAST_ERROR_HEX, warning: TOAST_WARNING_HEX };
 
 const MAX_TOASTS = 3;
 
@@ -150,7 +153,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({
               {toasts
                 .filter((toast) => (toast.position ?? toastPosition) === place)
                 .map((toast) => (
-                  <ToastItem key={toast.id} toast={toast} color={toast.color ?? toastColor} shadow={toast.shadow ?? toastShadow} onRemove={removeToast} />
+                  <ToastItem key={toast.id} toast={toast} color={toast.color ?? KIND_HEX[toast.type] ?? toastColor} shadow={toast.shadow ?? toastShadow} onRemove={removeToast} />
                 ))}
             </AnimatePresence>
           </div>

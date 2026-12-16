@@ -81,6 +81,7 @@ export function ScheduledReportsView() {
     pagination: { page: 1, limit: 10, total: 0, totalPages: 0 },
   });
   const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [ownerChange, setOwnerChange] = useState<{
@@ -142,10 +143,14 @@ export function ScheduledReportsView() {
     reportsApi
       .searchSchedules({ search, status, page, sortBy: sort, direction })
       .then((v) => {
-        if (alive) setData(v);
+        if (!alive) return;
+        setData(v);
+        setLoadError("");
       })
       .catch((e) => {
-        if (alive) setError(reportError(e));
+        if (!alive) return;
+        setData({ data: [], pagination: { page, limit: 10, total: 0, totalPages: 0 } });
+        setLoadError(reportError(e));
       })
       .finally(() => {
         if (alive) setBusy(false);
@@ -277,9 +282,9 @@ export function ScheduledReportsView() {
           ) : undefined
         }
       >
-      {error && (
+      {(loadError || error) && (
         <p role="alert" className="px-4 pt-4 text-sm text-red-700 md:px-5">
-          {error}
+          {loadError || error}
         </p>
       )}
       {notice && (
@@ -392,6 +397,7 @@ export function ScheduledReportsView() {
                 }
                 onClick={async () => {
                   menu.close();
+                  setError("");
                   try {
                     if (row.active) await reportsApi.pauseSchedule(row.id);
                     else await reportsApi.resumeSchedule(row.id);

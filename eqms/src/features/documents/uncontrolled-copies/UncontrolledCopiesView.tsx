@@ -255,6 +255,8 @@ export const UncontrolledCopiesView: React.FC<{
       .catch((err) => {
         if (!active) return;
         setRows([]);
+        setTotalItems(0);
+        setTotalPages(1);
         setError(extractApiMessage(err, "Unable to load uncontrolled copies."));
       })
       .finally(() => {

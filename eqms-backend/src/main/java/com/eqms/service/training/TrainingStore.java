@@ -115,9 +115,19 @@ public class TrainingStore {
         return out.toString();
     }
 
-    /** The same, with the field-level changes the Audit Trail shows (before and after). */
+    /** The same, with the field-level changes the Audit Trail shows (before and after). Only what really changed is written (see realChanges). */
     public void auditActivity(UserAccount actor, Map<String, Object> activity, String action, String from, String to, String comment, java.util.List<com.eqms.dto.audittrail.AuditTrailChangeResponse> changes) {
-        audit.logAs(actor, OBJECT_ACTIVITY, String.valueOf(activity.get("training_number")), (UUID) activity.get("id"), action, from, to, comment, changes);
+        audit.logAs(actor, OBJECT_ACTIVITY, String.valueOf(activity.get("training_number")), (UUID) activity.get("id"), action, from, to, comment, realChanges(changes));
+    }
+
+    /** The changes of an Audit Trail entry without the lines that say nothing: empty on both sides, or the same value before and after. */
+    public static java.util.List<com.eqms.dto.audittrail.AuditTrailChangeResponse> realChanges(java.util.List<com.eqms.dto.audittrail.AuditTrailChangeResponse> changes) {
+        if (changes == null) return null;
+        return changes.stream().filter(c -> {
+            String before = c.oldValue() == null || c.oldValue().isBlank() ? null : c.oldValue().trim();
+            String after = c.newValue() == null || c.newValue().isBlank() ? null : c.newValue().trim();
+            return !java.util.Objects.equals(before, after);
+        }).toList();
     }
 
     public void setStatus(UUID id, String status) {

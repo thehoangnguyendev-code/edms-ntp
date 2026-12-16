@@ -146,7 +146,7 @@ export const AccessProfilePermissionSetModal: React.FC<PermissionSetModalProps> 
               inputProps={{ id: "permission-set-search" }}
             />
           </div>
-          <div className="sm:w-64">
+          <div className="min-w-0 flex-1">
             <Select
               label={<span className={LABEL_CLASS}>{tr("Module")}</span>}
               aria-label={tr("Filter by module")}

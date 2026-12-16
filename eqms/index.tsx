@@ -6,6 +6,7 @@ import { PublicUrlErrorNotice, PublicUrlStartError } from './src/app/navigation-
 import { LoadingFallback } from './src/app/routes/LoadingFallback';
 import { UnsavedChangesPopGuard } from './src/app/navigation-guards/UnsavedChangesPopGuard';
 import App from './src/app/App';
+import { forProgressDisplay, loadPage, shouldLoadPage } from './src/app/routes/navigationProgress';
 import { AppProviders } from './src/contexts';
 import { RedrawOnLanguage } from './src/i18n';
 import { PwaBranding } from './src/components/branding/PwaBranding';
@@ -43,6 +44,9 @@ const root = ReactDOM.createRoot(rootElement);
 const router = createPublicBrowserRouter([
   {
     path: '*',
+    loader: loadPage,
+    shouldRevalidate: shouldLoadPage,
+    hydrateFallbackElement: <LoadingFallback />,
     element: (
       <AppProviders>
         {/* a language switch draws all of this again but keeps it mounted */}
@@ -66,5 +70,5 @@ root.render(<LoadingFallback />);
 // useTransitions={false}: by default the router moves to a new page inside a React transition, which keeps the old page on screen,
 // with no sign that anything happens, until the code of the new page has loaded. Without it the loading indicator of the new page
 // shows at once (see the Suspense boundaries of the routes) and goes away when the new page is drawn.
-void router.then(readyRouter => root.render(<RouterProvider router={readyRouter} useTransitions={false} />))
+void router.then(readyRouter => root.render(<RouterProvider router={forProgressDisplay(readyRouter)} useTransitions={false} />))
   .catch(() => root.render(<PublicUrlStartError />));

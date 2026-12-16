@@ -1,3 +1,4 @@
+import { expectLatestRoute } from "@/__tests__/expectLatestRoute";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -20,6 +21,13 @@ const review = {
 };
 
 afterEach(cleanup);
+
+it("keeps the current PersonnelReviewDetailView when the previous request resolves last", async () => {
+  await expectLatestRoute(
+    <PersonnelReviewDetailView />, "reviewId", api.get,
+    { ...review, id: "a" }, { ...review, id: "b", fullName: "Current record" },
+  );
+});
 
 describe("PersonnelReviewDetailView checklist", () => {
   it("writes the system check from its sentences and keeps the actions of a row in a menu", async () => {

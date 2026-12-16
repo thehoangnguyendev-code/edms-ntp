@@ -50,11 +50,19 @@ public class SecurityPermissionCatalogController {
             @RequestParam(defaultValue = "10") int limit,
             @RequestParam(required = false) String search,
             @RequestParam(required = false) String module,
+            @RequestParam(required = false) String group,
             @RequestParam(defaultValue = "code") String sortBy,
             @RequestParam(defaultValue = "asc") String sortDir
     ) {
         requirePermissionCatalogAccess();
-        return ResponseEntity.ok(userManagementService.getPermissionCatalogPaged(module, search, page, limit, sortBy, sortDir));
+        return ResponseEntity.ok(userManagementService.getPermissionCatalogPaged(module, group, search, page, limit, sortBy, sortDir));
+    }
+
+    /** The groups (screens) of one module, for the Group filter of the catalog. */
+    @GetMapping("/catalog/groups")
+    public ResponseEntity<List<String>> getPermissionGroups(@RequestParam String module) {
+        requirePermissionCatalogAccess();
+        return ResponseEntity.ok(userManagementService.getPermissionGroups(module));
     }
 
     private void requirePermissionCatalogAccess() {

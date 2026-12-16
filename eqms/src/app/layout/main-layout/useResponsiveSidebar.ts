@@ -31,7 +31,7 @@ export const useResponsiveSidebar = () => {
     return width >= MOBILE_BREAKPOINT && width < DESKTOP_BREAKPOINT;
   });
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const isDesktopRef = useRef(typeof window !== 'undefined' ? window.innerWidth >= DESKTOP_BREAKPOINT : true);
+  const desktopCollapsed = useRef(false);
   const previousBreakpointRef = useRef<'mobile' | 'tablet' | 'desktop'>(
     (() => {
       const width = typeof window !== 'undefined' ? window.innerWidth : 1280;
@@ -45,7 +45,6 @@ export const useResponsiveSidebar = () => {
     // Optimized resize handler with debounce
     const handleResize = debounce(() => {
       const width = window.innerWidth;
-      const isDesktop = width >= DESKTOP_BREAKPOINT;
       const isTablet = width >= MOBILE_BREAKPOINT && width < DESKTOP_BREAKPOINT;
       const isMobile = width < MOBILE_BREAKPOINT;
       
@@ -53,9 +52,6 @@ export const useResponsiveSidebar = () => {
       const currentBreakpoint: 'mobile' | 'tablet' | 'desktop' = 
         isMobile ? 'mobile' : isTablet ? 'tablet' : 'desktop';
       const previousBreakpoint = previousBreakpointRef.current;
-      
-      // Update refs
-      isDesktopRef.current = isDesktop;
       
       // Only update state when crossing breakpoint boundaries
       if (currentBreakpoint !== previousBreakpoint) {
@@ -70,17 +66,12 @@ export const useResponsiveSidebar = () => {
           setIsMobileMenuOpen(false);
           setIsSidebarCollapsed(true);
         } else {
-          // Entered desktop: Close mobile menu, keep collapse state
+          // Restore the desktop choice independently of the tablet's automatic collapse.
           setIsMobileMenuOpen(false);
-          // Don't change collapse state - user controls it
+          setIsSidebarCollapsed(desktopCollapsed.current);
         }
       }
     }, 150); // 150ms debounce for smooth performance
-
-    // Initial check - already set in useState, just update refs
-    const initialWidth = window.innerWidth;
-    const isInitialDesktop = initialWidth >= DESKTOP_BREAKPOINT;
-    isDesktopRef.current = isInitialDesktop;
 
     window.addEventListener('resize', handleResize, { passive: true });
     return () => window.removeEventListener('resize', handleResize);
@@ -95,8 +86,10 @@ export const useResponsiveSidebar = () => {
     if (isMobile) {
       // Mobile: toggle menu visibility (off-canvas)
       setIsMobileMenuOpen(prev => !prev);
+    } else if (isDesktop) {
+      desktopCollapsed.current = !desktopCollapsed.current;
+      setIsSidebarCollapsed(desktopCollapsed.current);
     } else {
-      // Tablet & Desktop: toggle collapse state
       setIsSidebarCollapsed(prev => !prev);
     }
   }, []);

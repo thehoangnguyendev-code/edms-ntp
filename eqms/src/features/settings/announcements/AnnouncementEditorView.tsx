@@ -103,9 +103,13 @@ const SEVERITY_OPTIONS: { label: string; value: AnnouncementSeverity }[] = [
  * Close button, and follows what is typed.
  */
 export const AnnouncementEditorView: React.FC = () => {
+  const { id } = useParams<{ id: string }>();
+  return <AnnouncementEditor key={id} id={id} />;
+};
+
+const AnnouncementEditor = ({ id }: { id?: string }) => {
   const navigate = useNavigate();
   const { showToast } = useToast();
-  const { id } = useParams<{ id: string }>();
   const creating = !id;
   const [values, setValues] = useState<AnnouncementFormValues>(() =>
     defaultFormValues(),

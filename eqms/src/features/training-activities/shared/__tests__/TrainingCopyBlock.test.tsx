@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({ list: vi.fn(), send: vi.fn(), receive: vi.fn(), remind: vi.fn() }));
-vi.mock("@/api/trainingActivities", () => ({ trainingCopyApi: api, trainingError: () => "" }));
+vi.mock("@/api/trainingActivities", () => ({ trainingCopyApi: api, trainingError: (e: unknown) => (e as Error).message || "" }));
 vi.mock("@/hooks/useEntityChanged", () => ({ useEntityChanged: () => undefined }));
 vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 
@@ -12,6 +12,14 @@ import { formatDateTime } from "@/utils/format";
 afterEach(() => { cleanup(); document.body.innerHTML = ""; });
 
 describe("TrainingCopyBlock", () => {
+  it("allows retry after a failed request without exposing send actions", async () => {
+    api.list.mockRejectedValueOnce(new Error("offline")).mockResolvedValue({ canSend: false, rows: [] });
+    render(<TrainingCopyBlock type="requirement" objectId="r1" title="" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("No copy sent yet.")).toBeInTheDocument();
+    expect(screen.queryByText("Send a Copy")).toBeNull();
+  });
+
   it("shows the sender and the full sent timestamp in separate cells", async () => {
     const sentAt = "2026-12-14T02:37:40Z";
     api.list.mockResolvedValue({ canSend: false, rows: [
@@ -98,5 +106,23 @@ describe("TrainingCopyBlock", () => {
 
     expect(await screen.findByText("No copy sent yet.")).toBeInTheDocument();
     expect(onCount).toHaveBeenCalledWith(0);
+  });
+
+  it("keeps the window open when a copy is not sent, says why in the window, and sends again with the same choice", async () => {
+    const recipients = [{ departmentId: "d1", departmentName: "Logistics", headName: "Head One", headUsername: "h1", headEmail: "h1@x.vn", sendable: true }];
+    api.list.mockResolvedValue({ canSend: true, rows: [], recipients });
+    api.send.mockReset();
+    api.send.mockRejectedValueOnce(new Error("This department has no active Department Head.")).mockResolvedValueOnce({ canSend: true, rows: [], recipients: [] });
+    render(<TrainingCopyBlock type="job-assignment" objectId="j1" title="" />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Send a Copy" }));
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Logistics" }));
+    fireEvent.click(screen.getByRole("button", { name: "Record sending" }));
+
+    expect(await screen.findByText("This department has no active Department Head.")).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Logistics" })).toBeChecked();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(api.send).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.queryByText("This department has no active Department Head.")).toBeNull());
   });
 });

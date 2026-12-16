@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { IconBriefcase, IconChecks, IconPlus, IconX } from "@tabler/icons-react";
 import { Badge } from "@/components/ui/badge/Badge";
@@ -35,16 +35,11 @@ const REVIEW_KIND: Record<string, string> = { NEW_HIRE: "NEW_HIRE", ABSENCE_RETU
  * The alerts of the system: the people who need a training review, with the next step in the Action menu. The system recognises the events; a person decides what to do.
  * It is listed like the Job Assignments: the filters, the search, the sort and the paging are done by the server; by default only the open alerts are shown.
  */
-export function PersonnelAlertsTab({ canManage, onOpenReview, onCount }: { canManage: boolean; onOpenReview: (form: NewReviewForm, people: { label: string; value: string }[]) => void; onCount?: (open: number) => void }) {
+export function PersonnelAlertsTab({ canManage, onOpenReview, onDismissed }: { canManage: boolean; onOpenReview: (form: NewReviewForm, people: { label: string; value: string }[]) => void; onDismissed?: () => void }) {
   const navigate = useNavigate();
   const { showToast } = useToast();
   const table = usePersonnelAlertsServerTable();
   const [dismissing, setDismissing] = useState<TrainingPersonnelEvent>();
-
-  // The number of open alerts is shown on the tab; it is read again whenever the list is.
-  useEffect(() => {
-    trainingPersonnelEventsApi.count().then((n) => onCount?.(n)).catch(() => undefined);
-  }, [table.alerts, onCount]);
 
   const start = (e: TrainingPersonnelEvent) => {
     if (e.kind === "POSITION_CHANGE") { navigate(`${ROUTES.TRAINING.JOB_ASSIGNMENT_NEW}?person=${e.personUserId}&name=${encodeURIComponent(e.fullName)}`); return; }
@@ -66,6 +61,7 @@ export function PersonnelAlertsTab({ canManage, onOpenReview, onCount }: { canMa
       await trainingPersonnelEventsApi.dismiss(dismissing.id, reason.trim(), token);
       showToast({ type: "success", title: tr("Alert dismissed"), message: trFormat("The alert about {name} was dismissed.", { name: dismissing.fullName }) });
       setDismissing(undefined); table.reload();
+      onDismissed?.();
     } catch (error) {
       showToast({ type: "error", title: tr("Action failed"), message: trainingError(error) });
     }

@@ -1,9 +1,9 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { BreadcrumbProvider } from "@/contexts/BreadcrumbContext";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ summary: vi.fn(), items: vi.fn() }));
+const mocks = vi.hoisted(() => ({ summary: vi.fn(), items: vi.fn(), showToast: vi.fn() }));
 vi.mock("@/api/settings", () => ({
   settingsApi: {
     getAccessReviewSummary: mocks.summary,
@@ -13,7 +13,7 @@ vi.mock("@/api/settings", () => ({
 }));
 vi.mock("@/hooks/usePermissions", () => ({ usePermissions: () => ({ hasPermissionAlias: () => true, hasPermission: () => true }) }));
 vi.mock("@/hooks/useSecurityESign", () => ({ useSecurityESign: () => ({ requestSignature: vi.fn(), signatureModal: null }) }));
-vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
+vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => ({ showToast: mocks.showToast }) }));
 vi.mock("@/hooks/useLocalizationPreferences", async (importOriginal) => ({ ...(await importOriginal<object>()), useLocalizationPreferences: () => undefined  }));
 
 import { AccessReviewCampaignDetailView } from "@/features/security-authorization/access-review/AccessReviewCampaignDetailView";
@@ -43,6 +43,49 @@ afterEach(() => cleanup());
 
 const open = () => render(<MemoryRouter initialEntries={["/security/access-review/c1"]}><BreadcrumbProvider><Routes><Route path="/security/access-review/:id" element={<AccessReviewCampaignDetailView />} /></Routes></BreadcrumbProvider></MemoryRouter>);
 const row = (name: string) => screen.getByText(name).closest("tr") as HTMLElement;
+
+it("does not retain a previous campaign when the next one fails", async () => {
+  render(<MemoryRouter initialEntries={["/review/c1"]}><BreadcrumbProvider>
+    <Link to="/review/c2">Next campaign</Link>
+    <Routes><Route path="/review/:id" element={<AccessReviewCampaignDetailView />} /></Routes>
+  </BreadcrumbProvider></MemoryRouter>);
+  await screen.findByText("Stale User");
+  mocks.summary.mockRejectedValueOnce(new Error("offline"));
+  fireEvent.click(screen.getByText("Next campaign"));
+  await screen.findByText("Campaign not found");
+  expect(mocks.summary).toHaveBeenLastCalledWith("c2");
+  expect(screen.queryByText("AR-0001")).toBeNull();
+  expect(screen.queryByText("Stale User")).toBeNull();
+});
+
+it("keeps the latest result when an older search completes last", async () => {
+  open();
+  await screen.findByText("Stale User");
+  const input = screen.getByPlaceholderText(/Search users/);
+  const page = (fullName: string) => ({
+    data: [item({ fullName, username: fullName.toLowerCase().replace(" ", ".") })], pagination: { total: 1, totalPages: 1 },
+  });
+  let finish!: (result: ReturnType<typeof page>) => void;
+  mocks.items.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }))
+    .mockResolvedValueOnce(page("Second match"));
+  fireEvent.change(input, { target: { value: "first" } });
+  await waitFor(() => expect(finish).toBeDefined());
+  fireEvent.change(input, { target: { value: "second" } });
+  await screen.findByText("Second match");
+  await act(async () => { finish(page("First match")); });
+  expect(screen.queryByText("First match")).toBeNull();
+  expect(screen.getByText("Second match")).toBeTruthy();
+});
+
+it("clears users after a failed search within the campaign", async () => {
+  open();
+  await screen.findByText("Stale User");
+  mocks.items.mockRejectedValueOnce(new Error("offline"));
+  fireEvent.change(screen.getByPlaceholderText(/Search users/), { target: { value: "zzz" } });
+  await waitFor(() => expect(mocks.items).toHaveBeenCalledWith("c1", expect.objectContaining({ search: "zzz" })));
+  await waitFor(() => expect(screen.queryByText("Stale User")).toBeNull());
+  expect(screen.getByText("AR-0001")).toBeTruthy();
+});
 
 describe("Access Review items: the facts that help the reviewer decide", () => {
   it("shows the last sign-in, the days without one, the state of MFA, the end of a time-limited account and the SoD conflicts, and flags the inactive person", async () => {

@@ -695,8 +695,14 @@ export const settingsApi = {
     return response.data;
   },
 
+  /** The groups (screens) of one module, for the Group filter of the catalog. */
+  getPermissionGroups: async (module: string) => {
+    const response = await api.get<string[]>('/security/permissions/catalog/groups', { params: { module } });
+    return response.data;
+  },
+
   getPermissionCatalogPaged: async (params: {
-    page: number; limit: number; search?: string; module?: string; sortBy?: string; sortDir?: string;
+    page: number; limit: number; search?: string; module?: string; group?: string; sortBy?: string; sortDir?: string;
   }) => {
     const response = await api.get<{ data: PermissionCatalogFlatItem[]; pagination: { page: number; limit: number; total: number; totalPages: number } }>(
       '/security/permissions/catalog/paged', { params }

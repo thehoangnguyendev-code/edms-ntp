@@ -157,11 +157,15 @@ const DecisionModal: React.FC<{
 };
 
 export const AccessReviewCampaignDetailView: React.FC = () => {
+  const { id } = useParams<{ id: string }>();
+  return <CampaignDetails key={id} id={id} />;
+};
+
+const CampaignDetails = ({ id }: { id?: string }) => {
   const navigate = useNavigate();
   const location = useLocation();
   useLocalizationPreferences();
   const denyAccess = useDenyAccess();
-  const { id } = useParams<{ id: string }>();
   const { showToast } = useToast();
   const { hasPermissionAlias } = usePermissions();
   const canManage = hasPermissionAlias("security.access_review.manage");
@@ -193,8 +197,10 @@ export const AccessReviewCampaignDetailView: React.FC = () => {
   const [completing, setCompleting] = useState(false);
   const [cancelConfirmOpen, setCancelConfirmOpen] = useState(false);
 
+  const requestNumber = React.useRef(0);
   const load = useCallback(async () => {
     if (!id) return;
+    const request = ++requestNumber.current;
     setLoading(true);
     try {
       const [campaign, page] = await Promise.all([
@@ -209,20 +215,26 @@ export const AccessReviewCampaignDetailView: React.FC = () => {
           sortDir,
         }),
       ]);
+      if (request !== requestNumber.current) return;
       setDetail({ campaign, items: [] });
       setItems(page.data ?? []);
       setItemTotal(page.pagination?.total ?? 0);
       setItemTotalPages(page.pagination?.totalPages ?? 1);
     } catch (error) {
+      if (request !== requestNumber.current) return;
+      setItems([]);
+      setItemTotal(0);
+      setItemTotalPages(1);
       if (denyAccess(error)) return;
       showToast({ type: "error", message: tr("Failed to load campaign") });
     } finally {
-      setLoading(false);
+      if (request === requestNumber.current) setLoading(false);
     }
   }, [id, itemPage, itemPageSize, debouncedSearch, userStatusFilter, decisionFilter, sortKey, sortDir, showToast]);
 
   useEffect(() => {
     void load();
+    return () => { requestNumber.current += 1; };
   }, [load]);
 
   useEffect(() => {

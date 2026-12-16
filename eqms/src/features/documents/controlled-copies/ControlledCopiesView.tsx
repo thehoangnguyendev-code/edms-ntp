@@ -438,6 +438,8 @@ export const ControlledCopiesView: React.FC<ControlledCopiesViewProps> = ({ view
       } catch (err: any) {
         console.error("Failed to fetch controlled copies", err);
         if (mounted) {
+          setControlledCopiesData([]);
+          setTotalItems(0);
           setError(err?.message || "Failed to load controlled copies");
           showToast({
             type: "error",
@@ -1007,16 +1009,12 @@ export const ControlledCopiesView: React.FC<ControlledCopiesViewProps> = ({ view
       });
       return;
     }
-    const fromPath = `${location.pathname}${location.search}`;
-    void navigateToPrepared(
-      ROUTES.DOCUMENTS.CONTROLLED_COPIES.DETAIL(detailId),
-      async () => ({
-        ...buildControlledCopySnapshotState(await documentApi.getControlledCopyDetailSnapshotById(detailId)),
-      }),
-      { state: buildControlledCopyRouteState({ from: fromPath }) },
-    ).catch((error) => {
+    const target = ROUTES.DOCUMENTS.CONTROLLED_COPIES.DETAIL(detailId);
+    const state = buildControlledCopyRouteState({ from: `${location.pathname}${location.search}` });
+    const prepare = async () => buildControlledCopySnapshotState(await documentApi.getControlledCopyDetailSnapshotById(detailId));
+    void navigateToPrepared(target, prepare, { state }).catch((error) => {
       console.error("Failed to preload controlled copy detail", error);
-      navigateTo(ROUTES.DOCUMENTS.CONTROLLED_COPIES.DETAIL(detailId), { state: buildControlledCopyRouteState({ from: fromPath }) });
+      navigateTo(target, { state });
     });
   };
 

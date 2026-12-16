@@ -76,7 +76,7 @@ public class TrainingRecordExportService {
 
     @Transactional(readOnly = true)
     public Map<String, Object> list(UserAccount actor, UUID personId, String status, String sortBy, String sortDirection, int page, int limit, Map<String, String> more) {
-        access.require(actor, "training.record.export");
+        access.require(actor, "training.record.export", "training.record.approve");
         List<Object> args = new ArrayList<>();
         StringBuilder where = new StringBuilder(" where 1=1");
         if (!access.allDepartments(actor)) {
@@ -190,7 +190,7 @@ public class TrainingRecordExportService {
 
     @Transactional
     public Map<String, Object> download(UserAccount actor, UUID id) {
-        access.require(actor, "training.record.export");
+        access.require(actor, "training.record.export", "training.record.approve");
         Map<String, Object> e = jdbc.queryForList("select * from training_record_exports where id=?", id).stream().findFirst().orElseThrow(() -> new SecurityException(TrainingAccess.DENIED));
         UserAccount person = users.findById((UUID) e.get("person_user_id")).orElseThrow();
         UUID department = access.departmentOf(person);

@@ -320,7 +320,7 @@ export function TrainingMaterialsBoard(props: Props) {
                     <span className="min-w-0 flex-1 truncate text-xs text-slate-500" title={added(m)}>{added(m)}</span>
                     {main && (
                       <Button size="sm" variant="outline-emerald" onClick={main.run}>
-                        <span className="mr-1.5">{main.icon}</span>{main.label}
+                        {main.label}
                       </Button>
                     )}
                   </div>

@@ -6,7 +6,7 @@ import { cn } from '@/components/ui/utils';
 import { AlertModal } from '@/components/ui/modal/AlertModal';
 import { Switch } from "@/components/ui/switch/Switch";
 import { FormSection } from '@/components/ui/form/FormSection';
-import { authApi } from '@/api/auth';
+import { authApi, type MfaSettingsUpdate } from '@/api/auth';
 import { useAuth } from '@/contexts/AuthContext';
 import { OtpInput } from '@/components/ui/otp-input';
 import { CopyButton } from '@/components/ui/button/CopyButton';
@@ -114,10 +114,7 @@ export const SecuritySettingsTab: React.FC<SecuritySettingsTabProps> = ({ onRegi
 
     setIsSaving(true);
     try {
-      const settingsPayload: {
-        mfaEmailFallbackEnabled?: boolean;
-        mfaRememberDeviceEnabled?: boolean;
-      } = {};
+      const settingsPayload: MfaSettingsUpdate = {};
 
       if (pendingEmailFallbackChange) {
         settingsPayload.mfaEmailFallbackEnabled = emailFallbackEnabled;
@@ -127,22 +124,29 @@ export const SecuritySettingsTab: React.FC<SecuritySettingsTabProps> = ({ onRegi
         settingsPayload.mfaRememberDeviceEnabled = rememberDeviceEnabled;
       }
 
-      if (Object.keys(settingsPayload).length > 0) {
-        await authApi.updateMfaSettings(settingsPayload);
-      }
-
       if (pendingAppChange) {
+        const combined = pendingEmailFallbackChange || pendingRememberDeviceChange ? { settings: settingsPayload } : {};
         if (appMfaEnabled) {
           if (setupCode.length < OTP_LENGTH || !setupData) {
             throw new Error('Complete authenticator setup before saving changes.');
           }
-          await authApi.enableMFA({ otp: setupCode, method: 'app' });
+          await authApi.enableMFA({ otp: setupCode, method: 'app', ...combined });
         } else {
           if (!disablePassword.trim()) {
             throw new Error('Password is required to disable authenticator app.');
           }
-          await authApi.disableMFA({ password: disablePassword });
+          try {
+            await authApi.disableMFA({ password: disablePassword, ...combined });
+          } catch (error) {
+            setAppMfaEnabled(persistedAppMfaEnabled);
+            setResetConfirmOpen(true);
+            throw error;
+          } finally {
+            setDisablePassword('');
+          }
         }
+      } else {
+        await authApi.updateMfaSettings(settingsPayload);
       }
 
       const refreshedUser = await authApi.getCurrentUser();
@@ -204,7 +208,7 @@ export const SecuritySettingsTab: React.FC<SecuritySettingsTabProps> = ({ onRegi
   const stageAppMfaDisabled = useCallback(() => {
     setAppMfaEnabled(false);
     setResetConfirmOpen(false);
-    setDisablePassword('');
+    // Save still needs the password. Clear it after the request or on cancellation.
     setDisableError('');
   }, []);
 

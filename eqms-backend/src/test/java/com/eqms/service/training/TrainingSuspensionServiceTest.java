@@ -96,6 +96,16 @@ class TrainingSuspensionServiceTest {
     }
 
     @Test
+    void passingTheRetrainingLimitIsWrittenInTheAuditTrailAlsoWhenThereIsNoHeadToTell() {
+        when(jdbc.queryForObject(contains("from training_assessments"), eq(Integer.class), any(Object[].class))).thenReturn(3);
+        when(jdbc.queryForObject(contains("select retraining_limit"), eq(Integer.class))).thenReturn(2);
+
+        service.raise(actor, activity(), participant(personId), new BigDecimal("40"));
+
+        verify(store).auditActivity(eq(actor), any(), eq("TRAINING_RETRAINING_LIMIT_PASSED"), any(), any(), contains("Anne did not pass the assessment 3 times"), any());
+    }
+
+    @Test
     void anOutsiderHasNoAccountAndRaisesNoFlag() {
         service.raise(actor, activity(), participant(null), new BigDecimal("40"));
 

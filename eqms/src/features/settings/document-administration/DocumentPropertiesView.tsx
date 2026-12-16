@@ -423,7 +423,7 @@ export const DocumentPropertiesView: React.FC = () => {
                     onClick={() => go(ROUTES.SECURITY.ACCESS_PROFILES)}
                     className="font-medium text-emerald-700 underline underline-offset-2"
                   >
-                    {tr("Security & Authorization &gt; Access Profiles")}
+                    {tr("Security & Authorization > Access Profiles")}
                   </button>
                   .
                 </p>

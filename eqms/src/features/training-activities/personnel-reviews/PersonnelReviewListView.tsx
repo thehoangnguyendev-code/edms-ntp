@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from "react";
+import { useEntityChanged } from "@/hooks/useEntityChanged";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { usePortalDropdown } from "@/hooks/usePortalDropdown";
 import { usePermissions } from "@/hooks/usePermissions";
+import { useAuth } from "@/contexts/AuthContext";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { Button } from "@/components/ui/button/Button";
 import { Badge } from "@/components/ui/badge/Badge";
@@ -64,6 +66,7 @@ export const PersonnelReviewListView: React.FC = () => {
   const { hasPermission } = usePermissions();
   const { showToast } = useToast();
   const canManage = hasPermission("training.job_assignment.manage");
+  const { user } = useAuth();
   const { openId, position, getRef, toggle, close } = usePortalDropdown();
   const [isNewReviewOpen, setIsNewReviewOpen] = useState(false);
   const [newReviewKey, setNewReviewKey] = useState(0);
@@ -71,9 +74,24 @@ export const PersonnelReviewListView: React.FC = () => {
   const [newReviewPeople, setNewReviewPeople] = useState<{ label: string; value: string }[]>([]);
   // Only an initial visit chooses Alerts automatically; Back restores the tab in the URL.
   const [alertCount, setAlertCount] = useState<number>();
+  const [waitingCount, setWaitingCount] = useState<number>();
   const selectedTab = searchParams.get("tab");
-  const tab = selectedTab === "reviews" || selectedTab === "alerts" ? selectedTab : alertCount && alertCount > 0 ? "alerts" : "reviews";
-  useEffect(() => { trainingPersonnelEventsApi.count().then(setAlertCount).catch(() => undefined); }, []);
+  const tab = selectedTab === "reviews" || selectedTab === "alerts" || selectedTab === "waiting" ? selectedTab : alertCount && alertCount > 0 ? "alerts" : "reviews";
+  const waitingOnly = tab === "waiting";
+  // The badge counts all open alerts, independently of filters and pagination.
+  const [countRevision, refreshCount] = React.useReducer((value: number) => value + 1, 0);
+  useEntityChanged(["TRAINING"], () => refreshCount(), { debounceMs: 800 });
+  useEffect(() => {
+    let current = true;
+    trainingPersonnelEventsApi.count().then((count) => {
+      if (current) setAlertCount(count);
+    }).catch(() => undefined);
+    // an unknown number is left out, never shown as 0
+    trainingReviewsApi.waitingCount().then((count) => {
+      if (current) setWaitingCount(count);
+    }).catch(() => undefined);
+    return () => { current = false; };
+  }, [countRevision]);
   const [cancelling, setCancelling] = useState<TrainingPersonnelReviewSummary>();
   const [cancelReason, setCancelReason] = useState("");
   const [isCancelSaving, setIsCancelSaving] = useState(false);
@@ -105,9 +123,16 @@ export const PersonnelReviewListView: React.FC = () => {
     closerFilter,
     setCloserFilter,
     closerOptions,
-  } = usePersonnelReviewServerTable(tab === "reviews");
+  } = usePersonnelReviewServerTable(tab !== "alerts", waitingOnly);
 
-  const tabs: TabItem[] = [{ id: "alerts", label: tr("Alerts"), count: alertCount }, { id: "reviews", label: tr("Reviews"), count: totalItems }];
+  // While "Waiting for me" is open the list holds only those, so the Reviews tab keeps the number it had.
+  const [reviewCount, setReviewCount] = useState<number>();
+  useEffect(() => { if (!waitingOnly) setReviewCount(totalItems); }, [waitingOnly, totalItems]);
+  const tabs: TabItem[] = [
+    { id: "alerts", label: tr("Alerts"), count: alertCount },
+    { id: "waiting", label: tr("Waiting for me"), count: waitingCount },
+    { id: "reviews", label: tr("Reviews"), count: waitingOnly ? reviewCount : totalItems },
+  ];
 
   const openNewReview = (form: NewReviewForm, people: { label: string; value: string }[] = []) => {
     setNewReviewForm(form);
@@ -129,6 +154,7 @@ export const PersonnelReviewListView: React.FC = () => {
     setIsCancelSaving(true);
     try {
       await trainingReviewsApi.cancel(cancelling.id, cancelReason.trim());
+      refreshCount();
       showToast({ type: "success", title: tr("Review cancelled"), message: trFormat("The training review of {name} was cancelled.", { name: cancelling.fullName }) });
       setCancelling(undefined);
     } catch (error) {
@@ -185,9 +211,10 @@ export const PersonnelReviewListView: React.FC = () => {
 
   const filters: ReportSelectFilter[] = [
     { id: "kind", label: "Event", value: kindFilter, options: [{ label: "All", value: "" }, ...Object.entries(REVIEW_KIND_LABEL).map(([value, label]) => ({ label, value }))], onChange: setKindFilter },
-    { id: "status", label: "Status", value: statusFilter, options: [{ label: "All", value: "" }, ...Object.entries(REVIEW_STATUS_FILTER_LABEL).map(([value, label]) => ({ label, value }))], onChange: setStatusFilter },
+    { id: "status", label: "Status", value: waitingOnly ? "READY_TO_CLOSE" : statusFilter, disabled: waitingOnly, options: [{ label: "All", value: "" }, ...Object.entries(REVIEW_STATUS_FILTER_LABEL).map(([value, label]) => ({ label, value }))], onChange: setStatusFilter },
     { id: "department", label: "Department", value: departmentFilter, options: [{ label: "All", value: "" }, ...departmentOptions], onChange: setDepartmentFilter },
-    { id: "closer", label: "Closer", value: closerFilter, options: [{ label: "All", value: "" }, ...closerOptions], onChange: setCloserFilter },
+    // on "Waiting for me" the two filters show what the tab already decides: ready to close, by the signed-in person
+    { id: "closer", label: "Closer", value: waitingOnly ? user?.id ?? "" : closerFilter, disabled: waitingOnly, options: [{ label: "All", value: "" }, ...closerOptions, ...(user && !closerOptions.some((o) => o.value === user.id) ? [{ raw: true, label: user.fullName, value: user.id }] : [])] as ReportSelectFilter["options"], onChange: setCloserFilter },
   ];
 
   return (
@@ -210,6 +237,8 @@ export const PersonnelReviewListView: React.FC = () => {
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <TabNav tabs={tabs} activeTab={tab} onChange={(id) => {
           if (id === tab) return;
+          refreshCount();
+          setCurrentPage(1);
           const params = new URLSearchParams(searchParams);
           // Each list restores its own saved state instead of inheriting the other tab's URL.
           for (const key of ["search", "page", "limit", "sortBy", "sortDirection"]) params.delete(key);
@@ -217,8 +246,8 @@ export const PersonnelReviewListView: React.FC = () => {
           setSearchParams(params, { replace: true });
         }} variant="underline" ariaLabel={tr("Training reviews")} tabIdPrefix="reviews-tab" panelIdPrefix="reviews-panel" />
         <div id={`reviews-panel-${tab}`} role="tabpanel" aria-labelledby={`reviews-tab-${tab}`} className="min-w-0">
-          {tab === "alerts" && <PersonnelAlertsTab canManage={canManage} onOpenReview={openNewReview} onCount={setAlertCount} />}
-          {tab === "reviews" && (
+          {tab === "alerts" && <PersonnelAlertsTab canManage={canManage} onOpenReview={openNewReview} onDismissed={refreshCount} />}
+          {tab !== "alerts" && (
             <>
               {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
               <ReportListToolbar
@@ -239,7 +268,9 @@ export const PersonnelReviewListView: React.FC = () => {
                   columnLayout={reviewLayout}
                   action={reviewsAction}
                   isLoading={isLoading}
-                  emptyState={<TableEmptyState title={tr("No Reviews Found")} description={tr("Open a review when a new employee joins, a person returns after a long absence, or a person transfers.")} />}
+                  emptyState={waitingOnly
+                    ? <TableEmptyState title={tr("Nothing is waiting for you")} description={tr("Reviews that are ready for your signature appear here.")} />
+                    : <TableEmptyState title={tr("No Reviews Found")} description={tr("Open a review when a new employee joins, a person returns after a long absence, or a person transfers.")} />}
                   pagination={
                     totalItems > 0 ? (
                       <TablePagination currentPage={currentPage} totalPages={totalPages} totalItems={totalItems} itemsPerPage={itemsPerPage} onPageChange={setCurrentPage} onItemsPerPageChange={setItemsPerPage} />

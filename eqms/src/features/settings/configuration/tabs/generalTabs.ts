@@ -36,7 +36,7 @@ const FIELDS: Record<GeneralTabId, TabFields> = {
   'sign-in': { top: [], appearance: ['loginLayout', 'loginPanelSide', 'loginSplitFrame', 'loginCarousel', 'authBackground'] },
   appearance: {
     top: [],
-    appearance: ['sidebarLayout', 'showSidebarUserProfile', 'compactDesktopFilters', 'alternatingRecordColors', 'alternatingRecordColor', 'tableColumnDividers', 'menuTextColor', 'menuIconColor', 'mainBackground', 'knowledgeBackground', 'statCardStyle', 'mobileFilterLayout', 'assistantScanStyle', 'buttonAppearance'],
+    appearance: ['sidebarLayout', 'showSidebarUserProfile', 'headerNavigationProgress', 'compactDesktopFilters', 'alternatingRecordColors', 'alternatingRecordColor', 'tableColumnDividers', 'menuTextColor', 'menuIconColor', 'mainBackground', 'knowledgeBackground', 'statCardStyle', 'mobileFilterLayout', 'assistantScanStyle', 'buttonAppearance'],
   },
   'module-display': {
     top: [],
@@ -47,7 +47,7 @@ const FIELDS: Record<GeneralTabId, TabFields> = {
 };
 
 /** Editing any appearance field also writes these two with their default, so "not set" and the default are the same thing. */
-const APPEARANCE_DEFAULTS: Record<string, unknown> = { showSidebarUserProfile: false, compactDesktopFilters: false, sidebarLayout: 'SINGLE' };
+const APPEARANCE_DEFAULTS: Record<string, unknown> = { showSidebarUserProfile: false, compactDesktopFilters: false, headerNavigationProgress: false, sidebarLayout: 'SINGLE' };
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 

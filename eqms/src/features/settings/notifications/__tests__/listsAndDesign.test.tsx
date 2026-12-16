@@ -1,3 +1,4 @@
+import { expectLatestRoute } from "@/__tests__/expectLatestRoute";
 import { cleanup, within, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -83,6 +84,13 @@ const renderAt = (path: string) =>
       </MemoryRouter>
     </BreadcrumbProvider>,
   );
+
+it("keeps the current EmailMessageEditView when the previous request resolves last", async () => {
+  await expectLatestRoute(
+    <EmailMessageEditView />, "id", emails.getEmailTemplate,
+    template({ id: "a" }), template({ id: "b", name: "Current record" }),
+  );
+});
 
 describe("Notifications Administration: three tabs, a list to open and edit, never to create", () => {
   it("shows both kinds in the first tab, with the Channel filter on All and no Created filter", async () => {

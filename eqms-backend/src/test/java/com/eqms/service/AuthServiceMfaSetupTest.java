@@ -4,6 +4,7 @@ import com.eqms.auth.CurrentUserService;
 import com.eqms.auth.TotpService;
 import com.eqms.dto.auth.DisableMfaRequest;
 import com.eqms.dto.auth.EnableMfaRequest;
+import com.eqms.dto.auth.UpdateMfaSettingsRequest;
 import com.eqms.dto.auth.SetupMfaRequest;
 import com.eqms.dto.auth.SetupMfaResponse;
 import com.eqms.entity.MfaFactor;
@@ -13,6 +14,11 @@ import com.eqms.repository.MfaFactorRepository;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
+import org.springframework.aop.framework.ProxyFactory;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.AnnotationTransactionAttributeSource;
+import org.springframework.transaction.interceptor.TransactionInterceptor;
+import org.springframework.transaction.support.SimpleTransactionStatus;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -184,6 +190,68 @@ class AuthServiceMfaSetupTest {
         assertTrue(locked.getMessage().startsWith("Account is locked"), locked.getMessage());
         assertTrue(user.getLockedUntil() != null && user.getLockedUntil().isAfter(java.time.Instant.now()));
         assertTrue(open.getRevokedAt() != null, "the open session ends with the lock");
+    }
+
+    @Test
+    void wrongCodeCommitsAttemptsButSettingsFailureRollsBackTheCombinedTransaction() {
+        var manager = Mockito.mock(PlatformTransactionManager.class);
+        var incorrectCode = new SimpleTransactionStatus();
+        var failedSave = new SimpleTransactionStatus();
+        when(manager.getTransaction(any())).thenReturn(incorrectCode, failedSave);
+        var interceptor = new TransactionInterceptor();
+        interceptor.setTransactionManager(manager);
+        interceptor.setTransactionAttributeSource(new AnnotationTransactionAttributeSource());
+        var factory = new ProxyFactory(service);
+        factory.addAdvice(interceptor);
+        var transactional = (AuthService) factory.getProxy();
+        MfaFactor factor = new MfaFactor();
+        factor.setMethod(MfaMethod.app);
+        factor.setSecretEncrypted("SECRET");
+        when(factors.findByUserIdAndMethod(user.getId(), MfaMethod.app)).thenReturn(Optional.of(factor));
+        when(totp.verify("SECRET", "123456")).thenReturn(true);
+        var settings = new UpdateMfaSettingsRequest(null, false);
+        assertThrows(IllegalArgumentException.class, () -> transactional.enableMfa(new EnableMfaRequest("000000", "app", settings)));
+        verify(manager).commit(incorrectCode);
+        when(currentUserService.requireCurrentUser()).thenReturn(user).thenThrow(new IllegalArgumentException("settings failed"));
+        var failure = assertThrows(IllegalArgumentException.class, () -> transactional.enableMfa(new EnableMfaRequest("123456", "app", settings)));
+        assertEquals("settings failed", failure.getMessage());
+        verify(manager).rollback(failedSave);
+    }
+
+    @Test
+    void combinedDisableVerifiesPasswordBeforeApplyingEitherPreference() {
+        user.setMfaEnabled(true);
+        user.setMfaEmailFallbackEnabled(true);
+        user.setMfaRememberDeviceEnabled(true);
+        var settings = new UpdateMfaSettingsRequest(false, false);
+        assertThrows(IllegalArgumentException.class, () -> service.disableMfa(new DisableMfaRequest("wrong", settings)));
+        assertTrue(user.isMfaEnabled());
+        assertTrue(user.isMfaEmailFallbackEnabled());
+        assertTrue(user.isMfaRememberDeviceEnabled());
+        service.disableMfa(new DisableMfaRequest("Current@123", settings));
+        assertFalse(user.isMfaEnabled());
+        assertFalse(user.isMfaEmailFallbackEnabled());
+        assertFalse(user.isMfaRememberDeviceEnabled());
+    }
+
+    @Test
+    void combinedEnableCountsInvalidCodesAndAppliesPreferencesOnlyOnSuccess() {
+        user.setMfaRememberDeviceEnabled(true);
+        user.setMfaEmailFallbackEnabled(true);
+        MfaFactor factor = new MfaFactor();
+        factor.setMethod(MfaMethod.app);
+        factor.setSecretEncrypted("SECRET");
+        when(factors.findByUserIdAndMethod(user.getId(), MfaMethod.app)).thenReturn(Optional.of(factor));
+        when(totp.verify("SECRET", "123456")).thenReturn(true);
+        var settings = new UpdateMfaSettingsRequest(null, false);
+        assertThrows(IllegalArgumentException.class, () -> service.enableMfa(new EnableMfaRequest("000000", "app", settings)));
+        assertEquals(1, factor.getSetupAttempts());
+        assertTrue(user.isMfaRememberDeviceEnabled());
+        assertFalse(user.isMfaEnabled());
+        service.enableMfa(new EnableMfaRequest("123456", "app", settings));
+        assertTrue(user.isMfaEnabled());
+        assertTrue(user.isMfaEmailFallbackEnabled());
+        assertFalse(user.isMfaRememberDeviceEnabled());
     }
 
     @Test

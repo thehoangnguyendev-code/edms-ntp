@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { BreadcrumbProvider } from "@/contexts/BreadcrumbContext";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -40,6 +40,23 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("Prepare Training and Start Training of a notified activity", () => {
+  it("removes the previous activity while the next overview is pending", async () => {
+    api.overview.mockResolvedValueOnce(withParticipantSummary(notified))
+      .mockImplementationOnce(() => new Promise(() => {}));
+    render(
+      <BreadcrumbProvider>
+        <MemoryRouter initialEntries={["/activities/a1"]}>
+          <Link to="/activities/a2">Next activity</Link>
+          <Routes><Route path="/activities/:activityId" element={<TrainingActivityDetailView mode="prepare" />} /></Routes>
+        </MemoryRouter>
+      </BreadcrumbProvider>,
+    );
+    await screen.findAllByRole("button", { name: "Start Training" });
+    fireEvent.click(screen.getByText("Next activity"));
+    await waitFor(() => expect(api.overview).toHaveBeenCalledWith("a2", expect.anything()));
+    expect(screen.queryAllByRole("button", { name: "Start Training" })).toHaveLength(0);
+  });
+
   it("shows Prepare Training with Start Training off while the tests are not printed, and says why", async () => {
     await open({ ...notified, capabilities: { ...notified.capabilities, startBlockers: ["TRAINING_TESTS_NOT_PRINTED"] } });
 

@@ -10,11 +10,11 @@ describe("audit labels and links", () => {
     expect(formatAuditActionLabel("DOCUMENT_UPLOADED")).toBe("Document Uploaded");
   });
 
-  it("links to the whole history of one object by its id, with the code only as words", () => {
-    const path = objectHistoryPath("11111111-2222-3333-4444-555555555555", "SOP.0001");
+  it("links to the whole history of one object by putting its code in the search box", () => {
+    const path = objectHistoryPath("SOP.0001");
     const params = new URLSearchParams(path.split("?")[1]);
-    expect(params.get("entityId")).toBe("11111111-2222-3333-4444-555555555555");
-    expect(params.get("objectCode")).toBe("SOP.0001");
+    expect(params.get("search")).toBe("SOP.0001");
+    expect(params.has("entityId")).toBe(false);
     expect(params.get("dateFrom")).toBe("01/01/2000 00:00:00");
   });
 });

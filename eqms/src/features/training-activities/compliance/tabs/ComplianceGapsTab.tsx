@@ -18,6 +18,7 @@ import { usePrintAction, type RegisterPrint } from "@/features/training-activiti
 import { SectionLoading } from "@/components/ui/loading/Loading";
 import { useToast } from "@/components/ui/toast/Toast";
 import { usePermissions } from "@/hooks/usePermissions";
+import { useTableRequest } from "@/hooks/useTableRequest";
 import { useServerTable } from "@/hooks/useServerTable";
 import { ReportListToolbar, type ReportSelectFilter } from "@/components/table/ReportListToolbar";
 import { trainingActivitiesApi, trainingComplianceApi, trainingError, type TrainingGap, type TrainingGapTrainings, type TrainingPlannedSession } from "@/api/trainingActivities";
@@ -47,7 +48,8 @@ export function ComplianceGapsTab({ departmentId, departmentFilter, registerPrin
   const canOrganize = hasPermission("training.activity.organize");
   const [status, setStatus] = usePersistedState("training.compliance.gaps.status", "");
   const [fresh, setFresh] = usePersistedState("training.compliance.gaps.new", "");
-  const [error, setError] = useState("");
+  const [summaryError, setSummaryError] = useState("");
+  const [actionError, setError] = useState("");
   const [picked, setPicked] = useState<Record<string, TrainingGap>>({});
   const [adding, setAdding] = useState(false);
   const [planned, setPlanned] = useState<TrainingPlannedSession[]>();
@@ -57,26 +59,40 @@ export function ComplianceGapsTab({ departmentId, departmentFilter, registerPrin
   const [trainings, setTrainings] = useState<TrainingGapTrainings>();
   const [countingGaps, setCountingGaps] = useState(true);
 
-  const fetcher = useCallback(
+  const request = useCallback(
     (params: Record<string, string | number | boolean | undefined>) =>
-      trainingComplianceApi.coverage(params as Record<string, string | number | undefined>).catch((e) => {
-        setError(trainingError(e));
-        throw e;
-      }),
+      trainingComplianceApi.coverage(params as Record<string, string | number | undefined>),
     [],
   );
+  const { fetcher, error: listError } = useTableRequest(request, trainingError);
+  const error = listError || summaryError || actionError;
   const extra = useMemo(() => ({ departmentId: departmentId || undefined, status: status || undefined, newOnly: fresh === "yes" ? true : undefined, rowId: rowId || undefined }), [departmentId, status, fresh, rowId]);
   const table = useServerTable<TrainingGap>({ persistKey: "training.compliance.gaps", liveTypes: ["TRAINING"], fetcher, defaultSortBy: "status", extraParams: extra, initialItemsPerPage: 10, syncToUrl: false });
   useEffect(() => {
     setRowId("");
     // The figures of the department before stay until the new ones arrive.
     setCountingGaps(true);
-    trainingComplianceApi.gapTrainings(departmentId || undefined).then(setTrainings).catch((e) => { setTrainings(undefined); setError(trainingError(e)); }).finally(() => setCountingGaps(false));
+    setSummaryError("");
+    let active = true;
+    trainingComplianceApi.gapTrainings(departmentId || undefined)
+      .then((result) => {
+        if (!active) return;
+        setTrainings(result);
+        setSummaryError("");
+      })
+      .catch((e) => {
+        if (!active) return;
+        setTrainings(undefined);
+        setSummaryError(trainingError(e));
+      })
+      .finally(() => { if (active) setCountingGaps(false); });
+    return () => { active = false; };
   }, [departmentId]);
   const print = async () => {
     try {
       const file = await trainingComplianceApi.printGaps({ departmentId: departmentId || undefined, status: status || undefined, newOnly: fresh === "yes" ? true : undefined, search: table.searchQuery || undefined, rowId: rowId || undefined });
       saveBlob(file, file.name);
+      setError("");
     } catch (e) {
       setError(trainingError(e));
     }
@@ -116,7 +132,19 @@ export function ComplianceGapsTab({ departmentId, departmentFilter, registerPrin
   useEffect(() => {
     setPlanned(undefined);
     if (!adding || chosen.length === 0) return;
-    trainingComplianceApi.plannedTrainings({ topicName: chosen[0].tname ?? undefined, documentNumber: chosen[0].dnum ?? undefined }).then(setPlanned).catch((e) => { setError(trainingError(e)); setPlanned([]); });
+    let active = true;
+    trainingComplianceApi.plannedTrainings({ topicName: chosen[0].tname ?? undefined, documentNumber: chosen[0].dnum ?? undefined })
+      .then((sessions) => {
+        if (!active) return;
+        setPlanned(sessions);
+        setError("");
+      })
+      .catch((e) => {
+        if (!active) return;
+        setError(trainingError(e));
+        setPlanned([]);
+      });
+    return () => { active = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [adding]);
   const allNew = chosen.length > 0 && chosen.every((g) => g.isNew);
@@ -148,17 +176,10 @@ export function ComplianceGapsTab({ departmentId, departmentFilter, registerPrin
   const columns: DataTableColumn<TrainingGap>[] = [
     { id: "rowNo", header: "No.", locked: true, cell: (_r, i) => (table.currentPage - 1) * table.itemsPerPage + i + 1 },
     { id: "employeeCode", header: tr("Employee ID"), sort: sorted("employeeCode"), cell: (g) => g.employeeCode ?? "—" },
-    {
-      id: "name", header: "Full Name", sort: sorted("fullName"),
-      cell: (g) => (
-        <div className="flex flex-wrap items-center gap-2">
-          <TrainingPersonName fullName={g.fullName} avatar={g.avatar} />
-          {g.isNew && <Badge color="blue">{tr("New employee")}</Badge>}
-          {g.noRole && <Badge color="amber">{tr("No Work Position")}</Badge>}
-        </div>
-      ),
-    },
-    { id: "position", header: tr("Work Position"), sort: sorted("positionName"), cell: (g) => g.positionName ?? "—" },
+    { id: "name", header: "Full Name", sort: sorted("fullName"), cell: (g) => <TrainingPersonName fullName={g.fullName} avatar={g.avatar} /> },
+    { id: "account", header: tr("Account Status"), cell: (g) => (g.suspended ? <Badge color="amber">{tr("Account suspended")}</Badge> : "—") },
+    { id: "newEmployee", header: tr("New employee"), cell: (g) => (g.isNew ? <Badge color="blue">{tr("New employee")}</Badge> : "—") },
+    { id: "position", header: tr("Work Position"), sort: sorted("positionName"), cell: (g) => (g.noRole ? <Badge color="amber">{tr("No Work Position")}</Badge> : g.positionName ?? "—") },
     { id: "topic", header: tr("Required training"), sort: sorted("title"), cell: (g) => <div className="max-w-80 whitespace-normal">{g.code ? `${g.code} — ` : ""}{g.title}{g.allEmployees && <Badge color="slate" size="sm">{tr("All employees")}</Badge>}</div> },
     { id: "annual", header: "Annual", sort: sorted("annualRequired"), cell: (g) => (g.annualRequired ? tr("Yes") : tr("No")) },
     { id: "last", header: tr("Last trained"), sort: sorted("lastDone"), cell: (g) => day(g.lastDone) },

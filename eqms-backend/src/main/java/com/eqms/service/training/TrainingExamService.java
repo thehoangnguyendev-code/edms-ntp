@@ -110,7 +110,7 @@ public class TrainingExamService {
     }
 
     /** The trainee opens the test, or goes on with the one already open. A trainee who has been marked present and has no result yet may start; a second attempt needs the trainer to release it. */
-    @Transactional
+    @Transactional(noRollbackFor = ResponseStatusException.class)
     public Map<String, Object> start(UserAccount actor, UUID participantId) {
         Map<String, Object> p = participantOf(actor, participantId);
         UUID activityId = (UUID) p.get("activity_id");

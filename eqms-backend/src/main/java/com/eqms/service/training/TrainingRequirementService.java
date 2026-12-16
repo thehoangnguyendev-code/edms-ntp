@@ -137,7 +137,7 @@ public class TrainingRequirementService {
         ListFilters extra = more == null ? ListFilters.NONE : more;
         TrainingListFilter filter = visibleTo(actor);
         filter.equal("r.reviewer_user_id", extra.reviewerId()).equal("r.approver_user_id", extra.approverId());
-        if (extra.waitingForMe()) filter.raw(TrainingWaiting.assigned(TYPE, "r.id"), actor.getId());
+        if (extra.waitingForMe()) filter.raw(TrainingWaiting.requirement("r"), actor.getId(), actor.getId());
         filter.equal("r.year", year).equal("r.status", status).equal("r.kind", extra.kind()).equal("r.department_id", extra.departmentId())
                 .contains(search, "r.request_no", "(select dd.name from departments dd where dd.id = r.department_id)", "(select u.full_name from app_users u where u.id = r.created_by)")
                 .dateRange("r.due_by", extra.dueFrom(), extra.dueTo()).timeRange("r.created_at", extra.createdFrom(), extra.createdTo());
@@ -446,7 +446,7 @@ public class TrainingRequirementService {
         Set<UUID> preparing = kept(r, "REQUIREMENT_REVIEW");
         preparing.add(actor.getId());
         if ((reviewer != null && preparing.contains(reviewer)) || (approver != null && (preparing.contains(approver) || approver.equals(reviewer)))) {
-            throw new IllegalArgumentException(TrainingApprovalService.SEGREGATION);
+            throw new TrainingSegregationException(TrainingApprovalService.SEGREGATION, actor, "TRAINING_REQUIREMENT", r.get("request_no"), (UUID) r.get("id"), "choosing a reviewer and approver who are not different people from the preparer and each other");
         }
         requireEligible(reviewer, "REQUIREMENT_REVIEW", r);
         requireEligible(approver, "REQUIREMENT_APPROVE", r);

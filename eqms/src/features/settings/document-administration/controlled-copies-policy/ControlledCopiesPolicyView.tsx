@@ -1400,7 +1400,7 @@ export const ControlledCopiesPolicyView: React.FC = () => {
                         disabled={!canManagePolicy}
                       >
                         <p className="text-xs text-slate-500">
-                          {tr("Prints a code on every paper copy issued from now on (on every page or on the first page only), so the DCO can recall returned paper in bulk by scanning it (Controlled Copies &gt; Recall by Scan). The code is only a random lookup key, with the page number: it carries no document data. Copies issued before this was switched on have no code and are recalled one by one.")}
+                          {tr("Prints a code on every paper copy issued from now on (on every page or on the first page only), so the DCO can recall returned paper in bulk by scanning it (Controlled Copies > Recall by Scan). The code is only a random lookup key, with the page number: it carries no document data. Copies issued before this was switched on have no code and are recalled one by one.")}
                         </p>
                         <QrCodeFields
                           value={policy.marking}

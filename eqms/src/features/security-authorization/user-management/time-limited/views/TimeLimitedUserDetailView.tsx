@@ -45,8 +45,12 @@ const DetailField = ({
 
 /** Authoritative, full-page view of one time-limited grant. */
 export const TimeLimitedUserDetailView: React.FC = () => {
-  const denyAccess = useDenyAccess();
   const { id = "" } = useParams<{ id: string }>();
+  return <GrantDetails key={id} id={id} />;
+};
+
+const GrantDetails = ({ id }: { id: string }) => {
+  const denyAccess = useDenyAccess();
   const navigate = useNavigate();
   const { hasPermissionAlias } = usePermissions();
   const [grant, setGrant] = useState<TimeLimitedUserGrant | null>(null);

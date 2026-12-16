@@ -10,7 +10,7 @@ const CACHE_MAX_ENTRIES = 30;
 
 export interface GlobalSearchState {
   groups: GlobalSearchGroup[];
-  /** An answer is on its way: the last one stays on screen until it arrives. */
+  /** An answer for the current input is on its way. */
   loading: boolean;
   /** The words are long enough to search and the server has answered them (an empty list then really is "no results"). */
   answered: boolean;
@@ -24,23 +24,23 @@ export interface GlobalSearchState {
 export function useGlobalSearch(query: string, enabled: boolean): GlobalSearchState {
   const words = query.trim();
   const debounced = useDebounce(words, GLOBAL_SEARCH_DEBOUNCE_MS);
-  const [state, setState] = useState<GlobalSearchState>({ groups: [], loading: false, answered: false, failed: false });
+  const [state, setState] = useState<GlobalSearchState & { term: string }>({ term: '', groups: [], loading: false, answered: false, failed: false });
   const cache = useRef(new Map<string, { at: number; groups: GlobalSearchGroup[] }>());
 
   useEffect(() => {
     if (!enabled || debounced.length < MIN_GLOBAL_SEARCH_LENGTH) {
-      setState({ groups: [], loading: false, answered: false, failed: false });
+      setState({ term: '', groups: [], loading: false, answered: false, failed: false });
       return undefined;
     }
     const key = debounced.toLowerCase();
     const hit = cache.current.get(key);
     if (hit && Date.now() - hit.at < CACHE_TTL_MS) {
-      setState({ groups: hit.groups, loading: false, answered: true, failed: false });
+      setState({ term: debounced, groups: hit.groups, loading: false, answered: true, failed: false });
       return undefined;
     }
 
     const controller = new AbortController();
-    setState((previous) => ({ ...previous, loading: true, failed: false }));
+    setState({ term: debounced, groups: [], loading: true, answered: false, failed: false });
     searchApi.globalSearch(debounced, controller.signal)
       .then((answer) => {
         if (controller.signal.aborted) return;
@@ -54,16 +54,19 @@ export function useGlobalSearch(query: string, enabled: boolean): GlobalSearchSt
             cache.current.delete(oldest);
           }
         }
-        setState({ groups: answer.groups, loading: false, answered: true, failed: false });
+        setState({ term: debounced, groups: answer.groups, loading: false, answered: true, failed: false });
       })
       .catch(() => {
         if (controller.signal.aborted) return;
-        setState((previous) => ({ ...previous, loading: false, failed: true }));
+        setState({ term: debounced, groups: [], loading: false, answered: false, failed: true });
       });
     return () => controller.abort();
   }, [debounced, enabled]);
 
-  // Between the key and the end of the pause the old answer stays, marked as on its way, so the list does not flash empty.
-  const typing = enabled && words !== debounced && words.length >= MIN_GLOBAL_SEARCH_LENGTH;
-  return { ...state, loading: state.loading || typing };
+  // Enter can run before the debounce or the request effect. Only expose rows for the current input.
+  const searching = enabled && words.length >= MIN_GLOBAL_SEARCH_LENGTH;
+  if (!searching || words !== debounced || words !== state.term) {
+    return { groups: [], loading: searching, answered: false, failed: false };
+  }
+  return state;
 }

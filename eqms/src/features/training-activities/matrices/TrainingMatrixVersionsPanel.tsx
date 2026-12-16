@@ -44,7 +44,10 @@ export function TrainingMatrixVersionsPanel({ matrixId, currentVersionId }: { ma
 
   const compare = useCallback(async (v: TrainingMatrixVersionRef) => {
     try {
-      if (v.previousId) setDiff(await trainingMatrixApi.compare(v.previousId, v.id));
+      if (!v.previousId) return;
+      const result = await trainingMatrixApi.compare(v.previousId, v.id);
+      setError("");
+      setDiff(result);
     } catch (e) {
       setError(trainingError(e));
     }

@@ -11,6 +11,7 @@ import { TablePagination } from "@/components/ui/table/TablePagination";
 import { PortalDropdownMenu, DropdownMenuItem } from "@/components/ui/dropdown";
 import { usePortalDropdown } from "@/hooks/usePortalDropdown";
 import { useTableDragScroll } from "@/hooks/useTableDragScroll";
+import { useTableRequest } from "@/hooks/useTableRequest";
 import { useServerTable } from "@/hooks/useServerTable";
 import { ReportListToolbar, pickerDateToIso, type ReportSelectFilter, type ReportDateFilter } from "@/components/table/ReportListToolbar";
 import { ReportTabsFrame } from "@/features/report/shared/ReportTabsFrame";
@@ -39,7 +40,7 @@ export function ReportHistoryView() {
   const [completed, setCompleted] = useViewState("ReportHistoryView.completed", { from: "", to: "" });
   const [format, setFormat] = useViewState("ReportHistoryView.format", "");
   const [templates, setTemplates] = useState<{ value: string; label: string }[]>([]);
-  const [error, setError] = useState("");
+  const [downloadError, setDownloadError] = useState("");
 
   useEffect(() => {
     let alive = true;
@@ -52,7 +53,7 @@ export function ReportHistoryView() {
     };
   }, []);
 
-  const fetcher = useCallback(
+  const request = useCallback(
     (params: Record<string, string | number | boolean | undefined>) =>
       reportsApi
         .listRuns({
@@ -68,13 +69,10 @@ export function ReportHistoryView() {
           limit: params.limit as number,
           sortBy: params.sortBy as "queuedAt" | "completedAt" | "definitionCode" | "status",
           sortDirection: params.sortDirection as "asc" | "desc",
-        })
-        .catch((e) => {
-          setError(reportError(e));
-          throw e;
         }),
     [],
   );
+  const { fetcher, error } = useTableRequest(request, reportError);
   const extraParams = useMemo(
     () => ({ status, definitionCode, queuedFrom: pickerDateToIso(queued.from), queuedTo: pickerDateToIso(queued.to), format, completedFrom: pickerDateToIso(completed.from), completedTo: pickerDateToIso(completed.to) }),
     [status, definitionCode, queued, format, completed],
@@ -143,6 +141,7 @@ export function ReportHistoryView() {
   const download = async (row: ReportRunSummary) => {
     const id = row.id;
     const artifact = row.artifactId!;
+    setDownloadError("");
     try {
       const blob = await reportsApi.downloadArtifact(id, artifact);
       const href = URL.createObjectURL(blob);
@@ -152,7 +151,7 @@ export function ReportHistoryView() {
       link.click();
       setTimeout(() => URL.revokeObjectURL(href), 1000);
     } catch (e) {
-      setError(reportError(e));
+      setDownloadError(reportError(e));
     }
   };
 
@@ -220,9 +219,9 @@ export function ReportHistoryView() {
   return (
     <div className="flex h-full w-full min-w-0 flex-1 flex-col gap-4 md:gap-6">
       <ReportTabsFrame pair="runs">
-      {error && (
+      {(error || downloadError) && (
         <p role="alert" className="px-4 pt-4 text-sm text-red-700 md:px-5">
-          {error}
+          {error || downloadError}
         </p>
       )}
       <ReportListToolbar

@@ -91,6 +91,10 @@ public class TrainingSuspensionService {
             """, Integer.class, person, root, root, participant.get("session_id"), participant.get("session_id"));
         Integer limit = jdbc.queryForObject("select retraining_limit from training_settings where id = 1", Integer.class);
         if (failures == null || limit == null || failures <= limit) return;
+        store.auditActivity(actor, activity, "TRAINING_RETRAINING_LIMIT_PASSED", null, null,
+                participant.get("full_name") + " did not pass the assessment " + failures + " times, more than the " + limit + " retraining allowed.",
+                java.util.List.of(com.eqms.util.AuditChanges.of("Participant", null, participant.get("full_name")), com.eqms.util.AuditChanges.of("Failed Attempts", null, failures),
+                        com.eqms.util.AuditChanges.of("Retraining Allowed", null, limit)));
         // the department of a person is the one named on the account, as everywhere in Training Management
         UserAccount trainee = users.findById(person).orElse(null);
         UUID department = trainee == null ? null : access.departmentOf(trainee);

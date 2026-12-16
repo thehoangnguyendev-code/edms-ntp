@@ -136,7 +136,7 @@ public class TrainingTranscriptionService {
                     .orElseThrow(() -> new IllegalArgumentException("TRAINING_TRANSCRIPTION_LINES_INVALID"));
             // What is already recorded (on the screen, or by an earlier transcription) is not typed again.
             if (!"INVITED".equals(p.get("state"))) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_TRANSCRIPTION_ALREADY_RECORDED");
-            if (p.get("person_user_id") != null && p.get("person_user_id").equals(actor.getId())) throw new IllegalArgumentException(TrainingApprovalService.SEGREGATION);
+            if (p.get("person_user_id") != null && p.get("person_user_id").equals(actor.getId())) throw new TrainingSegregationException(TrainingApprovalService.SEGREGATION, actor, TrainingStore.OBJECT_ACTIVITY, activity.get("training_number"), (UUID) activity.get("id"), "typing their own attendance from the paper");
             if (line.state() == null || !Set.of("ATTENDED", "ABSENT").contains(line.state())) throw new IllegalArgumentException("TRAINING_ATTENDANCE_INVALID");
             if ("ABSENT".equals(line.state())) {
                 if (line.absenceReason() == null || line.absenceReason().isBlank()) throw new IllegalArgumentException("TRAINING_REASON_REQUIRED");
@@ -209,7 +209,7 @@ public class TrainingTranscriptionService {
         UUID activityId = (UUID) t.get("activity_id");
         Map<String, Object> activity = store.activityForUpdate(activityId).orElseThrow(() -> new SecurityException(TrainingAccess.DENIED));
         access.requireScope(actor, (UUID) activity.get("organizer_department_id"));
-        if (actor.getId().equals(t.get("entered_by"))) throw new IllegalArgumentException(TrainingApprovalService.SEGREGATION);
+        if (actor.getId().equals(t.get("entered_by"))) throw new TrainingSegregationException(TrainingApprovalService.SEGREGATION, actor, TrainingStore.OBJECT_ACTIVITY, activity.get("training_number"), activityId, "verifying a transcription they typed themselves");
         if (!"ENTERED".equals(t.get("status"))) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_TRANSCRIPTION_DECIDED");
         if (!"IN_PROGRESS".equals(activity.get("status"))) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_TRANSCRIPTION_STATUS");
         return activity;

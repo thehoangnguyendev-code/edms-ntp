@@ -14,6 +14,7 @@ import { TableExportModal } from "@/components/ui/modal/TableExportModal";
 import { userManagement } from "@/components/ui/breadcrumb/breadcrumbs.config";
 import { Button } from "@/components/ui/button/Button";
 import { Badge } from "@/components/ui/badge/Badge";
+import { Popover } from "@/components/ui/popover";
 import { Select, type SelectOption } from "@/components/ui/select/Select";
 import { DateRangePicker } from "@/components/ui/datetime-picker/DateRangePicker";
 import { AlertModal } from "@/components/ui/modal/AlertModal";
@@ -54,7 +55,7 @@ import { DataTable, type DataTableAction, type DataTableColumn, type DataTableCo
 import { CustomColumnDrawer, useTableColumnPreferences } from "@/components/ui/table";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useBranding } from "@/components/branding/BrandLogo";
-import { useLanguage, tr, getCatalogLanguage } from "@/i18n";
+import { useLanguage, tr, trFormat, getCatalogLanguage } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
 import { ROUTES } from "@/config/routes";
 
@@ -291,7 +292,20 @@ export const UserManagementView: React.FC = () => {
         return (
           <span className="inline-flex items-center gap-1.5">
             <Badge size="sm" color="slate">{profiles[0]}</Badge>
-            {profiles.length > 1 && <span className="text-2xs text-slate-500 font-medium">+{profiles.length - 1}</span>}
+            {profiles.length > 1 && (
+              <Popover
+                title={tr("Access Profile")}
+                triggerAriaLabel={trFormat("+{count} more", { count: profiles.length - 1 })}
+                trigger={<span className="text-2xs font-medium">+{profiles.length - 1}</span>}
+                triggerClassName="px-1 text-slate-500 hover:text-emerald-600 hover:underline"
+                contentClassName="w-max max-w-[260px]"
+                content={
+                  <ul className="flex max-h-[240px] flex-col items-start gap-1.5 overflow-y-auto">
+                    {profiles.map((name) => <li key={name}><Badge size="sm" color="slate">{name}</Badge></li>)}
+                  </ul>
+                }
+              />
+            )}
           </span>
         );
       }

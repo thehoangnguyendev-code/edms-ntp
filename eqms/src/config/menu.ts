@@ -36,7 +36,7 @@ import {
   DatabaseBackup,
 } from "lucide-react";
 
-const PenToolRotated = (props: LucideProps) =>
+export const PenToolRotated = (props: LucideProps) =>
   React.createElement(PenTool, {
     ...props,
     className: [props.className, "-rotate-[90deg]"].filter(Boolean).join(" "),
@@ -383,6 +383,7 @@ const FOUNDATION_MODULES: NavItem[] = [
           "training.record.view",
           "training.compliance.view",
           "training.record.export",
+          "training.record.approve",
           "training.activity.view",
         ],
         children: [
@@ -408,7 +409,7 @@ const FOUNDATION_MODULES: NavItem[] = [
             id: "training-record-exports",
             label: "Training Record Exports",
             path: ROUTES.TRAINING.RECORD_EXPORTS,
-            allowedPermissions: ["training.record.export"],
+            allowedPermissions: ["training.record.export", "training.record.approve"],
           },
           {
             id: "training-legacy-evidence",

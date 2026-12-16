@@ -88,6 +88,30 @@ it("shows a link only to the screens the person may open, and no card when there
   expect(screen.queryByText("Set on the screen of their own module")).toBeNull();
 });
 
+it("removes the previous preview when the new prefix cannot be previewed", async () => {
+  renderView();
+  await openEditor();
+  await screen.findByText("ABC.2026.005");
+  vi.mocked(objectNumberingApi.preview).mockRejectedValueOnce(new Error("offline"));
+  fireEvent.change(screen.getByLabelText("Prefix"), { target: { value: "XYZ" } });
+  expect(screen.queryByText("ABC.2026.005")).toBeNull();
+  await screen.findByRole("alert");
+  expect(screen.getByText(/Next number:/i).textContent).toContain("-");
+  expect(objectNumberingApi.update).not.toHaveBeenCalled();
+});
+
+it("uses the saved example even if the preview has not arrived", async () => {
+  const saved = { ...row, prefix: "XYZ", example: "XYZ-2026-00001", version: 4 };
+  vi.mocked(objectNumberingApi.preview).mockReturnValueOnce(new Promise(() => {}));
+  vi.mocked(objectNumberingApi.update).mockResolvedValueOnce(saved);
+  renderView();
+  await openEditor();
+  fireEvent.change(await screen.findByLabelText("Prefix"), { target: { value: "XYZ" } });
+  fireEvent.change(screen.getByLabelText("Reason for the change"), { target: { value: "New format" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await screen.findByText(/now makes numbers like XYZ-2026-00001/);
+});
+
 it("offers no action menu to a person who may only view", async () => {
   canManage = false;
   renderView();

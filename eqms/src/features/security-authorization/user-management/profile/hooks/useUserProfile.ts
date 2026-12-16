@@ -121,6 +121,11 @@ export function useUserProfile(userId: string | undefined) {
   useEffect(() => {
     let active = true;
     const load = async () => {
+      setUserData(createEmptyUser());
+      setDraft(createEmptyUser());
+      setAvatarPreview("");
+      setEducationList([]);
+      setCertifications([]);
       if (!userId) {
         setIsLoading(false);
         return;
@@ -144,6 +149,7 @@ export function useUserProfile(userId: string | undefined) {
         const user = await settingsApi.getUserById(userId, { includeDetails: false });
 
         if (!active) return;
+        if (user.id !== userId) throw new Error("Unexpected user profile response");
 
         setUserData(user);
         setDraft(user);
@@ -158,6 +164,7 @@ export function useUserProfile(userId: string | undefined) {
             message: "Unable to load user profile.",
           });
         }
+        return;
       } finally {
         if (active) {
           setIsLoading(false);

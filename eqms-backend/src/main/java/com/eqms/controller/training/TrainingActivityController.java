@@ -75,8 +75,9 @@ public class TrainingActivityController {
     public ResponseEntity<?> participantPage(@PathVariable UUID id, @RequestParam(required = false) UUID sessionId,
             @RequestParam(defaultValue = "ALL") String group, @RequestParam(required = false) String search,
             @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "10") int limit,
-            @RequestParam(required = false) String sortBy, @RequestParam(required = false) String sortDirection) {
-        return ResponseEntity.ok(activities.participantPage(users.requireCurrentUser(), id, sessionId, group, search, page, limit, sortBy, sortDirection));
+            @RequestParam(required = false) String sortBy, @RequestParam(required = false) String sortDirection,
+            @RequestParam(required = false) String attendance) {
+        return ResponseEntity.ok(activities.participantPage(users.requireCurrentUser(), id, sessionId, group, search, page, limit, sortBy, sortDirection, attendance));
     }
 
     @PutMapping("/activities/{id}")
@@ -199,6 +200,9 @@ public class TrainingActivityController {
 
     @PostMapping("/sessions/{sessionId}/repeat")
     public ResponseEntity<?> repeatSession(@PathVariable UUID sessionId, @RequestBody RepeatSessionRequest request) { return ResponseEntity.ok(activities.repeatSession(users.requireCurrentUser(), sessionId, request)); }
+
+    @PostMapping("/sessions/{sessionId}/trainer")
+    public ResponseEntity<?> changeTrainer(@PathVariable UUID sessionId, @RequestBody TrainingActivityService.ChangeTrainerRequest request) { return ResponseEntity.ok(activities.changeTrainer(users.requireCurrentUser(), sessionId, request)); }
 
     @PutMapping("/sessions/{sessionId}")
     public ResponseEntity<?> updateSession(@PathVariable UUID sessionId, @RequestBody SessionUpdateRequest request) { return ResponseEntity.ok(activities.updateSession(users.requireCurrentUser(), sessionId, request)); }

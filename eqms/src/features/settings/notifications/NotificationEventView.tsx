@@ -166,9 +166,13 @@ type RuleKindList = RecipientRuleKind[];
 export const NotificationEventView: React.FC<{
   channel?: "IN_APP" | "EMAIL";
 }> = ({ channel = "IN_APP" }) => {
+  const { eventCode = "" } = useParams();
+  return <EventEditor key={`${eventCode}:${channel}`} eventCode={eventCode} channel={channel} />;
+};
+
+const EventEditor = ({ eventCode, channel }: { eventCode: string; channel: "IN_APP" | "EMAIL" }) => {
   const isEmail = channel === "EMAIL";
   const denyAccess = useDenyAccess();
-  const { eventCode = "" } = useParams();
   const navigate = useNavigate();
   const { showToast } = useToast();
   const { hasPermissionAlias } = usePermissions();

@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useViewState } from "@/hooks/useViewState";
 import { useAuth } from "@/contexts/AuthContext";
 import { TabNav } from "@/components/ui/tabs/TabNav";
+import { useWaitingForMe } from "@/hooks/useWaitingForMe";
 import { usePersistedState } from "@/hooks/usePersistedState";
 import { resettingDates, useDateRange, useDepartmentOptions } from "@/hooks/listFilters";
 import { useNavigate } from "react-router-dom";
@@ -38,6 +39,7 @@ import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { TablePagination } from "@/components/ui/table/TablePagination";
 import { useToast } from "@/components/ui/toast/Toast";
 import { usePermissions } from "@/hooks/usePermissions";
+import { useTableRequest } from "@/hooks/useTableRequest";
 import { useServerTable } from "@/hooks/useServerTable";
 import {
   ReportListToolbar,
@@ -87,7 +89,7 @@ export function TrainingRequirementListView() {
   const departments = useDepartmentOptions();
   const dueRange = useDateRange("training.requirements.due", "Due Date Range");
   const createdRange = useDateRange("training.requirements.created", "Created Date Range");
-  const [error, setError] = useState("");
+  const [monthsError, setError] = useState("");
   const [creating, setCreating] = useState(false);
   // the annual requirement is prepared in one year for the next
   const [year, setYear] = useState(String(new Date().getFullYear() + 1));
@@ -99,22 +101,24 @@ export function TrainingRequirementListView() {
   useEffect(() => {
     if (!creating || kind !== "SOP_PERIODIC") return;
     setReviewDone("");
-    trainingRequirementsApi.reviewMonths().then(setReviewMonths).catch((e) => setError(trainingError(e)));
+    let active = true;
+    trainingRequirementsApi.reviewMonths().then((months) => {
+      if (!active) return;
+      setReviewMonths(months);
+      setError("");
+    }).catch((e) => { if (active) setError(trainingError(e)); });
+    return () => { active = false; };
   }, [creating, kind]);
   const [busy, setBusy] = useState(false);
   const menu = usePortalDropdown();
 
-  const fetcher = useCallback(
-    (params: Record<string, string | number | boolean | undefined>) =>
-      trainingRequirementsApi.list(params).catch((e) => {
-        setError(trainingError(e));
-        throw e;
-      }),
-    [],
-  );
+  const { fetcher, error: listError } = useTableRequest(trainingRequirementsApi.list, trainingError);
+  const error = listError || monthsError;
   const { user } = useAuth() as { user?: { id?: string; fullName?: string } };
   const me = user?.id ?? "";
-  const [tab, setTab] = useViewState<"all" | "review" | "approve">("TrainingRequirementListView.tab", "all");
+  const [tab, setTab] = useViewState<"all" | "mine" | "review" | "approve">("TrainingRequirementListView.tab", "all");
+  // what waits for the person: a step to sign, or a requirement of theirs that was rejected; the number is the one of the menu
+  const { count: waitingCount } = useWaitingForMe("training-requirements", () => undefined);
   // On a Pending tab the filter of that step starts with the signed-in person; choosing another person, or All, replaces it until the tab changes.
   const [pickedReviewer, setPickedReviewer] = useState<string>();
   const [pickedApprover, setPickedApprover] = useState<string>();
@@ -123,10 +127,10 @@ export function TrainingRequirementListView() {
   const tabStatus = tab === "review" ? "PENDING_REVIEW" : tab === "approve" ? "PENDING_APPROVAL" : "";
   const [people, setPeople] = useState<Awaited<ReturnType<typeof trainingRequirementsApi.listPeople>>>();
   const extra = useMemo(() => ({
-    status: (tabStatus || status) || undefined, reviewerId: reviewerId || undefined, approverId: approverId || undefined, kind: kindFilter || undefined, departmentId: departmentId || undefined, year: yearFilter || undefined,
+    waitingForMe: tab === "mine" || undefined, status: (tabStatus || status) || undefined, reviewerId: reviewerId || undefined, approverId: approverId || undefined, kind: kindFilter || undefined, departmentId: departmentId || undefined, year: yearFilter || undefined,
     ...dueRange.params("dueFrom", "dueTo"), ...createdRange.params("createdFrom", "createdTo"),
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [tabStatus, status, reviewerId, approverId, kindFilter, departmentId, yearFilter, dueRange.from, dueRange.to, createdRange.from, createdRange.to]);
+  }), [tab, tabStatus, status, reviewerId, approverId, kindFilter, departmentId, yearFilter, dueRange.from, dueRange.to, createdRange.from, createdRange.to]);
   const table = useServerTable<TrainingRequirementSummary>({ persistKey: "training.requirements", liveTypes: ["TRAINING"],
     fetcher,
     defaultSortBy: "year",
@@ -139,7 +143,7 @@ export function TrainingRequirementListView() {
     trainingRequirementsApi.listPeople().then(setPeople).catch(() => setPeople(undefined));
   }, [table.items]);
   const changeTab = (next: string) => {
-    setTab(next as "all" | "review" | "approve");
+    setTab(next as "all" | "mine" | "review" | "approve");
     setPickedReviewer(undefined);
     setPickedApprover(undefined);
     table.setCurrentPage(1);
@@ -298,7 +302,7 @@ export function TrainingRequirementListView() {
       {mandatory && <MandatoryTopicsDialog onClose={() => setMandatory(false)} />}
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <TabNav
-          tabs={[{ id: "all", label: tr("All Requirements") }, { id: "review", label: tr("Pending Review"), count: people?.pendingReview }, { id: "approve", label: tr("Pending Approval"), count: people?.pendingApproval }]}
+          tabs={[{ id: "all", label: tr("All Requirements") }, { id: "mine", label: tr("Waiting for me"), count: waitingCount }, { id: "review", label: tr("Pending Review"), count: people?.pendingReview }, { id: "approve", label: tr("Pending Approval"), count: people?.pendingApproval }]}
           activeTab={tab}
           onChange={changeTab}
           variant="underline"

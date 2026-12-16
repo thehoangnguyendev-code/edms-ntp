@@ -29,6 +29,7 @@ const row = { id: "c1", objectType: "TRAINING_REQUIREMENT", objectId: "r1", obje
 
 beforeEach(() => {
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  sessionStorage.clear();
   vi.clearAllMocks();
   api.mine.mockImplementation(async (params: any) => ({ data: [row], pagination: { page: params.page, limit: params.limit, total: 1, totalPages: 1 } }));
 });
@@ -36,6 +37,21 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllGlobals(); });
 
 describe("Copies Received", () => {
+  it("returns to the last available pending page after receipt", async () => {
+    let done = false;
+    api.receive.mockImplementation(async () => { done = true; });
+    api.mine.mockImplementation(async ({ page }) => ({
+      data: page === 2 && done ? [] : [{ ...row, receivedAt: null, canReceive: true }],
+      pagination: { page, limit: 10, total: done ? 10 : 11, totalPages: done ? 1 : 2 },
+    }));
+    render(<MemoryRouter><MyTrainingCopiesTab /></MemoryRouter>);
+    fireEvent.change(screen.getByLabelText("Status"), { target: { value: "PENDING" } });
+    fireEvent.click(await screen.findByRole("button", { name: /next page|^next$/i }));
+    await waitFor(() => expect(api.mine.mock.calls.at(-1)[0].page).toBe(2));
+    fireEvent.click(await screen.findByRole("button", { name: /confirm received/i }));
+    await waitFor(() => expect(api.mine.mock.calls.at(-1)[0]).toMatchObject({ page: 1, state: "PENDING" }));
+    expect(await screen.findByText(row.objectName)).toBeInTheDocument();
+  });
   it("shows who and when in separate columns", async () => {
     render(<MemoryRouter><MyTrainingCopiesTab /></MemoryRouter>);
     await screen.findByText("REQ/2026-003");

@@ -1,10 +1,11 @@
 import { TrainingPersonName } from "@/components/training/TrainingPersonName";
-import { useCallback, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { usePersistedState } from "@/hooks/usePersistedState";
 import { Badge } from "@/components/ui/badge/Badge";
 import { DataTable, useCustomColumnLayout, type DataTableColumn } from "@/components/ui/table/DataTable";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { TablePagination } from "@/components/ui/table/TablePagination";
+import { useTableRequest } from "@/hooks/useTableRequest";
 import { useServerTable } from "@/hooks/useServerTable";
 import { ReportListToolbar, type ReportSelectFilter } from "@/components/table/ReportListToolbar";
 import { trainingError, trainingMatrixApi, type TrainingPersonPosition, type TrainingPosition } from "@/api/trainingActivities";
@@ -23,11 +24,10 @@ export function PersonJobRolesPanel() {
   const [roleFilter, setRoleFilter] = usePersistedState("training.admin.positions.role", "");
   const departments = useDepartmentNameOptions();
   const [roles, setRoles] = useState<TrainingPosition[]>([]);
-  const [error, setError] = useState("");
   const [hasLoaded, setHasLoaded] = useState(false);
 
   useEffect(() => { trainingMatrixApi.positions().then(setRoles).catch(() => setRoles([])); }, []);
-  const fetcher = useCallback((params: Record<string, string | number | boolean | undefined>) => trainingMatrixApi.personPositions(params).catch((e) => { setError(trainingError(e)); throw e; }), []);
+  const { fetcher, error } = useTableRequest(trainingMatrixApi.personPositions, trainingError);
   const extra = useMemo(() => ({ mapped: held || undefined, department: departmentFilter || undefined, positionId: roleFilter || undefined }), [held, departmentFilter, roleFilter]);
   const table = useServerTable<TrainingPersonPosition>({ persistKey: "training.admin.positions", liveTypes: ["TRAINING"], fetcher, defaultSortBy: "fullName", extraParams: extra, initialItemsPerPage: 10, syncToUrl: false });
   useEffect(() => { if (!table.isLoading) setHasLoaded(true); }, [table.isLoading]);

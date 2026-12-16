@@ -61,8 +61,12 @@ const valueText = (key: string, value: unknown): string => {
 
 /** One report a backup job sent, as it came: what the job did, where it put it and the figures it gave. */
 export const BackupReportDetailView: React.FC = () => {
-  const denyAccess = useDenyAccess();
   const { reportNumber = "" } = useParams();
+  return <BackupReport key={reportNumber} reportNumber={reportNumber} />;
+};
+
+const BackupReport = ({ reportNumber }: { reportNumber: string }) => {
+  const denyAccess = useDenyAccess();
   const navigate = useNavigate();
   const [report, setReport] = useState<BackupReportDetail>();
   const [error, setError] = useState("");

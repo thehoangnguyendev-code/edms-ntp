@@ -46,10 +46,17 @@ import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 type MainTab = ProfileTabId;
 
 /** `renderAuditTrail` draws the Audit Trail tab; src/app passes the Audit Trail screen in so this feature does not import it. */
-export const UserProfileView: React.FC<{ renderAuditTrail?: (userId: string) => React.ReactNode }> = ({ renderAuditTrail }) => {
+type ProfileProps = { renderAuditTrail?: (userId: string) => React.ReactNode };
+
+export const UserProfileView: React.FC<ProfileProps> = ({ renderAuditTrail }) => {
+  const { userId } = useParams<{ userId: string }>();
+  // Keep drafts, dialogs and pending actions scoped to a single account.
+  return <ProfileContent key={userId} userId={userId} renderAuditTrail={renderAuditTrail} />;
+};
+
+const ProfileContent = ({ userId, renderAuditTrail }: ProfileProps & { userId?: string }) => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { userId } = useParams<{ userId: string }>();
 
   const {
     user,
@@ -101,18 +108,23 @@ export const UserProfileView: React.FC<{ renderAuditTrail?: (userId: string) => 
   const [avatarImageToCrop, setAvatarImageToCrop] = useState("");
   const { showToast } = useToast();
 
+  const capabilityRequest = useRef(0);
   const loadCapabilities = React.useCallback(async () => {
     if (!userId) return;
+    const request = ++capabilityRequest.current;
     try {
       const response = await settingsApi.getUserCapabilities(userId);
-      setCapabilities(response);
+      if (request === capabilityRequest.current) {
+        setCapabilities(response.userId === userId ? response : null);
+      }
     } catch {
-      setCapabilities({ userId, actions: {} });
+      if (request === capabilityRequest.current) setCapabilities(null);
     }
   }, [userId]);
 
   React.useEffect(() => {
     void loadCapabilities();
+    return () => { capabilityRequest.current++; };
   }, [loadCapabilities]);
 
   const canPerform = (action: string) => Boolean(capabilities?.actions?.[action]?.allowed);
@@ -201,6 +213,16 @@ export const UserProfileView: React.FC<{ renderAuditTrail?: (userId: string) => 
     setIsAvatarCropOpen(false);
     void handleAvatarChange(new File([croppedBlob], "avatar.jpg", { type: "image/jpeg" }));
   };
+
+  if (isLoading) return <FullPageLoading text="Loading..." />;
+  if (!userId || user.id !== userId) {
+    return (
+      <div className="flex flex-col items-start gap-4">
+        <p role="alert">{tr("Unable to load user profile.")}</p>
+        <Button onClick={handleBack} variant="outline-emerald" size="sm" disabled={isNavigating}>{tr("Back")}</Button>
+      </div>
+    );
+  }
 
   const avatarNode = (
     <div className="group relative h-16 w-16 shrink-0 overflow-hidden rounded-full shadow-md">

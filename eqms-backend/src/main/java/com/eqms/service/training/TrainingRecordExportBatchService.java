@@ -98,7 +98,7 @@ public class TrainingRecordExportBatchService {
 
     @Transactional(readOnly = true)
     public Map<String, Object> list(UserAccount actor, String status, String sortBy, String sortDirection, int page, int limit, Map<String, String> more) {
-        access.require(actor, "training.record.export");
+        access.require(actor, "training.record.export", "training.record.approve");
         List<Object> args = new ArrayList<>();
         StringBuilder where = new StringBuilder(" where 1=1");
         if (!access.allDepartments(actor)) {
@@ -254,7 +254,7 @@ public class TrainingRecordExportBatchService {
 
     @Transactional
     public Map<String, Object> download(UserAccount actor, UUID id) {
-        access.require(actor, "training.record.export");
+        access.require(actor, "training.record.export", "training.record.approve");
         Map<String, Object> b = jdbc.queryForList("select * from training_record_export_batches where id = ?", id).stream().findFirst().orElseThrow(() -> new SecurityException(TrainingAccess.DENIED));
         access.requireScope(actor, (UUID) b.get("department_id"));
         if (!"APPROVED".equals(b.get("status"))) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_EXPORT_INVALID_TRANSITION");

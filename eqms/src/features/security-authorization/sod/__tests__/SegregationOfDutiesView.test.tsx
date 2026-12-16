@@ -3,7 +3,8 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ saveRules: vi.fn(async () => undefined), saveDoc: vi.fn(async () => undefined), dirty: { separation: true, documents: true } }));
-vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
+const showToast = vi.hoisted(() => vi.fn());
+vi.mock("@/components/ui/toast/Toast", () => ({ useToast: () => ({ showToast }) }));
 vi.mock("@/hooks/usePermissions", () => ({ usePermissions: () => ({ hasPermissionAlias: () => true }) }));
 vi.mock("@/hooks/useSecurityESign", () => ({ useSecurityESign: () => ({ requestSignature: vi.fn(), signatureModal: null }) }));
 vi.mock("@/api/settings", () => ({ settingsApi: { listSodConstraintsPaged: vi.fn(async () => ({ data: [], pagination: { total: 0, totalPages: 1 } })), getSodListOptions: vi.fn(async () => ({ severities: [] })) } }));
@@ -26,6 +27,27 @@ import { SegregationOfDutiesView } from "@/features/security-authorization/sod/S
 const show = () => render(<MemoryRouter><BreadcrumbProvider><SegregationOfDutiesView /></BreadcrumbProvider></MemoryRouter>);
 
 afterEach(() => { cleanup(); mocks.dirty.separation = true; mocks.dirty.documents = true; mocks.saveRules.mockClear(); mocks.saveDoc.mockClear(); });
+
+it("clears permission conflict rules when the filtered request fails", async () => {
+  const { settingsApi } = await import("@/api/settings");
+  const list = vi.mocked(settingsApi.listSodConstraintsPaged);
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  try {
+    list.mockResolvedValueOnce({
+      data: [{ id: "1", name: "Earlier Rule", severity: "BLOCK", permissionNameA: "A", permissionNameB: "B", updatedAt: "2026-10-10T00:00:00Z" }],
+      pagination: { total: 1, totalPages: 1 },
+    } as never);
+    show();
+    fireEvent.click(screen.getByText("Permission Conflict Rules"));
+    await screen.findByText("Earlier Rule");
+    list.mockRejectedValueOnce(new Error("offline"));
+    fireEvent.change(screen.getAllByPlaceholderText(/Search constraints/)[0], { target: { value: "zzz" } });
+    await waitFor(() => expect(list).toHaveBeenCalledWith(expect.objectContaining({ search: "zzz" })));
+    await waitFor(() => expect(screen.queryByText("Earlier Rule")).toBeNull());
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
 
 it("has one Edit button for all the rules, and Save signs each set that changed with its own signature", async () => {
   show();

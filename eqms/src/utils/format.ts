@@ -262,3 +262,9 @@ export function displayTime(value: string | Date | null | undefined): string {
   const parts = getSystemDateParts(date);
   return formatTimeSegment(parts.hour, parts.minute, parts.second);
 }
+
+/** A value that is only a day (2026-12-15) as dd/MM/yyyy; anything else as it is. No time zone is involved: a day has no hour to show. */
+export function showIsoDay(value: string): string {
+  const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+  return day ? `${day[3]}/${day[2]}/${day[1]}` : value;
+}

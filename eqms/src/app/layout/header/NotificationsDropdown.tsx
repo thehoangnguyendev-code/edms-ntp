@@ -154,6 +154,8 @@ export const useNotificationFeed = (enabled: boolean, limit: number, refreshSign
   const [counts, setCounts] = useState<NotificationSummaryCounts>(createEmptyNotificationSummaryCounts());
   const [loaded, setLoaded] = useState(false);
   const [tab, setTabState] = useState<NotificationTab>('all');
+  const [failed, setFailed] = useState(false);
+  const [retryVersion, setRetryVersion] = useState(0);
   const loadedTab = useRef<NotificationTab>('all');
 
   const fetchFeed = useCallback(async () => {
@@ -167,6 +169,7 @@ export const useNotificationFeed = (enabled: boolean, limit: number, refreshSign
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
+    setFailed(false);
     // Another tab shows other notifications: the skeleton is the honest state until they arrive. A refresh of the same tab keeps what is on screen.
     if (loadedTab.current !== tab) {
       loadedTab.current = tab;
@@ -180,23 +183,26 @@ export const useNotificationFeed = (enabled: boolean, limit: number, refreshSign
         setNotifications(items);
         setLoaded(true);
       } catch (error) {
-        console.error('Failed to load notifications', error);
+        if (!cancelled) {
+          setFailed(true);
+          console.error('Failed to load notifications', error);
+        }
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [enabled, fetchFeed, refreshSignal, tab]);
+  }, [enabled, fetchFeed, refreshSignal, tab, retryVersion]);
 
   const markAllAsRead = useCallback(async () => {
     await notificationApi.markAllAsRead();
+    // The bell and dock refresh the current tab through refreshSignal.
+    // Fetching here as well would write the tab captured before the mutation.
     emitNotificationsChanged();
-    const { summary, items } = await fetchFeed();
-    setCounts(summary);
-    setNotifications(items);
-  }, [fetchFeed]);
+  }, []);
 
-  return { notifications, counts, loaded, markAllAsRead, tab, setTab: setTabState };
+  const retry = failed && !loaded ? () => setRetryVersion(value => value + 1) : undefined;
+  return { notifications, counts, loaded, retry, markAllAsRead, tab, setTab: setTabState };
 };
 
 /** "Show more (25 of 60)" under a long list. */
@@ -227,6 +233,7 @@ export interface NotificationPanelProps {
   notifications: DropdownNotification[];
   counts: NotificationSummaryCounts;
   loaded: boolean;
+  retry?: () => void;
   tab: NotificationTab;
   onTabChange: (tab: NotificationTab) => void;
   /** Called after an item was opened (the dropdown closes itself, the dock stays). */
@@ -246,7 +253,7 @@ export interface NotificationPanelProps {
 
 /** The list the dropdown, the pinned dock and the phone screen share: title with actions, tabs, notifications by day, one footer button. */
 export const NotificationPanel: React.FC<NotificationPanelProps> = ({
-  variant, notifications, counts, loaded, tab, onTabChange, onItemOpened, onViewAll, onOpenSettings, onMarkAllRead, pin, onBack, headingRef, listFooter,
+  variant, notifications, counts, loaded, retry, tab, onTabChange, onItemOpened, onViewAll, onOpenSettings, onMarkAllRead, pin, onBack, headingRef, listFooter,
 }) => {
   const navigate = useNavigate();
   const isDock = variant === 'dock';
@@ -321,13 +328,18 @@ export const NotificationPanel: React.FC<NotificationPanelProps> = ({
         role="tabpanel"
         id={`${tabPrefix}-panel-${tab}`}
         aria-labelledby={`${tabPrefix}-tab-${tab}`}
-        aria-busy={!loaded}
+        aria-busy={!loaded && !retry}
         className={cn(
           'overflow-y-auto overscroll-contain bg-white scrollbar-thin scrollbar-thumb-slate-200 hover:scrollbar-thumb-slate-300',
           isDock || isScreen ? 'min-h-0 flex-1' : 'h-[min(420px,calc(100dvh-14rem))] min-h-0',
         )}
       >
-        {!loaded ? (
+        {retry ? (
+          <div role="alert" className="flex flex-col items-center gap-3 p-6 text-sm text-slate-600">
+            {tr('Notifications not loaded')}
+            <Button variant="outline" onClick={retry}>{tr('Try again')}</Button>
+          </div>
+        ) : !loaded ? (
           Array.from({ length: isDock || isScreen ? 6 : 4 }).map((_, index) => <NotificationSkeleton key={index} />)
         ) : groups.length === 0 ? (
           <div className="px-4 py-16 text-center">
@@ -382,7 +394,7 @@ const MobileNotificationsScreen: React.FC<{
   refreshSignal?: number;
 }> = ({ onClose, onViewAll, onOpenSettings, refreshSignal }) => {
   const [limit, setLimit] = useState(FEED_PAGE_SIZE);
-  const { notifications, counts, loaded, markAllAsRead, tab, setTab } = useNotificationFeed(true, limit, refreshSignal);
+  const { notifications, counts, loaded, retry, markAllAsRead, tab, setTab } = useNotificationFeed(true, limit, refreshSignal);
   const total = countForTab(counts, tab);
   const hasMore = loaded && notifications.length < total && limit < FEED_MAX_ITEMS;
 
@@ -428,6 +440,7 @@ const MobileNotificationsScreen: React.FC<{
           notifications={notifications}
           counts={counts}
           loaded={loaded}
+          retry={retry}
           tab={tab}
           onTabChange={setTab}
           onItemOpened={onClose}
@@ -457,7 +470,7 @@ const DesktopDropdown: React.FC<{
 }> = ({ isOpen, onClose, buttonRef, onViewAll, onOpenSettings, refreshSignal }) => {
   const dropdownRef = useRef<HTMLDivElement>(null);
   const { canDock, pin } = useNotificationDock();
-  const { notifications, counts, loaded, markAllAsRead, tab, setTab } = useNotificationFeed(isOpen, 8, refreshSignal);
+  const { notifications, counts, loaded, retry, markAllAsRead, tab, setTab } = useNotificationFeed(isOpen, 8, refreshSignal);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -511,6 +524,7 @@ const DesktopDropdown: React.FC<{
           notifications={notifications}
           counts={counts}
           loaded={loaded}
+          retry={retry}
           tab={tab}
           onTabChange={setTab}
           onItemOpened={onClose}

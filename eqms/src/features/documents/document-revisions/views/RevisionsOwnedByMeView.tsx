@@ -29,7 +29,6 @@ import type { Revision } from "@/features/documents/document-revisions/views/rev
 import { mapStatusToStatusType } from "@/utils/status";
 import { getStatusBadgeColor } from "@/utils/status";
 import { tr } from "@/i18n";
-import { useWaitingForMe } from "@/hooks/useWaitingForMe";
 
 const getBadgeColor = (statusCode?: string, statusLabel?: string): BadgeColor =>
   getStatusBadgeColor(statusLabel, statusCode) ?? "slate";
@@ -64,7 +63,6 @@ export const RevisionsOwnedByMeView: React.FC = () => {
   const [expandedRowId, setExpandedRowId] = useState<string | null>(null);
   const [isExportOpen, setIsExportOpen] = useState(false);
 
-  const waiting = useWaitingForMe("rev-owned-me", () => setCurrentPage(1));
   const {
     searchQuery,
     setSearchQuery,
@@ -115,7 +113,7 @@ export const RevisionsOwnedByMeView: React.FC = () => {
     businessUnitOptions,
     departmentOptions,
     authorOptions,
-  } = useRevisionServerTable({ viewType: "owned-by-me", currentUser: user, waitingForMe: waiting.on });
+  } = useRevisionServerTable({ viewType: "owned-by-me", currentUser: user });
 
   const { openId, position, getRef, toggle, close } = usePortalDropdown();
   const { scrollerRef, isDragging, dragEvents } = useTableDragScroll();
@@ -290,10 +288,9 @@ export const RevisionsOwnedByMeView: React.FC = () => {
       />
 
       {/* Unified Content Card */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm w-full overflow-hidden flex flex-col">
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         {/* Main Content Area (Filters + Table) */}
         <div className="p-4 md:p-5 flex-1 flex flex-col">
-          {waiting.node && <div className="mb-3">{waiting.node}</div>}
           <DocumentFilters
             showCard={false}
             searchQuery={searchQuery}
@@ -420,7 +417,7 @@ export const RevisionsOwnedByMeView: React.FC = () => {
             />
           </div>
         </div>
-      </div>
+        </div>
     </div>
       <RevisionRowMenu
         revision={openId ? revisions.find((revision) => revision.id === openId) : null}

@@ -45,13 +45,14 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
       className={cn(
         // The row is as tall as a small button (h-9) with or without actions, and the title is centred in it: a page with buttons and a page with a title only then
         // start at the same height under the top bar, and the content below starts at the same place.
-        "flex flex-col sm:flex-row flex-wrap items-start sm:items-center justify-between gap-4 md:gap-5 sm:min-h-9",
+        // Nothing here is a fixed width: the title and the buttons each take what their content needs. They share a row when both fit (the gap is the least space between
+        // them), and the buttons drop under the title when they do not; with space-between a lone item on a line sits at the start, so the dropped buttons align left.
+        "flex flex-wrap items-center justify-between gap-4 md:gap-5 sm:min-h-9",
         className
       )}
     >
       {/* Title + Breadcrumb */}
-      {/* The title asks for 20rem; when the actions do not fit beside it (a narrow content area next to the open sidebar), they wrap under it instead of squeezing the title. */}
-      <div className="w-full sm:w-auto sm:flex-[1_1_20rem] min-w-0 overflow-hidden flex items-center gap-3">
+      <div className="max-w-full min-w-0 overflow-hidden flex items-center gap-3">
         {onBack && (
           <button 
             type="button"
@@ -70,7 +71,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
 
       {/* Actions */}
       {actions && (
-        <div className="flex items-center flex-wrap gap-2 w-full sm:w-auto sm:ml-auto justify-start sm:justify-end">
+        <div className="flex max-w-full items-center flex-wrap gap-2 justify-start">
           {actions}
         </div>
       )}

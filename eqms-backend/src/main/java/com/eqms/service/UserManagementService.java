@@ -1442,8 +1442,18 @@ public class UserManagementService {
         return result;
     }
 
+    public List<String> getPermissionGroups(String module) {
+        return permissionRepository.findAll().stream()
+                .filter(p -> com.eqms.util.ModuleKeys.same(module, p.getModuleKey()))
+                .map(Permission::getCategory)
+                .filter(this::hasText)
+                .distinct()
+                .sorted(String.CASE_INSENSITIVE_ORDER)
+                .toList();
+    }
+
     public PageResponse<PermissionCatalogFlatResponse> getPermissionCatalogPaged(
-            String module, String search, int page, int limit, String sortBy, String sortDir) {
+            String module, String group, String search, int page, int limit, String sortBy, String sortDir) {
         List<Permission> permissions;
         if (hasText(search)) {
             permissions = permissionRepository.searchPermissions(search.trim());
@@ -1460,6 +1470,10 @@ public class UserManagementService {
                     .toList();
         } else {
             permissions = permissionRepository.findAll();
+        }
+
+        if (hasText(group)) {
+            permissions = permissions.stream().filter(p -> group.equals(p.getCategory())).toList();
         }
 
         Map<String, List<PermissionLifecycleUsageResponse>> lifecycleUsagesByCode =
