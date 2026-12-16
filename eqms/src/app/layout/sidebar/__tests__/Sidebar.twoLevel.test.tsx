@@ -100,9 +100,16 @@ describe("sidebar in two levels", () => {
     await waitFor(() => expect(within(rail()).getByRole("button", { name: module })).toHaveAttribute("aria-pressed", "true"));
   });
 
-  it.each([["collapsed", true, "DOUBLE"], ["set to one level", false, undefined]])("has no icon column when %s", async (_name, collapsed, layout) => {
-    state.layout = layout as string | undefined;
-    mount(collapsed as boolean);
+  it("keeps the icon column when collapsed, with the list beside it out of reach", async () => {
+    mount(true);
+    await waitFor(() => expect(within(rail()).queryByRole("button", { name: "Document Control" })).not.toBeNull());
+    expect(screen.getByRole("navigation", { name: "Sidebar navigation" }).closest("[inert]")).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Expand sidebar" })).toBeTruthy();
+  });
+
+  it("has no icon column when set to one level", async () => {
+    state.layout = undefined;
+    mount(false);
     await screen.findByRole("button", { name: /^Document Control/ });
     expect(screen.queryByRole("navigation", { name: "Main menu" })).toBeNull();
   });

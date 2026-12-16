@@ -234,7 +234,7 @@ interface TooltipState {
 
 export const Sidebar: React.FC<SidebarProps> = React.memo(
   ({
-    isCollapsed,
+    isCollapsed: sidebarCollapsed,
     activeId,
     onNavigate: onNavigateToItem,
     isMobileOpen,
@@ -273,6 +273,20 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
     const { language, setLanguage, t, tLabel } = useLanguage();
     const favorites = useSidebarFavorites(user?.id);
     const { showSidebarUserProfile, knowledgeOpenInNewTab, sidebarLayout } = useBranding();
+    const [isWideScreen, setIsWideScreen] = useState(() => typeof window === "undefined" || window.matchMedia?.("(min-width: 768px)").matches !== false);
+    useEffect(() => {
+      if (typeof window === "undefined" || !window.matchMedia) return;
+      const query = window.matchMedia("(min-width: 768px)");
+      const update = () => setIsWideScreen(query.matches);
+      update();
+      query.addEventListener("change", update);
+      return () => query.removeEventListener("change", update);
+    }, []);
+    // Two levels: the modules as icons, the entries of one of them beside. The phone menu stays as it is.
+    const twoLevel = sidebarLayout === "DOUBLE" && isWideScreen;
+    // Collapsed with two levels only the icon column stays. The list beside it is still drawn as when open and is clipped away, so nothing is rebuilt while the width eases.
+    const isCollapsed = sidebarCollapsed && !twoLevel;
+    const railOnly = twoLevel && sidebarCollapsed;
     // the administrator chooses (Configuration > General): a new tab (also when nothing was set) or the current one
     const knowledgeInNewTab = knowledgeOpenInNewTab !== false;
     // Knowledge Base opens the Explorer in a new tab: the current page is not left,
@@ -473,23 +487,12 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
     const { width: chosenWidth, commit: commitChosenWidth, reset: resetChosenWidth } = useSidebarWidth();
     const asideRef = useRef<HTMLElement | null>(null);
     const [isResizing, setIsResizing] = useState(false);
-    const [isWideScreen, setIsWideScreen] = useState(() => typeof window === "undefined" || window.matchMedia?.("(min-width: 768px)").matches !== false);
-    useEffect(() => {
-      if (typeof window === "undefined" || !window.matchMedia) return;
-      const query = window.matchMedia("(min-width: 768px)");
-      const update = () => setIsWideScreen(query.matches);
-      update();
-      query.addEventListener("change", update);
-      return () => query.removeEventListener("change", update);
-    }, []);
     const expandedWidth = isWideScreen ? chosenWidth : MOBILE_SIDEBAR_WIDTH;
     /** Live width while dragging: written straight to the element, no React render per pointer move. */
     const applyLiveWidth = useCallback((value: number) => {
       asideRef.current?.style.setProperty("--sidebar-w", `${value}px`);
     }, []);
 
-    // Two levels: the modules as icons, the entries of one of them beside. Collapsed and phone sidebars stay as they are.
-    const twoLevel = sidebarLayout === "DOUBLE" && !isCollapsed && isWideScreen;
     // The module whose icon was pressed; until then, and again after every move, the one of the current screen.
     const [pressedModuleId, setPressedModuleId] = useState<string | null>(null);
     useEffect(() => setPressedModuleId(null), [activeId, location.pathname]);
@@ -720,7 +723,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
     // Handle click on menu item (collapsed mode)
     const handleMenuItemClick = useCallback(
       (item: NavItem, event: React.MouseEvent<HTMLButtonElement>) => {
-        if (!isCollapsed || !item.children?.length) return;
+        if (!sidebarCollapsed || !item.children?.length) return;
 
         event.stopPropagation();
         const rect = event.currentTarget.getBoundingClientRect();
@@ -739,7 +742,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
           };
         });
       },
-      [isCollapsed, calculateMenuPosition],
+      [sidebarCollapsed, calculateMenuPosition],
     );
 
     // Memoized item click handler
@@ -1277,7 +1280,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
 
     // Hover menu portal component
     const HoverMenuPortal = () => {
-      if (!isCollapsed) return null;
+      if (!sidebarCollapsed) return null;
 
       return createPortal(
         <>
@@ -1361,6 +1364,171 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
       );
     };
 
+    // Desktop collapse toggle aligned on the right vertical divider. With two levels it hangs on the sidebar itself, so it glides with the edge while the list is clipped.
+    const collapseToggle = (
+            <div className="hidden md:block absolute inset-y-0 right-0 pointer-events-none">
+              <div className="absolute inset-y-0 right-0 bg-slate-200" aria-hidden="true" />
+              <button
+                type="button"
+                onClick={onToggleSidebar}
+                className={cn(
+                  "absolute top-1/2 right-0 z-10 -translate-y-1/2 translate-x-1/2 pointer-events-auto",
+                  "relative flex h-6 w-6 items-center justify-center overflow-hidden rounded-lg border border-slate-300 bg-white",
+                  "text-slate-600 hover:text-slate-900 hover:border-slate-400 hover:bg-slate-50",
+                  "transition-colors duration-200",
+                )}
+                aria-label={sidebarCollapsed ? tr("Expand sidebar") : tr("Collapse sidebar")}
+                title={sidebarCollapsed ? tr("Expand sidebar") : tr("Collapse sidebar")}
+              >
+                <motion.div
+                  className="absolute will-change-transform"
+                  animate={{
+                    opacity: sidebarCollapsed ? 1 : 0,
+                    rotate: sidebarCollapsed ? 0 : -90,
+                    scale: sidebarCollapsed ? 1 : 0.86,
+                  }}
+                  transition={
+                    shouldReduceMotion
+                      ? { duration: 0 }
+                      : { duration: 0.52, ease: [0.22, 1, 0.36, 1] }
+                  }
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </motion.div>
+                <motion.div
+                  className="absolute will-change-transform"
+                  animate={{
+                    opacity: sidebarCollapsed ? 0 : 1,
+                    rotate: sidebarCollapsed ? 90 : 0,
+                    scale: sidebarCollapsed ? 0.86 : 1,
+                  }}
+                  transition={
+                    shouldReduceMotion
+                      ? { duration: 0 }
+                      : { duration: 0.52, ease: [0.22, 1, 0.36, 1] }
+                  }
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </motion.div>
+              </button>
+            </div>
+    );
+
+    /** The language and the signed-in person, at the foot of the list or, with only the icon column left, at its foot. */
+    const renderFooter = (compact: boolean) => (
+      <>
+          {/* The interface language is part of the shell, so it sits in the sidebar on every screen. */}
+          <div className={cn("shrink-0 border-t border-slate-200 bg-white", compact ? "px-2 py-2" : "px-3 py-2")}>
+            {compact ? (
+              <button
+                type="button"
+                onClick={() => void setLanguage(language === "vi" ? "en" : "vi")}
+                title={t("shell.language", "Language")}
+                aria-label={`${t("shell.language", "Language")}: ${language === "vi" ? "Tiếng Việt" : "English"}`}
+                className={cn(
+                  "flex h-9 w-full items-center justify-center rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 transition-colors hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700",
+                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500",
+                )}
+              >
+                {(() => {
+                  const Flag = LANGUAGE_FLAG_ICONS[language];
+                  return Flag ? <Flag className="h-4" /> : (language === "vi" ? "VI" : "EN");
+                })()}
+              </button>
+            ) : (
+              <TabNav
+                tabs={languageTabs}
+                activeTab={language}
+                onChange={(id) => void setLanguage(id as ApplicationLanguage)}
+                variant="pill"
+                fullWidth
+                collapseLabels
+                ariaLabel={t("shell.language", "Language")}
+                tabIdPrefix="sidebar-language"
+              />
+            )}
+          </div>
+
+          {showSidebarUserProfile && user && (
+            <div
+              className={cn(
+                "relative shrink-0 border-t border-slate-200 bg-white p-2 md:p-3",
+                compact && "p-2",
+              )}
+              style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom, 0px))" }}
+            >
+              <AnimatePresence initial={false}>
+                {isSidebarUserMenuOpen && compact === sidebarCollapsed && (
+                  <motion.div
+                    key="sidebar-user-menu"
+                    initial={{ opacity: 0, scale: 0.96, y: 8 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.96, y: 8 }}
+                    transition={shouldReduceMotion ? { duration: 0 } : { type: "spring", bounce: 0, duration: 0.24 }}
+                    className={cn(
+                      "absolute z-50 overflow-hidden rounded-xl border border-slate-200 bg-white/95 shadow-xl backdrop-blur-md",
+                      compact ? "bottom-2 left-full ml-2 w-64" : "bottom-full inset-x-2 mb-2",
+                    )}
+                  >
+                    <div className="border-b border-slate-100 bg-slate-50/50 px-4 py-2.5">
+                      <p className="truncate text-sm font-semibold text-slate-900">{user.username || "-"} - {user.employeeCode || "-"}</p>
+                      <p className="mt-0.5 truncate text-xs text-slate-500">{user.email || ""}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleSidebarProfileClick}
+                      className="flex w-full items-center gap-3 px-4 py-2 text-left text-sm text-slate-700 transition-colors hover:bg-emerald-50 hover:text-emerald-700"
+                    >
+                      <IconUser className="h-4 w-4 shrink-0" />
+                      <span>{t("shell.personalInfo", "Personal Information")}</span>
+                    </button>
+                    <div className="border-t border-slate-100">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsSidebarUserMenuOpen(false);
+                          setIsSidebarLogoutModalOpen(true);
+                        }}
+                        className="flex w-full items-center gap-3 px-4 py-2 text-left text-sm text-red-600 transition-colors hover:bg-red-50"
+                      >
+                        <IconLogout className="h-4 w-4 shrink-0" />
+                        <span>{t("shell.signOut", "Sign Out")}</span>
+                      </button>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              <button
+                type="button"
+                onClick={() => setIsSidebarUserMenuOpen((previous) => !previous)}
+                className={cn(
+                  "flex w-full items-center rounded-lg text-left transition-colors hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500",
+                  compact ? "justify-center p-1.5" : "gap-2.5 p-2",
+                )}
+                title={compact ? t("shell.personalInfo", "Personal Information") : undefined}
+                aria-label={t("shell.openUserMenu", "Open user menu")}
+                aria-expanded={isSidebarUserMenuOpen}
+                aria-haspopup="menu"
+              >
+                <Avatar
+                  name={user.fullName || user.username || t("shell.user", "User")}
+                  src={user.avatar}
+                  tone="brand"
+                  className="h-9 w-9"
+                />
+                {!compact && (
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold text-slate-700">{user.fullName || user.username || t("shell.user", "User")}</span>
+                    <span className="block truncate text-xs text-slate-500">{user.position || "—"}</span>
+                  </span>
+                )}
+              </button>
+            </div>
+          )}
+      </>
+    );
+
     return (
       <>
         {/* Tooltip Portal */}
@@ -1414,7 +1582,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
             "fixed top-0 left-0 bottom-0 z-50",
             "md:sticky md:top-0 md:z-50 md:h-screen",
 
-            isCollapsed
+            sidebarCollapsed
               ? "w-16 md:w-20"
               : "w-[320px] max-w-[92vw]",
 
@@ -1429,7 +1597,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
             // The width comes from a CSS variable, so dragging the edge can change it without re-rendering
             // the menu on every pointer move. It eases only when collapsing/expanding, never while dragging.
             "--sidebar-w": `${expandedWidth}px`,
-            width: isCollapsed ? APP_SIDEBAR_COLLAPSED_WIDTH : "var(--sidebar-w)",
+            width: sidebarCollapsed ? APP_SIDEBAR_COLLAPSED_WIDTH : "var(--sidebar-w)",
             // Mobile and narrow screens use the translate-x classes above. Keep
             // their off-canvas motion aligned with the desktop width animation.
             transition: shouldReduceMotion || isResizing ? "none" : "transform 560ms cubic-bezier(0.22, 1, 0.36, 1), width 560ms cubic-bezier(0.22, 1, 0.36, 1)",
@@ -1448,11 +1616,19 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
               items={localizedQualityNav}
               logo={<SidebarLoginLogo className="h-full w-full object-contain" variant="collapsedSidebar" />}
               icons={ICON_MAP}
-              selectedId={sidebarTab === "all" ? railModule?.id ?? null : null}
+              selectedId={sidebarTab === "all" || railOnly ? railModule?.id ?? null : null}
               favouritesLabel={t("shell.favourites", "Favourite")}
-              favouritesOpen={sidebarTab === "favorites"}
-              onFavourites={() => { showPane(-1); setSidebarTab("favorites"); setMenuSearch(""); }}
-              onSelect={(item) => {
+              favouritesOpen={sidebarTab === "favorites" && !railOnly}
+              collapsed={railOnly}
+              footer={railOnly ? renderFooter(true) : null}
+              onFavourites={() => { if (railOnly) onToggleSidebar(); showPane(-1); setSidebarTab("favorites"); setMenuSearch(""); }}
+              onSelect={(item, event) => {
+                // only the icons are left: a module opens its entries beside its icon, as in the one-level collapsed sidebar
+                if (railOnly) {
+                  if (item.children?.length) handleMenuItemClick(item, event);
+                  else handleItemClick(item);
+                  return;
+                }
                 showPane(localizedQualityNav.findIndex((entry) => entry.id === item.id));
                 setSidebarTab("all");
                 setMenuSearch("");
@@ -1463,7 +1639,16 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
             />
           )}
           {/* One level: this wrapper does not exist for the layout. */}
-          <div className={twoLevel ? "flex min-h-0 min-w-0 flex-1 flex-col" : "contents"}>
+          <div className={twoLevel ? "min-h-0 min-w-0 flex-1 overflow-hidden" : "contents"} inert={railOnly || undefined}>
+            <div
+              className={twoLevel ? "flex h-full flex-col" : "contents"}
+              // its own width, so the names do not wrap again while the sidebar narrows over them
+              style={twoLevel ? {
+                width: "calc(var(--sidebar-w) - 65px)",
+                opacity: railOnly ? 0 : 1,
+                transition: shouldReduceMotion ? "none" : "opacity 560ms cubic-bezier(0.22, 1, 0.36, 1)",
+              } : undefined}
+            >
           {/* Header / Logo Area */}
           <div
             className={cn(
@@ -1534,53 +1719,7 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
               </button>
             )}
 
-            {/* Desktop collapse toggle aligned on right vertical divider */}
-            <div className="hidden md:block absolute inset-y-0 right-0 pointer-events-none">
-              <div className="absolute inset-y-0 right-0 bg-slate-200" aria-hidden="true" />
-              <button
-                type="button"
-                onClick={onToggleSidebar}
-                className={cn(
-                  "absolute top-1/2 right-0 z-10 -translate-y-1/2 translate-x-1/2 pointer-events-auto",
-                  "relative flex h-6 w-6 items-center justify-center overflow-hidden rounded-lg border border-slate-300 bg-white",
-                  "text-slate-600 hover:text-slate-900 hover:border-slate-400 hover:bg-slate-50",
-                  "transition-colors duration-200",
-                )}
-                aria-label={isCollapsed ? tr("Expand sidebar") : tr("Collapse sidebar")}
-                title={isCollapsed ? tr("Expand sidebar") : tr("Collapse sidebar")}
-              >
-                <motion.div
-                  className="absolute will-change-transform"
-                  animate={{
-                    opacity: isCollapsed ? 1 : 0,
-                    rotate: isCollapsed ? 0 : -90,
-                    scale: isCollapsed ? 1 : 0.86,
-                  }}
-                  transition={
-                    shouldReduceMotion
-                      ? { duration: 0 }
-                      : { duration: 0.52, ease: [0.22, 1, 0.36, 1] }
-                  }
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </motion.div>
-                <motion.div
-                  className="absolute will-change-transform"
-                  animate={{
-                    opacity: isCollapsed ? 0 : 1,
-                    rotate: isCollapsed ? 90 : 0,
-                    scale: isCollapsed ? 0.86 : 1,
-                  }}
-                  transition={
-                    shouldReduceMotion
-                      ? { duration: 0 }
-                      : { duration: 0.52, ease: [0.22, 1, 0.36, 1] }
-                  }
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </motion.div>
-              </button>
-            </div>
+            {!twoLevel && collapseToggle}
           </div>
 
           {/* Filter this already-authorized menu in place; header/global search stays separate. */}
@@ -1728,119 +1867,13 @@ export const Sidebar: React.FC<SidebarProps> = React.memo(
             />
           </motion.div>
 
-          {/* The interface language is part of the shell, so it sits in the sidebar on every screen. */}
-          <div className={cn("shrink-0 border-t border-slate-200 bg-white", isCollapsed ? "px-2 py-2" : "px-3 py-2")}>
-            {isCollapsed ? (
-              <button
-                type="button"
-                onClick={() => void setLanguage(language === "vi" ? "en" : "vi")}
-                title={t("shell.language", "Language")}
-                aria-label={`${t("shell.language", "Language")}: ${language === "vi" ? "Tiếng Việt" : "English"}`}
-                className={cn(
-                  "flex h-9 w-full items-center justify-center rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 transition-colors hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700",
-                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500",
-                )}
-              >
-                {(() => {
-                  const Flag = LANGUAGE_FLAG_ICONS[language];
-                  return Flag ? <Flag className="h-4" /> : (language === "vi" ? "VI" : "EN");
-                })()}
-              </button>
-            ) : (
-              <TabNav
-                tabs={languageTabs}
-                activeTab={language}
-                onChange={(id) => void setLanguage(id as ApplicationLanguage)}
-                variant="pill"
-                fullWidth
-                collapseLabels
-                ariaLabel={t("shell.language", "Language")}
-                tabIdPrefix="sidebar-language"
-              />
-            )}
-          </div>
-
-          {showSidebarUserProfile && user && (
-            <div
-              className={cn(
-                "relative shrink-0 border-t border-slate-200 bg-white p-2 md:p-3",
-                isCollapsed && "p-2",
-              )}
-              style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom, 0px))" }}
-            >
-              <AnimatePresence initial={false}>
-                {isSidebarUserMenuOpen && (
-                  <motion.div
-                    key="sidebar-user-menu"
-                    initial={{ opacity: 0, scale: 0.96, y: 8 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.96, y: 8 }}
-                    transition={shouldReduceMotion ? { duration: 0 } : { type: "spring", bounce: 0, duration: 0.24 }}
-                    className={cn(
-                      "absolute z-50 overflow-hidden rounded-xl border border-slate-200 bg-white/95 shadow-xl backdrop-blur-md",
-                      isCollapsed ? "bottom-2 left-full ml-2 w-64" : "bottom-full inset-x-2 mb-2",
-                    )}
-                  >
-                    <div className="border-b border-slate-100 bg-slate-50/50 px-4 py-2.5">
-                      <p className="truncate text-sm font-semibold text-slate-900">{user.username || "-"} - {user.employeeCode || "-"}</p>
-                      <p className="mt-0.5 truncate text-xs text-slate-500">{user.email || ""}</p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={handleSidebarProfileClick}
-                      className="flex w-full items-center gap-3 px-4 py-2 text-left text-sm text-slate-700 transition-colors hover:bg-emerald-50 hover:text-emerald-700"
-                    >
-                      <IconUser className="h-4 w-4 shrink-0" />
-                      <span>{t("shell.personalInfo", "Personal Information")}</span>
-                    </button>
-                    <div className="border-t border-slate-100">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsSidebarUserMenuOpen(false);
-                          setIsSidebarLogoutModalOpen(true);
-                        }}
-                        className="flex w-full items-center gap-3 px-4 py-2 text-left text-sm text-red-600 transition-colors hover:bg-red-50"
-                      >
-                        <IconLogout className="h-4 w-4 shrink-0" />
-                        <span>{t("shell.signOut", "Sign Out")}</span>
-                      </button>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-
-              <button
-                type="button"
-                onClick={() => setIsSidebarUserMenuOpen((previous) => !previous)}
-                className={cn(
-                  "flex w-full items-center rounded-lg text-left transition-colors hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500",
-                  isCollapsed ? "justify-center p-1.5" : "gap-2.5 p-2",
-                )}
-                title={isCollapsed ? t("shell.personalInfo", "Personal Information") : undefined}
-                aria-label={t("shell.openUserMenu", "Open user menu")}
-                aria-expanded={isSidebarUserMenuOpen}
-                aria-haspopup="menu"
-              >
-                <Avatar
-                  name={user.fullName || user.username || t("shell.user", "User")}
-                  src={user.avatar}
-                  tone="brand"
-                  className="h-9 w-9"
-                />
-                {!isCollapsed && (
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold text-slate-700">{user.fullName || user.username || t("shell.user", "User")}</span>
-                    <span className="block truncate text-xs text-slate-500">{user.position || "—"}</span>
-                  </span>
-                )}
-              </button>
+          {renderFooter(isCollapsed)}
             </div>
-          )}
-
           </div>
 
-          {!isCollapsed && (
+          {twoLevel && <div className="pointer-events-none absolute inset-x-0 z-20 h-14" style={{ top: "env(safe-area-inset-top, 0px)" }}>{collapseToggle}</div>}
+
+          {!sidebarCollapsed && (
             <SidebarResizeHandle
               width={chosenWidth}
               getLeft={() => asideRef.current?.getBoundingClientRect().left ?? 0}
