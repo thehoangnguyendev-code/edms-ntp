@@ -3267,6 +3267,12 @@ Change record: docs/validation/AUDIT_NUMBER_2026_12_14_CHANGE_RECORD.md.
 - APD.0116 (System Access Permissions Matrix) v1.0.0 is no longer suitable and is not applied to the software. Authorization is decided later.
 - Implemented on DEV: "Error trends" as a content of the annual requirement; the drafting department's head proposed as trainer of a first version; a notice to the department head when a job description changes.
 
+## DEC-DOC-2026-12-15-01: online records — number on the menu and notices (owner: "đồng ý")
+
+- The Online Records menu entry counts what waits for the person: an update to sign or approve, and an update of theirs that was sent back (name and permission, both). The list has the switch "Waiting for me" with the same condition. A working version handed over and not yet submitted is not counted.
+- The new updater is told when a person who updates a record is replaced.
+- The notices of Online Records have Vietnamese wording (V1015). Built on DEV, uncommitted.
+
 ## TRAINING-OWNER-CHOICES-2026-12-15 (system owner: "làm theo đề xuất", list docs/plans/KE_HOACH_TRAINING_QUYET_DINH_2026_12_15.md)
 
 - **D-1 Conflicting permissions.** Blocked when permissions are given: training matrix, paper records and, new, the question bank (`training.assessment.manage` against `training.assessment.approve`). A Permission Set that holds both sides of a blocking rule is refused even when nobody holds it. Training content and job assignments are kept apart on each record only.
@@ -3293,3 +3299,37 @@ Second round, after the cross-check (owner 15/12/2026, "làm theo đề xuất",
 - **D-16** (C2) The retraining count of a supplementary training with several topics compares the joined topics of the whole session (done on 15/12/2026; the owner's "keep as is or another way" is answered in the change record).
 
 Change record: docs/validation/TRAINING_OWNER_CHOICES_2026_12_15_CHANGE_RECORD.md.
+
+## TRAINING-OPEN-QUESTIONS-2026-12-16 (system owner: "đồng ý hết, ghi vào Decision Log rồi làm")
+
+Answers to the ten open questions of the Training end-to-end test (RESULTS_D1.md, RESULTS_D2.md), read against SOP.0003 v2.0.0. SOP.0003 is not edited.
+
+- **Q1 Suspended people.** A Suspended person may still be put on an activity (as absent) and is **also shown in the list of missing training**, labelled Suspended (SOP 5.3.4: the list holds every person in scope, also those away).
+- **Q2 Several departments (case 0203).** The product is kept: one activity, one session for each department. Only the text of the test case is corrected.
+- **Q3 No trainer.** An activity cannot be submitted for content approval while a session has no trainer (SOP 5.1, 5.3.5). Where a department has no head, the drafter of the document is suggested. Checked 16/12/2026: the server already refuses the submission (`TRAINING_TRAINER_REQUIRED`); no change was needed.
+- **Q4 Notice of training not finished within 10 days (SOP 5.1.3).** Sent only to the trainer, the head of the organizing unit and the responsible person of QA, no longer to everyone who may complete training.
+- **Q5 Old online test.** Kept for old data only (DEC-TRAINING-2026-11-23-09).
+- **Q6 Trainer suspended after the notice.** Start Training warns and asks for a reason, which is kept in the Audit Trail; the trainer can be changed. It is not blocked.
+- **Q7 Initial Training (case 0128).** It means the three training units HR, QA and Related department (SOP 5.1.1). No new screen. The "new employee = 90 days" rule is a software convention, to be confirmed by QA.
+- **Q8 File names.** Every downloaded file carries the time of the export.
+- **Q9 Notifications page.** The base permission profile holds `notifications.module.view`. Checked 16/12/2026: the base profile already holds it (V959); the refusal seen in testing was for test accounts without that profile. No change.
+- **Q10 List of missing training, speed.** Measured on DEV data first; changed only when it takes more than 3 s. Measured 16/12/2026 on the copy of DEV data: 5.4 s, because the state was computed for every repeated line. Computed once per person and required training: under 0.2 s, same rows in the three departments that have a matrix.
+- **APD.0014, box "Head of QA" (owner: "sẽ có 1 quyền tương ứng, tôi sẽ tự biết ai là trưởng phòng QA để gán cho họ").** Approving a personal training record (one person or a department batch) needs a permission of its own (`training.record.approve`). It is in one Access Profile made for it, "Trưởng phòng QA - ký APD.0014" (with the scope of all departments), which the software assigns to nobody; the owner assigns it to the Head of QA. The existing profile "Trưởng phòng QA" is not changed, because the account `admin` holds it on DEV.
+
+## PERMISSION-CATALOG-GROUP-2026-12-16 (decided by the owner, built, on DEV 2026-12-16)
+
+The column "Group" of the Permission Catalog says the menu name of the screen a permission belongs to, in every module (owner: "sửa toàn bộ các module theo đề xuất"). The catalog has a Group filter that follows the Module filter; with Module "All" it is "All". Display text only (V1020 changes `permissions.category`): no permission code, grant, policy or profile changes. The Vietnamese and screen mapping is the software's reading of the menu; the owner may correct any line.
+
+## TRAINING-OPEN-ITEMS-2026-12-16 (owner: "làm theo đề xuất của bạn"; built, checked on the isolated copy, not on DEV)
+
+Items 1, 2 and 18–24 of the list of open points after the Training test round.
+
+- **1 Reminders.** A reminder of a kind is one notice per person and period that names every training (at most 20, then "and N more"). With one training it reads and opens as before. A summary opens the list of activities (a learner: My Tasks). A training that becomes due for a reminder after the period's notice was sent is named in the next period's notice.
+- **2 Dates.** A due date, a session date and a new postponed date with a year before 2000 or more than ten years ahead are refused (`TRAINING_DATE_OUT_OF_RANGE`). A stored date is not judged again when something else is edited.
+- **18 Number settings.** A value out of range or not whole is kept as typed, said under the field, and cannot be saved. No silent change.
+- **19 Saving Training Properties.** Keep the confirmation dialog; no electronic signature.
+- **20 "Not specified → X" lines in the Audit Trail.** Keep, for context.
+- **21 Attempts.** The score and result of every attempt are written, also when they equal the attempt before.
+- **22 Days.** A date with no time is shown as dd/MM/yyyy.
+- **23 Reason typed when signing.** Keep as it is: the reason is in the Audit Trail.
+- **24 Refusals and limit.** An action refused by separation of duties is written as `WORKFLOW_ACCESS_DENIED` (in its own transaction, after the refused one is rolled back). Passing the retraining limit is written as `TRAINING_RETRAINING_LIMIT_PASSED`.
