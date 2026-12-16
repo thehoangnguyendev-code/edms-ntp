@@ -144,7 +144,7 @@ export function TrainingActivityCreateView() {
     no: index + 1,
     label: `${tr("Session")} ${index + 1} · ${d.body.topics[0]?.topicText ?? ""}`,
     form: sessionFormFrom(d.body),
-    editForm: { ...sessionFormFrom(d.body), scheduledOn: d.body.scheduledOn ?? "" },
+    editForm: { ...sessionFormFrom(d.body), scheduledOn: d.body.scheduledOn ?? "", pastDateReason: d.body.pastDateReason ?? "" },
     people: 0,
   }));
   const saveSession = (draft: SessionDraft, options: { editKey?: string; trainerName?: string }) => {

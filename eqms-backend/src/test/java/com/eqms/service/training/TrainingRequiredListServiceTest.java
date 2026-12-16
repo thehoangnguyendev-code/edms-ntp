@@ -177,8 +177,8 @@ class TrainingRequiredListServiceTest {
 
         verify(signatures).createEntitySignature(eq("TRAINING_REQUIRED_LIST"), any(), contains("SOP.10500"), eq(actor), eq("token"), eq("TRAINING_LIST_SUBMITTED"), any(), any(), any(), any());
         verify(jdbc).update(contains("insert into training_list_submissions"), any(), eq(lineId), any(), any(), eq(lineId));
-        verify(notifier).send(eq("TRAINING_REQUIRED_LIST_SUBMITTED"), eq(dco), eq(actor), anyString(), contains("3 people"), eq("TRAINING_DOCUMENT_IMPACT_LINE"), eq(lineId), anyString());
-        verify(notifier, never()).send(eq("TRAINING_REQUIRED_LIST_SUBMITTED"), eq(actor), any(), anyString(), anyString(), anyString(), any(), anyString());
+        verify(notifier).sendKeyed(eq("TRAINING_REQUIRED_LIST_SUBMITTED"), eq(dco), eq(actor), anyString(), contains("3 people"), eq("TRAINING_DOCUMENT_IMPACT_LINE"), eq(lineId), anyString(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+        verify(notifier, never()).sendKeyed(eq("TRAINING_REQUIRED_LIST_SUBMITTED"), eq(actor), any(), anyString(), anyString(), anyString(), any(), anyString(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
         // a department added after the training opened gets a session of its own
         verify(integration).addLateDepartmentSession(activityId, lineId, actor);
         assertThat(line(true, true, true, 3).get("department_name")).isEqualTo("Production");

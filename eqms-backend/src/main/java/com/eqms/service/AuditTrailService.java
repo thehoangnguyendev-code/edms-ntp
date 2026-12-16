@@ -2570,7 +2570,8 @@ public class AuditTrailService {
             case "DOWNLOAD_EVIDENCE" -> "Download Evidence";
             case "PUBLISH_TO_EFFECTIVE" -> "Publish to Effective";
             // an action no rule names is shown as the words of its code ("training_approver_designated" -> "Training Approver Designated"), never as the code
-            default -> com.eqms.util.DisplayLabels.humanize(normalized);
+            // the training actions are shown as the verb alone, the same word as in the list (the module and the record have their own columns)
+            default -> normalized.startsWith("TRAINING_") ? com.eqms.util.AuditActionVerb.of(normalized) : com.eqms.util.DisplayLabels.humanize(normalized);
         };
     }
 

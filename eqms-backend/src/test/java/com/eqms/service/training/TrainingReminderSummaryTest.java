@@ -35,7 +35,17 @@ class TrainingReminderSummaryTest {
         ArgumentCaptor<String> type = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<UUID> id = ArgumentCaptor.forClass(UUID.class);
         ArgumentCaptor<String> key = ArgumentCaptor.forClass(String.class);
-        verify(notifier).send(eq(event), eq(account), isNull(), anyString(), message.capture(), type.capture(), id.capture(), key.capture());
+        verify(notifier).sendKeyed(eq(event), eq(account), isNull(), anyString(), message.capture(), type.capture(), id.capture(), key.capture(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+        return new Sent(message.getValue(), type.getValue(), id.getValue(), key.getValue());
+    }
+
+    /** The notice to a learner carries its Vietnamese sentences. */
+    private Sent theOnlyKeyedNotice(String event) {
+        ArgumentCaptor<String> message = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<String> type = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<UUID> id = ArgumentCaptor.forClass(UUID.class);
+        ArgumentCaptor<String> key = ArgumentCaptor.forClass(String.class);
+        verify(notifier).sendKeyed(eq(event), eq(account), isNull(), anyString(), message.capture(), type.capture(), id.capture(), key.capture(), isNull(), isNull(), org.mockito.ArgumentMatchers.argThat(m -> m.get("localMessage").startsWith("2 khóa")));
         return new Sent(message.getValue(), type.getValue(), id.getValue(), key.getValue());
     }
 
@@ -87,7 +97,7 @@ class TrainingReminderSummaryTest {
         rows("a.due_date between", List.of(training(UUID.randomUUID(), "TRN-1", "2026-12-17", "person_user_id"), training(UUID.randomUUID(), "TRN-2", "2026-12-18", "person_user_id")));
         Integer sent = ReflectionTestUtils.invokeMethod(scheduler, "dueSoon", today);
         assertThat(sent).isEqualTo(1);
-        Sent notice = theOnlyNotice("TRAINING_DUE_SOON");
+        Sent notice = theOnlyKeyedNotice("TRAINING_DUE_SOON");
         assertThat(notice.message()).isEqualTo("2 trainings are due soon: TRN-1 (due 17/12/2026); TRN-2 (due 18/12/2026).");
         assertThat(notice.objectId()).isNull();
         assertThat(TrainingNotifier.path(notice.objectType(), null)).isEqualTo("/training-management/my-training/tasks");

@@ -60,7 +60,7 @@ import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
-type Dialog = "exception" | "cancel" | undefined;
+type Dialog = "exception" | "cancel" | "return" | undefined;
 interface SignRequest {
   title: string;
   code: string;
@@ -269,6 +269,16 @@ export function TrainingJobDetailView() {
   const footer = (
     <>
       {/* a command that ends the assignment comes first, like Reject elsewhere */}
+      {caps.giveBack && (
+        <Button
+          size="sm"
+          variant="outline-emerald"
+          className="whitespace-nowrap"
+          onClick={() => setDialog("return")}
+        >
+          {tr("Return")}
+        </Button>
+      )}
       {caps.cancel && (
         <Button
           size="sm"
@@ -444,6 +454,13 @@ export function TrainingJobDetailView() {
                 <ReadonlyField
                   label={tr("Assigned by (title)")}
                   value={job.assignorTitle}
+                  wide
+                />
+              )}
+              {job.returnReason && (
+                <ReadonlyField
+                  label={tr("Reason for returning")}
+                  value={job.returnReason}
                   wide
                 />
               )}
@@ -656,8 +673,26 @@ export function TrainingJobDetailView() {
         />
       )}
       <ReasonDialog
+        open={dialog === "return"}
+        busy={busy}
+        title={tr("Return Job Assignment")}
+        description={tr("It goes back to the draft. The person who assigned it is told the reason.")}
+        confirmText={tr("Return")}
+        onClose={() => setDialog(undefined)}
+        onSave={(reason) =>
+          run(
+            () => trainingJobsApi.giveBack(job.id, job.version, reason),
+            ["Assignment returned", "The job assignment was returned to the person who assigned it."],
+          )
+        }
+      />
+      <ReasonDialog
         open={dialog === "cancel"}
         busy={busy}
+        title={tr("Cancel Job Assignment")}
+        description={tr("The reason stays in the record.")}
+        confirmText={tr("Cancel assignment")}
+        destructive
         onClose={() => setDialog(undefined)}
         onSave={(reason) =>
           run(
@@ -696,11 +731,19 @@ export function TrainingJobDetailView() {
 function ReasonDialog({
   open,
   busy,
+  title,
+  description,
+  confirmText,
+  destructive = false,
   onClose,
   onSave,
 }: {
   open: boolean;
   busy: boolean;
+  title: string;
+  description: string;
+  confirmText: string;
+  destructive?: boolean;
   onClose: () => void;
   onSave: (reason: string) => void;
 }) {
@@ -710,10 +753,10 @@ function ReasonDialog({
       isOpen={open}
       onClose={onClose}
       onConfirm={() => onSave(reason.trim())}
-      title={tr("Cancel Job Assignment")}
-      description={tr("The reason stays in the record.")}
-      confirmText={tr("Cancel assignment")}
-      confirmVariant="destructive"
+      title={title}
+      description={description}
+      confirmText={confirmText}
+      confirmVariant={destructive ? "destructive" : "default"}
       isLoading={busy}
       confirmDisabled={!reason.trim()}
       size="md"

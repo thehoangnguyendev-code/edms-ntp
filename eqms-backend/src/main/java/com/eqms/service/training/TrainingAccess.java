@@ -7,13 +7,15 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
 /**
- * Who may do what in Training Management (SDS-TR-001 section 8). Permissions come from the Access Profiles of the person, read each time (no cache of
- * ours); nothing is tied to a role name or an account. A permission applies to the person's own department unless the person also holds
+ * Who may do what in Training Management (SDS-TR-001 section 8). Permissions come from the Access Profiles of the person, read each time (the one exception is
+ * {@link #rememberCodes()}, for the length of one batch run); nothing is tied to a role name or an account. A permission applies to the person's own department unless the person also holds
  * {@code training.scope.all}.
  */
 @Component
@@ -37,7 +39,27 @@ public class TrainingAccess {
 
     public Set<String> codes(UserAccount user) {
         if (user == null || user.getId() == null || user.getStatus() != UserStatus.Active) return Set.of();
-        return permissions.getEffectivePermissionCodes(user);
+        Map<UUID, Set<String>> memo = runMemo.get();
+        if (memo == null) return permissions.getEffectivePermissionCodes(user);
+        return memo.computeIfAbsent(user.getId(), id -> permissions.getEffectivePermissionCodes(user));
+    }
+
+    private final ThreadLocal<Map<UUID, Set<String>>> runMemo = new ThreadLocal<>();
+
+    /** Open while a batch run lasts. */
+    public interface Run extends AutoCloseable {
+        @Override
+        void close();
+    }
+
+    /**
+     * For one batch run on this thread (the reminders): the permissions of each person are worked out once, not once for every object they are checked against. A request outside a run always
+     * reads them again.
+     */
+    public Run rememberCodes() {
+        if (runMemo.get() != null) return () -> { };
+        runMemo.set(new HashMap<>());
+        return runMemo::remove;
     }
 
     public boolean has(UserAccount user, String... anyOf) {

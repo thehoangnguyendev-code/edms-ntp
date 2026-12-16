@@ -63,6 +63,18 @@ public class DistributedSchedulerLockService {
         }
     }
 
+    /** Whether a lease can be asked for at all: false when locking is on and Redis cannot be reached, so that "another run holds it" is not said when nobody does. */
+    public boolean available() {
+        if (!enabled) return true;
+        if (redis == null) return false;
+        try {
+            redis.hasKey(PREFIX + "probe");
+            return true;
+        } catch (RuntimeException unavailable) {
+            return false;
+        }
+    }
+
     public static final class SchedulerLease implements AutoCloseable {
         private final StringRedisTemplate redis;
         private final String key;

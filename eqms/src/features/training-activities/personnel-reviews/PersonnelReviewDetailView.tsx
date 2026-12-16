@@ -154,7 +154,7 @@ function ReviewContent({ reviewId }: { reviewId: string }) {
   return (
     <>
       <TrainingDetailLayout title={title} breadcrumbItems={crumbs} onBack={goBack} workflow={review.workflow}
-        tabs={tabs} activeTab={tab} onTab={setTab} tabLayoutId="training-review-detail-tab" footer={footer} repeatFooterInHeader afterFooter={<TrainingPersonRelatedCard personId={review.personUserId} />}>
+        tabs={tabs} activeTab={tab} onTab={setTab} tabLayoutId="training-review-detail-tab" footer={footer} afterFooter={<TrainingPersonRelatedCard personId={review.personUserId} />}>
         {review.readyToClose && (
           <WarningBanner variant="info" role="status" className="mb-3">
             {tr("Every item is settled.")} {review.closerName ? trFormat("{name} must check the review and sign to close it.", { name: review.closerName }) : tr("A person who may close the review must check it and sign.")}

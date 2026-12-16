@@ -2367,5 +2367,35 @@
  "english": "5da2bee1152623b8fa7bb7cf58ea311bc8ffcf85c21b9ca469732dc82f14a820",
  "title": "{{titleVi}}",
  "summary": "{{messageVi}}"
+},
+{
+ "eventCode": "training.job_returned",
+ "channel": "EMAIL",
+ "english": "2b4e99cefaf9f2e383960e8758d3794c3adec7e9b064b109dd8ceec5184772f7",
+ "subject": "[EQMS] {{title}}",
+ "body": "<p>{{message}}</p>",
+ "actionLabel": "Mở trong EQMS"
+},
+{
+ "eventCode": "training.job_returned",
+ "channel": "IN_APP",
+ "english": "5da2bee1152623b8fa7bb7cf58ea311bc8ffcf85c21b9ca469732dc82f14a820",
+ "title": "{{title}}",
+ "summary": "{{message}}"
+},
+{
+ "eventCode": "training.equipment_requested",
+ "channel": "EMAIL",
+ "english": "2b4e99cefaf9f2e383960e8758d3794c3adec7e9b064b109dd8ceec5184772f7",
+ "subject": "[EQMS] {{title}}",
+ "body": "<p>{{message}}</p>",
+ "actionLabel": "Mở trong EQMS"
+},
+{
+ "eventCode": "training.equipment_requested",
+ "channel": "IN_APP",
+ "english": "5da2bee1152623b8fa7bb7cf58ea311bc8ffcf85c21b9ca469732dc82f14a820",
+ "title": "{{title}}",
+ "summary": "{{message}}"
 }
 ]

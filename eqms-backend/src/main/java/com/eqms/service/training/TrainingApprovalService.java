@@ -176,8 +176,8 @@ public class TrainingApprovalService {
         audit.logAs(actor, subject.objectType(), subject.label(), subject.id(), "TRAINING_APPROVER_DESIGNATED", null, null, stepCode + " -> " + assignee.getFullName(),
                 List.of(new com.eqms.dto.audittrail.AuditTrailChangeResponse("Step", null, TrainingStore.words(stepCode)),
                         new com.eqms.dto.audittrail.AuditTrailChangeResponse("Approver", null, assignee.getFullName())));
-        notifier.send("TRAINING_STEP_ASSIGNED", assignee, actor, "Training: your action is needed",
-                actor.getFullName() + " asked you to " + TrainingNotifier.stepText(stepCode) + ": " + subject.label() + ".", subject.objectType(), subject.id(), null);
+        notifier.sendKeyed("TRAINING_STEP_ASSIGNED", assignee, actor, "Training: your action is needed",
+                actor.getFullName() + " asked you to " + TrainingNotifier.stepText(stepCode) + ": " + subject.label() + ".", subject.objectType(), subject.id(), null, null, null, TrainingVi.of("Đào tạo: có việc cần bạn xử lý", actor.getFullName() + " đề nghị bạn " + TrainingVi.step(stepCode) + ": " + subject.label() + "."));
         return id;
     }
 
@@ -202,8 +202,8 @@ public class TrainingApprovalService {
         audit.logAs(by, subject.objectType(), subject.label(), subject.id(), "TRAINING_APPROVER_DESIGNATED", null, null, stepCode + " -> " + assignee.getFullName(),
                 List.of(new com.eqms.dto.audittrail.AuditTrailChangeResponse("Step", null, TrainingStore.words(stepCode)),
                         new com.eqms.dto.audittrail.AuditTrailChangeResponse("Approver", null, assignee.getFullName())));
-        notifier.send("TRAINING_STEP_ASSIGNED", assignee, by, "Training: your approval is needed",
-                by.getFullName() + " asked you to " + TrainingNotifier.stepText(stepCode) + ": " + subject.label() + ".", subject.objectType(), subject.id(), null);
+        notifier.sendKeyed("TRAINING_STEP_ASSIGNED", assignee, by, "Training: your approval is needed",
+                by.getFullName() + " asked you to " + TrainingNotifier.stepText(stepCode) + ": " + subject.label() + ".", subject.objectType(), subject.id(), null, null, null, TrainingVi.of("Đào tạo: cần bạn phê duyệt", by.getFullName() + " đề nghị bạn " + TrainingVi.step(stepCode) + ": " + subject.label() + "."));
         return id;
     }
 
@@ -227,10 +227,10 @@ public class TrainingApprovalService {
         audit.logAs(actor, subject.objectType(), subject.label(), subject.id(), "TRAINING_APPROVER_REASSIGNED", null, null, reason.trim(),
                 com.eqms.util.AuditChanges.with("Reason", reason, com.eqms.util.AuditChanges.of("Approver (" + TrainingStore.words(step.code()) + ")",
                         users.findById((UUID) row.get("assignee_user_id")).map(UserAccount::getFullName).orElse(null), next.getFullName())));
-        notifier.send("TRAINING_STEP_ASSIGNED", next, actor, "Training: your action is needed",
-                actor.getFullName() + " handed over to you the task to " + TrainingNotifier.stepText(step.code()) + ": " + subject.label() + ".", subject.objectType(), subject.id(), null);
-        users.findById((UUID) row.get("assignee_user_id")).ifPresent(previous -> notifier.send("TRAINING_STEP_REASSIGNED", previous, actor, "Training: task handed over",
-                "You no longer have to " + TrainingNotifier.stepText(step.code()) + " for " + subject.label() + ". Reason: " + reason.trim(), subject.objectType(), subject.id(), null));
+        notifier.sendKeyed("TRAINING_STEP_ASSIGNED", next, actor, "Training: your action is needed",
+                actor.getFullName() + " handed over to you the task to " + TrainingNotifier.stepText(step.code()) + ": " + subject.label() + ".", subject.objectType(), subject.id(), null, null, null, TrainingVi.of("Đào tạo: có việc cần bạn xử lý", actor.getFullName() + " đã bàn giao cho bạn việc " + TrainingVi.step(step.code()) + ": " + subject.label() + "."));
+        users.findById((UUID) row.get("assignee_user_id")).ifPresent(previous -> notifier.sendKeyed("TRAINING_STEP_REASSIGNED", previous, actor, "Training: task handed over",
+                "You no longer have to " + TrainingNotifier.stepText(step.code()) + " for " + subject.label() + ". Reason: " + reason.trim(), subject.objectType(), subject.id(), null, null, null, TrainingVi.of("Đào tạo: công việc đã được bàn giao", "Bạn không còn phải " + TrainingVi.step(step.code()) + " cho " + subject.label() + ". Lý do: " + reason.trim())));
     }
 
     /**

@@ -54,9 +54,9 @@ describe("PersonnelReviewDetailView checklist", () => {
     expect(screen.queryByRole("button", { name: "Change Job Role" })).toBeNull();
     fireEvent.click(screen.getByRole("tab", { name: /Checklist/ }));
 
-    // in the header and in the footer
-    expect((await screen.findAllByRole("button", { name: "Arrange training" })).length).toBe(2);
-    expect(screen.getAllByRole("button", { name: "Change Job Role" }).length).toBe(2);
+    // at the foot only: the header holds Back alone
+    expect((await screen.findAllByRole("button", { name: "Arrange training" })).length).toBe(1);
+    expect(screen.getAllByRole("button", { name: "Change Job Role" }).length).toBe(1);
     expect(screen.queryByText("QC Analyst")).toBeNull();
     expect(screen.getByText("05/01/2026")).toBeTruthy();
     expect(screen.getByText("New revision not trained")).toBeTruthy();

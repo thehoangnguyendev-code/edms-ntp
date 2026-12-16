@@ -83,7 +83,11 @@ public class TrainingActivityService {
     public record UpdateRequest(Integer version, LocalDate dueDate, String remarks, String trainingUnitName, String vendorRef) {}
     public record GmpRequest(Boolean gmp, String reason) {}
     public record TopicRequest(String topicText, UUID documentRevisionId) {}
-    public record SessionRequest(String method, String assessmentMethod, UUID trainerUserId, String externalTrainerName, LocalDate scheduledOn, String venue, String locationType, String onlinePlatform, String meetingLink, List<TopicRequest> topics, UUID copyPeopleFrom) {
+    public record SessionRequest(String method, String assessmentMethod, UUID trainerUserId, String externalTrainerName, LocalDate scheduledOn, String venue, String locationType, String onlinePlatform, String meetingLink, List<TopicRequest> topics, UUID copyPeopleFrom, String pastDateReason) {
+        public SessionRequest(String method, String assessmentMethod, UUID trainerUserId, String externalTrainerName, LocalDate scheduledOn, String venue, String locationType, String onlinePlatform, String meetingLink, List<TopicRequest> topics, UUID copyPeopleFrom) {
+            this(method, assessmentMethod, trainerUserId, externalTrainerName, scheduledOn, venue, locationType, onlinePlatform, meetingLink, topics, copyPeopleFrom, null);
+        }
+
         public SessionRequest(String method, String assessmentMethod, UUID trainerUserId, String externalTrainerName, LocalDate scheduledOn, String venue, String locationType, String onlinePlatform, String meetingLink, List<TopicRequest> topics) {
             this(method, assessmentMethod, trainerUserId, externalTrainerName, scheduledOn, venue, locationType, onlinePlatform, meetingLink, topics, null);
         }
@@ -582,6 +586,9 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
                    (select a.score_obtained from training_assessments a where a.participant_id = p.id order by attempt_no desc limit 1) as last_score,
                    (select a.score_max from training_assessments a where a.participant_id = p.id order by attempt_no desc limit 1) as last_max,
                    (select a.part from training_assessments a where a.participant_id = p.id order by attempt_no desc limit 1) as last_part,
+                   -- the parts of a checklist whose last attempt failed: the person stays failed until they are passed, whatever the last score says
+                   (select string_agg(l.part, ', ' order by l.part) from (select distinct on (a.part) a.part, a.result from training_assessments a
+                        where a.participant_id = p.id and a.part is not null order by a.part, a.attempt_no desc) l where l.result = 'FAILED') as failed_parts,
                    (select au.avatar from app_users au where au.id = p.person_user_id) as avatar,
                    (select au.status from app_users au where au.id = p.person_user_id) as account_status
               from training_participants p where p.activity_id=?
@@ -1037,7 +1044,10 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         // who may do this (the permission to organize and the department of the activity) is decided by the Hybrid engine (TrainingShadow, TRAINING_ACTIVITY / TRAINING_PARTICIPANT)
         Map<String, Object> activity = lockedUnderEngine(id);
         requireStatus(activity, "PLANNED");
-        if (request != null) requireSensibleDate(request.scheduledOn());
+        if (request != null) {
+            requireSensibleDate(request.scheduledOn());
+            TrainingRules.requirePastDateReason(request.scheduledOn(), request.pastDateReason(), LocalDate.now(TrainingNumberService.ZONE));
+        }
         boolean externalActivity = "EXTERNAL".equals(activity.get("kind"));
         if (request == null || (!externalActivity && (request.method() == null || request.assessmentMethod() == null))) throw new IllegalArgumentException("TRAINING_SESSION_INVALID");
         if (externalActivity && (request.method() != null || request.assessmentMethod() != null || request.trainerUserId() != null)) throw new IllegalArgumentException("TRAINING_SESSION_INVALID");
@@ -1074,6 +1084,8 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         sessionChanges.add(new com.eqms.dto.audittrail.AuditTrailChangeResponse("Session", null, "Session " + next));
         if (request.method() != null) sessionChanges.add(new com.eqms.dto.audittrail.AuditTrailChangeResponse("Training Method", null, TrainingStore.words(String.valueOf(request.method()))));
         if (request.scheduledOn() != null) sessionChanges.add(new com.eqms.dto.audittrail.AuditTrailChangeResponse("Scheduled On", null, String.valueOf(request.scheduledOn())));
+        if (request.scheduledOn() != null && request.scheduledOn().isBefore(LocalDate.now(TrainingNumberService.ZONE)))
+            sessionChanges.add(new com.eqms.dto.audittrail.AuditTrailChangeResponse("Reason for a Past Date", null, request.pastDateReason().trim()));
         store.auditActivity(actor, activity, "TRAINING_SESSION_ADDED", null, null, "Session " + next, sessionChanges);
         // A session added after the attendee list was confirmed needs its people: the list is opened again and confirmed again later (owner 2026-12-04, PLAN-TR-005 point 2).
         if (activity.get("list_prepared_by") != null) reopenList(actor, activity, "Session " + next + " added");
@@ -1106,7 +1118,9 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
                 List.of(new com.eqms.dto.audittrail.AuditTrailChangeResponse("Attendee List", "Confirmed", "To be confirmed again")));
     }
 
-    public record RepeatSessionRequest(List<LocalDate> dates) {}
+    public record RepeatSessionRequest(List<LocalDate> dates, String pastDateReason) {
+        public RepeatSessionRequest(List<LocalDate> dates) { this(dates, null); }
+    }
 
     /** At most this many sessions are made by one repeat. */
     static final int MAX_REPEAT_DATES = 20;
@@ -1142,7 +1156,7 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         for (LocalDate day : dates) {
             addSessionInner(actor, id, new SessionRequest((String) source.get("method"), (String) source.get("assessment_method"), (UUID) source.get("trainer_user_id"),
                     (String) source.get("external_trainer_name"), day, (String) source.get("venue"), (String) source.get("location_type"), (String) source.get("online_platform"),
-                    (String) source.get("meeting_link"), topics, null));
+                    (String) source.get("meeting_link"), topics, null, request.pastDateReason()));
             UUID newSession = jdbc.queryForObject("select id from training_sessions where activity_id = ? order by session_no desc limit 1", UUID.class, id);
             jdbc.update("update training_sessions set training_unit = ? where id = ?", source.get("training_unit"), newSession);
             // the materials and the test of the session go with it (V847: content belongs to a session); a shared material already applies to every session
@@ -1180,6 +1194,7 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         // A person added by hand needs a reason (the list normally comes from the matrix); the reason stays on the row.
         if (request.reason() == null || request.reason().isBlank()) throw new IllegalArgumentException("TRAINING_REASON_REQUIRED");
         int added = 0;
+        int already = 0;
         if (request.personUserIds() != null) {
             for (UUID personId : request.personUserIds()) {
                 if (personId == null) throw new IllegalArgumentException("TRAINING_PARTICIPANT_NOT_ELIGIBLE");
@@ -1188,7 +1203,7 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
                 boolean away = person.getStatus() == UserStatus.Suspended;
                 if (person.getStatus() != UserStatus.Active && !away) throw new IllegalArgumentException("TRAINING_PARTICIPANT_NOT_ELIGIBLE");
                 Integer exists = jdbc.queryForObject("select count(*) from training_participants where session_id=? and person_user_id=?", Integer.class, request.sessionId(), personId);
-                if (exists != null && exists > 0) continue;
+                if (exists != null && exists > 0) { already++; continue; }
                 // The trainer is written in the content of the training (APD.0117), not in the list of the people who take part.
                 Integer isTrainer = jdbc.queryForObject("select count(*) from training_sessions where id=? and trainer_user_id=?", Integer.class, request.sessionId(), personId);
                 if (isTrainer != null && isTrainer > 0) throw new IllegalArgumentException("TRAINING_PARTICIPANT_IS_TRAINER");
@@ -1213,7 +1228,7 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
                 added++;
             }
         }
-        if (added == 0) throw new IllegalArgumentException("TRAINING_PARTICIPANT_REQUIRED");
+        if (added == 0) throw new IllegalArgumentException(already > 0 ? "TRAINING_PARTICIPANT_DUPLICATE" : "TRAINING_PARTICIPANT_REQUIRED");
         store.event(TrainingStore.OBJECT_ACTIVITY, id, id, "PARTICIPANTS_ADDED", Map.of("count", added, "reason", request.reason().trim()), actor.getId());
         store.auditActivity(actor, activity, "TRAINING_PARTICIPANTS_ADDED", null, null, added + " added: " + request.reason().trim(),
                 List.of(new com.eqms.dto.audittrail.AuditTrailChangeResponse("Participants Added", null, String.valueOf(added)),
@@ -1487,7 +1502,7 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         transition(actor, activity, "PLANNED", "TRAINING_CONTENT_REJECTED", "Content rejected by " + actor.getFullName() + ". Reason: " + request.reason().trim());
         store.event(TrainingStore.OBJECT_ACTIVITY, id, id, "CONTENT_REJECTED", Map.of("reason", request.reason().trim()), actor.getId());
         tell("TRAINING_CONTENT_REJECTED", actor, organizersOf(activity), "Training: the content was rejected",
-                actor.getFullName() + " rejected the training content and test of " + label(activity) + ". Reason: " + request.reason().trim() + ". Correct it, save and submit it again.", id);
+                actor.getFullName() + " rejected the training content and test of " + label(activity) + ". Reason: " + request.reason().trim() + ". Correct it, save and submit it again.", "Đào tạo: nội dung bị từ chối", actor.getFullName() + " đã từ chối nội dung và bài kiểm tra đào tạo của " + label(activity) + ". Lý do: " + request.reason().trim() + ". Đề nghị sửa, lưu và gửi lại.", id);
         return get(actor, id);
     }
 
@@ -1549,7 +1564,7 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
             approvals.assign(actor, TrainingApprovalService.activity(activity), "CONTENT_APPROVE", (UUID) plan.get("secondUserId"), keptApart(activity, "CONTENT_APPROVE"));
         } else {
             tell("TRAINING_CONTENT_APPROVED", actor, organizersOf(activity), "Training: the content was approved",
-                    actor.getFullName() + " gave the second approval of the training content and test of " + label(activity) + ". The participants can now be notified.", id);
+                    actor.getFullName() + " gave the second approval of the training content and test of " + label(activity) + ". The participants can now be notified.", "Đào tạo: nội dung đã được phê duyệt", actor.getFullName() + " đã phê duyệt lần hai nội dung và bài kiểm tra đào tạo của " + label(activity) + ". Có thể gửi thông báo cho người tham dự.", id);
         }
         return get(actor, id);
     }
@@ -1867,7 +1882,7 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         String batch = "INVITED:" + id + ":" + System.currentTimeMillis();
         List<TrainingNotifier.Notice> notices = new ArrayList<>();
         for (UUID personId : personIds) {
-            users.findById(personId).filter(u -> u.getStatus() == UserStatus.Active).ifPresent(person -> notices.add(new TrainingNotifier.Notice(person, "Training: you are invited", invitation(activity, personId), batch, Map.of("actionUrl", TrainingNotifier.MY_TRAINING))));
+            users.findById(personId).filter(u -> u.getStatus() == UserStatus.Active).ifPresent(person -> notices.add(new TrainingNotifier.Notice(person, "Training: you are invited", invitation(activity, personId), batch, TrainingVi.with(Map.of("actionUrl", TrainingNotifier.MY_TRAINING), "Đào tạo: bạn được mời tham dự", invitationVi(activity, personId)))));
         }
         notifier.sendBatch("TRAINING_INVITED", actor, "TRAINING_ACTIVITY", id, notices);
     }
@@ -2100,11 +2115,11 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
                 String fileName = list == null ? null : String.valueOf(list.get("name"));
                 for (UserAccount receiver : toTell.values()) {
                     if (receiver.getId().equals(actor.getId())) continue;
-                    notifier.send("TRAINING_ATTENDANCE_SENT", receiver, actor, "Training: attendance received",
+                    notifier.sendKeyed("TRAINING_ATTENDANCE_SENT", receiver, actor, "Training: attendance received",
                             actor.getFullName() + " sent the attendance list of " + trainingLabel + " to QA. "
                                     + (pdf != null ? "The list (APD.0117) is attached to the e-mail as a PDF. " : "")
                                     + "QA confirms the training next; Document Control completes the training of the revision after that.",
-                            "TRAINING_ACTIVITY", id, "attendance-sent:" + id + ":" + receiver.getId(), fileName, pdf);
+                            "TRAINING_ACTIVITY", id, "attendance-sent:" + id + ":" + receiver.getId(), fileName, pdf, TrainingVi.of("Đào tạo: đã nhận danh sách tham dự", actor.getFullName() + " đã gửi danh sách tham dự của " + trainingLabel + " cho QA. " + (pdf != null ? "Danh sách (APD.0117) đính kèm e-mail dạng PDF. " : "") + "Tiếp theo QA xác nhận đào tạo, sau đó Kiểm soát Tài liệu hoàn tất đào tạo của phiên bản."));
                 }
             });
         }
@@ -2141,7 +2156,7 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
             }
         }
         java.util.Set<UUID> told = postponeTold(session, sessionId, actor);
-        String coordinators = coordinatorNotice(actor, activity, "Training: Session " + session.get("session_no") + " postponed", "Session " + session.get("session_no") + " of " + activity.get("training_number") + " moved to " + com.eqms.util.DateTimeFormatUtils.display(request.newDate()) + ".");
+        String coordinators = coordinatorNotice(actor, activity, "Training: Session " + session.get("session_no") + " postponed", "Session " + session.get("session_no") + " of " + activity.get("training_number") + " moved to " + com.eqms.util.DateTimeFormatUtils.display(request.newDate()) + ".", "Đào tạo: buổi " + session.get("session_no") + " được hoãn", "Buổi " + session.get("session_no") + " của " + activity.get("training_number") + " chuyển sang " + com.eqms.util.DateTimeFormatUtils.display(request.newDate()) + ".");
         store.event(TrainingStore.OBJECT_ACTIVITY, (UUID) activity.get("id"), (UUID) activity.get("id"), "SESSION_POSTPONED",
                 Map.of("sessionNo", session.get("session_no"), "from", String.valueOf(session.get("scheduled_on")), "to", request.newDate().toString(), "reason", request.reason().trim()), actor.getId());
         store.auditActivity(actor, activity, "TRAINING_SESSION_POSTPONED", String.valueOf(session.get("scheduled_on")), request.newDate().toString(), request.reason().trim(),
@@ -2154,7 +2169,8 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         java.util.Set<UUID> listed = new java.util.HashSet<>(jdbc.queryForList("select distinct person_user_id from training_participants where session_id = ? and person_user_id is not null", UUID.class, sessionId));
         for (UUID personId : told) {
             mailSession("TRAINING_POSTPONED", actor, personId, "Training: the session was postponed", "Session " + session.get("session_no") + " of " + activity.get("training_number") + " moves from " + vars.get("oldDate") + " to " + vars.get("newDate")
-                    + ". Reason: " + request.reason().trim(), (UUID) activity.get("id"), vars, listed.contains(personId));
+                    + ". Reason: " + request.reason().trim(), (UUID) activity.get("id"), TrainingVi.with(vars, "Đào tạo: buổi đào tạo được hoãn",
+                    "Buổi " + session.get("session_no") + " của " + activity.get("training_number") + " chuyển từ " + vars.get("oldDate") + " sang " + vars.get("newDate") + ". Lý do: " + request.reason().trim()), listed.contains(personId));
         }
         tellRoom(actor, (UUID) activity.get("id"), false);
         return get(actor, (UUID) activity.get("id"));
@@ -2181,10 +2197,10 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
             if (activity.get("organizer_department_id") != null) told.addAll(jdbc.queryForList("select department_head_id from departments where id = ? and department_head_id is not null", UUID.class, activity.get("organizer_department_id")));
             for (UUID personId : told) {
                 if (personId.equals(actor.getId())) continue;
-                users.findById(personId).ifPresent(person -> notifier.send("TRAINING_REQUIREMENT_LINE_MOVED", person, actor, "Training: line moved",
+                users.findById(personId).ifPresent(person -> notifier.sendKeyed("TRAINING_REQUIREMENT_LINE_MOVED", person, actor, "Training: line moved",
                         label(activity) + " in " + line.get("request_no") + " moves from " + approvedMonth.getMonth() + " " + approvedMonth.getYear() + " (approved) to " + newMonth.getMonth() + " " + newMonth.getYear() + ". Reason: " + reason
                                 + (beyond ? " This is later than the month after the approved one that SOP.0003 5.3.6 names." : ""),
-                        "TRAINING_REQUIREMENT", (UUID) line.get("requirement_id"), null));
+                        "TRAINING_REQUIREMENT", (UUID) line.get("requirement_id"), null, null, null, TrainingVi.of("Đào tạo: dòng kế hoạch chuyển tháng", label(activity) + " trong " + line.get("request_no") + " chuyển từ tháng " + com.eqms.util.DateTimeFormatUtils.displayMonth(approvedMonth) + " (đã phê duyệt) sang tháng " + com.eqms.util.DateTimeFormatUtils.displayMonth(newMonth) + ". Lý do: " + reason + (beyond ? " Thời điểm này muộn hơn tháng liền sau tháng đã phê duyệt nêu tại SOP.0003 5.3.6." : ""))));
             }
         }
     }
@@ -2208,6 +2224,7 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         if (!"INVITED".equals(participant.get("state"))) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_ATTENDANCE_ALREADY");
         if ("ABSENT".equals(request.state()) && (request.absenceReason() == null || request.absenceReason().isBlank())) throw new IllegalArgumentException("TRAINING_REASON_REQUIRED");
         if (participant.get("person_user_id") != null && participant.get("person_user_id").equals(actor.getId())) throw new TrainingSegregationException(TrainingApprovalService.SEGREGATION, actor, TrainingStore.OBJECT_ACTIVITY, activity.get("training_number"), (UUID) activity.get("id"), "recording their own attendance");
+        if (!"ABSENT".equals(request.state())) refusePresenceOfSuspended(participant, session);
         // An external training has no score: the person who attended has completed it. So has a person who takes no assessment (trainer, attends only, listed only).
         String result = resultOnAttendance(activity, participant, request.state());
         jdbc.update("update training_participants set state=?, absence_reason=?, result=?, version=version+1 where id=?", request.state(),
@@ -2215,6 +2232,14 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         store.auditActivity(actor, activity, "TRAINING_ATTENDANCE_RECORDED", String.valueOf(participant.get("state")), request.state(), String.valueOf(participant.get("full_name")),
                 java.util.List.of(com.eqms.util.AuditChanges.of("Participant",null,participant.get("full_name"))));
         return get(actor, (UUID) activity.get("id"));
+    }
+
+    private void refusePresenceOfSuspended(Map<String, Object> participant, Map<String, Object> session) {
+        UUID person = (UUID) participant.get("person_user_id");
+        if (person == null || jdbc.queryForObject("select count(*) from app_users where id = ? and status = 'Suspended'", Integer.class, person) == 0) return;
+        java.sql.Date since = jdbc.queryForObject("select (max(created_at) at time zone 'Asia/Ho_Chi_Minh')::date from audit_logs where entity_id = ? and action = 'USER_SUSPENDED'", java.sql.Date.class, person);
+        LocalDate day = session.get("scheduled_on") == null ? LocalDate.now(TrainingNumberService.ZONE) : ((java.sql.Date) session.get("scheduled_on")).toLocalDate();
+        if (TrainingRules.presenceRefused(true, since == null ? null : since.toLocalDate(), day)) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_PARTICIPANT_SUSPENDED");
     }
 
     /**
@@ -2237,6 +2262,7 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         String before = String.valueOf(participant.get("state"));
         if (!Set.of("ATTENDED", "ONLINE", "ABSENT").contains(before)) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_ATTENDANCE_NOT_RECORDED");
         if (before.equals(request.state())) throw new IllegalArgumentException("TRAINING_ATTENDANCE_UNCHANGED");
+        if (!"ABSENT".equals(request.state())) refusePresenceOfSuspended(participant, session((UUID) participant.get("session_id")));
         Integer used = jdbc.queryForObject("""
             select (select count(*) from training_assessments where participant_id = ?) + (select count(*) from training_exam_attempts where participant_id = ?)
                  + (select count(*) from training_transcription_lines where participant_id = ?)
@@ -2342,14 +2368,21 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
             insert into training_assessments(id, participant_id, attempt_no, method, score_obtained, score_max, percent, pass_percent_snapshot, result, assessed_by, remarks, part)
             values (?,?,?,?,?,?,?,?,?,?,?,?)
             """, UUID.randomUUID(), participantId, attempt, session.get("assessment_method"), request.scoreObtained(), request.scoreMax(), percent, pass, result, actor.getId(), request.remarks(), part);
-        jdbc.update("update training_participants set result=?, version=version+1 where id=?", result, participantId);
+        // a checklist in parts: a part failed earlier and not passed since keeps the person failed
+        List<String> stillFailed = part == null ? List.of() : jdbc.queryForList("""
+            select part from (select distinct on (part) part, result from training_assessments where participant_id = ? and part is not null and part <> ? order by part, attempt_no desc) last
+             where result = 'FAILED' order by part
+            """, String.class, participantId, part);
+        String overall = TrainingRules.overallResult(result, stillFailed);
+        jdbc.update("update training_participants set result=?, version=version+1 where id=?", overall, participantId);
         // what the attempt before this one gave, for the old values of the Audit Trail
         Map<String, Object> before = attempt > 1 ? jdbc.queryForList("select percent, result from training_assessments where participant_id=? and attempt_no<? order by attempt_no desc limit 1", participantId, attempt)
                 .stream().findFirst().orElse(Map.of()) : Map.of();
         // A failed assessment raises the "work suspended" flag; a pass (this attempt or the retraining) ends it.
-        if ("FAILED".equals(result)) suspensions.raise(actor, activity, participant, percent);
+        if ("FAILED".equals(overall)) suspensions.raise(actor, activity, participant, percent);
         else suspensions.clearOnPass(actor, activity, participant);
-        store.auditActivity(actor, activity, "TRAINING_ASSESSMENT_RECORDED", null, result, participant.get("full_name") + ": " + percent + "% (pass mark " + pass + "%), attempt " + attempt + (part == null ? "" : ", " + part),
+        store.auditActivity(actor, activity, "TRAINING_ASSESSMENT_RECORDED", null, result, participant.get("full_name") + ": " + percent + "% (pass mark " + pass + "%), attempt " + attempt + (part == null ? "" : ", " + part)
+                        + (overall.equals(result) ? "" : ". Still failed: " + String.join(", ", stillFailed)),
                 java.util.stream.Stream.concat(java.util.stream.Stream.of(TrainingStore.change("Participant", null, participant.get("full_name")), TrainingStore.change("Attempt", null, attempt), TrainingStore.change("Part", null, part),
                         TrainingStore.change("Pass Mark", null, pass + "%")), assessmentChanges(before, percent, result).stream()).toList());
         return get(actor, (UUID) activity.get("id"));
@@ -2413,8 +2446,9 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         Integer active = jdbc.queryForObject("select count(*) from app_users where id = ? and status = 'Active'", Integer.class, person.getId());
         if (active == null || active == 0) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_READER_ACCOUNT_NOT_ACTIVE");
         jdbc.update("update training_participants set last_read_reminder_at = now() where id = ?", participantId);
-        notifier.send("TRAINING_READ_REMINDER", person, actor, "Training: please read and sign",
-                readReminderText(activity), "TRAINING_ACTIVITY", (UUID) activity.get("id"), null);
+        notifier.sendKeyed("TRAINING_READ_REMINDER", person, actor, "Training: please read and sign",
+                readReminderText(activity), "TRAINING_ACTIVITY", (UUID) activity.get("id"), null, null, null, TrainingVi.of("Đào tạo: đề nghị đọc và ký", "Bạn chưa xác nhận đã đọc và hiểu khóa đào tạo " + activity.get("training_number")
+                        + (activity.get("due_date") == null ? "" : ", hạn " + com.eqms.util.DateTimeFormatUtils.display(activity.get("due_date"))) + ". Mở Đào tạo của tôi, đọc tài liệu và ký điện tử."));
         store.auditActivity(actor, activity, "TRAINING_READ_REMINDED", null, null, String.valueOf(participant.get("full_name")));
         return get(actor, (UUID) activity.get("id"));
     }
@@ -2572,11 +2606,11 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
             String formCode = reading ? "APD.0108" : "APD.0117";
             for (UserAccount confirmer : toTell.values()) {
                 if (confirmer.getId().equals(actor.getId())) continue;
-                notifier.send("TRAINING_SUBMITTED_TO_QA", confirmer, actor, "Training: results are waiting for QA",
+                notifier.sendKeyed("TRAINING_SUBMITTED_TO_QA", confirmer, actor, "Training: results are waiting for QA",
                         (reading ? "The self-reading of " : "The attendance list and the results of ") + activity.get("training_number") + " (" + activity.get("training_topics") + ") " + (reading ? "is finished: the people signed in the system and the heads of the departments confirmed it. It was sent to QA by " : "were sent to QA by ") + actor.getFullName()
                                 + ". " + (pdf != null ? "The list (" + formCode + ")" + (reading ? "" : " with the results") + " is attached to the e-mail" + (pdf.length > 4 && pdf[0] == 'P' && pdf[1] == 'K' ? " (a ZIP with one list for each department). " : " as a PDF. ") : "")
                                 + "Please check them and confirm that the training is completed, with your signature.", "TRAINING_ACTIVITY", id, "qa-submitted:" + id + ":" + confirmer.getId() + ":" + stamp,
-                        fileName, pdf);
+                        fileName, pdf, TrainingVi.of("Đào tạo: kết quả chờ QA", (reading ? "Đợt tự đọc của " : "Danh sách tham dự và kết quả của ") + activity.get("training_number") + " (" + activity.get("training_topics") + ") " + (reading ? "đã xong: người học đã ký trên hệ thống và Trưởng bộ phận đã xác nhận. " : "đã được gửi cho QA. ") + "Người gửi: " + actor.getFullName() + ". " + (pdf != null ? "Danh sách (" + formCode + ") đính kèm e-mail. " : "") + "Đề nghị kiểm tra và xác nhận đào tạo đã hoàn thành bằng chữ ký."));
             }
         });
     }
@@ -2620,9 +2654,9 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
                 records + " personal training records written" + (open != null && open > 0 ? "; " + open + " numbered paper copy(ies) were still Issued" : ""),
                 java.util.List.of(com.eqms.util.AuditChanges.of("Training Records Written",null,records)));
         String on = com.eqms.util.DateTimeFormatUtils.display(completedOn);
-        tell("TRAINING_COMPLETED", actor, organizersOf(activity), "Training: completed", actor.getFullName() + " confirmed that the training " + label(activity) + " is completed on " + on + ".", id);
+        tell("TRAINING_COMPLETED", actor, organizersOf(activity), "Training: completed", actor.getFullName() + " confirmed that the training " + label(activity) + " is completed on " + on + ".", "Đào tạo: đã hoàn thành", actor.getFullName() + " đã xác nhận đào tạo " + label(activity) + " hoàn thành ngày " + on + ".", id);
         tell("TRAINING_RECORDED", actor, jdbc.queryForList("select distinct person_user_id from training_records where activity_id = ? and person_user_id is not null", UUID.class, id),
-                "Training: recorded", "The training " + label(activity) + " is confirmed as completed on " + on + " and is written in your personal training record.", id);
+                "Training: recorded", "The training " + label(activity) + " is confirmed as completed on " + on + " and is written in your personal training record.", "Đào tạo: đã ghi vào hồ sơ", "Đào tạo " + label(activity) + " được xác nhận hoàn thành ngày " + on + " và đã ghi vào hồ sơ đào tạo cá nhân của bạn.", id);
         tellDocumentControl(actor, activity, id, on);
         tellQaWhenLate(actor, activity, id, completedOn);
         return get(actor, id);
@@ -2662,10 +2696,10 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         for (Map<String, Object> revision : waiting) {
             UUID revisionId = (UUID) revision.get("id");
             for (UserAccount completer : completers) {
-                notifier.send("TRAINING_REVISION_READY", completer, actor, "Training: confirm completion",
+                notifier.sendKeyed("TRAINING_REVISION_READY", completer, actor, "Training: confirm completion",
                         "QA confirmed that the training " + label(activity) + " is completed on " + on + ". Revision " + revision.get("document_number") + " " + revision.get("revision_number")
                                 + " is waiting in Document Control: open it and complete its training.",
-                        "DOCUMENT_REVISION_TRAINING", revisionId, "revision-ready:" + revisionId + ":" + completer.getId());
+                        "DOCUMENT_REVISION_TRAINING", revisionId, "revision-ready:" + revisionId + ":" + completer.getId(), null, null, TrainingVi.of("Đào tạo: đề nghị hoàn tất đào tạo", "QA đã xác nhận đào tạo " + label(activity) + " hoàn thành ngày " + on + ". Phiên bản " + revision.get("document_number") + " " + revision.get("revision_number") + " đang chờ tại Kiểm soát Tài liệu: mở và hoàn tất đào tạo."));
             }
         }
     }
@@ -2751,7 +2785,7 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         store.cancel(activity, request.reason().trim(), actor);
         tellRoom(actor, id, false);
         if (NOTIFIED_OR_LATER.contains(String.valueOf(activity.get("status")))) {
-            tell("TRAINING_CANCELLED", actor, listedPeople(id), "Training: cancelled", "The training " + label(activity) + " was cancelled by " + actor.getFullName() + ". Reason: " + request.reason().trim(), id);
+            tell("TRAINING_CANCELLED", actor, listedPeople(id), "Training: cancelled", "The training " + label(activity) + " was cancelled by " + actor.getFullName() + ". Reason: " + request.reason().trim(), "Đào tạo: đã hủy", "Đào tạo " + label(activity) + " đã bị " + actor.getFullName() + " hủy. Lý do: " + request.reason().trim(), id);
         }
         return get(actor, id);
     }
@@ -3136,6 +3170,8 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         if (!TrainingSessionState.notStarted(session)) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_SESSION_STARTED");
         if (request == null || request.reason() == null || request.reason().isBlank()) throw new IllegalArgumentException("TRAINING_REASON_REQUIRED");
         requireSensibleDate(request.scheduledOn());
+        // a change that names no day keeps the day the session has: a day is moved by postponing it, never erased (SOP.0003 5.3.3)
+        LocalDate day = request.scheduledOn() != null ? request.scheduledOn() : session.get("scheduled_on") == null ? null : ((java.sql.Date) session.get("scheduled_on")).toLocalDate();
         boolean externalActivity = "EXTERNAL".equals(activity.get("kind"));
         if (externalActivity && request.trainerUserId() != null) throw new IllegalArgumentException("TRAINING_SESSION_INVALID");
         if (request.trainerUserId() != null) {
@@ -3158,7 +3194,7 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         List<com.eqms.dto.audittrail.AuditTrailChangeResponse> changes = new ArrayList<>();
         java.util.function.BiConsumer<String, String[]> diff = (label, values) -> { if (!java.util.Objects.equals(values[0], values[1])) changes.add(new com.eqms.dto.audittrail.AuditTrailChangeResponse(label, values[0], values[1])); };
         diff.accept("Session " + session.get("session_no") + " Trainer", new String[] {trainerName(oldTrainer, (String) session.get("external_trainer_name")), trainerName(request.trainerUserId(), externalTrainer)});
-        diff.accept("Session " + session.get("session_no") + " Scheduled date", new String[] {session.get("scheduled_on") == null ? null : session.get("scheduled_on").toString(), request.scheduledOn() == null ? null : request.scheduledOn().toString()});
+        diff.accept("Session " + session.get("session_no") + " Scheduled date", new String[] {session.get("scheduled_on") == null ? null : session.get("scheduled_on").toString(), day == null ? null : day.toString()});
         diff.accept("Session " + session.get("session_no") + " Location type", new String[] {(String) session.get("location_type"), place[0]});
         diff.accept("Session " + session.get("session_no") + " Venue", new String[] {(String) session.get("venue"), place[1]});
         diff.accept("Session " + session.get("session_no") + " Online platform", new String[] {(String) session.get("online_platform"), place[2]});
@@ -3167,13 +3203,13 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         int fieldChanges = changes.size();
         changes.add(0, new com.eqms.dto.audittrail.AuditTrailChangeResponse("Component", null, "Training Session (Session " + session.get("session_no") + ")"));
         jdbc.update("update training_sessions set trainer_user_id=?, external_trainer_name=?, scheduled_on=?, venue=?, location_type=?, online_platform=?, meeting_link=?, version=version+1 where id=?",
-                request.trainerUserId(), externalTrainer, request.scheduledOn(), place[1], place[0], place[2], place[3], sessionId);
+                request.trainerUserId(), externalTrainer, day, place[1], place[0], place[2], place[3], sessionId);
         // The trainer is not told here: the trainers are told by e-mail when the training is notified, and a trainer replaced after that notice is told then (the previous one "no longer", the new one
         // "you are the trainer": noticeTrainers). Here the people who run the training get a short in-app result (DEC-TRAINING-2026-11-24-7).
         List<String> fields = new ArrayList<>();
         for (int i = 1; i < changes.size(); i++) fields.add(changes.get(i).field());
         String coordinators = coordinatorNotice(actor, activity, "Training: Session " + session.get("session_no") + " updated",
-                "Session " + session.get("session_no") + " of " + activity.get("training_number") + " was updated (" + String.join(", ", fields).replace("Session " + session.get("session_no") + " ", "") + ").");
+                "Session " + session.get("session_no") + " of " + activity.get("training_number") + " was updated (" + String.join(", ", fields).replace("Session " + session.get("session_no") + " ", "") + ").", "Đào tạo: buổi " + session.get("session_no") + " đã cập nhật", "Buổi " + session.get("session_no") + " của " + activity.get("training_number") + " đã được cập nhật.");
         changes.add(new com.eqms.dto.audittrail.AuditTrailChangeResponse("In-App Result To", null, coordinators));
         if (trainerChanged) changes.add(new com.eqms.dto.audittrail.AuditTrailChangeResponse("Trainer Notice", null, "By e-mail when the training is notified: the previous trainer (if already told) and the new trainer, with different texts"));
         store.event(TrainingStore.OBJECT_ACTIVITY, (UUID) activity.get("id"), (UUID) activity.get("id"), "SESSION_CHANGED", Map.of("sessionNo", session.get("session_no"), "changes", fieldChanges), actor.getId());
@@ -3217,7 +3253,7 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         informed.remove(actor.getId());
         int people = jdbc.update("delete from training_participants where session_id = ?", sessionId);
         jdbc.update("update training_sessions set status = 'CANCELLED', postpone_reason = ?, version = version + 1 where id = ?", request.reason().trim(), sessionId);
-        String coordinators = coordinatorNotice(actor, activity, "Training: " + no + " cancelled", no + " of " + activity.get("training_number") + " was cancelled.");
+        String coordinators = coordinatorNotice(actor, activity, "Training: " + no + " cancelled", no + " of " + activity.get("training_number") + " was cancelled.", "Đào tạo: buổi " + session.get("session_no") + " đã hủy", "Buổi " + session.get("session_no") + " của " + activity.get("training_number") + " đã hủy.");
         store.event(TrainingStore.OBJECT_ACTIVITY, activityId, activityId, "SESSION_CANCELLED", Map.of("sessionNo", session.get("session_no"), "people", people, "reason", request.reason().trim()), actor.getId());
         // Audit Trail (DEC-TRAINING-2026-11-24-5): module Training Management, object Training Activity <Training Number>, component = the session; every field names the component it is about.
         store.auditActivity(actor, activity, "TRAINING_SESSION_CANCELLED", "PLANNED", "PLANNED", no + " cancelled before the training. Reason: " + request.reason().trim(),
@@ -3230,7 +3266,8 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
                         new com.eqms.dto.audittrail.AuditTrailChangeResponse("E-mail Notice Sent To", null, informed.isEmpty() ? "- (nobody had been told of this session yet)" : namesOf(informed)),
                         new com.eqms.dto.audittrail.AuditTrailChangeResponse("In-App Result To", null, coordinators)));
         for (UUID personId : informed) {
-            mailSession("TRAINING_SESSION_CANCELLED", actor, personId, "Training: " + no + " cancelled", no + " of " + activity.get("training_number") + " was cancelled. Reason: " + request.reason().trim(), activityId, vars, listedOnSession.contains(personId));
+            mailSession("TRAINING_SESSION_CANCELLED", actor, personId, "Training: " + no + " cancelled", no + " of " + activity.get("training_number") + " was cancelled. Reason: " + request.reason().trim(), activityId,
+                    TrainingVi.with(vars, "Đào tạo: buổi " + session.get("session_no") + " đã hủy", "Buổi " + session.get("session_no") + " của " + activity.get("training_number") + " đã hủy. Lý do: " + request.reason().trim()), listedOnSession.contains(personId));
         }
         tellRoom(actor, activityId, false);
         return get(actor, activityId);
@@ -3294,11 +3331,11 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
      * The short in-app result for the people who run the training: the person who made the change and the person who opened the activity (DEC-TRAINING-2026-11-24-7). The in-app notice is only for
      * this; the people concerned by the change are told by e-mail. Returns the names, for the Audit Trail entry.
      */
-    private String coordinatorNotice(UserAccount actor, Map<String, Object> activity, String title, String message) {
+    private String coordinatorNotice(UserAccount actor, Map<String, Object> activity, String title, String message, String titleVi, String messageVi) {
         java.util.Set<UUID> coordinators = new java.util.LinkedHashSet<>();
         coordinators.add(actor.getId());
         if (activity.get("created_by") != null) coordinators.add((UUID) activity.get("created_by"));
-        for (UUID personId : coordinators) users.findById(personId).ifPresent(person -> notifier.send("TRAINING_SESSION_CHANGED", person, actor, title, message, "TRAINING_ACTIVITY", (UUID) activity.get("id"), null));
+        for (UUID personId : coordinators) users.findById(personId).ifPresent(person -> notifier.sendKeyed("TRAINING_SESSION_CHANGED", person, actor, title, message, "TRAINING_ACTIVITY", (UUID) activity.get("id"), null, null, null, TrainingVi.of(titleVi, messageVi)));
         return namesOf(coordinators);
     }
 
@@ -3319,13 +3356,13 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
                 Map<String, String> removed = new java.util.LinkedHashMap<>(vars);
                 removed.put("newTrainerName", current == null ? vars.get("trainerName") : trainerName(current, null));
                 mailSession("TRAINING_TRAINER_REMOVED", actor, known, "Training: trainer removed",
-                        "You are no longer the trainer of " + no + " of " + activity.get("training_number") + ". " + removed.get("newTrainerName") + " takes the session over.", id, removed);
+                        "You are no longer the trainer of " + no + " of " + activity.get("training_number") + ". " + removed.get("newTrainerName") + " takes the session over.", id, TrainingVi.with(removed, "Đào tạo: bạn không còn là giảng viên", "Bạn không còn là giảng viên của buổi " + s.get("session_no") + " thuộc " + activity.get("training_number") + ". " + removed.get("newTrainerName") + " tiếp nhận buổi đào tạo."));
             }
             if (current != null) {
                 Map<String, String> assigned = new java.util.LinkedHashMap<>(vars);
                 assigned.put("previousTrainerName", known == null ? "-" : trainerName(known, null));
                 mailSession("TRAINING_TRAINER_ASSIGNED", actor, current, "Training: you are a trainer",
-                        "You are the trainer of " + no + " of " + activity.get("training_number") + " on " + vars.get("sessionDate") + ", " + vars.get("venue") + ".", id, assigned);
+                        "You are the trainer of " + no + " of " + activity.get("training_number") + " on " + vars.get("sessionDate") + ", " + vars.get("venue") + ".", id, TrainingVi.with(assigned, "Đào tạo: bạn là giảng viên", "Bạn là giảng viên của buổi " + s.get("session_no") + " thuộc " + activity.get("training_number") + " ngày " + vars.get("sessionDate") + ", " + vars.get("venue") + "."));
             }
             jdbc.update("update training_sessions set notified_trainer_id = ? where id = ?", current, sessionId);
         }
@@ -3426,10 +3463,10 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
     }
 
     /** A notice to some people about the activity. The person who did the action is never told of it. */
-    private void tell(String event, UserAccount actor, java.util.Collection<UUID> people, String title, String message, UUID activityId) {
+    private void tell(String event, UserAccount actor, java.util.Collection<UUID> people, String title, String message, String titleVi, String messageVi, UUID activityId) {
         for (UUID personId : people) {
             if (actor != null && personId.equals(actor.getId())) continue;
-            users.findById(personId).ifPresent(person -> notifier.send(event, person, actor, title, message, "TRAINING_ACTIVITY", activityId, null));
+            users.findById(personId).ifPresent(person -> notifier.sendKeyed(event, person, actor, title, message, "TRAINING_ACTIVITY", activityId, null, null, null, TrainingVi.of(titleVi, messageVi)));
         }
     }
 
@@ -3462,6 +3499,27 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
             text.append(".");
         }
         if (activity.get("due_date") != null) text.append(" Due ").append(com.eqms.util.DateTimeFormatUtils.display(activity.get("due_date"))).append(".");
+        return text.toString();
+    }
+
+    private String invitationVi(Map<String, Object> activity, UUID personId) {
+        StringBuilder text = new StringBuilder("Bạn được mời tham dự đào tạo " + label(activity) + ".");
+        for (Map<String, Object> s : jdbc.queryForList("""
+            select s.session_no, s.scheduled_on, s.venue, s.location_type, s.online_platform, s.method, coalesce(u.full_name, s.external_trainer_name) as trainer
+              from training_participants p join training_sessions s on s.id = p.session_id left join app_users u on u.id = s.trainer_user_id
+             where p.activity_id = ? and p.person_user_id = ? and s.status <> 'CANCELLED' order by s.session_no
+            """, activity.get("id"), personId)) {
+            text.append(" Buổi ").append(s.get("session_no")).append(": ");
+            text.append(s.get("scheduled_on") == null ? "ngày sẽ thông báo sau" : com.eqms.util.DateTimeFormatUtils.display(s.get("scheduled_on")));
+            String online = s.get("online_platform") == null ? "trực tuyến" : "trực tuyến, " + s.get("online_platform");
+            String place = "HYBRID".equals(s.get("location_type")) ? (s.get("venue") == null ? "" : s.get("venue") + " và ") + online
+                    : "ONLINE".equals(s.get("location_type")) ? online : (s.get("venue") == null ? null : String.valueOf(s.get("venue")));
+            if (place != null) text.append(", ").append(place);
+            if (s.get("method") != null) text.append(", ").append(TrainingVi.method(s.get("method")));
+            if (s.get("trainer") != null) text.append(", giảng viên ").append(s.get("trainer"));
+            text.append(".");
+        }
+        if (activity.get("due_date") != null) text.append(" Hạn hoàn thành ").append(com.eqms.util.DateTimeFormatUtils.display(activity.get("due_date"))).append(".");
         return text.toString();
     }
 

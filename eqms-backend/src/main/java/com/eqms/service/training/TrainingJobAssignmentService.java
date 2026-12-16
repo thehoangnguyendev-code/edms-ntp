@@ -239,7 +239,7 @@ public class TrainingJobAssignmentService {
     /** The buttons follow the decision of the Hybrid engine (EngineCapabilities); the keys that name no action stay as the hints were. */
     private Map<String, Object> withEngine(UserAccount actor, Map<String, Object> row, Map<String, Object> caps) {
         return engineCapabilities == null ? caps : engineCapabilities.apply(actor, "TRAINING_JOB_ASSIGNMENT", (UUID) row.get("id"), caps,
-                Map.of("edit", "UPDATE", "requestException", "REQUEST_EXCEPTION", "approveException", "APPROVE_EXCEPTION", "submit", "SUBMIT", "accept", "ACCEPT", "cancel", "CANCEL"), Map.of());
+                Map.of("edit", "UPDATE", "requestException", "REQUEST_EXCEPTION", "approveException", "APPROVE_EXCEPTION", "submit", "SUBMIT", "accept", "ACCEPT", "giveBack", "ACCEPT", "cancel", "CANCEL"), Map.of());
     }
 
     private Map<String, Object> capabilities(UserAccount actor, Map<String, Object> j) {
@@ -254,6 +254,7 @@ public class TrainingJobAssignmentService {
         caps.put("approveException", "DRAFT".equals(status) && assignedException);
         caps.put("submit", manage && "DRAFT".equals(status) && !actor.getId().equals(j.get("person_user_id")));
         caps.put("accept", "PENDING_RECEIVER".equals(status) && actor.getId().equals(j.get("person_user_id")));
+        caps.put("giveBack", "PENDING_RECEIVER".equals(status) && actor.getId().equals(j.get("person_user_id")));
         caps.put("cancel", manage && ("DRAFT".equals(status) || "PENDING_RECEIVER".equals(status)));
         return caps;
     }
@@ -563,12 +564,13 @@ public class TrainingJobAssignmentService {
         UUID signature = sign(actor, j, "TRAINING_JOB_ASSIGNED", request == null ? null : request.signatureToken());
         String snapshot;
         try { snapshot = json.writeValueAsString(eligibility); } catch (JsonProcessingException e) { snapshot = "{}"; }
-        jdbc.update("update training_job_assignments set status='PENDING_RECEIVER', assignor_user_id=?, assignor_title=?, assignor_signature_id=?, matrix_version_id=?, matrix_completion_snapshot=cast(? as jsonb), version=version+1, updated_at=now() where id=?",
+        jdbc.update("update training_job_assignments set status='PENDING_RECEIVER', assignor_user_id=?, assignor_title=?, assignor_signature_id=?, matrix_version_id=?, matrix_completion_snapshot=cast(? as jsonb), return_reason=null, returned_at=null, version=version+1, updated_at=now() where id=?",
                 actor.getId(), request.assignorTitle() == null || request.assignorTitle().isBlank() ? actor.getPosition() : request.assignorTitle().trim(), signature, eligibility.get("matrixVersionId"), snapshot, id);
         audit.logAs(actor, TYPE, auditCode(id), id, "TRAINING_JOB_ASSIGNED", "DRAFT", "PENDING_RECEIVER", complete ? "Matrix training complete" : "Exception approved: " + j.get("exception_reason"),
                 java.util.List.of(com.eqms.util.AuditChanges.of("Basis",null,complete ? "Matrix training complete" : "Exception approved")));
-        users.findById((UUID) j.get("person_user_id")).ifPresent(person -> notifier.send("TRAINING_JOB_WAITING", person, actor, "Training: job to accept",
-                actor.getFullName() + " assigned you a position. Please read and accept it.", TYPE, id, null));
+        users.findById((UUID) j.get("person_user_id")).ifPresent(person -> notifier.sendKeyed("TRAINING_JOB_WAITING", person, actor, "Training: job to accept",
+                actor.getFullName() + " assigned you a position. Please read and accept it.", TYPE, id, null, null, null,
+                TrainingVi.of("Đào tạo: bản giao việc chờ bạn nhận", actor.getFullName() + " đã giao cho bạn một vị trí công việc. Đề nghị đọc và nhận việc.")));
         return get(actor, id);
     }
 
@@ -596,8 +598,34 @@ public class TrainingJobAssignmentService {
         }
         audit.logAs(actor, TYPE, auditCode(id), id, "TRAINING_JOB_ACCEPTED", "PENDING_RECEIVER", "EFFECTIVE", "Assignment accepted");
         if (j.get("assignor_user_id") != null) {
-            users.findById((UUID) j.get("assignor_user_id")).ifPresent(assignor -> notifier.send("TRAINING_JOB_ACCEPTED", assignor, actor, "Training: job assignment accepted",
-                    actor.getFullName() + " accepted the job assignment.", TYPE, id, null));
+            users.findById((UUID) j.get("assignor_user_id")).ifPresent(assignor -> notifier.sendKeyed("TRAINING_JOB_ACCEPTED", assignor, actor, "Training: job assignment accepted",
+                    actor.getFullName() + " accepted the job assignment.", TYPE, id, null, null, null, TrainingVi.of("Đào tạo: bản giao việc đã được nhận", actor.getFullName() + " đã nhận bản giao việc.")));
+        }
+        return get(actor, id);
+    }
+
+    /**
+     * The other answer of the person asked to accept: the assignment goes back to Draft with the reason, to be corrected and signed again (SOP.0003 5.3.8 has both sign; it does not
+     * say what happens when the employee does not agree, owner 2026-12-16). Who may return is who may accept.
+     */
+    @Transactional
+    public Map<String, Object> giveBack(UserAccount actor, UUID id, CancelRequest request) {
+        return shadow.around(actor, "TRAINING_JOB_ASSIGNMENT", id, "ACCEPT", true, () -> giveBackInner(actor, id, request));
+    }
+
+    private Map<String, Object> giveBackInner(UserAccount actor, UUID id, CancelRequest request) {
+        Map<String, Object> j = lock(id);
+        requireStatus(j, "PENDING_RECEIVER");
+        requireVersion(j, request == null ? null : request.version());
+        if (!actor.getId().equals(j.get("person_user_id"))) throw new SecurityException(TrainingAccess.DENIED);
+        if (request.reason() == null || request.reason().isBlank()) throw new IllegalArgumentException("TRAINING_REASON_REQUIRED");
+        String reason = request.reason().trim();
+        jdbc.update("update training_job_assignments set status='DRAFT', assignor_user_id=null, assignor_title=null, assignor_signature_id=null, return_reason=?, returned_at=now(), version=version+1, updated_at=now() where id=?", reason, id);
+        audit.logAs(actor, TYPE, auditCode(id), id, "TRAINING_JOB_RETURNED", "PENDING_RECEIVER", "DRAFT", reason, com.eqms.util.AuditChanges.reason("Reason for Returning", reason));
+        if (j.get("assignor_user_id") != null) {
+            users.findById((UUID) j.get("assignor_user_id")).ifPresent(assignor -> notifier.sendKeyed("TRAINING_JOB_RETURNED", assignor, actor, "Training: job assignment returned",
+                    actor.getFullName() + " returned the job assignment. Reason: " + reason, TYPE, id, null, null, null,
+                    TrainingVi.of("Đào tạo: bản giao việc bị trả lại", actor.getFullName() + " đã trả lại bản giao việc. Lý do: " + reason)));
         }
         return get(actor, id);
     }

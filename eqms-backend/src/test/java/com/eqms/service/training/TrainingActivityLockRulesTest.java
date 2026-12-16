@@ -293,7 +293,7 @@ class TrainingActivityLockRulesTest {
         verify(jdbc).update(contains("update training_requirement_lines set planned_month=?"), eq(LocalDate.of(2026, 11, 1)), eq(java.sql.Date.valueOf("2026-10-01")), eq("Trainer is ill"), eq(lineId));
         verify(store).auditRequirement(any(), eq("TRQ/26-001"), eq(requirementId), eq("TRAINING_REQUIREMENT_LINE_POSTPONED"), eq("2026-10-01"), eq("2026-11-01"), eq("Trainer is ill"));
         // one note to the QA who prepared it, once, and it does not say "later than the month after" for one month
-        verify(notifier).send(eq("TRAINING_REQUIREMENT_LINE_MOVED"), eq(qaUser), any(), any(), org.mockito.ArgumentMatchers.argThat(m -> !m.contains("later than")), eq("TRAINING_REQUIREMENT"), eq(requirementId), any());
+        verify(notifier).sendKeyed(eq("TRAINING_REQUIREMENT_LINE_MOVED"), eq(qaUser), any(), any(), org.mockito.ArgumentMatchers.argThat(m -> !m.contains("later than")), eq("TRAINING_REQUIREMENT"), eq(requirementId), any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
     }
 
     @Test
@@ -315,7 +315,7 @@ class TrainingActivityLockRulesTest {
 
         service.postponeSession(actor, sessionId, new TrainingActivityService.PostponeRequest(LocalDate.of(2026, 12, 3), "Plant shutdown", true));
 
-        verify(notifier).send(eq("TRAINING_REQUIREMENT_LINE_MOVED"), eq(qaUser), any(), any(), org.mockito.ArgumentMatchers.argThat(m -> m.contains("later than")), eq("TRAINING_REQUIREMENT"), eq(requirementId), any());
+        verify(notifier).sendKeyed(eq("TRAINING_REQUIREMENT_LINE_MOVED"), eq(qaUser), any(), any(), org.mockito.ArgumentMatchers.argThat(m -> m.contains("later than")), eq("TRAINING_REQUIREMENT"), eq(requirementId), any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
     }
 
     @Test

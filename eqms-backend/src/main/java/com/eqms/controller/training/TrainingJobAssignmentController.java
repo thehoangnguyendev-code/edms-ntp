@@ -73,6 +73,9 @@ public class TrainingJobAssignmentController {
     @PostMapping("/{id}/accept")
     public ResponseEntity<?> accept(@PathVariable UUID id, @RequestBody SignRequest request) { return ResponseEntity.ok(jobs.accept(users.requireCurrentUser(), id, request)); }
 
+    @PostMapping("/{id}/return")
+    public ResponseEntity<?> giveBack(@PathVariable UUID id, @RequestBody CancelRequest request) { return ResponseEntity.ok(jobs.giveBack(users.requireCurrentUser(), id, request)); }
+
     @PostMapping("/{id}/cancel")
     public ResponseEntity<?> cancel(@PathVariable UUID id, @RequestBody CancelRequest request) { return ResponseEntity.ok(jobs.cancel(users.requireCurrentUser(), id, request)); }
 }

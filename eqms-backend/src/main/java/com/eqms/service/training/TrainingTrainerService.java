@@ -94,8 +94,28 @@ public class TrainingTrainerService {
         out.put("qualified", reasons.isEmpty());
         out.put("reasons", reasons);
         List<Map<String, Object>> ex = jdbc.queryForList("select id, status, reason, reject_reason from training_trainer_exceptions where session_id=? order by created_at desc limit 1", sessionId);
+        if (ex.isEmpty()) ex = inheritedException(sessionId);
         out.put("exception", ex.isEmpty() ? null : TrainingRows.camel(ex.getFirst()));
         return out;
+    }
+
+    /**
+     * A supplementary session repeats training of its original (SOP.0003 5.1.4, the number is kept with a suffix): an exception approved for the same trainer on the same topics
+     * holds for it too. Another trainer, or a topic the original session did not have, is judged again.
+     */
+    private List<Map<String, Object>> inheritedException(UUID sessionId) {
+        return jdbc.queryForList("""
+            select e.id, e.status, e.reason, e.reject_reason, pa.training_number as inherited_from
+              from training_sessions s join training_activities a on a.id = s.activity_id
+              join training_activities pa on pa.id = a.parent_activity_id
+              join training_sessions ps on ps.activity_id = pa.id
+              join training_trainer_exceptions e on e.session_id = ps.id and e.status = 'APPROVED' and e.trainer_user_id = s.trainer_user_id
+             where s.id = ? and not exists (
+                   select 1 from training_session_topics t where t.session_id = s.id and not exists (
+                       select 1 from training_session_topics pt where pt.session_id = ps.id
+                          and lower(pt.topic_text) = lower(regexp_replace(t.topic_text, '^Supplementary training: ', ''))))
+             limit 1
+            """, sessionId);
     }
 
     /**

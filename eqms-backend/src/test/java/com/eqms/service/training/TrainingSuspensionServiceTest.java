@@ -82,7 +82,7 @@ class TrainingSuspensionServiceTest {
         service.raise(actor, activity(), participant(personId), new BigDecimal("55.00"));
 
         verify(store).auditActivity(eq(actor), any(), eq("TRAINING_WORK_SUSPENSION_RAISED"), any(), eq("OPEN"), contains("did not pass (55.00%)"), any());
-        verify(notifier).send(eq("TRAINING_WORK_SUSPENDED"), eq(trainee), eq(actor), any(), any(), any(), eq(activityId), any());
+        verify(notifier).sendKeyed(eq("TRAINING_WORK_SUSPENDED"), eq(trainee), eq(actor), any(), any(), any(), eq(activityId), any(), any(), any(), org.mockito.ArgumentMatchers.argThat(m -> m.get("localTitle").equals("Đào tạo: cần đào tạo lại")));
     }
 
     @Test
@@ -92,7 +92,7 @@ class TrainingSuspensionServiceTest {
         service.raise(actor, activity(), participant(personId), new BigDecimal("40"));
 
         verify(store, never()).auditActivity(any(), any(), any(), any(), any(), any(), any());
-        verify(notifier, never()).send(any(), any(), any(), any(), any(), any(), any(), any());
+        verify(notifier, never()).sendKeyed(any(), any(), any(), any(), any(), any(), any(), any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
     }
 
     @Test

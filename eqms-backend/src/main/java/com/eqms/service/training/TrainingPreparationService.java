@@ -160,17 +160,17 @@ public class TrainingPreparationService {
         if (note != null) preparationChanges.add(new com.eqms.dto.audittrail.AuditTrailChangeResponse(itemField + " › Note", null, note));
         store.auditActivity(actor, activity, "TRAINING_PREPARATION_UPDATED", null, request.status(), "Session S" + session.get("session_no") + ", " + TrainingStore.words(itemCode) + (note == null ? "" : ". " + note), preparationChanges);
         if (assignedTo != null && !assignedTo.equals(currentAssignee) && !assignedTo.equals(actor.getId())) {
-            users.findById(assignedTo).ifPresent(person -> notifier.send("TRAINING_PREPARATION_ASSIGNED", person, actor, "Preparation for training " + activity.get("training_number"),
-                    "You were asked to prepare: " + itemCode.toLowerCase() + " for session " + session.get("session_no") + " of " + activity.get("training_topics") + ".", "TRAINING_ACTIVITY", activityId, null));
+            users.findById(assignedTo).ifPresent(person -> notifier.sendKeyed("TRAINING_PREPARATION_ASSIGNED", person, actor, "Preparation for training " + activity.get("training_number"),
+                    "You were asked to prepare: " + itemCode.toLowerCase() + " for session " + session.get("session_no") + " of " + activity.get("training_topics") + ".", "TRAINING_ACTIVITY", activityId, null, null, null, TrainingVi.of("Chuẩn bị cho đào tạo " + activity.get("training_number"), "Bạn được đề nghị chuẩn bị " + TrainingVi.item(itemCode) + " cho buổi " + session.get("session_no") + " của " + activity.get("training_topics") + ".")));
         }
         // the people who conduct training in the department are told, once for each change of department (SOP.0003 5.3.6)
         if (assignedDepartment != null && !assignedDepartment.equals(currentDepartment) && recipients != null) {
             String departmentName = jdbc.queryForList("select name from departments where id = ?", String.class, assignedDepartment).stream().findFirst().orElse("");
             for (UserAccount person : recipients.holders("training.activity.conduct", assignedDepartment)) {
                 if (person.getId().equals(actor.getId())) continue;
-                notifier.send("TRAINING_PREPARATION_ASSIGNED", person, actor, "Preparation for training " + activity.get("training_number"),
+                notifier.sendKeyed("TRAINING_PREPARATION_ASSIGNED", person, actor, "Preparation for training " + activity.get("training_number"),
                         departmentName + " is asked to prepare: " + itemCode.toLowerCase() + " for session " + session.get("session_no") + " of " + activity.get("training_topics") + ".", "TRAINING_ACTIVITY", activityId,
-                        "prep-dept:" + sessionId + ":" + itemCode + ":" + assignedDepartment + ":" + person.getId());
+                        "prep-dept:" + sessionId + ":" + itemCode + ":" + assignedDepartment + ":" + person.getId(), null, null, TrainingVi.of("Chuẩn bị cho đào tạo " + activity.get("training_number"), departmentName + " được đề nghị chuẩn bị " + TrainingVi.item(itemCode) + " cho buổi " + session.get("session_no") + " của " + activity.get("training_topics") + "."));
             }
             store.auditActivity(actor, activity, "TRAINING_PREPARATION_DEPARTMENT", null, null, "Session S" + session.get("session_no") + ", " + TrainingStore.words(itemCode) + " given to " + departmentName,
                     List.of(new com.eqms.dto.audittrail.AuditTrailChangeResponse(itemField + " › Department", null, departmentName)));

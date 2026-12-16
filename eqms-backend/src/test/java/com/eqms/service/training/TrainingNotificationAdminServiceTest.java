@@ -51,7 +51,7 @@ class TrainingNotificationAdminServiceTest {
         assertThatThrownBy(() -> service().log(actor, query(null, null, null, null, null, null, "desc"))).isInstanceOf(SecurityException.class);
         assertThatThrownBy(() -> service().runReminders(actor)).isInstanceOf(SecurityException.class);
 
-        verify(reminders, never()).sendAll(any());
+        verify(reminders, never()).runExclusively(any());
         verify(audit, never()).logAs(any(), anyString(), anyString(), any(), anyString(), any(), any(), anyString(), any());
     }
 
@@ -92,7 +92,7 @@ class TrainingNotificationAdminServiceTest {
     @Test
     void aManualRunReportsWhatWasReallySentReadFromTheLogAndIsRecordedInTheAuditTrail() {
         when(jdbc.queryForObject(eq("select now()"), eq(java.sql.Timestamp.class))).thenReturn(java.sql.Timestamp.from(Instant.parse("2026-10-19T00:00:00Z")));
-        when(reminders.sendAll(any())).thenReturn(5);
+        when(reminders.runExclusively(any())).thenReturn(java.util.OptionalInt.of(5));
         when(jdbc.queryForList(anyString(), any(Object[].class))).thenReturn(List.of(
                 Map.of("status", "SENT", "total", 3L), Map.of("status", "SKIPPED", "total", 2L)));
 
@@ -102,5 +102,16 @@ class TrainingNotificationAdminServiceTest {
         ArgumentCaptor<String> comment = ArgumentCaptor.forClass(String.class);
         verify(audit).logAs(eq(actor), eq("TRAINING_NOTIFICATIONS"), eq("TRAINING_NOTIFICATIONS"), any(), eq("TRAINING_REMINDERS_RUN"), any(), any(), comment.capture(), any());
         assertThat(comment.getValue()).contains("candidates=5").contains("sent=3").contains("skipped=2").contains("failed=0");
+    }
+
+    @Test
+    void aLockThatCannotBeAskedForIsNotReportedAsAnotherRun() {
+        when(jdbc.queryForObject(eq("select now()"), eq(java.sql.Timestamp.class))).thenReturn(java.sql.Timestamp.from(Instant.parse("2026-10-19T00:00:00Z")));
+        when(reminders.runExclusively(any())).thenReturn(java.util.OptionalInt.empty());
+
+        when(reminders.lockAvailable()).thenReturn(true);
+        assertThatThrownBy(() -> service().runReminders(actor)).hasMessageContaining("TRAINING_REMINDERS_RUNNING");
+        when(reminders.lockAvailable()).thenReturn(false);
+        assertThatThrownBy(() -> service().runReminders(actor)).hasMessageContaining("TRAINING_REMINDERS_LOCK_UNAVAILABLE");
     }
 }

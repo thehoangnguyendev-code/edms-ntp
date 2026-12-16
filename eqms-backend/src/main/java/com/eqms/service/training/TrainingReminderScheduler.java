@@ -52,12 +52,10 @@ public class TrainingReminderScheduler {
 
     @Scheduled(cron = "0 30 6 * * *", zone = "Asia/Ho_Chi_Minh")
     public void run() {
-        try (var lease = locks.tryAcquire("training-reminders", Duration.ofMinutes(15))) {
-            if (!lease.acquired()) {
+        try {
+            if (runExclusively(LocalDate.now(TrainingNumberService.ZONE)).isEmpty()) {
                 log.warn("Skipping the Training reminders because another instance owns the lease or Redis is unavailable");
-                return;
             }
-            sendAll(LocalDate.now(TrainingNumberService.ZONE));
         } catch (Exception failure) {
             log.error("Training reminder run failed", failure);
         }
@@ -65,6 +63,13 @@ public class TrainingReminderScheduler {
 
     /** One pass of every reminder for a given day; public so that it can be run by hand and tested. */
     public int sendAll(LocalDate today) {
+        // the permissions of each person are worked out once in this run, not once for every revision or requirement
+        try (var run = access.rememberCodes()) {
+            return sendEveryReminder(today);
+        }
+    }
+
+    private int sendEveryReminder(LocalDate today) {
         int sent = 0;
         sent += dueSoon(today);
         sent += selfReadingReminders(today);
@@ -83,6 +88,18 @@ public class TrainingReminderScheduler {
         sent += revisionTermPassed(today);
         sent += recordsPrintReminder(today);
         return sent;
+    }
+
+    /** Whether the lease can be taken at all (Redis reachable, or a single instance). */
+    public boolean lockAvailable() {
+        return locks.available();
+    }
+
+    /** The one run at a time of the schedule and of the button "Run reminders"; empty when another run holds the lease. */
+    public java.util.OptionalInt runExclusively(LocalDate today) {
+        try (var lease = locks.tryAcquire("training-reminders", Duration.ofMinutes(15))) {
+            return lease.acquired() ? java.util.OptionalInt.of(sendAll(today)) : java.util.OptionalInt.empty();
+        }
     }
 
     /**
@@ -241,6 +258,20 @@ public class TrainingReminderScheduler {
         return rows.size() > LISTED_AT_MOST ? shown + "; and " + (rows.size() - LISTED_AT_MOST) + " more" : shown;
     }
 
+    /** The value is asked for when it is first needed, and only once. */
+    private static <T> java.util.function.Supplier<T> once(java.util.function.Supplier<T> source) {
+        java.util.List<T> kept = new java.util.ArrayList<>(1);
+        return () -> {
+            if (kept.isEmpty()) kept.add(source.get());
+            return kept.get(0);
+        };
+    }
+
+    private static String listedVi(List<Map<String, Object>> rows, java.util.function.Function<Map<String, Object>, String> each) {
+        String shown = rows.stream().limit(LISTED_AT_MOST).map(each).collect(java.util.stream.Collectors.joining("; "));
+        return rows.size() > LISTED_AT_MOST ? shown + "; và " + (rows.size() - LISTED_AT_MOST) + " mục khác" : shown;
+    }
+
     private static String day(Map<String, Object> row, String column) {
         return String.valueOf(com.eqms.util.DateTimeFormatUtils.display(row.get(column)));
     }
@@ -259,10 +290,12 @@ public class TrainingReminderScheduler {
             List<Map<String, Object>> due = own.getValue();
             Map<String, Object> first = due.get(0);
             boolean one = due.size() == 1;
-            notifier.send("TRAINING_DUE_SOON", person, null, "Training: due soon",
+            notifier.sendKeyed("TRAINING_DUE_SOON", person, null, "Training: due soon",
                     one ? "The training " + first.get("training_number") + " (" + first.get("training_topics") + ") is due on " + day(first, "due_date") + "."
                         : due.size() + " trainings are due soon: " + listed(due, r -> r.get("training_number") + " (due " + day(r, "due_date") + ")") + ".",
-                    one ? "TRAINING_ACTIVITY" : MY_TASKS, one ? (UUID) first.get("id") : null, "due-soon:" + today);
+                    one ? "TRAINING_ACTIVITY" : MY_TASKS, one ? (UUID) first.get("id") : null, "due-soon:" + today, null, null,
+                    TrainingVi.of("Đào tạo: sắp đến hạn", one ? "Khóa đào tạo " + first.get("training_number") + " (" + first.get("training_topics") + ") đến hạn ngày " + day(first, "due_date") + "."
+                            : due.size() + " khóa đào tạo sắp đến hạn: " + listed(due, r -> r.get("training_number") + " (hạn " + day(r, "due_date") + ")").replace("; and ", "; và ").replace(" more", " khóa nữa") + "."));
             count++;
         }
         return count;
@@ -286,10 +319,12 @@ public class TrainingReminderScheduler {
             UserAccount person = users.findById((UUID) row.get("person_user_id")).orElse(null);
             if (person == null) continue;
             long left = java.time.temporal.ChronoUnit.DAYS.between(today, ((java.sql.Date) row.get("due_date")).toLocalDate());
-            notifier.send("TRAINING_READ_DUE_SOON", person, null, "Training: read and sign",
+            notifier.sendKeyed("TRAINING_READ_DUE_SOON", person, null, "Training: read and sign",
                     "You have not yet confirmed that you have read and understood the training " + row.get("training_number") + ", due on " + com.eqms.util.DateTimeFormatUtils.display(row.get("due_date"))
                             + " (" + left + " day" + (left == 1 ? "" : "s") + " left). Open My Training, read the document and sign electronically.",
-                    "TRAINING_ACTIVITY", (UUID) row.get("id"), "read-due:" + row.get("participant_id") + ":" + left);
+                    "TRAINING_ACTIVITY", (UUID) row.get("id"), "read-due:" + row.get("participant_id") + ":" + left, null, null,
+                    TrainingVi.of("Đào tạo: đề nghị đọc và ký", "Bạn chưa xác nhận đã đọc và hiểu khóa đào tạo " + row.get("training_number") + ", hạn " + com.eqms.util.DateTimeFormatUtils.display(row.get("due_date"))
+                            + " (còn " + left + " ngày). Mở Đào tạo của tôi, đọc tài liệu và ký điện tử."));
             count++;
         }
         return count;
@@ -318,12 +353,12 @@ public class TrainingReminderScheduler {
             List<Map<String, Object>> trainings = own.getValue();
             Map<String, Object> first = trainings.get(0);
             boolean one = trainings.size() == 1;
-            notifier.send("TRAINING_MAKEUP_PENDING", organizer, null, "Training: make-up needed",
+            notifier.sendKeyed("TRAINING_MAKEUP_PENDING", organizer, null, "Training: make-up needed",
                     one ? first.get("people") + " person(s) were absent in the training " + first.get("training_number") + " (due " + day(first, "due_date")
                                 + ") and no make-up training lists them yet. Open the training and create the supplementary training."
                         : "People were absent and no make-up training lists them yet: " + listed(trainings, r -> r.get("training_number") + " (due " + day(r, "due_date") + "): " + r.get("people") + " person(s)")
                                 + ". Open each training and create the supplementary training.",
-                    one ? "TRAINING_ACTIVITY" : ACTIVITIES, one ? (UUID) first.get("id") : null, "makeup-pending:" + week);
+                    one ? "TRAINING_ACTIVITY" : ACTIVITIES, one ? (UUID) first.get("id") : null, "makeup-pending:" + week, null, null, TrainingVi.of("Đào tạo: cần đào tạo bổ sung", one ? first.get("people") + " người vắng mặt trong đào tạo " + first.get("training_number") + " (hạn " + day(first, "due_date") + ") và chưa có đợt đào tạo bổ sung nào ghi tên họ. Mở đào tạo và tạo đợt đào tạo bổ sung." : "Có người vắng mặt mà chưa có đợt đào tạo bổ sung nào ghi tên: " + listedVi(trainings, r -> r.get("training_number") + " (hạn " + day(r, "due_date") + "): " + r.get("people") + " người") + ". Mở từng đào tạo và tạo đợt đào tạo bổ sung."));
             count++;
         }
         return count + makeupRemindersToHeads(days, today, week);
@@ -353,12 +388,12 @@ public class TrainingReminderScheduler {
             List<Map<String, Object>> trainings = own.getValue();
             Map<String, Object> first = trainings.get(0);
             boolean one = trainings.size() == 1;
-            notifier.send("TRAINING_MAKEUP_PENDING_HEAD", head, null, "Training: not yet trained",
+            notifier.sendKeyed("TRAINING_MAKEUP_PENDING_HEAD", head, null, "Training: not yet trained",
                     one ? "Absent in the training " + first.get("training_number") + " (due " + day(first, "due_date") + ") and not yet in a make-up training: "
                                 + first.get("names") + ". As head of " + first.get("department") + ", make sure they are trained before they work alone on it (SOP.0003 5.1)."
                         : "Absent and not yet in a make-up training: " + listed(trainings, r -> r.get("training_number") + " (due " + day(r, "due_date") + ", " + r.get("department") + "): " + r.get("names"))
                                 + ". As head of the department, make sure they are trained before they work alone on these (SOP.0003 5.1).",
-                    one ? "TRAINING_ACTIVITY" : ACTIVITIES, one ? (UUID) first.get("id") : null, "makeup-pending-head:" + week + ":" + own.getKey());
+                    one ? "TRAINING_ACTIVITY" : ACTIVITIES, one ? (UUID) first.get("id") : null, "makeup-pending-head:" + week + ":" + own.getKey(), null, null, TrainingVi.of("Đào tạo: còn người chưa được đào tạo", one ? "Vắng mặt trong đào tạo " + first.get("training_number") + " (hạn " + day(first, "due_date") + ") và chưa được xếp đào tạo bổ sung: " + first.get("names") + ". Với vai trò Trưởng " + first.get("department") + ", đề nghị bảo đảm họ được đào tạo trước khi làm việc độc lập (SOP.0003 5.1)." : "Vắng mặt và chưa được xếp đào tạo bổ sung: " + listedVi(trainings, r -> r.get("training_number") + " (hạn " + day(r, "due_date") + ", " + r.get("department") + "): " + r.get("names")) + ". Đề nghị bảo đảm họ được đào tạo trước khi làm việc độc lập (SOP.0003 5.1)."));
             count++;
         }
         return count;
@@ -377,10 +412,10 @@ public class TrainingReminderScheduler {
             List<Map<String, Object>> late = own.getValue();
             Map<String, Object> first = late.get(0);
             boolean one = late.size() == 1;
-            notifier.send("TRAINING_OVERDUE", organizer, null, "Training: overdue",
+            notifier.sendKeyed("TRAINING_OVERDUE", organizer, null, "Training: overdue",
                     one ? "The training " + first.get("training_number") + " (" + first.get("training_topics") + ") was due on " + day(first, "due_date") + " and is not completed."
                         : late.size() + " trainings are past their due date and not completed: " + listed(late, r -> r.get("training_number") + " (due " + day(r, "due_date") + ")") + ".",
-                    one ? "TRAINING_ACTIVITY" : ACTIVITIES, one ? (UUID) first.get("id") : null, "overdue:" + week);
+                    one ? "TRAINING_ACTIVITY" : ACTIVITIES, one ? (UUID) first.get("id") : null, "overdue:" + week, null, null, TrainingVi.of("Đào tạo: quá hạn", one ? "Đào tạo " + first.get("training_number") + " (" + first.get("training_topics") + ") có hạn ngày " + day(first, "due_date") + " và chưa hoàn thành." : late.size() + " đào tạo đã quá hạn mà chưa hoàn thành: " + listedVi(late, r -> r.get("training_number") + " (hạn " + day(r, "due_date") + ")") + "."));
             count++;
         }
         return count;
@@ -404,11 +439,11 @@ public class TrainingReminderScheduler {
             List<Map<String, Object>> trainings = own.getValue();
             Map<String, Object> first = trainings.get(0);
             boolean one = trainings.size() == 1;
-            notifier.send("TRAINING_QA_LIST_TODAY", organizer, null, "Training today: send the list to QA today",
+            notifier.sendKeyed("TRAINING_QA_LIST_TODAY", organizer, null, "Training today: send the list to QA today",
                     one ? "Today is the training " + first.get("training_number") + " (" + first.get("training_topics") + ") on a new or revised document. Send the attendance list to QA today (SOP.0003 5.3.6)."
                         : "Today are " + trainings.size() + " trainings on new or revised documents: " + listed(trainings, r -> String.valueOf(r.get("training_number")))
                                 + ". Send each attendance list to QA today (SOP.0003 5.3.6).",
-                    one ? "TRAINING_ACTIVITY" : ACTIVITIES, one ? (UUID) first.get("id") : null, "qa-list-today:" + today);
+                    one ? "TRAINING_ACTIVITY" : ACTIVITIES, one ? (UUID) first.get("id") : null, "qa-list-today:" + today, null, null, TrainingVi.of("Đào tạo hôm nay: gửi danh sách cho QA trong ngày", one ? "Hôm nay diễn ra đào tạo " + first.get("training_number") + " (" + first.get("training_topics") + ") về tài liệu mới hoặc sửa đổi. Gửi danh sách tham dự cho QA trong ngày (SOP.0003 5.3.6)." : "Hôm nay có " + trainings.size() + " đào tạo về tài liệu mới hoặc sửa đổi: " + listedVi(trainings, r -> String.valueOf(r.get("training_number"))) + ". Gửi từng danh sách tham dự cho QA trong ngày (SOP.0003 5.3.6)."));
             count++;
         }
         List<Map<String, Object>> lateLists = jdbc.queryForList("""
@@ -422,10 +457,10 @@ public class TrainingReminderScheduler {
             List<Map<String, Object>> trainings = own.getValue();
             Map<String, Object> first = trainings.get(0);
             boolean one = trainings.size() == 1;
-            notifier.send("TRAINING_QA_LIST_LATE", organizer, null, "Training: the list for QA is late",
+            notifier.sendKeyed("TRAINING_QA_LIST_LATE", organizer, null, "Training: the list for QA is late",
                     one ? "The attendance list of " + first.get("training_number") + " (" + first.get("training_topics") + ") was due to QA on " + day(first, "held_on") + " and has not been sent."
                         : trainings.size() + " attendance lists for QA have not been sent: " + listed(trainings, r -> r.get("training_number") + " (due to QA on " + day(r, "held_on") + ")") + ".",
-                    one ? "TRAINING_ACTIVITY" : ACTIVITIES, one ? (UUID) first.get("id") : null, "qa-list-late:" + week);
+                    one ? "TRAINING_ACTIVITY" : ACTIVITIES, one ? (UUID) first.get("id") : null, "qa-list-late:" + week, null, null, TrainingVi.of("Đào tạo: trễ gửi danh sách cho QA", one ? "Danh sách tham dự của " + first.get("training_number") + " (" + first.get("training_topics") + ") phải gửi QA ngày " + day(first, "held_on") + " nhưng chưa được gửi." : "Còn " + trainings.size() + " danh sách tham dự chưa gửi cho QA: " + listedVi(trainings, r -> r.get("training_number") + " (phải gửi QA ngày " + day(r, "held_on") + ")") + "."));
             count++;
         }
         return count;
@@ -441,9 +476,9 @@ public class TrainingReminderScheduler {
         for (Map<String, Object> row : rows) {
             UserAccount assignee = users.findById((UUID) row.get("assignee_user_id")).orElse(null);
             if (assignee == null) continue;
-            notifier.send("TRAINING_STEP_WAITING", assignee, null, "Training: a step is waiting for you",
+            notifier.sendKeyed("TRAINING_STEP_WAITING", assignee, null, "Training: a step is waiting for you",
                     "You still have to " + TrainingNotifier.stepText(String.valueOf(row.get("step_code"))) + ". It has been waiting for more than three days.",
-                    String.valueOf(row.get("object_type")), (UUID) row.get("object_id"), "waiting:" + row.get("id") + ":" + week);
+                    String.valueOf(row.get("object_type")), (UUID) row.get("object_id"), "waiting:" + row.get("id") + ":" + week, null, null, TrainingVi.of("Đào tạo: có bước đang chờ bạn", "Bạn còn phải " + TrainingVi.step(String.valueOf(row.get("step_code"))) + ". Việc này đã chờ hơn ba ngày."));
             count++;
         }
         return count;
@@ -460,16 +495,20 @@ public class TrainingReminderScheduler {
     private int annualRequirementReminders(LocalDate today) {
         Map<String, Object> s = jdbc.queryForMap("select annual_requirement_due_month as m, annual_requirement_due_day as d from training_settings where id = 1");
         int month = ((Number) s.get("m")).intValue();
-        LocalDate due = LocalDate.of(today.getYear(), month, Math.min(((Number) s.get("d")).intValue(), java.time.YearMonth.of(today.getYear(), month).lengthOfMonth()));
-        if (today.isAfter(due) || today.isBefore(due.minusDays(30))) return 0;
-        int year = due.getYear() + 1;
-        if (Boolean.TRUE.equals(jdbc.queryForObject("select exists(select 1 from training_requirements where plant_wide and year = ? and kind = 'ANNUAL' and status = 'EFFECTIVE')", Boolean.class, year))) return 0;
+        int day = ((Number) s.get("d")).intValue();
         int count = 0;
-        for (UserAccount person : recipients.holdersAnywhere("training.requirement.prepare")) {
-            notifier.send("TRAINING_REQUIREMENT_DUE", person, null, "Training: requirement due",
-                    "The annual training requirement of the plant for " + year + " must be prepared and approved by " + due + " (SOP.0003 5.3.2).",
-                    "TRAINING_REQUIREMENT_LIST", null, "req-year:" + year + ":" + weekOf(today));
-            count++;
+        // before the due day the coming year is asked; after it the reminder stays until the requirement is effective or its year is over
+        for (int year : TrainingRules.requirementYearsToAsk(today, month, day)) {
+            if (Boolean.TRUE.equals(jdbc.queryForObject("select exists(select 1 from training_requirements where plant_wide and year = ? and kind = 'ANNUAL' and status = 'EFFECTIVE')", Boolean.class, year))) continue;
+            LocalDate due = TrainingRules.dueIn(year - 1, month, day);
+            boolean late = today.isAfter(due);
+            String message = "The annual training requirement of the plant for " + year + (late ? " was due on " : " must be prepared and approved by ")
+                    + com.eqms.util.DateTimeFormatUtils.display(due) + (late ? " and is not yet approved" : "") + " (SOP.0003 5.3.2).";
+            for (UserAccount person : recipients.holdersAnywhere("training.requirement.prepare")) {
+                notifier.sendKeyed("TRAINING_REQUIREMENT_DUE", person, null, late ? "Training: requirement overdue" : "Training: requirement due", message,
+                        "TRAINING_REQUIREMENT_LIST", null, "req-year:" + year + ":" + weekOf(today), null, null, TrainingVi.of(late ? "Đào tạo: yêu cầu đã quá hạn" : "Đào tạo: yêu cầu sắp đến hạn", "Yêu cầu đào tạo năm " + year + " của nhà máy " + (late ? "có hạn ngày " : "phải được lập và phê duyệt trước ngày ") + com.eqms.util.DateTimeFormatUtils.display(due) + (late ? " nhưng chưa được phê duyệt" : "") + " (SOP.0003 5.3.2)."));
+                count++;
+            }
         }
         return count;
     }
@@ -520,6 +559,8 @@ public class TrainingReminderScheduler {
         LocalDate last = today.withDayOfMonth(today.lengthOfMonth());
         LocalDate first = today.withDayOfMonth(1);
         int count = 0;
+        // every active account is checked for the permission: once for the pass, not once for each document
+        java.util.function.Supplier<List<UserAccount>> preparers = once(() -> recipients.holdersAnywhere("training.requirement.prepare"));
         // 1. each review that was just recorded, once
         for (Map<String, Object> row : jdbc.queryForList("""
             select pr.id as review_id, pr.reviewed_on, x.id as document_id, x.document_number, x.department_id, d.name
@@ -531,7 +572,7 @@ public class TrainingReminderScheduler {
             """)) {
             LocalDate reviewed = ((java.sql.Date) row.get("reviewed_on")).toLocalDate();
             LocalDate dueBy = reviewed.withDayOfMonth(reviewed.lengthOfMonth());
-            for (UserAccount person : recipients.holdersAnywhere("training.requirement.prepare")) {
+            for (UserAccount person : preparers.get()) {
                 notifier.sendKeyed("TRAINING_PERIODIC_REQUIREMENT_DUE", person, null, "Training: review done",
                         "The periodic review of " + row.get("document_number") + " was recorded on " + com.eqms.util.DateTimeFormatUtils.formatDate(reviewed) + " without change. Request its periodic training in a periodic requirement of "
                                 + "the plant, prepared and approved by " + com.eqms.util.DateTimeFormatUtils.formatDate(dueBy) + " (SOP.0003 5.3.2).",
@@ -554,7 +595,7 @@ public class TrainingReminderScheduler {
             """, java.sql.Date.valueOf(first), java.sql.Date.valueOf(last), today.getYear());
         if (((Number) open.get("n")).intValue() == 0) return count;
         String stage = today.equals(last) ? "last" : "soon";
-        for (UserAccount person : recipients.holdersAnywhere("training.requirement.prepare")) {
+        for (UserAccount person : preparers.get()) {
             notifier.sendKeyed("TRAINING_PERIODIC_REQUIREMENT_DUE", person, null, "Training: request missing",
                     open.get("n") + " document(s) had their periodic review recorded this month and are in no approved periodic training requirement: " + open.get("numbers")
                             + ". The requirement is due by " + last + " (SOP.0003 5.3.2).",
@@ -574,9 +615,9 @@ public class TrainingReminderScheduler {
         for (Map<String, Object> row : impacts.waitingByDepartment()) {
             // the Department Head, who builds the matrix, and the people who may assess when the head cannot (owner decision 2026-11-28)
             for (UserAccount person : recipients.impactAssessors((UUID) row.get("department_id"))) {
-                notifier.send("TRAINING_IMPACT_WAITING", person, null, "Training: matrix to update",
+                notifier.sendKeyed("TRAINING_IMPACT_WAITING", person, null, "Training: matrix to update",
                         row.get("pending") + " new or revised document(s) of " + row.get("name") + " have no impact assessment and " + row.get("update_pending")
-                                + " need the matrix to be updated (SOP.0003 5.3.1).", "TRAINING_DOCUMENT_IMPACT_ASSESSMENT", (UUID) row.get("department_id"), "impact:" + row.get("department_id") + ":" + weekOf(today));
+                                + " need the matrix to be updated (SOP.0003 5.3.1).", "TRAINING_DOCUMENT_IMPACT_ASSESSMENT", (UUID) row.get("department_id"), "impact:" + row.get("department_id") + ":" + weekOf(today), null, null, TrainingVi.of("Đào tạo: ma trận cần cập nhật", row.get("pending") + " tài liệu mới hoặc sửa đổi của " + row.get("name") + " chưa được đánh giá tác động và " + row.get("update_pending") + " tài liệu cần cập nhật ma trận (SOP.0003 5.3.1)."));
                 count++;
             }
         }
@@ -607,9 +648,9 @@ public class TrainingReminderScheduler {
             if (row.get("assignee_user_id") != null) users.findById((UUID) row.get("assignee_user_id")).ifPresent(who::add);
             else for (UserAccount holder : recipients.holders("training.job_assignment.manage", (UUID) row.get("department_id"))) if (!holder.getId().equals(row.get("person_id"))) who.add(holder);
             for (UserAccount person : who) {
-                notifier.send("TRAINING_REVIEW_CLOSE_DUE", person, null, "Training: close the review",
+                notifier.sendKeyed("TRAINING_REVIEW_CLOSE_DUE", person, null, "Training: close the review",
                         "Every item of the training review " + row.get("review_no") + " of " + row.get("full_name") + " is settled and it has been waiting for more than " + readyDays + " day(s). Please check it and sign to close it.",
-                        "TRAINING_PERSONNEL_REVIEW", (UUID) row.get("id"), "review-ready-due:" + row.get("id") + ":" + person.getId() + ":" + weekOf(today));
+                        "TRAINING_PERSONNEL_REVIEW", (UUID) row.get("id"), "review-ready-due:" + row.get("id") + ":" + person.getId() + ":" + weekOf(today), null, null, TrainingVi.of("Đào tạo: đề nghị đóng rà soát", "Mọi mục của rà soát đào tạo " + row.get("review_no") + " của " + row.get("full_name") + " đã xong và đã chờ hơn " + readyDays + " ngày. Đề nghị kiểm tra và ký để đóng."));
                 count++;
             }
         }
@@ -620,9 +661,9 @@ public class TrainingReminderScheduler {
             """, openDays)) {
             UserAccount opener = row.get("created_by") == null ? null : users.findById((UUID) row.get("created_by")).orElse(null);
             if (opener == null) continue;
-            notifier.send("TRAINING_REVIEW_OPEN_DUE", opener, null, "Training: review unfinished",
+            notifier.sendKeyed("TRAINING_REVIEW_OPEN_DUE", opener, null, "Training: review unfinished",
                     "The training review " + row.get("review_no") + " of " + row.get("full_name") + " has been open for more than " + openDays + " day(s) and still has items to do.",
-                    "TRAINING_PERSONNEL_REVIEW", (UUID) row.get("id"), "review-open-due:" + row.get("id") + ":" + weekOf(today));
+                    "TRAINING_PERSONNEL_REVIEW", (UUID) row.get("id"), "review-open-due:" + row.get("id") + ":" + weekOf(today), null, null, TrainingVi.of("Đào tạo: rà soát chưa xong", "Rà soát đào tạo " + row.get("review_no") + " của " + row.get("full_name") + " đã mở hơn " + openDays + " ngày và còn mục phải làm."));
             count++;
         }
         return count;
@@ -651,11 +692,11 @@ public class TrainingReminderScheduler {
             UserAccount organizer = users.findById((UUID) row.get("created_by")).orElse(null);
             if (organizer == null) continue;
             boolean dueToday = today.equals(dueOn);
-            notifier.send(dueToday ? "TRAINING_RESULTS_DUE_TODAY" : "TRAINING_RESULTS_LATE", organizer, null,
+            notifier.sendKeyed(dueToday ? "TRAINING_RESULTS_DUE_TODAY" : "TRAINING_RESULTS_LATE", organizer, null,
                     dueToday ? "Training: send the results to QA today" : "Training: the results for QA are late",
                     "The results of " + row.get("training_number") + " (" + row.get("training_topics") + ") " + (dueToday ? "are due to QA today" : "were due to QA on " + com.eqms.util.DateTimeFormatUtils.display(row.get("due_on")) + " and have not been sent")
                             + " (SOP.0003 5.3.7).",
-                    "TRAINING_ACTIVITY", (UUID) row.get("id"), dueToday ? "results-due:" + row.get("id") + ":" + today : "results-late:" + row.get("id") + ":" + week);
+                    "TRAINING_ACTIVITY", (UUID) row.get("id"), dueToday ? "results-due:" + row.get("id") + ":" + today : "results-late:" + row.get("id") + ":" + week, null, null, TrainingVi.of(dueToday ? "Đào tạo: gửi kết quả cho QA trong hôm nay" : "Đào tạo: trễ gửi kết quả cho QA", "Kết quả của " + row.get("training_number") + " (" + row.get("training_topics") + ") " + (dueToday ? "phải gửi QA trong hôm nay" : "phải gửi QA ngày " + com.eqms.util.DateTimeFormatUtils.display(row.get("due_on")) + " nhưng chưa được gửi") + " (SOP.0003 5.3.7)."));
             count++;
         }
         return count;
@@ -672,9 +713,9 @@ public class TrainingReminderScheduler {
             """)) {
             Set<UUID> apart = row.get("list_prepared_by") == null ? Set.of() : Set.of((UUID) row.get("list_prepared_by"));
             for (UserAccount confirmer : approvals.eligibleUsers("ACTIVITY_COMPLETE", (UUID) row.get("organizer_department_id"), apart)) {
-                notifier.send("TRAINING_QA_CONFIRM_WAITING", confirmer, null, "Training: results are waiting for QA",
+                notifier.sendKeyed("TRAINING_QA_CONFIRM_WAITING", confirmer, null, "Training: results are waiting for QA",
                         "The results of " + row.get("training_number") + " (" + row.get("training_topics") + ") have been waiting for QA to confirm for more than three days.",
-                        "TRAINING_ACTIVITY", (UUID) row.get("id"), "qa-confirm-waiting:" + row.get("id") + ":" + confirmer.getId() + ":" + weekOf(today));
+                        "TRAINING_ACTIVITY", (UUID) row.get("id"), "qa-confirm-waiting:" + row.get("id") + ":" + confirmer.getId() + ":" + weekOf(today), null, null, TrainingVi.of("Đào tạo: kết quả chờ QA", "Kết quả của " + row.get("training_number") + " (" + row.get("training_topics") + ") đã chờ QA xác nhận hơn ba ngày."));
                 count++;
             }
         }

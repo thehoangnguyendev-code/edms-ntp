@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/button/Button";
 import { Badge } from "@/components/ui/badge/Badge";
 import { statusColor as colorOfStatus } from "@/components/ui/badge/statusColors";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
-import { Check, X } from "lucide-react";
+import { Check } from "lucide-react";
 import { trainerShortfalls } from "@/features/training-activities/shared/trainerShortfalls";
 import { cn } from "@/components/ui/utils";
 import { FormField } from "@/components/ui/form/responsiveForm";
@@ -500,7 +500,7 @@ function ActivityContent({ activityId, mode, workspaceSessionId }: {
     if (!q || !q.applies) return null;
     if (q.qualified) return <Badge color="emerald">{tr("Qualified")}</Badge>;
     const ex = q.exception;
-    if (ex?.status === "APPROVED") return <Badge color="amber">{tr("Exception approved")}</Badge>;
+    if (ex?.status === "APPROVED") return <Badge color="amber">{ex.inheritedFrom ? trFormat("Exception approved on {number}", { number: ex.inheritedFrom }) : tr("Exception approved")}</Badge>;
     const pending = ex?.status === "PENDING";
     const reasons = trainerShortfalls(q);
     const canRequest = (!ex || ex.status === "REJECTED") && sessionNotStarted(s) && caps?.adjustPlan;
@@ -509,17 +509,10 @@ function ActivityContent({ activityId, mode, workspaceSessionId }: {
       <WarningBanner variant={pending ? "warning" : "error"}>
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0 flex-1 space-y-1">
-            <div className="font-semibold">
-              {tr(pending ? "The trainer is not yet qualified: exception waiting for approval" : "The trainer is not yet qualified")}
+            <div>
+              <span className="font-semibold">{tr("The trainer is not yet qualified")}:</span> {reasons.join("; ")}
             </div>
-            <ul className="space-y-0.5">
-              {reasons.map((r) => (
-                <li key={r} className="flex items-start gap-1.5">
-                  <X className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-                  <span>{r}</span>
-                </li>
-              ))}
-            </ul>
+            {pending && <div>{tr("Exception waiting for approval")}</div>}
             {ex?.status === "REJECTED" && (
               <div>{trFormat("Last exception rejected: {reason}", { reason: ex.rejectReason ?? "" })}</div>
             )}
@@ -610,7 +603,13 @@ function ActivityContent({ activityId, mode, workspaceSessionId }: {
   // a person whose account is not Active (left the company, suspended) cannot sign: the note is a second line so that the column keeps its width
   const accountNote = (p: TrainingParticipant) =>
     p.state === "INVITED" && p.accountStatus && p.accountStatus !== "Active" ? (
-      <div className="text-xs text-red-600">{`Account ${p.accountStatus.toLowerCase()}: cannot sign`}</div>
+      <div className="text-xs text-red-600">
+        {p.accountStatus === "Suspended"
+          ? tr("Account suspended: cannot sign")
+          : p.accountStatus === "Terminated"
+            ? tr("Account terminated: cannot sign")
+            : tr("Account not active: cannot sign")}
+      </div>
     ) : null;
   /** Took part or read (ATTENDED), is away or planned away (ABSENT), or is still to come (PENDING): the same three groups the server filters by. */
   const attendanceCode = (p: TrainingParticipant) =>
@@ -924,7 +923,9 @@ function ActivityContent({ activityId, mode, workspaceSessionId }: {
               : p.result === "FAILED"
                 ? tr("Not qualified")
                 : tr("Pending")}
-          {p.lastPercent != null ? ` (${p.lastPercent}%)` : ""}
+          {p.result === "FAILED" && p.failedParts
+            ? ` (${trFormat("Not passed: {parts}", { parts: p.failedParts })})`
+            : p.lastPercent != null ? ` (${p.lastPercent}%)` : ""}
         </Badge>
       ),
     },
@@ -1228,7 +1229,7 @@ function ActivityContent({ activityId, mode, workspaceSessionId }: {
   const invitationsNotice = inv && (activity.status === "NOTIFIED" || inv.failed > 0 || inv.waiting > 0) ? (
     <div role="status" className={`mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm ${inv.failed > 0 ? "border-red-200 bg-red-50 text-red-800" : inv.waiting > 0 ? "border-amber-200 bg-amber-50 text-amber-800" : "border-emerald-200 bg-emerald-50 text-emerald-800"}`}>
       <span>
-        {trFormat("Invitations: {sent} of {total} e-mails sent", { sent: String(inv.sent), total: String(inv.total) })}
+        {trFormat("Invitations: {sent} of {total} e-mails queued", { sent: String(inv.sent), total: String(inv.total) })}
         {inv.waiting > 0 ? trFormat(", {n} waiting", { n: String(inv.waiting) }) : ""}
         {inv.failed > 0 ? trFormat(", {n} failed", { n: String(inv.failed) }) : ""}
         {inv.notSent > 0 ? trFormat(", {n} not sent (no e-mail address or the notice is switched off)", { n: String(inv.notSent) }) : ""}
@@ -2196,7 +2197,7 @@ function ActivityContent({ activityId, mode, workspaceSessionId }: {
                   busy={busy}
                   canCopyPeople
                   addNote={activity.listPreparedBy ? tr("The attendee list is confirmed. Adding a session opens it again: add the people of the new session, then confirm the list again.") : undefined}
-                  onRepeat={(sessionId, dates) => run(() => trainingActivitiesApi.repeatSession(sessionId, dates), ["Sessions added", "New sessions were added to training {number}."])}
+                  onRepeat={(sessionId, dates, reason) => run(() => trainingActivitiesApi.repeatSession(sessionId, dates, reason), ["Sessions added", "New sessions were added to training {number}."])}
                   initialTopic={activity.documentNumber ? `${activity.documentNumber} ${activity.documentName ?? ""}`.trim() : activity.requirementTopic?.topicText}
                   documentRevisionId={activity.documentNumber ? (activity.revisionId ?? undefined) : (activity.requirementTopic?.documentRevisionId ?? undefined)}
                   defaultForm={sessionDefaults ? { method: sessionDefaults.method, assessmentMethod: sessionDefaults.assessmentMethod, instructor: "INTERNAL", trainerUserId: sessionDefaults.trainerUserId ?? "" } : undefined}

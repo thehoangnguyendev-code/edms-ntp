@@ -37,6 +37,8 @@ public final class TrainingNotificationEvents {
             new Event("TRAINING_JOB_DESCRIPTION_CHANGED", "Job Description Changed", "Once for each change, to the head of the department of a Work Position whose job description changed: the training matrix is reviewed and updated if needed (SOP.0003 5.3.1).", "MEDIUM"),
             new Event("TRAINING_RETRAINING_LIMIT_PASSED", "Retraining Limit Passed", "To the head of the department of the person and the head of QA when a person fails more often than the retraining allowed in Training Properties. Nothing is blocked.", "HIGH"),
             new Event("TRAINING_JOB_ACCEPTED", "Job Assignment Accepted", "The person accepted a job assignment; the assignor is told.", "LOW"),
+            new Event("TRAINING_JOB_RETURNED", "Job Assignment Returned", "The person returned a job assignment with a reason; the assignor is told and corrects it.", "MEDIUM"),
+            new Event("TRAINING_EQUIPMENT_REQUESTED", "Practical Training: Prepare Equipment", "To the heads of the departments concerned when a practical session is notified, moved or cancelled: the equipment and conditions are prepared (SOP.0003 5.3.6).", "MEDIUM"),
             new Event("TRAINING_JOB_WAITING", "Job Assignment Waiting", "A job assignment waits for the person to accept.", "MEDIUM"),
             new Event("TRAINING_LEGACY_IMPORTED", "Paper Document Imported", "A document was imported from paper and its training evidence must be verified.", "MEDIUM"),
             new Event("TRAINING_MAKEUP_PENDING", "Make-up Training Pending", "Absent people have no make-up training yet.", "MEDIUM"),

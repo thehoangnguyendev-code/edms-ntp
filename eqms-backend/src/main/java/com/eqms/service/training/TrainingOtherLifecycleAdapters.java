@@ -132,8 +132,13 @@ public class TrainingOtherLifecycleAdapters {
 
             /** The scope is the department of the person reviewed (every department for a person who holds the scope of all). */
             @Override public boolean isWithinObjectScope(UserAccount actor, UUID resourceId, String action) {
-                Map<String, Object> r = one(jdbc.queryForList("select person_user_id from training_personnel_reviews where id = ?", resourceId));
-                return r != null && inScopeOfPerson(actor, (UUID) r.get("person_user_id"));
+                Map<String, Object> r = one(jdbc.queryForList("""
+                    select r.person_user_id, d.id as receiving from training_personnel_reviews r left join departments d on lower(trim(d.name)) = lower(trim(r.department_to)) where r.id = ?
+                    """, resourceId));
+                if (r == null) return false;
+                if (inScopeOfPerson(actor, (UUID) r.get("person_user_id"))) return true;
+                // a transfer belongs also to the department the person moves to (SOP.0003 5.3.11)
+                return r.get("receiving") != null && access.inScope(actor, (UUID) r.get("receiving"));
             }
 
             @Override protected Facts facts(UserAccount actor, UUID id) {

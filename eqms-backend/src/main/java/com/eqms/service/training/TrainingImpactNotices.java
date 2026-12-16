@@ -60,15 +60,15 @@ public class TrainingImpactNotices {
             String name = text(row.get("department_name"));
             for (UserAccount person : recipients.impactAssessors((UUID) row.get("department_id"))) {
                 if (blocking) {
-                    notifier.send("TRAINING_IMPACT_ASSESSMENT_OVERDUE", person, null, "Training: assessment overdue",
+                    notifier.sendKeyed("TRAINING_IMPACT_ASSESSMENT_OVERDUE", person, null, "Training: assessment overdue",
                             "The approval of " + document + " cannot be completed: " + name + " has still not assessed its impact on the training matrix. The department is asked to assess it now and, when training is needed, "
                                     + "to send Document Control the list of the people to be trained (SOP.0003 5.3.1, 5.3.4).",
-                            SCREEN, line, "impact-overdue:" + line);
+                            SCREEN, line, "impact-overdue:" + line, null, null, TrainingVi.of("Đào tạo: quá hạn đánh giá tác động", "Chưa thể hoàn tất phê duyệt " + document.replace(" (revision ", " (phiên bản ") + ": " + name + " vẫn chưa đánh giá tác động đến ma trận đào tạo. Đề nghị đánh giá ngay và, nếu cần đào tạo, gửi Kiểm soát Tài liệu danh sách người cần được đào tạo (SOP.0003 5.3.1, 5.3.4)."));
                 } else {
-                    notifier.send("TRAINING_IMPACT_ASSESSMENT_REQUIRED", person, null, "Training: assess impact",
+                    notifier.sendKeyed("TRAINING_IMPACT_ASSESSMENT_REQUIRED", person, null, "Training: assess impact",
                             "The document " + document + " is distributed to " + name + ". The department is asked to assess its impact on the training matrix, name the Work Positions that must be trained on it and update the matrix, "
                                     + "before the training is developed and implemented (SOP.0003 5.3.1). When training is needed, send Document Control the list of the people to be trained (SOP.0003 5.3.4).",
-                            SCREEN, line, "impact-required:" + line);
+                            SCREEN, line, "impact-required:" + line, null, null, TrainingVi.of("Đào tạo: đề nghị đánh giá tác động", "Tài liệu " + document.replace(" (revision ", " (phiên bản ") + " được phân phối đến " + name + ". Đề nghị đánh giá tác động đến ma trận đào tạo, nêu các Vị trí làm việc phải được đào tạo và cập nhật ma trận trước khi soạn và triển khai đào tạo (SOP.0003 5.3.1). Nếu cần đào tạo, gửi Kiểm soát Tài liệu danh sách người cần được đào tạo (SOP.0003 5.3.4)."));
                 }
                 told++;
             }

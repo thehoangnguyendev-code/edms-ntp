@@ -103,12 +103,13 @@ class TrainingRequirementPlantWideTest {
     void theAnnualReminderGoesToWhoMayPrepareUntilThePlantRequirementIsEffective() {
         LocalDate inWindow = LocalDate.of(year - 1, 12, 14);
         reminders.sendAll(inWindow);
-        verify(notifier, atLeastOnce()).send(eq("TRAINING_REQUIREMENT_DUE"), argThat(u -> u != null && u.getId().equals(preparer.getId())), isNull(), any(), any(), any(), any(), any());
+        verify(notifier, atLeastOnce()).sendKeyed(eq("TRAINING_REQUIREMENT_DUE"), argThat(u -> u != null && u.getId().equals(preparer.getId())), isNull(), any(), any(), any(), any(), any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
 
         Map<String, Object> draft = annual(preparer);
         jdbc.update("update training_requirements set status='EFFECTIVE' where id=?", id(draft));
         reset(notifier);
         reminders.sendAll(inWindow);
-        verify(notifier, never()).send(eq("TRAINING_REQUIREMENT_DUE"), any(), any(), any(), any(), any(), any(), any());
+        // the running year of this empty database has no requirement and stays asked; the year that is now effective is not
+        verify(notifier, never()).sendKeyed(eq("TRAINING_REQUIREMENT_DUE"), any(), any(), any(), any(), any(), any(), org.mockito.ArgumentMatchers.startsWith("req-year:" + year + ":"), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
     }
 }

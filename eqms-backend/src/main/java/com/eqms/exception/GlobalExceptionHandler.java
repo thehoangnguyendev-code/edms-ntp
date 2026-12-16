@@ -280,6 +280,11 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ApiErrorResponse> handleDataIntegrity(DataIntegrityViolationException exception) {
+        String tooLong = tooLongMessage(exception);
+        if (tooLong != null) {
+            return ResponseEntity.badRequest()
+                    .body(new ApiErrorResponse(new ApiErrorResponse.ErrorBody("BAD_REQUEST", tooLong, List.of())));
+        }
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(new ApiErrorResponse(
                         new ApiErrorResponse.ErrorBody(
@@ -506,6 +511,15 @@ public class GlobalExceptionHandler {
             message = "[" + traceDocumentId + "] " + message;
         }
         return new ApiErrorResponse.ErrorDetail(field, message);
+    }
+
+    private static final java.util.regex.Pattern TOO_LONG = java.util.regex.Pattern.compile("value too long for type character varying\\((\\d+)\\)");
+
+    /** A text longer than its column is the sender's to shorten, not a conflict of records: the answer says the limit. */
+    private String tooLongMessage(DataIntegrityViolationException exception) {
+        Throwable cause = exception.getMostSpecificCause();
+        java.util.regex.Matcher limit = TOO_LONG.matcher(String.valueOf(cause.getMessage()));
+        return limit.find() ? "TEXT_TOO_LONG: A text is longer than allowed (at most " + limit.group(1) + " characters). Shorten it and try again." : null;
     }
 
     private String resolveDataIntegrityMessage(DataIntegrityViolationException exception) {

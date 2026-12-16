@@ -106,7 +106,8 @@ public class TrainingPersonnelReviewService {
         List<Object> args = new ArrayList<>();
         StringBuilder where = new StringBuilder(" where 1=1");
         if (!access.allDepartments(actor)) {
-            where.append(" and ").append(TrainingPeople.IN_DEPARTMENT_NAMED);
+            where.append(" and (").append(TrainingPeople.IN_DEPARTMENT_NAMED).append(" or lower(trim(r.department_to)) = lower(trim(?)))");
+            args.add(actor.getDepartment() == null ? "" : actor.getDepartment());
             args.add(actor.getDepartment() == null ? "" : actor.getDepartment());
             args.add(actor.getDepartment() == null ? "" : actor.getDepartment());
         }
@@ -153,6 +154,29 @@ public class TrainingPersonnelReviewService {
     }
 
     /** The people to choose from in the Closer filter: those who are chosen to sign an open review or signed a closed one, among the reviews the person may see. */
+    /**
+     * The review of a transfer belongs also to the department the person moves to, whose head and assigned employee review the record (SOP.0003 5.3.11), also before the
+     * account is moved there.
+     */
+    private boolean inScopeOfReview(UserAccount actor, UUID personId, String departmentTo) {
+        if (inScope(actor, personId)) return true;
+        UUID receiving = departmentNamed(departmentTo);
+        if (receiving == null || !access.inScope(actor, receiving)) return false;
+        boolean senior = Boolean.TRUE.equals(jdbc.queryForObject("select " + TrainingPeople.HOLDS_SENIOR.formatted("?::uuid"), Boolean.class, personId));
+        return !senior || access.seesSeniorStatus(actor);
+    }
+
+    private UUID departmentNamed(String name) {
+        if (name == null || name.isBlank()) return null;
+        return jdbc.queryForList("select id from departments where lower(trim(name)) = lower(trim(?))", UUID.class, name).stream().findFirst().orElse(null);
+    }
+
+    /** The department whose head closes the review: the receiving one in a transfer, the department of the person otherwise. */
+    private UUID decidingDepartment(String departmentTo, UserAccount person) {
+        UUID receiving = departmentNamed(departmentTo);
+        return receiving != null ? receiving : access.departmentOf(person);
+    }
+
     @Transactional(readOnly = true)
     public List<Map<String, Object>> closers(UserAccount actor) {
         access.require(actor, "training.job_assignment.view");
@@ -186,7 +210,7 @@ public class TrainingPersonnelReviewService {
         access.require(actor, "training.job_assignment.view");
         Map<String, Object> r = jdbc.queryForList(SELECT + " where r.id = ?", id).stream().findFirst().orElseThrow(() -> new SecurityException(TrainingAccess.DENIED));
         UUID person = (UUID) r.get("person_user_id");
-        if (!inScope(actor, person)) throw new SecurityException(TrainingAccess.DENIED);
+        if (!inScopeOfReview(actor, person, (String) r.get("department_to"))) throw new SecurityException(TrainingAccess.DENIED);
         Map<String, Object> out = TrainingRows.camel(r);
         // the department whose Job Roles the review offers: the receiving one in a transfer
         Map<String, Object> raw = jdbc.queryForList("select person_user_id, department_to from training_personnel_reviews where id = ?", id).stream().findFirst().orElse(null);
@@ -445,14 +469,14 @@ public class TrainingPersonnelReviewService {
     public List<Map<String, Object>> requirementChoices(UserAccount actor, UUID id) {
         access.require(actor, "training.job_assignment.view");
         Map<String, Object> r = jdbc.queryForList("select * from training_personnel_reviews where id = ?", id).stream().findFirst().orElseThrow(() -> new SecurityException(TrainingAccess.DENIED));
-        if (!inScope(actor, (UUID) r.get("person_user_id"))) throw new SecurityException(TrainingAccess.DENIED);
+        if (!inScopeOfReview(actor, (UUID) r.get("person_user_id"), (String) r.get("department_to"))) throw new SecurityException(TrainingAccess.DENIED);
         return TrainingRows.camel(requirements(id, r));
     }
 
     private Map<String, Object> manageOpen(UserAccount actor, UUID id) {
         access.require(actor, "training.job_assignment.manage");
         Map<String, Object> r = lock(id);
-        if (!inScope(actor, (UUID) r.get("person_user_id"))) throw new SecurityException(TrainingAccess.DENIED);
+        if (!inScopeOfReview(actor, (UUID) r.get("person_user_id"), (String) r.get("department_to"))) throw new SecurityException(TrainingAccess.DENIED);
         if (!"OPEN".equals(r.get("status"))) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_REVIEW_CLOSED");
         return r;
     }
@@ -608,7 +632,7 @@ public class TrainingPersonnelReviewService {
         UUID person = (UUID) r.get("person_user_id");
         // One session for each training unit (SOP.0003 5.1: HR teaches the company rules and safety, QA the general principles of GMP, the related department the job itself); a topic
         // whose row of the matrix has no unit stays with the others of its group, as before the unit existed.
-        UUID departmentId = jdbc.queryForList("select d.id from departments d join app_users u on lower(trim(u.department)) = lower(trim(d.name)) where u.id = ?", UUID.class, person).stream().findFirst().orElseGet(() -> heldDepartment(person));
+        UUID departmentId = matrixDepartment(r);
         Map<String, List<TrainingActivityService.TopicRequest>> byUnit = new java.util.LinkedHashMap<>();
         for (String key : List.of("HR", "QA", "RELATED", "G:FACTORY_GENERAL", "G:DEPARTMENT_GENERAL", "G:SOP")) byUnit.put(key, new ArrayList<>());
         for (String group : List.of("FACTORY_GENERAL", "DEPARTMENT_GENERAL", "SOP")) {
@@ -765,7 +789,9 @@ public class TrainingPersonnelReviewService {
     }
 
     private TrainingApprovalService.Subject subject(Map<String, Object> review, UserAccount person) {
-        return new TrainingApprovalService.Subject(TYPE, (UUID) review.get("id"), access.departmentOf(person), "Training review " + review.get("review_no") + " of " + person.getFullName(), "training.job_assignment.manage");
+        // every caller has checked that the actor may work on this review; the closer must be of the deciding department
+        return new TrainingApprovalService.Subject(TYPE, (UUID) review.get("id"), decidingDepartment((String) review.get("department_to"), person), "Training review " + review.get("review_no") + " of " + person.getFullName(),
+                "training.job_assignment.manage", review.get("department_to") == null ? null : "training.job_assignment.manage");
     }
 
     /** The open assignment to close the review: its id and the person, or null when nobody was chosen (a review opened before the choice existed). */
@@ -778,17 +804,20 @@ public class TrainingPersonnelReviewService {
     private void tellCloser(UserAccount actor, Map<String, Object> review) {
         Map<String, Object> assignment = closerAssignment((UUID) review.get("id"));
         if (assignment == null) return;
-        users.findById((UUID) assignment.get("assignee_user_id")).ifPresent(closer -> notifier.send("TRAINING_REVIEW_READY", closer, actor, "Training: a review is ready to close",
-                "Every item of the training review " + review.get("review_no") + " is settled. Please check it and sign to close it.", TYPE, (UUID) review.get("id"), "review-ready:" + review.get("id") + ":" + System.currentTimeMillis()));
+        users.findById((UUID) assignment.get("assignee_user_id")).ifPresent(closer -> notifier.sendKeyed("TRAINING_REVIEW_READY", closer, actor, "Training: a review is ready to close",
+                "Every item of the training review " + review.get("review_no") + " is settled. Please check it and sign to close it.", TYPE, (UUID) review.get("id"), "review-ready:" + review.get("id") + ":" + System.currentTimeMillis(), null, null, TrainingVi.of("Đào tạo: rà soát chờ đóng", "Mọi mục của rà soát đào tạo " + review.get("review_no") + " đã xong. Đề nghị kiểm tra và ký để đóng.")));
     }
 
     /** The people who may be chosen to close the review of a person: they hold the permission in the department of the person, and are not the person. */
     @Transactional(readOnly = true)
     public Map<String, Object> eligibleClosers(UserAccount actor, UUID personId, String search, int page, int limit) {
         access.require(actor, "training.job_assignment.manage");
-        if (!inScope(actor, personId)) throw new SecurityException(TrainingAccess.DENIED);
         UserAccount person = users.findById(personId).orElseThrow(() -> new IllegalArgumentException("TRAINING_PARTICIPANT_NOT_ELIGIBLE"));
-        return approvals.eligibleApprovers(actor, new TrainingApprovalService.Subject(TYPE, null, access.departmentOf(person), "Training review", "training.job_assignment.manage"), "REVIEW_CLOSE", search, page, limit, TrainingApprovalService.apart(personId));
+        String departmentTo = jdbc.queryForList("select department_to from training_personnel_reviews where person_user_id = ? and status = 'OPEN' and department_to is not null order by created_at desc limit 1", String.class, personId)
+                .stream().findFirst().orElse(null);
+        if (!inScopeOfReview(actor, personId, departmentTo)) throw new SecurityException(TrainingAccess.DENIED);
+        return approvals.eligibleApprovers(actor, new TrainingApprovalService.Subject(TYPE, null, decidingDepartment(departmentTo, person), "Training review", "training.job_assignment.manage",
+                departmentTo == null ? null : "training.job_assignment.manage"), "REVIEW_CLOSE", search, page, limit, TrainingApprovalService.apart(personId));
     }
 
     /** Hands the closing over to another person (the person is away, left, or lost the permission): a reason is required and both people are on record. */

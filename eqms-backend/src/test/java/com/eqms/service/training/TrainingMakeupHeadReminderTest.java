@@ -37,8 +37,8 @@ class TrainingMakeupHeadReminderTest {
 
         assertThat(sent).isEqualTo(1);
         ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
-        verify(notifier).send(eq("TRAINING_MAKEUP_PENDING_HEAD"), eq(headAccount), isNull(), eq("Training: not yet trained"), body.capture(), eq("TRAINING_ACTIVITY"), eq(activity),
-                eq("makeup-pending-head:2026-W49:" + head));
+        verify(notifier).sendKeyed(eq("TRAINING_MAKEUP_PENDING_HEAD"), eq(headAccount), isNull(), eq("Training: not yet trained"), body.capture(), eq("TRAINING_ACTIVITY"), eq(activity),
+                eq("makeup-pending-head:2026-W49:" + head), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
         assertThat(body.getValue()).contains("Person A, Person B").contains("TRN/QC/26-001").contains("SOP.0003 5.1").contains("Quality Control");
     }
 

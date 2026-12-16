@@ -195,10 +195,10 @@ public class TrainingRequiredListService {
         UUID departmentId = (UUID) line.get("assessing_department_id");
         for (UserAccount receiver : recipients.closers(departmentId)) {
             if (receiver.getId().equals(actor.getId())) continue;
-            notifier.send("TRAINING_REQUIRED_LIST_SUBMITTED", receiver, actor, "Training: people list received",
+            notifier.sendKeyed("TRAINING_REQUIRED_LIST_SUBMITTED", receiver, actor, "Training: people list received",
                     actor.getFullName() + " sent the list of the people of " + line.get("department_name") + " who must be trained on " + number + " (" + count + " people). The list is on the Distribution List of the revision; "
                             + "the approval of the revision can be completed when every department has assessed the impact and sent its list (SOP.0003 5.3.4).",
-                    TrainingNotifier.IMPACT_LINE, distributionId, "required-list:" + id + ":" + receiver.getId());
+                    TrainingNotifier.IMPACT_LINE, distributionId, "required-list:" + id + ":" + receiver.getId(), null, null, TrainingVi.of("Đào tạo: đã nhận danh sách người cần đào tạo", actor.getFullName() + " đã gửi danh sách người của " + line.get("department_name") + " phải được đào tạo về " + number + " (" + count + " người). Danh sách nằm ở mục Phân phối của phiên bản; phiên bản được phê duyệt khi mọi bộ phận đã đánh giá tác động và gửi danh sách (SOP.0003 5.3.4)."));
         }
         return get(actor, distributionId);
     }

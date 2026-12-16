@@ -553,7 +553,7 @@ public class TrainingRequirementService {
         audit.logAs(actor, TYPE, String.valueOf(r.get("request_no")), id, "TRAINING_REQUIREMENT_APPROVED", "PENDING_APPROVAL", "EFFECTIVE", "Requirement approved by " + actor.getFullName(),
                 List.of(new AuditTrailChangeResponse("Status", "Pending Approval", "Effective"),
                         new AuditTrailChangeResponse("Approved by", null, actor.getFullName())), signature);
-        tell(r, actor, "TRAINING_REQUIREMENT_APPROVED", "Training: requirement approved", String.valueOf(r.get("request_no")) + " was approved by " + actor.getFullName() + ".");
+        tell(r, actor, "TRAINING_REQUIREMENT_APPROVED", "Training: requirement approved", String.valueOf(r.get("request_no")) + " was approved by " + actor.getFullName() + ".", "Đào tạo: yêu cầu đã được phê duyệt", r.get("request_no") + " đã được " + actor.getFullName() + " phê duyệt.");
         return get(actor, id);
     }
 
@@ -578,7 +578,7 @@ public class TrainingRequirementService {
         audit.logAs(actor, TYPE, String.valueOf(r.get("request_no")), id, "TRAINING_REQUIREMENT_REJECTED", String.valueOf(r.get("status")), "DRAFT", request.reason().trim(),
                 List.of(new AuditTrailChangeResponse("Status", atReview ? "Pending Review" : "Pending Approval", "Draft"),
                         TrainingStore.change("Reason for Rejection", null, request.reason().trim())), signature);
-        tell(r, actor, "TRAINING_REQUIREMENT_REJECTED", "Training: requirement sent back", r.get("request_no") + " was sent back by " + actor.getFullName() + ". Reason: " + request.reason().trim());
+        tell(r, actor, "TRAINING_REQUIREMENT_REJECTED", "Training: requirement sent back", r.get("request_no") + " was sent back by " + actor.getFullName() + ". Reason: " + request.reason().trim(), "Đào tạo: yêu cầu bị trả lại", r.get("request_no") + " bị " + actor.getFullName() + " trả lại. Lý do: " + request.reason().trim());
         return get(actor, id);
     }
 
@@ -665,7 +665,7 @@ public class TrainingRequirementService {
         jdbc.update("update training_requirements set prepared_by=?, version=version+1, updated_at=now() where id=?", to.getId(), id);
         audit.logAs(actor, TYPE, String.valueOf(r.get("request_no")), id, "TRAINING_REQUIREMENT_PREPARER_ASSIGNED", null, null, request.reason().trim(),
                 List.of(new AuditTrailChangeResponse("Prepared by", preparers.name(from), to.getFullName())));
-        notifier.send("TRAINING_STEP_ASSIGNED", to, actor, "Training: draft handed over to you", r.get("request_no") + " is now yours to prepare. Reason: " + request.reason().trim(), TYPE, id, null);
+        notifier.sendKeyed("TRAINING_STEP_ASSIGNED", to, actor, "Training: draft handed over to you", r.get("request_no") + " is now yours to prepare. Reason: " + request.reason().trim(), TYPE, id, null, null, null, TrainingVi.of("Đào tạo: bản nháp được bàn giao cho bạn", r.get("request_no") + " nay do bạn lập. Lý do: " + request.reason().trim()));
         return get(actor, id);
     }
 
@@ -730,8 +730,8 @@ public class TrainingRequirementService {
         return signatures.createEntitySignature(TYPE, (UUID) r.get("id"), String.valueOf(r.get("request_no")), actor, token, meaning, reason, null, null, null).getId();
     }
 
-    private void tell(Map<String, Object> r, UserAccount actor, String event, String title, String message) {
+    private void tell(Map<String, Object> r, UserAccount actor, String event, String title, String message, String titleVi, String messageVi) {
         if (r.get("prepared_by") == null) return;
-        users.findById((UUID) r.get("prepared_by")).ifPresent(preparer -> notifier.send(event, preparer, actor, title, message, TYPE, (UUID) r.get("id"), null));
+        users.findById((UUID) r.get("prepared_by")).ifPresent(preparer -> notifier.sendKeyed(event, preparer, actor, title, message, TYPE, (UUID) r.get("id"), null, null, null, TrainingVi.of(titleVi, messageVi)));
     }
 }

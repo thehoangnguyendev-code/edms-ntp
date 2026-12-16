@@ -39,6 +39,7 @@ public class TrainingVenueNotices {
      * @param notifying true when the training is being notified: only then is a room asked for the first time (before that nothing is decided)
      */
     public void sync(UserAccount actor, UUID activityId, boolean notifying) {
+        equipment(actor, activityId);
         List<UserAccount> contacts = new ArrayList<>();
         for (UUID id : jdbc.queryForList("select user_id from training_venue_contacts", UUID.class)) {
             users.findById(id).filter(u -> u.getStatus() == UserStatus.Active).ifPresent(contacts::add);
@@ -91,6 +92,9 @@ public class TrainingVenueNotices {
             String title = "TRAINING_VENUE_REQUESTED".equals(event) ? "Training: prepare the room"
                     : "TRAINING_VENUE_CHANGED".equals(event) ? "Training: the room booking changed" : "Training: the room is no longer needed";
             String message = "Session " + s.get("session_no") + " of " + number + ": " + vars.get("sessionDate") + ", " + vars.get("venue") + ".";
+            vars.put(TrainingVi.TITLE, "TRAINING_VENUE_REQUESTED".equals(event) ? "Đào tạo: đề nghị chuẩn bị phòng"
+                    : "TRAINING_VENUE_CHANGED".equals(event) ? "Đào tạo: lịch đặt phòng thay đổi" : "Đào tạo: không cần phòng nữa");
+            vars.put(TrainingVi.MESSAGE, "Buổi " + s.get("session_no") + " của " + number + ": " + (s.get("scheduled_on") == null ? "ngày sẽ thông báo sau" : vars.get("sessionDate")) + ", " + vars.get("venue") + ".");
             // the codes are written out so that the registry check finds what the module raises
             switch (event) {
                 case "TRAINING_VENUE_REQUESTED" -> tell(contacts, actor, "TRAINING_VENUE_REQUESTED", title, message, activityId, vars);
@@ -111,6 +115,48 @@ public class TrainingVenueNotices {
         String names = String.join(", ", contacts.stream().map(UserAccount::getFullName).toList());
         store.auditActivity(actor, store.activity(activityId).orElseThrow(), "TRAINING_VENUE_NOTICE_SENT", null, null, "Room preparation e-mail: " + String.join("; ", sent),
                 List.of(new AuditTrailChangeResponse("Room Preparation E-mail Sent To", null, names)));
+    }
+
+    /**
+     * SOP.0003 5.3.6: the departments concerned prepare the equipment and conditions of a practical training. Their heads (the departments of the trainees and the organizing one)
+     * are told when the session is notified, again when its day changes, and when it is cancelled after they were told.
+     */
+    private void equipment(UserAccount actor, UUID activityId) {
+        Map<String, Object> activity = jdbc.queryForMap("select status, training_number from training_activities where id = ?", activityId);
+        String status = String.valueOf(activity.get("status"));
+        for (Map<String, Object> s : jdbc.queryForList("select id, session_no, status, scheduled_on, venue from training_sessions where activity_id = ? and method = 'PRACTICAL' order by session_no", activityId)) {
+            UUID sessionId = (UUID) s.get("id");
+            boolean cancelled = "CANCELLED".equals(status) || "CANCELLED".equals(s.get("status"));
+            String key;
+            if (cancelled) {
+                Integer told = jdbc.queryForObject("select count(*) from training_notification_log where event_code = 'TRAINING_EQUIPMENT_REQUESTED' and dedupe_key like ?", Integer.class, "equipment:" + sessionId + ":%");
+                if (told == null || told == 0) continue;
+                key = "equipment-off:" + sessionId;
+            } else {
+                if (!"NOTIFIED".equals(status)) continue;
+                key = "equipment:" + sessionId + ":" + s.get("scheduled_on");
+            }
+            String number = String.valueOf(activity.get("training_number"));
+            String topic = String.valueOf(jdbc.queryForObject("select coalesce(string_agg(topic_text, '; ' order by topic_text), '') from training_session_topics where session_id = ?", String.class, sessionId));
+            String venue = s.get("venue") == null ? "" : ", " + String.valueOf(s.get("venue")).trim();
+            String what = "Session " + s.get("session_no") + " of " + number + " (" + topic + ")";
+            String vi = "Buổi " + s.get("session_no") + " của " + number + " (" + topic + ")";
+            String title = cancelled ? "Training: equipment no longer needed" : "Training: prepare the equipment";
+            String message = cancelled ? what + " was cancelled. The equipment is no longer needed."
+                    : "Practical training: " + what + " is on " + day(s.get("scheduled_on")) + venue + ". Please prepare the equipment and conditions.";
+            String messageVi = cancelled ? vi + " đã hủy. Không cần chuẩn bị thiết bị nữa."
+                    : "Đào tạo thực hành: " + vi + " vào " + (s.get("scheduled_on") == null ? "ngày sẽ thông báo sau" : day(s.get("scheduled_on"))) + venue + ". Đề nghị chuẩn bị thiết bị và điều kiện.";
+            Map<String, String> vi2 = TrainingVi.of(cancelled ? "Đào tạo: không cần thiết bị nữa" : "Đào tạo: đề nghị chuẩn bị thiết bị", messageVi);
+            for (UUID head : jdbc.queryForList("""
+                    select distinct d.department_head_id from departments d
+                     where d.department_head_id is not null and (d.id = (select organizer_department_id from training_activities where id = ?)
+                        or lower(trim(d.name)) in (select lower(trim(p.department)) from training_participants p where p.session_id = ? and p.planned_absence is null))
+                    """, UUID.class, activityId, sessionId)) {
+                if (actor != null && head.equals(actor.getId())) continue;
+                users.findById(head).filter(u -> u.getStatus() == UserStatus.Active).ifPresent(person ->
+                        notifier.sendKeyed("TRAINING_EQUIPMENT_REQUESTED", person, actor, title, message, "TRAINING_ACTIVITY", activityId, key, null, null, vi2));
+            }
+        }
     }
 
     /** Never to the person who acts: they know what they did. */

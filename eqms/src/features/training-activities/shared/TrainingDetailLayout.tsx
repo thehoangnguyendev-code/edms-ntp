@@ -1,4 +1,4 @@
-import { Children, Fragment, isValidElement, type ReactElement, type ReactNode } from "react";
+import { Children, Fragment, cloneElement, isValidElement, type ReactElement, type ReactNode } from "react";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { Button } from "@/components/ui/button/Button";
 import { Popover } from "@/components/ui/popover/Popover";
@@ -78,13 +78,13 @@ export function ReadonlyField({ label, value, wide, multiline, placeholder = "â€
   );
 }
 
-/** The cells of a grid, with fragments opened and the empty ones (false, null) left out. */
-function gridCells(children: ReactNode): ReactElement[] {
+/** The cells of a grid, with fragments opened and the empty ones (false, null) left out. The keys of an opened fragment start again at ".0", so each carries the key of its fragment. */
+function gridCells(children: ReactNode, prefix = ""): ReactElement[] {
   const out: ReactElement[] = [];
   Children.toArray(children).forEach((child) => {
     if (!isValidElement(child)) return;
-    if (child.type === Fragment) out.push(...gridCells((child.props as { children?: ReactNode }).children));
-    else out.push(child);
+    if (child.type === Fragment) out.push(...gridCells((child.props as { children?: ReactNode }).children, `${prefix}${child.key}`));
+    else out.push(prefix ? cloneElement(child, { key: `${prefix}${child.key}` }) : child);
   });
   return out;
 }

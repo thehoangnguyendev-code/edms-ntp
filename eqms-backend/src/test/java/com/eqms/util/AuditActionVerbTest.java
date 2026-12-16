@@ -36,6 +36,14 @@ class AuditActionVerbTest {
         CASES.forEach((code, verb) -> assertEquals(verb, AuditActionVerb.of(code), code));
     }
 
+    /** Training actions whose code ends in a word of their own still read as one verb of the vocabulary (B7, 2026-12-16). */
+    @Test
+    void everyTrainingActionIsOneWordOfTheVocabulary() {
+        Map.of("TRAINING_ACTIVITY_GMP_MARKED", "Update", "TRAINING_PREPARATION_FILLED", "Update", "TRAINING_IMPACT_ASSESSED", "Review", "TRAINING_LIST_RESENT", "Send",
+                "TRAINING_NOTIFICATIONS_RESENT", "Send", "TRAINING_RECORD_EMAILED", "Send", "TRAINING_PERSONNEL_EVENT_DISMISSED", "Cancel", "TRAINING_RETRAINING_LIMIT_PASSED", "Detect",
+                "TRAINING_SESSION_REPEATED", "Create", "TRAINING_COVERED", "Complete").forEach((code, verb) -> assertEquals(verb, AuditActionVerb.of(code), code));
+    }
+
     @Test
     void theSpellingOfTheCodeDoesNotMatter() {
         assertEquals("Create", AuditActionVerb.of("training activity created"));

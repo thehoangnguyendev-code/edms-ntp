@@ -64,13 +64,14 @@ public class TrainingSuspensionService {
         UserAccount trainee = users.findById(person).orElse(null);
         String title = "Training: retraining required";
         if (trainee != null) {
-            notifier.send("TRAINING_WORK_SUSPENDED", trainee, actor, title, "You did not pass the assessment of " + activity.get("training_topics") + " (" + activity.get("training_number")
-                    + "). Retraining is arranged; the work that depends on this training is suspended until you pass.", TrainingStore.OBJECT_ACTIVITY, activityId, "suspension:" + id + ":person");
+            notifier.sendKeyed("TRAINING_WORK_SUSPENDED", trainee, actor, title, "You did not pass the assessment of " + activity.get("training_topics") + " (" + activity.get("training_number")
+                    + "). Retraining is arranged; the work that depends on this training is suspended until you pass.", TrainingStore.OBJECT_ACTIVITY, activityId, "suspension:" + id + ":person", null, null,
+                    TrainingVi.of("Đào tạo: cần đào tạo lại", "Bạn chưa đạt bài đánh giá của " + activity.get("training_topics") + " (" + activity.get("training_number") + "). Bạn sẽ được đào tạo lại; công việc phụ thuộc vào khóa này tạm ngừng cho đến khi bạn đạt."));
             for (UserAccount head : recipients.holders("training.job_assignment.manage", access.departmentOf(trainee))) {
                 if (head.getId().equals(person)) continue;
-                notifier.send("TRAINING_WORK_SUSPENDED", head, actor, "Training: work suspended",
+                notifier.sendKeyed("TRAINING_WORK_SUSPENDED", head, actor, "Training: work suspended",
                         name + " did not pass the assessment of " + activity.get("training_topics") + " (" + activity.get("training_number") + "). The work that depends on this training is suspended until the retraining is passed.",
-                        "TRAINING_COMPLIANCE_SUSPENSIONS", access.departmentOf(trainee), "suspension:" + id + ":" + head.getId());
+                        "TRAINING_COMPLIANCE_SUSPENSIONS", access.departmentOf(trainee), "suspension:" + id + ":" + head.getId(), null, null, TrainingVi.of("Đào tạo: tạm đình chỉ công việc", name + " chưa đạt bài đánh giá của " + activity.get("training_topics") + " (" + activity.get("training_number") + "). Công việc phụ thuộc vào đào tạo này bị tạm đình chỉ cho đến khi đạt đào tạo lại."));
             }
         }
     }

@@ -208,6 +208,7 @@ public class TrainingNotifier {
         Map<String, String> variables = NotificationDispatcher.noticeVariables(title, message, path(objectType, objectId));
         addContext(variables, sender, objectType, objectId);
         if (extra != null) extra.forEach((k, v) -> { if (v != null) variables.put(k, v); });
+        useRecipientLanguage(recipient, variables);
         variables.put("recipientName", StringUtils.hasText(recipient.getFullName()) ? recipient.getFullName() : String.valueOf(recipient.getUsername()));
         NotificationDispatcher.Outcome outcome;
         try {
@@ -227,6 +228,17 @@ public class TrainingNotifier {
         if (mail != null) {
             finish(mail, outcome.emailSent() ? "SENT" : "SKIPPED", outcome.emailReason(StringUtils.hasText(recipient.getEmail())));
         }
+    }
+
+    /** A recipient whose account is in Vietnamese reads the Vietnamese sentences when the module wrote them; the log keeps the English title. */
+    private void useRecipientLanguage(UserAccount recipient, Map<String, String> variables) {
+        String title = variables.remove(TrainingVi.TITLE);
+        String message = variables.remove(TrainingVi.MESSAGE);
+        if (title == null || message == null) return;
+        Integer vietnamese = jdbc.queryForObject("select count(*) from user_localization_preferences where user_id = ? and lower(language) = 'vi'", Integer.class, recipient.getId());
+        if (vietnamese == null || vietnamese == 0) return;
+        variables.put("title", title);
+        variables.put("message", message);
     }
 
     /**

@@ -93,7 +93,7 @@ export interface TrainerQualification {
   headOfUnit?: boolean;
   /** Each topic of the session: whether the trainer was trained on it or takes part in its document. */
   topics?: { topic: string; trained: boolean; involved: boolean }[];
-  exception?: { id: string; status: "PENDING" | "APPROVED" | "REJECTED"; reason: string; rejectReason?: string | null } | null;
+  exception?: { id: string; status: "PENDING" | "APPROVED" | "REJECTED"; reason: string; rejectReason?: string | null; /** Approved on the training this supplementary session repeats. */ inheritedFrom?: string | null } | null;
 }
 export interface TrainingSuggestedParticipant { personId: string; fullName: string; employeeCode?: string | null; department?: string | null; positionName?: string | null; topicText: string; reason: "MISSING" | "UPDATE_NEEDED" | "DUE"; lastDone?: string | null }
 export type ParticipationRole = "TRAINEE" | "ATTENDEE" | "NAME_ONLY";
@@ -137,6 +137,8 @@ export interface TrainingParticipant {
   lastMax?: number | null;
   /** The part of the checklist the last result is on. */
   lastPart?: string | null;
+  /** The parts of the checklist that are still failed. */
+  failedParts?: string | null;
 }
 export interface TrainingApproverRow {
   id: string;
@@ -279,7 +281,7 @@ export const trainingActivitiesApi = {
   update: async (id: string, body: { version: number; dueDate?: string | null; remarks?: string | null; trainingUnitName?: string | null; vendorRef?: string | null }) =>
     (await apiClient.put<TrainingActivityDetail>(`/training/activities/${id}`, body)).data,
   addSession: (id: string, body: {
-    method?: string; assessmentMethod?: string; trainerUserId?: string; externalTrainerName?: string; scheduledOn?: string; venue?: string; locationType?: "ONSITE" | "ONLINE" | "HYBRID"; onlinePlatform?: string; meetingLink?: string; topics: { topicText: string; documentRevisionId?: string }[]; copyPeopleFrom?: string;
+    method?: string; assessmentMethod?: string; trainerUserId?: string; externalTrainerName?: string; scheduledOn?: string; venue?: string; locationType?: "ONSITE" | "ONLINE" | "HYBRID"; onlinePlatform?: string; meetingLink?: string; topics: { topicText: string; documentRevisionId?: string }[]; copyPeopleFrom?: string; /** Needed when the day is before today. */ pastDateReason?: string;
   }) => command(`/training/activities/${id}/sessions`, body),
   addParticipants: (id: string, body: { sessionId: string; personUserIds?: string[]; externals?: { name: string; org: string }[]; reason: string }) =>
     command(`/training/activities/${id}/participants`, body),
@@ -308,8 +310,8 @@ export const trainingActivitiesApi = {
   updateSession: async (sessionId: string, body: { trainerUserId?: string; externalTrainerName?: string; scheduledOn?: string; locationType: "ONSITE" | "ONLINE" | "HYBRID"; venue?: string; onlinePlatform?: string; meetingLink?: string; reason: string }) =>
     (await apiClient.put<TrainingActivityDetail>(`/training/sessions/${sessionId}`, body)).data,
   /** One new session for each day (yyyy-MM-dd), with the content of the session; the people are not copied. */
-  repeatSession: async (sessionId: string, dates: string[]) =>
-    (await apiClient.post<TrainingActivityDetail>(`/training/sessions/${sessionId}/repeat`, { dates })).data,
+  repeatSession: async (sessionId: string, dates: string[], pastDateReason?: string) =>
+    (await apiClient.post<TrainingActivityDetail>(`/training/sessions/${sessionId}/repeat`, { dates, pastDateReason })).data,
   cancelSession: async (sessionId: string, reason: string, signatureToken: string) =>
     (await apiClient.post<TrainingActivityDetail>(`/training/sessions/${sessionId}/cancel`, { reason, signatureToken })).data,
   setContentExemptions: (id: string, body: { materialsExempt?: boolean; assessmentExempt?: boolean; reason?: string }) => command(`/training/activities/${id}/content-exemptions`, body),
@@ -1012,9 +1014,9 @@ export interface TrainingJobDetail extends Omit<TrainingJobSummary, "fullName" |
   /** The lifecycle stepper of this record, worked out on the server; the screen only draws it. */
   workflow?: WorkflowProgress;
   personUserId: string; personName: string; positionId: string; positionName: string; departmentNames?: string; /** Every Work Position of this issuance; `carried` is a role the person already held. */ roles?: { id: string; name: string; department: string; carried: boolean }[]; previousPositionName?: string | null; directSuperiorTitle?: string | null; subordinateTitles?: string | null;
-  substituteTitle?: string | null; changeReason?: string | null; jurisdiction?: string | null; exceptionReason?: string | null; exceptionApprovedBy?: string | null; assignorTitle?: string | null; cancelReason?: string | null;
+  substituteTitle?: string | null; changeReason?: string | null; jurisdiction?: string | null; exceptionReason?: string | null; exceptionApprovedBy?: string | null; assignorTitle?: string | null; cancelReason?: string | null; /** Why the person sent it back; empty again once it is sent anew. */ returnReason?: string | null;
   version: number; duties: TrainingJobDuty[]; requiredItems?: { topicText?: string | null; documentId?: string | null; title: string; code?: string | null }[]; approvers: TrainingApproverRow[]; signatures?: { meaning: string; fullName: string; signedAt: string }[]; eligibility?: TrainingEligibility;
-  capabilities: { edit: boolean; requestException: boolean; approveException: boolean; submit: boolean; accept: boolean; cancel: boolean };
+  capabilities: { edit: boolean; requestException: boolean; approveException: boolean; submit: boolean; accept: boolean; giveBack: boolean; cancel: boolean };
 }
 export interface TrainingJobSave { personUserId?: string; positionId?: string; /** The Work Positions this assignment gives, one or several. */ positionIds?: string[]; directSuperiorTitle?: string; subordinateTitles?: string; substituteTitle?: string; changeReason?: string; jurisdiction?: string; duties: TrainingJobDuty[]; version?: number; /** How a later Work Position relates to the ones the person holds: it replaces one (CHANGE) or is added (ADDITIONAL). */ mode?: "CHANGE" | "ADDITIONAL"; replacesPositionId?: string; /** Trainings (topics, SOPs) ticked as a condition, besides the matrix of the Work Position. */ requiredTopics?: string[]; requiredDocumentIds?: string[] }
 export const trainingJobsApi = {
@@ -1031,6 +1033,7 @@ export const trainingJobsApi = {
   submit: async (id: string, version: number, signatureToken: string, assignorTitle?: string) => (await apiClient.post<TrainingJobDetail>(`/training/job-assignments/${id}/submit`, { version, signatureToken, assignorTitle })).data,
   accept: async (id: string, version: number, signatureToken: string) => (await apiClient.post<TrainingJobDetail>(`/training/job-assignments/${id}/accept`, { version, signatureToken })).data,
   cancel: async (id: string, version: number, reason: string) => (await apiClient.post<TrainingJobDetail>(`/training/job-assignments/${id}/cancel`, { version, reason })).data,
+  giveBack: async (id: string, version: number, reason: string) => (await apiClient.post<TrainingJobDetail>(`/training/job-assignments/${id}/return`, { version, reason })).data,
 };
 
 export interface TrainingSpecimen {
@@ -1393,6 +1396,33 @@ const ERROR_TEXT: Record<string, string> = {
   TRAINING_SESSION_REQUIRED: "Add at least one session.",
   TRAINING_TRAINER_REQUIRED: "Every session needs a trainer.",
   TRAINING_PARTICIPANT_REQUIRED: "Add at least one participant.",
+  TRAINING_PARTICIPANT_DUPLICATE: "The people chosen are already on this session.",
+  TRAINING_PARTICIPANT_SUSPENDED: "This account was suspended on or before the day of the session, so the person cannot be recorded as present.",
+  TRAINING_PAST_DATE_REASON_REQUIRED: "The scheduled date is in the past. Give the reason.",
+  TRAINING_REMINDERS_RUNNING: "The reminders are already running. Wait a moment, then try again.",
+  TRAINING_REMINDERS_LOCK_UNAVAILABLE: "The reminders cannot run now: the service that keeps two runs apart is not available. Tell the administrator.",
+  TEXT_TOO_LONG: "A text is longer than allowed. Shorten it and try again.",
+  TRAINING_ACTIVITY_IN_PROGRESS: "The training has already started, so this cannot be done.",
+  TRAINING_ANNEX_CODE_UNKNOWN: "This appendix form does not exist.",
+  TRAINING_ANNEX_STARTER_MISSING: "The sample file of this appendix form is not available. Tell the administrator.",
+  TRAINING_ASSESSMENT_INVALID: "The stored assessment cannot be read. Tell the administrator.",
+  TRAINING_ASSESSMENT_REVISION_INVALID: "The revision of this assessment is not valid. Tell the administrator.",
+  TRAINING_COMPLETION_DATE_INVALID: "The completion date is not valid.",
+  TRAINING_FILE_NAME_FORM_UNKNOWN: "This file name setting does not exist.",
+  TRAINING_LEGACY_NUMBER_IN_USE: "This training number is already used by a training in the system.",
+  TRAINING_LEGACY_TRAINEES_NEED_NUMBER: "To record trainees, give a training number and attach the evidence.",
+  TRAINING_NUMBER_COUNTER_CAN_ONLY_RISE: "The last number can only be raised, never lowered.",
+  TRAINING_NUMBER_COUNTER_INCOMPLETE: "Choose the department and the year, and enter the last number.",
+  TRAINING_NUMBER_COUNTER_SERIAL_INVALID: "The last number must be from 1 to 999999.",
+  TRAINING_NUMBER_COUNTER_YEAR_INVALID: "The year must be from 2000 to next year.",
+  TRAINING_NUMBER_UNAVAILABLE: "A number could not be allocated. Try again.",
+  TRAINING_PARTICIPANT_ATTENDANCE_INVALID: "Choose attended, online or absent.",
+  TRAINING_PARTICIPANT_GROUP_INVALID: "This group of participants does not exist.",
+  TRAINING_PRINT_FAILED: "The file could not be produced. Try again; if it happens again, tell the administrator.",
+  TRAINING_SELF_READING_NOT_ALL_SIGNED: "Some people have not confirmed their reading yet.",
+  TRAINING_SESSION_NOT_SELF_READING: "This session is not a self-reading.",
+  TRAINING_TITLE_REQUIRED: "Enter a title of at most 120 characters.",
+  TRAINING_TRANSCRIPTION_ENTERER_MISSING: "The person who entered this record no longer exists. Tell the administrator.",
   TRAINING_LIST_MISSING_REASON_REQUIRED: "Give the reason why people the training matrix asks for are not on the list.",
   TRAINING_SCANS_PENDING: "Upload the scan of the written test of every person (or one scan of the whole session) before finishing the training.",
   TRAINING_NOT_DEPARTMENT_HEAD: "Only the Department Head of a department (Settings, Departments) confirms the self-reading of the people of that department, and no person of your department is waiting.",
@@ -1579,7 +1609,8 @@ const ERROR_TEXT: Record<string, string> = {
 export function trainingError(error: unknown): string {
   const response = (error as { response?: { data?: { error?: { message?: string } } } })?.response;
   const message = response?.data?.error?.message ?? "";
-  const code = Object.keys(ERROR_TEXT).find((key) => message.includes(key));
+  // the longest code wins: TRAINING_ATTENDANCE_ALREADY_SENT also contains TRAINING_ATTENDANCE_ALREADY
+  const code = Object.keys(ERROR_TEXT).filter((key) => message.includes(key)).sort((a, b) => b.length - a.length)[0];
   if (code) return ERROR_TEXT[code];
   const status = (error as { response?: { status?: number } })?.response?.status;
   if (status === 403) return ERROR_TEXT.TRAINING_SCOPE_DENIED;

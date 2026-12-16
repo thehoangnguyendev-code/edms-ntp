@@ -805,7 +805,7 @@ public class TrainingMatrixService {
         approved.addAll(takeOver(actor, matrix));
         audit.logAs(actor, "TRAINING_MATRIX", label(v), versionId, "TRAINING_MATRIX_REVIEWED", "PENDING_REVIEW", "EFFECTIVE",
                 "Version " + v.get("version_no") + " is now effective" + (replaced.isEmpty() ? "" : "; it replaces version " + replaced.getFirst()), approved, signature);
-        tellPreparer(v, actor, "TRAINING_MATRIX_APPROVED", "Training: matrix reviewed", label(v) + " was reviewed by " + actor.getFullName() + " and is now effective.");
+        tellPreparer(v, actor, "TRAINING_MATRIX_APPROVED", "Training: matrix reviewed", label(v) + " was reviewed by " + actor.getFullName() + " and is now effective.", "Đào tạo: ma trận đã được rà soát", label(v) + " đã được " + actor.getFullName() + " rà soát và hiện có hiệu lực.");
         return version(actor, versionId);
     }
 
@@ -827,7 +827,7 @@ public class TrainingMatrixService {
         jdbc.update("update training_matrix_versions set status='DRAFT', reject_reason=?, version=version+1, updated_at=now() where id=?", request.reason().trim(), versionId);
         audit.logAs(actor, "TRAINING_MATRIX", label(v), versionId, "TRAINING_MATRIX_REJECTED", String.valueOf(v.get("status")), "DRAFT", request.reason().trim(),
                 List.of(new AuditTrailChangeResponse("Status", "Pending Review", "Draft"), TrainingStore.change("Reason for Rejection", null, request.reason().trim())), signature);
-        tellPreparer(v, actor, "TRAINING_MATRIX_REJECTED", "Training: matrix sent back", label(v) + " was sent back by " + actor.getFullName() + ". Reason: " + request.reason().trim());
+        tellPreparer(v, actor, "TRAINING_MATRIX_REJECTED", "Training: matrix sent back", label(v) + " was sent back by " + actor.getFullName() + ". Reason: " + request.reason().trim(), "Đào tạo: ma trận bị trả lại", label(v) + " bị " + actor.getFullName() + " trả lại. Lý do: " + request.reason().trim());
         return version(actor, versionId);
     }
 
@@ -1035,7 +1035,7 @@ public class TrainingMatrixService {
         jdbc.update("update training_matrix_versions set prepared_by=?, version=version+1, updated_at=now() where id=?", to.getId(), versionId);
         audit.logAs(actor, "TRAINING_MATRIX", label(v), versionId, "TRAINING_MATRIX_PREPARER_ASSIGNED", null, null, request.reason().trim(),
                 List.of(new AuditTrailChangeResponse("Prepared by", preparers.name(from), to.getFullName())));
-        notifier.send("TRAINING_STEP_ASSIGNED", to, actor, "Training: draft handed over to you", label(v) + " is now yours to prepare. Reason: " + request.reason().trim(), TYPE, versionId, null);
+        notifier.sendKeyed("TRAINING_STEP_ASSIGNED", to, actor, "Training: draft handed over to you", label(v) + " is now yours to prepare. Reason: " + request.reason().trim(), TYPE, versionId, null, null, null, TrainingVi.of("Đào tạo: bản nháp được bàn giao cho bạn", label(v) + " nay do bạn lập. Lý do: " + request.reason().trim()));
         return version(actor, versionId);
     }
 
@@ -1051,9 +1051,9 @@ public class TrainingMatrixService {
         return !"FACTORY".equals(matrix.get("scope")) || access.has(person, "training.admin.manage");
     }
 
-    private void tellPreparer(Map<String, Object> version, UserAccount actor, String event, String title, String message) {
+    private void tellPreparer(Map<String, Object> version, UserAccount actor, String event, String title, String message, String titleVi, String messageVi) {
         if (version.get("prepared_by") == null) return;
-        users.findById((UUID) version.get("prepared_by")).ifPresent(preparer -> notifier.send(event, preparer, actor, title, message, TYPE, (UUID) version.get("id"), null));
+        users.findById((UUID) version.get("prepared_by")).ifPresent(preparer -> notifier.sendKeyed(event, preparer, actor, title, message, TYPE, (UUID) version.get("id"), null, null, null, TrainingVi.of(titleVi, messageVi)));
     }
 
     /** The person who prepares the senior management matrices works on them whatever their own department is. */

@@ -532,3 +532,7 @@ Cột: Tiền ĐK = tiền điều kiện. Các bước phân tách bằng số.
 8. **Tên người giao trên APD.0024 và mã header** (1401). Phương án: (A) theo biểu mẫu gốc (mã nhân viên); (B) giữ mã biểu mẫu; (C) cho cấu hình.
 9. **Hoạt động đã ở PENDING_APPROVAL với giảng viên không đạt quy tắc mới** (1414). Phương án: (A) cho đổi giảng viên hoặc xin ngoại lệ ở bước này; (B) rà soát và mở lại bằng tay; (C) chấp nhận.
 10. **Q3 một vài buổi đã tổ chức vẫn dời cả dòng** (1416). Phương án: (A) chỉ dời phần chưa tổ chức; (B) giữ; (C) cảnh báo người lập.
+
+## Ca cần cập nhật (ghi ngày 17/12/2026)
+
+TC-TR-0707, 1024, 1405, 1417, 1419 còn mô tả hành vi trước các quyết định ngày 16/12/2026 (xem Decision Log). Riêng 1024: nay nhắc hằng tuần đến hết năm, không ngừng khi quá hạn.

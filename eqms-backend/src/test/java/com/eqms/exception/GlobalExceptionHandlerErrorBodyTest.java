@@ -24,6 +24,27 @@ class GlobalExceptionHandlerErrorBodyTest {
     }
 
     @Test
+    void aTextLongerThanItsColumnIsRefusedWithTheLimit() {
+        var tooLong = new org.springframework.dao.DataIntegrityViolationException("could not execute",
+                new java.sql.SQLException("ERROR: value too long for type character varying(500)", "22001"));
+        ResponseEntity<ApiErrorResponse> response = handler.handleDataIntegrity(tooLong);
+
+        assertEquals(400, response.getStatusCode().value());
+        assertEquals("BAD_REQUEST", response.getBody().error().code());
+        assertEquals("TEXT_TOO_LONG: A text is longer than allowed (at most 500 characters). Shorten it and try again.", response.getBody().error().message());
+    }
+
+    @Test
+    void anotherConstraintKeepsItsAnswer() {
+        var duplicate = new org.springframework.dao.DataIntegrityViolationException("could not execute",
+                new java.sql.SQLException("ERROR: duplicate key value violates unique constraint", "23505"));
+        ResponseEntity<ApiErrorResponse> response = handler.handleDataIntegrity(duplicate);
+
+        assertEquals(409, response.getStatusCode().value());
+        assertEquals("DATA_INTEGRITY_ERROR", response.getBody().error().code());
+    }
+
+    @Test
     void aClosedConnectionIsQuietlyIgnored() {
         assertDoesNotThrow(() -> handler.handleClientGone(new AsyncRequestNotUsableException("Response not usable after response errors")));
     }

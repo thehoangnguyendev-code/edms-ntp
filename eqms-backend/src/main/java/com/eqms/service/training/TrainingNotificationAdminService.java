@@ -114,7 +114,11 @@ public class TrainingNotificationAdminService {
     public Map<String, Object> runReminders(UserAccount actor) {
         access.require(actor, PERMISSION);
         java.sql.Timestamp startedAt = jdbc.queryForObject("select now()", java.sql.Timestamp.class);
-        int candidates = reminders.sendAll(LocalDate.now(TrainingNumberService.ZONE));
+        // the same lease as the run of 06:30, so two runs never send at once
+        int candidates = reminders.runExclusively(LocalDate.now(TrainingNumberService.ZONE))
+                .orElseThrow(() -> reminders.lockAvailable()
+                        ? new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT, "TRAINING_REMINDERS_RUNNING")
+                        : new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, "TRAINING_REMINDERS_LOCK_UNAVAILABLE"));
 
         String events = String.join(",", REMINDER_EVENTS.stream().map(e -> "?").toList());
         List<Object> args = new ArrayList<>();

@@ -23,7 +23,7 @@ import { useDictionaryServerTable } from "@/hooks/useDictionaryServerTable";
 import { trainingError, trainingNotificationsApi, type TrainingNotificationLogRow, type TrainingNotificationLogPage } from "@/api/trainingActivities";
 import { formatDateTime } from "@/utils/format";
 import { tr, trFormat, trPlural } from "@/i18n";
-import { statusColors } from "@/components/ui/badge/statusColors";
+import { statusColor, statusColors } from "@/components/ui/badge/statusColors";
 
 type StatusFilter = "All" | TrainingNotificationLogRow["status"];
 type ChannelFilter = "All" | TrainingNotificationLogRow["channel"];
@@ -31,7 +31,7 @@ type ResultModalState = { isOpen: boolean; type: "success" | "error"; title: str
 
 const STATUS_OPTIONS = [
   { label: "All", value: "All" },
-  { label: "Sent", value: "SENT" },
+  { label: "Sent or queued", value: "SENT" },
   { label: "Skipped", value: "SKIPPED" },
   { label: "Failed", value: "FAILED" },
 ];
@@ -41,7 +41,12 @@ const CHANNEL_OPTIONS = [
   { label: "E-mail", value: "EMAIL" },
 ];
 const STATUS_COLOR = statusColors("SENT", "FAILED", "SKIPPED");
-const STATUS_LABEL: Record<TrainingNotificationLogRow["status"], string> = { SENT: "Sent", FAILED: "Failed", SKIPPED: "Skipped" };
+const STATUS_LABEL: Record<TrainingNotificationLogRow["status"], string> = { SENT: "Sent or queued", FAILED: "Failed", SKIPPED: "Skipped" };
+/** An e-mail recorded as sent has only been handed to the mail queue; an in-app notice is delivered. */
+const rowStatus = (row: TrainingNotificationLogRow) =>
+  row.status === "SENT"
+    ? row.channel === "EMAIL" ? { label: "Queued", color: statusColor("QUEUED") } : { label: "Sent", color: statusColor("SENT") }
+    : { label: STATUS_LABEL[row.status], color: STATUS_COLOR[row.status] };
 
 /** A machine code written for people: TRAINING_DUE_SOON becomes "Due soon". The code itself is never shown as the value of anything. */
 const readable = (code?: string | null) => {
@@ -143,7 +148,7 @@ export const TrainingNotificationsView: React.FC = () => {
     { id: "event", header: "Event", label: "Event", sort: sortFor("event"), cell: (item) => <span className="font-medium text-slate-900">{readable(item.eventCode)}</span> },
     { id: "recipient", header: "Recipient", label: "Recipient", sort: sortFor("recipient"), cell: (item) => item.recipientName },
     { id: "channel", header: "Channel", label: "Channel", sort: sortFor("channel"), cell: (item) => <Badge color={item.channel === "EMAIL" ? "amber" : "blue"} size="sm">{item.channel === "EMAIL" ? "E-mail" : "In-app"}</Badge> },
-    { id: "status", header: "Status", label: "Status", sort: sortFor("status"), cell: (item) => <Badge color={STATUS_COLOR[item.status]} size="sm">{tr(STATUS_LABEL[item.status])}</Badge> },
+    { id: "status", header: "Status", label: "Status", sort: sortFor("status"), cell: (item) => <Badge color={rowStatus(item).color} size="sm">{tr(rowStatus(item).label)}</Badge> },
     { id: "reason", header: "Reason", label: "Reason", cellClassName: "text-slate-600", cell: (item) => (item.reasonCode ? readable(item.reasonCode) : "—") },
     { id: "title", header: "Notice", label: "Notice", sort: sortFor("title"), cellClassName: "max-w-xs truncate text-slate-600", cell: (item) => item.title || "—" },
   ];

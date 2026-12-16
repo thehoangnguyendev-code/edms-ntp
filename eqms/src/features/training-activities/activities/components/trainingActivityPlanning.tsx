@@ -11,11 +11,16 @@ import { TrainingAssigneePicker, type AssigneeSelection, type Outsider } from "@
 import { Plus } from "lucide-react";
 import { TrainingTopicRows } from "@/features/training-activities/activities/components/TrainingTopicRows";
 import { tr, trFormat } from "@/i18n";
+import { todayInSiteZone } from "@/utils/format";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 
 export type SessionDraft = Parameters<typeof trainingActivitiesApi.addSession>[1];
 
 /** The fields of the form of a session. */
-export type SessionFormValues = { method: string; assessmentMethod: string; instructor: string; trainerUserId: string; externalTrainerName: string; scheduledOn: string; locationType: string; venue: string; platform: string; meetingLink: string; topic: string; moreTopics: string[] };
+export type SessionFormValues = { method: string; assessmentMethod: string; instructor: string; trainerUserId: string; externalTrainerName: string; scheduledOn: string; locationType: string; venue: string; platform: string; meetingLink: string; topic: string; moreTopics: string[]; pastDateReason: string };
+
+/** True for a day (yyyy-MM-dd) before today in Vietnam. */
+export const isPastDay = (iso?: string | null) => !!iso && iso < todayInSiteZone();
 
 /** The form of a new session that starts as a copy of another: everything but the day, which is the one thing a copy changes. */
 export function sessionFormFrom(source: SessionDraft | TrainingSession): Partial<SessionFormValues> {
@@ -56,18 +61,20 @@ const PLATFORMS = ["Zoom", "Microsoft Teams", "Google Meet", "Other"].map((p) =>
 
 /** The fields of one session, shown directly in the tab (no frame, no dialog). `onSave` gets the body of the session. */
 export function SessionPanel({ dueDate, busy = false, onSave, onDraft, saveText = "Add session", external = false, initialTopic, documentRevisionId, initialForm, initialTrainerName }: { /** The name of the trainer the form starts with. */ initialTrainerName?: string; /** What the form starts with (a session that is copied): the fields of the session, the date left empty. */ initialForm?: Partial<SessionFormValues>;  /** The topic is filled in when the screen opens (the number and the name of the document for a training that comes from Document Control); the person can edit it. */ initialTopic?: string; /** The revision of the document the training is about: the topic is then linked to it. */ documentRevisionId?: string; busy?: boolean; onSave?: (body: SessionDraft) => void; onDraft?: (body: SessionDraft | null, meta?: { trainerName?: string }) => void; saveText?: string; /** The Due Date of the activity, shown on the same row as the Scheduled date. */ dueDate?: ReactNode; /** An external training: no method or assessment of its own (SOP.0003 5.1.2 is for internal training); the trainer is outside. */ external?: boolean }) {
-  const empty = { method: "CLASSROOM", assessmentMethod: "TEST", instructor: "INTERNAL", trainerUserId: "", externalTrainerName: "", scheduledOn: "", locationType: "ONSITE", venue: "", platform: "Zoom", meetingLink: "", topic: "", moreTopics: [] as string[] };
+  const empty = { method: "CLASSROOM", assessmentMethod: "TEST", instructor: "INTERNAL", trainerUserId: "", externalTrainerName: "", scheduledOn: "", locationType: "ONSITE", venue: "", platform: "Zoom", meetingLink: "", topic: "", moreTopics: [] as string[], pastDateReason: "" };
   const [form, setForm] = useState({ ...empty, topic: initialTopic ?? "", ...(initialForm ?? {}) });
   const [trainerName, setTrainerName] = useState(initialTrainerName ?? "");
   const trainerOk = external || (form.instructor === "INTERNAL" ? !!form.trainerUserId : !!form.externalTrainerName.trim());
   const linkOk = !!form.platform && /^https:\/\/\S+$/i.test(form.meetingLink.trim());
   const placeOk = form.locationType === "ONSITE" ? !!form.venue.trim() : form.locationType === "HYBRID" ? !!form.venue.trim() && linkOk : linkOk;
-  const ready = form.topic.trim() && trainerOk && placeOk;
+  const past = isPastDay(form.scheduledOn);
+  const ready = form.topic.trim() && trainerOk && placeOk && (!past || !!form.pastDateReason.trim());
   const body = (): SessionDraft => ({
     method: external ? undefined : form.method, assessmentMethod: external ? undefined : form.assessmentMethod,
     trainerUserId: !external && form.instructor === "INTERNAL" ? form.trainerUserId : undefined,
     externalTrainerName: external ? form.externalTrainerName.trim() || undefined : form.instructor === "EXTERNAL" ? form.externalTrainerName.trim() : undefined,
     scheduledOn: form.scheduledOn || undefined,
+    pastDateReason: past ? form.pastDateReason.trim() : undefined,
     locationType: form.locationType as "ONSITE" | "ONLINE" | "HYBRID",
     venue: form.locationType !== "ONLINE" ? form.venue.trim() : undefined,
     onlinePlatform: form.locationType !== "ONSITE" ? form.platform : undefined,
@@ -108,6 +115,12 @@ export function SessionPanel({ dueDate, busy = false, onSave, onDraft, saveText 
         )}
         {dueDate ? <div>{dueDate}</div> : null}
         <div className={dueDate ? undefined : "md:col-span-2"}><TrainingDateField label={tr("Scheduled date")} hint={DATE_HINT.scheduled} value={form.scheduledOn} onChange={(v) => setForm({ ...form, scheduledOn: v })} /></div>
+        {past && (
+          <div className="space-y-3 md:col-span-2">
+            <WarningBanner variant="warning">{tr("The scheduled date is in the past. A session already held can be recorded with a reason; the reason is kept in the Audit Trail.")}</WarningBanner>
+            <FormField label={tr("Reason for a past date")} required><Textarea rows={2} maxLength={500} value={form.pastDateReason} onChange={(e) => setForm({ ...form, pastDateReason: e.target.value })} /></FormField>
+          </div>
+        )}
         <div className="space-y-3 md:col-span-2">
           <RadioGroup label={tr("Location Type")} required name="session-location" layout="horizontal" value={form.locationType} onChange={(v) => setForm({ ...form, locationType: String(v) })}
             options={[{ label: tr("On-site (Physical)"), value: "ONSITE" }, { label: tr("Online (Virtual)"), value: "ONLINE" }, { label: tr("Hybrid (On-site and Online)"), value: "HYBRID" }]} />

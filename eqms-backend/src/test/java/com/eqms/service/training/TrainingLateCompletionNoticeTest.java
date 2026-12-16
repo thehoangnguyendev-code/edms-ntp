@@ -79,6 +79,6 @@ class TrainingLateCompletionNoticeTest {
         run(activity("NEW_SOP", LocalDate.of(2026, 11, 29)), LocalDate.of(2026, 11, 29), notifier, actor, qa);
         run(activity("ANNUAL", LocalDate.of(2026, 11, 1)), LocalDate.of(2026, 11, 29), notifier, actor, qa);
         run(activity("SOP_VERSION", null), LocalDate.of(2026, 11, 29), notifier, actor, qa);
-        verify(notifier, never()).send(any(), any(), any(), any(), any(), any(), any(), any());
+        verify(notifier, never()).sendKeyed(any(), any(), any(), any(), any(), any(), any(), any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
     }
 }

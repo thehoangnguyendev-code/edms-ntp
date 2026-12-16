@@ -18,7 +18,7 @@ import { scanFileName } from "@/features/training-activities/shared/scanFileName
 import { TrainingParticipantTable } from "./TrainingParticipantTable";
 import { TrainingScanReviewModal } from "./TrainingScanReviewModal";
 import { RowActionsMenu, type RowAction } from "./workspace/RowActionsMenu";
-import { tr } from "@/i18n";
+import { tr, trFormat } from "@/i18n";
 
 const TABS: TabItem[] = [{ id: "results", label: "Results" }];
 
@@ -92,7 +92,12 @@ export function TrainingActivityResultsCard({ activity, sessionId }: { activity:
     {
       id: "score",
       header: "Score",
-      cell: (p) => (p.lastScore != null && p.lastMax != null ? <span className="whitespace-nowrap">{`${p.lastScore} / ${p.lastMax}${p.lastPercent != null ? ` (${p.lastPercent}%)` : ""}`}</span> : "—"),
+      cell: (p) => (p.lastScore != null && p.lastMax != null ? (
+        <>
+          <span className="whitespace-nowrap">{`${p.lastScore} / ${p.lastMax}${p.lastPercent != null ? ` (${p.lastPercent}%)` : ""}`}</span>
+          {p.result === "FAILED" && p.failedParts ? <div className="text-xs text-red-600">{trFormat("Not passed: {parts}", { parts: p.failedParts })}</div> : null}
+        </>
+      ) : "—"),
     },
     {
       id: "result",

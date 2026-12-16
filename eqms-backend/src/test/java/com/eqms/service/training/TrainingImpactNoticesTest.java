@@ -60,10 +60,10 @@ class TrainingImpactNoticesTest {
         int told = notices.required(List.of(qaLine, productionLine));
 
         assertThat(told).isEqualTo(2);
-        verify(notifier).send(eq("TRAINING_IMPACT_ASSESSMENT_REQUIRED"), eq(qaHead), eq(null), eq("Training: assess impact"), argThat((String body) -> body.contains("SOP.10500") && body.contains("is distributed to Quality Assurance")),
-                eq("TRAINING_DOCUMENT_IMPACT_LINE"), eq(qaLine), eq("impact-required:" + qaLine));
-        verify(notifier).send(eq("TRAINING_IMPACT_ASSESSMENT_REQUIRED"), eq(productionHead), eq(null), anyString(), contains("is distributed to Production"),
-                eq("TRAINING_DOCUMENT_IMPACT_LINE"), eq(productionLine), eq("impact-required:" + productionLine));
+        verify(notifier).sendKeyed(eq("TRAINING_IMPACT_ASSESSMENT_REQUIRED"), eq(qaHead), eq(null), eq("Training: assess impact"), argThat((String body) -> body.contains("SOP.10500") && body.contains("is distributed to Quality Assurance")),
+                eq("TRAINING_DOCUMENT_IMPACT_LINE"), eq(qaLine), eq("impact-required:" + qaLine), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+        verify(notifier).sendKeyed(eq("TRAINING_IMPACT_ASSESSMENT_REQUIRED"), eq(productionHead), eq(null), anyString(), contains("is distributed to Production"),
+                eq("TRAINING_DOCUMENT_IMPACT_LINE"), eq(productionLine), eq("impact-required:" + productionLine), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
     }
 
     @Test
@@ -71,9 +71,9 @@ class TrainingImpactNoticesTest {
         int told = notices.blocking(List.of(productionLine));
 
         assertThat(told).isEqualTo(1);
-        verify(notifier).send(eq("TRAINING_IMPACT_ASSESSMENT_OVERDUE"), eq(productionHead), eq(null), eq("Training: assessment overdue"),
-                contains("approval of SOP.10500 - Cleaning of rooms (revision 01) cannot be completed"), eq("TRAINING_DOCUMENT_IMPACT_LINE"), eq(productionLine), eq("impact-overdue:" + productionLine));
-        verify(notifier, never()).send(eq("TRAINING_IMPACT_ASSESSMENT_REQUIRED"), any(), any(), anyString(), anyString(), anyString(), any(), anyString());
+        verify(notifier).sendKeyed(eq("TRAINING_IMPACT_ASSESSMENT_OVERDUE"), eq(productionHead), eq(null), eq("Training: assessment overdue"),
+                contains("approval of SOP.10500 - Cleaning of rooms (revision 01) cannot be completed"), eq("TRAINING_DOCUMENT_IMPACT_LINE"), eq(productionLine), eq("impact-overdue:" + productionLine), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+        verify(notifier, never()).sendKeyed(eq("TRAINING_IMPACT_ASSESSMENT_REQUIRED"), any(), any(), anyString(), anyString(), anyString(), any(), anyString(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
     }
 
     @Test
@@ -84,7 +84,7 @@ class TrainingImpactNoticesTest {
         assertThat(notices.required(List.of(unknown))).isZero();
         assertThat(notices.required(List.of())).isZero();
         assertThat(notices.blocking(null)).isZero();
-        verify(notifier, never()).send(anyString(), any(), any(), anyString(), anyString(), anyString(), any(), anyString());
+        verify(notifier, never()).sendKeyed(anyString(), any(), any(), anyString(), anyString(), anyString(), any(), anyString(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
     }
 
     @Test

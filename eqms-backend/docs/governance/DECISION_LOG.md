@@ -3347,3 +3347,83 @@ Changes of those two commits that had no entry here. Sources: the owner's reques
 - **Notification directory and lists (performance, approved by the requester).** Fewer database round trips and indexes; business rules, authorization and response shapes unchanged (NOTIFICATION_DIRECTORY_PERFORMANCE_2026_12_16_CHANGE_RECORD.md).
 - **Reported screen defects (15/12/2026).** Fixed without changing server rules: ACCESS_AND_NUMBERING_UI, FRONTEND_REQUEST_HANDLING, PREFERENCES_SEARCH, ROUTE_AND_FILTER_STATE and TRAINING_NOTIFICATION_SELECT_UI change records of 2026-12-15.
 - **Training end-to-end test fixes (15/12/2026):** TRAINING_E2E_FIXES_2026_12_15_CHANGE_RECORD.md.
+
+## TRAINING-ITEMS-3-17-2026-12-16 (owner: "các mục cần sửa, làm cho tôi 3-17"; built, checked on the isolated copy, not on DEV)
+
+Items 3–17 of the list of open points. For 4, 9 and 12, which were listed as needing a decision, the request is taken as agreement with the proposal made with the list.
+
+- **3** A person whose account is suspended cannot be recorded as present, also by a correction, on a session from the day of the suspension on; a session held before that day may still be recorded. Absent is allowed. When the day of the suspension is not known, present is refused.
+- **4 (decided)** The person who received a job assignment may return it with a reason. It goes back to Draft, the assignor is told, the reason is in the Audit Trail.
+- **5** Editing a session without a date keeps its day.
+- **6** A session with a day in the past is accepted only with a reason, which is in the Audit Trail.
+- **7** On a transfer review the Head of the receiving department is the closer and can open it.
+- **8** A requirement copy to a department without a Head is refused and nothing is written.
+- **9 (decided)** A supplementary training inherits the approved trainer exception of the training it completes and says from which one.
+- **10** A failed checklist part keeps the overall result failed until that part is passed.
+- **11** Adding a person who is already in the session is refused.
+- **12 (decided; changes the decision of 26/11 for these notices)** Invitations and the new job-return and equipment notices are in the recipient's language. Other notices are not in this scope.
+- **13** A queued e-mail is shown as "Queued", not "Sent".
+- **14** Two reminder runs cannot overlap.
+- **15** The Head of the department asked to prepare equipment is told.
+- **16** After the due day of the year, the annual plant requirement not yet effective is reminded every week until its year is over.
+- **17** A training review for return from absence can be raised by hand.
+
+Also changed while checking: the note "Account suspended: cannot sign" on the participant list was English only and is now in both languages.
+
+Evidence (16/12/2026): frontend type check without errors, 508 test files and 2909 tests passed; the related backend test selection passed, the whole backend suite was not run; screenshots of the isolated copy (kept local). Items 5, 8, 11 and 14 were checked through the API only. Change record: `validation/TRAINING_ITEMS_3_17_2026_12_16_CHANGE_RECORD.md`.
+
+## TRAINING-OPEN-POINTS-AFTER-3-17-2026-12-16 (PENDING; nothing below is decided or built)
+
+The proposals are proposals only, not decisions.
+
+**Forms (items 25-29)**
+- **25** APD.0011 also prints the refusal signature of an earlier round. Proposal: only the signatures of the current version; the history stays in the Audit Trail.
+- **26** The foot of APD.0009 still has a compliance sentence that the earlier decision B-10 called removed. Proposal: follow the original paper form.
+- **27** Spelling on APD.0009: "requirement o", "verison". Proposal: correct the template.
+- **28** The foot of APD.0009 has no training number although learners sign every page (SOP.0003 5.3.7). Proposal: add it.
+- **29** APD.0024 prints the form code in the header where the employee code is expected. Proposal: owner confirms what is meant before any change.
+
+**Found while checking items 3-17**
+- The Score column shows the last attempt (for example 100%) next to "Failed" when another checklist part is still failed. Proposal: name the part still failed.
+- A Head needs `training.job_assignment.view` and `manage` to close a transfer review. To be checked on DEV.
+- A test account with a job waiting has no `training.self.view` and can neither accept nor return it.
+- A manual reminder run takes about two minutes on the test data.
+- Without Redis the reminder button answers "already running".
+- Some notices are still English only (step assigned, session updated, requirement overdue, content approved and others).
+- Detail and export of the Audit Trail write the long action name ("Training Job Returned"); the list shows the short verb. Same as the other training actions.
+
+**Not checked**
+- Test cases of the earlier round: 27 passed in part, 11 without a result, 5 blocked (count taken before items 3-17, not reconciled since). Some test cases still describe the old behaviour.
+- The Training screens and the Permission Catalog on DEV after signing in.
+
+**For the owner or QA**
+- Assign the APD.0014 approval permission to the Head of QA.
+- Confirm "new employee = within 90 days" (the SOP gives no number).
+- Name a Head for each department that has none.
+
+**Release**
+- Items 1-24 are not on DEV. The changes of items 3-17 are not committed.
+
+## TRAINING-TEST-ROUND-2026-12-17 (owner: "Trừ phần 25-29, còn lại làm hết cho tôi"; built, tested, on DEV 2026-12-17; not a GMP approval)
+
+The points under "Found while checking items 3-17" in the section above are closed as follows. These are technical fixes and add no business rule.
+
+- A failed checklist part is named next to the result.
+- All Training notices have a Vietnamese text.
+- The manual reminder run takes 11 s instead of 111 s on the test data (permissions are remembered for one run only).
+- Without Redis the reminder button answers `TRAINING_REMINDERS_LOCK_UNAVAILABLE` (503) after about 10 s. The Redis timeout for the whole application is now 5 s (was 60 s).
+- Training actions in the Audit Trail detail and export use the short verb.
+- Also fixed: repeated React keys on detail screens; a too long text now gives a clear 400 message; 21 error codes had no screen message; two error codes showed the message of another code.
+
+DEV (read only): every department has an active Head. No Head of the test departments holds `training.job_assignment.view` and `manage`. No account with a job waiting lacks `training.self.view`. No permission was changed on DEV.
+
+**Still open (PENDING)**
+- Items 25-29 (forms) above.
+- Which real Heads get `training.job_assignment.view` and `manage`.
+- The owner assigns the APD.0014 approval permission to the Head of QA; no account holds it on DEV.
+- QA confirms "new employee = within 90 days".
+- APD.0108 has no field for the Head's own comment.
+- A suspended person is not set Absent automatically (Q-C2-2).
+- No "record attendance" reminder exists (TC-TR-1017); the periodic missing list includes other departments (A-13, TC-TR-1402); N-13 (TC-TR-1407); segregation of duties is not checked again when an account is reactivated (TC-TR-1415).
+
+Change record: `validation/TRAINING_TEST_ROUND_2026_12_17_CHANGE_RECORD.md`.

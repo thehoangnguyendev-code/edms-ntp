@@ -4,6 +4,10 @@ import { FormModal } from "@/components/ui/modal/FormModal";
 import { TrainingDateField } from "@/components/training/TrainingDateField";
 import { formatDate } from "@/utils/format";
 import { tr, trFormat } from "@/i18n";
+import { WarningBanner } from "@/components/ui/banner/WarningBanner";
+import { FormField } from "@/components/ui/form/responsiveForm";
+import { Textarea } from "@/components/training/trainingFields";
+import { isPastDay } from "@/features/training-activities/activities/components/trainingActivityPlanning";
 
 /** At most this many days in one repeat (the server refuses more). */
 export const MAX_REPEAT_DAYS = 20;
@@ -18,10 +22,12 @@ export function RepeatSessionDialog({ sessionNo, nextNo, busy, onClose, onSave }
   nextNo: number;
   busy: boolean;
   onClose: () => void;
-  onSave: (dates: string[]) => void;
+  onSave: (dates: string[], pastDateReason?: string) => void;
 }) {
   const [dates, setDates] = useState<string[]>([]);
   const [picking, setPicking] = useState("");
+  const [reason, setReason] = useState("");
+  const past = dates.some(isPastDay);
   const add = (iso: string) => {
     setPicking("");
     if (!iso || dates.includes(iso) || dates.length >= MAX_REPEAT_DAYS) return;
@@ -31,11 +37,11 @@ export function RepeatSessionDialog({ sessionNo, nextNo, busy, onClose, onSave }
     <FormModal
       isOpen
       onClose={onClose}
-      onConfirm={() => onSave(dates)}
+      onConfirm={() => onSave(dates, past ? reason.trim() : undefined)}
       title={trFormat("Repeat Session {no} on other days", { no: sessionNo })}
       description={tr("Each day becomes a new session with the same topics, mode, assessment, trainer, place, materials and test. Add the people of each new session afterwards.")}
       confirmText={dates.length > 0 ? trFormat("Add {count} sessions", { count: dates.length }) : tr("Add sessions")}
-      confirmDisabled={dates.length === 0}
+      confirmDisabled={dates.length === 0 || (past && !reason.trim())}
       isLoading={busy}
       dirty={dates.length > 0}
       size="md"
@@ -56,6 +62,12 @@ export function RepeatSessionDialog({ sessionNo, nextNo, busy, onClose, onSave }
               </li>
             ))}
           </ul>
+        )}
+        {past && (
+          <>
+            <WarningBanner variant="warning">{tr("A chosen day is in the past. A session already held can be recorded with a reason; the reason is kept in the Audit Trail.")}</WarningBanner>
+            <FormField label={tr("Reason for a past date")} required><Textarea rows={2} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} /></FormField>
+          </>
         )}
       </div>
     </FormModal>

@@ -41,7 +41,7 @@ export function SessionsSection({ cards, sources, canAdd, external, busy, canCop
   /** Shown in the dialog that adds a session: what adding it also does (the confirmed list opens again). */
   addNote?: string;
   /** Only for saved sessions (the screen of an activity): repeat a session on other days. */
-  onRepeat?: (key: string, dates: string[]) => Promise<boolean> | boolean;
+  onRepeat?: (key: string, dates: string[], pastDateReason?: string) => Promise<boolean> | boolean;
   cards: SessionCardData[];
   /** The sessions a new one can be copied from. `editForm` is the form with the day, for a session that is changed. */
   sources: (CopySource & { editForm?: CopySource["form"] })[];
@@ -151,7 +151,7 @@ export function SessionsSection({ cards, sources, canAdd, external, busy, canCop
           nextNo={Math.max(0, ...cards.map((c) => c.no)) + 1}
           busy={busy}
           onClose={() => setRepeating(null)}
-          onSave={async (dates) => { if (await onRepeat(repeating, dates)) setRepeating(null); }}
+          onSave={async (dates, reason) => { if (await onRepeat(repeating, dates, reason)) setRepeating(null); }}
         />
       )}
       <FormModal

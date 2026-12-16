@@ -90,7 +90,7 @@ describe("Invitations of a notified activity and Fill in from the record", () =>
     api.resendNotifications.mockResolvedValue({ ...notified });
     await open({ ...notified, invitations: { total: 5, sent: 3, failed: 2, notSent: 0, waiting: 0, startedAt: "2026-11-23T08:00:00Z" }, capabilities: { ...notified.capabilities, startBlockers: [], resendNotifications: true } });
 
-    expect(await screen.findByText(/Invitations: 3 of 5 e-mails sent/)).toBeTruthy();
+    expect(await screen.findByText(/Invitations: 3 of 5 e-mails queued/)).toBeTruthy();
     expect(screen.getByText(/2 failed/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Send again to those not reached" }));
     await waitFor(() => expect(api.resendNotifications).toHaveBeenCalledWith("a1"));
@@ -99,7 +99,7 @@ describe("Invitations of a notified activity and Fill in from the record", () =>
   it("offers no resend when everybody was reached, and offers Fill in from the record while preparing", async () => {
     await open({ ...notified, invitations: { total: 4, sent: 4, failed: 0, notSent: 0, waiting: 0, startedAt: "2026-11-23T08:00:00Z" }, capabilities: { ...notified.capabilities, startBlockers: [], resendNotifications: false } });
 
-    expect(await screen.findByText(/Invitations: 4 of 4 e-mails sent/)).toBeTruthy();
+    expect(await screen.findByText(/Invitations: 4 of 4 e-mails queued/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Send again to those not reached" })).toBeNull();
     expect(screen.getByRole("button", { name: "Fill in from the record" })).toBeTruthy();
   });
