@@ -3333,3 +3333,17 @@ Items 1, 2 and 18–24 of the list of open points after the Training test round.
 - **22 Days.** A date with no time is shown as dd/MM/yyyy.
 - **23 Reason typed when signing.** Keep as it is: the reason is in the Audit Trail.
 - **24 Refusals and limit.** An action refused by separation of duties is written as `WORKFLOW_ACCESS_DENIED` (in its own transaction, after the refused one is rolled back). Passing the retraining limit is written as `TRAINING_RETRAINING_LIMIT_PASSED`.
+
+## UI-AND-LISTS-2026-12-16 (recorded after the fact on 16/12/2026; built and committed in d00422d8 and 5dbd3b72; not a GMP approval)
+
+Changes of those two commits that had no entry here. Sources: the owner's requests, the commit messages and the change records named.
+
+- **Waiting tabs (owner).** Lists with work for a person have a "Waiting for me" tab; on it the person filter is the signed-in user and read-only, on the other tabs it starts at "All"; the year filter is removed where the owner asked. A number is shown only to the person the work waits for. "Waiting for me" also holds what was sent back to the person; Document Impact Assessment and Training Reviews have the tab.
+- **Pending My Review / Pending My Approval.** A revision is listed and counted only when it is the person's turn to sign.
+- **Page loading (owner).** General > Appearance has a setting for a progress bar in the header during navigation, for everyone after Save; existing installations keep the page loader (HEADER_NAVIGATION_LOADING_2026_12_16_CHANGE_RECORD.md).
+- **Relation Definitions** tab removed.
+- **Sidebar.** Guide lines are centred under the icon or dot in both layouts; in the two-level layout the icon column stays when the sidebar is collapsed.
+- **Display.** A pen icon stands for signatures; escaped characters that were shown as text are fixed.
+- **Notification directory and lists (performance, approved by the requester).** Fewer database round trips and indexes; business rules, authorization and response shapes unchanged (NOTIFICATION_DIRECTORY_PERFORMANCE_2026_12_16_CHANGE_RECORD.md).
+- **Reported screen defects (15/12/2026).** Fixed without changing server rules: ACCESS_AND_NUMBERING_UI, FRONTEND_REQUEST_HANDLING, PREFERENCES_SEARCH, ROUTE_AND_FILTER_STATE and TRAINING_NOTIFICATION_SELECT_UI change records of 2026-12-15.
+- **Training end-to-end test fixes (15/12/2026):** TRAINING_E2E_FIXES_2026_12_15_CHANGE_RECORD.md.
