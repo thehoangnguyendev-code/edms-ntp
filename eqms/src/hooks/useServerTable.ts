@@ -100,5 +100,7 @@ export function useServerTable<T>({ fetcher, defaultSortBy, defaultSortDirection
     };
     void load(); return () => { cancelled = true; controller.abort(); };
   }, [debouncedSearch, currentPage, itemsPerPage, sortConfig.key, sortConfig.direction, defaultSortBy, extraParamsSignature, refreshToken, fetcher, showToast]);
-  return { searchQuery, setSearchQuery, currentPage, setCurrentPage, itemsPerPage, setItemsPerPage, totalPages, totalItems, items, isLoading, isFetching, sortConfig, handleSort, reload };
+  // what the list asks the server for, without the page: an export asks for the same
+  const listParams = { ...extraParams, search: debouncedSearch.trim() || undefined, sortBy: sortConfig.key || defaultSortBy, sortDirection: sortConfig.direction };
+  return { listParams, searchQuery, setSearchQuery, currentPage, setCurrentPage, itemsPerPage, setItemsPerPage, totalPages, totalItems, items, isLoading, isFetching, sortConfig, handleSort, reload };
 }

@@ -30,6 +30,7 @@ import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr, trFormat } from "@/i18n";
 import { WaitingTabsFrame } from "@/components/ui/tabs/WaitingTabsFrame";
 import { onlineRecordApi, onlineRecordError, STATUS_LABEL, type OnlineRecordFilterOptions, type OnlineRecordRow } from "./onlineRecordApi";
+import { TableExportButton } from "@/components/ui/table/TableExportButton";
 
 /** The emerald text of a cell that opens something: the record, the document. */
 const LINK_CLASS = "text-left font-medium text-emerald-600 hover:text-emerald-700 hover:underline underline-offset-2 focus:outline-none focus-visible:underline";
@@ -86,19 +87,24 @@ export const OnlineRecordsView: React.FC = () => {
     return () => { active = false; };
   }, []);
 
+  // what the list is narrowed and sorted by, for the table and for its export
+  const listFilters = () => ({
+    search: debounced || undefined,
+    status: filters.status || undefined, myRole: filters.myRole || undefined, // an update on a record that is no longer used can still wait for a signature: the usage filter does not narrow what waits
+    usage: waiting.on ? undefined : filters.usage || undefined, ...waiting.params,
+    documentTypeId: filters.documentTypeId || undefined, departmentId: filters.departmentId || undefined,
+    approvedFrom: filters.approvedFrom ? toIsoDate(filters.approvedFrom) : undefined,
+    approvedTo: filters.approvedTo ? toIsoDate(filters.approvedTo) : undefined,
+    sortBy: sort.key, sortDirection: sort.direction,
+  });
+
   useEffect(() => {
     let active = true;
     setLoading(true);
     setError(null);
     onlineRecordApi
       .list({
-        page, limit, search: debounced || undefined,
-        status: filters.status || undefined, myRole: filters.myRole || undefined, // an update on a record that is no longer used can still wait for a signature: the usage filter does not narrow what waits
-        usage: waiting.on ? undefined : filters.usage || undefined, ...waiting.params,
-        documentTypeId: filters.documentTypeId || undefined, departmentId: filters.departmentId || undefined,
-        approvedFrom: filters.approvedFrom ? toIsoDate(filters.approvedFrom) : undefined,
-        approvedTo: filters.approvedTo ? toIsoDate(filters.approvedTo) : undefined,
-        sortBy: sort.key, sortDirection: sort.direction,
+        page, limit, ...listFilters(),
       })
       .then((result) => {
         if (!active) return;
@@ -209,7 +215,7 @@ export const OnlineRecordsView: React.FC = () => {
   return (
     <div className="flex h-full flex-col gap-4 md:gap-6">
       {loading && !hasLoaded && <FullPageLoading text={tr("Loading records...")} />}
-      <PageHeader title={tr("Online Records")} breadcrumbItems={onlineRecordsBreadcrumbs(navigateTo)} />
+      <PageHeader title={tr("Online Records")} breadcrumbItems={onlineRecordsBreadcrumbs(navigateTo)} actions={<TableExportButton dataset="online-records" title={tr("Online Records")} totalRecords={total} params={listFilters()} />} />
       <WaitingTabsFrame waiting={waiting} allLabel={tr("All Online Records")} ariaLabel={tr("Online Records")} idPrefix="online-records">
         <div className="flex flex-1 flex-col p-4 md:p-5">
           <div className="mb-4 flex w-full items-center gap-2 md:hidden">

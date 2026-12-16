@@ -40,6 +40,7 @@ import { useResetPageOnChange } from "@/hooks/useResetPageOnChange";
 import { tr, trFormat } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
+import { TableExportButton } from "@/components/ui/table/TableExportButton";
 
 type ResultModalState = {
   isOpen: boolean;
@@ -91,7 +92,7 @@ export const DocumentTypesView: React.FC = () => {
   });
   const { showToast } = useToast();
 
-  const {
+  const { listParams,
     searchQuery,
     setSearchQuery,
     currentPage,
@@ -237,8 +238,7 @@ export const DocumentTypesView: React.FC = () => {
       <PageHeader
         title={tr("Document Types")}
         breadcrumbItems={documentTypesAdmin(navigate)}
-        actions={
-          canManage ? (
+        actions={<><TableExportButton dataset="document-types" title={tr("Document Types")} totalRecords={totalItems} params={listParams} />{canManage ? (
             <Button
               size="sm"
               onClick={() => setShowAddModal(true)}
@@ -247,8 +247,7 @@ export const DocumentTypesView: React.FC = () => {
               <Plus className="h-4 w-4" />
               {tr("New Document Type")}
             </Button>
-          ) : undefined
-        }
+          ) : undefined}</>}
       />
 
       <div className="flex-1 flex flex-col min-h-0">

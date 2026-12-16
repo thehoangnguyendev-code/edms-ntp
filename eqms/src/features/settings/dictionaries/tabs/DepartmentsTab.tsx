@@ -38,6 +38,7 @@ import { useResetPageOnChange } from "@/hooks/useResetPageOnChange";
 import { tr, trFormat } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
+import { TableExportButton } from "@/components/ui/table/TableExportButton";
 
 export const DepartmentsTab = React.forwardRef<
   { openAddModal: () => void },
@@ -84,7 +85,7 @@ export const DepartmentsTab = React.forwardRef<
   >([]);
   const { showToast } = useToast();
 
-  const {
+  const { listParams,
     searchQuery,
     setSearchQuery,
     currentPage,
@@ -320,7 +321,7 @@ export const DepartmentsTab = React.forwardRef<
         </div>
 
 <ConfiguredDesktopFilters
-  trailing={<div className="hidden md:block">{deptControl}</div>}
+  trailing={<div className="hidden items-center gap-2 md:flex"><TableExportButton dataset="departments" title={tr("Departments")} totalRecords={totalItems} params={listParams} className="h-9" />{deptControl}</div>}
   search={
     <input
       aria-label={tr("Search")}

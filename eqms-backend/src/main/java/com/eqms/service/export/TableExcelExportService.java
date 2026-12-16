@@ -47,6 +47,25 @@ public class TableExcelExportService {
             case "Backups" -> "BACKUP";
             case "Backup_Rehearsals" -> "BACKUP_INSPECTION";
             case "Production_Restores" -> "BACKUP_RESTORE";
+            case "Uncontrolled_Copies" -> "UNCONTROLLED_COPY";
+            case "Scanned_Records" -> "EXECUTED_RECORD";
+            case "Online_Records" -> "ONLINE_RECORD";
+            case "Training_Sessions" -> "TRAINING_ACTIVITY";
+            case "Training_Gaps" -> "TRAINING_COMPLIANCE";
+            case "Training_Work_Suspensions" -> "TRAINING_WORK_SUSPENSION";
+            case "Time_Limited_Users" -> "TIME_LIMITED_USER_GRANT";
+            case "Logged_In_Users" -> "USER_SESSION";
+            case "Access_Review_Items" -> "ACCESS_REVIEW_CAMPAIGN";
+            case "Document_Impact_Assessments" -> "TRAINING_IMPACT_ASSESSMENT";
+            case "Training_Personnel_Reviews" -> "TRAINING_PERSONNEL_REVIEW";
+            case "Training_Tests" -> "TRAINING_ASSESSMENT";
+            case "Job_Descriptions" -> "TRAINING_JOB_ASSIGNMENT";
+            case "Document_Types" -> "DOCUMENT_TYPE";
+            case "Document_Sub_Types" -> "DOCUMENT_SUB_TYPE";
+            case "Departments" -> "DEPARTMENT";
+            case "Positions" -> "POSITION";
+            case "Business_Units" -> "BUSINESS_UNIT";
+            case "SoD_Violations" -> "SOD_CONSTRAINT";
             default -> "TABLE_EXPORT";
         };
     }

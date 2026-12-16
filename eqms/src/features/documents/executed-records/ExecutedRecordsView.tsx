@@ -30,6 +30,7 @@ import { executedRecordApi, type ExecutedRecord } from "@/features/documents/api
 import { RecordScanPreview } from "./RecordScanPreview";
 import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr } from "@/i18n";
+import { TableExportButton } from "@/components/ui/table/TableExportButton";
 
 
 
@@ -77,6 +78,17 @@ export const ExecutedRecordsView: React.FC = () => {
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
   useEntityChanged(["EXECUTED_RECORD"], reload, { debounceMs: 1200 });
 
+  // what the list is narrowed and sorted by, for the table and for its export
+  const listFilters = () => ({
+    search: debouncedSearch || undefined,
+    filledFrom: receivedFrom ? toIsoDate(receivedFrom) : undefined,
+    filledTo: receivedTo ? toIsoDate(receivedTo) : undefined,
+    recordedFrom: recordedFrom ? toIsoDate(recordedFrom) : undefined,
+    recordedTo: recordedTo ? toIsoDate(recordedTo) : undefined,
+    sortBy: sortConfig.key,
+    sortDirection: sortConfig.direction,
+  });
+
   useEffect(() => {
     let active = true;
     setLoading(true);
@@ -85,13 +97,7 @@ export const ExecutedRecordsView: React.FC = () => {
       .getExecutedRecords({
         page: currentPage,
         limit: itemsPerPage,
-        search: debouncedSearch || undefined,
-        filledFrom: receivedFrom ? toIsoDate(receivedFrom) : undefined,
-        filledTo: receivedTo ? toIsoDate(receivedTo) : undefined,
-        recordedFrom: recordedFrom ? toIsoDate(recordedFrom) : undefined,
-        recordedTo: recordedTo ? toIsoDate(recordedTo) : undefined,
-        sortBy: sortConfig.key,
-        sortDirection: sortConfig.direction,
+        ...listFilters(),
       })
       .then((page) => {
         if (!active) return;
@@ -300,7 +306,7 @@ export const ExecutedRecordsView: React.FC = () => {
     <div className="flex flex-col h-full gap-4 md:gap-6">
       {isInitialLoading && <FullPageLoading text="Loading records..." />}
 
-      <PageHeader title={tr("Scanned Records")} breadcrumbItems={executedRecordsBreadcrumbs(navigateTo)} />
+      <PageHeader title={tr("Scanned Records")} breadcrumbItems={executedRecordsBreadcrumbs(navigateTo)} actions={<TableExportButton dataset="executed-records" title={tr("Scanned Records")} totalRecords={totalItems} params={listFilters()} />} />
 
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm w-full overflow-hidden flex flex-col">
         <div className="p-4 md:p-5 flex-1 flex flex-col">

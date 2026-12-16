@@ -20,6 +20,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 import { formatDateTime } from "@/utils/format";
 import { tr, trFormat } from "@/i18n";
 import { DocumentStateMessage } from "@/components/ui/document-state/DocumentStateMessage";
+import { TableExportButton } from "@/components/ui/table/TableExportButton";
 
 type SeverityFilter = "ALL" | "BLOCK" | "WARN";
 
@@ -111,6 +112,8 @@ export const SodViolationReviewView: React.FC = () => {
 
   const shown = selectedRunId ? selectedRunViolations : violations;
   const selectedRun = history.find((run) => run.id === selectedRunId);
+  // the scan on screen: the opened one, else the one just made (the newest, on the first page of the history)
+  const shownRunId = selectedRunId ?? (historyPage === 1 ? history[0]?.id : undefined);
 
   const summary = useMemo(() => {
     const list = shown ?? [];
@@ -360,16 +363,14 @@ export const SodViolationReviewView: React.FC = () => {
       <PageHeader
         title={tr("SoD Violation Review")}
         breadcrumbItems={sodViolationReviewBreadcrumb(navigate)}
-        actions={
-          canView ? (
+        actions={<>{shown !== null && <TableExportButton dataset="sod-violations" title={tr("SoD Violations")} totalRecords={shown.length} params={{ scanId: shownRunId }} disabled={!shownRunId || loadingRun || scanning} />}{canView ? (
             <>
               <Button variant="default" size="sm" className="whitespace-nowrap gap-2" onClick={scan} disabled={scanning}>
                 {scanning ? <RefreshCw className="h-4 w-4 animate-spin" /> : <ScanSearch className="h-4 w-4" />}
                 {scanning ? tr("Scanning…") : tr("Scan Now")}
               </Button>
             </>
-          ) : undefined
-        }
+          ) : undefined}</>}
       />
 
       {!canView ? (

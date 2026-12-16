@@ -29,6 +29,7 @@ import { NewPersonnelReviewModal, emptyReviewForm, type NewReviewForm } from "./
 import { REVIEW_KIND_LABEL, REVIEW_STATUS_COLOR, REVIEW_STATUS_FILTER_LABEL, REVIEW_STATUS_LABEL } from "@/utils/labels/personnelReviewLabels";
 import { usePersonnelReviewServerTable } from "./usePersonnelReviewServerTable";
 import { tr, trFormat } from "@/i18n";
+import { TableExportButton } from "@/components/ui/table/TableExportButton";
 
 interface RowMenuProps {
   onView: () => void;
@@ -96,6 +97,7 @@ export const PersonnelReviewListView: React.FC = () => {
   const [cancelReason, setCancelReason] = useState("");
   const [isCancelSaving, setIsCancelSaving] = useState(false);
   const {
+    listParams,
     searchQuery,
     setSearchQuery,
     statusFilter,
@@ -222,16 +224,14 @@ export const PersonnelReviewListView: React.FC = () => {
       <PageHeader
         title={TRAINING_PAGES.reviews.title}
         breadcrumbItems={trainingBreadcrumbs(navigate, "reviews")}
-        actions={
-          canManage ? (
+        actions={<>{tab !== "alerts" && <TableExportButton dataset="personnel-reviews" title={TRAINING_PAGES.reviews.title} totalRecords={totalItems} params={listParams} />}{canManage ? (
             <div className="flex flex-wrap gap-2">
               <Button onClick={() => openNewReview(emptyReviewForm)} size="sm" className="whitespace-nowrap gap-2">
                 <IconPlus className="h-4 w-4" />
                 {tr("New Review")}
               </Button>
             </div>
-          ) : undefined
-        }
+          ) : undefined}</>}
       />
 
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">

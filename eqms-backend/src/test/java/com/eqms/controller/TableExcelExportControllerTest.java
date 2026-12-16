@@ -38,7 +38,7 @@ class TableExcelExportControllerTest {
         var session=mock(org.hibernate.Session.class);
         when(entityManager.unwrap(org.hibernate.Session.class)).thenReturn(session);
         when(session.getHibernateFlushMode()).thenReturn(org.hibernate.FlushMode.AUTO);
-        controller=new TableExcelExportController(new TableExcelExportService(current,audit,manager,entityManager),documents,revisions,copies,users,notifications,profiles,sets,audit,current,permissions,mock(com.eqms.repository.UserAccountRepository.class));
+        controller=new TableExcelExportController(new TableExcelExportService(current,audit,manager,entityManager),documents,revisions,copies,users,notifications,profiles,sets,audit,current,permissions,mock(com.eqms.repository.UserAccountRepository.class),mock(ListExportDatasets.class));
     }
     @Test void notificationsExportEveryPageAndForwardTheWholeQueryNotClientPagination() throws Exception {
         var row=mock(NotificationResponse.class);

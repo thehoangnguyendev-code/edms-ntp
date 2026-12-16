@@ -53,6 +53,7 @@ import {
 import { useUncontrolledCopyActions } from "./useUncontrolledCopyActions";
 import { SEARCH_DEBOUNCE_MS } from "@/config/search";
 import { tr, trFormat } from "@/i18n";
+import { TableExportButton } from "@/components/ui/table/TableExportButton";
 
 export type UncontrolledCopiesViewType = "all" | "ready" | "distributed";
 
@@ -224,27 +225,29 @@ export const UncontrolledCopiesView: React.FC<{
     setSelectedIds(new Set());
   }, [viewType]);
 
+  // what the list is narrowed and sorted by, for the table and for its export
+  const listFilters = () => ({
+    search: debouncedSearch.trim() || undefined,
+    status: VIEW_STATUS[viewType] ?? (statusFilter !== "ALL" ? statusFilter : undefined),
+    createdFrom: toIsoDate(createdFrom),
+    createdTo: toIsoDate(createdTo),
+    validFrom: toIsoDate(validFrom),
+    validTo: toIsoDate(validTo),
+    distributedFrom: toIsoDate(distributedFrom),
+    distributedTo: toIsoDate(distributedTo),
+    sortBy: sortConfig.key,
+    sortDirection: sortConfig.direction,
+  });
+
   useEffect(() => {
     let active = true;
     setLoading(true);
     setError("");
-    const status =
-      VIEW_STATUS[viewType] ??
-      (statusFilter !== "ALL" ? statusFilter : undefined);
     uncontrolledCopyApi
       .getUncontrolledCopies({
         page: currentPage,
         limit: itemsPerPage,
-        search: debouncedSearch.trim() || undefined,
-        status,
-        createdFrom: toIsoDate(createdFrom),
-        createdTo: toIsoDate(createdTo),
-        validFrom: toIsoDate(validFrom),
-        validTo: toIsoDate(validTo),
-        distributedFrom: toIsoDate(distributedFrom),
-        distributedTo: toIsoDate(distributedTo),
-        sortBy: sortConfig.key,
-        sortDirection: sortConfig.direction,
+        ...listFilters(),
       })
       .then((page) => {
         if (!active) return;
@@ -463,8 +466,7 @@ export const UncontrolledCopiesView: React.FC<{
       <PageHeader
         title={VIEW_TITLES[viewType]}
         breadcrumbItems={uncontrolledCopiesBreadcrumbs(navigateTo, viewType)}
-        actions={
-          selectedRows.length > 0 ? (
+        actions={<><TableExportButton dataset="uncontrolled-copies" title={VIEW_TITLES[viewType]} totalRecords={totalItems} params={listFilters()} />{selectedRows.length > 0 ? (
             <Button
               variant="outline"
               size="sm"
@@ -474,8 +476,7 @@ export const UncontrolledCopiesView: React.FC<{
               <IconShare3 className="h-4 w-4" />
                 {trFormat("Distribute Selected ({count})", { count: selectedRows.length })}
             </Button>
-          ) : undefined
-        }
+          ) : undefined}</>}
       />
 
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm w-full overflow-hidden flex flex-col">

@@ -28,6 +28,7 @@ import { statusColors } from "@/components/ui/badge/statusColors";
 import type { BadgeColor } from "@/components/ui/badge/Badge";
 import { StatGroup } from "@/components/ui/stat-card/StatCard";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
+import { TableExportButton } from "@/components/ui/table/TableExportButton";
 
 const STATUS_LABEL: Record<string, string> = localized({ MISSING: "Not trained", UPDATE_NEEDED: "New revision not trained", DUE: "Training due again", OK: "Trained" });
 const STATUS_COLOR = statusColors("MISSING", "UPDATE_NEEDED", "DUE", "OK") as Record<string, BadgeColor>;
@@ -224,7 +225,7 @@ export function ComplianceGapsTab({ departmentId, departmentFilter, registerPrin
         filters={filters}
         hasActiveFilters={hasFilterValue(table.searchQuery, status, fresh, rowId)}
         onClear={() => { setStatus(""); setFresh(""); setRowId(""); table.setSearchQuery(""); table.setCurrentPage(1); }}
-        customControl={control}
+        customControl={<div className="flex items-center gap-2"><TableExportButton dataset="training-gaps" title={tr("Training Gaps")} totalRecords={table.totalItems} params={table.listParams} />{control}</div>}
       >
       <div className="space-y-3">
       <Popover

@@ -1,6 +1,9 @@
 import { api } from '@/lib/api-client';
 
-export type TableExportDataset = 'documents' | 'revisions' | 'controlled-copies' | 'users' | 'notifications' | 'access-profiles' | 'permission-sets' | 'audit-trail';
+export type TableExportDataset = 'documents' | 'revisions' | 'controlled-copies' | 'users' | 'notifications' | 'access-profiles' | 'permission-sets' | 'audit-trail'
+  | 'uncontrolled-copies' | 'executed-records' | 'online-records' | 'training-activities' | 'training-gaps' | 'training-suspensions'
+  | 'time-limited-users' | 'logged-in-users' | 'sod-violations' | 'access-review-items' | 'impact-assessments' | 'personnel-reviews'
+  | 'training-assessments' | 'job-descriptions' | 'document-types' | 'document-sub-types' | 'departments' | 'positions' | 'business-units';
 
 export type TableExportFormat = 'xlsx' | 'csv';
 

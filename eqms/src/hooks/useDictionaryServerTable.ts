@@ -199,7 +199,10 @@ export function useDictionaryServerTable<T>({
     showToast,
   ]);
 
+  // what the list asks the server for, without the page: an export asks for the same
+  const listParams = { ...extraParams, search: debouncedSearch.trim() || undefined, sortBy: sortConfig.key || defaultSortBy, sortDirection: sortConfig.direction };
   return {
+    listParams,
     searchQuery,
     setSearchQuery,
     currentPage,

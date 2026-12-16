@@ -31,6 +31,7 @@ import { useDictionaryServerTable } from "@/hooks/useDictionaryServerTable";
 import type { TimeLimitedUserGrant } from "@/types/userManagement.types";
 import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { tr, trFormat } from "@/i18n";
+import { TableExportButton } from "@/components/ui/table/TableExportButton";
 
 const WINDOW_STATE_LABEL: Record<string, { label: string; color: "emerald" | "amber" | "slate" | "rose" }> = {
   PENDING: { label: "Pending", color: "amber" },
@@ -72,7 +73,7 @@ export const TimeLimitedUserListView: React.FC = () => {
   const [createdTo, setCreatedTo] = useViewState("TimeLimitedUserListView.createdTo", "");
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
 
-  const {
+  const { listParams,
     searchQuery, setSearchQuery, currentPage, setCurrentPage, itemsPerPage, setItemsPerPage,
     totalPages, totalItems, items, isLoading, sortConfig, handleSort, reload,
   } = useDictionaryServerTable<TimeLimitedUserGrant>({
@@ -181,8 +182,7 @@ export const TimeLimitedUserListView: React.FC = () => {
       <PageHeader
         title={tr("Time-Limited User")}
         breadcrumbItems={timeLimitedUsers(navigate)}
-        actions={
-          canEdit && (
+        actions={<><TableExportButton dataset="time-limited-users" title={tr("Time-Limited User")} totalRecords={totalItems} params={listParams} />{canEdit && (
             <Button
               size="sm"
               onClick={() => navigate(ROUTES.SECURITY.TIME_LIMITED_USERS_NEW)}
@@ -191,8 +191,7 @@ export const TimeLimitedUserListView: React.FC = () => {
               <Plus className="h-4 w-4" />
               {tr("New")}
             </Button>
-          )
-        }
+          )}</>}
       />
 
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm w-full overflow-hidden flex flex-col">

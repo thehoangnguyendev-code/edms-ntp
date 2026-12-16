@@ -27,37 +27,40 @@ public class TableExcelExportController {
     private final PermissionEvaluationService permissions;
     private final com.eqms.repository.UserAccountRepository userRepository;
 
+    private final ListExportDatasets lists;
+
     public TableExcelExportController(TableExcelExportService exports, DocumentService documents,
             RevisionService revisions, ControlledCopyService copies, UserManagementService users,
             NotificationService notifications, AccessProfileService profiles, PermissionSetService sets,
             AuditTrailService audit, CurrentUserService current, PermissionEvaluationService permissions,
-            com.eqms.repository.UserAccountRepository userRepository) {
+            com.eqms.repository.UserAccountRepository userRepository, ListExportDatasets lists) {
+        this.lists=lists;
         this.exports=exports; this.documents=documents; this.revisions=revisions; this.copies=copies;
         this.users=users; this.notifications=notifications; this.profiles=profiles; this.sets=sets;
         this.audit=audit; this.current=current; this.permissions=permissions;
         this.userRepository=userRepository;
     }
 
-    @GetMapping("/{dataset:documents|revisions|controlled-copies|users|notifications|audit-trail}")
+    @GetMapping("/{dataset:documents|revisions|controlled-copies|users|notifications|audit-trail|uncontrolled-copies|executed-records|online-records|training-activities|training-gaps|training-suspensions|time-limited-users|logged-in-users|impact-assessments|personnel-reviews|training-assessments|job-descriptions|document-types|document-sub-types|departments|positions|business-units}")
     public ResponseEntity<StreamingResponseBody> export(@PathVariable String dataset,
             @RequestParam Map<String,String> q) throws IOException {
         return generate(dataset, q);
     }
 
     /** Retains the network gate of the administration registers, separate from normal document work. */
-    @GetMapping("/{dataset:access-profiles|permission-sets}")
+    @GetMapping("/{dataset:access-profiles|permission-sets|sod-violations|access-review-items}")
     public ResponseEntity<StreamingResponseBody> exportAdministration(@PathVariable String dataset,
             @RequestParam Map<String,String> q) throws IOException {
         return generate(dataset, q);
     }
 
     /** The column names the file of this register can hold, so the person can choose which ones to export. */
-    @GetMapping("/{dataset:documents|revisions|controlled-copies|users|notifications}/columns")
+    @GetMapping("/{dataset:documents|revisions|controlled-copies|users|notifications|uncontrolled-copies|executed-records|online-records|training-activities|training-gaps|training-suspensions|time-limited-users|logged-in-users|impact-assessments|personnel-reviews|training-assessments|job-descriptions|document-types|document-sub-types|departments|positions|business-units}/columns")
     public Map<String,List<String>> columns(@PathVariable String dataset, @RequestParam Map<String,String> q) throws IOException {
         return Map.of("columns", columnNames(dataset, q));
     }
 
-    @GetMapping("/{dataset:access-profiles|permission-sets}/columns")
+    @GetMapping("/{dataset:access-profiles|permission-sets|sod-violations|access-review-items}/columns")
     public Map<String,List<String>> columnsAdministration(@PathVariable String dataset, @RequestParam Map<String,String> q) throws IOException {
         return Map.of("columns", columnNames(dataset, q));
     }
@@ -85,7 +88,7 @@ public class TableExcelExportController {
             case "access-profiles" -> "Access_Profiles";
             case "permission-sets" -> "Permission_Sets";
             case "audit-trail" -> "Audit_Trail";
-            default -> throw new IllegalArgumentException("Unknown table export");
+            default -> list(dataset).fileName();
         };
         return exports.generate(name, q, w -> write(dataset, q, w));
     }
@@ -171,8 +174,14 @@ public class TableExcelExportController {
                     more=page<=result.pagination().totalPages();
                 } while(more);
             }
-            default -> throw new IllegalArgumentException("Unknown table export");
+            default -> lists.write(list(dataset), q, w);
         }
+    }
+
+    private ListExportDatasets.Dataset list(String dataset) {
+        var found = lists.find(dataset);
+        if (found == null) throw new IllegalArgumentException("Unknown table export");
+        return found;
     }
 
     /** What the MFA column of the users export says: the methods that are on, and a note when MFA is required but not set up (same flags as the list). */

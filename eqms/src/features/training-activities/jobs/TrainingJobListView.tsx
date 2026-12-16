@@ -55,6 +55,7 @@ import { tr } from "@/i18n";
 import { useWaitingForMe } from "@/hooks/useWaitingForMe";
 import { statusColors } from "@/components/ui/badge/statusColors";
 import type { BadgeColor } from "@/components/ui/badge/Badge";
+import { TableExportButton } from "@/components/ui/table/TableExportButton";
 
 /** The one item of the Action menu: what is waiting on this job assignment. Every other status just opens it. */
 export const JOB_STATUS_LABEL: Record<string, string> = localized({
@@ -320,14 +321,12 @@ export function TrainingJobListView() {
       <PageHeader
         title={TRAINING_PAGES.jobs.title}
         breadcrumbItems={trainingBreadcrumbs(navigate, "jobs")}
-        actions={
-          canManage && tab === "assignments" ? (
+        actions={<>{tab === "assignments" && <TableExportButton dataset="job-descriptions" title={TRAINING_PAGES.jobs.title} totalRecords={table.totalItems} params={table.listParams} />}{canManage && tab === "assignments" ? (
             <Button size="sm" onClick={() => navigate("/training-management/job-assignments/new")}>
               <IconPlus className="mr-2 h-4 w-4" />
               {tr("New Job Assignment")}
             </Button>
-          ) : undefined
-        }
+          ) : undefined}</>}
       />
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <TabNav tabs={[TABS[0], { id: "waiting", label: tr("Waiting for me"), count: waiting.count }, TABS[1]]} activeTab={tab === "assignments" && waiting.on ? "waiting" : tab} onChange={(id) => { setTab(id === "waiting" ? "assignments" : id); waiting.select(id === "waiting"); }} variant="underline" ariaLabel={__ariaTr("Job assignments")} tabIdPrefix="jobs-tab" panelIdPrefix="jobs-panel" />

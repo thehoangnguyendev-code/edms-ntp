@@ -28,6 +28,7 @@ import { useDictionaryServerTable } from "@/hooks/useDictionaryServerTable";
 import type { LoggedInSession } from "@/types/userManagement.types";
 import { TableMarkup, TABLE_STYLES } from "@/components/ui/table/tablePrimitives";
 import { tr, trFormat } from "@/i18n";
+import { TableExportButton } from "@/components/ui/table/TableExportButton";
 
 /**
  * "Logged in Users" -- mirrors User Management's search/table/pagination UI exactly. All
@@ -64,7 +65,7 @@ export const LoggedInUsersView: React.FC = () => {
   const [lastActivityTo, setLastActivityTo] = useState("");
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
 
-  const {
+  const { listParams,
     searchQuery, setSearchQuery, currentPage, setCurrentPage, itemsPerPage, setItemsPerPage,
     totalPages, totalItems, items, isLoading, sortConfig, handleSort, reload,
   } = useDictionaryServerTable<LoggedInSession>({
@@ -174,7 +175,7 @@ export const LoggedInUsersView: React.FC = () => {
 
   return (
     <div className="space-y-6 w-full flex-1 flex flex-col">
-      <PageHeader title={tr("Logged in Users")} breadcrumbItems={loggedInUsers(navigate)} />
+      <PageHeader title={tr("Logged in Users")} breadcrumbItems={loggedInUsers(navigate)} actions={<TableExportButton dataset="logged-in-users" title={tr("Logged in Users")} totalRecords={totalItems} params={listParams} />} />
 
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm w-full overflow-hidden flex flex-col">
         {/* Filter Section */}

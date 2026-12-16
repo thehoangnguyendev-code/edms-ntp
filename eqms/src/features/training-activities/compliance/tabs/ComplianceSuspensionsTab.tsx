@@ -14,6 +14,7 @@ import { localized, when } from "@/utils/labels/trainingLabels";
 import { tr } from "@/i18n";
 import { statusColors } from "@/components/ui/badge/statusColors";
 import type { BadgeColor } from "@/components/ui/badge/Badge";
+import { TableExportButton } from "@/components/ui/table/TableExportButton";
 
 const STATUS_LABEL: Record<string, string> = localized({ OPEN: "Work suspended", CLEARED: "Cleared" });
 const STATUS_COLOR = statusColors("OPEN", "CLEARED") as Record<string, BadgeColor>;
@@ -73,7 +74,7 @@ export function ComplianceSuspensionsTab({ departmentId, departmentFilter }: { d
         onSearch={(v) => { table.setSearchQuery(v); table.setCurrentPage(1); }}
         filters={filters} dates={[]} hasActiveFilters={Boolean(status !== "OPEN" || table.searchQuery)}
         onClear={() => { setStatus("OPEN"); table.setSearchQuery(""); table.setCurrentPage(1); }}
-        customControl={control} framed={false} flush
+        customControl={<div className="flex items-center gap-2"><TableExportButton dataset="training-suspensions" title={tr("Work Suspensions")} totalRecords={table.totalItems} params={table.listParams} />{control}</div>} framed={false} flush
       >
         <DataTable
           rows={table.items} getRowKey={(s) => s.id} isLoading={table.isLoading}

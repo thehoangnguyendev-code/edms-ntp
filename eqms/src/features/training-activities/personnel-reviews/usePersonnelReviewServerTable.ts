@@ -73,6 +73,7 @@ export function usePersonnelReviewServerTable(active: boolean, waitingForMe = fa
     closerFilter,
     setCloserFilter,
     closerOptions,
+    listParams: table.listParams,
     searchQuery: table.searchQuery,
     setSearchQuery,
     statusFilter,

@@ -25,6 +25,7 @@ import { useWaitingForMe } from "@/hooks/useWaitingForMe";
 import { WaitingTabsFrame } from "@/components/ui/tabs/WaitingTabsFrame";
 import { statusColors } from "@/components/ui/badge/statusColors";
 import type { BadgeColor } from "@/components/ui/badge/Badge";
+import { TableExportButton } from "@/components/ui/table/TableExportButton";
 
 export const ASSESSMENT_STATUS_LABEL: Record<string, string> = localized({ DRAFT: "Draft", PENDING_APPROVAL: "Pending Approval", EFFECTIVE: "Effective", OBSOLETED: "Obsoleted" });
 export const ASSESSMENT_STATUS_COLOR = statusColors("DRAFT", "PENDING_APPROVAL", "EFFECTIVE", "OBSOLETED") as Record<string, BadgeColor>;
@@ -163,7 +164,7 @@ export function TrainingAssessmentListView() {
       <PageHeader
         title={TRAINING_PAGES.assessments.title}
         breadcrumbItems={trainingBreadcrumbs(navigate, "assessments")}
-        actions={canDesign ? <Button size="sm" onClick={() => navigate("/training-management/tests-library/new")}><IconPlus className="mr-2 h-4 w-4" />{tr("New Test")}</Button> : undefined}
+        actions={<><TableExportButton dataset="training-assessments" title={TRAINING_PAGES.assessments.title} totalRecords={table.totalItems} params={table.listParams} />{canDesign ? <Button size="sm" onClick={() => navigate("/training-management/tests-library/new")}><IconPlus className="mr-2 h-4 w-4" />{tr("New Test")}</Button> : undefined}</>}
       />
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       <WaitingTabsFrame waiting={waiting} allLabel={tr("All Training Tests")} ariaLabel={tr("Training Tests Library")} idPrefix="assessments">

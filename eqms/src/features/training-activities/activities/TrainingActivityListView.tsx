@@ -23,6 +23,7 @@ import { tr } from "@/i18n";
 import { WaitingTabsFrame } from "@/components/ui/tabs/WaitingTabsFrame";
 import { TRAINING_UNITS, TRAINING_UNIT_LABEL } from "@/features/training-activities/shared/trainingUnits";
 import { useWaitingForMe } from "@/hooks/useWaitingForMe";
+import { TableExportButton } from "@/components/ui/table/TableExportButton";
 
 const STATUSES = ["PLANNED", "PENDING_APPROVAL", "NOTIFIED", "IN_PROGRESS", "PENDING_QA_CONFIRMATION", "COMPLETED", "CANCELLED", "RESERVED"];
 
@@ -133,14 +134,12 @@ export function TrainingActivityListView() {
       <PageHeader
         title={TRAINING_PAGES.activities.title}
         breadcrumbItems={trainingBreadcrumbs(navigate, "activities")}
-        actions={
-          canOrganize ? (
+        actions={<><TableExportButton dataset="training-activities" title={TRAINING_PAGES.activities.title} totalRecords={table.totalItems} params={table.listParams} />{canOrganize ? (
             <Button size="sm" variant="default" onClick={() => navigate("/training-management/activities/new")}>
               <IconPlus className="mr-2 h-4 w-4" />
               {tr("New Training Activity")}
             </Button>
-          ) : undefined
-        }
+          ) : undefined}</>}
       />
       {error && table.items.length > 0 && (
         <p role="alert" className="text-sm text-red-700">

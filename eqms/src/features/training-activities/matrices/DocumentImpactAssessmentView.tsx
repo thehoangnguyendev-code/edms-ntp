@@ -28,6 +28,7 @@ import { tr, trFormat } from "@/i18n";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
 import { WaitingTabsFrame } from "@/components/ui/tabs/WaitingTabsFrame";
 import { useWaitingForMe } from "@/hooks/useWaitingForMe";
+import { TableExportButton } from "@/components/ui/table/TableExportButton";
 
 /** What is left to do on a line, in words; the server sends the machine value. */
 export const NEXT_ACTION_LABEL: Record<string, string> = {
@@ -189,7 +190,7 @@ function DocumentImpactAssessment({ ownDepartmentId, canSeeAll }: { ownDepartmen
 
   return (
     <div className="flex h-full w-full min-w-0 flex-1 flex-col gap-4 md:gap-6">
-      <PageHeader title={TRAINING_PAGES.documentImpactAssessment.title} breadcrumbItems={trainingBreadcrumbs(navigate, "documentImpactAssessment")} />
+      <PageHeader title={TRAINING_PAGES.documentImpactAssessment.title} breadcrumbItems={trainingBreadcrumbs(navigate, "documentImpactAssessment")} actions={<TableExportButton dataset="impact-assessments" title={TRAINING_PAGES.documentImpactAssessment.title} totalRecords={table.totalItems} params={table.listParams} />} />
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       <WaitingTabsFrame waiting={waiting} allLabel={tr("All Document Impact Assessments")} ariaLabel={tr("Document Impact Assessment")} idPrefix="impact-assessments">
       <ReportListToolbar framed={false}

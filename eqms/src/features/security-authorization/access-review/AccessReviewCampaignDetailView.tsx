@@ -49,6 +49,7 @@ import { tr } from "@/i18n";
 import { statusColor } from "@/components/ui/badge/statusColors";
 import { StatGroup } from "@/components/ui/stat-card/StatCard";
 import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
+import { TableExportButton } from "@/components/ui/table/TableExportButton";
 
 const DECISIONS: {
   value: AccessReviewItem["decision"];
@@ -595,8 +596,7 @@ const CampaignDetails = ({ id }: { id?: string }) => {
           navigate,
           "Access Review Details",
         )}
-        actions={
-          <>
+        actions={<><TableExportButton dataset="access-review-items" title={tr("Access Review Items")} totalRecords={itemTotal} params={{ campaignId: id, search: debouncedSearch || undefined, userStatus: userStatusFilter === "ALL" ? undefined : userStatusFilter, decision: decisionFilter === "ALL" ? undefined : decisionFilter, sortBy: sortKey, sortDir }} />{<>
             <Button
               variant="outline-emerald"
               size="sm"
@@ -630,8 +630,7 @@ const CampaignDetails = ({ id }: { id?: string }) => {
                 </Button>
               </>
             )}
-          </>
-        }
+          </>}</>}
       />
 
       <FormSection
