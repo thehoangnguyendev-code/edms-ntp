@@ -118,6 +118,7 @@ export function ComplianceSummaryTab({ departmentId, everyDepartment = false, de
             items={[
               { label: tr("Without a Work Position"), value: figure(shown.summary?.peopleWithoutPosition) },
               { label: tr("Department not in the dictionary"), value: figure(shown.summary?.peopleWithoutDepartment) },
+              { label: tr("Suspended (not counted)"), value: figure(shown.summary?.suspendedPeople) },
               { label: tr("Open reviews"), value: figure(shown.summary?.openReviews) },
               { label: tr("Beyond SOP window"), value: figure(shown.summary?.linesBeyondSopWindow) },
               { label: tr("Due in 14 days"), value: figure(shown.summary?.dueSoonActivities) },

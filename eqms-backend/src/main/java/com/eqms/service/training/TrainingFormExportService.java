@@ -81,8 +81,78 @@ public class TrainingFormExportService {
         this.blocks = blocks;
     }
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private TrainingFileService fileService;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.eqms.repository.UserAccountRepository userRepository;
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(TrainingFormExportService.class);
+
+    /**
+     * The final PDF of the job assignment with all its signatures (owner 2026-12-17): made once, kept with its SHA-256 and read back unchanged. Only an assignment that is Effective or was
+     * replaced has one. Whoever may see the assignment may see it; the file is the same for everyone.
+     */
+    @Transactional(noRollbackFor = RuntimeException.class)
+    public Map<String, Object> finalJobAssignment(UserAccount actor, UUID id) {
+        Map<String, Object> j = jobs.get(actor, id);
+        if (!Set.of("EFFECTIVE", "OBSOLETED").contains(text(j.get("status")))) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_FINAL_FORM_NOT_READY");
+        return finalFile(actor, id);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private TrainingPreviewMarking marking;
+
+    /**
+     * The form of the job assignment to look at in the tab: the final PDF once every signature is in, the form as it stands before that. A PDF made to be looked at carries the watermark of the
+     * preview settings for this viewer (the file that is exported or printed never does).
+     */
+    @Transactional(noRollbackFor = RuntimeException.class)
+    public Map<String, Object> viewJobAssignment(UserAccount actor, UUID id) {
+        Map<String, Object> j = jobs.get(actor, id);
+        boolean done = Set.of("EFFECTIVE", "OBSOLETED").contains(text(j.get("status")));
+        Map<String, Object> file = done ? finalFile(actor, id) : jobAssignment(actor, id, "pdf", false, null);
+        if (marking == null || !(file.get("bytes") instanceof byte[] bytes)) return file;
+        Map<String, Object> marked = new LinkedHashMap<>(file);
+        marked.put("bytes", marking.mark(bytes, actor));
+        return marked;
+    }
+
+    private Map<String, Object> finalFile(UserAccount actor, UUID id) {
+        if (fileService == null) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_FILE_UNAVAILABLE");
+        jdbc.queryForList("select id from training_job_assignments where id = ? for update", id);
+        Map<String, Object> row = jdbc.queryForList("select file_name, provider, stored_path, sha256 from training_job_assignment_files where assignment_id = ?", id).stream().findFirst().orElse(null);
+        if (row == null) {
+            Map<String, Object> made = jobAssignment(actor, id, "pdf", false, null);
+            String name = text(made.get("name")).isBlank() ? "APD.0024.pdf" : text(made.get("name"));
+            TrainingFileService.StoredFile stored = fileService.storeBytes((byte[]) made.get("bytes"), name, "training/job-assignments/" + id + "/final", Set.of("pdf"));
+            jdbc.update("insert into training_job_assignment_files(id, assignment_id, file_name, provider, stored_path, sha256, size_bytes, created_by) values (?,?,?,?,?,?,?,?)",
+                    UUID.randomUUID(), id, name, stored.provider(), stored.path(), stored.sha256(), stored.size(), actor.getId());
+            row = Map.of("file_name", name, "provider", stored.provider(), "stored_path", stored.path(), "sha256", stored.sha256());
+        }
+        byte[] bytes = fileService.readStored(text(row.get("provider")), text(row.get("stored_path")), text(row.get("sha256")));
+        return Map.of("bytes", bytes, "name", text(row.get("file_name")), "contentType", "application/pdf");
+    }
+
+    /** After the acceptance commits: the final PDF is made at once, away from the request. If it fails, the first person who opens the form makes it. */
+    @org.springframework.scheduling.annotation.Async("fileProcessingExecutor")
+    @org.springframework.transaction.event.TransactionalEventListener(phase = org.springframework.transaction.event.TransactionPhase.AFTER_COMMIT)
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW, noRollbackFor = RuntimeException.class)
+    public void onJobAccepted(com.eqms.event.TrainingJobAcceptedEvent event) {
+        try {
+            UserAccount actor = userRepository == null ? null : userRepository.findById(event.actorId()).orElse(null);
+            if (actor != null) finalFile(actor, event.assignmentId());
+        } catch (RuntimeException e) {
+            LOG.warn("The final PDF of job assignment {} was not made after acceptance; it is made when the form is first opened: {}", event.assignmentId(), e.toString());
+        }
+    }
+
     private static String text(Object value) {
         return value == null ? "" : String.valueOf(value);
+    }
+
+    /** A person named on the form (superior, subordinates, substitute): N/A when nobody is named, so a reader sees it was considered. A paper copy keeps the box empty to be written by hand. */
+    private static String namedOrNa(Object value, boolean paper) {
+        String t = text(value).trim();
+        return paper || !t.isEmpty() ? text(value) : "N/A";
     }
 
     private static String day(Object value) {
@@ -463,12 +533,17 @@ public class TrainingFormExportService {
 
     @SuppressWarnings("unchecked")
     private static String roleLines(Object roles, String fallback) {
+        return roleLines(roles, fallback, true);
+    }
+
+    /** One Work Position to a line. The department follows the name in brackets only where the form has no box of its own for the department. */
+    private static String roleLines(Object roles, String fallback, boolean withDepartment) {
         if (!(roles instanceof List<?> list) || list.isEmpty()) return fallback;
         List<String> lines = new ArrayList<>();
         for (Object o : list) {
             Map<String, Object> role = (Map<String, Object>) o;
             String dept = String.valueOf(role.get("department") == null ? "" : role.get("department"));
-            lines.add(role.get("name") + (dept.isBlank() ? "" : " (" + dept + ")"));
+            lines.add(role.get("name") + (!withDepartment || dept.isBlank() ? "" : " (" + dept + ")"));
         }
         return String.join("\n", lines);
     }
@@ -610,8 +685,8 @@ public class TrainingFormExportService {
                     .scalar("MATRIX_CODE_VERSION", matrix.isEmpty() ? "" : text(matrix.get("code")) + " v" + matrix.get("version_no")).scalar("JURISDICTION", text(j.get("jurisdiction")))
                     .scalar("ASSIGNOR_TITLE", paper ? "" : assignorLine(j, person))
                     .scalar("DEPARTMENT", text(j.get("departmentNames")).isBlank() ? text(j.get("departmentName")) : text(j.get("departmentNames")))
-                    .scalar("POSITION", roleLines(j.get("rolesAfter"), text(j.get("positionName")))).scalar("SUPERIOR", text(j.get("directSuperiorTitle")))
-                    .scalar("SUBORDINATES", text(j.get("subordinateTitles"))).scalar("SUBSTITUTE", text(j.get("substituteTitle")))
+                    .scalar("POSITION", roleLines(j.get("rolesAfter"), text(j.get("positionName")), false)).scalar("SUPERIOR", namedOrNa(j.get("directSuperiorTitle"), paper))
+                    .scalar("SUBORDINATES", namedOrNa(j.get("subordinateTitles"), paper)).scalar("SUBSTITUTE", namedOrNa(j.get("substituteTitle"), paper))
                     .scalar("CURRENT_POSITION", roleLines(j.get("rolesBefore"), text(j.get("previousPositionName")) + (previousDepartment.isEmpty() ? "" : " (" + previousDepartment + ")")))
                     .scalar("CHANGE_REASON", text(j.get("changeReason")))
                     .scalar("NEW_POSITION", roleLines(j.get("rolesAfter"), text(j.get("positionName")) + " (" + text(j.get("departmentName")) + ")"))
@@ -640,10 +715,10 @@ public class TrainingFormExportService {
                 XWPFTable first = find(doc, "Substitute in absence");
                 if (cellsText(first).contains("Department:")) {
                     setValueOf(first, "Department", text(j.get("departmentNames")).isBlank() ? text(j.get("departmentName")) : text(j.get("departmentNames")));
-                    setValueOf(first, "Position", roleLines(j.get("rolesAfter"), text(j.get("positionName"))));
-                    setValueOf(first, "direct superior", text(j.get("directSuperiorTitle")));
-                    setValueOf(first, "subordinates", text(j.get("subordinateTitles")));
-                    setValueOf(first, "Substitute", text(j.get("substituteTitle")));
+                    setValueOf(first, "Position", roleLines(j.get("rolesAfter"), text(j.get("positionName")), false));
+                    setValueOf(first, "direct superior", namedOrNa(j.get("directSuperiorTitle"), paper));
+                    setValueOf(first, "subordinates", namedOrNa(j.get("subordinateTitles"), paper));
+                    setValueOf(first, "Substitute", namedOrNa(j.get("substituteTitle"), paper));
                 }
             } else {
                 XWPFTable changed = find(doc, "Reason for change");
@@ -651,9 +726,9 @@ public class TrainingFormExportService {
                 setValueOf(changed, "Current position", roleLines(j.get("rolesBefore"), text(j.get("previousPositionName")) + (previousDepartment.isEmpty() ? "" : " (" + previousDepartment + ")")));
                 setValueOf(changed, "Reason for change", text(j.get("changeReason")));
                 setValueOf(changed, "New position", roleLines(j.get("rolesAfter"), text(j.get("positionName")) + " (" + text(j.get("departmentName")) + ")"));
-                setValueOf(changed, "direct superior", text(j.get("directSuperiorTitle")));
-                setValueOf(changed, "subordinates", text(j.get("subordinateTitles")));
-                setValueOf(changed, "Substitute", text(j.get("substituteTitle")));
+                setValueOf(changed, "direct superior", namedOrNa(j.get("directSuperiorTitle"), paper));
+                setValueOf(changed, "subordinates", namedOrNa(j.get("subordinateTitles"), paper));
+                setValueOf(changed, "Substitute", namedOrNa(j.get("substituteTitle"), paper));
             }
             // the jurisdiction: the first dotted line of the form carries the text, the second one is taken out
             XWPFParagraph heading = findParagraph(doc, "Jurisdiction");

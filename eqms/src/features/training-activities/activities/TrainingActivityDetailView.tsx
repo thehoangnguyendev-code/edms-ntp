@@ -336,7 +336,7 @@ function ActivityContent({ activityId, mode, workspaceSessionId }: {
 
   const loadGeneration = useRef(0);
   /** The remark the Head of unit types when confirming a self-reading list; read when the head signs, so the box is not controlled. */
-  const headRemarks = useRef("");
+  const [remarksDraft, setRemarksDraft] = useState<string | null>(null);
   // Whether the overview carries the people. It is a value, not the tab: moving between the tabs that do not need the people (General Information, Participants, Signatures, Audit Trail) asks the
   // server for exactly the same thing, so it must not load again (a second load made the participant tables load twice and flicker).
   const participantContext = !["overview", "participants", "audit", "signatures", "ws-prepare"].includes(tab) || dialog?.type === "supplementary";
@@ -1577,20 +1577,16 @@ function ActivityContent({ activityId, mode, workspaceSessionId }: {
       statusChange("Not sent", "Sent to QA", "Attendance list"),
     );
   // The head signs for the departments of which they are the head and that are ready (every person signed or was recorded as not having read)
-  // The remark of the head goes in its own box (printed in Remarks of APD.0108; empty prints N/A); the ref is declared with the other refs at the top.
-  const verifySelfReading = () => {
-    headRemarks.current = "";
+  // The remark of the head goes in its own dialog first (printed in Remarks of APD.0108; empty prints N/A), then the electronic signature.
+  const verifySelfReading = () => setRemarksDraft("");
+  const signVerifySelfReading = (remarks: string) =>
     signAction(
       "Verify self-reading",
       "TRAINING_READ_VERIFIED",
       "Self-reading Verified",
-      (t, reason) => trainingActivitiesApi.verifySelfReading(activity.id, t, reason, headRemarks.current),
+      (t, reason) => trainingActivitiesApi.verifySelfReading(activity.id, t, reason, remarks),
       statusChange("Read and understood", "Verified", `Self-reading of ${myWaitingDepartments.map((d) => d.departmentName).join(", ")}`),
-      <FormField label={tr("Remarks of the Head of unit (optional)")} hint={tr("Printed in the box Remarks of the form. When left empty the form prints N/A.")}>
-        <Textarea rows={3} maxLength={1000} defaultValue="" onChange={(e) => { headRemarks.current = e.target.value; }} />
-      </FormField>,
     );
-  };
   if (workspace && !stepSettled && wsSession) {
     setStepSettled(true);
     setTab((wsSteps.find((x) => !x.done) ?? wsSteps[wsSteps.length - 1]).id);
@@ -1674,7 +1670,6 @@ function ActivityContent({ activityId, mode, workspaceSessionId }: {
           scoped={wsScoped}
           session={wsSession}
           caps={caps}
-          onPostpone={() => setDialog({ type: "postpone", session: wsSession })}
           onChanged={refreshActivity}
           onPending={setPrepPending}
         />
@@ -1940,6 +1935,25 @@ function ActivityContent({ activityId, mode, workspaceSessionId }: {
   );
   return (
     <>
+      {remarksDraft !== null && (
+        <FormModal
+          isOpen
+          onClose={() => setRemarksDraft(null)}
+          title={tr("Remarks of the Head of unit")}
+          description={tr("Printed in the box Remarks of the form. When left empty the form prints N/A.")}
+          confirmText={tr("Continue to sign")}
+          size="md"
+          onConfirm={() => {
+            const remarks = remarksDraft.trim();
+            setRemarksDraft(null);
+            signVerifySelfReading(remarks);
+          }}
+        >
+          <FormField label={tr("Remarks (optional)")}>
+            <Textarea rows={4} maxLength={1000} value={remarksDraft} onChange={(e) => setRemarksDraft(e.target.value)} />
+          </FormField>
+        </FormModal>
+      )}
       {completionDraft && (
         <FormModal
           isOpen
@@ -2027,6 +2041,12 @@ function ActivityContent({ activityId, mode, workspaceSessionId }: {
           }}
           headerActions={(
             <>
+              {/* A session that has not started can still be moved to another day; once the first attendance is taken it can only be cancelled */}
+              {wsSession && sessionNotStarted(wsSession) && caps?.adjustPlan && (
+                <Button size="sm" variant="outline-emerald" onClick={() => setDialog({ type: "postpone", session: wsSession })}>
+                  {tr("Postpone")}
+                </Button>
+              )}
               {!readingOnly && <AttendanceListExport activityId={activity.id} trainingNumber={activity.trainingNumber} />}
               {/* APD.0108 is the record of the self-reading signed in the system (no paper print, no copy number): one list for each department of the session, each saved as its own file under the name the server gives it */}
               {wsSession?.method === "SELF_READING" && sessionStarted(wsSession) && (
@@ -2086,7 +2106,7 @@ function ActivityContent({ activityId, mode, workspaceSessionId }: {
               {mode !== "confirm" && mode !== "conduct" && mode !== "prepare" ? cancelButton : null}
             </>
           }
-          repeatFooterInHeader={mode === "confirm" || mode === "conduct" || mode === "prepare" || mode === "approve"}
+          repeatFooterInHeader={mode === "confirm" || mode === "prepare" || mode === "approve"}
         >
           {/* The space below is only there when a notice is: an empty box still left a gap above the first field. */}
           <div className="[&:has(*:not(:empty))]:mb-4">{notices}</div>

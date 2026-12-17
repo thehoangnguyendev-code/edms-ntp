@@ -84,8 +84,8 @@ describe("Conduct Training of a training in progress", () => {
     expect(screen.queryByText(/of 2 present/)).toBeNull();
     expect(screen.queryByText("PAPER BLOCK")).toBeNull();
     expect(screen.queryByText("PREPARATION BLOCK")).toBeNull();
-    // one button for each session, in the foot of the page and beside the title
-    expect(screen.getAllByRole("button", { name: "Open Workspace: session 1" }).length).toBe(2);
+    // one button for each session, in the foot of the page only: the header carries Back alone
+    expect(screen.getAllByRole("button", { name: "Open Workspace: session 1" }).length).toBe(1);
   });
 
   it("lists the participants without the actions of attendance and results, and without typing results from paper", async () => {

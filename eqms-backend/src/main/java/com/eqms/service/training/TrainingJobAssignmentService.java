@@ -40,6 +40,9 @@ public class TrainingJobAssignmentService {
     private final UserAccountRepository users;
     private final TrainingNotifier notifier;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private org.springframework.context.ApplicationEventPublisher events;
+
     public TrainingJobAssignmentService(JdbcTemplate jdbc, TrainingAccess access, TrainingApprovalService approvals, ElectronicSignatureService signatures,
                                         AuditTrailService audit, UserAccountRepository users, TrainingNotifier notifier, TrainingShadow shadow) {
         this.jdbc = jdbc;
@@ -597,6 +600,8 @@ public class TrainingJobAssignmentService {
             jdbc.update("insert into training_person_positions(id, person_user_id, position_id, department_id, source, created_by) values (?,?,?,?, 'JOB_ASSIGNMENT', ?)", UUID.randomUUID(), actor.getId(), role.get("job_role_id"), role.get("department_id"), actor.getId());
         }
         audit.logAs(actor, TYPE, auditCode(id), id, "TRAINING_JOB_ACCEPTED", "PENDING_RECEIVER", "EFFECTIVE", "Assignment accepted");
+        // every signature is in: the final PDF of the form is made after this commits (a failure there is made good when the form is first opened)
+        if (events != null) events.publishEvent(new com.eqms.event.TrainingJobAcceptedEvent(id, actor.getId()));
         if (j.get("assignor_user_id") != null) {
             users.findById((UUID) j.get("assignor_user_id")).ifPresent(assignor -> notifier.sendKeyed("TRAINING_JOB_ACCEPTED", assignor, actor, "Training: job assignment accepted",
                     actor.getFullName() + " accepted the job assignment.", TYPE, id, null, null, null, TrainingVi.of("Đào tạo: bản giao việc đã được nhận", actor.getFullName() + " đã nhận bản giao việc.")));

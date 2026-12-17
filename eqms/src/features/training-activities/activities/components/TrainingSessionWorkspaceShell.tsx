@@ -50,11 +50,9 @@ function RateBar({ rate }: { rate: WorkspaceRate }) {
   const value = rate.percent ?? 0;
   return (
     <div className="min-w-0">
-      <div className="flex items-baseline justify-between gap-2 text-xs">
+      <div className="flex items-baseline justify-between gap-3 text-xs">
         <span className="font-semibold text-slate-800">{rate.label}</span>
-        <span className="text-slate-500">
-          {rate.detail} · <span className="font-semibold text-slate-900">{rate.percent == null ? "—" : `${rate.percent}%`}</span>
-        </span>
+        <span className="shrink-0 text-sm font-semibold text-slate-900">{rate.percent == null ? "—" : `${rate.percent}%`}</span>
       </div>
       <div
         className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-200"
@@ -71,6 +69,7 @@ function RateBar({ rate }: { rate: WorkspaceRate }) {
           transition={{ type: "spring", stiffness: 120, damping: 20 }}
         />
       </div>
+      <p className="mt-1 text-xs text-slate-500">{rate.detail}</p>
     </div>
   );
 }
@@ -216,7 +215,7 @@ export function TrainingSessionWorkspaceShell({
             </dl>
           </div>
 
-          <aside className="flex flex-col gap-4 rounded-lg bg-slate-50 p-4" aria-label={tr("Figures of the session")}>
+          <aside className="flex flex-col gap-4 self-start rounded-lg bg-slate-50 p-4" aria-label={tr("Figures of the session")}>
             <div>
               <div className="flex items-baseline justify-between text-xs">
                 <span className="font-semibold text-slate-800">{tr("Progress")}</span>
@@ -240,14 +239,16 @@ export function TrainingSessionWorkspaceShell({
             {rates.map((r) => (
               <RateBar key={r.label} rate={r} />
             ))}
-            <ul className="grid grid-cols-2 gap-2 border-t border-slate-200 pt-3">
+            <ul className="grid grid-cols-2 gap-x-3 gap-y-2 border-t border-slate-200 pt-3">
               {stats.map((s) => {
                 const StatIcon = s.icon;
                 return (
-                  <li key={s.label} className="flex items-center gap-2 text-sm text-slate-600">
-                    <StatIcon className={cn("h-4 w-4 shrink-0", TONE[s.tone])} />
-                    <span className="text-base font-semibold leading-none text-slate-900">{s.value}</span>
-                    <span className="truncate">{s.label}</span>
+                  <li key={s.label} className="flex min-w-0 items-start gap-2 text-sm text-slate-600">
+                    <StatIcon className={cn("mt-0.5 h-4 w-4 shrink-0", TONE[s.tone])} />
+                    <span className="min-w-0 break-words leading-snug">
+                      <span className="mr-1 text-base font-semibold text-slate-900">{s.value}</span>
+                      {s.label}
+                    </span>
                   </li>
                 );
               })}

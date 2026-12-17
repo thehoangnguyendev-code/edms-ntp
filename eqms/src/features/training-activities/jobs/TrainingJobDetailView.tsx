@@ -57,6 +57,7 @@ import { useTrainingBack } from "@/features/training-activities/shared/useTraini
 import { TableMarkup } from "@/components/ui/table/tablePrimitives";
 import { tr, trFormat } from "@/i18n";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
+import { DocumentPdfViewer } from "@/components/document-viewer/DocumentPdfViewer";
 import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { useDenyAccess } from "@/components/ui/document-state/PageAccess";
 
@@ -95,6 +96,55 @@ function DutiesTable({ duties }: { duties: TrainingJobDuty[] }) {
           ))}
         </TableMarkup.Body>
       </TableMarkup.Root>
+    </div>
+  );
+}
+
+/**
+ * The form APD.0024 of the assignment. Once the employee has accepted, every signature is in and the final PDF (made by the system and kept unchanged) is shown here; before that the form can be
+ * previewed as it stands, exported, or printed for signing by hand. The final PDF is shown without download or print buttons of its own: the Export button at the foot gives the file.
+ */
+function JobFormTab({ job, canPaper }: { job: TrainingJobDetail; canPaper: boolean }) {
+  const final = job.status === "EFFECTIVE" || job.status === "OBSOLETED";
+  const [url, setUrl] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const show = useCallback(async () => {
+    setBusy(true);
+    setError("");
+    try {
+      const file = await trainingFormsApi.jobAssignmentView(job.id);
+      setUrl((old) => {
+        if (old) URL.revokeObjectURL(old);
+        return URL.createObjectURL(file);
+      });
+    } catch (e) {
+      setError(trainingError(e));
+    } finally {
+      setBusy(false);
+    }
+  }, [final, job.id]);
+  useEffect(() => {
+    if (final) void show();
+  }, [final, show]);
+  useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
+  return (
+    <div className="space-y-4">
+      {!final && (
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <Button size="sm" variant="outline-emerald" className="whitespace-nowrap" loading={busy} onClick={() => void show()}>
+            {tr("Preview the form")}
+          </Button>
+          {canPaper && (
+            <PaperPrintButton
+              items={[{ key: job.id, load: (format, reason) => trainingFormsApi.jobAssignmentPaper(job.id, format, reason) }]}
+            />
+          )}
+        </div>
+      )}
+      {error && <WarningBanner variant="error" title={tr("The form cannot be shown")} description={error} />}
+      {busy && !url && <SectionLoading />}
+      {url && <DocumentPdfViewer fileUrl={url} forceHideDownloadAndPrint allowContextMenu={false} height="75vh" minHeight="560px" />}
     </div>
   );
 }
@@ -197,6 +247,7 @@ export function TrainingJobDetailView() {
     { id: "duties", label: "Duties", count: duties.length },
     { id: "matrix", label: tr("Matrix Check") },
     { id: "signatures", label: tr("Signatures") },
+    { id: "form", label: tr("Job Assignment Form") },
     { id: "audit", label: tr("Audit Trail") },
   ];
   const eligibility = job.eligibility;
@@ -289,13 +340,12 @@ export function TrainingJobDetailView() {
           {tr("Cancel")}
         </Button>
       )}
-      {editable && (
+      {editable && dirty && (
         <Button
           size="sm"
           variant="outline-emerald"
           className="whitespace-nowrap"
           loading={busy}
-          disabled={!dirty}
           onClick={() =>
             void run(
               () => trainingJobsApi.update(job.id, body()),
@@ -375,22 +425,8 @@ export function TrainingJobDetailView() {
           {tr("Accept")}
         </Button>
       )}
-      {caps.cancel && (
-        <PaperPrintButton
-          items={[
-            {
-              key: job.id,
-              load: (format, reason) =>
-                trainingFormsApi.jobAssignmentPaper(job.id, format, reason),
-            },
-          ]}
-        />
-      )}
       {job.status !== "CANCELLED" && (
-        <FormDownloadButtons
-          label={tr("The job assignment")}
-          load={(format) => trainingFormsApi.jobAssignment(job.id, format)}
-        />
+        <FormDownloadButtons label={tr("The job assignment")} load={(format) => trainingFormsApi.jobAssignment(job.id, format)} />
       )}
       <span ref={setCopySlot} className="contents" />
     </>
@@ -650,6 +686,8 @@ export function TrainingJobDetailView() {
         )}
 
         {tab === "signatures" && <SignatureFields records={signatureRecords} />}
+
+        {tab === "form" && <JobFormTab job={job} canPaper={Boolean(caps.cancel)} />}
 
         {tab === "audit" && (
           <AuditTrailTab

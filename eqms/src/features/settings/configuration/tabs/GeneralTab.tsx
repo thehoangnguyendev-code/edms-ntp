@@ -499,8 +499,19 @@ export const GeneralTab: React.FC<GeneralTabProps> = ({ config, onChange, onVali
                     { label: tr('Tiles with a drop zone'), value: 'TILES' },
                   ]}
                 />
+                <Select
+                  label={tr("Session cards")}
+                  value={config.appearance?.sessionCardLayout ?? 'CALENDAR'}
+                  enableSearch={false}
+                  onChange={(val) => handleAppearanceChange('sessionCardLayout', val)}
+                  options={[
+                    { label: tr('Calendar and readiness bar'), value: 'CALENDAR' },
+                    { label: tr('Session number on a rail'), value: 'RAIL' },
+                  ]}
+                />
               </div>
               <FieldHint className="mt-1">{tr("How training materials are shown. Table is a list with actions on each row; Tiles is a drop zone with a card per material. Applies to everyone after Save.")}</FieldHint>
+              <FieldHint className="mt-1">{tr("How the sessions of a training are drawn. Calendar and readiness bar shows the day as a small calendar and a bar of what the session has (people, materials, test); Session number on a rail shows the number of the session at the left with its facts in a grid. Applies to everyone after Save.")}</FieldHint>
             </div>
             <div className="border-t border-slate-200 pt-6">
               <h3 className="mb-3 text-sm font-semibold text-slate-900">{tr("Knowledge Base")}</h3>

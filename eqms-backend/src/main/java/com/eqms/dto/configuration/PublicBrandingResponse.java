@@ -26,6 +26,8 @@ public record PublicBrandingResponse(
         int toastShadow,
         /** How the materials of a training are drawn: TABLE or TILES (TABLE when the administrator set nothing). */
         String trainingMaterialsLayout,
+        /** How the sessions of a training are drawn as cards: CALENDAR (a small calendar with the readiness bar) or RAIL (the session number on a rail with its facts); CALENDAR when the administrator set nothing. */
+        String sessionCardLayout,
         /** How the folders of the Knowledge Base are named: FULL (the name) or ABBREVIATION (the short form); FULL when the administrator set nothing. */
         String knowledgeFolderNames,
         /** How the folders are named in the sidebar of the Knowledge Base: FULL or ABBREVIATION; follows knowledgeFolderNames when the administrator set nothing for the sidebar. */

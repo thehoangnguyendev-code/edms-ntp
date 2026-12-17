@@ -149,6 +149,7 @@
   {"page":"config-general","tab":"appearance","tabLabel":"Appearance","label":"Assistant Screen Scan","vi":"Trợ lý đọc màn hình"},
   {"page":"config-general","tab":"module-display","tabLabel":"Module Display","label":"Module Display","vi":"Hiển thị module"},
   {"page":"config-general","tab":"module-display","tabLabel":"Module Display","label":"Training Materials layout","vi":"Bố cục tài liệu đào tạo"},
+  {"page":"config-general","tab":"module-display","tabLabel":"Module Display","label":"Session cards","vi":"Thẻ buổi đào tạo"},
   {"page":"config-general","tab":"module-display","tabLabel":"Module Display","label":"Folder names in the layout","vi":"Tên thư mục trong bố cục"},
   {"page":"config-general","tab":"module-display","tabLabel":"Module Display","label":"Folder names in the sidebar","vi":"Tên thư mục trong thanh bên"},
   {"page":"config-general","tab":"module-display","tabLabel":"Module Display","label":"Open the Knowledge Base in a new browser tab","vi":"Mở Cơ sở kiến thức trong tab trình duyệt mới"},

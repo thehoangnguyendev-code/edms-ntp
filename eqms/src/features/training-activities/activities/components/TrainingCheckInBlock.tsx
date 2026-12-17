@@ -167,11 +167,7 @@ export function TrainingCheckInBlock({
               <div className="lg:text-center">{codeBlock}</div>
             </div>
           }
-          closed={
-            <p className="text-xs text-slate-500">
-              {tr("Open the check-in and show the code to the room. Each trainee enters it on their own phone or computer and signs with their password. Anyone without a device is marked in the quick roll-call.")}
-            </p>
-          }
+          closed={null}
         />
         <div className="rounded-lg bg-slate-50 p-3">
           <div className="flex items-baseline justify-between gap-2">
@@ -210,7 +206,6 @@ export function TrainingCheckInBlock({
           )}
           {footer}
         </div>
-        {footer && <p className="hidden text-xs text-slate-500 lg:block">{tr("Mark the whole room at once and sign one time, for people without a device.")}</p>}
       </div>
       {qrOpen && open && (
         <Drawer

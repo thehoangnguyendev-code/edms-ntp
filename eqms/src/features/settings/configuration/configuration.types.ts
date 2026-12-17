@@ -79,6 +79,7 @@ export interface AppearanceSettings {
   loginSplitFrame?: import('@/api/branding').LoginSplitFrame;
   /** How the materials of a training are drawn on every Training screen: a table (default) or tiles. */
   trainingMaterialsLayout?: 'TABLE' | 'TILES';
+  sessionCardLayout?: 'CALENDAR' | 'RAIL';
   /** The Audit Trail tab of a record (document, revision, copy, training ...): a table (default) or a vertical timeline. Not the Audit Trail module. */
   auditTabView?: 'TABLE' | 'TIMELINE';
   /** How the Notifications page of every person is drawn: priority tabs or a timeline (TABS when nothing was set). */

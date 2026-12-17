@@ -539,7 +539,7 @@ export interface TrainingComplianceSummary {
   required: number; ok: number; missing: number; updateNeeded: number; due: number; people: number; percentTrained: number | null; hasEffectiveMatrix: boolean;
   /** The effective matrix the figures are measured against, and the moment the server counted them. */ matrixVersionNo?: number; matrixEffectiveAt?: string | null; generatedAt?: string;
   /** The same figures for each Work Position of the matrix. */ positions?: TrainingComplianceSummaryPosition[];
-  peopleWithoutPosition: number; /** People whose department is not one of the dictionary: they are in no list of a department. */ peopleWithoutDepartment?: number; overdueActivities: number; dueSoonActivities: number; linesBeyondSopWindow?: number; openReviews?: number; /** New employees, and those of them who still miss a training. */ newEmployees?: number; newEmployeesWithGaps?: number;
+  peopleWithoutPosition: number; /** People whose account is Suspended: not in the figures, no make-up training until the account is Active. */ suspendedPeople?: number; /** People whose department is not one of the dictionary: they are in no list of a department. */ peopleWithoutDepartment?: number; overdueActivities: number; dueSoonActivities: number; linesBeyondSopWindow?: number; openReviews?: number; /** New employees, and those of them who still miss a training. */ newEmployees?: number; newEmployeesWithGaps?: number;
 }
 export interface TrainingComplianceSummaryPosition { id: string; /** Given when every department is counted. */ departmentName?: string; name: string; people: number; required: number; ok: number; missing: number; updateNeeded: number; due: number; percentTrained: number | null }
 export interface TrainingGapTraining { id: string; code?: string | null; title: string; people: number; missing: number; updateNeeded: number; due: number }
@@ -621,6 +621,8 @@ export const trainingFormsApi = {
   jobAssignmentPaper: (id: string, format: TrainingFormFormat, reason?: string) => trainingPaperForm(`/training/job-assignments/${id}/paper`, format, reason),
   requirement: (id: string, format: TrainingFormFormat) => trainingForm(`/training/requirements/${id}/export`, format),
   jobAssignment: (id: string, format: TrainingFormFormat) => trainingForm(`/training/job-assignments/${id}/export`, format),
+  /** The form to look at in the tab: the final PDF with every signature once the employee has accepted, the form as it stands before; carries the watermark of the preview settings. */
+  jobAssignmentView: (id: string) => trainingForm(`/training/job-assignments/${id}/form-view`, "pdf"),
 };
 
 export const trainingPaperApi = {
@@ -1443,6 +1445,7 @@ const ERROR_TEXT: Record<string, string> = {
   TRAINING_EXAM_NOT_WORD: "The exam of this activity is a PDF file: only the PDF copies can be made.",
   TRAINING_ASSESSMENT_TITLE_REQUIRED: "Give the assessment a title.",
   TRAINING_NO_ANNOUNCED_ABSENCE: "No one of this session has an announced absence to record.",
+  TRAINING_FINAL_FORM_NOT_READY: "The final PDF is made when the employee accepts the job assignment.",
   TRAINING_REMARKS_TOO_LONG: "The remark is longer than 1000 characters. Shorten it.",
   TRAINING_ASSESSMENT_ITEMS_REQUIRED: "Add at least one question or line.",
   TRAINING_ASSESSMENT_PART_INCOMPLETE: "Put every line in a part, or use no part at all.",

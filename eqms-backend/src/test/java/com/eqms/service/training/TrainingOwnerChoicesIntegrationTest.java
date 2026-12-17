@@ -434,6 +434,18 @@ class TrainingOwnerChoicesIntegrationTest {
                 .containsExactly(prepared, approved);
     }
 
+    @Autowired private TrainingMatrixFormService matrixForms;
+
+    /** Item 25: the query that finds refusals runs on the real database (a mock cannot catch a bad cast) and finds nothing for signatures that are not refusals. */
+    @Test
+    void theRefusalLookupOfTheMatrixFormRunsOnTheRealDatabase() {
+        Map<String, Object> version = Map.of("approvers", List.of(Map.of("signatureId", UUID.randomUUID()), Map.of("signatureId", UUID.randomUUID())));
+
+        java.util.Set<UUID> refused = org.springframework.test.util.ReflectionTestUtils.invokeMethod(matrixForms, "refusals", version);
+
+        assertThat(refused).isEmpty();
+    }
+
     // ------------------------------------------------------------------ Q7: the job assignment says what it really rests on
 
     private Map<String, Object> draft(Map<String, Object> extra, boolean complete) {

@@ -6,8 +6,8 @@ import { CONTROL_STATE_CLASSES } from "@/components/ui/controlState";
 import { trainingActivitiesApi } from "@/api/trainingActivities";
 import { tr, trFormat } from "@/i18n";
 
-/** A person as a job assignment writes them: the name and the position (Position of the user), for example "Doan Thu Ha (Head of QC)". */
-export const personTitle = (p: { fullName: string; position?: string | null }) => (p.position ? `${p.fullName} (${p.position})` : p.fullName);
+/** A person as a job assignment writes them: the name alone, as APD.0024 prints it. */
+export const personTitle = (p: { fullName: string }) => p.fullName;
 
 const split = (value: string) => value.split(/\s*;\s*|\n/).map((x) => x.trim()).filter(Boolean);
 
@@ -46,7 +46,7 @@ function ChosenTags({ names, label }: { names: string[]; label: string }) {
 }
 
 /**
- * Chooses people by their name and position. One person ("Job title of direct superior", "Substitute in absence") or several ("Job title of subordinates", optional: it can stay empty); the value
+ * Chooses people by their name. One person ("Job title of direct superior", "Substitute in absence") or several ("Job title of subordinates", optional: it can stay empty); the value
  * is the text that APD.0024 prints, the people separated by "; ". Several people use the same MultiSelect as the Co-Author(s) of a document. A value that was typed before (a title that is not a
  * person) is kept and shown as it is.
  */

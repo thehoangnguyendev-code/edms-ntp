@@ -151,8 +151,9 @@ function SendDialog({ type, objectId, recipients, onClose, onSent }: { type: Tra
         {failure && <WarningBanner variant="error" role="alert" title={tr("The copy was not sent")} description={<><p>{tr(failure)}</p><p>{tr("Nothing was recorded. Correct the cause or press Try again.")}</p></>} />}
         {blocked > 0 && <WarningBanner description={trFormat("{count} department(s) have no Department Head and cannot be chosen. Add one in Settings > Dictionaries > Departments.", { count: blocked })} />}
         <FormField label={tr("Departments")} required>
-          <div className="max-h-80 overflow-y-auto rounded-lg border border-slate-200">
-            <DataTable rows={recipients} getRowKey={(d) => d.departmentId} columns={columns}
+          {/* one border, drawn by this box: the table inside has none, so its corners and this box's corners are the same curve */}
+          <div className="max-h-80 overflow-y-auto rounded-xl border border-slate-200">
+            <DataTable className="rounded-none border-0" rows={recipients} getRowKey={(d) => d.departmentId} columns={columns}
               rowClassName={(d) => (d.sendable ? "" : "bg-slate-50 text-slate-400")}
               selection={{ visible: true, cellClassName: ROW_PADDING, cell: (d) => <Checkbox className="min-h-6 sm:min-h-0" aria-label={d.departmentName} checked={d.sendable && chosen.has(d.departmentId)} disabled={!d.sendable} onChange={() => toggle(d.departmentId)} /> }}
               emptyState={<TableEmptyState title={tr("Nothing to show")} description={tr("Every department already has a copy.")} />} />

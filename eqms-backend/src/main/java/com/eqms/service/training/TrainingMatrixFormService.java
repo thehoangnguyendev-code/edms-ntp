@@ -76,7 +76,7 @@ public class TrainingMatrixFormService {
         if (!"EFFECTIVE".equals(status) && !"OBSOLETED".equals(status)) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_PRINT_NOT_APPROVED");
         Map<String, Object> data = new java.util.HashMap<>(v);
         List<List<String>> signatureBlocks = new ArrayList<>();
-        for (UUID id : signaturesToPrint(v)) signatureBlocks.add(blocks.lines(id, TEMPLATE_CODE, "MATRIX"));
+        for (UUID id : signaturesToPrint(v, refusals(v))) signatureBlocks.add(blocks.lines(id, TEMPLATE_CODE, "MATRIX"));
         data.put("signatureBlocks", signatureBlocks);
         data.put("signatureFontPt", blocks.fontPt());
         TrainingFormTemplates.Template template = templates.enabledFor(TEMPLATE_CODE, "MATRIX_VERSION", versionId, actor, format, true);
@@ -99,12 +99,27 @@ public class TrainingMatrixFormService {
     /** APD.0011 is prepared and approved: the signature of the preparer comes before those of the approvers. */
     @SuppressWarnings("unchecked")
     static List<UUID> signaturesToPrint(Map<String, Object> v) {
+        return signaturesToPrint(v, java.util.Set.of());
+    }
+
+    /** The signatures of the version as it stands: a signature that refused an earlier round (it stays in the Audit Trail) is not printed (owner 2026-12-17, item 25). */
+    @SuppressWarnings("unchecked")
+    static List<UUID> signaturesToPrint(Map<String, Object> v, java.util.Set<UUID> refusals) {
         List<UUID> signed = new ArrayList<>();
         if (v.get("prepareSignatureId") instanceof UUID id) signed.add(id);
         for (Map<String, Object> a : (List<Map<String, Object>>) v.get("approvers")) {
-            if ("DONE".equals(a.get("status")) && a.get("signatureId") instanceof UUID id) signed.add(id);
+            if ("DONE".equals(a.get("status")) && a.get("signatureId") instanceof UUID id && !refusals.contains(id)) signed.add(id);
         }
         return signed;
+    }
+
+    @SuppressWarnings("unchecked")
+    private java.util.Set<UUID> refusals(Map<String, Object> v) {
+        List<UUID> ids = new ArrayList<>();
+        for (Map<String, Object> a : (List<Map<String, Object>>) v.get("approvers")) if (a.get("signatureId") instanceof UUID id) ids.add(id);
+        if (ids.isEmpty()) return java.util.Set.of();
+        String marks = String.join(",", java.util.Collections.nCopies(ids.size(), "?"));
+        return new java.util.HashSet<>(jdbc.queryForList("select id from electronic_signatures where meaning = 'TRAINING_MATRIX_REJECTED' and id in (" + marks + ")", UUID.class, ids.toArray()));
     }
 
     static TrainingAnnexData annex(Map<String, Object> v, List<List<String>> signatureBlocks, String revision) {

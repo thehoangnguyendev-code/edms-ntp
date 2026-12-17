@@ -40,7 +40,7 @@ const FIELDS: Record<GeneralTabId, TabFields> = {
   },
   'module-display': {
     top: [],
-    appearance: ['trainingMaterialsLayout', 'knowledgeFolderNames', 'knowledgeSidebarFolderNames', 'knowledgeOpenInNewTab', 'notificationInboxLayout', 'auditTabView', 'auditTabTimelineStyle'],
+    appearance: ['trainingMaterialsLayout', 'sessionCardLayout', 'knowledgeFolderNames', 'knowledgeSidebarFolderNames', 'knowledgeOpenInNewTab', 'notificationInboxLayout', 'auditTabView', 'auditTabTimelineStyle'],
   },
   system: { top: ['adminEmail', 'locale', 'maintenanceMode'], appearance: [] },
   history: { top: [], appearance: [] },

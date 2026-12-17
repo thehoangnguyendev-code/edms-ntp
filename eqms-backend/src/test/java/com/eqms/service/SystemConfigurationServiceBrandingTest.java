@@ -124,6 +124,21 @@ class SystemConfigurationServiceBrandingTest {
     }
 
     @Test
+    void sessionCardLayoutIsTheCalendarUnlessTheAdministratorChoosesTheRailAndOnlyKnownValuesAreSaved() throws Exception {
+        assertEquals("CALENDAR", serviceWithGeneral("{}").getPublicBranding().sessionCardLayout());
+        assertEquals("RAIL", serviceWithGeneral("{\"appearance\":{\"sessionCardLayout\":\"RAIL\"}}").getPublicBranding().sessionCardLayout());
+        assertEquals("CALENDAR", serviceWithGeneral("{\"appearance\":{\"sessionCardLayout\":\"rail\"}}").getPublicBranding().sessionCardLayout());
+        for (String ok : new String[] {"\"CALENDAR\"", "\"RAIL\"", "null"}) {
+            var general = mapper.readTree("{\"appearance\":{\"sessionCardLayout\":" + ok + "}}");
+            assertDoesNotThrow(() -> SystemConfigurationService.validateSessionCardLayout(general), ok);
+        }
+        for (String bad : new String[] {"\"TABLE\"", "\"rail\"", "1", "true"}) {
+            var general = mapper.readTree("{\"appearance\":{\"sessionCardLayout\":" + bad + "}}");
+            assertThrows(IllegalArgumentException.class, () -> SystemConfigurationService.validateSessionCardLayout(general), bad);
+        }
+    }
+
+    @Test
     void trainingMaterialsLayoutIsATableUnlessTheAdministratorChoosesTilesAndOnlyKnownValuesAreSaved() throws Exception {
         assertEquals("TABLE", serviceWithGeneral("{}").getPublicBranding().trainingMaterialsLayout());
         assertEquals("TILES", serviceWithGeneral("{\"appearance\":{\"trainingMaterialsLayout\":\"TILES\"}}").getPublicBranding().trainingMaterialsLayout());

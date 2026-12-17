@@ -48,6 +48,12 @@ public class TrainingFormExportController {
         return file(forms.jobAssignmentPaper(users.requireCurrentUser(), id, request == null || request.format() == null ? "pdf" : request.format(), request == null ? null : request.reason()));
     }
 
+    /** The form of the job assignment to look at (the final PDF when every signature is in), with the watermark of the preview settings. */
+    @GetMapping("/job-assignments/{id}/form-view")
+    public ResponseEntity<byte[]> jobAssignmentView(@PathVariable UUID id) {
+        return file(forms.viewJobAssignment(users.requireCurrentUser(), id));
+    }
+
     @GetMapping("/job-assignments/{id}/export")
     public ResponseEntity<byte[]> jobAssignment(@PathVariable UUID id, @RequestParam(defaultValue = "docx") String format) {
         return file(forms.jobAssignment(users.requireCurrentUser(), id, format));

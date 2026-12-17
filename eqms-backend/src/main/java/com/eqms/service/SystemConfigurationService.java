@@ -253,6 +253,7 @@ public class SystemConfigurationService {
         JsonNode videoBackground = nextGeneral.path("appearance").path("authBackground");
         if ("video".equals(videoBackground.path("mode").asText()) && (authBackgroundVideoStore == null || !authBackgroundVideoStore.exists(UUID.fromString(videoBackground.path("videoId").asText())))) throw new IllegalArgumentException("Authentication background video does not exist");
         validateTrainingMaterialsLayout(nextGeneral);
+        validateSessionCardLayout(nextGeneral);
         validateAuditTabView(nextGeneral);
         validateNotificationInboxLayout(nextGeneral);
         validateStatCardStyle(nextGeneral);
@@ -472,6 +473,7 @@ public class SystemConfigurationService {
                 inAppDesign.getToastColor(),
                 inAppDesign.getToastShadow(),
                 trainingMaterialsLayout(appearance),
+                sessionCardLayout(appearance),
                 knowledgeFolderNames(appearance),
                 knowledgeSidebarFolderNames(appearance),
                 appearance == null || appearance.path("knowledgeOpenInNewTab").asBoolean(true),
@@ -583,6 +585,14 @@ public class SystemConfigurationService {
     /** Machine values only; the admin UI owns the labels. Missing or unknown values fall back to the table. */
     static final java.util.Set<String> TRAINING_MATERIALS_LAYOUTS = java.util.Set.of("TABLE", "TILES");
     static final String DEFAULT_TRAINING_MATERIALS_LAYOUT = "TABLE";
+
+    /** Machine values only; the admin UI owns the labels. Missing or unknown values fall back to the calendar card. */
+    static final java.util.Set<String> SESSION_CARD_LAYOUTS = java.util.Set.of("CALENDAR", "RAIL");
+
+    static String sessionCardLayout(JsonNode appearance) {
+        JsonNode layout = appearance == null ? null : appearance.get("sessionCardLayout");
+        return layout != null && layout.isTextual() && SESSION_CARD_LAYOUTS.contains(layout.asText()) ? layout.asText() : "CALENDAR";
+    }
 
     String trainingMaterialsLayout(JsonNode appearance) {
         String value = appearance == null ? null : textValue(appearance, "trainingMaterialsLayout");
@@ -859,6 +869,14 @@ public class SystemConfigurationService {
             if (LOGIN_CAROUSEL_VIDEO_ID.matcher(video).matches()) ids.add(video);
         }
         return ids;
+    }
+
+    static void validateSessionCardLayout(JsonNode general) {
+        JsonNode appearance = general == null ? null : general.get("appearance");
+        JsonNode layout = appearance == null ? null : appearance.get("sessionCardLayout");
+        if (layout != null && !layout.isNull() && (!layout.isTextual() || !SESSION_CARD_LAYOUTS.contains(layout.asText()))) {
+            throw new IllegalArgumentException("sessionCardLayout must be one of " + SESSION_CARD_LAYOUTS);
+        }
     }
 
     static void validateTrainingMaterialsLayout(JsonNode general) {
