@@ -3456,3 +3456,23 @@ Change record: `eqms-backend/docs/validation/TRAINING_REMAINING_2026_12_17_CHANG
 - Not browser-verified: the Remarks box and the announced-absence button.
 - Risk: the new reminder also reaches old stuck sessions; count them on DEV (read-only) before the next deploy.
 - GitNexus impact: `verifySelfReading`, `reinstateUser`, `scanViolations` rated CRITICAL by graph reach; the edits only add a check or a field.
+
+### Item 9 - proposed principle for QA to sign (17/12/2026, owner agreed to record it as a proposal)
+
+Status: **PROPOSED, waiting for QA signature.** No code. The software does not block; the Head of unit decides in writing.
+
+1. A person who has not been trained on a new SOP version does not perform alone the work that the new version changes. Work the version does not change continues as before.
+2. If the unit needs that person at once, the Head of unit assesses the change and records the decision on the job assignment APD.0024 (the exception part, SOP.0003 5.3.8):
+   - minor change (wording, form, no change in the steps): may continue; the reason and the date by which make-up training is done are written;
+   - change that touches product quality, data integrity or safety: training first; if the work cannot wait, a trained person does it together with or checks it, and QA signs the acceptance of the risk.
+3. Make-up training follows the rule already decided (D-SRM-6): when the account is Active again, reminder every 14 days.
+4. Signals already in the system: the Compliance tile "New revision not trained" and the weekly reminder to the Head of unit.
+
+Basis: EU-GMP Chapter 2 asks for job-specific training before the work but gives no rule for absence; the company rule is based on risk. A hard block was not chosen because the software cannot know which change touches quality.
+
+Trial of item 9 (17/12/2026, isolated copy, read-only queries with the same SQL as the code):
+- The rule "nothing is blocked, the Head decides until the make-up" already exists as owner decision 4A of 04/12/2026 (weekly reminder `TRAINING_MAKEUP_PENDING_HEAD`, SOP.0003 5.1). The proposal above only adds the written exception on APD.0024 and the minor / major split; it is documentation, no code.
+- Head reminder query returned 2 absent Active people with no make-up (QA department) - they would be named to the Head of Quality Assurance.
+- Compliance state `UPDATE_NEEDED` ("New revision not trained") shows 5 rows each in two departments on the copy, so the tile works for the "new version, not trained" case.
+- Known limit: Compliance and the head reminder list Active people only. A Suspended (long-leave) person is not shown; this is by design (D-SRM-6: no make-up until the account is Active again). The person appears as soon as the account is reinstated.
+- Item 9 stays PENDING until QA signs the principle.
