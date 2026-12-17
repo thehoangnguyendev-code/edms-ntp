@@ -212,7 +212,7 @@ Cột: Tiền ĐK = tiền điều kiện. Các bước phân tách bằng số.
 | TC-TR-0402 | Người học xác nhận đọc bằng ký điện tử trên màn nhân viên | S5 UAT | Chức năng | P1 | trainee.test1 chỉ có training.self.view | 1. My Training > mở Participation (/participations/{id})<br>2. Mở tài liệu, ký | Ký được trên màn riêng, trạng thái READ_CONFIRMED, audit; không 403 | T-0402-confirm-read.png | - |
 | TC-TR-0403 | Ký bằng mật khẩu sai và token dùng lại | SOP.0013 | Âm tính | P1 | Như 0402 | 1. Ký với mật khẩu sai 2 lần<br>2. Dùng lại token đã dùng | Mật khẩu sai bị từ chối không đổi trạng thái; token một lần bị từ chối | T-0403-esign-wrong.png | Gọi API verify-signature |
 | TC-TR-0404 | Không tự xác nhận hộ người khác | REQ-TR-052 | Phân quyền-SoD | P1 | trainee.test1 và trainee.test2 | 1. Gọi API confirm-read cho người khác | 403/bị chặn | T-0404-confirm-other.png | - |
-| TC-TR-0405 | Trưởng bộ phận ký APD.0108 khi mọi người đã ký | D-SRM | Chức năng | P1 | Mọi người của bộ phận đã READ_CONFIRMED | 1. Trưởng bộ phận ký xác nhận kèm nhận xét | Ký được, nhận xét vào mục Remarks của APD.0108 | T-0405-head-confirm.png | - |
+| TC-TR-0405 | Trưởng bộ phận ký APD.0108 khi mọi người đã ký | D-SRM | Chức năng | P1 | Mọi người của bộ phận đã READ_CONFIRMED | 1. Trưởng bộ phận ký xác nhận; ô "Nhận xét của Trưởng đơn vị" (không bắt buộc) 2. Làm lại để trống | Ký được; nhận xét vào mục Remarks của APD.0108 (lý do của cửa sổ chữ ký KHÔNG in); để trống thì in N/A; nhận xét dài quá 1000 ký tự bị từ chối; audit ghi Head Remarks (17/12/2026) | T-0405-head-confirm.png | - |
 | TC-TR-0406 | Trưởng bộ phận ký khi còn người chưa đọc | D-SRM | Âm tính | P1 | Còn 1 người INVITED | 1. Trưởng ký | Bị chặn | T-0406-head-early.png | - |
 | TC-TR-0407 | Finish Training chỉ khi mọi bộ phận đã xác nhận | D-SRM | Âm tính | P1 | 1 bộ phận chưa xác nhận | 1. Finish Training | Bị chặn | T-0407-finish-early.png | - |
 | TC-TR-0408 | Cannot Read: ghi lý do và ký thành Absent | D-SRM-5 | Chức năng | P1 | Người không thể đọc | 1. Trainer chọn Cannot Read, lý do, ký | Trạng thái ABSENT, vào hàng đợi bổ sung, APD.0108 ghi "Vắng mặt" | T-0408-cannot-read.png | - |
@@ -274,7 +274,7 @@ Cột: Tiền ĐK = tiền điều kiện. Các bước phân tách bằng số.
 | TC-TR-0704 | Ngoại lệ: yêu cầu, duyệt, giao việc | D-7, 31/10 | Chức năng | P1 | Người thiếu đào tạo | 1. Request Exception<br>2. Người khác duyệt (training.job_assignment.exception.approve) | Ngoại lệ APPROVED, bản giao việc tiếp tục được | T-0704-exception.png | - |
 | TC-TR-0705 | Người yêu cầu ngoại lệ không tự duyệt | §6 | Phân quyền-SoD | P1 | admin yêu cầu | 1. Chính người đó duyệt | Bị chặn | T-0705-exception-self.png | - |
 | TC-TR-0706 | Người giao việc ký rồi người nhận ký | REQ-TR-058 | Chức năng | P1 | Bản đủ điều kiện | 1. Trưởng ký, nhân viên ký | Trạng thái ACTIVE, thứ tự bắt buộc, người nhận không ký trước | T-0706-sign.png | - |
-| TC-TR-0707 | Nhân viên từ chối nhận việc | ĐX 2.6 | Chức năng | P3 | Pending receiver | 1. Từ chối với lý do | Về Draft, audit | T-0707-refuse.png | - |
+| TC-TR-0707 | Nhân viên từ chối nhận việc | ĐX 2.6 | Chức năng | P3 | Pending receiver | 1. Người nhận bấm Trả lại (Return) kèm lý do | Về Draft, người giao được báo, lý do vào audit (return_reason, returned_at, V1022); người nhận cần training.self.view (16/12/2026) | T-0707-refuse.png | - |
 | TC-TR-0708 | Đổi hoặc bổ sung vị trí tạo bản mới, Lần ban hành tăng | REQ-TR-056 | Chức năng | P1 | Đã có bản ACTIVE | 1. Tạo bản mới với chế độ Thêm vị trí | Bản cũ giữ lại, Lần ban hành +1, bản trước Obsoleted khi bản mới Accept | T-0708-reissue.png | - |
 | TC-TR-0709 | Hai bản mở cho cùng một người | TRAINING_JOB_OPEN_EXISTS | Âm tính | P2 | Có bản đang mở | 1. Tạo bản thứ hai | TRAINING_JOB_OPEN_EXISTS | T-0709-open-exists.png | - |
 | TC-TR-0710 | Gửi chữ ký mẫu (Specimen Signature) | REQ-TR-059 | Chức năng | P2 | Nhân viên mới | 1. Nhân viên nộp mẫu<br>2. Trưởng bộ phận xác nhận | Trạng thái chuyển Submitted sang Active, mẫu cũ giữ, không áp dụng trước khi xác nhận | T-0710-specimen.png | - |
@@ -345,14 +345,14 @@ Cột: Tiền ĐK = tiền điều kiện. Các bước phân tách bằng số.
 | TC-TR-1014 | Trưởng bộ phận được đổi trong lúc chờ duyệt | Biên | Biên | P2 | Cặp approver có Trưởng bộ phận | 1. Đổi Trưởng trên Departments<br>2. Mở activity | Cặp đã chọn giữ nguyên, Reassign xử lý | T-1014-head-changed.png | - |
 | TC-TR-1015 | Retraining vượt giới hạn nhưng không có Trưởng | A-10 | Biên | P2 | Bộ phận không có Trưởng | 1. Trượt vượt giới hạn | Không thông báo, không lỗi (không có audit, xem TC-TR-1406) | T-1015-no-head.png | - |
 | TC-TR-1016 | Quên thao tác: không Finish sau khi chấm | Nhắc | Thông báo | P2 | Đã chấm, chưa Finish | 1. Chờ nhắc 7 ngày làm việc | Nhắc gửi kết quả đến organizer và QA, đánh dấu trễ | T-1016-forgot.png | - |
-| TC-TR-1017 | Quên điểm danh | Nhắc | Thông báo | P3 | Session đã quá ngày | 1. Chờ scheduler | Nhắc organizer ghi điểm danh | T-1017-forgot-att.png | - |
+| TC-TR-1017 | Quên điểm danh | Nhắc | Thông báo | P3 | Session đã quá ngày, chưa ai ghi điểm danh | 1. Chạy nhắc việc 2. Chạy lần hai trong tuần 3. Ghi điểm danh rồi chạy lại | Nhắc người tổ chức và người dạy (TRAINING_ATTENDANCE_NOT_RECORDED), mỗi người một lần mỗi tuần, hết nhắc khi đã ghi điểm danh; không nhắc cho tự đọc (17/12/2026) | T-1017-forgot-att.png | - |
 | TC-TR-1018 | Tải file lớn hoặc sai định dạng cho tài liệu | TRAINING_FILE_REJECTED | Âm tính | P2 | Training Materials | 1. Tải .exe, file rỗng, file lớn | TRAINING_FILE_REJECTED / TOO_LARGE, không lưu | T-1018-file.png | - |
 | TC-TR-1019 | Danh sách lớn 200 người phân trang phía máy chủ | feedback frontend | Biên | P2 | 200 người | 1. Mở Participants, tìm kiếm và phân trang | Lọc và phân trang phía máy chủ, không treo | T-1019-large-list.png | - |
 | TC-TR-1020 | Đổi ngôn ngữ giữa lúc đang sửa form | feedback language | Biên | P3 | Form dở | 1. Đổi EN sang VI | Dữ liệu đã nhập không mất | T-1020-language-form.png | - |
 | TC-TR-1021 | Rời trang khi form dở | useLeaveGuard | Biên | P2 | Form có thay đổi | 1. Bấm menu khác | Cảnh báo rời trang, chọn ở lại giữ dữ liệu | T-1021-leave.png | - |
 | TC-TR-1022 | Hết hạn phiên khi đang ký | Session | Biên | P2 | Token hết hạn | 1. Ký điện tử sau khi phiên hết | Yêu cầu đăng nhập lại, không mất dữ liệu đã lưu | T-1022-session.png | - |
 | TC-TR-1023 | Tháng 12 chuyển sang tháng 1 | REQ-TR-044 | Biên | P2 | Dòng tháng 12 chưa xong | 1. Chạy scheduler tháng 1 | Dời sang tháng 1 năm sau, giữ tháng gốc | T-1023-dec-jan.png | - |
-| TC-TR-1024 | Hạn 31/12 phiếu năm sau | REQ-TR-032 | Thông báo | P2 | Phiếu năm sau chưa duyệt | 1. Mô phỏng 30 ngày trước hạn và quá hạn | Nhắc REQUIREMENT_DUE trong 30 ngày, quá hạn ngừng nhắc (xem TC-TR-1408) | T-1024-1231.png | - |
+| TC-TR-1024 | Hạn 31/12 phiếu năm sau | REQ-TR-032 | Thông báo | P2 | Phiếu năm sau chưa duyệt | 1. Mô phỏng 30 ngày trước hạn và quá hạn | Nhắc REQUIREMENT_DUE 30 ngày trước hạn; sau hạn nhắc hằng tuần đến hết năm, không ngừng khi quá hạn (quyết định 16/12/2026) | T-1024-1231.png | - |
 
 ### Nhóm 11. Xuất file biểu mẫu (17 TC)
 
@@ -419,12 +419,12 @@ Cột: Tiền ĐK = tiền điều kiện. Các bước phân tách bằng số.
 | ID | Tiêu đề | Nguồn | Loại | Ưu | Tiền ĐK | Các bước | Kết quả mong đợi | Ảnh cần chụp | Xác minh phụ |
 |---|---|---|---|---|---|---|---|---|---|
 | TC-TR-1401 | B-6 Mã ở header APD.0024 | B-6 | KNOWN-GAP | P3 | Bản giao việc | 1. Xuất APD.0024 | Header ghi mã biểu mẫu (APD.0024.02) thay vì mã nhân viên; bản giấy không ghi chức danh người giao | T-1401-b6.png | - |
-| TC-TR-1402 | A-13 Danh sách thiếu của đào tạo định kỳ gồm người bộ phận khác | A-13 | KNOWN-GAP | P2 | Periodic của một bộ phận | 1. Confirm Attendee List | Hiện cả người của bộ phận khác và đòi lý do | T-1402-a13.png | - |
+| TC-TR-1402 | A-13 Danh sách thiếu của đào tạo định kỳ chỉ gồm người của bộ phận tổ chức | A-13, D-9, D-14, D-14a | Chức năng | P2 | Periodic của một bộ phận | 1. Confirm Attendee List | Chỉ người của bộ phận tổ chức (và người giữ vị trí thuộc bộ phận); cả nhà máy khi bộ phận tổ chức là QA hoặc HR, hoặc buổi có unit HR/QA; người Suspended có mặt và có nhãn Suspended, người Terminated không (17/12/2026) | T-1402-a13.png | - |
 | TC-TR-1403 | B-7 Ô Trưởng phòng QA trên APD.0014 | B-7 | KNOWN-GAP | P2 | Người có record.export không phải TP QA | 1. Ký ô Trưởng phòng QA | Ký được vì chỉ cần record.export | T-1403-b7.png | - |
 | TC-TR-1404 | B-8 APD.0009 thiếu mã đào tạo ở chân mỗi trang | B-8 | KNOWN-GAP | P2 | Bản in | 1. Mở bản in | Chỉ có QR và Sign/Date, không mã đào tạo đọc được mỗi trang | T-1404-b8.png | - |
 | TC-TR-1405 | B-10 Dòng chân trang "complies with requirement of APD" bị bỏ | B-10 | KNOWN-GAP | P3 | File xuất | 1. Mở file | Không có dòng tuân thủ; APD.0118 gốc ghi nhầm APD.0027 | T-1405-b10.png | - |
 | TC-TR-1406 | B-15 Không audit khi bị chặn bởi SoD và vượt giới hạn đào tạo lại | B-15 | KNOWN-GAP | P2 | Cố gán cặp BLOCK, trượt vượt giới hạn | 1. Xem Audit Trail | Không có bản ghi audit cho hai sự kiện này | T-1406-b15.png | - |
-| TC-TR-1407 | N-13 Quá 10 ngày chỉ báo Document Control | N-13 | KNOWN-GAP | P3 | Activity quá 10 ngày | 1. Xem thông báo | Không báo đơn vị tổ chức/Trưởng, không nhắc trước hạn | T-1407-n13.png | - |
+| TC-TR-1407 | N-13 Quá 10 ngày của đào tạo tài liệu mới hoặc nâng phiên bản | N-13, Q4 | Thông báo | P3 | Activity quá 10 ngày, phiên bản còn PENDING_TRAINING | 1. Chạy nhắc việc | Báo một lần cho mỗi người: giảng viên, Trưởng bộ phận tổ chức, người QA nhận danh sách (TRAINING_TERM_PASSED, có tiếng Việt); không nhắc trước hạn riêng (SOP 5.1.3 viết "nên" 10 ngày) (17/12/2026) | T-1407-n13.png | - |
 | TC-TR-1408 | N-03 Quá hạn 31/12 ngừng nhắc | N-03 | KNOWN-GAP | P3 | Phiếu quá hạn | 1. Chạy scheduler | Không còn nhắc sau hạn | T-1408-n03.png | - |
 | TC-TR-1409 | N-08 Không có thông báo chuẩn bị thiết bị buổi thực hành | N-08 | KNOWN-GAP | P3 | Session Practical | 1. Notify | Chỉ có thông báo địa điểm, không có cho thiết bị | T-1409-n08.png | - |
 | TC-TR-1410 | N-19 Chữ ký mẫu chờ xác nhận không gửi thông báo | N-19 | KNOWN-GAP | P3 | Specimen submitted | 1. Xem inbox Trưởng | Không có thông báo | T-1410-n19.png | - |
@@ -432,11 +432,11 @@ Cột: Tiền ĐK = tiền điều kiện. Các bước phân tách bằng số.
 | TC-TR-1412 | N-18 Không có thông báo "đủ điều kiện giao việc" | N-18 | KNOWN-GAP | P3 | Người vừa đủ ma trận | 1. Xem inbox Trưởng | Chỉ có thông báo chờ ký/đã nhận | T-1412-n18.png | - |
 | TC-TR-1413 | A-7 Nhãn "Trưởng Đơn vị" và trưởng bộ phận bất kỳ dạy mọi chủ đề | A-7 | KNOWN-GAP | P3 | Trưởng một bộ phận khác | 1. Đặt làm giảng viên chủ đề không liên quan | Được chấp nhận; nhãn VI là "Trưởng bộ phận" | T-1413-a7.png | - |
 | TC-TR-1414 | 26 activity PENDING_APPROVAL trước khi nâng cấp | A-6 | KNOWN-GAP | P3 | Trainer không đạt quy tắc mới | 1. Mở activity | Chỉ còn cách Edit Content, mất chữ ký duyệt | T-1414-pending-old.png | - |
-| TC-TR-1415 | SoD không kiểm tài khoản không Active | F1 | KNOWN-GAP | P3 | Tài khoản Suspended | 1. Đổi hồ sơ rồi mở lại tài khoản | Không kiểm lại cặp BLOCK khi kích hoạt lại | T-1415-inactive-sod.png | - |
+| TC-TR-1415 | SoD kiểm khi kích hoạt lại tài khoản | F1, quyết định 17/12/2026 | Chức năng | P3 | Tài khoản Suspended giữ cặp quyền BLOCK | 1. Quét SoD 2. Kích hoạt lại 3. Gỡ một hồ sơ rồi kích hoạt lại | Quét thấy người Suspended; kích hoạt lại bị từ chối 409 kèm tên luật; sau khi gỡ thì kích hoạt được (17/12/2026) | T-1415-inactive-sod.png | - |
 | TC-TR-1416 | Q3 chỉ một vài buổi đã tổ chức vẫn dời cả dòng | Q3 | KNOWN-GAP | P3 | Dòng 3 buổi, 1 đã tổ chức | 1. Chạy scheduler | Dòng bị dời | T-1416-partial.png | - |
-| TC-TR-1417 | Khóa Notified trả 403 POLICY_NOT_CONFIGURED | Run24 | KNOWN-GAP | P3 | Activity NOTIFIED | 1. Thử thao tác bị khóa bằng API | 403 POLICY_NOT_CONFIGURED thay vì mã lỗi nghiệp vụ | T-1417-403.png | - |
+| TC-TR-1417 | Khóa Notified: mã lỗi | Run24 | Chức năng | P3 | Activity NOTIFIED | 1. Thử thao tác bị khóa bằng API | 409 TRAINING_ACTIVITY_INVALID_TRANSITION khi sửa tài liệu, 409 TRAINING_ACTIVITY_INVALID_STATE khi thêm người; không còn 403 POLICY_NOT_CONFIGURED (đã chạy 17/12/2026) | T-1417-403.png | - |
 | TC-TR-1418 | FRM.0044 và FRM.0007 giữ giấy, không xuất file | D-FRM-1/2 | KNOWN-GAP | P3 | Number Allocation Log | 1. Tìm nút xuất | Không có xuất FRM.0044 | T-1418-frm.png | - |
-| TC-TR-1419 | Không xóa được session khi danh sách đã xác nhận, thêm session thì không thêm được người | Run24, V847 | KNOWN-GAP | P3 | List confirmed | 1. Thêm session mới | Session mới không có cách thêm người; Cancel session là lối thoát | T-1419-session.png | - |
+| TC-TR-1419 | Danh sách đã xác nhận: thêm người và session | Run24, V847 | Chức năng | P3 | List confirmed | 1. Thêm người 2. Thêm session mới 3. Cancel session | Thêm người bị chặn 409 TRAINING_LIST_LOCKED; thêm session vẫn được (200) nhưng người trong session mới phải đi lối đào tạo bù hoặc đào tạo mới; Cancel session và Repeat là lối thoát (đã chạy 17/12/2026) | T-1419-session.png | - |
 | TC-TR-1420 | Lặp theo ngày chưa có | PLAN-TR-005 | KNOWN-GAP | P3 | Activity | 1. Tìm Repeat | Không có chức năng | T-1420-repeat.png | - |
 
 ## 6. Thống kê
@@ -533,6 +533,6 @@ Cột: Tiền ĐK = tiền điều kiện. Các bước phân tách bằng số.
 9. **Hoạt động đã ở PENDING_APPROVAL với giảng viên không đạt quy tắc mới** (1414). Phương án: (A) cho đổi giảng viên hoặc xin ngoại lệ ở bước này; (B) rà soát và mở lại bằng tay; (C) chấp nhận.
 10. **Q3 một vài buổi đã tổ chức vẫn dời cả dòng** (1416). Phương án: (A) chỉ dời phần chưa tổ chức; (B) giữ; (C) cảnh báo người lập.
 
-## Ca cần cập nhật (ghi ngày 17/12/2026)
+## Cập nhật ngày 17/12/2026
 
-TC-TR-0707, 1024, 1405, 1417, 1419 còn mô tả hành vi trước các quyết định ngày 16/12/2026 (xem Decision Log). Riêng 1024: nay nhắc hằng tuần đến hết năm, không ngừng khi quá hạn.
+Các ca 0405, 0707, 1017, 1024, 1402, 1407, 1415, 1417 và 1419 đã được viết lại theo hành vi mới (Decision Log, TRAINING-REMAINING-2026-12-17). Ca 1405 chờ mục 26 (APD.0009). Ca 1417 và 1419 đã chạy để ghi mã lỗi thực tế.

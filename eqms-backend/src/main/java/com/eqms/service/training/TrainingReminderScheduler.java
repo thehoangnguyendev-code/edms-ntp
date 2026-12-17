@@ -83,6 +83,7 @@ public class TrainingReminderScheduler {
         sent += impactReminders(today);
         sent += reviewReminders(today);
         sent += resultsReminders(today);
+        sent += attendanceNotRecorded(today);
         sent += confirmationReminders(today);
         sent += linesMovedToNextMonth(today);
         sent += revisionTermPassed(today);
@@ -209,6 +210,19 @@ public class TrainingReminderScheduler {
         return new java.util.ArrayList<>(out.values());
     }
 
+    /** The values the template of the notice needs, and the Vietnamese text for a person whose language is Vietnamese. */
+    private static Map<String, String> termPassedExtras(Map<String, Object> row) {
+        String due = com.eqms.util.DateTimeFormatUtils.display(row.get("due_date"));
+        Map<String, String> extras = new java.util.HashMap<>(TrainingVi.of("Đào tạo: đã quá hạn 10 ngày",
+                "Đào tạo " + row.get("training_number") + " của phiên bản " + row.get("document_number") + " " + row.get("revision_number") + " phải hoàn thành trước " + due
+                        + " (10 ngày kể từ ngày phê duyệt, SOP.0003 5.1.3) và phiên bản vẫn đang chờ đào tạo."));
+        extras.put("trainingNumber", String.valueOf(row.get("training_number")));
+        extras.put("documentNumber", String.valueOf(row.get("document_number")));
+        extras.put("revisionNumber", String.valueOf(row.get("revision_number")));
+        extras.put("dueDate", due);
+        return extras;
+    }
+
     private int revisionTermPassed(LocalDate today) {
         int count = 0;
         List<Map<String, Object>> rows = jdbc.queryForList("""
@@ -225,8 +239,7 @@ public class TrainingReminderScheduler {
                         "The training " + row.get("training_number") + " of revision " + row.get("document_number") + " " + row.get("revision_number") + " should have been completed by "
                                 + com.eqms.util.DateTimeFormatUtils.display(row.get("due_date")) + " (10 days from the approval, SOP.0003 5.1.3) and the revision is still waiting for it.",
                         "TRAINING_ACTIVITY", activityId, "term-passed:" + revisionId + ":" + recipient.getId(), null, null,
-                        Map.of("trainingNumber", String.valueOf(row.get("training_number")), "documentNumber", String.valueOf(row.get("document_number")), "revisionNumber", String.valueOf(row.get("revision_number")),
-                                "dueDate", com.eqms.util.DateTimeFormatUtils.display(row.get("due_date"))));
+                        termPassedExtras(row));
                 count++;
             }
         }
@@ -698,6 +711,36 @@ public class TrainingReminderScheduler {
                             + " (SOP.0003 5.3.7).",
                     "TRAINING_ACTIVITY", (UUID) row.get("id"), dueToday ? "results-due:" + row.get("id") + ":" + today : "results-late:" + row.get("id") + ":" + week, null, null, TrainingVi.of(dueToday ? "Đào tạo: gửi kết quả cho QA trong hôm nay" : "Đào tạo: trễ gửi kết quả cho QA", "Kết quả của " + row.get("training_number") + " (" + row.get("training_topics") + ") " + (dueToday ? "phải gửi QA trong hôm nay" : "phải gửi QA ngày " + com.eqms.util.DateTimeFormatUtils.display(row.get("due_on")) + " nhưng chưa được gửi") + " (SOP.0003 5.3.7)."));
             count++;
+        }
+        return count;
+    }
+
+    /**
+     * A session whose day has passed and that nobody has opened: no attendance is recorded, so the day it was held is empty and the reminders that follow from it (the list for QA, the results for QA) never start.
+     * The organizer and the trainer of the session are reminded the next morning and then once a week until the attendance is recorded or the session is cancelled or postponed (owner decision 17/12/2026,
+     * Chapter 4 of EU-GMP: a record is made when the action is done). A self-reading has no roll-call, so it is left out.
+     */
+    private int attendanceNotRecorded(LocalDate today) {
+        int count = 0;
+        for (Map<String, Object> row : jdbc.queryForList("""
+            select s.id as session_id, s.session_no, s.scheduled_on, s.trainer_user_id, a.id as activity_id, a.training_number, training_activity_topics(a.id) as training_topics, a.created_by
+              from training_sessions s join training_activities a on a.id = s.activity_id
+             where a.status in ('NOTIFIED', 'IN_PROGRESS') and s.status = 'PLANNED' and s.held_on is null and s.scheduled_on < ? and coalesce(s.method, '') <> 'SELF_READING'
+               and exists (select 1 from training_participants p where p.session_id = s.id and p.state = 'INVITED')
+            """, java.sql.Date.valueOf(today))) {
+            Set<UUID> recipients = new java.util.LinkedHashSet<>();
+            if (row.get("created_by") != null) recipients.add((UUID) row.get("created_by"));
+            if (row.get("trainer_user_id") != null) recipients.add((UUID) row.get("trainer_user_id"));
+            for (UUID id : recipients) {
+                UserAccount recipient = users.findById(id).orElse(null);
+                if (recipient == null || recipient.getStatus() != UserStatus.Active) continue;
+                String day = com.eqms.util.DateTimeFormatUtils.display(row.get("scheduled_on"));
+                notifier.sendKeyed("TRAINING_ATTENDANCE_NOT_RECORDED", recipient, null, "Training: record the attendance",
+                        "Session " + row.get("session_no") + " of " + row.get("training_number") + " (" + row.get("training_topics") + ") was planned for " + day + " and no attendance is recorded yet. Open the training and record who attended.",
+                        "TRAINING_ACTIVITY", (UUID) row.get("activity_id"), "attendance-missing:" + row.get("session_id") + ":" + id + ":" + weekOf(today), null, null,
+                        TrainingVi.of("Đào tạo: ghi điểm danh", "Buổi " + row.get("session_no") + " của " + row.get("training_number") + " (" + row.get("training_topics") + ") được lên lịch ngày " + day + " nhưng chưa có điểm danh. Hãy mở đợt đào tạo và ghi ai đã tham dự."));
+                count++;
+            }
         }
         return count;
     }

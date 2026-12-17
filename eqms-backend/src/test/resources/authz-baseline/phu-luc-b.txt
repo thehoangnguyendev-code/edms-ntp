@@ -199,7 +199,7 @@ training.compliance.view | AP_AUDITOR, AP_PRODUCTION_MANAGER, AP_QA_MANAGER, AP_
 training.content.approve | AP_QA_MANAGER
 training.document_impact.manage | AP_TR_COORD
 training.job_assignment.exception.approve | AP_QA_MANAGER
-training.job_assignment.manage | AP_TR_COORD
+training.job_assignment.manage | AP_TR_COORD, AP_TR_HEAD
 training.job_assignment.view | AP_AUDITOR, AP_PRODUCTION_MANAGER, AP_QA_MANAGER, AP_QA_TRAINING, AP_QM, AP_TR_COORD, AP_TR_HEAD, AP_TR_TRAINER
 training.material.manage | AP_TR_TRAINER
 training.matrix.approve | AP_QA_MANAGER

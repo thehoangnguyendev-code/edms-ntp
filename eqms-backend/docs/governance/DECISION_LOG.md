@@ -3427,3 +3427,32 @@ DEV (read only): every department has an active Head. No Head of the test depart
 - No "record attendance" reminder exists (TC-TR-1017); the periodic missing list includes other departments (A-13, TC-TR-1402); N-13 (TC-TR-1407); segregation of duties is not checked again when an account is reactivated (TC-TR-1415).
 
 Change record: `validation/TRAINING_TEST_ROUND_2026_12_17_CHANGE_RECORD.md`.
+
+## TRAINING-REMAINING-2026-12-17 (decided by the system owner on 17/12/2026; built after this entry)
+
+Basis: analysis of SOP.0003 v2.0.0 and EU-GMP Chapter 2, Chapter 4, Annex 11 and PIC/S PI 041 by two read-only agents. EU-GMP gives no number or mechanism for most of these points, so each rule below is the company's own and is justified by risk.
+
+1. **Head of unit closes a transfer review: option A.** The standard permission set of the Head of unit gets `training.job_assignment.manage` (it has `view`). Reason: SOP 5.3.8 and 5.3.11 give both tasks to the Head. A narrow permission (option B) is not built.
+2. **"New employee" days: configurable.** The number of days is set by Administration in the Training settings (it exists as `initial_training_days`, default 90, 1 to 730, with Audit). QA signs the value in use. No fixed number in code.
+3. **APD.0108 Head remarks: option A.** A separate Remarks box for the Head of unit on the confirmation, stored per department, optional. When left empty the form prints `N/A`. The old behaviour (text taken from the signature reason) stops.
+4. **Suspended person in a session: option B.** A button for the trainer: record Absent for everyone whose absence was already announced (account suspended). One click, the reason is filled in with the date, written under the trainer's name. The system never records Absent by itself.
+5. **Missing attendance reminder: built.** Reminder to the organiser and the trainer for a session whose date has passed and nothing is recorded, weekly.
+6. **Periodic missing list (A-13, TC-1402): closed.** Already decided by D-9, D-14, D-14a (commit `aea307a0`); the test case is rewritten and the suspended person case is checked by a run.
+7. **N-13 (TC-1407): closed.** The overdue notice (Q4) stands. SOP 5.1.3 says "preferably within 10 days". No extra notice before the term.
+8. **Reinstating an account: options A + C.** Reinstating is refused when the person holds a pair of permissions that is BLOCKED by a separation-of-duties rule, and the rules are named. Suspended people are included in the separation-of-duties scan.
+9. **Absent and not trained: option A.** No code. The principle: the Head of unit is responsible (SOP 5.1); control is the job assignment APD.0024 (SOP 5.3.8) where an exception needs an approver. The case "job assigned, then the SOP is raised to a new version and the person was absent" is tried once on the test copy before any warning is decided. **QA still has to state in writing** whether an absent person may work alone with a new SOP and who signs the risk. PENDING.
+10. **Old test cases (0707, 1024, 1417, 1419) rewritten;** 1405 waits for item 26.
+
+Not changed: items 25-29 (forms).
+
+### Result of the build (17/12/2026)
+
+Change record: `eqms-backend/docs/validation/TRAINING_REMAINING_2026_12_17_CHANGE_RECORD.md`. Migrations V1025 (Head set gets `training.job_assignment.manage`) and V1026 (`head_remarks` on the confirmation and its view).
+
+- Items 1, 3, 4, 5, 8 built and run through the API on an isolated copy: remark stored and printed, empty prints `N/A`, over 1000 characters refused (400 `TRAINING_REMARKS_TOO_LONG`); announced absences recorded only by the right holder, once (409 `TRAINING_NO_ANNOUNCED_ABSENCE` on a second click); missing-attendance reminder goes to organiser and trainer once a week; reinstating a person with a BLOCK pair gives 409 and names the rules.
+- Item 6 found a gap: a Suspended person was missing from the "Missing" list. Fixed; the list now carries the account status.
+- Item 2 needed no code. Item 9 stays PENDING (QA must state the principle in writing).
+- Tests: backend full suite on an isolated copy (one test updated for the new insert column), frontend `tsc` clean, vitest 514 files / 2925 tests green.
+- Not browser-verified: the Remarks box and the announced-absence button.
+- Risk: the new reminder also reaches old stuck sessions; count them on DEV (read-only) before the next deploy.
+- GitNexus impact: `verifySelfReading`, `reinstateUser`, `scanViolations` rated CRITICAL by graph reach; the edits only add a check or a field.

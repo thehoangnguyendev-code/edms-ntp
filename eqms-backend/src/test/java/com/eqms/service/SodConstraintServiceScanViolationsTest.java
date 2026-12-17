@@ -66,7 +66,7 @@ class SodConstraintServiceScanViolationsTest {
                 new com.fasterxml.jackson.databind.ObjectMapper());
 
         actor = user("qa-reviewer");
-        when(currentUserService.requireCurrentUser()).thenReturn(actor);
+        lenient().when(currentUserService.requireCurrentUser()).thenReturn(actor);
         lenient().when(permissionEvaluationService.hasAnyPermission(actor, "security.sod.view", "security.sod.manage"))
                 .thenReturn(true);
     }
@@ -213,6 +213,62 @@ class SodConstraintServiceScanViolationsTest {
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────
+
+    /** Owner decision 17/12/2026: a suspended person is scanned too, so a conflict is seen before the account is reinstated. */
+    @Test
+    void aSuspendedPersonWhoCombinesTwoProfilesIsReported() {
+        when(sodRepository.findAllByActiveOrderByNameAsc(true)).thenReturn(List.of(constraint(PERM_A, PERM_B)));
+        RoleDefinition profileA = profile("GRANTS_A");
+        RoleDefinition profileB = profile("GRANTS_B");
+        when(roleRepository.findAll()).thenReturn(List.of(profileA, profileB));
+        when(effectivePermissionService.getEffectivePermissionCodes(profileA)).thenReturn(Set.of(PERM_A));
+        when(effectivePermissionService.getEffectivePermissionCodes(profileB)).thenReturn(Set.of(PERM_B));
+        UserAccount away = user("away");
+        away.setStatus(UserStatus.Suspended);
+        when(userAccountRepository.findAll()).thenReturn(List.of(away));
+        when(userAccessProfileRepository.findAll()).thenReturn(List.of(assignment(away.getId(), profileA.getId()), assignment(away.getId(), profileB.getId())));
+
+        List<SodViolationResponse> result = service.scanViolations();
+
+        assertThat(result).hasSize(1);
+        assertThat(result.get(0).violatingUserCombinations()).extracting("username").containsExactly("away");
+    }
+
+    @Test
+    void aTerminatedPersonIsStillLeftOutOfTheScan() {
+        when(sodRepository.findAllByActiveOrderByNameAsc(true)).thenReturn(List.of(constraint(PERM_A, PERM_B)));
+        RoleDefinition profileA = profile("GRANTS_A");
+        RoleDefinition profileB = profile("GRANTS_B");
+        when(roleRepository.findAll()).thenReturn(List.of(profileA, profileB));
+        when(effectivePermissionService.getEffectivePermissionCodes(profileA)).thenReturn(Set.of(PERM_A));
+        when(effectivePermissionService.getEffectivePermissionCodes(profileB)).thenReturn(Set.of(PERM_B));
+        UserAccount gone = user("gone");
+        gone.setStatus(UserStatus.Terminated);
+        when(userAccountRepository.findAll()).thenReturn(List.of(gone));
+        when(userAccessProfileRepository.findAll()).thenReturn(List.of(assignment(gone.getId(), profileA.getId()), assignment(gone.getId(), profileB.getId())));
+
+        assertThat(service.scanViolations()).isEmpty();
+    }
+
+    @Test
+    void blockingConflictsOfNamesTheRuleAndBothPermissions() {
+        UserAccount person = user("person");
+        when(effectivePermissionService.getEffectivePermissionCodes(person)).thenReturn(Set.of(PERM_A, PERM_B));
+        when(sodRepository.findActiveConstraintsInvolvingAny(Set.of(PERM_A, PERM_B))).thenReturn(List.of(constraint(PERM_A, PERM_B)));
+
+        assertThat(service.blockingConflictsOf(person)).containsExactly("Submitter vs Approver (" + PERM_A + " + " + PERM_B + ")");
+    }
+
+    @Test
+    void aWarningRuleOrOnlyOneSideDoesNotBlock() {
+        UserAccount person = user("person");
+        SodConstraint warn = constraint(PERM_A, PERM_B);
+        warn.setSeverity("WARN");
+        when(effectivePermissionService.getEffectivePermissionCodes(person)).thenReturn(Set.of(PERM_A, "other.permission"));
+        when(sodRepository.findActiveConstraintsInvolvingAny(Set.of(PERM_A, "other.permission"))).thenReturn(List.of(constraint(PERM_A, PERM_B), warn));
+
+        assertThat(service.blockingConflictsOf(person)).isEmpty();
+    }
 
     private SodConstraint constraint(String codeA, String codeB) {
         SodConstraint c = new SodConstraint();

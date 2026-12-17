@@ -85,6 +85,21 @@ class UserManagementServiceGuardMethodsTest {
         otherAdmin.setStatus(UserStatus.Active);
     }
 
+    /** Owner decision 17/12/2026: reinstating gives the permissions back, so it is refused while a blocking Segregation of Duties conflict stands. */
+    @Test
+    void reinstateIsRefusedWhileTheAccountHoldsABlockedSegregationOfDutiesPair() {
+        target.setStatus(UserStatus.Suspended);
+        when(userRepository.findById(targetId)).thenReturn(Optional.of(target));
+        when(sodConstraintService.blockingConflictsOf(target)).thenReturn(List.of("Author vs Approver (a.write + a.approve)"));
+
+        IllegalStateException refused = assertThrows(IllegalStateException.class, () -> userManagementService.reinstateUser(targetId, null, null));
+
+        assertTrue(refused.getMessage().contains("Author vs Approver (a.write + a.approve)"));
+        assertEquals(UserStatus.Suspended, target.getStatus());
+        verify(auditService, never()).log(any(String.class), any(UserAccount.class), any(java.util.Map.class), any(String.class), any(String.class));
+        verify(auditTrailService, never()).log(any(), any(), any(), any(), any(), any(), any());
+    }
+
     @Test
     void isSelfTargetingBlocked_guardedActionsOnly() {
         assertTrue(userManagementService.isSelfTargetingBlocked(targetId, targetId, "SUSPEND"));

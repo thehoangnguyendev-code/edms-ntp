@@ -233,7 +233,7 @@ export interface TrainingActivityDetail extends Omit<TrainingActivitySummary, "p
   groupRevisions?: { revisionId: string; documentId: string; documentNumber: string; documentLabel?: string | null; revisionNumber?: string | null; revisionName?: string | null; revisionStatus: string; isMain: boolean }[];
   listPreparedBy?: string | null;
   /** Sent while the list can be confirmed: people the training matrix asks to learn a topic of the activity who are not on it (SOP.0003 5.3.4). */
-  listMissing?: { personId: string; fullName: string; employeeCode?: string | null; department?: string | null; topicText: string }[];
+  listMissing?: { personId: string; fullName: string; employeeCode?: string | null; department?: string | null; topicText: string; accountStatus?: string | null }[];
   documentName?: string | null;
   parentActivityId?: string | null;
   sessions: TrainingSession[];
@@ -318,6 +318,8 @@ export const trainingActivitiesApi = {
   reopenContent: (id: string, version: number, reason: string, signatureToken: string) => command(`/training/activities/${id}/reopen-content`, { version, reason, signatureToken }),
   supplementary: (id: string, participantIds: string[], reason: string) => command(`/training/activities/${id}/supplementary`, { participantIds, reason }),
   removeParticipant: async (participantId: string, reason: string) => (await apiClient.post<TrainingActivityDetail>(`/training/participants/${participantId}/remove`, { reason })).data,
+  /** The trainer records Absent for everyone of the session whose absence was announced before it (a planned absence). */
+  recordAnnouncedAbsences: async (sessionId: string) => (await apiClient.post<TrainingActivityDetail>(`/training/sessions/${sessionId}/announced-absences`, {})).data,
   setPlannedAbsence: async (participantId: string, reason: string) => (await apiClient.post<TrainingActivityDetail>(`/training/participants/${participantId}/planned-absence`, { reason })).data,
   suggestedParticipants: async (activityId: string, sessionId: string) =>
     (await apiClient.get<{ data: TrainingSuggestedParticipant[] }>(`/training/activities/${activityId}/sessions/${sessionId}/suggested-participants`)).data.data,
@@ -337,7 +339,8 @@ export const trainingActivitiesApi = {
     command(`/training/participants/${participantId}/attendance/correct`, { state, reason }),
   assessment: (participantId: string, scoreObtained: number, scoreMax: number, remarks?: string, part?: string) =>
     command(`/training/participants/${participantId}/assessments`, { scoreObtained, scoreMax, remarks, part }),
-  verifySelfReading: (id: string, signatureToken: string, reason?: string) => command(`/training/activities/${id}/verify-self-reading`, { signatureToken, reason }),
+  /** `remarks`: the remark of the Head of unit, printed in the box Remarks of APD.0108; empty prints N/A. */
+  verifySelfReading: (id: string, signatureToken: string, reason?: string, remarks?: string) => command(`/training/activities/${id}/verify-self-reading`, { signatureToken, reason, remarks }),
   confirmRead: async (participantId: string, signatureToken: string, reason?: string) => (await apiClient.post(`/training/me/participations/${participantId}/confirm-read`, { signatureToken, reason })).data,
   /** `unit` (HR or QA): the people of the department of that training unit are offered too, first. */
   people: async (search: string, limit = 20, unit?: string | null) => (await apiClient.get<{ data: TrainingPerson[] }>("/training/people", { params: { search, limit, unit: unit ?? undefined } })).data.data,
@@ -1439,6 +1442,8 @@ const ERROR_TEXT: Record<string, string> = {
   TRAINING_ATTENDANCE_ALREADY_SENT: "The attendance list was already sent to QA.",
   TRAINING_EXAM_NOT_WORD: "The exam of this activity is a PDF file: only the PDF copies can be made.",
   TRAINING_ASSESSMENT_TITLE_REQUIRED: "Give the assessment a title.",
+  TRAINING_NO_ANNOUNCED_ABSENCE: "No one of this session has an announced absence to record.",
+  TRAINING_REMARKS_TOO_LONG: "The remark is longer than 1000 characters. Shorten it.",
   TRAINING_ASSESSMENT_ITEMS_REQUIRED: "Add at least one question or line.",
   TRAINING_ASSESSMENT_PART_INCOMPLETE: "Put every line in a part, or use no part at all.",
   TRAINING_ASSESSMENT_PART_DUPLICATE: "Two parts have the same title. Give each part its own.",

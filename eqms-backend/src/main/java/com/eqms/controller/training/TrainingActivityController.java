@@ -179,6 +179,10 @@ public class TrainingActivityController {
     @PostMapping("/participants/{id}/participation")
     public ResponseEntity<?> participation(@PathVariable UUID id, @RequestBody TrainingActivityService.ParticipationRequest request) { return ResponseEntity.ok(activities.setParticipation(users.requireCurrentUser(), id, request)); }
 
+    /** The trainer records Absent for everyone of the session whose absence was announced before it. */
+    @PostMapping("/sessions/{id}/announced-absences")
+    public ResponseEntity<?> announcedAbsences(@PathVariable UUID id) { return ResponseEntity.ok(activities.recordAnnouncedAbsences(users.requireCurrentUser(), id)); }
+
     @PostMapping("/participants/{id}/attendance")
     public ResponseEntity<?> attendance(@PathVariable UUID id, @RequestBody AttendanceRequest request) { return ResponseEntity.ok(activities.recordAttendance(users.requireCurrentUser(), id, request)); }
 

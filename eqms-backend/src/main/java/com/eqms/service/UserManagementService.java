@@ -884,6 +884,12 @@ public class UserManagementService {
     @Transactional
     public UserManagementResponse reinstateUser(UUID id, ReinstateRequest request, HttpServletRequest httpRequest) {
         UserAccount user = requireUser(id);
+        // Reinstating gives the permissions back, so it is refused while the person holds a pair that a blocking Segregation of Duties rule forbids.
+        List<String> blocked = sodConstraintService.blockingConflictsOf(user);
+        if (!blocked.isEmpty()) {
+            throw new IllegalStateException("Cannot reinstate this account: the person holds a blocked Segregation of Duties conflict — " + String.join("; ", blocked)
+                    + ". Remove one of the access profiles first.");
+        }
         String oldStatus = user.getStatus() != null ? user.getStatus().name() : null;
         user.setStatus(UserStatus.Active);
         user.setSuspendReason(null);

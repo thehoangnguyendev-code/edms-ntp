@@ -315,10 +315,9 @@ public class TrainingFormExportService {
         return selfReading(actor, sessionId, format, null);
     }
 
-    /** The reason the head typed in the electronic signature window, written in the box Remarks; the plain sentence the system writes when nothing was typed is not a remark. */
-    private String headRemarks(Object signatureId) {
-        String reason = signatureId instanceof UUID id ? blocks.reason(id) : null;
-        return reason == null || reason.isBlank() || reason.startsWith("Training Management:") ? "" : reason.trim();
+    /** The remark the head wrote on the confirmation, printed in the box Remarks; N/A when the head left it empty (owner decision 17/12/2026). */
+    static String headRemarks(Object remark) {
+        return remark == null || remark.toString().isBlank() ? "N/A" : remark.toString().trim();
     }
 
     /** The people of one department in a self-reading session; {@code id} is null when the department of the people is not in the master data. */
@@ -399,7 +398,7 @@ public class TrainingFormExportService {
         List<Map<String, Object>> people = group.people();
         // the head who confirmed this department; a confirmation made before the departments were told apart (no department) covers the whole activity, so it is shown only when there is one list
         Map<String, Object> head = jdbc.queryForList("""
-            select u.full_name, u.position, c.confirmed_at, c.signature_id from training_active_confirmations c join app_users u on u.id = c.confirmed_by
+            select u.full_name, u.position, c.confirmed_at, c.signature_id, c.head_remarks from training_active_confirmations c join app_users u on u.id = c.confirmed_by
              where c.activity_id = ? and c.kind = 'HEAD_SELF_READING' and (c.department_id = ? or (c.department_id is null and ?)) order by c.confirmed_at desc limit 1
             """, activity.get("id"), group.id(), !manyDepartments).stream().findFirst().orElse(Map.of());
         byte[] annexed = null;
@@ -417,7 +416,7 @@ public class TrainingFormExportService {
             boolean headSigned = !head.isEmpty();
             annexed = annexWrite(template, TrainingAnnexData.forForm("APD.0108", template.versionLabel()).scalar("DEPARTMENT", department)
                     .scalar("DOCUMENT_NAME_VERSION", String.join("; ", names).trim()).scalar("HEAD_NAME", headSigned ? text(head.get("full_name")) : "")
-                    .scalar("HEAD_POSITION", headSigned ? text(head.get("position")) : "").scalar("HEAD_DATE", headSigned ? day(head.get("confirmed_at")) : "").scalar("HEAD_REMARKS", headSigned ? headRemarks(head.get("signature_id")) : "")
+                    .scalar("HEAD_POSITION", headSigned ? text(head.get("position")) : "").scalar("HEAD_DATE", headSigned ? day(head.get("confirmed_at")) : "").scalar("HEAD_REMARKS", headSigned ? headRemarks(head.get("head_remarks")) : "")
                     .group("READER", readers).signature("HEAD", headSigned ? signatureLines("APD.0108", "HEAD", head.get("signature_id")) : List.of()), null);
         }
         byte[] docx = annexed != null ? annexed : write(template, true, doc -> {

@@ -186,6 +186,27 @@ class TrainingOwnerChoicesIntegrationTest {
         activities.requireReasonForMissing(activity, "On leave, listed in the next activity");
     }
 
+    /** Q1 (16/12/2026, closed 17/12/2026): a Suspended person is on the list of people the matrix asks for, labelled; a Terminated one is not. */
+    @Test
+    void aSuspendedPersonIsInTheMissingListWithTheirStatus() {
+        UserAccount listed = fixture.user(department), away = fixture.user(department), gone = fixture.user(department);
+        jdbc.update("update app_users set status = 'Suspended' where id = ?", away.getId());
+        jdbc.update("update app_users set status = 'Terminated' where id = ?", gone.getId());
+        UUID matrix = UUID.randomUUID(), version = UUID.randomUUID(), activity = UUID.randomUUID(), session = UUID.randomUUID();
+        jdbc.update("insert into training_matrices(id, department_id, code, scope) values (?,?,?,'DEPARTMENT')", matrix, department, "TM-" + matrix.toString().substring(0, 8));
+        jdbc.update("insert into training_matrix_versions(id, matrix_id, version_no, status) values (?,?,1,'EFFECTIVE')", version, matrix);
+        jdbc.update("insert into training_matrix_rows(id, version_id, row_no, row_group, topic_text, all_employees) values (?,?,1,'DEPARTMENT_GENERAL','Data integrity',true)", UUID.randomUUID(), version);
+        activity(activity, "PLANNED");
+        jdbc.update("insert into training_sessions(id, activity_id, session_no) values (?,?,1)", session, activity);
+        jdbc.update("insert into training_session_topics(id, session_id, topic_text) values (?,?,'Data integrity')", UUID.randomUUID(), session);
+        jdbc.update("insert into training_participants(id, activity_id, session_id, person_user_id, full_name) values (?,?,?,?,?)", UUID.randomUUID(), activity, session, listed.getId(), listed.getFullName());
+
+        List<Map<String, Object>> missing = activities.missingFromList(activity);
+
+        assertThat(missing).extracting(row -> row.get("personId")).contains(away.getId()).doesNotContain(gone.getId(), listed.getId());
+        assertThat(missing.stream().filter(row -> away.getId().equals(row.get("personId"))).findFirst().orElseThrow().get("accountStatus")).isEqualTo("Suspended");
+    }
+
     // ------------------------------------------------------------------ cross-check of 2026-12-15 (Agent 1)
 
     @Autowired private com.eqms.service.AccessProfileService accessProfiles;

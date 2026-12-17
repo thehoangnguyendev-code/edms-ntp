@@ -335,6 +335,8 @@ function ActivityContent({ activityId, mode, workspaceSessionId }: {
   }>();
 
   const loadGeneration = useRef(0);
+  /** The remark the Head of unit types when confirming a self-reading list; read when the head signs, so the box is not controlled. */
+  const headRemarks = useRef("");
   // Whether the overview carries the people. It is a value, not the tab: moving between the tabs that do not need the people (General Information, Participants, Signatures, Audit Trail) asks the
   // server for exactly the same thing, so it must not load again (a second load made the participant tables load twice and flicker).
   const participantContext = !["overview", "participants", "audit", "signatures", "ws-prepare"].includes(tab) || dialog?.type === "supplementary";
@@ -1137,7 +1139,7 @@ function ActivityContent({ activityId, mode, workspaceSessionId }: {
     >
       <ul className="max-h-32 overflow-y-auto text-xs">
         {missing.map((person) => (
-          <li key={person.personId} className="wrap-break-word">{[person.fullName, person.employeeCode, person.department].filter(Boolean).join(" · ")}</li>
+          <li key={person.personId} className="wrap-break-word">{[person.fullName, person.employeeCode, person.department, person.accountStatus === "Suspended" ? tr("Suspended") : null].filter(Boolean).join(" · ")}</li>
         ))}
       </ul>
     </WarningBanner>
@@ -1465,6 +1467,8 @@ function ActivityContent({ activityId, mode, workspaceSessionId }: {
   const wsStatsData = activity.participantSummary?.sessions[workspaceSessionId ?? ""] ?? EMPTY_PARTICIPANT_STATS;
   const wsHeld = !!wsSession && sessionStarted(wsSession);
   const wsPending = wsStatsData.attendancePending;
+  /** People of the session whose absence was announced before it and who are still only invited: the trainer records them all as Absent with one click. */
+  const wsAnnounced = wsStatsData.pending - wsStatsData.attendancePending;
   const wsEligible = wsStatsData.eligible;
   const wsUnscored = wsStatsData.unscored;
   const wsPresent = wsStatsData.present;
@@ -1573,14 +1577,20 @@ function ActivityContent({ activityId, mode, workspaceSessionId }: {
       statusChange("Not sent", "Sent to QA", "Attendance list"),
     );
   // The head signs for the departments of which they are the head and that are ready (every person signed or was recorded as not having read)
-  const verifySelfReading = () =>
+  // The remark of the head goes in its own box (printed in Remarks of APD.0108; empty prints N/A); the ref is declared with the other refs at the top.
+  const verifySelfReading = () => {
+    headRemarks.current = "";
     signAction(
       "Verify self-reading",
       "TRAINING_READ_VERIFIED",
       "Self-reading Verified",
-      (t, reason) => trainingActivitiesApi.verifySelfReading(activity.id, t, reason),
+      (t, reason) => trainingActivitiesApi.verifySelfReading(activity.id, t, reason, headRemarks.current),
       statusChange("Read and understood", "Verified", `Self-reading of ${myWaitingDepartments.map((d) => d.departmentName).join(", ")}`),
+      <FormField label={tr("Remarks of the Head of unit (optional)")} hint={tr("Printed in the box Remarks of the form. When left empty the form prints N/A.")}>
+        <Textarea rows={3} maxLength={1000} defaultValue="" onChange={(e) => { headRemarks.current = e.target.value; }} />
+      </FormField>,
     );
+  };
   if (workspace && !stepSettled && wsSession) {
     setStepSettled(true);
     setTab((wsSteps.find((x) => !x.done) ?? wsSteps[wsSteps.length - 1]).id);
@@ -2028,6 +2038,16 @@ function ActivityContent({ activityId, mode, workspaceSessionId }: {
                     load: (format) => trainingFormsApi.selfReading(wsSession.id, format, d?.departmentId || undefined, d?.departmentId ? undefined : d?.departmentName),
                   }))}
                 />
+              )}
+              {tab === "ws-attendance" && caps?.recordAttendance && wsHeld && wsSession && wsSession.method !== "SELF_READING" && wsAnnounced > 0 && (
+                <Button
+                  size="sm"
+                  variant="outline-emerald"
+                  loading={busy}
+                  onClick={() => void run(() => trainingActivitiesApi.recordAnnouncedAbsences(wsSession.id), ["Absence recorded", "The announced absences of the session were recorded for training {number}."])}
+                >
+                  {`${tr("Record announced absences")} (${wsAnnounced})`}
+                </Button>
               )}
               {caps?.sendAttendanceList && attendanceBlockers.length === 0 && (
                 <Button

@@ -68,6 +68,7 @@ public final class TrainingNotificationEvents {
             new Event("TRAINING_SUBMITTED_TO_QA", "Training Submitted to QA", "The results of a training were submitted and wait for QA. The e-mail carries the results as a PDF.", "MEDIUM"),
             new Event("TRAINING_WORK_SUSPENDED", "Work Suspended", "The work of the person was suspended after a failed assessment.", "HIGH"),
             new Event("TRAINING_RESULTS_DUE_TODAY", "Results Due Today", "The results of a training are due today.", "MEDIUM"),
+            new Event("TRAINING_ATTENDANCE_NOT_RECORDED", "Attendance Not Recorded", "A session passed its day and no attendance is recorded; the organizer and the trainer are reminded once a week.", "MEDIUM"),
             new Event("TRAINING_RESULTS_LATE", "Results Late", "The results of a training are late.", "HIGH"),
             new Event("TRAINING_CANCELLED", "Training Cancelled", "A training was cancelled.", "HIGH"),
             new Event("TRAINING_COMPLETED", "Training Completed", "A training was confirmed as completed.", "LOW"),

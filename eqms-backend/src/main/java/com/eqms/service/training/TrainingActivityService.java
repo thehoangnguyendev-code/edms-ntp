@@ -100,8 +100,10 @@ public class TrainingActivityService {
         public InitialSession(List<TopicRequest> topics) { this(topics, null); }
     }
     public record ExemptionRequest(Boolean materialsExempt, Boolean assessmentExempt, String reason) {}
-    public record CommandRequest(Integer version, String reason, String signatureToken, String completionDate) {
-        public CommandRequest(Integer version, String reason, String signatureToken) { this(version, reason, signatureToken, null); }
+    /** {@code remarks} is the remark of the Head of unit on the confirmation of a self-reading list (APD.0108); no other command reads it. */
+    public record CommandRequest(Integer version, String reason, String signatureToken, String completionDate, String remarks) {
+        public CommandRequest(Integer version, String reason, String signatureToken, String completionDate) { this(version, reason, signatureToken, completionDate, null); }
+        public CommandRequest(Integer version, String reason, String signatureToken) { this(version, reason, signatureToken, null, null); }
     }
     /** The day a session was held is not typed or sent: the system takes the day the trainer starts the session. */
     public record HoldRequest(String signatureToken) {}
@@ -1247,6 +1249,7 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
      * up to date, and, when a revision of a document is taught, trained on that revision or a later one. A periodic training is for everybody the matrix names. Nobody is added or
      * blocked: the person who confirms the list says why they are left out (owner 2026-12-15). A supplementary training is made for chosen people, so it has no such list.
      */
+    /** Also the people whose account is Suspended (away): SOP.0003 5.3.4 puts everyone in scope on the list; they are labelled in the answer (TRAINING-OPEN-QUESTIONS-2026-12-16, Q1). */
     List<Map<String, Object>> missingFromList(UUID activityId) {
         Map<String, Object> activity = store.activity(activityId).orElseThrow(() -> new SecurityException(TrainingAccess.DENIED));
         if (activity.get("parent_activity_id") != null || "RETRAINING".equals(activity.get("kind"))) return List.of();
@@ -1260,8 +1263,8 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
                 : Boolean.TRUE.equals(jdbc.queryForObject("select exists(select 1 from departments where id = ? and code = 'QA')", Boolean.class, organizing)))
                 || (hr != null && hr.equals(organizing));
         return TrainingRows.camel(jdbc.queryForList("""
-            select x.person_id, x.full_name, x.employee_code, x.department, string_agg(x.topic_text, '; ' order by x.topic_text) as topic_text
-              from (select distinct u.id as person_id, u.full_name, u.employee_code, u.department, tp.topic_text
+            select x.person_id, x.full_name, x.employee_code, x.department, x.account_status, string_agg(x.topic_text, '; ' order by x.topic_text) as topic_text
+              from (select distinct u.id as person_id, u.full_name, u.employee_code, u.department, u.status as account_status, tp.topic_text
                       from training_sessions s
                       join training_session_topics tp on tp.session_id = s.id
                       join training_effective_requirements r on true
@@ -1275,7 +1278,7 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
                         union
                         select hp.person_user_id from training_person_positions hp join training_job_roles hr on hr.id = hp.position_id and hr.holder_user_id is not null join app_users u4 on u4.id = hp.person_user_id
                          where hp.valid_to is null and hr.department_id = r.department_id and r.all_employees and (r.row_group <> 'DEPARTMENT_GENERAL' or nullif(trim(u4.department), '') is not null)) rp on true
-                      join app_users u on u.id = rp.person_id and u.status = 'Active'
+                      join app_users u on u.id = rp.person_id and u.status in ('Active', 'Suspended')
                       left join documents md on md.id = r.document_id
                       cross join lateral training_requirement_state(u.id, md.document_number, r.topic_text, r.annual_required) st
                      where s.activity_id = ? and s.status <> 'CANCELLED'
@@ -1292,7 +1295,7 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
                                         left join training_participants p on p.session_id = o.id and p.person_user_id = u.id
                                         where o.activity_id = ? and o.status <> 'CANCELLED' and training_topic_key(ot.topic_text) = training_topic_key(tp.topic_text)
                                           and (p.id is not null or o.trainer_user_id = u.id))) x
-             group by x.person_id, x.full_name, x.employee_code, x.department
+             group by x.person_id, x.full_name, x.employee_code, x.department, x.account_status
              order by x.full_name
             """, activityId, wholePlant, organizing, organizing, periodic, activityId));
     }
@@ -2234,6 +2237,22 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         return get(actor, (UUID) activity.get("id"));
     }
 
+    /**
+     * One click for the trainer: everyone of the session whose absence was announced before it (a planned absence, for example a suspended account) and who is still only invited is recorded as Absent, with the
+     * announced reason, under the name of the trainer. The system never records an absence by itself (owner decision 17/12/2026, ALCOA "Attributable"); each person is audited like an absence recorded one by one.
+     */
+    @Transactional
+    public Map<String, Object> recordAnnouncedAbsences(UserAccount actor, UUID sessionId) {
+        UUID activityId = (UUID) session(sessionId).get("activity_id");
+        return shadow.around(actor, TYPE, activityId, "RECORD_ATTENDANCE", false, () -> {
+            List<Map<String, Object>> announced = jdbc.queryForList(
+                    "select id, planned_absence from training_participants where session_id = ? and state = 'INVITED' and nullif(btrim(planned_absence), '') is not null order by full_name", sessionId);
+            if (announced.isEmpty()) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_NO_ANNOUNCED_ABSENCE");
+            for (Map<String, Object> p : announced) recordAttendanceInner(actor, (UUID) p.get("id"), new AttendanceRequest("ABSENT", String.valueOf(p.get("planned_absence")).trim()));
+            return get(actor, activityId);
+        });
+    }
+
     private void refusePresenceOfSuspended(Map<String, Object> participant, Map<String, Object> session) {
         UUID person = (UUID) participant.get("person_user_id");
         if (person == null || jdbc.queryForObject("select count(*) from app_users where id = ? and status = 'Suspended'", Integer.class, person) == 0) return;
@@ -2528,6 +2547,9 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         if (settled.isEmpty()) throw new ResponseStatusException(HttpStatus.CONFLICT, "TRAINING_SELF_READING_NOT_ALL_SIGNED");
         rows = settled;
         if (rows.stream().anyMatch(r -> actor.getId().equals(r.get("person_user_id")))) throw new TrainingSegregationException(TrainingApprovalService.SEGREGATION, actor, TrainingStore.OBJECT_ACTIVITY, activity.get("training_number"), (UUID) activity.get("id"), "confirming a self-reading list that holds their own name");
+        String remarks = request == null || request.remarks() == null ? null : request.remarks().trim();
+        if (remarks != null && remarks.isEmpty()) remarks = null;
+        if (remarks != null && remarks.length() > 1000) throw new IllegalArgumentException("TRAINING_REMARKS_TOO_LONG");
         UUID signature = sign(actor, activity, "TRAINING_READ_VERIFIED", request);
         for (Map<String, Object> row : rows) jdbc.update("update training_participants set result='PASSED', version=version+1 where id=?", row.get("id"));
         // A self-reading has no roll-call that starts its session, so the day it was done is the day the head confirmed it: without that day the training records of the people are not written
@@ -2540,13 +2562,14 @@ select p.id, p.session_id, p.person_user_id, p.full_name, p.employee_code, p.dep
         for (Map<String, Object> row : rows) perDepartment.merge((UUID) row.get("department_id"), 1L, Long::sum);
         // the department is null for a name that is not in the master data
         for (Map.Entry<UUID, Long> e : perDepartment.entrySet()) {
-            jdbc.update("insert into training_activity_confirmations(id, activity_id, session_id, kind, confirmed_by, signature_id, remark, department_id) values (?,?,?,?,?,?,?,?)",
+            jdbc.update("insert into training_activity_confirmations(id, activity_id, session_id, kind, confirmed_by, signature_id, remark, department_id, head_remarks) values (?,?,?,?,?,?,?,?,?)",
                     UUID.randomUUID(), activityId, null, "HEAD_SELF_READING", actor.getId(), signature,
-                    e.getValue() + " self-readings verified" + (substituted.contains(e.getKey() == null ? new UUID(0, 0) : e.getKey()) ? " in place of the department head (the department has none)" : ""), e.getKey());
+                    e.getValue() + " self-readings verified" + (substituted.contains(e.getKey() == null ? new UUID(0, 0) : e.getKey()) ? " in place of the department head (the department has none)" : ""), e.getKey(), remarks);
         }
-        if ("NOTIFIED".equals(activity.get("status"))) transition(actor, activity, "IN_PROGRESS", "TRAINING_READ_VERIFIED", rows.size() + " self-readings verified");
+        if ("NOTIFIED".equals(activity.get("status"))) transition(actor, activity, "IN_PROGRESS", "TRAINING_READ_VERIFIED", rows.size() + " self-readings verified" + (remarks == null ? "" : ". Head remarks: " + remarks));
         else store.auditActivity(actor, activity, "TRAINING_READ_VERIFIED", null, null, rows.size() + " self-readings verified",
-                List.of(TrainingStore.change("Self-Readings Verified", null, rows.size())));
+                remarks == null ? List.of(TrainingStore.change("Self-Readings Verified", null, rows.size()))
+                        : List.of(TrainingStore.change("Self-Readings Verified", null, rows.size()), TrainingStore.change("Head Remarks", null, remarks)));
         return get(actor, activityId);
     }
 

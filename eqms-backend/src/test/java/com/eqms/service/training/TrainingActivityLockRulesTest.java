@@ -367,7 +367,32 @@ class TrainingActivityLockRulesTest {
         service.verifySelfReading(actor, activityId, new TrainingActivityService.CommandRequest(3, null, "token"));
 
         verify(jdbc).update(contains("insert into training_activity_confirmations"), any(), eq(activityId), any(), eq("HEAD_SELF_READING"), any(), any(),
-                org.mockito.ArgumentMatchers.argThat((String m) -> m.contains("in place of the department head")), eq(departmentId));
+                org.mockito.ArgumentMatchers.argThat((String m) -> m.contains("in place of the department head")), eq(departmentId), org.mockito.ArgumentMatchers.isNull());
+    }
+
+    /** Owner decision 17/12/2026: the head's remark is its own value of the confirmation (empty becomes none, so the form prints N/A); more than 1000 characters is refused before anything is signed. */
+    @Test
+    void theRemarkOfTheHeadIsStoredTrimmedAndAnEmptyOneIsNotStored() {
+        activity("IN_PROGRESS");
+        waitingSelfReading(departmentId);
+        when(access.has(any(), eq("training.activity.close"))).thenReturn(true);
+        when(jdbc.queryForList(contains("department_head_id is not null"), eq(UUID.class))).thenReturn(List.of());
+
+        service.verifySelfReading(actor, activityId, new TrainingActivityService.CommandRequest(3, null, "token", null, "  Read in full  "));
+
+        verify(jdbc).update(contains("insert into training_activity_confirmations"), any(), eq(activityId), any(), eq("HEAD_SELF_READING"), any(), any(), any(), eq(departmentId), eq("Read in full"));
+    }
+
+    @Test
+    void aRemarkLongerThanAThousandCharactersIsRefusedBeforeTheSignature() {
+        activity("IN_PROGRESS");
+        waitingSelfReading(departmentId);
+        when(access.has(any(), eq("training.activity.close"))).thenReturn(true);
+        when(jdbc.queryForList(contains("department_head_id is not null"), eq(UUID.class))).thenReturn(List.of());
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.verifySelfReading(actor, activityId, new TrainingActivityService.CommandRequest(3, null, "token", null, "x".repeat(1001))))
+                .hasMessage("TRAINING_REMARKS_TOO_LONG");
+        verify(jdbc, org.mockito.Mockito.never()).update(contains("insert into training_activity_confirmations"), any(), any(), any(), any(), any(), any(), any(), any(), any());
     }
 
     @Test

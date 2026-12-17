@@ -198,6 +198,20 @@ public class SodConstraintService {
         return byUser;
     }
 
+    /**
+     * The blocking (BLOCK) Segregation of Duties rules that one person breaks with the permissions they hold now, as "rule (A + B)". Used before an account is reinstated: reinstating gives the
+     * permissions back, so it is a grant and goes through the same gate as assigning an access profile. Empty when there is none.
+     */
+    @Transactional
+    public List<String> blockingConflictsOf(UserAccount user) {
+        Set<String> held = effectivePermissionService.getEffectivePermissionCodes(user);
+        if (held.size() < 2) return List.of();
+        return sodRepository.findActiveConstraintsInvolvingAny(held).stream()
+                .filter(c -> "BLOCK".equalsIgnoreCase(c.getSeverity()) && held.contains(c.getPermissionCodeA()) && held.contains(c.getPermissionCodeB()))
+                .map(c -> c.getName() + " (" + c.getPermissionCodeA() + " + " + c.getPermissionCodeB() + ")")
+                .toList();
+    }
+
     @Transactional
     public List<SodViolationResponse> scanViolations() {
         requireView();
@@ -217,8 +231,9 @@ public class SodConstraintService {
         // Every active user's set of DISTINCT active profile IDs -- only users with 2+ are
         // candidates for a combination-only violation (a single profile alone is already covered
         // by the per-profile scan below).
+        // A suspended person is scanned too: a conflict they carry would only show once the account is reinstated (owner decision 17/12/2026).
         List<UserAccount> activeUsers = userAccountRepository.findAll().stream()
-                .filter(u -> u.getStatus() == com.eqms.entity.UserStatus.Active)
+                .filter(u -> u.getStatus() == com.eqms.entity.UserStatus.Active || u.getStatus() == com.eqms.entity.UserStatus.Suspended)
                 .toList();
         Map<UUID, UserAccount> userById = new HashMap<>();
         Map<UUID, List<UUID>> userActiveProfileIds = new HashMap<>();
