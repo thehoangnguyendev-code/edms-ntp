@@ -228,7 +228,7 @@ export function SessionCards({ sessions, tools }: { sessions: SessionCardData[];
   const { sessionCardLayout } = useBranding();
   const Card = sessionCardLayout === "RAIL" ? RailCard : CalendarCard;
   return (
-    <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,30rem),1fr))] gap-3">
+    <div className="grid grid-cols-1 gap-3 min-[900px]:grid-cols-2">
       {sessions.map((s) => <Card key={s.key} s={s} tools={tools?.(s)} />)}
     </div>
   );

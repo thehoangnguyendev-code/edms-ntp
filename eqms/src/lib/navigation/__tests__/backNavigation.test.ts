@@ -67,6 +67,16 @@ describe("remembered Back navigation", () => {
     expect(navigate).toHaveBeenCalledWith("/list?page=5&search=Tran");
   });
 
+  it("goes to the fixed parent screen, not along the browser history, when nothing sent the user here", () => {
+    window.history.pushState({}, "", "/somewhere-else");
+    window.history.pushState({}, "", "/list/record-1");
+    const navigate = vi.fn();
+    navigateBack(navigate, null, "/list");
+    expect(navigate).toHaveBeenCalledTimes(1);
+    expect(navigate).toHaveBeenCalledWith("/list", { replace: true });
+    expect(navigate).not.toHaveBeenCalledWith(-1);
+  });
+
   it("does not remember form drafts or signature tokens", () => {
     recordViewLocation({ pathname: "/detail/b", state: { from: "/list?page=4", draft: { name: "private" }, signatureToken: "secret" } }, "PUSH");
     const saved = sessionStorage.getItem("eqms.navigation.user-a")!;

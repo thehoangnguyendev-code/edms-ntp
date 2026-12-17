@@ -27,6 +27,11 @@ const pickBackTarget = (state?: BackNavigationLocationState | null) => {
   return target && target.trim() ? target : null;
 };
 
+/**
+ * Back goes UP, never along the browser history. It returns to the screen that sent the user here (with its
+ * tab, filters and page), and when there is none - a link from an e-mail or a bookmark - to the fixed parent screen
+ * the caller names. The browser's own Back button is the way to step through the history.
+ */
 export const navigateBack = (
   navigate: BackNavigationHandler,
   state: BackNavigationLocationState | null | undefined,
@@ -38,11 +43,6 @@ export const navigateBack = (
   if (target) {
     if (remembered?.state) navigate(target, { state: remembered.state });
     else navigate(target);
-    return;
-  }
-
-  if (typeof window !== "undefined" && window.history.length > 1) {
-    navigate(-1);
     return;
   }
 

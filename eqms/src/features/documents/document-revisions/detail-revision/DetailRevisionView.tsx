@@ -553,7 +553,7 @@ export const DetailRevisionView: React.FC<DetailRevisionViewProps> = ({
 
   // Delegate entirely to the onBack prop (wired to the shared navigateBack() helper by the
   // route wrapper) — do not reimplement return-target lookup here, it drifts out of sync with
-  // the shared helper's fallback chain (window.history.back() / fixed route).
+  // the shared helper's fallback chain (remembered origin / fixed parent route).
   const handleBack = () => {
     onBack();
   };
