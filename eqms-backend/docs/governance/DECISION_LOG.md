@@ -3476,3 +3476,7 @@ Trial of item 9 (17/12/2026, isolated copy, read-only queries with the same SQL 
 - Compliance state `UPDATE_NEEDED` ("New revision not trained") shows 5 rows each in two departments on the copy, so the tile works for the "new version, not trained" case.
 - Known limit: Compliance and the head reminder list Active people only. A Suspended (long-leave) person is not shown; this is by design (D-SRM-6: no make-up until the account is Active again). The person appears as soon as the account is reinstated.
 - Item 9 stays PENDING until QA signs the principle.
+
+### Item 9 - QA accepted (17/12/2026)
+
+Status: **DECIDED.** QA agreed to the principle proposed above (the Head of unit decides in writing; minor change may continue with a make-up date; a change touching product quality, data integrity or safety needs training first, or a trained person together with the work and QA acceptance of the risk). The exception is recorded on the job assignment APD.0024. No code change. Recorded as told by the system owner; the QA signature itself is kept by QA outside this log.
