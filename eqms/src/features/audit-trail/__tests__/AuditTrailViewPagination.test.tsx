@@ -28,7 +28,7 @@ const record = (n: number) => ({
   fullName: "Test User",
   module: "Document",
   action: "Update",
-  metadata: { objectCodeLabel: `DOC-${n}`, auditNumber: `AUD-00000${n}` },
+  metadata: { objectCodeLabel: `DOC-${n}`, auditNumber: `AUD.00000${n}` },
 });
 
 const Location: React.FC = () => <span data-testid="url">{useLocation().search}</span>;
@@ -73,7 +73,7 @@ describe("Audit Trail pagination", () => {
 
   it("shows the audit number of each record in a column of its own", async () => {
     render(<MemoryRouter initialEntries={["/audit-trail"]}><AuditTrailView /></MemoryRouter>);
-    expect(await screen.findByRole("cell", { name: "AUD-000001" })).toBeInTheDocument();
+    expect(await screen.findByRole("cell", { name: "AUD.000001" })).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: "Audit Number" })).toBeInTheDocument();
   });
 
@@ -85,7 +85,7 @@ describe("Audit Trail pagination", () => {
     expect(screen.getAllByRole("button", { name: "Custom Column" }).length).toBeGreaterThan(0);
     expect(mocks.getLayout).toHaveBeenCalledWith("audittrail.records.list");
     await waitFor(() => expect(screen.queryByRole("columnheader", { name: "Audit Number" })).toBeNull());
-    expect(screen.queryByText("AUD-000001")).toBeNull();
+    expect(screen.queryByText("AUD.000001")).toBeNull();
   });
 
   it("opens on the page named in the URL", async () => {

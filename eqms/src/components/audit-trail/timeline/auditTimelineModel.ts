@@ -1,5 +1,7 @@
 import { formatDateTime } from "@/utils/format";
-import { formatAuditActionLabel } from "@/components/audit-trail/utils/actionBadge";
+import { tr } from "@/i18n";
+import { trAuditLines } from "@/components/audit-trail/utils/auditSentences";
+import { auditActionVerb } from "@/components/audit-trail/utils/actionBadge";
 import { AUDIT_KIND_TONE, auditActionKind, type AuditActionKind, type AuditTone } from "@/components/audit-trail/utils/actionKind";
 import { buildChangeSummary, buildEntityLabel } from "@/components/audit-trail/utils/recordSummary";
 import type { AuditTrailRecord } from "@/types/auditTrail.types";
@@ -33,7 +35,7 @@ export interface AuditTimelineItem {
   kind: AuditActionKind;
   tone: AuditTone;
   signed: boolean;
-  /** The number a person quotes for the record (AUD-000123); empty when the server sent none. */
+  /** The number a person quotes for the record (AUD.000123); empty when the server sent none. */
   auditNumber: string;
 }
 
@@ -82,12 +84,12 @@ const parseDay = (key: string) => {
 };
 
 const dayLabel = (key: string, todayKey: string) => {
-  if (key === todayKey) return "Today";
+  if (key === todayKey) return tr("Today");
   const today = parseDay(todayKey);
   const day = parseDay(key);
   const diff = Math.round((today.getTime() - day.getTime()) / 86400000);
-  if (diff === 1) return "Yesterday";
-  return WEEKDAYS[day.getDay()];
+  if (diff === 1) return tr("Yesterday");
+  return tr(WEEKDAYS[day.getDay()]);
 };
 
 /** The avatar of the person who did it, as the audit detail page reads it: the profile when the server sends it, else what the record kept. */
@@ -98,11 +100,11 @@ const avatarOf = (record: AuditTrailRecord): string | null => {
 
 export function toTimelineItem(record: AuditTrailRecord): AuditTimelineItem {
   const user = record.user;
-  const who = user?.fullName || record.fullName || "Unknown user";
+  const who = user?.fullName || record.fullName || tr("Unknown user");
   const full = formatDateTime(record.timestamp);
   const kind = auditActionKind(record.action);
-  const summary = buildChangeSummary(record);
-  const verb = formatAuditActionLabel(record.action || "");
+  const summary = trAuditLines(buildChangeSummary(record));
+  const verb = tr(auditActionVerb(record));
   return {
     id: record.id,
     record,
@@ -137,10 +139,10 @@ export function groupByDay(records: AuditTrailRecord[], now: Date = new Date()):
       const date = item.dayKey === "-" ? undefined : parseDay(item.dayKey);
       day = {
         key: item.dayKey,
-        label: item.dayKey === "-" ? "Unknown date" : dayLabel(item.dayKey, todayKey),
-        weekday: date ? WEEKDAYS[date.getDay()] : "",
+        label: item.dayKey === "-" ? tr("Unknown date") : dayLabel(item.dayKey, todayKey),
+        weekday: date ? tr(WEEKDAYS[date.getDay()]) : "",
         dayOfMonth: date ? String(date.getDate()) : "–",
-        month: date ? MONTHS[date.getMonth()] : "",
+        month: date ? tr(MONTHS[date.getMonth()]) : "",
         items: [],
       };
       days.push(day);

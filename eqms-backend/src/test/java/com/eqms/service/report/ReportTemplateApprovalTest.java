@@ -109,7 +109,7 @@ class ReportTemplateApprovalTest {
 
         verify(signatures).requireValidToken(approver, "tok");
         verify(signatures).record(eq(approver), eq("tok"), eq(ReportTemplateService.MEANING_TEMPLATE_APPROVAL), eq("REPORT_DEFINITION"), any(),
-                eq(CODE), eq("Checked against the scope"), eq("PENDING_APPROVAL"), eq("APPROVED_V2"));
+                eq(CODE), eq("Checked against the scope"), eq("PENDING_APPROVAL"), eq("EFFECTIVE"));
         verify(jdbc).update(anyString(), eq(2), eq(approver.getId()), eq("ESIG-42"), eq(CODE));
     }
 
@@ -231,7 +231,7 @@ class ReportTemplateApprovalTest {
 
         service.approve(approver, CODE, 2, "The policy was changed by the owner", "tok");
 
-        verify(signatures).record(eq(approver), eq("tok"), eq(ReportTemplateService.MEANING_TEMPLATE_APPROVAL), eq("REPORT_DEFINITION"), any(), eq(CODE), any(), eq("PENDING_APPROVAL"), eq("APPROVED_V2"));
+        verify(signatures).record(eq(approver), eq("tok"), eq(ReportTemplateService.MEANING_TEMPLATE_APPROVAL), eq("REPORT_DEFINITION"), any(), eq(CODE), any(), eq("PENDING_APPROVAL"), eq("EFFECTIVE"));
     }
 
     @Test

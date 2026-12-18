@@ -440,6 +440,8 @@ export interface AuditTrailReviewItem {
   entityLabel?: string | null;
   electronicSignatureApplied: boolean;
   decision: 'PENDING' | 'CONFIRMED' | 'FLAGGED';
+  /** The action in one short word; `action` is the stored code. */
+  actionLabel?: string;
   decisionLabel: string;
   decisionNote?: string | null;
   decidedAt?: string | null;

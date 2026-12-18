@@ -45,6 +45,13 @@ class AuditActionVerbTest {
     }
 
     @Test
+    void theLastCodesOfTheDevLogThatNoRuleNamedAreNamedNow() {
+        Map.of("ONLINE_RECORD_CHAIN_CONFIGURED", "Update", "ONLINE_RECORD_SETTINGS_APPLIED", "Update", "OBJECT_NUMBERS_BACKFILLED", "Update", "EXCLUDE_ITEM", "Update",
+                "INCLUDE_ITEM", "Update", "REPORT_LEGAL_HOLD_APPLIED", "Update", "ONLINE_RECORD_HANDED_OVER", "Assign", "SESSION_ENDED_MAX_LIFETIME", "Expire",
+                "REVISION_SOURCE_INTEGRITY_MISMATCH", "Verify Failed").forEach((code, verb) -> assertEquals(verb, AuditActionVerb.of(code), code));
+    }
+
+    @Test
     void theSpellingOfTheCodeDoesNotMatter() {
         assertEquals("Create", AuditActionVerb.of("training activity created"));
         assertEquals("Login Failed", AuditActionVerb.of("Failed Login"));
@@ -76,7 +83,7 @@ class AuditActionVerbTest {
     /** The Action filter of the screen lists the vocabulary: the list in the front end must be the one of the server. */
     @Test
     void theListOfTheScreenIsTheVocabularyOfTheServer() throws Exception {
-        java.nio.file.Path file = java.nio.file.Path.of("../eqms/src/features/audit-trail/utils/auditActionVerbs.ts");
+        java.nio.file.Path file = java.nio.file.Path.of("../eqms/src/components/audit-trail/utils/auditActionVerbs.ts");
         org.junit.jupiter.api.Assumptions.assumeTrue(java.nio.file.Files.exists(file), "the front end is not beside the back end here");
         java.util.Set<String> onScreen = new java.util.TreeSet<>();
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("^\s+\"([^\"]+)\",$", java.util.regex.Pattern.MULTILINE).matcher(java.nio.file.Files.readString(file));

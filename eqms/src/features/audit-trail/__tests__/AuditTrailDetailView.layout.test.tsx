@@ -22,7 +22,7 @@ const base = {
 const signed = {
   ...base, electronicSignatureApplied: true, signatureId: "4",
   metadata: {
-    auditNumber: "AUD-000123", objectCodeLabel: "SOP.0001", menuModule: "Document Control", objectTypeLabel: "Document",
+    auditNumber: "AUD.000123", objectCodeLabel: "SOP.0001", menuModule: "Document Control", objectTypeLabel: "Document",
     userReason: "Content reviewed", userEmail: "thao@example.com", signatureCode: "ESIG-2026-000156",
     signatureMeaning: "Approved as final", signatureSignerName: "Thao As Signed", signatureSignedAt: "14/12/2026 10:42:09",
   },
@@ -55,7 +55,7 @@ describe("Audit record page, one column", () => {
     const signature = screen.getByText("Electronic signature");
     const more = screen.getByRole("button", { name: /Show more/ });
     expect(before(title, changes) && before(changes, reason) && before(reason, signature) && before(signature, more)).toBe(true);
-    expect(screen.getByText("AUD-000123")).toBeTruthy();
+    expect(screen.getByText("AUD.000123")).toBeTruthy();
   });
 
   it("says what the signature means, who signed, when, and under which number", async () => {
@@ -81,7 +81,7 @@ describe("Audit record page, one column", () => {
   });
 
   it("has no signature section for an unsigned record, and still shows the typed reason", async () => {
-    await open({ ...base, metadata: { auditNumber: "AUD-000124", objectCodeLabel: "SOP.0001", userReason: "Typo corrected" } });
+    await open({ ...base, metadata: { auditNumber: "AUD.000124", objectCodeLabel: "SOP.0001", userReason: "Typo corrected" } });
 
     expect(screen.queryByText("Electronic signature")).toBeNull();
     expect(screen.getByText("Reason")).toBeTruthy();

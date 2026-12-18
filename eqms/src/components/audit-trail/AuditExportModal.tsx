@@ -7,7 +7,7 @@ import { useToast } from "@/components/ui/toast/Toast";
 import { formatDateTime, showIsoDay } from "@/utils/format";
 import { cn } from "@/components/ui/utils";
 import type { AuditTrailRecord } from "@/types/auditTrail.types";
-import { auditMenuModule, formatAuditActionLabel } from "@/components/audit-trail/utils/actionBadge";
+import { auditMenuModule, auditActionVerb } from "@/components/audit-trail/utils/actionBadge";
 import { tr } from "@/i18n";
 
 interface AuditExportModalProps {
@@ -17,6 +17,17 @@ interface AuditExportModalProps {
 }
 
 type ExportFormat = "json" | "pdf" | "txt";
+
+export function writeAuditPdfPages(pdf: jsPDF, content: string) {
+  const { pageSize, scaleFactor } = pdf.internal;
+  const lines: string[] = pdf.splitTextToSize(content, pageSize.getWidth() - 30);
+  const lineHeight = pdf.getFontSize() * pdf.getLineHeightFactor() / scaleFactor;
+  const capacity = Math.max(1, Math.floor((pageSize.getHeight() - 36) / lineHeight) + 1);
+  for (let start = 0; start < lines.length; start += capacity) {
+    if (start > 0) pdf.addPage();
+    pdf.text(lines.slice(start, start + capacity), 15, 18);
+  }
+}
 
 export const AuditExportModal: React.FC<AuditExportModalProps> = ({ isOpen, onClose, record }) => {
   const [selectedFormat, setSelectedFormat] = useState<ExportFormat | null>(null);
@@ -59,7 +70,7 @@ export const AuditExportModal: React.FC<AuditExportModalProps> = ({ isOpen, onCl
           `Timestamp: ${formatDateTime(record.timestamp)}`,
           `User: ${record.user?.fullName || record.fullName || "Not recorded"}`,
           `Module: ${record.module ? auditMenuModule(record) : tr("Not recorded")}`,
-          `Action: ${formatAuditActionLabel(record.action)}`,
+          `Action: ${tr(auditActionVerb(record))}`,
           `Entity: ${record.entityLabel || record.entityName || "Not recorded"}`,
           `Description: ${record.description || "Not recorded"}`,
           `Severity: ${record.severity || "Not recorded"}`,
@@ -69,7 +80,7 @@ export const AuditExportModal: React.FC<AuditExportModalProps> = ({ isOpen, onCl
             : []),
         ].join("\n");
         pdf.setFontSize(11);
-        pdf.text(pdf.splitTextToSize(content, 180), 15, 18);
+        writeAuditPdfPages(pdf, content);
         pdf.save(exportName("pdf"));
       } catch (error) {
         showToast({
@@ -101,7 +112,7 @@ User: ${record.user?.fullName || record.fullName}${record.user?.employeeCode ? `
 IP Address: ${record.ipAddress}
 Device: ${record.device || "Not recorded"}
 Module: ${auditMenuModule(record)}
-Action: ${formatAuditActionLabel(record.action)}
+Action: ${tr(auditActionVerb(record))}
 Entity: ${record.entityLabel || record.entityName || record.module}
 Description: ${record.description}
 Severity: ${record.severity}
@@ -140,7 +151,7 @@ ${Object.keys(shareable().metadata).length ? `\nMetadata:\n${Object.entries(shar
         isOpen={isOpen}
         onClose={handleClose}
         title={tr("Export Audit Record")}
-        description={<>{tr("Select export format for audit record")} <span className="font-medium text-slate-700">{record.entityLabel || record.entityName || formatAuditActionLabel(record.action)}</span></>}
+        description={<>{tr("Select export format for audit record")} <span className="font-medium text-slate-700">{record.entityLabel || record.entityName || tr(auditActionVerb(record))}</span></>}
         size="md"
         showCancel
         cancelText="Close"

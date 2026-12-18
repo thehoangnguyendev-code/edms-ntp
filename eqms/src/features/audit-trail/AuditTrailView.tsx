@@ -10,6 +10,7 @@ import {
   Search,
   X,
 } from "lucide-react";
+import { AuditPathLabel } from "@/components/audit-trail/AuditPathLabel";
 import { PageHeader } from "@/components/ui/page/PageHeader";
 import { auditTrail } from "@/components/ui/breadcrumb/breadcrumbs.config";
 import { Button } from "@/components/ui/button/Button";
@@ -33,7 +34,7 @@ import { AuditExportModal } from "@/components/audit-trail/AuditExportModal";
 import { ESignatureModal } from "@/components/ui/esign-modal/ESignatureModal";
 import { getAuditActionBadgeClass } from "@/components/audit-trail/utils/actionBadge";
 import { getDefaultAuditTrailDateRange } from "@/components/audit-trail/utils/dateRange";
-import { AUDIT_ACTION_VERBS } from "./utils/auditActionVerbs";
+import { AUDIT_ACTION_VERBS } from "@/components/audit-trail/utils/auditActionVerbs";
 import {
   FilterDrawer,
 } from "@/components/ui/filter/FilterDrawer";
@@ -340,12 +341,24 @@ export const AuditTrailView: React.FC<{ userId?: string }> = ({ userId }) => {
   ]);
 
   const sorted = (key: typeof sortConfig.key) => ({ direction: sortConfig.key === key ? sortConfig.direction : undefined, onSort: () => handleSort(key) });
+  const openRecord = (record: AuditTrailRecord) => {
+    setIsNavigating(true);
+    setTimeout(() => {
+      setSelectedRecord(record);
+      setIsNavigating(false);
+    }, 300);
+  };
+
   const actionLabelOf = (record: AuditTrailRecord) => (record.metadata?.actionLabel as string | undefined) || record.action || "-";
-  const truncated = (width: string, text: string) => <div className={cn("truncate", width)} title={text}>{text}</div>;
 
   const columns: DataTableColumn<AuditTrailRecord>[] = [
     { id: "no", header: "No.", locked: true, cell: (_record, index) => (currentPage - 1) * itemsPerPage + index + 1 },
-    { id: "auditNumber", header: "Audit Number", cellClassName: "font-medium", cell: (record) => (record.metadata?.auditNumber as string | undefined) || "-" },
+    { id: "auditNumber", header: "Audit Number", cellClassName: "font-medium", cell: (record) => {
+      const number = record.metadata?.auditNumber as string | undefined;
+      return number
+        ? <button type="button" onClick={() => openRecord(record)} className="font-medium text-emerald-600 hover:text-emerald-700 hover:underline">{number}</button>
+        : "-";
+    } },
     { id: "timestamp", header: "Timestamp", sort: sorted("timestamp"), cell: (record) => formatDateTime(record.timestamp) || "-" },
     { id: "user", header: "User", sort: sorted("user"), cell: (record) => record.user?.fullName || record.fullName || "-" },
     {
@@ -366,7 +379,7 @@ export const AuditTrailView: React.FC<{ userId?: string }> = ({ userId }) => {
     // Module, Object Type, Object Code and Action as the server words them (AuditObjectCatalog, AuditActionVerb); the detail screen has the full record.
     { id: "module", header: "Module", sort: sorted("module"), cell: (record) => tr((record.metadata?.menuModule as string | undefined) || mapModuleLabel(record.module)) },
     { id: "objectType", header: "Object Type", cell: (record) => tr((record.metadata?.objectTypeLabel as string | undefined) || mapModuleLabel(record.module) || "-") },
-    { id: "objectCode", header: "Object Code", sort: sorted("entityId"), cell: (record) => truncated("max-w-[200px]", (record.metadata?.objectCodeLabel as string | null | undefined) || "-") },
+    { id: "objectCode", header: "Object Code", sort: sorted("entityId"), cell: (record) => <AuditPathLabel text={(record.metadata?.objectCodeLabel as string | null | undefined) || "-"} /> },
     {
       id: "action",
       header: "Action",
@@ -388,8 +401,8 @@ export const AuditTrailView: React.FC<{ userId?: string }> = ({ userId }) => {
       ),
     },
     { id: "progressDuration", header: "Progress Duration", cell: (record) => formatProgressDuration(record.progressDurationSeconds) },
-    { id: "ipAddress", header: "IP Address", cell: (record) => truncated("max-w-[220px]", record.ipAddress || "-") },
-    { id: "device", header: "Device / Browser", cell: (record) => truncated("max-w-[260px]", record.device || "-") },
+    { id: "ipAddress", header: "IP Address", cell: (record) => record.ipAddress || "-" },
+    { id: "device", header: "Device / Browser", cell: (record) => record.device || "-" },
   ];
   const rowAction: DataTableAction<AuditTrailRecord> = {
     header: "Action",
@@ -704,11 +717,7 @@ export const AuditTrailView: React.FC<{ userId?: string }> = ({ userId }) => {
               const record = records.find((item) => item.id === openDropdownId);
               if (record) {
                 closeDropdown();
-                setIsNavigating(true);
-                setTimeout(() => {
-                  setSelectedRecord(record);
-                  setIsNavigating(false);
-                }, 300);
+                openRecord(record);
               }
             }}
             onExport={() => {

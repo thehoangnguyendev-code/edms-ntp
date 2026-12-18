@@ -2,6 +2,7 @@ import { useViewState, useViewFilterChange } from "@/hooks/useViewState";
 import { ClearFiltersButton, hasFilterValue } from "@/components/ui/filter/ClearFiltersButton";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { AuditPathLabel } from "./AuditPathLabel";
 import { Search, MoreVertical, Download, X, ChevronRight, ChevronUp, ChevronDown } from "lucide-react";
 import { usePortalDropdown, PortalDropdownPosition } from "@/hooks/usePortalDropdown";
 import { useTableDragScroll } from "@/hooks/useTableDragScroll";
@@ -17,7 +18,8 @@ import { TableEmptyState } from "@/components/ui/table/TableEmptyState";
 import { formatDateTime } from "@/utils/format";
 import { auditTrailApi } from "@/api/auditTrail";
 import { AuditExportModal } from "@/components/audit-trail/AuditExportModal";
-import { getAuditActionBadgeClass, formatAuditActionLabel } from "@/components/audit-trail/utils/actionBadge";
+import { getAuditActionBadgeClass } from "@/components/audit-trail/utils/actionBadge";
+import { AUDIT_ACTION_VERBS } from "@/components/audit-trail/utils/auditActionVerbs";
 import { getDefaultAuditTrailDateRange } from "@/components/audit-trail/utils/dateRange";
 import { hasESignature, mapModuleLabel, buildStatusChange, formatProgressDuration } from "@/components/audit-trail/utils/recordColumns";
 import { flagColor } from "@/utils/status";
@@ -110,54 +112,7 @@ const buildUserOptionsFromRecords = (records: AuditTrailRecord[]) => {
   return [{ label: "All", value: "" }, ...Array.from(unique.values()).sort((left, right) => left.label.localeCompare(right.label))];
 };
 
-const getActionOptions = (records: AuditTrailRecord[]) => {
-  const actions = Array.from(
-    new Set(
-      records
-        .map((record) => record.action)
-        .filter((value): value is AuditAction => Boolean(value))
-    )
-  ).sort((a, b) => a.localeCompare(b));
-
-  return [
-    { label: "All", value: "All" },
-    ...actions.map((action) => ({ label: formatAuditActionLabel(action), value: action })),
-  ];
-};
-
-const DEFAULT_ACTION_OPTIONS = [
-  { label: "All", value: "All" },
-  { label: "Create", value: "Create" },
-  { label: "Update", value: "Update" },
-  { label: "Delete", value: "Delete" },
-  { label: "Replace", value: "Replace" },
-  { label: "Approve", value: "Approve" },
-  { label: "Reject", value: "Reject" },
-  { label: "Review", value: "Review" },
-  { label: "Publish", value: "Publish" },
-  { label: "Login", value: "Login" },
-  { label: "Logout", value: "Logout" },
-  { get label() { return tr("Failed Login"); }, value: "Failed Login" },
-  { get label() { return tr("Export"); }, value: "Export" },
-  { label: "Download", value: "Download" },
-  { label: "View", value: "View" },
-  { label: "Open", value: "Open" },
-  { label: "Preview", value: "Preview" },
-  { get label() { return tr("Open Preview"); }, value: "Open Preview" },
-  { label: "View Page", value: "View Page" },
-  { get label() { return tr("Close Preview"); }, value: "Close Preview" },
-  { label: "Upload", value: "Upload" },
-  { get label() { return tr("Download Evidence"); }, value: "Download Evidence" },
-  { get label() { return tr("Add Working Note"); }, value: "Add Working Note" },
-  { get label() { return tr("Delete Working Note"); }, value: "Delete Working Note" },
-  { label: "Cancel", value: "Cancel" },
-  { label: "Obsoleted", value: "Obsoleted" },
-  { label: "Submit", value: "Submit" },
-  { get label() { return tr("Open Edit Online"); }, value: "Open Edit Online" },
-  { get label() { return tr("Upload to Office Online"); }, value: "Upload to Office Online" },
-  { get label() { return tr("Edit Online Synced Back to MinIO"); }, value: "Edit Online Synced Back to MinIO" },
-  { get label() { return tr("Edit Online Session Closed"); }, value: "Edit Online Session Closed" },
-];
+const ACTION_OPTIONS = [{ label: "All", value: "All" }, ...AUDIT_ACTION_VERBS.map((verb) => ({ label: verb, value: verb }))];
 
 export const AuditTrailTab: React.FC<AuditTrailTabProps> = ({
   records,
@@ -303,21 +258,7 @@ export const AuditTrailTab: React.FC<AuditTrailTabProps> = ({
     setCurrentPage(1);
   }, [debouncedSearchQuery, actionFilter, userFilter, eSignatureFilter, dateFrom, dateTo, itemsPerPage]);
 
-  const actionOptions = useMemo(() => {
-    if (!shouldFetchServer) {
-      return getActionOptions(sourceRecords);
-    }
-    const dynamicActions = Array.from(
-      new Set(internalRecords.map((record) => record.action).filter(Boolean))
-    ).sort((a, b) => a.localeCompare(b));
-    const combined = [...DEFAULT_ACTION_OPTIONS];
-    dynamicActions.forEach((action) => {
-      if (!combined.some((option) => option.value === action)) {
-        combined.push({ label: formatAuditActionLabel(action), value: action });
-      }
-    });
-    return combined;
-  }, [shouldFetchServer, sourceRecords, internalRecords, getCatalogLanguage()]);
+  const actionOptions = ACTION_OPTIONS;
 
   useEffect(() => {
     let alive = true;
@@ -577,7 +518,9 @@ export const AuditTrailTab: React.FC<AuditTrailTabProps> = ({
                         </TableMarkup.Cell>
 
                         <TableMarkup.Cell className="py-3 px-4 text-xs sm:text-sm whitespace-nowrap text-slate-700 font-medium">
-                          {(record.metadata?.auditNumber as string | undefined) || "-"}
+                          {record.metadata?.auditNumber
+                            ? <button type="button" onClick={() => openDetails(record)} className="font-medium text-emerald-600 hover:text-emerald-700 hover:underline">{String(record.metadata.auditNumber)}</button>
+                            : "-"}
                         </TableMarkup.Cell>
 
                         <TableMarkup.Cell className="py-3 px-4 text-xs sm:text-sm whitespace-nowrap text-slate-700">
@@ -603,22 +546,20 @@ export const AuditTrailTab: React.FC<AuditTrailTabProps> = ({
                         </TableMarkup.Cell>
 
                         <TableMarkup.Cell className="py-3 px-4 text-xs sm:text-sm whitespace-nowrap text-slate-700">
-                          {moduleLabel}
+                          {tr(moduleLabel)}
                         </TableMarkup.Cell>
 
                         <TableMarkup.Cell className="py-3 px-4 text-xs sm:text-sm whitespace-nowrap text-slate-700">
-                          {objectType}
+                          {tr(objectType)}
                         </TableMarkup.Cell>
 
                         <TableMarkup.Cell className="py-3 px-4 text-xs sm:text-sm whitespace-nowrap text-slate-700">
-                          <div className="max-w-[200px] truncate" title={objectCode}>
-                            {objectCode}
-                          </div>
+                          <AuditPathLabel text={objectCode} />
                         </TableMarkup.Cell>
 
                         <TableMarkup.Cell className="py-3 px-4 text-xs sm:text-sm whitespace-nowrap text-slate-700">
                           <span className={cn("inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium", getAuditActionBadgeClass(action))}>
-                            {action}
+                            {tr(action)}
                           </span>
                         </TableMarkup.Cell>
 
@@ -629,7 +570,7 @@ export const AuditTrailTab: React.FC<AuditTrailTabProps> = ({
                         <TableMarkup.Cell className="py-3 px-4 text-xs sm:text-sm whitespace-nowrap text-slate-700">
                           <div className="flex flex-col gap-1 items-start">
                             <Badge color={flagColor(signature === "Yes")} size="sm">
-                              {signature}
+                              {tr(signature)}
                             </Badge>
                           </div>
                         </TableMarkup.Cell>
@@ -639,15 +580,11 @@ export const AuditTrailTab: React.FC<AuditTrailTabProps> = ({
                         </TableMarkup.Cell>
 
                         <TableMarkup.Cell className="py-3 px-4 text-xs sm:text-sm whitespace-nowrap text-slate-700">
-                          <div className="max-w-[220px] truncate" title={record.ipAddress || "-"}>
-                            {record.ipAddress || "-"}
-                          </div>
+                          {record.ipAddress || "-"}
                         </TableMarkup.Cell>
 
                         <TableMarkup.Cell className="py-3 px-4 text-xs sm:text-sm whitespace-nowrap text-slate-700">
-                          <div className="max-w-[260px] truncate" title={device}>
-                            {device}
-                          </div>
+                          {device}
                         </TableMarkup.Cell>
 
                         <TableMarkup.Cell

@@ -83,3 +83,9 @@ export const formatAuditModuleLabel = (module?: string | null) => {
   if (!value) return "-";
   return /_/.test(value) || value === value.toUpperCase() ? formatAuditActionLabel(value) : value;
 };
+
+/** The Action of a record in one short word: the server's verb (AuditActionVerb) when the record carries it, else the words of the code. */
+export const auditActionVerb = (record: { action?: string | null; actionType?: string | null; metadata?: Record<string, any> | null }): string => {
+  const verb = record.metadata?.actionLabel;
+  return typeof verb === "string" && verb.trim() ? verb.trim() : formatAuditActionLabel((record.actionType || record.action || "").toString());
+};

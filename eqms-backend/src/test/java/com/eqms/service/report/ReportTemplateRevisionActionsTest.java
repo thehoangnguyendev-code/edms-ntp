@@ -151,7 +151,7 @@ class ReportTemplateRevisionActionsTest {
         when(revisions.open(CODE)).thenReturn(open("DRAFT", true));
         when(revisions.discard(eq(CODE), any(), eq("Not needed"))).thenReturn(true);
         service.discardRevision(actor, CODE, 6, "Not needed");
-        verify(audit).logAs(any(), eq("REPORT_DEFINITION"), eq(CODE), any(), eq("REPORT_TEMPLATE_REVISION_DISCARDED"), eq("DRAFT_REV3"), eq("DISCARDED"), eq("Not needed"), any());
+        verify(audit).logAs(any(), eq("REPORT_DEFINITION"), eq(CODE), any(), eq("REPORT_TEMPLATE_REVISION_DISCARDED"), eq("DRAFT"), eq("DISCARDED"), eq("Not needed"), any());
         assertThat(true).isTrue();
         assertThat(HttpStatus.CONFLICT.value()).isEqualTo(409);
     }

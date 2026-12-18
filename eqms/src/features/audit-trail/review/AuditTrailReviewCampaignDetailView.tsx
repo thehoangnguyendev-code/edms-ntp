@@ -297,7 +297,7 @@ export const AuditTrailReviewCampaignDetailView: React.FC = () => {
   }, [id]);
 
   const moduleOptions = [ALL_OPTION, ...filterOptions.modules.map((value) => ({ label: value, value }))];
-  const actionOptions = [ALL_OPTION, ...filterOptions.actions.map((value) => ({ label: formatAuditActionLabel(value), value }))];
+  const actionOptions = [ALL_OPTION, ...filterOptions.actions.map((value) => ({ label: value, value }))];
 
   const clearFilters = () => {
     setSearch("");
@@ -822,7 +822,7 @@ export const AuditTrailReviewCampaignDetailView: React.FC = () => {
                           {item.module ? tr(item.module) : "—"}
                         </TableMarkup.Cell>
                         <TableMarkup.Cell className="whitespace-nowrap px-4 py-3 text-xs text-slate-600 sm:text-sm">
-                          {item.action ? formatAuditActionLabel(item.action) : "—"}
+                          {item.actionLabel || item.action ? tr(item.actionLabel || formatAuditActionLabel(item.action)) : "—"}
                         </TableMarkup.Cell>
                         <TableMarkup.Cell className="max-w-xs px-4 py-3 text-xs text-slate-600 sm:text-sm">
                           <div

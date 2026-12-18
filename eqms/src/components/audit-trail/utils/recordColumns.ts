@@ -1,6 +1,6 @@
 import { tr } from "@/i18n";
-import { formatAuditModuleLabel } from "@/components/audit-trail/utils/actionBadge";
-import { formatWorkflowStatusLabel } from "@/components/audit-trail/utils/statusLabel";
+import { auditActionVerb, formatAuditModuleLabel } from "@/components/audit-trail/utils/actionBadge";
+import { auditEntityType, formatWorkflowStatusLabel, isStatusValue } from "@/components/audit-trail/utils/statusLabel";
 import type { AuditTrailRecord } from "@/types/auditTrail.types";
 
 /**
@@ -50,7 +50,7 @@ export const mapModuleLabel = (module: string) => {
 const isRealTransition = (from?: string | null, to?: string | null) => {
   const f = (from ?? "").trim();
   const t = (to ?? "").trim();
-  return f !== "" && t !== "" && f.toLowerCase() !== t.toLowerCase();
+  return isStatusValue(f) && isStatusValue(t) && f !== "" && t !== "" && f.toLowerCase() !== t.toLowerCase();
 };
 
 // A blank "from" with a real "to" is a creation (e.g. Controlled Copy REQUEST) -- the record
@@ -59,7 +59,7 @@ const isRealTransition = (from?: string | null, to?: string | null) => {
 const isCreation = (from?: string | null, to?: string | null) => {
   const f = (from ?? "").trim();
   const t = (to ?? "").trim();
-  return f === "" && t !== "";
+  return isStatusValue(f) && isStatusValue(t) && f === "" && t !== "";
 };
 
 // Symmetric to isCreation: a real "from" with a blank "to" is a deletion (e.g. Access Profile
@@ -67,23 +67,27 @@ const isCreation = (from?: string | null, to?: string | null) => {
 const isDeletion = (from?: string | null, to?: string | null) => {
   const f = (from ?? "").trim();
   const t = (to ?? "").trim();
-  return f !== "" && t === "";
+  return isStatusValue(f) && isStatusValue(t) && f !== "" && t === "";
 };
 
+/** Looking at, printing, downloading or signing in leaves the status as it was: the status a record carries then is its current one, not a change. */
+const LEAVES_STATUS = new Set(["View", "Download", "Export", "Login"]);
+
 export const buildStatusChange = (record: AuditTrailRecord) => {
+  const startsFromNothing = (from?: string | null, to?: string | null) => isCreation(from, to) && !LEAVES_STATUS.has(auditActionVerb(record));
   const statusChange = record.changes?.find(
     (c) =>
       c.field?.toLowerCase() === "status" || c.field?.toLowerCase() === "state",
   );
   if (statusChange) {
     if (isRealTransition(statusChange.oldValue, statusChange.newValue)) {
-      return `${tr(formatWorkflowStatusLabel(statusChange.oldValue))} → ${tr(formatWorkflowStatusLabel(statusChange.newValue))}`;
+      return `${tr(formatWorkflowStatusLabel(statusChange.oldValue, auditEntityType(record)))} → ${tr(formatWorkflowStatusLabel(statusChange.newValue, auditEntityType(record)))}`;
     }
-    if (isCreation(statusChange.oldValue, statusChange.newValue)) {
-      return `${tr("None")} → ${tr(formatWorkflowStatusLabel(statusChange.newValue))}`;
+    if (startsFromNothing(statusChange.oldValue, statusChange.newValue)) {
+      return `${tr("None")} → ${tr(formatWorkflowStatusLabel(statusChange.newValue, auditEntityType(record)))}`;
     }
     if (isDeletion(statusChange.oldValue, statusChange.newValue)) {
-      return `${tr(formatWorkflowStatusLabel(statusChange.oldValue))} → ${tr("None")}`;
+      return `${tr(formatWorkflowStatusLabel(statusChange.oldValue, auditEntityType(record)))} → ${tr("None")}`;
     }
   }
   const oldStatus =
@@ -95,13 +99,13 @@ export const buildStatusChange = (record: AuditTrailRecord) => {
     record.metadata?.new_status ||
     record.metadata?.toStatus;
   if (isRealTransition(oldStatus as string, newStatus as string)) {
-    return `${formatWorkflowStatusLabel(oldStatus)} → ${formatWorkflowStatusLabel(newStatus)}`;
+    return `${tr(formatWorkflowStatusLabel(oldStatus, auditEntityType(record)))} → ${tr(formatWorkflowStatusLabel(newStatus, auditEntityType(record)))}`;
   }
-  if (isCreation(oldStatus as string, newStatus as string)) {
-    return `None → ${formatWorkflowStatusLabel(newStatus as string)}`;
+  if (startsFromNothing(oldStatus as string, newStatus as string)) {
+    return `${tr("None")} → ${tr(formatWorkflowStatusLabel(newStatus as string, auditEntityType(record)))}`;
   }
   if (isDeletion(oldStatus as string, newStatus as string)) {
-    return `${formatWorkflowStatusLabel(oldStatus as string)} → None`;
+    return `${tr(formatWorkflowStatusLabel(oldStatus as string, auditEntityType(record)))} → ${tr("None")}`;
   }
   return "-";
 };

@@ -1,5 +1,7 @@
+import { trAuditText } from "@/components/audit-trail/utils/auditSentences";
+import { AuditPathLabel } from "@/components/audit-trail/AuditPathLabel";
 import { navigateBack } from "@/lib/navigation/backNavigation";
-import { formatAuditActionLabel, formatAuditModuleLabel } from "@/components/audit-trail/utils/actionBadge";
+import { auditActionVerb, formatAuditModuleLabel } from "@/components/audit-trail/utils/actionBadge";
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { AlertTriangle, ArrowLeftRight, Download, Info, KeyRound, MessageSquareText, PenLine } from "lucide-react";
@@ -15,10 +17,10 @@ import { AuditExportModal } from "@/components/audit-trail/AuditExportModal";
 import { SectionLoading } from "@/components/ui/loading/Loading";
 import { auditTrailApi } from "@/api/auditTrail";
 import { ROUTES } from "@/config/routes";
-import { formatWorkflowStatusLabel } from "@/components/audit-trail/utils/statusLabel";
+import { auditEntityType, formatWorkflowStatusLabel, isStatusValue } from "@/components/audit-trail/utils/statusLabel";
 import type { AuditTrailDetailRecord, AuditTrailRecord } from "@/types/auditTrail.types";
 import { objectHistoryPath } from "./utils/objectHistory";
-import { CHANGE_KIND_LABEL, expandChange, formatAuditField, isBlank, isTechnicalField, listItems, orderByDifference, splitItems, type ChangeRow } from "./utils/changeRows";
+import { CHANGE_KIND_LABEL, expandChange, formatAuditField, isBlank, isIdentifierChange, isTechnicalField, valueFieldOfAction, listItems, orderByDifference, splitItems, type ChangeRow } from "./utils/changeRows";
 import { TableMarkup } from "@/components/ui/table/tablePrimitives";
 import { tr, trFormat } from "@/i18n";
 import { WarningBanner } from "@/components/ui/banner/WarningBanner";
@@ -110,10 +112,10 @@ const formatStructuredAuditValue = (value: unknown, field?: string | null): stri
   return raw;
 };
 
-const formatAuditChangeValue = (field: string | null | undefined, value: unknown): string => {
+const formatAuditChangeValue = (field: string | null | undefined, value: unknown, entityType?: string | null): string => {
   const formatted = formatStructuredAuditValue(value, field);
   return /status|state/i.test(field || "") && formatted !== "Not specified"
-    ? formatWorkflowStatusLabel(formatted)
+    ? tr(formatWorkflowStatusLabel(formatted, entityType))
     : formatted;
 };
 
@@ -137,22 +139,22 @@ const formatProcessingDuration = (seconds: number): string => {
 };
 
 /** A before or after value as a chip; a missing value is a dash. */
-const ValueChip: React.FC<{ field: string | null | undefined; value?: string | null; side: "before" | "after" }> = ({ field, value, side }) =>
+const ValueChip: React.FC<{ field: string | null | undefined; value?: string | null; side: "before" | "after"; entityType?: string | null }> = ({ field, value, side, entityType }) =>
   isBlank(value) ? (
     // Nothing was there before: nothing is written. A value that was cleared is shown as a dash in "After".
     side === "before" ? null : <span className="italic text-slate-300">—</span>
   ) : side === "before" ? (
     <span className="break-words [overflow-wrap:anywhere] rounded bg-slate-100 px-2 py-1 text-xs font-medium text-slate-500 line-through sm:text-sm">
-      {formatAuditChangeValue(field, value)}
+      {formatAuditChangeValue(field, value, entityType)}
     </span>
   ) : (
     <span className="inline-block break-words [overflow-wrap:anywhere] rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 sm:text-sm">
-      {formatAuditChangeValue(field, value)}
+      {formatAuditChangeValue(field, value, entityType)}
     </span>
   );
 
 /** A list value, one item per line; what was removed or added is marked and comes first. */
-const ValueList: React.FC<{ field: string; items: string[]; other: string[]; side: "before" | "after" }> = ({ field, items, other, side }) => (
+const ValueList: React.FC<{ field: string; items: string[]; other: string[]; side: "before" | "after"; entityType?: string | null }> = ({ field, items, other, side, entityType }) => (
   <ul className="space-y-1 text-xs sm:text-sm">
     {orderByDifference(items, other).map(({ item, differs }, index) => (
       <li key={`${item}-${index}`} className={cn("flex gap-1.5 rounded px-2 py-0.5 [overflow-wrap:anywhere]",
@@ -160,25 +162,25 @@ const ValueList: React.FC<{ field: string; items: string[]; other: string[]; sid
         differs && side === "before" && "bg-rose-50 font-semibold text-rose-700",
         differs && side === "after" && "bg-emerald-50 font-semibold text-emerald-700")}>
         <span aria-hidden="true" className="w-2 shrink-0 text-center">{differs ? (side === "before" ? "−" : "+") : "·"}</span>
-        <span>{formatAuditChangeValue(field, item)}</span>
+        <span>{formatAuditChangeValue(field, item, entityType)}</span>
       </li>
     ))}
   </ul>
 );
 
 /** The before or after cell of a change: a list is shown as a list, anything else as a chip. */
-const ChangeValue: React.FC<{ change: ChangeRow; side: "before" | "after" }> = ({ change, side }) => {
+const ChangeValue: React.FC<{ change: ChangeRow; side: "before" | "after"; entityType?: string | null }> = ({ change, side, entityType }) => {
   const mine = side === "before" ? change.oldValue : change.newValue;
   const theirs = side === "before" ? change.newValue : change.oldValue;
   const items = listItems(change.field, mine);
-  if (!items) return <ValueChip field={change.valueField} value={mine} side={side} />;
+  if (!items) return <ValueChip field={change.valueField} value={mine} side={side} entityType={entityType} />;
   // the other side may hold a single item, which alone does not look like a list
   const other = splitItems(theirs);
-  return <ValueList field={change.valueField} items={items} other={other} side={side} />;
+  return <ValueList field={change.valueField} items={items} other={other} side={side} entityType={entityType} />;
 };
 
 const eventLabel = (record: AuditTrailRecord): string =>
-  formatAuditActionLabel((record.actionType || record.action || "").toString());
+  auditActionVerb(record);
 
 export const AuditTrailDetailView: React.FC<{
   /** Present when embedded by the All Records view; omitted for the standalone route. */
@@ -198,6 +200,8 @@ export const AuditTrailDetailView: React.FC<{
   useEffect(() => {
     let alive = true;
     setIsLoadingDetail(true);
+    setDetailRecord(null);
+    setIsExportModalOpen(false);
     setDetailError(null);
 
     if (!resolvedRecordId) {
@@ -230,6 +234,7 @@ export const AuditTrailDetailView: React.FC<{
     }, 400);
   };
 
+  const canExport = !!detailRecord && detailRecord.id === resolvedRecordId && !isLoadingDetail && !detailError;
   const r = (detailRecord ?? record) as AuditTrailDetailRecord | null;
   const isSigned = Boolean(r && (r.electronicSignatureApplied || r.signatureId));
   const changes = r?.changes || [];
@@ -248,7 +253,8 @@ export const AuditTrailDetailView: React.FC<{
   const moduleLabel = r ? getMetadataValue(r.metadata, "menuModule") || formatAuditModuleLabel(r.module) : "";
   const recordObjectType = r ? getMetadataValue(r.metadata, "objectTypeLabel") || formatAuditModuleLabel(r.entityType || r.module) : "-";
   const recordObjectCode = r ? getMetadataValue(r.metadata, "objectCodeLabel") || r.objectCode || "-" : "-";
-  const recordAction = r ? getMetadataValue(r.metadata, "actionLabel") || eventLabel(r) : "-";
+  const recordAction = r ? eventLabel(r) : "-";
+  const recordActionCode = r ? (r.actionType || r.action || "").toString() : "";
   const profileId = r?.user?.id || "";
   const userName = r?.user?.fullName || r?.fullName || "System User";
   const actorType = getMetadataValue(r?.metadata, "actorType") || (/^system(\b|$)/i.test(userName) ? "SYSTEM" : "USER");
@@ -280,9 +286,12 @@ export const AuditTrailDetailView: React.FC<{
     const n = (c.newValue ?? "").trim();
     return n === "" || (o !== "" && o.toLowerCase() === n.toLowerCase());
   };
+  // An older record named a date, a number or a code "Status" when it was not one: it is named by what it is
+  const notAStatus = (c: { field?: string | null; oldValue?: string | null; newValue?: string | null }) =>
+    /^(status|state)$/i.test((c.field || "").trim()) && !(isStatusValue(c.oldValue) && isStatusValue(c.newValue));
   const fieldChanges = changes.filter(
     (c) => c.field !== "Permission Granted" && c.field !== "Permission Revoked" && !isNoOpStatusChange(c) && !(isBlank(c.oldValue) && isBlank(c.newValue)),
-  );
+  ).map((c) => (notAStatus(c) ? { ...c, field: valueFieldOfAction(r?.actionType || r?.action) } : c));
   const permissionChanges = changes.filter((c) => c.field === "Permission Granted" || c.field === "Permission Revoked");
 
   // The status transition of the record is the first row of "What changed" unless the change list already has it.
@@ -302,12 +311,17 @@ export const AuditTrailDetailView: React.FC<{
   const authMethod = isSignatureEntry ? particular("authmethod") : "";
   const hasStatusRow = fieldChanges.some((c) => /^(status|state)$/i.test((c.field || "").trim()));
   const readOnlyEvent = /^(view|login|logout|failed[ _]login|preview|open|download|export|send[ _]email)/i.test((r?.actionType || r?.action || "").toString().trim());
-  const statusMoved = !readOnlyEvent && !(fromStatus === "" && toStatus === "") && fromStatus.toLowerCase() !== toStatus.toLowerCase();
+  const fromToMoved = !readOnlyEvent && !(fromStatus === "" && toStatus === "") && fromStatus.toLowerCase() !== toStatus.toLowerCase();
+  // Some older records kept a date, a number or a code where the status goes: that is a value of its own, named by the action, not a status
+  const fromToIsStatus = isStatusValue(fromStatus) && isStatusValue(toStatus);
+  const statusMoved = fromToMoved && fromToIsStatus;
+  const valueMoved = fromToMoved && !fromToIsStatus && !fieldChanges.some((c) => (c.newValue ?? "").trim() === toStatus && toStatus !== "");
   // File internals (checksum, storage keys, paths) are for an investigator: they are listed under "Technical details", not here.
-  const userFieldChanges = fieldChanges.filter((c) => !isTechnicalField(c.field) && !isSignatureParticular(c));
-  const technicalChanges = fieldChanges.filter((c) => isTechnicalField(c.field));
+  const userFieldChanges = fieldChanges.filter((c) => !isTechnicalField(c.field) && !isSignatureParticular(c) && !isIdentifierChange(c));
+  const technicalChanges = fieldChanges.filter((c) => isTechnicalField(c.field) && !isIdentifierChange(c));
   const changeRows: ChangeRow[] = [
     ...(statusMoved && !hasStatusRow ? expandChange({ field: "Status", oldValue: fromStatus, newValue: toStatus }) : []),
+    ...(valueMoved ? expandChange({ field: valueFieldOfAction(r?.actionType || r?.action), oldValue: fromStatus, newValue: toStatus }) : []),
     ...userFieldChanges.flatMap(expandChange),
   ];
   // A record that was just created has nothing "before": that column is left out.
@@ -316,7 +330,7 @@ export const AuditTrailDetailView: React.FC<{
   type TechnicalItem = { label: string; value: React.ReactNode };
   const technicalItems: TechnicalItem[] = [];
   if (r) {
-    if (r.severity) technicalItems.push({ label: tr("Severity"), value: r.severity });
+    if (r.severity) technicalItems.push({ label: tr("Severity"), value: tr(r.severity) });
     if (r.ipAddress) technicalItems.push({ label: tr("IP Address"), value: r.ipAddress });
     if (authMethod) technicalItems.push({ label: tr("Auth Method"), value: authMethod });
     if (r.userAgent || r.device) technicalItems.push({ label: tr("Client Device / Agent"), value: r.device || r.userAgent });
@@ -324,10 +338,10 @@ export const AuditTrailDetailView: React.FC<{
       technicalItems.push({ label: tr("Processing Duration"), value: formatProcessingDuration(r.progressDurationSeconds) });
     }
     for (const row of technicalChanges.flatMap(expandChange)) {
-      const after = isBlank(row.newValue) ? "(cleared)" : formatAuditChangeValue(row.valueField, row.newValue);
+      const after = isBlank(row.newValue) ? tr("(cleared)") : formatAuditChangeValue(row.valueField, row.newValue, auditEntityType(r));
       technicalItems.push({
         label: row.field,
-        value: <span className="font-mono text-xs">{isBlank(row.oldValue) ? after : `${formatAuditChangeValue(row.valueField, row.oldValue)} → ${after}`}</span>,
+        value: <span className="font-mono text-xs">{isBlank(row.oldValue) ? after : `${formatAuditChangeValue(row.valueField, row.oldValue, auditEntityType(r))} → ${after}`}</span>,
       });
     }
   }
@@ -354,7 +368,7 @@ export const AuditTrailDetailView: React.FC<{
             <Button onClick={handleBack} size="sm" variant="outline-emerald" className="whitespace-nowrap">
               {tr("Back")}
             </Button>
-            <Button onClick={() => setIsExportModalOpen(true)} size="sm" variant="outline" className="gap-2 whitespace-nowrap">
+            <Button disabled={!canExport} onClick={() => setIsExportModalOpen(true)} size="sm" variant="outline" className="gap-2 whitespace-nowrap">
               <Download className="h-4 w-4" />
               {tr("Export")}
             </Button>
@@ -379,8 +393,8 @@ export const AuditTrailDetailView: React.FC<{
             <div className="rounded-xl border border-slate-200 bg-white p-4 md:p-5">
               <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
                 <h2 className="min-w-0 text-base font-semibold leading-snug text-slate-900 [overflow-wrap:anywhere] md:text-lg">
-                  {actionLabel}
-                  {recordObjectCode !== "-" && <> <span>{recordObjectCode}</span></>}
+                  {tr(actionLabel)}
+                  {recordObjectCode !== "-" && <> <AuditPathLabel text={recordObjectCode} /></>}
                 </h2>
                 {getMetadataValue(r.metadata, "auditNumber") && (
                   <span className="shrink-0 text-xs font-semibold tabular-nums text-slate-500 sm:text-sm">{getMetadataValue(r.metadata, "auditNumber")}</span>
@@ -407,7 +421,7 @@ export const AuditTrailDetailView: React.FC<{
                 )}
               </div>
               {description && description !== entityLabel && changeRows.length === 0 && permissionChanges.length === 0 && (
-                <p className="mt-3 break-words border-t border-slate-100 pt-3 text-xs text-slate-600 sm:text-sm">{description}</p>
+                <p className="mt-3 break-words border-t border-slate-100 pt-3 text-xs text-slate-600 sm:text-sm">{trAuditText(description)}</p>
               )}
             </div>
 
@@ -446,12 +460,12 @@ export const AuditTrailDetailView: React.FC<{
                             {hasBefore && (
                               <TableMarkup.Cell className={cn("mt-2 items-start gap-3 align-top max-sm:!border-0 sm:mt-0 sm:table-cell sm:px-4 sm:py-3", isBlank(change.oldValue) ? "hidden" : "flex")}>
                                 <span className="w-12 shrink-0 pt-1 text-2xs uppercase tracking-wider text-slate-400 sm:hidden">{tr("Before")}</span>
-                                <div className="min-w-0"><ChangeValue change={change} side="before" /></div>
+                                <div className="min-w-0"><ChangeValue change={change} side="before" entityType={auditEntityType(r)} /></div>
                               </TableMarkup.Cell>
                             )}
                             <TableMarkup.Cell className="mt-2 flex items-start gap-3 align-top max-sm:!border-0 sm:mt-0 sm:table-cell sm:px-4 sm:py-3 md:pr-5">
                               <span className="w-12 shrink-0 pt-1 text-2xs uppercase tracking-wider text-slate-400 sm:hidden">{tr("After")}</span>
-                              <div className="min-w-0"><ChangeValue change={change} side="after" /></div>
+                              <div className="min-w-0"><ChangeValue change={change} side="after" entityType={auditEntityType(r)} /></div>
                             </TableMarkup.Cell>
                           </TableMarkup.Row>
                         ))}
@@ -491,7 +505,7 @@ export const AuditTrailDetailView: React.FC<{
                               <Badge color={isGranted ? "emerald" : "red"} size="sm">{isGranted ? "Granted" : "Revoked"}</Badge>
                             </TableMarkup.Cell>
                             <TableMarkup.Cell className="px-4 py-3 text-xs font-medium text-slate-900 sm:text-sm md:pr-5">
-                              {formatAuditChangeValue(change.field, change.newValue ?? change.oldValue)}
+                              {formatAuditChangeValue(change.field, change.newValue ?? change.oldValue, auditEntityType(r))}
                             </TableMarkup.Cell>
                           </TableMarkup.Row>
                         );
@@ -543,9 +557,10 @@ export const AuditTrailDetailView: React.FC<{
             {/* Needed by an investigator, not by every reader. */}
             <CollapsibleFormSection title={tr("Show more")} className="[&>button[aria-expanded=false]]:border-b-0" icon={<Info className="h-4 w-4" />} contentClassName="px-4 py-4 md:px-5">
               <dl className="space-y-3">
-                <DetailItem label={tr("Module")} value={moduleLabel || "General"} />
-                {recordObjectType !== "-" && <DetailItem label={tr("Object Type")} value={recordObjectType} />}
-                <DetailItem label={tr("Action")} value={recordAction} />
+                <DetailItem label={tr("Module")} value={tr(moduleLabel || "General")} />
+                {recordObjectType !== "-" && <DetailItem label={tr("Object Type")} value={tr(recordObjectType)} />}
+                <DetailItem label={tr("Action")} value={tr(recordAction)} />
+                {recordActionCode && <DetailItem label={tr("Action code")} value={<span className="font-mono text-xs">{recordActionCode}</span>} />}
                 {r.user?.position && <DetailItem label={tr("Position")} value={r.user.position} />}
                 {r.user?.department && <DetailItem label={tr("Department")} value={r.user.department} />}
                 {userEmail && (
@@ -559,8 +574,8 @@ export const AuditTrailDetailView: React.FC<{
         </div>
       )}
 
-      {isExportModalOpen && r && (
-        <AuditExportModal isOpen={isExportModalOpen} onClose={() => setIsExportModalOpen(false)} record={r} />
+      {isExportModalOpen && canExport && detailRecord && (
+        <AuditExportModal isOpen={isExportModalOpen} onClose={() => setIsExportModalOpen(false)} record={detailRecord} />
       )}
 
       {isNavigating && <div className="fixed inset-0 z-50 bg-white/70 backdrop-blur-sm" />}

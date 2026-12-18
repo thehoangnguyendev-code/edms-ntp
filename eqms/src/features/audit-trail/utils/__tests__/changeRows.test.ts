@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { expandChange, isTechnicalField } from "@/features/audit-trail/utils/changeRows";
+import { expandChange, formatAuditField, isIdentifierChange, isTechnicalField, valueFieldOfAction } from "@/features/audit-trail/utils/changeRows";
 
 describe("changeRows", () => {
   it("tells what happened to a value: set, changed or cleared", () => {
@@ -45,5 +45,27 @@ describe("changeRows", () => {
     for (const field of ["File Name", "File Size", "Status", "Department", "Document Number"]) {
       expect(isTechnicalField(field), field).toBe(false);
     }
+  });
+
+  it("hides a change that holds only internal identifiers", () => {
+    expect(isIdentifierChange({ oldValue: null, newValue: "c9712b43-a5c2-4417-b367-7a926acebb40" })).toBe(true);
+    expect(isIdentifierChange({ oldValue: "c9712b43-a5c2-4417-b367-7a926acebb40", newValue: "bc838aa4-08c6-48ba-8010-9165c7c9605e" })).toBe(true);
+    expect(isIdentifierChange({ oldValue: null, newValue: "QA" })).toBe(false);
+    expect(isIdentifierChange({ oldValue: null, newValue: null })).toBe(false);
+  });
+
+  it("turns a machine name into words and leaves a name written in words as it was written", () => {
+    expect(formatAuditField("fileSizeBytes")).toBe("File Size");
+    expect(formatAuditField("General.systemLogo")).toBe("General System Logo");
+    expect(formatAuditField("Reason for Export")).toBe("Reason for Export");
+    expect(formatAuditField("Co-Author(s)")).toBe("Co-Author(s)");
+    expect(formatAuditField("Paragraph 2 (removed: Câu ghi chú thử không còn cần)")).toBe("Paragraph 2 (removed: Câu ghi chú thử không còn cần)");
+    expect(formatAuditField("Is Active")).toBe("Active");
+  });
+
+  it("names the value an older record wrote as a Status", () => {
+    expect(valueFieldOfAction("TRAINING_ASSESSMENT_CHOSEN")).toBe("Assessment");
+    expect(valueFieldOfAction("training session postponed")).toBe("Session Date");
+    expect(valueFieldOfAction("SOMETHING_ELSE")).toBe("Value");
   });
 });

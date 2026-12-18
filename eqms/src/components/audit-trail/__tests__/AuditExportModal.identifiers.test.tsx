@@ -16,7 +16,7 @@ const ids = ["0cecad7d-0839-4cec-82d0-6c5b59fd8716", "67ad36fb-f2dd-4f7d-b882-d2
 const record = {
   id: ids[0], entityId: ids[1], signatureId: ids[2], timestamp: "2026-11-16T03:00:00Z", module: "Document", action: "Approve",
   user: { id: ids[3], fullName: "Admin" }, changes: [],
-  metadata: { auditNumber: "AUD-000123", signatureCode: "ESIG-2026-000156", userId: ids[3], signatureId: ids[2] },
+  metadata: { auditNumber: "AUD.000123", signatureCode: "ESIG-2026-000156", userId: ids[3], signatureId: ids[2] },
 } as never;
 
 const exported = async (format: "JSON" | "TXT") => {
@@ -36,7 +36,7 @@ describe("Exporting one audit record", () => {
   it.each(["JSON", "TXT"] as const)("writes the audit number and no identifier in the %s file", async (format) => {
     const file = await exported(format);
 
-    expect(file).toContain("AUD-000123");
+    expect(file).toContain("AUD.000123");
     expect(file).toContain("ESIG-2026-000156");
     for (const id of ids) expect(file).not.toContain(id);
   });

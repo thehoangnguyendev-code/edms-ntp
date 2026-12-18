@@ -761,8 +761,8 @@ public class ReportTemplateService {
         claimOwnership(actor, code);
         revisions.startRevision(code, actor.getId(), liveVersion, payload, reason.trim());
         var started = revisions.open(code);
-        audit.logAs(actor, "REPORT_DEFINITION", code, UUID.nameUUIDFromBytes(code.getBytes(StandardCharsets.UTF_8)), "REPORT_TEMPLATE_UPGRADED", "EFFECTIVE_REV" + effective.get("revision"),
-                "DRAFT_REV" + started.get("revision"), reason.trim(),
+        audit.logAs(actor, "REPORT_DEFINITION", code, UUID.nameUUIDFromBytes(code.getBytes(StandardCharsets.UTF_8)), "REPORT_TEMPLATE_UPGRADED", "EFFECTIVE",
+                "DRAFT", reason.trim(),
                 java.util.List.of(com.eqms.util.AuditChanges.of("Revision", effective.get("revision"), started.get("revision")), com.eqms.util.AuditChanges.of("Reason", null, reason.trim())));
         return withRevisionInfo(overlay(definition(code), started));
     }
@@ -809,7 +809,8 @@ public class ReportTemplateService {
         if (!"DRAFT".equals(open.get("status"))) throw new ResponseStatusException(HttpStatus.CONFLICT, "REPORT_TEMPLATE_NOT_DRAFT");
         if (!revisions.discard(code, actor.getId(), reason.trim())) throw new ResponseStatusException(HttpStatus.CONFLICT, "REPORT_NO_OPEN_REVISION");
         audit.logAs(actor, "REPORT_DEFINITION", code, UUID.nameUUIDFromBytes(code.getBytes(StandardCharsets.UTF_8)), "REPORT_TEMPLATE_REVISION_DISCARDED",
-                "DRAFT_REV" + open.get("revision"), "DISCARDED", reason.trim(), com.eqms.util.AuditChanges.reason("Reason for Discarding", reason));
+                "DRAFT", "DISCARDED", reason.trim(),
+                com.eqms.util.AuditChanges.with("Reason for Discarding", reason, com.eqms.util.AuditChanges.of("Revision", open.get("revision"), null)));
         return withRevisionInfo(overlay(definition(code), null));
     }
 
@@ -938,7 +939,10 @@ public class ReportTemplateService {
         var row = reviewChecks(actor, code, version, reason, ReportTemplateResourceAdapter.ACTION_APPROVE);
         if (signatures == null) throw new IllegalStateException("REPORT_SIGNATURE_UNAVAILABLE");
         signatures.requireValidToken(actor, signatureToken);
-        String approved = "APPROVED_V" + version;
+        // the status after the approval is the one the screen shows: the revision (or version) that was approved is Effective; its number is a change of the record
+        String approved = "EFFECTIVE";
+        Object approvedNumber = version;
+        String approvedField = "Version";
         ElectronicSignature signature = signatures.record(actor, signatureToken, MEANING_TEMPLATE_APPROVAL, "REPORT_DEFINITION",
                 UUID.nameUUIDFromBytes(code.getBytes(StandardCharsets.UTF_8)), code, reason.trim(), "PENDING_APPROVAL", approved);
         if (row.containsKey("open_revision")) {
@@ -951,16 +955,19 @@ public class ReportTemplateService {
             jdbc.update("insert into report_definition_versions(definition_code,version,snapshot,reason,changed_by_user_id) values(?,?,cast(? as jsonb),?,?)",
                     code, released.get("definitionVersion"), write(released), reason.trim(), actor.getId());
             int number = revisions.release(code, ((Number) released.get("definitionVersion")).intValue(), actor.getId(), signature.getSignatureId(), released);
-            approved = "APPROVED_REV" + number;
+            approvedNumber = number;
+            approvedField = "Revision";
         } else {
             jdbc.update("update report_definitions set approval_status='APPROVED', approved_version=?, approved_by_user_id=?, approved_at=now(), approval_signature_id=?, approval_comment=null where code=?",
                     version, actor.getId(), signature.getSignatureId(), code);
             if (revisions != null && revisions.open(code) != null) {
                 int number = revisions.release(code, version, actor.getId(), signature.getSignatureId(), definition(code));
-                approved = "APPROVED_REV" + number;
+                approvedNumber = number;
+                approvedField = "Revision";
             }
         }
-        audit.logAs(actor, "REPORT_DEFINITION", code, UUID.nameUUIDFromBytes(code.getBytes(StandardCharsets.UTF_8)), "REPORT_TEMPLATE_APPROVED", "PENDING_APPROVAL", approved, reason.trim() + " [signature " + signature.getSignatureId() + "]", com.eqms.util.AuditChanges.reason("Reason", reason));
+        audit.logAs(actor, "REPORT_DEFINITION", code, UUID.nameUUIDFromBytes(code.getBytes(StandardCharsets.UTF_8)), "REPORT_TEMPLATE_APPROVED", "PENDING_APPROVAL", approved, reason.trim() + " [signature " + signature.getSignatureId() + "]",
+                com.eqms.util.AuditChanges.with("Reason", reason, com.eqms.util.AuditChanges.of(approvedField, null, approvedNumber)));
         return withRevisionInfo(overlay(definition(code), revisions == null ? null : revisions.open(code)));
     }
 

@@ -337,4 +337,51 @@ class AuditTrailServiceTest {
         assertThat(shown).isEqualTo("Obsoleted");
         assertThat(com.eqms.util.AuditActionVerb.of("TRAINING_ASSESSMENT_OBSOLETED")).isEqualTo("Obsolete");
     }
+
+    @Test
+    void aDateOrANumberThatWasWrittenAsAStatusIsStoredAsAChangeUnderItsOwnName() {
+        service.logAs(user, "TRAINING_ACTIVITY", "TRN/QA/26-1", entityId, "TRAINING_SESSION_POSTPONED", "2026-11-30", "2026-12-03", "Room taken");
+
+        org.mockito.ArgumentCaptor<com.eqms.entity.AuditLog> saved = org.mockito.ArgumentCaptor.forClass(com.eqms.entity.AuditLog.class);
+        org.mockito.Mockito.verify(auditLogRepository).save(saved.capture());
+        assertThat(saved.getValue().getFromStatus()).isNull();
+        assertThat(saved.getValue().getToStatus()).isNull();
+        assertThat(saved.getValue().getChanges()).hasSize(1);
+        assertThat(saved.getValue().getChanges().get(0).getFieldName()).isEqualTo("Session Date");
+        assertThat(saved.getValue().getChanges().get(0).getOldValue()).isEqualTo("2026-11-30");
+        assertThat(saved.getValue().getChanges().get(0).getNewValue()).isEqualTo("2026-12-03");
+    }
+
+    @Test
+    void aRealStatusChangeIsStillStoredAsAStatus() {
+        service.logAs(user, "TRAINING_ASSESSMENT", "TAS-0001", entityId, "TRAINING_ASSESSMENT_APPROVED", "PENDING_APPROVAL", "EFFECTIVE", "Approved");
+
+        org.mockito.ArgumentCaptor<com.eqms.entity.AuditLog> saved = org.mockito.ArgumentCaptor.forClass(com.eqms.entity.AuditLog.class);
+        org.mockito.Mockito.verify(auditLogRepository).save(saved.capture());
+        assertThat(saved.getValue().getFromStatus()).isEqualTo("PENDING_APPROVAL");
+        assertThat(saved.getValue().getToStatus()).isEqualTo("EFFECTIVE");
+        assertThat(saved.getValue().getChanges().get(0).getFieldName()).isEqualTo("Status");
+    }
+
+    @Test
+    void aFieldNameWrittenInWordsIsShownAsWrittenAndAMachineNameIsTurnedIntoWords() throws Exception {
+        java.lang.reflect.Method humanize = AuditTrailService.class.getDeclaredMethod("humanizeField", String.class);
+        humanize.setAccessible(true);
+        assertThat(humanize.invoke(service, "Row added: SOP.0098 | Quy trình sơ cứu")).isEqualTo("Row added: SOP.0098 | Quy trình sơ cứu");
+        assertThat(humanize.invoke(service, "Confirmed Content SHA-256")).isEqualTo("Confirmed Content SHA-256");
+        assertThat(humanize.invoke(service, "SHA-256")).isEqualTo("SHA-256");
+        assertThat(humanize.invoke(service, "fileSizeBytes")).isEqualTo("File Size Bytes");
+        assertThat(humanize.invoke(service, "TRAINING_ACTIVITY")).isEqualTo("Training Activity");
+        assertThat(humanize.invoke(service, "REVISION")).isEqualTo("Revision");
+        assertThat(humanize.invoke(service, "status")).isEqualTo("Status");
+    }
+
+    @Test
+    void aNameInCapitalsIsShownAsTheUserWroteIt() throws Exception {
+        java.lang.reflect.Method plain = AuditTrailService.class.getDeclaredMethod("plainName", String.class);
+        plain.setAccessible(true);
+        assertThat(plain.invoke(null, "QUY TRÌNH VỆ SINH")).isEqualTo("QUY TRÌNH VỆ SINH");
+        assertThat(plain.invoke(null, "QUALITY")).isEqualTo("QUALITY");
+        assertThat(plain.invoke(null, "TRAINING_ASSESSMENT")).isEqualTo("Training Assessment");
+    }
 }

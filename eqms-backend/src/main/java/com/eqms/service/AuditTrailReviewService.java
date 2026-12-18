@@ -159,10 +159,14 @@ public class AuditTrailReviewService {
         boolean anyModule = !StringUtils.hasText(module);
         List<String> types = anyModule ? List.of() : itemRepo.distinctModules(campaignId).stream()
                 .filter(type -> com.eqms.util.AuditMenuModule.forEntityType(type).equals(module.trim())).toList();
+        // the Action filter is one of the short verbs; it selects every action code of this campaign that the verb names (a stored code is still accepted)
+        boolean anyAction = !StringUtils.hasText(action);
+        List<String> actionCodes = anyAction ? List.of("") : itemRepo.distinctActions(campaignId).stream()
+                .filter(code -> code.equalsIgnoreCase(action.trim()) || com.eqms.util.AuditActionVerb.of(code).equalsIgnoreCase(action.trim())).toList();
         Page<AuditTrailReviewItem> results = itemRepo.search(
                 campaignId, normalizeSearch(search), normalizeDecision(decision),
                 anyModule, types.isEmpty() ? List.of("") : types,
-                StringUtils.hasText(action) ? action.trim() : "",
+                anyAction, actionCodes.isEmpty() ? List.of("") : actionCodes,
                 normalizeSigned(signed), start, end,
                 PageRequest.of(normalizePage(page), normalizeLimit(limit), itemSort(sortBy, sortDirection)));
         return page(results, this::toItemResponse);
@@ -174,7 +178,7 @@ public class AuditTrailReviewService {
         requireView();
         require(campaignId);
         return new ItemFilterOptions(itemRepo.distinctModules(campaignId).stream().map(com.eqms.util.AuditMenuModule::forEntityType).distinct().sorted().toList(),
-                itemRepo.distinctActions(campaignId));
+                itemRepo.distinctActions(campaignId).stream().map(com.eqms.util.AuditActionVerb::of).distinct().sorted().toList());
     }
 
     public record ItemFilterOptions(List<String> modules, List<String> actions) {}
@@ -414,6 +418,7 @@ public class AuditTrailReviewService {
                 log.getCreatedAt() != null ? log.getCreatedAt().toString() : null,
                 log.getUserFullName(), log.getEmployeeCode(),
                 com.eqms.util.AuditMenuModule.forEntityType(log.getEntityType()), log.getAction() != null ? log.getAction() : log.getActionType(),
+                com.eqms.util.AuditActionVerb.of(log.getAction() != null ? log.getAction() : log.getActionType()),
                 java.util.Objects.requireNonNullElse(com.eqms.util.AuditObjectCatalog.clean(log.getEntityName()), log.getEntityType()),
                 log.isElectronicSignatureApplied(),
                 i.getDecision(), displayLabel(i.getDecision()), i.getDecisionNote(), i.getDecidedAt());

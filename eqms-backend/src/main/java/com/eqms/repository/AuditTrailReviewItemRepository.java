@@ -26,7 +26,7 @@ public interface AuditTrailReviewItemRepository extends JpaRepository<AuditTrail
                     OR cast(function('eqms_fold', COALESCE(auditLog.entityName, '')) as string) like cast(function('eqms_fold', CONCAT('%', CAST(:search AS string), '%')) as string))
               AND (:decision IS NULL OR item.decision = :decision)
               AND (:anyModule = true OR auditLog.entityType IN :entityTypes)
-              AND (:action = '' OR COALESCE(auditLog.action, auditLog.actionType, '') = :action)
+              AND (:anyAction = true OR COALESCE(auditLog.action, auditLog.actionType, '') IN :actions)
               AND (:signed = 'ALL'
                     OR (:signed = 'YES' AND auditLog.electronicSignatureApplied = true)
                     OR (:signed = 'NO' AND auditLog.electronicSignatureApplied = false))
@@ -38,7 +38,8 @@ public interface AuditTrailReviewItemRepository extends JpaRepository<AuditTrail
             @Param("decision") String decision,
             @Param("anyModule") boolean anyModule,
             @Param("entityTypes") java.util.Collection<String> entityTypes,
-            @Param("action") String action,
+            @Param("anyAction") boolean anyAction,
+            @Param("actions") java.util.Collection<String> actions,
             @Param("signed") String signed,
             @Param("from") java.time.Instant from,
             @Param("to") java.time.Instant to,

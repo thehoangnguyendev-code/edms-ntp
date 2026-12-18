@@ -32,6 +32,7 @@ import { groupByDay, type AuditTimelineItem, type AuditTimelineStyle } from "@/c
 import { auditMenuModule } from "@/components/audit-trail/utils/actionBadge";
 import "./auditTimeline.css";
 import { tr, trFormat } from "@/i18n";
+import { getCatalogLanguage } from "@/i18n/catalog";
 
 /** The room the page keeps under the panel (its footer and the footer of the panel), and the least and the most the panel is high, in pixels. */
 const FOOTER_ROOM = 96;
@@ -256,7 +257,9 @@ const LitMark: React.FC<MarkProps> = ({ item, onOpenDetails, onExport }) => (
  * to them and answer the pointer; older records load when the end of the panel is reached. Four looks, chosen by the administrator (Configuration, General).
  */
 export const AuditTimeline: React.FC<AuditTimelineProps> = ({ records, style, total, isLoading, hasMore, onLoadMore, onOpenDetails, onExport }) => {
-  const days = useMemo(() => groupByDay(records), [records]);
+  const language = getCatalogLanguage();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const days = useMemo(() => groupByDay(records), [records, language]);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
   // The panel takes the height that is left under it in the window, so that the panel scrolls and the page does not (never less than a few marks, never a wall).
@@ -411,7 +414,7 @@ export const AuditTimeline: React.FC<AuditTimelineProps> = ({ records, style, to
         </span>
         {hasMore ? (
           <button type="button" className="font-medium text-emerald-700 hover:underline disabled:opacity-60" disabled={isLoading} onClick={onLoadMore}>
-            {isLoading ? "Loading…" : tr("Load older records")}
+            {isLoading ? tr("Loading…") : tr("Load older records")}
           </button>
         ) : (
           <span>{tr("That is every record.")}</span>

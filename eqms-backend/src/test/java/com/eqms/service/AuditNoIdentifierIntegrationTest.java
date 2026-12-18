@@ -23,7 +23,7 @@ import static org.mockito.Mockito.when;
 
 /**
  * AUDIT-NUMBER-2026-12-14 (owner): a person reads an audit record by names and codes, never by an internal identifier, and cites one record by its audit number
- * (AUD-000123). The identifiers stay in the database. Stored audit rows are never rewritten.
+ * (AUD.000123). The identifiers stay in the database. Stored audit rows are never rewritten.
  */
 @SpringBootTest
 @Transactional
@@ -73,8 +73,8 @@ class AuditNoIdentifierIntegrationTest {
         String one = (String) read(first).metadata().get("auditNumber");
         String two = (String) read(second).metadata().get("auditNumber");
 
-        assertThat(one).matches("AUD-\\d{6,}");
-        assertThat(two).matches("AUD-\\d{6,}").isNotEqualTo(one);
+        assertThat(one).matches("AUD\\.\\d{6,}");
+        assertThat(two).matches("AUD\\.\\d{6,}").isNotEqualTo(one);
         assertThat(Long.parseLong(two.substring(4))).isGreaterThan(Long.parseLong(one.substring(4)));
         var found = audit.list(two, "All", "All", null, "All", null, null, null, null, null, null, null, "timestamp", "desc", 1, 10);
         assertThat(found.data()).extracting(row -> row.id()).containsExactly(second.toString());

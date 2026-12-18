@@ -1,5 +1,6 @@
+import { tr } from "@/i18n";
 import type { AuditTrailRecord } from "@/types/auditTrail.types";
-import { formatWorkflowStatusLabel } from "@/components/audit-trail/utils/statusLabel";
+import { auditEntityType, formatWorkflowStatusLabel } from "@/components/audit-trail/utils/statusLabel";
 import { listItems, splitItems } from "@/components/audit-trail/utils/listItems";
 import { showIsoDay } from "@/utils/format";
 
@@ -30,8 +31,8 @@ export const buildChangeSummary = (record: AuditTrailRecord) => {
         const list = listLines(field, change.oldValue, change.newValue);
         if (list) return list;
         const isStatusField = /status|state/i.test(field);
-        const oldValue = isStatusField ? formatWorkflowStatusLabel(change.oldValue) : showIsoDay(change.oldValue || "-");
-        const newValue = isStatusField ? formatWorkflowStatusLabel(change.newValue) : showIsoDay(change.newValue || "-");
+        const oldValue = isStatusField ? tr(formatWorkflowStatusLabel(change.oldValue, auditEntityType(record))) : showIsoDay(change.oldValue || "-");
+        const newValue = isStatusField ? tr(formatWorkflowStatusLabel(change.newValue, auditEntityType(record))) : showIsoDay(change.newValue || "-");
         // a value that was not there before is written as "Field: new value"; one line for each field, so that a long entry can be read
         const wasEmpty = !isStatusField && (!change.oldValue || ["-", "not specified"].includes(change.oldValue.trim().toLowerCase()));
         return wasEmpty ? `${field}: ${newValue}` : `${field}: ${oldValue} → ${newValue}`;

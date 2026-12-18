@@ -61,6 +61,8 @@ public final class AuditTrailReviewDtos {
             String employeeCode,
             String module,
             String action,
+            /** The action in one short word (AuditActionVerb); {@code action} keeps the stored code. */
+            String actionLabel,
             String entityLabel,
             boolean electronicSignatureApplied,
             String decision,

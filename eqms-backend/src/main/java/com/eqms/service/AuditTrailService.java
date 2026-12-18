@@ -1218,6 +1218,18 @@ public class AuditTrailService {
             List<AuditTrailChangeResponse> changes,
             String userReason
     ) {
+        // Two values that are not statuses (a training number, a date, a form number...) are a change of the entry under their own name, not a status change.
+        if (!com.eqms.util.AuditStatusValue.arePair(actionType, fromStatus, toStatus)) {
+            AuditTrailChangeResponse carried = com.eqms.util.AuditStatusValue.asChange(entityType, actionType, fromStatus, toStatus, changes);
+            if (carried != null) {
+                List<AuditTrailChangeResponse> withCarried = new ArrayList<>();
+                withCarried.add(carried);
+                if (changes != null) withCarried.addAll(changes);
+                changes = withCarried;
+            }
+            fromStatus = null;
+            toStatus = null;
+        }
         // A date or time written in the text of the comment is shown in the display format (dd/MM/yyyy), never as ISO.
         comment = DateTimeFormatUtils.normalizeText(comment);
         RequestSnapshot requestSnapshot = resolveRequestSnapshot();
@@ -1489,7 +1501,8 @@ public class AuditTrailService {
 
     /** A record whose entity could not be named falls back to its type as the server keeps it (TRAINING_ASSESSMENT): shown as words. */
     private static String plainName(String value) {
-        return com.eqms.util.DisplayLabels.isMachineValue(value) ? com.eqms.util.DisplayLabels.humanize(value) : value;
+        // only a code with an underscore (TRAINING_ASSESSMENT); a name in capitals (QUALITY, a document written in capitals) stays as the user wrote it
+        return value.contains("_") && com.eqms.util.DisplayLabels.isMachineValue(value) ? com.eqms.util.DisplayLabels.humanize(value) : value;
     }
 
     /** The name a person reads. A name that is only an identifier is replaced by the number or file name it stands for, or by nothing (AUDIT-NUMBER-2026-12-14). */
@@ -2134,9 +2147,10 @@ public class AuditTrailService {
         if (field != null && field.toLowerCase(Locale.ROOT).matches(".*(status|state).*")) {
             return isIdentifier(normalized) ? personOrDash(normalized) : humanizeField(normalized);
         }
-        // a setting that is one of a few named choices (layout, style, mode, severity...) is shown by the words of the choice, not by its code (SPLIT -> Split)
+        // a setting that is one of a few named choices (layout, style, mode, severity...) is shown by the words of the choice, not by its code (SPLIT -> Split);
+        // a field that holds a NAME (type, kind, position, department...) is never changed: the name is shown as the user wrote it, in capitals too
         if (com.eqms.util.DisplayLabels.isMachineValue(normalized) && (normalized.contains("_")
-                || (field != null && field.toLowerCase(Locale.ROOT).matches(".*(layout|style|mode|type|kind|severity|method|priority|format|align|orientation|scope|channel|position|size|layer|frequency).*")))) {
+                || (field != null && field.toLowerCase(Locale.ROOT).matches(".*(layout|style|mode|severity|method|priority|format|align|orientation|scope|channel|size|layer|frequency).*")))) {
             return com.eqms.util.DisplayLabels.humanize(normalized);
         }
         return com.eqms.util.AuditDisplayText.hideIds(normalized);
@@ -2184,6 +2198,16 @@ public class AuditTrailService {
     private String humanizeField(String value) {
         if (!StringUtils.hasText(value)) {
             return "Field";
+        }
+        String text = value.trim();
+        // A name already written in words ("Reason for Export", "SHA-256", "Row added: SOP.0098 | ...") is shown as it was written; only a machine name
+        // (file_size_bytes, fileSizeBytes) is turned into words. Its capitals are never changed.
+        boolean machineName = !text.matches(".*\\s.*") && (text.contains("_") || text.matches(".*[a-z][A-Z].*"));
+        if (!machineName) {
+            String spaced = text.replaceAll("\\s+", " ");
+            // one capital word of letters only (REVISION, STATUS) is a machine code, not a name; SHA-256 or SOP.0098 is a name
+            if (spaced.matches("[A-Z]+")) return spaced.charAt(0) + spaced.substring(1).toLowerCase(Locale.ROOT);
+            return spaced.substring(0, 1).toUpperCase(Locale.ROOT) + spaced.substring(1);
         }
         String normalized = value
                 .replace('_', ' ')

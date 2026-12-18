@@ -12,13 +12,13 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * The words a person reads where the Audit Trail stores an identifier (AUDIT-NUMBER-2026-12-14): the number of the audit record (AUD-000123), the number of an
+ * The words a person reads where the Audit Trail stores an identifier (AUDIT-NUMBER-2026-12-14): the number of the audit record (AUD.000123), the number of an
  * electronic signature, and the name of the person or the report schedule or file an identifier stands for.
  */
 @Component
 public class AuditReferences {
 
-    private static final Pattern NUMBER = Pattern.compile("(?i)^\\s*AUD-0*(\\d{1,18})\\s*$");
+    private static final Pattern NUMBER = Pattern.compile("(?i)^\\s*AUD[-.]0*(\\d{1,18})\\s*$");
 
     private final JdbcTemplate jdbc;
 
@@ -27,7 +27,7 @@ public class AuditReferences {
     }
 
     public static String format(long number) {
-        return String.format("AUD-%06d", number);
+        return String.format("AUD.%06d", number);
     }
 
     /** The audit number of each of these records. */

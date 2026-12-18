@@ -55,7 +55,7 @@ public class AuditTrailReportMetadataProvider implements ReportMetadataProvider 
         column("eSignature", "Electronic Signature", "case when al.electronic_signature_applied then 'Yes' else 'No' end");
         // REPORT-FIELD-CATALOG-2026-11-15: more of the metadata the source holds.
         group("Record", "auditNumber", "Audit Number",
-                "(select 'AUD-' || lpad(n.audit_no::text, greatest(6, length(n.audit_no::text)), '0') from audit_log_numbers n where n.audit_log_id = al.id)");
+                "(select 'AUD.' || lpad(n.audit_no::text, greatest(6, length(n.audit_no::text)), '0') from audit_log_numbers n where n.audit_log_id = al.id)");
         group("Record", "recordCode", "Record Code", "al.entity_code");
         group("Record", "documentNumber", "Document Number", "al.document_number");
         group("Record", "revisionNumber", "Revision", "al.revision_number");

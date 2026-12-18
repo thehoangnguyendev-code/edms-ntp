@@ -200,7 +200,7 @@ public class ReportNameFormatService {
         }
         jdbc.update("update report_name_formats set active=?, version=version+1, updated_at=now() where id=?", active, id);
         audit.logAs(actor, "REPORT_NAME_FORMAT", String.valueOf(rows.getFirst().get("code")), id,
-                active ? "REPORT_NAME_FORMAT_ENABLED" : "REPORT_NAME_FORMAT_DISABLED", null, String.valueOf(active).toUpperCase(), reason.trim(),
+                active ? "REPORT_NAME_FORMAT_ENABLED" : "REPORT_NAME_FORMAT_DISABLED", active ? "INACTIVE" : "ACTIVE", active ? "ACTIVE" : "INACTIVE", reason.trim(),
                 com.eqms.util.AuditChanges.reason("Reason", reason));
         return detail(actor, id);
     }
